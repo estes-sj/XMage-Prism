@@ -1,0 +1,91 @@
+package mage.server.web;
+
+import io.javalin.Javalin;
+import io.javalin.http.staticfiles.Location;
+import mage.interfaces.MageServer;
+import mage.server.managers.ManagerFactory;
+import org.apache.log4j.Logger;
+
+import java.io.File;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Starts the WebSocket and static-file endpoint next to the remoting server.
+ * <p>
+ * Enabled from {@code mage.server.Main} with {@code -Dxmage.web.enabled=true}. Settings:
+ * <ul>
+ * <li>{@code xmage.web.port} - listen port, default 8080</li>
+ * <li>{@code xmage.web.static} - optional directory with the built web client, served at /</li>
+ * </ul>
+ */
+public final class WebGateway {
+
+    private static final Logger logger = Logger.getLogger(WebGateway.class);
+
+    private static Javalin app;
+
+    private WebGateway() {
+    }
+
+    /** Called reflectively by the server's startup code. */
+    public static synchronized void start(ManagerFactory managers, MageServer server) {
+        if (app != null) {
+            return;
+        }
+        int port = Integer.getInteger("xmage.web.port", 8080);
+        String staticDir = System.getProperty("xmage.web.static", "");
+        if (!staticDir.isEmpty() && !new File(staticDir, "index.html").isFile()) {
+            logger.warn("xmage.web.static is set but " + staticDir + "/index.html does not exist, not serving a client");
+            staticDir = "";
+        }
+        final String clientDir = staticDir;
+        Map<String, WebSession> sessions = new ConcurrentHashMap<>();
+
+        app = Javalin.create(config -> {
+            config.showJavalinBanner = false;
+            config.jetty.modifyWebSocketServletFactory(factory -> {
+                factory.setIdleTimeout(Duration.ofMinutes(10));
+                factory.setMaxTextMessageSize(1_000_000);
+            });
+            if (!clientDir.isEmpty()) {
+                config.staticFiles.add(clientDir, Location.EXTERNAL);
+                config.spaRoot.addFile("/", clientDir + "/index.html", Location.EXTERNAL);
+            }
+        });
+
+        app.get("/healthz", ctx -> ctx.result("ok"));
+        app.ws("/ws", ws -> {
+            ws.onConnect(ctx -> {
+                WebSession session = new WebSession(managers, server, ctx);
+                sessions.put(ctx.sessionId(), session);
+                session.open();
+            });
+            ws.onMessage(ctx -> {
+                WebSession session = sessions.get(ctx.sessionId());
+                if (session != null) {
+                    session.onMessage(ctx.message());
+                }
+            });
+            ws.onClose(ctx -> {
+                WebSession session = sessions.remove(ctx.sessionId());
+                if (session != null) {
+                    session.close();
+                }
+            });
+            ws.onError(ctx -> logger.warn("web socket error", ctx.error()));
+        });
+
+        app.start(port);
+        logger.info("Started web gateway on port " + port
+                + (clientDir.isEmpty() ? "" : ", serving client from " + clientDir));
+    }
+
+    public static synchronized void stop() {
+        if (app != null) {
+            app.stop();
+            app = null;
+        }
+    }
+}
