@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+# Build context is the repository root:  docker build -f docker/Dockerfile .
+
+# ---- build the server distribution from source ----
+FROM maven:3.9-eclipse-temurin-17 AS build
+ENV MAVEN_OPTS="-Xmx3g"
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -q -pl Mage.Server,Mage.Server.WebGateway -am install -DskipTests -T 2 \
+ && (cd Mage.Server && mvn -B -q package assembly:single -DskipTests) \
+ && mkdir /out \
+ && (cd /out && jar xf /src/Mage.Server/target/mage-server.zip) \
+ && sed -i 's/secondaryBindPort="-1"/secondaryBindPort="17172"/' /out/config/config.xml \
+ && (cd Mage.Server.WebGateway \
+     && mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DexcludeGroupIds=org.mage,org.slf4j -DoutputDirectory=/out/lib \
+     && cp target/mage-server-webgateway-*.jar /out/lib/)
+
+# ---- runtime ----
+FROM eclipse-temurin:17-jre AS runtime
+RUN useradd --system --create-home --home-dir /opt/xmage xmage
+WORKDIR /opt/xmage
+COPY --from=build --chown=xmage:xmage /out/ /opt/xmage/
+RUN mkdir -p db saved gamelogs web \
+ && chown -R xmage:xmage /opt/xmage
+USER xmage
+# 17171/17172: remoting ports for the Swing client, 8080: web gateway (WebSocket and static client)
+EXPOSE 17171 17172 8080
+VOLUME ["/opt/xmage/db", "/opt/xmage/saved"]
+ENV JAVA_OPTS="-Xmx1024m" \
+    WEB_ENABLED="true"
+# the jar manifest only lists the server's own dependencies, so use a wildcard classpath to pick up the gateway too
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dxmage.web.enabled=$WEB_ENABLED -Dxmage.web.static=/opt/xmage/web -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp 'lib/*' mage.server.Main"]

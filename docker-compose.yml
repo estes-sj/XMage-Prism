@@ -1,0 +1,21 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: xmage-modern/server:dev
+    restart: unless-stopped
+    ports:
+      - "17171:17171"   # Swing client
+      - "17172:17172"   # Swing client, secondary port
+      - "8080:8080"     # web gateway
+    volumes:
+      - xmage-db:/opt/xmage/db
+      - xmage-saved:/opt/xmage/saved
+    environment:
+      JAVA_OPTS: "-Xmx2g"
+      WEB_ENABLED: "true"
+
+volumes:
+  xmage-db:
+  xmage-saved:
