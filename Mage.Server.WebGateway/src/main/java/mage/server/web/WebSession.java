@@ -7,10 +7,24 @@ import mage.interfaces.MageServer;
 import mage.interfaces.callback.ClientCallback;
 import mage.server.Main;
 import mage.server.managers.ManagerFactory;
+import mage.server.web.dto.Dto;
+import mage.cards.decks.DeckCardLists;
+import mage.constants.ManaType;
+import mage.constants.MatchBufferTime;
+import mage.constants.MatchTimeLimit;
+import mage.constants.MultiplayerAttackOption;
+import mage.constants.PlayerAction;
+import mage.constants.RangeOfInfluence;
+import mage.constants.SkillLevel;
+import mage.game.match.MatchOptions;
+import mage.players.PlayerType;
+import mage.view.TableView;
 import mage.players.net.UserData;
 import mage.server.WebGatewayAccess;
 import org.apache.log4j.Logger;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -26,6 +40,8 @@ final class WebSession {
     private final WsContext ws;
     private final String sessionId = UUID.randomUUID().toString();
     private long seq;
+    private String userName = "";
+    private UUID mainRoomId;
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
         this.managers = managers;
@@ -76,6 +92,7 @@ final class WebSession {
                 boolean ok = server.connectUser(user, payload.path("password").asText(""), sessionId,
                         payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());
                 if (ok) {
+                    userName = user;
                     // the Swing client always follows connectUser with this call, it finishes the login
                     server.connectSetUserData(sessionId, UserData.getDefaultUserDataView(), "web", UUID.randomUUID().toString());
                 }
@@ -88,9 +105,190 @@ final class WebSession {
             case "ping":
                 reply(id, p -> p.put("pong", server.ping(sessionId, payload.path("info").asText("web"))));
                 break;
+
+            // ---- decks ----
+            case "deckPreview": {
+                Dto.DeckPreview preview = DeckSupport.preview(payload.path("text").asText(""), payload.path("deckType").asText(null));
+                reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(preview)));
+                break;
+            }
+
+            // ---- lobby and tables ----
+            case "lobby": {
+                UUID room = mainRoom();
+                List<Dto.Table> tables = new ArrayList<>();
+                for (TableView t : server.roomGetAllTables(room)) {
+                    tables.add(ViewMapper.table(t));
+                }
+                reply(id, p -> {
+                    p.put("roomId", room.toString());
+                    p.set("tables", Json.MAPPER.valueToTree(tables));
+                });
+                break;
+            }
+            case "createTable":
+                createTable(id, payload);
+                break;
+            case "joinTable": {
+                UUID table = uuid(payload, "tableId");
+                DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
+                reply(id, p -> p.put("joined", ok));
+                break;
+            }
+            case "addAi": {
+                UUID table = uuid(payload, "tableId");
+                DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", PlayerType.COMPUTER_MAD,
+                        payload.path("skill").asInt(1), deck, "");
+                reply(id, p -> p.put("joined", ok));
+                break;
+            }
+            case "startMatch": {
+                boolean ok = server.matchStart(sessionId, mainRoom(), uuid(payload, "tableId"));
+                reply(id, p -> p.put("started", ok));
+                break;
+            }
+            case "leaveTable": {
+                boolean ok = server.roomLeaveTableOrTournament(sessionId, mainRoom(), uuid(payload, "tableId"));
+                reply(id, p -> p.put("left", ok));
+                break;
+            }
+            case "removeTable":
+                server.tableRemove(sessionId, mainRoom(), uuid(payload, "tableId"));
+                reply(id, p -> p.put("removed", true));
+                break;
+
+            // ---- game ----
+            case "gameJoin":
+                server.gameJoin(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("joined", true));
+                break;
+            case "playerUUID":
+                server.sendPlayerUUID(uuid(payload, "gameId"), sessionId, uuid(payload, "value"));
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "playerBoolean":
+                server.sendPlayerBoolean(uuid(payload, "gameId"), sessionId, payload.path("value").asBoolean());
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "playerInteger":
+                server.sendPlayerInteger(uuid(payload, "gameId"), sessionId, payload.path("value").asInt());
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "playerString":
+                server.sendPlayerString(uuid(payload, "gameId"), sessionId, payload.path("value").asText(""));
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "playerMana":
+                server.sendPlayerManaType(uuid(payload, "gameId"), uuid(payload, "playerId"), sessionId,
+                        ManaType.valueOf(payload.path("manaType").asText()));
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "playerAction":
+                server.sendPlayerAction(PlayerAction.valueOf(payload.path("action").asText()), uuid(payload, "gameId"), sessionId, null);
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "matchQuit":
+                server.matchQuit(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("quit", true));
+                break;
+
+            // ---- chat ----
+            case "chatFindByGame": {
+                UUID chat = server.chatFindByGame(uuid(payload, "gameId"));
+                reply(id, p -> p.put("chatId", chat == null ? null : chat.toString()));
+                break;
+            }
+            case "chatFindByTable": {
+                UUID chat = server.chatFindByTable(uuid(payload, "tableId"));
+                reply(id, p -> p.put("chatId", chat == null ? null : chat.toString()));
+                break;
+            }
+            case "chatJoin":
+                server.chatJoin(uuid(payload, "chatId"), sessionId, userName);
+                reply(id, p -> p.put("joined", true));
+                break;
+            case "chatSend":
+                server.chatSendMessage(uuid(payload, "chatId"), userName, payload.path("message").asText(""));
+                reply(id, p -> p.put("sent", true));
+                break;
             default:
                 sendError(id, "unknown command: " + type);
         }
+    }
+
+    private void createTable(String id, JsonNode payload) throws Exception {
+        String gameType = payload.path("gameType").asText("Two Player Duel");
+        String deckType = payload.path("deckType").asText("Constructed - Freeform");
+        boolean vsAi = payload.path("vsAi").asBoolean(false);
+        DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+
+        MatchOptions options = new MatchOptions(payload.path("name").asText(userName + "'s table"), gameType, false);
+        options.getPlayerTypes().add(PlayerType.HUMAN);
+        options.getPlayerTypes().add(vsAi ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
+        options.setDeckType(deckType);
+        options.setMatchTimeLimit(MatchTimeLimit.NONE);
+        options.setMatchBufferTime(MatchBufferTime.NONE);
+        options.setAttackOption(MultiplayerAttackOption.LEFT);
+        options.setRange(RangeOfInfluence.ALL);
+        options.setSkillLevel(SkillLevel.CASUAL);
+        options.setWinsNeeded(payload.path("winsNeeded").asInt(1));
+        options.setRollbackTurnsAllowed(false);
+        options.setSpectatorsAllowed(true);
+        options.setRated(false);
+        options.setPassword(payload.path("password").asText(""));
+        options.setQuitRatio(100);
+        options.setMinimumRating(0);
+        options.setEdhPowerLevel(100);
+        options.setLimited(deckType.startsWith("Limited"));
+
+        UUID room = mainRoom();
+        TableView table = server.roomCreateTable(sessionId, room, options);
+        if (table == null) {
+            throw new IllegalStateException("The server refused to create the table");
+        }
+        boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
+        if (joined && vsAi) {
+            String aiText = payload.path("aiDeckText").asText("");
+            DeckCardLists aiDeck = aiText.isEmpty() ? deck : deckOrFail(aiText);
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", PlayerType.COMPUTER_MAD,
+                    payload.path("skill").asInt(1), aiDeck, "");
+        }
+        boolean ok = joined;
+        TableView fresh = server.roomGetTableById(room, table.getTableId());
+        reply(id, p -> {
+            p.put("joined", ok);
+            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh)));
+        });
+    }
+
+    private UUID mainRoom() throws Exception {
+        if (mainRoomId == null) {
+            mainRoomId = server.serverGetMainRoomId();
+        }
+        return mainRoomId;
+    }
+
+    private static UUID uuid(JsonNode payload, String field) {
+        String value = payload.path(field).asText("");
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("'" + field + "' must be a UUID");
+        }
+    }
+
+    private static DeckCardLists deckOrFail(String text) throws Exception {
+        if (text.trim().isEmpty()) {
+            throw new IllegalArgumentException("A decklist is required");
+        }
+        List<String> errors = new ArrayList<>();
+        DeckCardLists lists = DeckSupport.parse(text, errors);
+        if (lists.getCards().isEmpty()) {
+            throw new IllegalArgumentException("The decklist has no cards" + (errors.isEmpty() ? "" : ": " + errors.get(0)));
+        }
+        return lists;
     }
 
     private void sendCallback(ClientCallback call) {
@@ -99,7 +297,14 @@ final class WebSession {
         if (call.getObjectId() != null) {
             node.put("objectId", call.getObjectId().toString());
         }
-        node.set("payload", Json.raw(call.getData()));
+        Object mapped = ViewMapper.payload(call);
+        if (mapped == null) {
+            // no DTO for this callback yet: forward a raw dump and mark it so the client can ignore it
+            node.put("unmapped", true);
+            node.set("payload", Json.raw(call.getData()));
+        } else {
+            node.set("payload", Json.MAPPER.valueToTree(mapped));
+        }
         write(node);
     }
 
