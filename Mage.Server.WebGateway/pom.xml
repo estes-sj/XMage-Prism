@@ -45,4 +45,35 @@
             <version>${jackson.version}</version>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <!-- writes the web client's protocol types from the DTO records, keep webclient/src/protocol/dto.ts committed -->
+                <groupId>cz.habarta.typescript-generator</groupId>
+                <artifactId>typescript-generator-maven-plugin</artifactId>
+                <version>3.2.1263</version>
+                <executions>
+                    <execution>
+                        <id>generate</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <phase>process-classes</phase>
+                    </execution>
+                </executions>
+                <configuration>
+                    <jsonLibrary>jackson2</jsonLibrary>
+                    <classPatterns>
+                        <classPattern>mage.server.web.dto.Dto$*</classPattern>
+                    </classPatterns>
+                    <outputKind>module</outputKind>
+                    <outputFileType>implementationFile</outputFileType>
+                    <outputFile>${project.basedir}/../webclient/src/protocol/dto.ts</outputFile>
+                    <noFileComment>true</noFileComment>
+                    <noTslintDisable>true</noTslintDisable>
+                    <noEslintDisable>false</noEslintDisable>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
