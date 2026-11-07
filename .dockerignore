@@ -6,3 +6,4 @@
 docs-site/build
 Mage.Client/plugins/images
 *.log
+webclient/dist

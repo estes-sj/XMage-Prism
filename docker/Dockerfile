@@ -16,12 +16,21 @@ RUN --mount=type=cache,target=/root/.m2 \
      && mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DexcludeGroupIds=org.mage,org.slf4j -DoutputDirectory=/out/lib \
      && cp target/mage-server-webgateway-*.jar /out/lib/)
 
+# ---- build the browser client ----
+FROM node:22-slim AS web
+WORKDIR /web
+COPY webclient/package.json webclient/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY webclient/ ./
+RUN npm run build
+
 # ---- runtime ----
 FROM eclipse-temurin:17-jre AS runtime
 RUN useradd --system --create-home --home-dir /opt/xmage xmage
 WORKDIR /opt/xmage
 COPY --from=build --chown=xmage:xmage /out/ /opt/xmage/
-RUN mkdir -p db saved gamelogs web \
+COPY --from=web --chown=xmage:xmage /web/dist/ /opt/xmage/web/
+RUN mkdir -p db saved gamelogs \
  && chown -R xmage:xmage /opt/xmage
 USER xmage
 # 17171/17172: remoting ports for the Swing client, 8080: web gateway (WebSocket and static client)
