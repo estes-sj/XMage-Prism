@@ -52,6 +52,8 @@ public final class Dto {
             boolean ability,
             boolean commander,
             boolean playable,
+            boolean canAttack,
+            boolean canBlock,
             String zone,
             List<Counter> counters,
             PermanentState permanent) {
@@ -139,6 +141,8 @@ public final class Dto {
             String id,
             String name,
             String owner,
+            /** true when the requesting user created the table and may start it or add an AI */
+            boolean owned,
             String gameType,
             String deckType,
             String state,

@@ -26,6 +26,8 @@ export interface Card {
     ability: boolean;
     commander: boolean;
     playable: boolean;
+    canAttack: boolean;
+    canBlock: boolean;
     zone: string;
     counters: Counter[];
     permanent: PermanentState;
@@ -167,6 +169,7 @@ export interface Table {
     id: string;
     name: string;
     owner: string;
+    owned: boolean;
     gameType: string;
     deckType: string;
     state: string;

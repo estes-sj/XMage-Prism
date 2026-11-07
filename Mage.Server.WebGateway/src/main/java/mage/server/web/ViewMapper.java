@@ -223,6 +223,8 @@ final class ViewMapper {
                 c.isAbility(),
                 c instanceof CommanderView,
                 playable != null && c.getId() != null && playable.containsObject(c.getId()),
+                c.isCanAttack(),
+                c.isCanBlock(),
                 c.getZone() == null ? null : c.getZone().name(),
                 counters(c.getCounters()),
                 state);
@@ -273,7 +275,7 @@ final class ViewMapper {
                 str(m.getGameId()), str(m.getPlayerId()), m.getFlag());
     }
 
-    static Dto.Table table(TableView t) {
+    static Dto.Table table(TableView t, boolean owned) {
         List<Dto.Seat> seats = new ArrayList<>();
         for (SeatView s : t.getSeats()) {
             seats.add(new Dto.Seat(str(s.getPlayerId()), s.getPlayerName(),
@@ -283,6 +285,7 @@ final class ViewMapper {
                 str(t.getTableId()),
                 t.getTableName(),
                 t.getControllerName(),
+                owned,
                 t.getGameType(),
                 t.getDeckType(),
                 t.getTableState() == null ? null : t.getTableState().name(),

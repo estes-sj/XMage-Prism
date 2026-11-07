@@ -118,7 +118,7 @@ final class WebSession {
                 UUID room = mainRoom();
                 List<Dto.Table> tables = new ArrayList<>();
                 for (TableView t : server.roomGetAllTables(room)) {
-                    tables.add(ViewMapper.table(t));
+                    tables.add(ViewMapper.table(t, server.tableIsOwner(sessionId, room, t.getTableId())));
                 }
                 reply(id, p -> {
                     p.put("roomId", room.toString());
@@ -259,7 +259,7 @@ final class WebSession {
         TableView fresh = server.roomGetTableById(room, table.getTableId());
         reply(id, p -> {
             p.put("joined", ok);
-            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh)));
+            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true)));
         });
     }
 
