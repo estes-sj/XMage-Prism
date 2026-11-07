@@ -25,6 +25,7 @@ export interface Card {
     token: boolean;
     ability: boolean;
     commander: boolean;
+    commanderInfo: CommanderInfo;
     playable: boolean;
     canAttack: boolean;
     canBlock: boolean;
@@ -55,6 +56,12 @@ export interface CombatGroup {
     blocked: boolean;
     attackers: string[];
     blockers: string[];
+}
+
+export interface CommanderInfo {
+    castCount: number;
+    tax: number;
+    damage: { [index: string]: number };
 }
 
 export interface Counter {

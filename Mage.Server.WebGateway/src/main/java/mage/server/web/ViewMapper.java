@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -222,12 +224,46 @@ final class ViewMapper {
                 c.isToken(),
                 c.isAbility(),
                 c instanceof CommanderView,
+                commanderInfo(c),
                 playable != null && c.getId() != null && playable.containsObject(c.getId()),
                 c.isCanAttack(),
                 c.isCanBlock(),
                 c.getZone() == null ? null : c.getZone().name(),
                 counters(c.getCounters()),
                 state);
+    }
+
+    private static final Pattern CAST_COUNT = Pattern.compile("(\\d+) times? played from the command zone");
+    private static final Pattern COMMANDER_DAMAGE = Pattern.compile("did (\\d+) combat damage to player (.+?)\\.?$");
+
+    /** Reads the commander lines the engine adds to a commander's rules, null for every other card. */
+    static Dto.CommanderInfo commanderInfo(CardView c) {
+        if (c.getRules() == null) {
+            return null;
+        }
+        boolean commander = c instanceof CommanderView;
+        int casts = 0;
+        Map<String, Integer> damage = new LinkedHashMap<>();
+        for (String rule : c.getRules()) {
+            String text = stripTags(rule);
+            if (!text.startsWith("Commander")) {
+                continue;
+            }
+            commander = true;
+            Matcher cast = CAST_COUNT.matcher(text);
+            if (cast.find()) {
+                casts = Integer.parseInt(cast.group(1));
+            }
+            Matcher dmg = COMMANDER_DAMAGE.matcher(text);
+            if (dmg.find()) {
+                damage.put(dmg.group(2).trim(), Integer.parseInt(dmg.group(1)));
+            }
+        }
+        return commander ? new Dto.CommanderInfo(casts, casts * 2, damage) : null;
+    }
+
+    private static String stripTags(String s) {
+        return s == null ? "" : s.replaceAll("<[^>]*>", "").trim();
     }
 
     static List<Dto.Card> cards(CardsView view, PlayableObjectsList playable) {

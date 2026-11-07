@@ -30,6 +30,13 @@ public final class Dto {
             String attachedTo) {
     }
 
+    /**
+     * Commander bookkeeping the engine writes into a commander's rules text: how often it was cast from the
+     * command zone, the resulting tax, and combat damage it dealt to each player (by name).
+     */
+    public record CommanderInfo(int castCount, int tax, Map<String, Integer> damage) {
+    }
+
     /** A card, token, ability on the stack, or any other game object a player can see. */
     public record Card(
             String id,
@@ -51,6 +58,7 @@ public final class Dto {
             boolean token,
             boolean ability,
             boolean commander,
+            CommanderInfo commanderInfo,
             boolean playable,
             boolean canAttack,
             boolean canBlock,

@@ -26,6 +26,9 @@ import org.apache.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * One browser connection. Owns the server-side session id and turns incoming JSON
@@ -34,6 +37,13 @@ import java.util.UUID;
 final class WebSession {
 
     private static final Logger logger = Logger.getLogger(WebSession.class);
+
+    private static final long PASS_ACTION_DELAY_MS = 150;
+    private static final ScheduledExecutorService DELAYED = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "web-gateway-delayed-actions");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final ManagerFactory managers;
     private final MageServer server;
@@ -185,10 +195,27 @@ final class WebSession {
                         ManaType.valueOf(payload.path("manaType").asText()));
                 reply(id, p -> p.put("sent", true));
                 break;
-            case "playerAction":
-                server.sendPlayerAction(PlayerAction.valueOf(payload.path("action").asText()), uuid(payload, "gameId"), sessionId, null);
+            case "playerAction": {
+                PlayerAction action = PlayerAction.valueOf(payload.path("action").asText());
+                UUID gameId = uuid(payload, "gameId");
+                if (action.name().startsWith("PASS_PRIORITY")) {
+                    // The engine applies these straight away, without waiting for the player's response slot to
+                    // open (HumanPlayer.skip). Sent right after a prompt arrives, one can land before the engine
+                    // starts waiting and gets wiped, which leaves the game stuck. A person never clicks that fast,
+                    // a script does, so give the engine a moment.
+                    DELAYED.schedule(() -> {
+                        try {
+                            server.sendPlayerAction(action, gameId, sessionId, null);
+                        } catch (Exception e) {
+                            logger.warn("delayed " + action + " failed for session " + sessionId, e);
+                        }
+                    }, PASS_ACTION_DELAY_MS, TimeUnit.MILLISECONDS);
+                } else {
+                    server.sendPlayerAction(action, gameId, sessionId, null);
+                }
                 reply(id, p -> p.put("sent", true));
                 break;
+            }
             case "matchQuit":
                 server.matchQuit(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("quit", true));
