@@ -13,6 +13,18 @@ const MANA: [keyof Player['mana'], string, string][] = [
   ['colorless', 'C', 'COLORLESS'],
 ]
 
+/** Combat damage each commander has dealt to `player`, found on the commander cards (command zone or battlefield). */
+function commanderDamageTo(players: Player[], player: Player): { commander: string; damage: number }[] {
+  const out: { commander: string; damage: number }[] = []
+  for (const p of players) {
+    for (const c of [...p.command, ...p.battlefield]) {
+      const damage = c.commanderInfo?.damage[player.name]
+      if (damage) out.push({ commander: c.name, damage })
+    }
+  }
+  return out
+}
+
 function isLand(c: Card) {
   return c.types.includes('Land')
 }
@@ -26,6 +38,7 @@ export function PlayerStrip({ player }: { player: Player }) {
   const answerUuid = useStore((s) => s.answerUuid)
   const payMana = useStore((s) => s.payMana)
   const [zone, setZone] = useState<'graveyard' | 'exile' | null>(null)
+  const players = useStore((s) => s.game?.state?.players ?? [])
   const targetable = playerIsTargetable(prompt, player)
   const paying = prompt?.type === 'GAME_PLAY_MANA' && player.you
   const pool = MANA.filter(([k]) => player.mana[k] > 0)
@@ -51,6 +64,11 @@ export function PlayerStrip({ player }: { player: Player }) {
           ⛔ {player.exile.length}
         </button>
       </div>
+      {commanderDamageTo(players, player).map((d) => (
+        <div key={d.commander} className={`counts cmdr-damage ${d.damage >= 18 ? 'bad' : ''}`} title="Commander damage taken (21 is lethal)">
+          ⚔ {d.commander}: {d.damage}/21
+        </div>
+      ))}
       {player.counters.length > 0 && (
         <div className="counts">{player.counters.map((c) => `${c.count} ${c.name}`).join(' · ')}</div>
       )}
@@ -90,7 +108,16 @@ export function CommandZone({ player }: { player: Player }) {
       <div className="zone-label">Command</div>
       {player.command.map((c) => {
         const i = cardInteraction(prompt, c, player.you, step)
-        return <CardView key={c.id} card={c} highlight={i?.highlight} onClick={i ? () => void answerUuid(i.uuid) : undefined} small />
+        return (
+          <div key={c.id} className="cmdr-card">
+            <CardView card={c} highlight={i?.highlight} onClick={i ? () => void answerUuid(i.uuid) : undefined} small />
+            {c.commanderInfo && (
+              <div className="cmdr-tax muted" title="Commander tax: {2} more for each previous cast from the command zone">
+                cast {c.commanderInfo.castCount}× · tax {c.commanderInfo.tax}
+              </div>
+            )}
+          </div>
+        )
       })}
     </div>
   )

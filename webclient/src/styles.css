@@ -633,3 +633,15 @@ table.tables {
     --card-small-w: 64px;
   }
 }
+
+.cmdr-card {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.cmdr-tax {
+  font-size: 10px;
+}
+.cmdr-damage.bad {
+  color: var(--bad);
+}

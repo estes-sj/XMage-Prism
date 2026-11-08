@@ -72,6 +72,7 @@ interface Store {
 }
 
 const DECK_KEY = 'xmage.deckText'
+const WAITING = /(^|\s-\s)Waiting for /
 
 function readDeck(): string {
   try {
@@ -154,7 +155,10 @@ export const useStore = create<Store>((set, get) => {
       } else if (env.type === 'GAME_UPDATE_AND_INFORM') {
         // public game events go to the log
         const text = plainText(event.message)
-        if (text) {
+        if (WAITING.test(text)) {
+          // "Precombat Main - Waiting for Bob" is a status line, not something that happened
+          next.info = text
+        } else if (text) {
           next.info = text
           next.log = [...g.log.slice(-99), text]
         }

@@ -41,7 +41,7 @@ export function CardView({ card, highlight = null, onClick, small = false }: Pro
   const title = [card.name, card.manaCost, card.types.join(' '), ...card.rules].filter(Boolean).join('\n')
 
   return (
-    <div className={classes} onClick={onClick} title={title} role={onClick ? 'button' : undefined}>
+    <div className={classes} onClick={onClick} title={title} role={onClick ? 'button' : undefined} data-name={card.faceDown ? undefined : card.name} data-types={card.types.join(' ')}>
       {card.faceDown ? (
         <div className="card-back" />
       ) : showImage ? (
