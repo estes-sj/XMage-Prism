@@ -1,0 +1,30 @@
+name: upstream drift
+
+# Rehearses merging magefree/mage into this fork, so conflicts show up early instead of on merge day.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge upstream without committing
+        run: |
+          git config user.name drift-check
+          git config user.email drift-check@localhost
+          git remote add upstream https://github.com/magefree/mage.git
+          git fetch upstream master
+          echo "commits behind upstream: $(git rev-list --count HEAD..upstream/master)"
+          if git merge --no-commit --no-ff upstream/master; then
+            echo "merge is clean"
+          else
+            echo "conflicts in:"
+            git diff --name-only --diff-filter=U
+            echo "files this fork touches are listed in FORK_NOTES.md"
+            exit 1
+          fi

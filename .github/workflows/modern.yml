@@ -1,0 +1,73 @@
+name: modern
+
+# Builds the docs, the web client and the server image, then plays real games against the running container.
+on:
+  push:
+    branches: [modern]
+  pull_request:
+    paths:
+      - 'Mage.Server.WebGateway/**'
+      - 'webclient/**'
+      - 'docs-site/**'
+      - 'docker/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/modern.yml'
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+        working-directory: docs-site
+      - run: npm run build
+        working-directory: docs-site
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webclient/package-lock.json
+
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: xmage-modern/server:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start the server
+        run: |
+          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g xmage-modern/server:ci
+          for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
+          curl -fs localhost:8080/healthz
+
+      - name: Gateway scripts
+        run: |
+          node Mage.Server.WebGateway/tools/smoke.mjs ws://localhost:8080/ws
+          node Mage.Server.WebGateway/tools/play-vs-ai.mjs ws://localhost:8080/ws
+
+      - name: Browser tests
+        working-directory: webclient
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          BASE_URL=http://localhost:8080 npm run e2e
+
+      - name: Server log
+        if: failure()
+        run: docker logs xmage | tail -200
