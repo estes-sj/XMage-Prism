@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import {
   isPromptType,
+  PROTOCOL_VERSION,
   type Chat,
   type DeckPreview,
   type Envelope,
@@ -40,6 +41,8 @@ export interface CreateTableOptions {
 
 interface Store {
   status: ConnectionStatus
+  /** true while the client is trying to get its connection back after losing it */
+  reconnecting: boolean
   error: string | null
   username: string
   serverState: ServerState | null
@@ -96,10 +99,42 @@ export function plainText(message: string | null | undefined): string {
 }
 
 export const useStore = create<Store>((set, get) => {
+  let gatewayUrl = ''
+  let signedOut = true
+
   const client = new GatewayClient(
     (envelope) => handleEnvelope(envelope),
-    (status) => set({ status }),
+    (status) => {
+      set({ status })
+      if (status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
+    },
   )
+
+  /**
+   * The engine keeps a disconnected player's seat and puts them back into their game when the same name logs in
+   * again (START_GAME, GAME_INIT and the pending prompt are sent again), so reconnecting is just logging in again.
+   */
+  async function reconnect() {
+    const username = get().username
+    set({ reconnecting: true })
+    for (let attempt = 0; attempt < 8 && !signedOut; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(1000 * 2 ** attempt, 15000)))
+      if (signedOut) break
+      try {
+        await client.connect(gatewayUrl)
+        const { connected } = await client.call<{ connected: boolean }>('connect', { username, protocol: PROTOCOL_VERSION })
+        if (connected) {
+          set({ reconnecting: false, error: null })
+          void get().refreshLobby()
+          return
+        }
+      } catch {
+        // still unreachable, try again
+      }
+    }
+    set({ reconnecting: false })
+    if (!signedOut) set({ error: 'Could not reconnect to the server. Reload the page to try again.' })
+  }
 
   const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e) })
 
@@ -109,6 +144,15 @@ export const useStore = create<Store>((set, get) => {
   function handleEnvelope(env: Envelope) {
     if (env.unmapped) return
     switch (env.type) {
+      case 'hello': {
+        const server = (env.payload as { protocolVersion?: number }).protocolVersion
+        if (server !== undefined && server !== PROTOCOL_VERSION) {
+          signedOut = true
+          client.close()
+          fail(new Error(`The server speaks protocol ${server}, this page expects ${PROTOCOL_VERSION}. Reload to get a matching client.`))
+        }
+        return
+      }
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
@@ -197,6 +241,7 @@ export const useStore = create<Store>((set, get) => {
 
   return {
     status: 'idle',
+    reconnecting: false,
     error: null,
     username: '',
     serverState: null,
@@ -208,13 +253,15 @@ export const useStore = create<Store>((set, get) => {
 
     async connect(url, username) {
       try {
+        gatewayUrl = url
         await client.connect(url)
-        const { connected } = await client.call<{ connected: boolean }>('connect', { username })
+        const { connected } = await client.call<{ connected: boolean }>('connect', { username, protocol: PROTOCOL_VERSION })
         if (!connected) {
           client.close()
           set({ error: 'The server refused this username' })
           return false
         }
+        signedOut = false
         set({ username, error: null })
         const { state } = await client.call<{ state: ServerState }>('serverState')
         set({ serverState: state })
@@ -227,8 +274,9 @@ export const useStore = create<Store>((set, get) => {
     },
 
     disconnect() {
+      signedOut = true
       client.close()
-      set({ status: 'idle', game: null, tables: [], serverState: null, chat: [] })
+      set({ status: 'idle', reconnecting: false, username: '', game: null, tables: [], serverState: null, chat: [] })
     },
 
     clearError: () => set({ error: null }),

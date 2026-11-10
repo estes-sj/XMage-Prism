@@ -70,6 +70,7 @@ final class WebSession {
         send("hello", payload -> {
             payload.put("sessionId", sessionId);
             payload.put("serverVersion", Main.getVersion().toString());
+            payload.put("protocolVersion", Json.PROTOCOL_VERSION);
         });
     }
 
@@ -98,6 +99,12 @@ final class WebSession {
     private void handle(String id, String type, JsonNode payload) throws Exception {
         switch (type) {
             case "connect": {
+                // a client built for another protocol version must not talk to this gateway, it would misread messages
+                int clientProtocol = payload.path("protocol").asInt(Json.PROTOCOL_VERSION);
+                if (clientProtocol != Json.PROTOCOL_VERSION) {
+                    throw new IllegalArgumentException("Unsupported protocol version " + clientProtocol
+                            + ", this server speaks version " + Json.PROTOCOL_VERSION + ". Reload the page to get a matching client.");
+                }
                 String user = payload.path("username").asText("");
                 boolean ok = server.connectUser(user, payload.path("password").asText(""), sessionId,
                         payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());

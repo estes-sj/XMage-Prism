@@ -2,6 +2,13 @@ import type { Game, GameEvent } from './dto'
 
 export * from './dto'
 
+/**
+ * The wire protocol version this client speaks. The gateway announces its own in `hello` and refuses a `connect`
+ * from a client that declares another one. Additive changes (new optional fields, new message types) keep the number;
+ * anything that changes the meaning of an existing message bumps it.
+ */
+export const PROTOCOL_VERSION = 1
+
 /** Every message the server sends is wrapped in this envelope. */
 export interface Envelope<T = unknown> {
   v: number
