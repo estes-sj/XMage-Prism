@@ -130,7 +130,9 @@ public final class Dto {
             Map<String, String> options,
             Choice choice,
             List<AbilityOption> abilities,
-            List<String> amountLabels) {
+            List<String> amountLabels,
+            /** label of the engine's extra button, for example "All attack"; answer it with playerString "special" */
+            String specialButton) {
     }
 
     public record GameEnd(String gameInfo, String matchInfo, String additionalInfo, boolean won, int wins, int loses, int winsNeeded) {

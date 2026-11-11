@@ -119,6 +119,7 @@ export interface GameEvent {
     choice: Choice;
     abilities: AbilityOption[];
     amountLabels: string[];
+    specialButton: string;
 }
 
 export interface ManaPool {

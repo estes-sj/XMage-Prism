@@ -3,7 +3,7 @@ import { login, playUntil, uniqueName } from './helpers'
 
 const COMMANDER_DECK = 'Variant Magic - Commander'
 
-test('two players play a Commander duel', async ({ browser }) => {
+test('two players play a Commander duel, with an attack and commander damage', async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
   a.on('dialog', (d) => void d.accept())
@@ -38,6 +38,12 @@ test('two players play a Commander duel', async ({ browser }) => {
   await playUntil([a, b], async () => (await onBattlefield(a)) && (await onBattlefield(b)), 220_000)
   await expect(a.locator('.seat.mine .command-zone')).toHaveCount(0)
   await expect(b.locator('.seat.mine .command-zone')).toHaveCount(0)
+
+  // A attacks with its commander. B does not block, so B takes 3 commander damage and both players see it tracked
+  await playUntil([a, b], async () => (await b.locator('.seat.mine .cmdr-damage').count()) > 0, 220_000, a)
+  await expect(b.locator('.seat.mine .cmdr-damage')).toContainText('Krenko, Mob Boss: 3/21')
+  await expect(a.locator('.seat.theirs .cmdr-damage')).toContainText('Krenko, Mob Boss: 3/21')
+  await expect(b.locator('.seat.mine .life')).toHaveText('37')
 
   // A concedes, B sees the win
   await a.getByRole('button', { name: 'Concede' }).click()

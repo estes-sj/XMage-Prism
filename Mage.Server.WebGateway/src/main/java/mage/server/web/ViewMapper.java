@@ -47,6 +47,15 @@ final class ViewMapper {
     private ViewMapper() {
     }
 
+    /**
+     * What the mapping needs besides the view itself. The engine does not mark attackers and blockers on the
+     * cards (CardView.canAttack is never set on the server); like the Swing client, the gateway reads them from
+     * the prompt's options.
+     */
+    private record Marks(PlayableObjectsList playable, Set<UUID> attackers, Set<UUID> blockers) {
+        static final Marks NONE = new Marks(null, Set.of(), Set.of());
+    }
+
     /** Maps the payload of a server callback. Returns null when the callback type has no DTO yet. */
     static Object payload(ClientCallback call) {
         Object data = call.getData();
@@ -75,7 +84,7 @@ final class ViewMapper {
                     return gameEvent((GameClientMessage) data);
                 }
                 if (data instanceof String) {
-                    return new Dto.GameEvent(null, (String) data, null, null, null, null, null, null, null, null, null);
+                    return new Dto.GameEvent(null, (String) data, null, null, null, null, null, null, null, null, null, null);
                 }
                 return null;
             case END_GAME_INFO:
@@ -100,37 +109,41 @@ final class ViewMapper {
         if (amounts != null) {
             amountLabels = amounts.stream().map(MultiAmountMessage::toString).collect(Collectors.toList());
         }
+        Map<String, Serializable> opts = m.getOptions();
+        Marks marks = new Marks(null, uuidSet(opts, "possibleAttackers"), uuidSet(opts, "possibleBlockers"));
+        Object special = opts == null ? null : opts.get("specialButton");
         return new Dto.GameEvent(
-                m.getGameView() == null ? null : game(m.getGameView()),
+                m.getGameView() == null ? null : game(m.getGameView(), marks),
                 m.getMessage(),
                 m.isFlag(),
                 ids(m.getTargets()),
-                cards(m.getCardsView1(), null),
+                cards(m.getCardsView1(), marks),
                 m.getMin(),
                 m.getMax(),
                 options(m.getOptions()),
                 choice == null ? null : choice(choice),
                 null,
-                amountLabels);
+                amountLabels,
+                special == null ? null : String.valueOf(special));
     }
 
     static Dto.GameEvent gameEvent(GameView view, String message) {
-        return new Dto.GameEvent(game(view), message, null, null, null, null, null, null, null, null, null);
+        return new Dto.GameEvent(game(view, Marks.NONE), message, null, null, null, null, null, null, null, null, null, null);
     }
 
     static Dto.GameEvent abilityEvent(AbilityPickerView view) {
         List<Dto.AbilityOption> abilities = new ArrayList<>();
         view.getChoices().forEach((id, text) -> abilities.add(new Dto.AbilityOption(id.toString(), text)));
-        return new Dto.GameEvent(view.getGameView() == null ? null : game(view.getGameView()), view.getMessage(),
-                null, null, null, null, null, null, null, abilities, null);
+        return new Dto.GameEvent(view.getGameView() == null ? null : game(view.getGameView(), Marks.NONE), view.getMessage(),
+                null, null, null, null, null, null, null, abilities, null, null);
     }
 
-    static Dto.Game game(GameView g) {
-        PlayableObjectsList playable = g.getCanPlayObjects();
+    static Dto.Game game(GameView g, Marks marks) {
+        Marks m = new Marks(g.getCanPlayObjects(), marks.attackers(), marks.blockers());
         PlayerView me = g.getMyPlayer();
         List<Dto.Player> players = new ArrayList<>();
         for (PlayerView p : g.getPlayers()) {
-            players.add(player(p, playable));
+            players.add(player(p, m));
         }
         List<Dto.CombatGroup> combat = new ArrayList<>();
         for (CombatGroupView c : g.getCombat()) {
@@ -149,20 +162,20 @@ final class ViewMapper {
                 g.getPriorityPlayerName(),
                 me == null ? null : str(me.getPlayerId()),
                 players,
-                cards(g.getMyHand(), playable),
-                cards(g.getStack(), playable),
+                cards(g.getMyHand(), m),
+                cards(g.getStack(), m),
                 combat);
     }
 
-    static Dto.Player player(PlayerView p, PlayableObjectsList playable) {
+    static Dto.Player player(PlayerView p, Marks marks) {
         List<Dto.Card> battlefield = new ArrayList<>();
         for (PermanentView perm : p.getBattlefield().values()) {
-            battlefield.add(card(perm, playable));
+            battlefield.add(card(perm, marks));
         }
         List<Dto.Card> command = new ArrayList<>();
         for (CommandObjectView obj : p.getCommandObjectList()) {
             if (obj instanceof CardView) {
-                command.add(card((CardView) obj, playable));
+                command.add(card((CardView) obj, marks));
             }
         }
         return new Dto.Player(
@@ -183,12 +196,12 @@ final class ViewMapper {
                 counters(p.getCounters()),
                 mana(p.getManaPool()),
                 battlefield,
-                cards(p.getGraveyard(), playable),
-                cards(p.getExile(), playable),
+                cards(p.getGraveyard(), marks),
+                cards(p.getExile(), marks),
                 command);
     }
 
-    static Dto.Card card(CardView c, PlayableObjectsList playable) {
+    static Dto.Card card(CardView c, Marks marks) {
         Dto.PermanentState state = null;
         if (c instanceof PermanentView) {
             PermanentView p = (PermanentView) c;
@@ -225,9 +238,9 @@ final class ViewMapper {
                 c.isAbility(),
                 c instanceof CommanderView,
                 commanderInfo(c),
-                playable != null && c.getId() != null && playable.containsObject(c.getId()),
-                c.isCanAttack(),
-                c.isCanBlock(),
+                marks.playable() != null && c.getId() != null && marks.playable().containsObject(c.getId()),
+                marks.attackers().contains(c.getId()),
+                marks.blockers().contains(c.getId()),
                 c.getZone() == null ? null : c.getZone().name(),
                 counters(c.getCounters()),
                 state);
@@ -266,13 +279,13 @@ final class ViewMapper {
         return s == null ? "" : s.replaceAll("<[^>]*>", "").trim();
     }
 
-    static List<Dto.Card> cards(CardsView view, PlayableObjectsList playable) {
+    static List<Dto.Card> cards(CardsView view, Marks marks) {
         if (view == null) {
             return List.of();
         }
         List<Dto.Card> out = new ArrayList<>();
         for (CardView c : view.values()) {
-            out.add(card(c, playable));
+            out.add(card(c, marks));
         }
         return out;
     }
@@ -377,6 +390,19 @@ final class ViewMapper {
         }
         Map<String, String> out = new LinkedHashMap<>();
         options.forEach((k, v) -> out.put(k, String.valueOf(v)));
+        return out;
+    }
+
+    private static Set<UUID> uuidSet(Map<String, Serializable> options, String key) {
+        Object value = options == null ? null : options.get(key);
+        Set<UUID> out = new java.util.HashSet<>();
+        if (value instanceof Collection) {
+            for (Object o : (Collection<?>) value) {
+                if (o instanceof UUID) {
+                    out.add((UUID) o);
+                }
+            }
+        }
         return out;
     }
 

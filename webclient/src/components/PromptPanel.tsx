@@ -77,6 +77,9 @@ export function PromptPanel() {
           <button className="primary" onClick={() => void answerBoolean(true)}>
             Pass / Done
           </button>
+          {e.specialButton && (
+            <button onClick={() => void answerString('special')}>{e.specialButton}</button>
+          )}
           <div className="row wrap">
             {QUICK_PASSES.map(([action, label]) => (
               <button key={action} className="small" onClick={() => void playerAction(action)}>

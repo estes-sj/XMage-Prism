@@ -19,6 +19,7 @@ class Bot {
     this.gameId = null; this.state = null; this.seen = {}; this.handled = new Set();
     this.commanderCast = false; this.commanderSeen = null; this.over = null; this.end = null; this.maxTurn = 0;
     this.concedeWhen = () => false;
+    this.attack = false; this.attacked = new Set(); this.boltsCast = 0;
   }
   open() {
     this.ws = new WebSocket(url);
@@ -62,6 +63,9 @@ class Bot {
     switch (type) {
       case 'GAME_ASK': return this.send('playerBoolean', { ...g, value: false }); // keep the hand
       case 'GAME_TARGET': {
+        const foe = this.state?.players.find((p) => !p.you);
+        const opening = /starting player/i.test(ev.message ?? '');
+        if (!opening && foe && ev.targets?.includes(foe.id)) return this.send('playerUUID', { ...g, value: foe.id }); // aim spells at the opponent
         const mine = me && ev.targets?.includes(me.id);
         if (mine) return this.send('playerUUID', { ...g, value: me.id });
         if (ev.targets?.length && ev.flag) return this.send('playerUUID', { ...g, value: ev.targets[0] });
@@ -69,6 +73,18 @@ class Bot {
       }
       case 'GAME_SELECT': {
         if (this.concedeWhen()) return this.send('playerAction', { ...g, action: 'CONCEDE' });
+        if (process.env.DEBUG && this.state.step === 'DECLARE_ATTACKERS') log(`[${this.name}] turn ${this.state.turn} DECLARE_ATTACKERS prompt "${(ev.message ?? '').replace(/<[^>]*>/g, '')}"`, JSON.stringify(me?.battlefield.filter((c) => c.types.includes('Creature')).map((c) => ({ n: c.name, canAttack: c.canAttack, sick: c.permanent.summoningSick, tapped: c.permanent.tapped }))));
+        if (this.attack && this.state.step === 'DECLARE_ATTACKERS') {
+          const attacker = me?.battlefield.find((c) => c.commanderInfo && c.canAttack);
+          const key = `${this.state.turn}:${attacker?.id}`;
+          if (attacker && !this.attacked.has(key)) { // clicking again would take it out of the attack
+            this.attacked.add(key);
+            log(`[${this.name}] attacking with ${attacker.name} on turn ${this.state.turn}`);
+            return this.send('playerUUID', { ...g, value: attacker.id });
+          }
+        }
+        const bolt = this.attack && this.state.hand.find((c) => c.playable && c.name === 'Lightning Bolt');
+        if (bolt) { this.boltsCast++; log(`[${this.name}] casting Lightning Bolt`); return this.send('playerUUID', { ...g, value: bolt.id }); }
         const cmd = me?.command.find((c) => c.commander && c.playable);
         if (cmd) { log(`[${this.name}] casting commander ${cmd.name}`); return this.send('playerUUID', { ...g, value: cmd.id }); }
         const land = this.state.hand.find((c) => c.playable && c.types.includes('Land'));
@@ -120,6 +136,20 @@ const info = a.commanderSeen?.commanderInfo;
 log('A commander:', a.commanderSeen?.name, JSON.stringify(info));
 if (!a.commanderCast || !b.commanderCast) fail('a commander was never cast');
 
+// A attacks with its commander: declaring attackers, no block from B, then commander damage must be tracked
+a.attack = true;
+const foeName = b.me().name;
+const damageSeen = () => Object.values(a.me()?.battlefield.find((c) => c.commanderInfo)?.commanderInfo.damage ?? {}).reduce((x, y) => x + y, 0);
+const attackDeadline = Date.now() + Number(process.env.ATTACK_WAIT ?? 150000);
+while (Date.now() < attackDeadline && damageSeen() === 0) await new Promise((r) => setTimeout(r, 500));
+const tracked = a.me()?.battlefield.find((c) => c.commanderInfo)?.commanderInfo;
+log('after attack, A commander info:', JSON.stringify(tracked), '| B life:', b.me()?.life, '| bolts cast by A:', a.boltsCast);
+if (tracked?.damage[foeName] !== 3) fail(`expected 3 commander damage to ${foeName}, got ${JSON.stringify(tracked?.damage)} (raw rules: ${JSON.stringify(a.me()?.battlefield.find((c) => c.commanderInfo)?.rules)})`);
+if (b.me().life >= 40) fail('B should have lost life');
+// B sees the same public information about A's commander
+const seenByB = b.state.players.find((p) => !p.you).battlefield.find((c) => c.commanderInfo)?.commanderInfo;
+if (seenByB?.damage[foeName] !== 3) fail('B does not see the commander damage on A\'s commander');
+
 a.concedeWhen = () => true;
 await a.send('playerAction', { gameId: a.gameId, action: 'CONCEDE' });
 const end = Date.now() + 30000;
@@ -128,5 +158,5 @@ log('A end:', a.end?.gameInfo, '| B end:', b.end?.gameInfo);
 if (!a.end || !b.end) fail('both players should receive END_GAME_INFO');
 if (a.end.won || !b.end.won) fail('B should have won');
 log('seen A:', JSON.stringify(a.seen));
-log('OK: commander duel played, commander cast by both, A conceded and B won');
+log('OK: commander duel played, both cast their commander, A attacked for commander damage and a bolt, A conceded and B won');
 process.exit(0);
