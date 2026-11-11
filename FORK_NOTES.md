@@ -8,13 +8,16 @@ touched, so that merging `upstream/master` stays predictable.
 
 | Directory | Purpose |
 |---|---|
-| `Mage.Server.WebGateway/` | In-JVM WebSocket gateway for the browser client |
+| `Mage.Server.WebGateway/` | In-JVM WebSocket gateway for the browser client, plus test tools in `tools/` |
+| `webclient/` | The browser client (Vite, React, TypeScript) and its Playwright tests |
 | `docker/` | Dockerfile for the server image |
 | `docs-site/` | Docusaurus documentation |
 
 ## New top-level files
 
-`docker-compose.yml`, `.dockerignore`, `FORK_NOTES.md`
+`docker-compose.yml`, `.dockerignore`, `FORK_NOTES.md`, and two workflows next to upstream's own:
+`.github/workflows/modern.yml` and `.github/workflows/upstream-drift.yml`. Upstream's workflows (for example `maven.yml`)
+are untouched and will also run on this fork.
 
 ## Touched upstream files
 
@@ -31,3 +34,6 @@ If a merge changes one of these, re-check the gateway:
 - `mage.server.SessionManagerImpl#createSession` / `disconnect`
 - `mage.interfaces.MageServer` (the command API)
 - `mage.interfaces.callback.ClientCallback` (zipped payloads, `decompressData`)
+
+Why each of these is fragile, and what the gateway does about it, is in
+`docs-site/docs/architecture/engine-quirks.md`.
