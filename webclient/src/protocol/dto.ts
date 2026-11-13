@@ -32,6 +32,17 @@ export interface Card {
     zone: string;
     counters: Counter[];
     permanent: PermanentState;
+    targets: string[];
+    abilityId: string;
+    abilityRule: string;
+    imageFileName: string;
+    imageNumber: number;
+    source: Card;
+}
+
+export interface CardGroup {
+    name: string;
+    cards: Card[];
 }
 
 export interface Chat {
@@ -95,6 +106,9 @@ export interface Game {
     hand: Card[];
     stack: Card[];
     combat: CombatGroup[];
+    revealed: CardGroup[];
+    lookedAt: CardGroup[];
+    exileZones: CardGroup[];
 }
 
 export interface GameEnd {
@@ -105,6 +119,7 @@ export interface GameEnd {
     wins: number;
     loses: number;
     winsNeeded: number;
+    players: Player[];
 }
 
 export interface GameEvent {
@@ -113,6 +128,7 @@ export interface GameEvent {
     flag: boolean;
     targets: string[];
     cards: Card[];
+    cards2: Card[];
     min: number;
     max: number;
     options: { [index: string]: string };
@@ -159,6 +175,9 @@ export interface Player {
     initiative: boolean;
     wins: number;
     winsNeeded: number;
+    timeLeftSeconds: number;
+    timerActive: boolean;
+    designations: string[];
     counters: Counter[];
     mana: ManaPool;
     battlefield: Card[];
@@ -171,6 +190,40 @@ export interface Seat {
     playerId: string;
     name: string;
     playerType: string;
+}
+
+export interface Settings {
+    autoPayMana: boolean;
+    autoPayOnlyWhenOneChoice: boolean;
+    passAfterCast: boolean;
+    passAfterActivation: boolean;
+    autoOrderTriggers: boolean;
+    autoTargetLevel: number;
+    confirmEmptyManaPool: boolean;
+    useFirstManaAbility: boolean;
+    allowRequestShowHand: boolean;
+    stops: Stops;
+}
+
+export interface StepStops {
+    upkeep: boolean;
+    draw: boolean;
+    main1: boolean;
+    beforeCombat: boolean;
+    endOfCombat: boolean;
+    main2: boolean;
+    endOfTurn: boolean;
+}
+
+export interface Stops {
+    yourTurn: StepStops;
+    opponentTurn: StepStops;
+    declareAttackers: boolean;
+    blockersWithAnyPermanents: boolean;
+    blockersWithZeroPermanents: boolean;
+    allMainPhases: boolean;
+    allEndPhases: boolean;
+    newStackObjects: boolean;
 }
 
 export interface Table {

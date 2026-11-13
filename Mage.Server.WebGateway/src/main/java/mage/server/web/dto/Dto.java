@@ -64,7 +64,19 @@ public final class Dto {
             boolean canBlock,
             String zone,
             List<Counter> counters,
-            PermanentState permanent) {
+            PermanentState permanent,
+            /** objects this stack item targets: card ids and player ids, used to draw arrows */
+            List<String> targets,
+            /** for an ability shown as a card: the id of the ability itself, which the trigger ordering actions need */
+            String abilityId,
+            /** for an ability shown as a card: its first rule line, used to order all abilities with the same text */
+            String abilityRule,
+            /** the image name the original client looks tokens up by (the token name without "Token") */
+            String imageFileName,
+            /** which of several images of the same token to use, 0 for the only one */
+            int imageNumber,
+            /** for an ability shown as a card (a trigger, a stack item): the card it comes from, which the original draws instead */
+            Card source) {
     }
 
     public record ManaPool(int white, int blue, int black, int red, int green, int colorless) {
@@ -85,12 +97,20 @@ public final class Dto {
             boolean initiative,
             int wins,
             int winsNeeded,
+            /** seconds left on the player's match clock, 0 when there is no limit */
+            int timeLeftSeconds,
+            boolean timerActive,
+            List<String> designations,
             List<Counter> counters,
             ManaPool mana,
             List<Card> battlefield,
             List<Card> graveyard,
             List<Card> exile,
             List<Card> command) {
+    }
+
+    /** A named set of cards: revealed cards, cards looked at, or a named exile zone. */
+    public record CardGroup(String name, List<Card> cards) {
     }
 
     public record CombatGroup(String defenderId, String defenderName, boolean blocked, List<String> attackers, List<String> blockers) {
@@ -106,7 +126,10 @@ public final class Dto {
             List<Player> players,
             List<Card> hand,
             List<Card> stack,
-            List<CombatGroup> combat) {
+            List<CombatGroup> combat,
+            List<CardGroup> revealed,
+            List<CardGroup> lookedAt,
+            List<CardGroup> exileZones) {
     }
 
     public record AbilityOption(String id, String text) {
@@ -125,6 +148,8 @@ public final class Dto {
             Boolean flag,
             List<String> targets,
             List<Card> cards,
+            /** the second pile of a pile choice */
+            List<Card> cards2,
             Integer min,
             Integer max,
             Map<String, String> options,
@@ -135,7 +160,7 @@ public final class Dto {
             String specialButton) {
     }
 
-    public record GameEnd(String gameInfo, String matchInfo, String additionalInfo, boolean won, int wins, int loses, int winsNeeded) {
+    public record GameEnd(String gameInfo, String matchInfo, String additionalInfo, boolean won, int wins, int loses, int winsNeeded, List<Player> players) {
     }
 
     public record Chat(String username, long time, String message, String color, String messageType, String turnInfo) {
@@ -167,5 +192,39 @@ public final class Dto {
     }
 
     public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid) {
+    }
+
+    /** Which steps stop the player with a prompt, for one kind of turn. */
+    public record StepStops(boolean upkeep, boolean draw, boolean main1, boolean beforeCombat, boolean endOfCombat, boolean main2, boolean endOfTurn) {
+    }
+
+    /** Mirrors the engine's UserSkipPrioritySteps, the "Phases" tab of the Swing client's preferences. */
+    public record Stops(
+            StepStops yourTurn,
+            StepStops opponentTurn,
+            boolean declareAttackers,
+            boolean blockersWithAnyPermanents,
+            boolean blockersWithZeroPermanents,
+            boolean allMainPhases,
+            boolean allEndPhases,
+            boolean newStackObjects) {
+    }
+
+    /**
+     * Game settings the engine reads from the player (UserData). The defaults match the Swing client's:
+     * automatic mana payment, passing after a cast or activation, and automatic trigger ordering.
+     */
+    public record Settings(
+            boolean autoPayMana,
+            boolean autoPayOnlyWhenOneChoice,
+            boolean passAfterCast,
+            boolean passAfterActivation,
+            boolean autoOrderTriggers,
+            /** 0 = never, 1 = only when there is no real choice, 2 = always when possible */
+            int autoTargetLevel,
+            boolean confirmEmptyManaPool,
+            boolean useFirstManaAbility,
+            boolean allowRequestShowHand,
+            Stops stops) {
     }
 }

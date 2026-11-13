@@ -19,7 +19,6 @@ import mage.constants.SkillLevel;
 import mage.game.match.MatchOptions;
 import mage.players.PlayerType;
 import mage.view.TableView;
-import mage.players.net.UserData;
 import mage.server.WebGatewayAccess;
 import org.apache.log4j.Logger;
 
@@ -51,6 +50,7 @@ final class WebSession {
     private final String sessionId = UUID.randomUUID().toString();
     private long seq;
     private String userName = "";
+    private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
@@ -110,10 +110,16 @@ final class WebSession {
                         payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());
                 if (ok) {
                     userName = user;
-                    // the Swing client always follows connectUser with this call, it finishes the login
-                    server.connectSetUserData(sessionId, UserData.getDefaultUserDataView(), "web", UUID.randomUUID().toString());
+                    // the Swing client always follows connectUser with this call, it finishes the login. The
+                    // client's own settings come with it, so a reconnect restores them
+                    applySettings(payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null);
                 }
                 reply(id, p -> p.put("connected", ok));
+                break;
+            }
+            case "setSettings": {
+                Dto.Settings applied = applySettings(Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class));
+                reply(id, p -> p.set("settings", Json.MAPPER.valueToTree(applied)));
                 break;
             }
             case "serverState":
@@ -182,7 +188,8 @@ final class WebSession {
                 reply(id, p -> p.put("joined", true));
                 break;
             case "playerUUID":
-                server.sendPlayerUUID(uuid(payload, "gameId"), sessionId, uuid(payload, "value"));
+                // a null value is valid: the trigger order dialog uses it to refresh the shown abilities
+                server.sendPlayerUUID(uuid(payload, "gameId"), sessionId, payload.path("value").isNull() || !payload.has("value") ? null : uuid(payload, "value"));
                 reply(id, p -> p.put("sent", true));
                 break;
             case "playerBoolean":
@@ -205,6 +212,7 @@ final class WebSession {
             case "playerAction": {
                 PlayerAction action = PlayerAction.valueOf(payload.path("action").asText());
                 UUID gameId = uuid(payload, "gameId");
+                Object data = actionData(action, payload.path("data"));
                 if (action.name().startsWith("PASS_PRIORITY")) {
                     // The engine applies these straight away, without waiting for the player's response slot to
                     // open (HumanPlayer.skip). Sent right after a prompt arrives, one can land before the engine
@@ -212,17 +220,23 @@ final class WebSession {
                     // a script does, so give the engine a moment.
                     DELAYED.schedule(() -> {
                         try {
-                            server.sendPlayerAction(action, gameId, sessionId, null);
+                            server.sendPlayerAction(action, gameId, sessionId, data);
                         } catch (Exception e) {
                             logger.warn("delayed " + action + " failed for session " + sessionId, e);
                         }
                     }, PASS_ACTION_DELAY_MS, TimeUnit.MILLISECONDS);
                 } else {
-                    server.sendPlayerAction(action, gameId, sessionId, null);
+                    server.sendPlayerAction(action, gameId, sessionId, data);
                 }
                 reply(id, p -> p.put("sent", true));
                 break;
             }
+            case "cheat":
+                // runs the server's config/init.txt cheats for this player; the engine ignores it unless the server
+                // was started in test mode (-Dxmage.testMode=true), which only the dev stack does
+                server.cheatShow(uuid(payload, "gameId"), sessionId, uuid(payload, "playerId"));
+                reply(id, p -> p.put("sent", true));
+                break;
             case "matchQuit":
                 server.matchQuit(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("quit", true));
@@ -250,6 +264,13 @@ final class WebSession {
             default:
                 sendError(id, "unknown command: " + type);
         }
+    }
+
+    /** Sends the player's settings to the engine, null means the defaults. */
+    private Dto.Settings applySettings(Dto.Settings requested) throws Exception {
+        Dto.Settings settings = requested == null ? SettingsSupport.defaults() : requested;
+        server.connectSetUserData(sessionId, SettingsSupport.toUserData(settings, userIdStr), "web", userIdStr);
+        return settings;
     }
 
     private void createTable(String id, JsonNode payload) throws Exception {
@@ -295,6 +316,25 @@ final class WebSession {
             p.put("joined", ok);
             p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true)));
         });
+    }
+
+    /** Extra data some actions carry: an ability id, or an ability's rule text for the trigger auto-order actions. */
+    private static Object actionData(PlayerAction action, JsonNode data) {
+        if (data == null || data.isMissingNode() || data.isNull()) {
+            return null;
+        }
+        switch (action) {
+            case TRIGGER_AUTO_ORDER_ABILITY_FIRST:
+            case TRIGGER_AUTO_ORDER_ABILITY_LAST:
+                return UUID.fromString(data.asText());
+            case TRIGGER_AUTO_ORDER_NAME_FIRST:
+            case TRIGGER_AUTO_ORDER_NAME_LAST:
+                return data.asText();
+            case ROLLBACK_TURNS:
+                return data.asInt();
+            default:
+                return data.isNumber() ? (Object) data.asInt() : data.asText();
+        }
     }
 
     private UUID mainRoom() throws Exception {

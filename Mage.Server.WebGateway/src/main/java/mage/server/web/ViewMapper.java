@@ -10,8 +10,14 @@ import mage.players.PlayableObjectsList;
 import mage.server.web.dto.Dto;
 import mage.util.MultiAmountMessage;
 import mage.view.AbilityPickerView;
+import mage.view.AbilityView;
+import mage.view.StackAbilityView;
 import mage.view.CardView;
 import mage.view.CardsView;
+import mage.view.ExileView;
+import mage.view.LookedAtView;
+import mage.view.RevealedView;
+import mage.view.SimpleCardView;
 import mage.view.ChatMessage;
 import mage.view.CombatGroupView;
 import mage.view.CommandObjectView;
@@ -84,7 +90,7 @@ final class ViewMapper {
                     return gameEvent((GameClientMessage) data);
                 }
                 if (data instanceof String) {
-                    return new Dto.GameEvent(null, (String) data, null, null, null, null, null, null, null, null, null, null);
+                    return new Dto.GameEvent(null, (String) data, null, null, null, null, null, null, null, null, null, null, null);
                 }
                 return null;
             case END_GAME_INFO:
@@ -118,6 +124,7 @@ final class ViewMapper {
                 m.isFlag(),
                 ids(m.getTargets()),
                 cards(m.getCardsView1(), marks),
+                cards(m.getCardsView2(), marks),
                 m.getMin(),
                 m.getMax(),
                 options(m.getOptions()),
@@ -128,14 +135,14 @@ final class ViewMapper {
     }
 
     static Dto.GameEvent gameEvent(GameView view, String message) {
-        return new Dto.GameEvent(game(view, Marks.NONE), message, null, null, null, null, null, null, null, null, null, null);
+        return new Dto.GameEvent(game(view, Marks.NONE), message, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     static Dto.GameEvent abilityEvent(AbilityPickerView view) {
         List<Dto.AbilityOption> abilities = new ArrayList<>();
         view.getChoices().forEach((id, text) -> abilities.add(new Dto.AbilityOption(id.toString(), text)));
         return new Dto.GameEvent(view.getGameView() == null ? null : game(view.getGameView(), Marks.NONE), view.getMessage(),
-                null, null, null, null, null, null, null, abilities, null, null);
+                null, null, null, null, null, null, null, null, abilities, null, null);
     }
 
     static Dto.Game game(GameView g, Marks marks) {
@@ -164,10 +171,52 @@ final class ViewMapper {
                 players,
                 cards(g.getMyHand(), m),
                 cards(g.getStack(), m),
-                combat);
+                combat,
+                groups(g.getRevealed(), m),
+                lookedAtGroups(g.getLookedAt()),
+                exileGroups(g.getExile(), m));
     }
 
-    static Dto.Player player(PlayerView p, Marks marks) {
+    private static List<Dto.CardGroup> groups(List<RevealedView> views, Marks marks) {
+        List<Dto.CardGroup> out = new ArrayList<>();
+        if (views != null) {
+            for (RevealedView v : views) {
+                out.add(new Dto.CardGroup(v.getName(), cards(v.getCards(), marks)));
+            }
+        }
+        return out;
+    }
+
+    /** Looked-at cards come as ids with a set and number only, which is enough to show their art. */
+    private static List<Dto.CardGroup> lookedAtGroups(List<LookedAtView> views) {
+        List<Dto.CardGroup> out = new ArrayList<>();
+        if (views != null) {
+            for (LookedAtView v : views) {
+                List<Dto.Card> cards = new ArrayList<>();
+                if (v.getCards() != null) {
+                    for (SimpleCardView c : v.getCards().values()) {
+                        cards.add(new Dto.Card(str(c.getId()), "", c.getExpansionSetCode(), c.getCardNumber(), "", 0,
+                                List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null,
+                                false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null));
+                    }
+                }
+                out.add(new Dto.CardGroup(v.getName(), cards));
+            }
+        }
+        return out;
+    }
+
+    private static List<Dto.CardGroup> exileGroups(List<ExileView> views, Marks marks) {
+        List<Dto.CardGroup> out = new ArrayList<>();
+        if (views != null) {
+            for (ExileView v : views) {
+                out.add(new Dto.CardGroup(v.getName(), cards(v, marks)));
+            }
+        }
+        return out;
+    }
+
+        static Dto.Player player(PlayerView p, Marks marks) {
         List<Dto.Card> battlefield = new ArrayList<>();
         for (PermanentView perm : p.getBattlefield().values()) {
             battlefield.add(card(perm, marks));
@@ -193,6 +242,9 @@ final class ViewMapper {
                 p.isInitiative(),
                 p.getWins(),
                 p.getWinsNeeded(),
+                Math.max(0, p.getPriorityTimeLeftSecs()),
+                p.isTimerActive(),
+                p.getDesignationNames() == null ? List.of() : new ArrayList<>(p.getDesignationNames()),
                 counters(p.getCounters()),
                 mana(p.getManaPool()),
                 battlefield,
@@ -202,6 +254,10 @@ final class ViewMapper {
     }
 
     static Dto.Card card(CardView c, Marks marks) {
+        return card(c, marks, true);
+    }
+
+    private static Dto.Card card(CardView c, Marks marks, boolean withSource) {
         Dto.PermanentState state = null;
         if (c instanceof PermanentView) {
             PermanentView p = (PermanentView) c;
@@ -219,7 +275,7 @@ final class ViewMapper {
         }
         return new Dto.Card(
                 str(c.getId()),
-                c.getDisplayName(),
+                displayName(c),
                 c.getExpansionSetCode(),
                 c.getCardNumber(),
                 c.getManaCostStr(),
@@ -243,7 +299,13 @@ final class ViewMapper {
                 marks.blockers().contains(c.getId()),
                 c.getZone() == null ? null : c.getZone().name(),
                 counters(c.getCounters()),
-                state);
+                state,
+                c.getTargets() == null ? List.of() : strings(c.getTargets()),
+                abilityId(c),
+                abilityRule(c),
+                c.getImageFileName(),
+                c.getImageNumber(),
+                withSource ? sourceOf(c, marks) : null);
     }
 
     private static final Pattern CAST_COUNT = Pattern.compile("(\\d+) times? played from the command zone");
@@ -275,6 +337,53 @@ final class ViewMapper {
         return commander ? new Dto.CommanderInfo(casts, casts * 2, damage) : null;
     }
 
+    /** The card an ability view comes from, mapped without a source of its own. */
+    private static Dto.Card sourceOf(CardView c, Marks marks) {
+        CardView source = sourceView(c);
+        return source == null ? null : card(source, marks, false);
+    }
+
+    private static CardView sourceView(CardView c) {
+        if (c instanceof AbilityView) {
+            return ((AbilityView) c).getSourceCard();
+        }
+        if (c instanceof StackAbilityView) {
+            return ((StackAbilityView) c).getSourceCard();
+        }
+        return null;
+    }
+
+    /** The name to show: the display name, or the source card's name for views (such as triggers) that have no display name. */
+    private static String displayName(CardView c) {
+        String name = c.getDisplayName();
+        return name == null || name.isEmpty() ? c.getName() : name;
+    }
+
+    /** An ability the engine shows as a card has no set; the view of the ability itself is the card, or an inner view. */
+    private static CardView abilityView(CardView c) {
+        if (c.getAbility() != null) {
+            return c.getAbility();
+        }
+        String set = c.getExpansionSetCode();
+        return (set == null || set.isEmpty()) && c.getRules() != null && !c.getRules().isEmpty() ? c : null;
+    }
+
+    private static String abilityId(CardView c) {
+        CardView ability = abilityView(c);
+        return ability == null ? null : str(ability.getId());
+    }
+
+    private static String abilityRule(CardView c) {
+        CardView ability = abilityView(c);
+        if (ability == null || ability.getRules() == null || ability.getRules().isEmpty()) {
+            return null;
+        }
+        // the engine's own wording for ordering, the source card's name stands in for {this}
+        CardView source = sourceView(c);
+        String name = source != null ? displayName(source) : displayName(c);
+        return ability.getRules().get(0).replace("{this}", name == null ? "" : name);
+    }
+
     private static String stripTags(String s) {
         return s == null ? "" : s.replaceAll("<[^>]*>", "").trim();
     }
@@ -303,8 +412,14 @@ final class ViewMapper {
     }
 
     static Dto.GameEnd gameEnd(GameEndView v) {
+        List<Dto.Player> players = new ArrayList<>();
+        if (v.getPlayers() != null) {
+            for (PlayerView p : v.getPlayers()) {
+                players.add(player(p, Marks.NONE));
+            }
+        }
         return new Dto.GameEnd(v.getGameInfo(), v.getMatchInfo(), v.getAdditionalInfo(),
-                v.hasWon(), v.getWins(), v.getLoses(), v.getWinsNeeded());
+                v.hasWon(), v.getWins(), v.getLoses(), v.getWinsNeeded(), players);
     }
 
     // ---- chat, lobby ----
