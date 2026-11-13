@@ -1,0 +1,16 @@
+# Development stack: the engine's test mode plus seeded boards, on its own port and with its own data.
+#   docker compose -p xmagedev -f docker-compose.yml -f docker/compose.dev.yml up -d --build
+# Never use this for the real deployment, test mode lets any player run the cheats in docker/dev/init.txt.
+services:
+  server:
+    image: xmage-modern/server:dev
+    ports: !override
+      - "18081:8080"
+    volumes: !override
+      - xmage-dev-db:/opt/xmage/db
+      - ./docker/dev/init.txt:/opt/xmage/config/init.txt:ro
+    environment:
+      JAVA_OPTS: "-Xmx2g -Dxmage.testMode=true"
+
+volumes:
+  xmage-dev-db:

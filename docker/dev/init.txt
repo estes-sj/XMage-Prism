@@ -1,0 +1,55 @@
+// Seeded boards for developing the web client. Choose a group in the cheat prompt, see Mage.Server/release/config/init.example.txt
+
+[swarm]
+battlefield:Human:Gisa, the Hellraiser:1
+battlefield:Human:Ghoulcaller Gisa:1
+battlefield:Human:Champion of the Perished:1
+battlefield:Human:Ayara, First of Locthwain:1
+battlefield:Human:Phyrexian Altar:1
+battlefield:Human:Swamp:9
+battlefield:Human:Plains:4
+battlefield:Human:Unholy Grotto:1
+battlefield:Human:Sunscorched Desert:1
+battlefield:Human:Witch's Cottage:1
+battlefield:Human:Field of Ruin:1
+battlefield:Human:Volatile Fault:1
+battlefield:Human:Mortuary Mire:1
+token:Human:ZombieToken:26
+token:Human:ZombieRogueToken:14
+graveyard:Human:Cremate:2
+graveyard:Human:Go for the Throat:1
+exiled:Human:Swords to Plowshares:1
+hand:Human:Baleful Mastery:2
+hand:Human:Zombie Trailblazer:1
+hand:Human:Consuming Corruption:1
+hand:Human:Ghost Vacuum:1
+hand:Human:Endless Ranks of the Dead:1
+hand:Human:Mortuary Mire:2
+battlefield:Computer:Containment Priest:1
+battlefield:Computer:Stone Haven Outfitter:1
+battlefield:Computer:Serra Angel:1
+battlefield:Computer:Glorious Anthem:1
+battlefield:Computer:Karn Liberated:1
+loyalty:Computer:Karn Liberated:3
+battlefield:Computer:Sol Ring:1
+battlefield:Computer:Plains:7
+battlefield:Computer:Forest:3
+token:Computer:TreasureToken:4
+graveyard:Computer:Lightning Bolt:3
+exiled:Computer:Grizzly Bears:2
+
+[board]
+battlefield:Human:Mountain:4
+hand:Human:Lightning Bolt:3
+battlefield:Human:Grizzly Bears:2
+battlefield:Human:Serra Angel:1
+battlefield:Human:Llanowar Elves:1
+battlefield:Human:Plains:5
+battlefield:Human:Forest:4
+battlefield:Human:Sol Ring:1
+hand:Human:Lightning Bolt:2
+hand:Human:Counterspell:1
+hand:Human:Wrath of God:1
+battlefield:Computer:Grizzly Bears:3
+battlefield:Computer:Serra Angel:1
+battlefield:Computer:Plains:6

@@ -7,6 +7,9 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `smoke.mjs [url] [name]` | Login, server state, game types |
 | `play-vs-ai.mjs [url] [name]` | A full game against the AI over the gateway: table, start, prompts, concede |
 | `commander-duel.mjs url deck.txt` | Two humans play a Commander duel; both cast their commander, one concedes |
+| `capture-fixture.mjs url group out.json` | Seeds a game on the dev stack (test mode) with a group from `docker/dev/init.txt` and saves what the engine sends, for the client's demo route |
+| `capture-combat.mjs url dir` | Plays a real game on the dev stack and saves a targeted spell on the stack, an attack, and a blocked attack |
+| `DumpImageTables.java` | Dumps the original client's card and token image tables to `webclient/src/images/scryfall-tables.json` |
 | `RemotingCheck.java` | The classic remoting protocol (what the Swing client uses) still works next to the gateway |
 
 `url` defaults to `ws://localhost:8080/ws`.

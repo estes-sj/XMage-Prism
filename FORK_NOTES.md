@@ -10,7 +10,7 @@ touched, so that merging `upstream/master` stays predictable.
 |---|---|
 | `Mage.Server.WebGateway/` | In-JVM WebSocket gateway for the browser client, plus test tools in `tools/` |
 | `webclient/` | The browser client (Vite, React, TypeScript) and its Playwright tests |
-| `docker/` | Dockerfile for the server image |
+| `docker/` | Dockerfile for the server image, and `compose.dev.yml` with `dev/init.txt` for the test-mode dev stack |
 | `docs-site/` | Docusaurus documentation |
 
 ## New top-level files
