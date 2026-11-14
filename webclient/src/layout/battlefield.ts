@@ -1,0 +1,386 @@
+/**
+ * Battlefield layout, a port of the original client's CardPluginImpl.sortPermanents and CardLayoutStrategyImpl:
+ *
+ * - three kinds of rows: creatures, lands and everything else, mirrored for the player at the top
+ * - lands and tokens that are identical stack up (at most five), every other card stands alone
+ * - attachments sit behind their host, peeking out above and to the left of it
+ * - room is kept beside every stack for a tapped (rotated) card
+ * - the card size starts at its maximum and shrinks until everything fits, below the minimum the rows scroll
+ * - beyond the original: with `shareRows`, lands and other permanents first try to sit in the free space of the creature
+ *   rows (right-aligned), which fits larger cards when the screen is wide and not tall
+ *
+ * It is a pure function of the permanents and the available size, so it is tested without a browser.
+ */
+import type { Card } from '../protocol/messages'
+
+const GUTTER = 15
+const EXTRA_CARD_SPACING_X = 0.04
+const CARD_SPACING_Y = 0.03
+const STACK_SPACING_X = 0.07
+const STACK_SPACING_Y = 0.1
+const ATTACHMENT_SPACING_Y = 0.13
+const ATTACHMENT_OFFSET_X = 12
+const ATTACHMENT_OFFSET_Y = 12
+const ATTACHMENTS_MAX_COLUMNS = 10
+const STACK_MAX = 5
+const WIDTH_STEP = 6
+export const CARD_ASPECT = 3.5 / 2.5
+
+export interface LayoutOptions {
+  width: number
+  height: number
+  /** the player at the top of the screen gets the rows in the opposite order */
+  top: boolean
+  minCardWidth: number
+  maxCardWidth: number
+  /** let lands and other permanents share the creature rows, default true */
+  shareRows?: boolean
+}
+
+export interface Placed {
+  x: number
+  y: number
+  /** higher is drawn on top */
+  z: number
+  /** an attachment drawn behind its host */
+  attachment: boolean
+}
+
+export interface PlacedStack {
+  /** the cards of the stack, bottom first */
+  ids: string[]
+  x: number
+  y: number
+}
+
+export interface Layout {
+  cardWidth: number
+  cardHeight: number
+  placed: Map<string, Placed>
+  stacks: PlacedStack[]
+  /** the height the rows need, larger than the available height only when the cards are at their minimum size */
+  contentHeight: number
+}
+
+type RowType = 'land' | 'creature' | 'other'
+
+interface Stack {
+  cards: Card[]
+  attachments: number
+  columns: number
+}
+
+interface Dims {
+  cardWidth: number
+  cardHeight: number
+  extraSpacingX: number
+  spacingX: number
+  spacingY: number
+  stackX: number
+  stackY: number
+  attachmentY: number
+}
+
+const isLand = (c: Card) => c.types.includes('Land')
+const isCreature = (c: Card) => c.types.includes('Creature')
+
+function rowTypeOf(c: Card): RowType {
+  if (isCreature(c)) return 'creature'
+  return isLand(c) ? 'land' : 'other'
+}
+
+function sameList(a: string[], b: string[]) {
+  return a.length === b.length && a.every((v, i) => v === b[i])
+}
+
+function countersKey(c: Card) {
+  return c.counters
+    .map((k) => `${k.name}:${k.count}`)
+    .sort()
+    .join('|')
+}
+
+/** Identical lands and tokens share a stack. Everything else, creature cards and spells alike, never does. */
+function canStack(a: Card, b: Card): boolean {
+  return (
+    a.token === b.token &&
+    a.name === b.name &&
+    a.power === b.power &&
+    a.toughness === b.toughness &&
+    sameList(a.rules, b.rules) &&
+    countersKey(a) === countersKey(b) &&
+    (!isCreature(b) || a.permanent?.summoningSick === b.permanent?.summoningSick)
+  )
+}
+
+function hasAttachments(c: Card) {
+  return (c.permanent?.attachments.length ?? 0) > 0
+}
+
+export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout {
+  const byId = new Map(cards.map((c) => [c.id, c]))
+  // an attachment whose host is not on this battlefield is laid out as a normal card
+  const attachedToHere = (c: Card) => !!c.permanent?.attachedTo && byId.has(c.permanent.attachedTo)
+
+  // ---- stacks ----
+  function createStacks(type: RowType): Stack[] {
+    const row: Stack[] = []
+    for (const card of cards) {
+      if (rowTypeOf(card) !== type || attachedToHere(card)) continue
+      if ((!isLand(card) && !card.token) || (isCreature(card) && !card.token)) {
+        row.push(newStack(card))
+        continue
+      }
+      let insertAt = -1
+      let joined = false
+      for (let i = 0; i < row.length; i++) {
+        const stack = row[i]
+        const first = stack.cards[0]
+        if (canStack(first, card)) {
+          if (hasAttachments(first)) {
+            insertAt = i // goes to the left of equal cards that carry attachments
+            break
+          }
+          if (hasAttachments(card) || stack.cards.length === STACK_MAX) {
+            insertAt = i + 1 // goes to the right
+            continue
+          }
+          stack.cards.unshift(card)
+          joined = true
+          break
+        }
+        if (insertAt !== -1) break
+      }
+      if (joined) continue
+      const stack = newStack(card)
+      if (insertAt === -1) row.push(stack)
+      else row.splice(insertAt, 0, stack)
+    }
+    return row
+  }
+
+  function attachmentInfo(host: Card, depth = 0): { columns: number; count: number } {
+    let columns = depth + 1
+    let count = 0
+    for (const id of host.permanent?.attachments ?? []) {
+      const a = byId.get(id)
+      if (!a) continue
+      count++
+      if (hasAttachments(a)) {
+        const inner = attachmentInfo(a, depth + 1)
+        if (inner.columns > columns) {
+          columns = inner.columns
+          count += inner.count
+        }
+      }
+    }
+    return { columns, count }
+  }
+
+  function newStack(card: Card): Stack {
+    if (hasAttachments(card)) {
+      const info = attachmentInfo(card)
+      return { cards: [card], attachments: info.count, columns: info.columns }
+    }
+    return { cards: [card], attachments: 0, columns: 0 }
+  }
+
+  const allLands = createStacks('land')
+  const allCreatures = createStacks('creature')
+  const allOthers = createStacks('other')
+
+  // ---- fit ----
+  let dims = dimsFor(options.maxCardWidth)
+  let rows: Stack[][] = []
+  const stackWidth = (s: Stack) => dims.cardWidth + (s.cards.length - 1) * dims.stackX + dims.spacingX + ATTACHMENT_OFFSET_X * s.columns
+  const stackHeight = (s: Stack) => dims.cardHeight + (s.cards.length - 1) * dims.stackY + dims.spacingY + dims.attachmentY * s.attachments
+  const rowWidth = (r: Stack[]) => (r.length === 0 ? 0 : r.reduce((w, s) => w + stackWidth(s), 0) + GUTTER * 2 - dims.extraSpacingX)
+  const rowHeight = (r: Stack[]) => r.reduce((h, s) => Math.max(h, stackHeight(s)), 0)
+  const rowsHeight = (rs: Stack[][]) => rs.reduce((h, r) => h + rowHeight(r), 0) - dims.spacingY + GUTTER * 2
+
+  function dimsFor(cardWidth: number): Dims {
+    const cardHeight = Math.round(cardWidth * CARD_ASPECT)
+    const extraSpacingX = Math.round(cardWidth * EXTRA_CARD_SPACING_X)
+    return {
+      cardWidth,
+      cardHeight,
+      extraSpacingX,
+      // room for the tapped (rotated) card beside it
+      spacingX: cardHeight - cardWidth + extraSpacingX,
+      spacingY: Math.round(cardHeight * CARD_SPACING_Y),
+      stackX: Math.round(cardWidth * STACK_SPACING_X),
+      stackY: Math.round(cardHeight * STACK_SPACING_Y),
+      attachmentY: Math.round(cardHeight * ATTACHMENT_SPACING_Y),
+    }
+  }
+
+  /** Moves as many stacks of `source` into new rows as fit, returns nothing, `source` loses what was placed. */
+  function wrap(source: Stack[], insertIndex: number) {
+    const allowOverflow = dims.cardWidth <= options.minCardWidth
+    let current: Stack[] = []
+    const sourceHeight = rowHeight(source)
+    for (let i = 0; i < source.length; i++) {
+      const stack = source[i]
+      const width = rowWidth(current)
+      if (current.length > 0 && width + stackWidth(stack) > options.width) {
+        if (!allowOverflow && width > options.width) break
+        if (!allowOverflow && rowsHeight(rows) + sourceHeight > options.height) break
+        rows.splice(insertIndex === -1 ? rows.length : insertIndex, 0, current)
+        current = []
+      }
+      current.push(stack)
+    }
+    if (current.length > 0) {
+      const width = rowWidth(current)
+      if (allowOverflow || width <= options.width) {
+        if (allowOverflow || rowsHeight(rows) + sourceHeight <= options.height) {
+          rows.splice(insertIndex === -1 ? rows.length : insertIndex, 0, current)
+        }
+      }
+    }
+    for (const row of rows) for (const stack of row) {
+      const at = source.indexOf(stack)
+      if (at >= 0) source.splice(at, 1)
+    }
+  }
+
+  /** Puts leftover stacks into the free space at the end of an existing row. */
+  function fillRow(source: Stack[], row: Stack[]) {
+    let width = rowWidth(row)
+    while (source.length > 0) {
+      const stack = source[0]
+      width += stackWidth(stack)
+      if (width > options.width) break
+      if (stackHeight(stack) > rowHeight(row) && rowsHeight(rows) - rowHeight(row) + stackHeight(stack) > options.height) break
+      row.push(source.shift()!)
+    }
+  }
+
+  /**
+   * Fewest rows: creatures first, then lands and other permanents fill the free space at the end of those rows, and only
+   * what is left gets rows of its own.
+   */
+  function attemptShared(): boolean {
+    rows = []
+    const lands = [...allLands]
+    const creatures = [...allCreatures]
+    const others = [...allOthers]
+    wrap(creatures, -1)
+    const creatureRows = rows.length
+    for (const row of rows) {
+      fillRow(lands, row)
+      fillRow(others, row)
+    }
+    wrap(lands, -1)
+    wrap(others, -1)
+    if (options.top && rows.length > creatureRows) {
+      // the top player's lands and others sit above the creatures, nearest the opponent's side
+      rows.unshift(...rows.splice(creatureRows))
+    }
+    return creatures.length === 0 && lands.length === 0 && others.length === 0
+  }
+
+  let cardWidth = options.maxCardWidth
+  for (;;) {
+    dims = dimsFor(cardWidth)
+    if (options.shareRows !== false && attemptShared()) break
+    rows = []
+    const lands = [...allLands]
+    const creatures = [...allCreatures]
+    let others = [...allOthers]
+
+    let addOthersIndex: number
+    if (options.top) {
+      wrap(lands, -1)
+      wrap(others, rows.length)
+      addOthersIndex = rows.length
+      wrap(creatures, addOthersIndex)
+    } else {
+      wrap(creatures, -1)
+      addOthersIndex = rows.length
+      wrap(lands, rows.length)
+      wrap(others, rows.length)
+    }
+
+    const storedRows = rows.map((r) => [...r])
+    const storedOthers = [...others]
+    for (const row of rows) fillRow(others, row)
+    if (creatures.length === 0 && lands.length === 0 && others.length === 0) break
+
+    rows = storedRows
+    others = storedOthers
+    wrap(others, addOthersIndex)
+    for (const row of rows) fillRow(others, row)
+    if (creatures.length === 0 && lands.length === 0 && others.length === 0) break
+
+    if (cardWidth <= options.minCardWidth) break // the rows scroll, wrap() has accepted the overflow
+    cardWidth = Math.max(options.minCardWidth, cardWidth - WIDTH_STEP)
+  }
+
+  // ---- positions ----
+  const placed = new Map<string, Placed>()
+  const placedStacks: PlacedStack[] = []
+  let z = 1
+  let y = GUTTER
+  for (const row of rows) {
+    let rowBottom = 0
+    let x = GUTTER
+    const hasCreatures = row.some((st) => rowTypeOf(st.cards[0]) === 'creature')
+    const tailStart = row.findIndex((st) => (hasCreatures ? rowTypeOf(st.cards[0]) !== 'creature' : rowTypeOf(st.cards[0]) === 'other'))
+    for (let si = 0; si < row.length; si++) {
+      const stack = row[si]
+      // lands and other permanents that share a row with creatures, and other permanents on their own, sit at the right edge
+      if (si === tailStart) {
+        x = options.width - GUTTER + dims.extraSpacingX
+        for (let i = si; i < row.length; i++) x -= stackWidth(row[i])
+      }
+      const n = stack.cards.length
+      stack.cards.forEach((card, index) => {
+        const position = n - index - 1
+        const px = x + position * dims.stackX
+        const py = y + position * dims.stackY
+        // the card furthest down and to the right is on top, so it is the one that is fully visible
+        placed.set(card.id, { x: px, y: py, z: z + position, attachment: false })
+      })
+      z += n
+      placedStacks.push({ ids: [...stack.cards].reverse().map((c) => c.id), x, y })
+      rowBottom = Math.max(rowBottom, y + stackHeight(stack))
+      x += stackWidth(stack)
+    }
+    y = rowBottom
+  }
+
+  // ---- attachments: behind the host, the host moves down and right to leave them visible ----
+  const dx = Math.max(Math.floor(dims.cardWidth / ATTACHMENTS_MAX_COLUMNS), ATTACHMENT_OFFSET_X)
+  const dy = Math.max(Math.floor(dims.cardHeight / ATTACHMENTS_MAX_COLUMNS), ATTACHMENT_OFFSET_Y)
+  for (const row of rows) {
+    for (const stack of row) {
+      for (const host of stack.cards) {
+        if (!hasAttachments(host)) continue
+        const origin = placed.get(host.id)!
+        const flat: { card: Card; depth: number }[] = []
+        const collect = (h: Card, depth: number) => {
+          for (const id of h.permanent?.attachments ?? []) {
+            const a = byId.get(id)
+            if (!a) continue
+            if (hasAttachments(a)) collect(a, depth + 1)
+            flat.push({ card: a, depth: depth + 1 })
+          }
+        }
+        collect(host, 0)
+        const columns = Math.max(1, ...flat.map((f) => f.depth))
+        flat.forEach((f, i) => {
+          placed.set(f.card.id, {
+            x: origin.x + (columns - f.depth) * dx,
+            y: origin.y + i * dy,
+            z: origin.z - flat.length + i,
+            attachment: true,
+          })
+        })
+        placed.set(host.id, { ...origin, x: origin.x + columns * dx, y: origin.y + flat.length * dy, z: origin.z })
+      }
+    }
+  }
+
+  return { cardWidth: dims.cardWidth, cardHeight: dims.cardHeight, placed, stacks: placedStacks, contentHeight: Math.max(y, rows.length ? rowsHeight(rows) : 0) }
+}

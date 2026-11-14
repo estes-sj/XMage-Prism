@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest'
+import type { Card } from '../protocol/messages'
+import { CARD_ASPECT, layoutBattlefield, type LayoutOptions } from './battlefield'
+
+let nextId = 1
+
+function card(over: Partial<Card> & { types?: string[] } = {}): Card {
+  const id = over.id ?? `c${nextId++}`
+  return {
+    id,
+    name: 'Card',
+    setCode: 'TST',
+    number: '1',
+    manaCost: '',
+    manaValue: 0,
+    types: ['Artifact'],
+    subtypes: [],
+    supertypes: [],
+    colors: [],
+    rules: [],
+    power: '',
+    toughness: '',
+    loyalty: '',
+    defense: '',
+    faceDown: false,
+    token: false,
+    ability: false,
+    commander: false,
+    commanderInfo: null as never,
+    playable: false,
+    canAttack: false,
+    canBlock: false,
+    zone: 'BATTLEFIELD',
+    counters: [],
+    permanent: { tapped: false, damage: 0, summoningSick: false, phasedIn: true, copy: false, flipped: false, transformed: false, controller: 'me', attachments: [], attachedTo: null as never },
+    targets: [],
+    abilityId: null as never,
+    abilityRule: null as never,
+    imageFileName: '',
+    imageNumber: 0,
+    source: null as never,
+    ...over,
+  }
+}
+
+const land = (name = 'Swamp', over: Partial<Card> = {}) => card({ name, types: ['Land'], ...over })
+const creature = (name = 'Bear', over: Partial<Card> = {}) => card({ name, types: ['Creature'], power: '2', toughness: '2', ...over })
+const token = (name = 'Zombie', over: Partial<Card> = {}) => card({ name, types: ['Creature'], token: true, power: '2', toughness: '2', ...over })
+
+const wide: LayoutOptions = { width: 1400, height: 700, top: false, minCardWidth: 56, maxCardWidth: 140 }
+const separate: LayoutOptions = { ...wide, shareRows: false }
+
+function stackOf(layout: ReturnType<typeof layoutBattlefield>, id: string) {
+  return layout.stacks.find((s) => s.ids.includes(id))!
+}
+
+describe('stacking', () => {
+  it('stacks identical lands, five at most', () => {
+    const lands = Array.from({ length: 7 }, () => land())
+    const l = layoutBattlefield(lands, wide)
+    expect(l.stacks.map((s) => s.ids.length).sort()).toEqual([2, 5])
+  })
+
+  it('keeps different lands apart', () => {
+    const l = layoutBattlefield([land('Swamp'), land('Plains'), land('Swamp')], wide)
+    expect(l.stacks.map((s) => s.ids.length).sort()).toEqual([1, 2])
+  })
+
+  it('never stacks creature cards, only tokens', () => {
+    const l = layoutBattlefield([creature('Bear'), creature('Bear'), token(), token()], wide)
+    expect(l.stacks.map((s) => s.ids.length).sort()).toEqual([1, 1, 2])
+  })
+
+  it('does not stack tokens that differ in power, rules or counters', () => {
+    const tokens = [
+      token('Zombie'),
+      token('Zombie', { power: '3', toughness: '3' }),
+      token('Zombie', { rules: ['Menace'] }),
+      token('Zombie', { counters: [{ name: '+1/+1', count: 1 }] }),
+    ]
+    expect(layoutBattlefield(tokens, wide).stacks).toHaveLength(4)
+  })
+
+  it('separates creature tokens that differ in summoning sickness', () => {
+    const sick = token('Zombie', { permanent: { ...token().permanent, summoningSick: true } })
+    expect(layoutBattlefield([token(), sick], wide).stacks).toHaveLength(2)
+  })
+
+  it('does not stack nonland, nontoken permanents', () => {
+    expect(layoutBattlefield([card({ name: 'Sol Ring' }), card({ name: 'Sol Ring' })], wide).stacks).toHaveLength(2)
+  })
+
+  it('lays the newest card of a stack on top, fanned down and to the right', () => {
+    const [a, b, c] = [land(), land(), land()]
+    const l = layoutBattlefield([a, b, c], wide)
+    const stack = stackOf(l, a.id)
+    expect(stack.ids).toHaveLength(3)
+    const placed = stack.ids.map((id) => l.placed.get(id)!) // bottom first
+    for (let i = 1; i < placed.length; i++) {
+      expect(placed[i].x).toBeGreaterThan(placed[i - 1].x)
+      expect(placed[i].y).toBeGreaterThan(placed[i - 1].y)
+      expect(placed[i].z).toBeGreaterThan(placed[i - 1].z) // the last one is on top and fully visible
+    }
+  })
+})
+
+describe('rows', () => {
+  const cards = () => [creature(), land(), card({ name: 'Sol Ring' })]
+
+  it('puts creatures above lands for the bottom player', () => {
+    const [c, la, o] = cards()
+    const l = layoutBattlefield([c, la, o], separate)
+    expect(l.placed.get(c.id)!.y).toBeLessThan(l.placed.get(la.id)!.y)
+  })
+
+  it('puts lands above creatures for the top player', () => {
+    const [c, la, o] = cards()
+    const l = layoutBattlefield([c, la, o], { ...separate, top: true })
+    expect(l.placed.get(la.id)!.y).toBeLessThan(l.placed.get(c.id)!.y)
+    expect(o).toBeDefined()
+  })
+
+  it('sends a land creature to the creature row', () => {
+    const landCreature = card({ name: 'Dryad Arbor', types: ['Land', 'Creature'] })
+    const plain = land()
+    const bear = creature()
+    const l = layoutBattlefield([landCreature, plain, bear], separate)
+    expect(l.placed.get(landCreature.id)!.y).toBe(l.placed.get(bear.id)!.y)
+    expect(l.placed.get(landCreature.id)!.y).not.toBe(l.placed.get(plain.id)!.y)
+  })
+
+  it('aligns other permanents to the right edge', () => {
+    const ring = card({ name: 'Sol Ring' })
+    const l = layoutBattlefield([creature(), ring], separate)
+    const x = l.placed.get(ring.id)!.x
+    expect(x + l.cardWidth).toBeGreaterThan(wide.width * 0.8)
+  })
+
+  it('handles an empty battlefield', () => {
+    const l = layoutBattlefield([], wide)
+    expect(l.placed.size).toBe(0)
+    expect(l.cardWidth).toBe(wide.maxCardWidth)
+  })
+})
+
+describe('fitting', () => {
+  it('uses the maximum size when there is room', () => {
+    expect(layoutBattlefield([creature(), creature()], wide).cardWidth).toBe(wide.maxCardWidth)
+  })
+
+  it('shrinks until everything fits', () => {
+    const many = Array.from({ length: 30 }, (_, i) => creature(`Creature ${i}`))
+    const l = layoutBattlefield(many, { ...wide, width: 900, height: 360 })
+    expect(l.cardWidth).toBeLessThan(wide.maxCardWidth)
+    expect(l.cardWidth).toBeGreaterThanOrEqual(wide.minCardWidth)
+    expect(l.contentHeight).toBeLessThanOrEqual(360)
+    for (const p of l.placed.values()) expect(p.x + l.cardWidth).toBeLessThanOrEqual(900 + 0.0001 + l.cardHeight)
+  })
+
+  it('stops shrinking at the minimum and lets the rows scroll', () => {
+    const many = Array.from({ length: 120 }, (_, i) => creature(`Creature ${i}`))
+    const l = layoutBattlefield(many, { ...wide, width: 700, height: 200 })
+    expect(l.cardWidth).toBe(wide.minCardWidth)
+    expect(l.contentHeight).toBeGreaterThan(200)
+    expect(l.placed.size).toBe(120) // nothing is dropped
+  })
+
+  it('keeps room beside a stack for a tapped card', () => {
+    const [a, b] = [creature('A'), creature('B')]
+    const l = layoutBattlefield([a, b], wide)
+    const gap = l.placed.get(b.id)!.x - l.placed.get(a.id)!.x
+    expect(gap).toBeGreaterThanOrEqual(l.cardHeight) // a rotated card is as wide as a card is tall
+  })
+
+  it('has a card height that follows the card aspect', () => {
+    const l = layoutBattlefield([creature()], wide)
+    expect(l.cardHeight).toBe(Math.round(l.cardWidth * CARD_ASPECT))
+  })
+
+  it('does not modify its input and is deterministic', () => {
+    const input = [land(), land(), creature(), token(), token()]
+    const snapshot = JSON.stringify(input)
+    const a = layoutBattlefield(input, wide)
+    const b = layoutBattlefield(input, wide)
+    expect(JSON.stringify(input)).toBe(snapshot)
+    expect([...a.placed.entries()]).toEqual([...b.placed.entries()])
+  })
+})
+
+describe('attachments', () => {
+  it('draws an attachment behind its host, above and to the left', () => {
+    const aura = card({ name: 'Pacifism', types: ['Enchantment'] })
+    const host = creature('Bear', { permanent: { ...creature().permanent, attachments: [aura.id] } })
+    aura.permanent = { ...aura.permanent, attachedTo: host.id }
+    const l = layoutBattlefield([host, aura], wide)
+    const h = l.placed.get(host.id)!
+    const a = l.placed.get(aura.id)!
+    expect(a.attachment).toBe(true)
+    expect(a.z).toBeLessThan(h.z)
+    expect(a.x).toBeLessThan(h.x)
+    expect(a.y).toBeLessThan(h.y)
+    expect(l.stacks).toHaveLength(1) // the aura is not a stack of its own
+  })
+
+  it('offsets every attachment so each one stays visible', () => {
+    const auras = [card({ name: 'A1', types: ['Enchantment'] }), card({ name: 'A2', types: ['Enchantment'] }), card({ name: 'A3', types: ['Enchantment'] })]
+    const host = creature('Bear', { permanent: { ...creature().permanent, attachments: auras.map((a) => a.id) } })
+    for (const a of auras) a.permanent = { ...a.permanent, attachedTo: host.id }
+    const l = layoutBattlefield([host, ...auras], wide)
+    const ys = auras.map((a) => l.placed.get(a.id)!.y).sort((p, q) => p - q)
+    expect(new Set(ys).size).toBe(3)
+    expect(l.placed.get(host.id)!.y).toBeGreaterThan(ys[2])
+  })
+
+  it('reserves height for attachments', () => {
+    const aura = card({ name: 'Pacifism', types: ['Enchantment'] })
+    const plain = layoutBattlefield([creature()], wide)
+    const host = creature('Bear', { permanent: { ...creature().permanent, attachments: [aura.id] } })
+    aura.permanent = { ...aura.permanent, attachedTo: host.id }
+    const withAura = layoutBattlefield([host, aura], wide)
+    expect(withAura.contentHeight).toBeGreaterThan(plain.contentHeight)
+  })
+
+  it('lays out an attachment whose host is elsewhere like a normal card', () => {
+    const orphan = card({ name: 'Pacifism', types: ['Enchantment'] })
+    orphan.permanent = { ...orphan.permanent, attachedTo: 'someone-elses-creature' }
+    const l = layoutBattlefield([orphan], wide)
+    expect(l.placed.get(orphan.id)!.attachment).toBe(false)
+  })
+})
+
+describe('sharing rows', () => {
+  it('puts lands and other permanents beside the creatures when there is room', () => {
+    const bear = creature()
+    const swamp = land()
+    const ring = card({ name: 'Sol Ring' })
+    const l = layoutBattlefield([bear, swamp, ring], wide)
+    expect(l.placed.get(swamp.id)!.y).toBe(l.placed.get(bear.id)!.y)
+    expect(l.placed.get(ring.id)!.y).toBe(l.placed.get(bear.id)!.y)
+    expect(l.placed.get(swamp.id)!.x).toBeGreaterThan(l.placed.get(bear.id)!.x)
+  })
+
+  it('right-aligns what shares a creature row', () => {
+    const swamp = land()
+    const l = layoutBattlefield([creature(), swamp], wide)
+    expect(l.placed.get(swamp.id)!.x + l.cardWidth).toBeGreaterThan(wide.width * 0.9)
+  })
+
+  it('fits larger cards than separate rows when the screen is wide and short', () => {
+    const cards = [...Array.from({ length: 4 }, (_, i) => creature(`C${i}`)), ...Array.from({ length: 6 }, (_, i) => land(`Land ${i}`)), card({ name: 'Sol Ring' })]
+    const tight = { ...wide, width: 1300, height: 250 }
+    expect(layoutBattlefield(cards, tight).cardWidth).toBeGreaterThan(layoutBattlefield(cards, { ...tight, shareRows: false }).cardWidth)
+  })
+
+  it('falls back to rows of their own when sharing does not fit', () => {
+    const cards = [...Array.from({ length: 10 }, (_, i) => creature(`C${i}`)), ...Array.from({ length: 10 }, (_, i) => land(`Land ${i}`))]
+    const l = layoutBattlefield(cards, { ...wide, width: 700, height: 500 })
+    expect(l.placed.size).toBe(20)
+    expect(l.contentHeight).toBeLessThanOrEqual(500)
+  })
+
+  it('keeps the top player lands above the creatures', () => {
+    const lands = Array.from({ length: 12 }, (_, i) => land(`Land ${i}`))
+    const bears = Array.from({ length: 12 }, (_, i) => creature(`C${i}`))
+    const l = layoutBattlefield([...bears, ...lands], { ...wide, width: 900, height: 600, top: true })
+    expect(l.placed.get(lands[0].id)!.y).toBeLessThan(l.placed.get(bears[0].id)!.y)
+  })
+})
