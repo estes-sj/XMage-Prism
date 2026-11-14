@@ -1,0 +1,3628 @@
+{
+ "name": "board",
+ "game": {
+  "turn": 1,
+  "phase": "PRECOMBAT_MAIN",
+  "step": "PRECOMBAT_MAIN",
+  "activePlayerId": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+  "priorityPlayerName": "fixture440",
+  "myPlayerId": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+  "players": [
+   {
+    "id": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+    "name": "fixture440",
+    "you": true,
+    "human": true,
+    "life": 20,
+    "libraryCount": 53,
+    "handCount": 11,
+    "active": true,
+    "hasPriority": true,
+    "left": false,
+    "monarch": false,
+    "initiative": false,
+    "wins": 0,
+    "winsNeeded": 1,
+    "timeLeftSeconds": 0,
+    "timerActive": true,
+    "designations": [],
+    "counters": [],
+    "mana": {
+     "white": 0,
+     "blue": 0,
+     "black": 0,
+     "red": 0,
+     "green": 0,
+     "colorless": 0
+    },
+    "battlefield": [
+     {
+      "id": "8260ba65-689f-4161-becc-6e29da72eb4d",
+      "name": "Grizzly Bears",
+      "setCode": "5ED",
+      "number": "301",
+      "manaCost": "{1}{G}",
+      "manaValue": 2,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Bear"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [],
+      "power": "2",
+      "toughness": "2",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "f701bbed-4391-4014-98a5-df9246dfc58a",
+      "name": "Grizzly Bears",
+      "setCode": "6ED",
+      "number": "236",
+      "manaCost": "{1}{G}",
+      "manaValue": 2,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Bear"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [],
+      "power": "2",
+      "toughness": "2",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "33d33799-2ab2-40be-92ef-228db460a939",
+      "name": "Serra Angel",
+      "setCode": "ME4",
+      "number": "25",
+      "manaCost": "{3}{W}{W}",
+      "manaValue": 5,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Angel"
+      ],
+      "supertypes": [],
+      "colors": [
+       "W"
+      ],
+      "rules": [
+       "Flying",
+       "Vigilance"
+      ],
+      "power": "4",
+      "toughness": "4",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "fce80270-09bd-4b8d-aeb5-027519f03383",
+      "name": "Llanowar Elves",
+      "setCode": "FDN",
+      "number": "429",
+      "manaCost": "{G}",
+      "manaValue": 1,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Elf",
+       "Druid"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [
+       "{T}: Add {G}."
+      ],
+      "power": "1",
+      "toughness": "1",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "c49f5956-0d16-4007-b160-5dcc75fd55d0",
+      "name": "Plains",
+      "setCode": "3ED",
+      "number": "292",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "dfb60520-7b4f-4c31-8913-f58310f4dae9",
+      "name": "Plains",
+      "setCode": "6ED",
+      "number": "333",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "d8f30d81-e19c-4567-afe4-7da6c479cf98",
+      "name": "Plains",
+      "setCode": "WC04",
+      "number": "jn334",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "d5fe8539-303f-4973-9937-4423c4bf4920",
+      "name": "Plains",
+      "setCode": "MOM",
+      "number": "283",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "86f7c7f7-9612-48f1-b09b-15088b50c052",
+      "name": "Plains",
+      "setCode": "DDC",
+      "number": "26",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "c823a772-295e-492f-b9e1-08b7e778bf31",
+      "name": "Forest",
+      "setCode": "HOP",
+      "number": "168",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Forest"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {G}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "a55549ea-6fe8-46d4-a8db-6dff80786d1b",
+      "name": "Forest",
+      "setCode": "ICE",
+      "number": "381",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Forest"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {G}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "775e65f2-bae8-4778-ad72-06149264fbb6",
+      "name": "Forest",
+      "setCode": "BLB",
+      "number": "278",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Forest"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {G}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "51b13d91-e068-4e91-a0f7-36a04c45bdc6",
+      "name": "Forest",
+      "setCode": "CMD",
+      "number": "318",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Forest"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {G}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "552f08fc-f83b-4576-9259-af1eaee566f5",
+      "name": "Sol Ring",
+      "setCode": "NEC",
+      "number": "161",
+      "manaCost": "{1}",
+      "manaValue": 1,
+      "types": [
+       "Artifact"
+      ],
+      "subtypes": [],
+      "supertypes": [],
+      "colors": [],
+      "rules": [
+       "{T}: Add {C}{C}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "fixture440",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     }
+    ],
+    "graveyard": [],
+    "exile": [],
+    "command": []
+   },
+   {
+    "id": "f48b398c-2412-432f-a189-5593c8a97724",
+    "name": "Computer",
+    "you": false,
+    "human": false,
+    "life": 20,
+    "libraryCount": 55,
+    "handCount": 5,
+    "active": false,
+    "hasPriority": false,
+    "left": false,
+    "monarch": false,
+    "initiative": false,
+    "wins": 0,
+    "winsNeeded": 1,
+    "timeLeftSeconds": 0,
+    "timerActive": false,
+    "designations": [],
+    "counters": [],
+    "mana": {
+     "white": 0,
+     "blue": 0,
+     "black": 0,
+     "red": 0,
+     "green": 0,
+     "colorless": 0
+    },
+    "battlefield": [
+     {
+      "id": "44fb3374-e16a-4b26-9ca6-33d10274a3ca",
+      "name": "Grizzly Bears",
+      "setCode": "3ED",
+      "number": "201",
+      "manaCost": "{1}{G}",
+      "manaValue": 2,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Bear"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [],
+      "power": "2",
+      "toughness": "2",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "928ec16a-e58a-4513-b246-b372f856799c",
+      "name": "Grizzly Bears",
+      "setCode": "10E",
+      "number": "268",
+      "manaCost": "{1}{G}",
+      "manaValue": 2,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Bear"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [],
+      "power": "2",
+      "toughness": "2",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "6673733a-b829-45ef-80f3-0b40ee0e22ca",
+      "name": "Grizzly Bears",
+      "setCode": "SLZ",
+      "number": "198",
+      "manaCost": "{1}{G}",
+      "manaValue": 2,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Bear"
+      ],
+      "supertypes": [],
+      "colors": [
+       "G"
+      ],
+      "rules": [],
+      "power": "2",
+      "toughness": "2",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "c526f87a-e743-44c9-bbfa-3547b3dc9b9e",
+      "name": "Serra Angel",
+      "setCode": "P30H",
+      "number": "1*",
+      "manaCost": "{3}{W}{W}",
+      "manaValue": 5,
+      "types": [
+       "Creature"
+      ],
+      "subtypes": [
+       "Angel"
+      ],
+      "supertypes": [],
+      "colors": [
+       "W"
+      ],
+      "rules": [
+       "Flying",
+       "Vigilance"
+      ],
+      "power": "4",
+      "toughness": "4",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "0f2863f4-60d8-43d4-85ba-1189c72c0cb8",
+      "name": "Plains",
+      "setCode": "BRB",
+      "number": "124",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "6deaea6b-6591-48f4-8063-10b2c4153b6e",
+      "name": "Plains",
+      "setCode": "HOB",
+      "number": "317",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "e0430095-ec26-480b-97d5-4c38e3d421cf",
+      "name": "Plains",
+      "setCode": "PF20",
+      "number": "2",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "218ee8f8-c767-4e1a-bb56-0105a84ef55f",
+      "name": "Plains",
+      "setCode": "MSH",
+      "number": "433",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "fb7aea6f-3118-4656-9f51-1861ee8043c3",
+      "name": "Plains",
+      "setCode": "SLD",
+      "number": "1190",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "44820f57-1510-43ca-83e3-02704e0daf94",
+      "name": "Plains",
+      "setCode": "PRM",
+      "number": "81836",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": {
+       "tapped": false,
+       "damage": 0,
+       "summoningSick": false,
+       "phasedIn": true,
+       "copy": false,
+       "flipped": false,
+       "transformed": false,
+       "controller": "Computer",
+       "attachments": [],
+       "attachedTo": null
+      },
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     }
+    ],
+    "graveyard": [],
+    "exile": [],
+    "command": []
+   }
+  ],
+  "hand": [
+   {
+    "id": "f2cf025b-ab1e-427a-b766-8245950973e9",
+    "name": "Plains",
+    "setCode": "MDD",
+    "number": "292",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Plains"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {W}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "0804b673-4203-41cd-b1a7-31d7dbd1169d",
+    "name": "Plains",
+    "setCode": "MDD",
+    "number": "292",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Plains"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {W}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "d46c8917-e9b2-424d-b80e-bbac1cf547ee",
+    "name": "Plains",
+    "setCode": "MDD",
+    "number": "292",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Plains"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {W}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "7fde5c76-5ca5-48b3-8f43-a64238145ca7",
+    "name": "Swamp",
+    "setCode": "MDD",
+    "number": "296",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Swamp"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {B}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "f44c297e-b274-43e9-a218-98dfca764ee7",
+    "name": "Swamp",
+    "setCode": "MDD",
+    "number": "296",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Swamp"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {B}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "a486b0c2-5ff5-42f1-84c6-97db0e9cfed2",
+    "name": "Swamp",
+    "setCode": "MDD",
+    "number": "296",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Swamp"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {B}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "54ace35b-16e5-4ed1-956a-e6a58a2a5fe4",
+    "name": "Swamp",
+    "setCode": "MDD",
+    "number": "296",
+    "manaCost": "",
+    "manaValue": 0,
+    "types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Swamp"
+    ],
+    "supertypes": [
+     "Basic"
+    ],
+    "colors": [],
+    "rules": [
+     "{T}: Add {B}."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "98f05e0a-0c9d-432a-9290-0d3aa55bd0a1",
+    "name": "Lightning Bolt",
+    "setCode": "STA",
+    "number": "105",
+    "manaCost": "{R}",
+    "manaValue": 1,
+    "types": [
+     "Instant"
+    ],
+    "subtypes": [],
+    "supertypes": [],
+    "colors": [
+     "R"
+    ],
+    "rules": [
+     "{this} deals 3 damage to any target."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": false,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "fa2ef9f9-a73f-4a50-8dfa-b2bc6bb6b76c",
+    "name": "Lightning Bolt",
+    "setCode": "SLD",
+    "number": "1822",
+    "manaCost": "{R}",
+    "manaValue": 1,
+    "types": [
+     "Instant"
+    ],
+    "subtypes": [],
+    "supertypes": [],
+    "colors": [
+     "R"
+    ],
+    "rules": [
+     "{this} deals 3 damage to any target."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": false,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "14c8a584-bc54-472a-bb0d-b0809b98ba82",
+    "name": "Counterspell",
+    "setCode": "S99",
+    "number": "34",
+    "manaCost": "{U}{U}",
+    "manaValue": 2,
+    "types": [
+     "Instant"
+    ],
+    "subtypes": [],
+    "supertypes": [],
+    "colors": [
+     "U"
+    ],
+    "rules": [
+     "Counter target spell."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": false,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   },
+   {
+    "id": "7b7018b7-eee8-417a-8495-d874fc76baed",
+    "name": "Wrath of God",
+    "setCode": "SLD",
+    "number": "441",
+    "manaCost": "{2}{W}{W}",
+    "manaValue": 4,
+    "types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": [],
+    "colors": [
+     "W"
+    ],
+    "rules": [
+     "Destroy all creatures. They can't be regenerated."
+    ],
+    "power": "0",
+    "toughness": "0",
+    "loyalty": "",
+    "defense": "",
+    "faceDown": false,
+    "token": false,
+    "ability": false,
+    "commander": false,
+    "commanderInfo": null,
+    "playable": true,
+    "canAttack": false,
+    "canBlock": false,
+    "zone": null,
+    "counters": [],
+    "permanent": null,
+    "targets": [],
+    "abilityId": null,
+    "abilityRule": null,
+    "imageFileName": "",
+    "imageNumber": 0,
+    "source": null
+   }
+  ],
+  "stack": [],
+  "combat": [],
+  "revealed": [],
+  "lookedAt": [],
+  "exileZones": [
+   {
+    "name": "Permanent - Exile",
+    "cards": []
+   }
+  ]
+ },
+ "prompt": {
+  "type": "GAME_SELECT",
+  "event": {
+   "game": {
+    "turn": 1,
+    "phase": "PRECOMBAT_MAIN",
+    "step": "PRECOMBAT_MAIN",
+    "activePlayerId": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+    "priorityPlayerName": "fixture440",
+    "myPlayerId": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+    "players": [
+     {
+      "id": "4a01ddaf-ffe6-4967-9d40-90ae893ca46b",
+      "name": "fixture440",
+      "you": true,
+      "human": true,
+      "life": 20,
+      "libraryCount": 53,
+      "handCount": 11,
+      "active": true,
+      "hasPriority": true,
+      "left": false,
+      "monarch": false,
+      "initiative": false,
+      "wins": 0,
+      "winsNeeded": 1,
+      "timeLeftSeconds": 0,
+      "timerActive": true,
+      "designations": [],
+      "counters": [],
+      "mana": {
+       "white": 0,
+       "blue": 0,
+       "black": 0,
+       "red": 0,
+       "green": 0,
+       "colorless": 0
+      },
+      "battlefield": [
+       {
+        "id": "8260ba65-689f-4161-becc-6e29da72eb4d",
+        "name": "Grizzly Bears",
+        "setCode": "5ED",
+        "number": "301",
+        "manaCost": "{1}{G}",
+        "manaValue": 2,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Bear"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [],
+        "power": "2",
+        "toughness": "2",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "f701bbed-4391-4014-98a5-df9246dfc58a",
+        "name": "Grizzly Bears",
+        "setCode": "6ED",
+        "number": "236",
+        "manaCost": "{1}{G}",
+        "manaValue": 2,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Bear"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [],
+        "power": "2",
+        "toughness": "2",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "33d33799-2ab2-40be-92ef-228db460a939",
+        "name": "Serra Angel",
+        "setCode": "ME4",
+        "number": "25",
+        "manaCost": "{3}{W}{W}",
+        "manaValue": 5,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Angel"
+        ],
+        "supertypes": [],
+        "colors": [
+         "W"
+        ],
+        "rules": [
+         "Flying",
+         "Vigilance"
+        ],
+        "power": "4",
+        "toughness": "4",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "fce80270-09bd-4b8d-aeb5-027519f03383",
+        "name": "Llanowar Elves",
+        "setCode": "FDN",
+        "number": "429",
+        "manaCost": "{G}",
+        "manaValue": 1,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Elf",
+         "Druid"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [
+         "{T}: Add {G}."
+        ],
+        "power": "1",
+        "toughness": "1",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "c49f5956-0d16-4007-b160-5dcc75fd55d0",
+        "name": "Plains",
+        "setCode": "3ED",
+        "number": "292",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "dfb60520-7b4f-4c31-8913-f58310f4dae9",
+        "name": "Plains",
+        "setCode": "6ED",
+        "number": "333",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "d8f30d81-e19c-4567-afe4-7da6c479cf98",
+        "name": "Plains",
+        "setCode": "WC04",
+        "number": "jn334",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "d5fe8539-303f-4973-9937-4423c4bf4920",
+        "name": "Plains",
+        "setCode": "MOM",
+        "number": "283",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "86f7c7f7-9612-48f1-b09b-15088b50c052",
+        "name": "Plains",
+        "setCode": "DDC",
+        "number": "26",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "c823a772-295e-492f-b9e1-08b7e778bf31",
+        "name": "Forest",
+        "setCode": "HOP",
+        "number": "168",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Forest"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {G}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "a55549ea-6fe8-46d4-a8db-6dff80786d1b",
+        "name": "Forest",
+        "setCode": "ICE",
+        "number": "381",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Forest"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {G}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "775e65f2-bae8-4778-ad72-06149264fbb6",
+        "name": "Forest",
+        "setCode": "BLB",
+        "number": "278",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Forest"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {G}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "51b13d91-e068-4e91-a0f7-36a04c45bdc6",
+        "name": "Forest",
+        "setCode": "CMD",
+        "number": "318",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Forest"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {G}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "552f08fc-f83b-4576-9259-af1eaee566f5",
+        "name": "Sol Ring",
+        "setCode": "NEC",
+        "number": "161",
+        "manaCost": "{1}",
+        "manaValue": 1,
+        "types": [
+         "Artifact"
+        ],
+        "subtypes": [],
+        "supertypes": [],
+        "colors": [],
+        "rules": [
+         "{T}: Add {C}{C}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": true,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "fixture440",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       }
+      ],
+      "graveyard": [],
+      "exile": [],
+      "command": []
+     },
+     {
+      "id": "f48b398c-2412-432f-a189-5593c8a97724",
+      "name": "Computer",
+      "you": false,
+      "human": false,
+      "life": 20,
+      "libraryCount": 55,
+      "handCount": 5,
+      "active": false,
+      "hasPriority": false,
+      "left": false,
+      "monarch": false,
+      "initiative": false,
+      "wins": 0,
+      "winsNeeded": 1,
+      "timeLeftSeconds": 0,
+      "timerActive": false,
+      "designations": [],
+      "counters": [],
+      "mana": {
+       "white": 0,
+       "blue": 0,
+       "black": 0,
+       "red": 0,
+       "green": 0,
+       "colorless": 0
+      },
+      "battlefield": [
+       {
+        "id": "44fb3374-e16a-4b26-9ca6-33d10274a3ca",
+        "name": "Grizzly Bears",
+        "setCode": "3ED",
+        "number": "201",
+        "manaCost": "{1}{G}",
+        "manaValue": 2,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Bear"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [],
+        "power": "2",
+        "toughness": "2",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "928ec16a-e58a-4513-b246-b372f856799c",
+        "name": "Grizzly Bears",
+        "setCode": "10E",
+        "number": "268",
+        "manaCost": "{1}{G}",
+        "manaValue": 2,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Bear"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [],
+        "power": "2",
+        "toughness": "2",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "6673733a-b829-45ef-80f3-0b40ee0e22ca",
+        "name": "Grizzly Bears",
+        "setCode": "SLZ",
+        "number": "198",
+        "manaCost": "{1}{G}",
+        "manaValue": 2,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Bear"
+        ],
+        "supertypes": [],
+        "colors": [
+         "G"
+        ],
+        "rules": [],
+        "power": "2",
+        "toughness": "2",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "c526f87a-e743-44c9-bbfa-3547b3dc9b9e",
+        "name": "Serra Angel",
+        "setCode": "P30H",
+        "number": "1*",
+        "manaCost": "{3}{W}{W}",
+        "manaValue": 5,
+        "types": [
+         "Creature"
+        ],
+        "subtypes": [
+         "Angel"
+        ],
+        "supertypes": [],
+        "colors": [
+         "W"
+        ],
+        "rules": [
+         "Flying",
+         "Vigilance"
+        ],
+        "power": "4",
+        "toughness": "4",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "0f2863f4-60d8-43d4-85ba-1189c72c0cb8",
+        "name": "Plains",
+        "setCode": "BRB",
+        "number": "124",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "6deaea6b-6591-48f4-8063-10b2c4153b6e",
+        "name": "Plains",
+        "setCode": "HOB",
+        "number": "317",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "e0430095-ec26-480b-97d5-4c38e3d421cf",
+        "name": "Plains",
+        "setCode": "PF20",
+        "number": "2",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "218ee8f8-c767-4e1a-bb56-0105a84ef55f",
+        "name": "Plains",
+        "setCode": "MSH",
+        "number": "433",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "fb7aea6f-3118-4656-9f51-1861ee8043c3",
+        "name": "Plains",
+        "setCode": "SLD",
+        "number": "1190",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       },
+       {
+        "id": "44820f57-1510-43ca-83e3-02704e0daf94",
+        "name": "Plains",
+        "setCode": "PRM",
+        "number": "81836",
+        "manaCost": "",
+        "manaValue": 0,
+        "types": [
+         "Land"
+        ],
+        "subtypes": [
+         "Plains"
+        ],
+        "supertypes": [
+         "Basic"
+        ],
+        "colors": [],
+        "rules": [
+         "{T}: Add {W}."
+        ],
+        "power": "0",
+        "toughness": "0",
+        "loyalty": "",
+        "defense": "",
+        "faceDown": false,
+        "token": false,
+        "ability": false,
+        "commander": false,
+        "commanderInfo": null,
+        "playable": false,
+        "canAttack": false,
+        "canBlock": false,
+        "zone": null,
+        "counters": [],
+        "permanent": {
+         "tapped": false,
+         "damage": 0,
+         "summoningSick": false,
+         "phasedIn": true,
+         "copy": false,
+         "flipped": false,
+         "transformed": false,
+         "controller": "Computer",
+         "attachments": [],
+         "attachedTo": null
+        },
+        "targets": [],
+        "abilityId": null,
+        "abilityRule": null,
+        "imageFileName": "",
+        "imageNumber": 0,
+        "source": null
+       }
+      ],
+      "graveyard": [],
+      "exile": [],
+      "command": []
+     }
+    ],
+    "hand": [
+     {
+      "id": "f2cf025b-ab1e-427a-b766-8245950973e9",
+      "name": "Plains",
+      "setCode": "MDD",
+      "number": "292",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "0804b673-4203-41cd-b1a7-31d7dbd1169d",
+      "name": "Plains",
+      "setCode": "MDD",
+      "number": "292",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "d46c8917-e9b2-424d-b80e-bbac1cf547ee",
+      "name": "Plains",
+      "setCode": "MDD",
+      "number": "292",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Plains"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {W}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "7fde5c76-5ca5-48b3-8f43-a64238145ca7",
+      "name": "Swamp",
+      "setCode": "MDD",
+      "number": "296",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Swamp"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {B}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "f44c297e-b274-43e9-a218-98dfca764ee7",
+      "name": "Swamp",
+      "setCode": "MDD",
+      "number": "296",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Swamp"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {B}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "a486b0c2-5ff5-42f1-84c6-97db0e9cfed2",
+      "name": "Swamp",
+      "setCode": "MDD",
+      "number": "296",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Swamp"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {B}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "54ace35b-16e5-4ed1-956a-e6a58a2a5fe4",
+      "name": "Swamp",
+      "setCode": "MDD",
+      "number": "296",
+      "manaCost": "",
+      "manaValue": 0,
+      "types": [
+       "Land"
+      ],
+      "subtypes": [
+       "Swamp"
+      ],
+      "supertypes": [
+       "Basic"
+      ],
+      "colors": [],
+      "rules": [
+       "{T}: Add {B}."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "98f05e0a-0c9d-432a-9290-0d3aa55bd0a1",
+      "name": "Lightning Bolt",
+      "setCode": "STA",
+      "number": "105",
+      "manaCost": "{R}",
+      "manaValue": 1,
+      "types": [
+       "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": [],
+      "colors": [
+       "R"
+      ],
+      "rules": [
+       "{this} deals 3 damage to any target."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "fa2ef9f9-a73f-4a50-8dfa-b2bc6bb6b76c",
+      "name": "Lightning Bolt",
+      "setCode": "SLD",
+      "number": "1822",
+      "manaCost": "{R}",
+      "manaValue": 1,
+      "types": [
+       "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": [],
+      "colors": [
+       "R"
+      ],
+      "rules": [
+       "{this} deals 3 damage to any target."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "14c8a584-bc54-472a-bb0d-b0809b98ba82",
+      "name": "Counterspell",
+      "setCode": "S99",
+      "number": "34",
+      "manaCost": "{U}{U}",
+      "manaValue": 2,
+      "types": [
+       "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": [],
+      "colors": [
+       "U"
+      ],
+      "rules": [
+       "Counter target spell."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": false,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     },
+     {
+      "id": "7b7018b7-eee8-417a-8495-d874fc76baed",
+      "name": "Wrath of God",
+      "setCode": "SLD",
+      "number": "441",
+      "manaCost": "{2}{W}{W}",
+      "manaValue": 4,
+      "types": [
+       "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": [],
+      "colors": [
+       "W"
+      ],
+      "rules": [
+       "Destroy all creatures. They can't be regenerated."
+      ],
+      "power": "0",
+      "toughness": "0",
+      "loyalty": "",
+      "defense": "",
+      "faceDown": false,
+      "token": false,
+      "ability": false,
+      "commander": false,
+      "commanderInfo": null,
+      "playable": true,
+      "canAttack": false,
+      "canBlock": false,
+      "zone": null,
+      "counters": [],
+      "permanent": null,
+      "targets": [],
+      "abilityId": null,
+      "abilityRule": null,
+      "imageFileName": "",
+      "imageNumber": 0,
+      "source": null
+     }
+    ],
+    "stack": [],
+    "combat": [],
+    "revealed": [],
+    "lookedAt": [],
+    "exileZones": [
+     {
+      "name": "Permanent - Exile",
+      "cards": []
+     }
+    ]
+   },
+   "message": "Play spells and abilities",
+   "flag": false,
+   "targets": null,
+   "cards": [],
+   "cards2": [],
+   "min": 0,
+   "max": 0,
+   "options": {
+    "queryType": "SELECT"
+   },
+   "choice": null,
+   "abilities": null,
+   "amountLabels": null,
+   "specialButton": null
+  }
+ }
+}
