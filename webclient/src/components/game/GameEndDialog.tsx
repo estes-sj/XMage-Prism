@@ -1,0 +1,85 @@
+import { useState } from 'react'
+import { useStore } from '../../state/store'
+import { Rich } from '../../lib/richText'
+import { Modal } from './Modal'
+
+/** The result and, on a second tab, how each player ended. */
+export function GameEndDialog() {
+  const game = useStore((s) => s.game)
+  const leave = useStore((s) => s.leaveGame)
+  const [tab, setTab] = useState<'result' | 'stats'>('result')
+  if (!game?.over) return null
+  const end = game.end
+
+  return (
+    <Modal
+      title={end ? (end.won ? 'You won' : 'You lost') : 'Game over'}
+      testId="game-over"
+      footer={
+        <button className="primary" onClick={leave} data-testid="back-to-lobby">
+          Back to the lobby
+        </button>
+      }
+    >
+      {end ? (
+        <>
+          <div className="tabs inline">
+            <button className={tab === 'result' ? 'on' : ''} onClick={() => setTab('result')}>
+              Result
+            </button>
+            <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>
+              Statistics
+            </button>
+          </div>
+          {tab === 'result' ? (
+            <div className="result">
+              <p className="result-line">
+                <Rich html={end.gameInfo} />
+              </p>
+              <p className="muted">
+                <Rich html={end.matchInfo} />
+              </p>
+              {end.additionalInfo && (
+                <p className="muted">
+                  <Rich html={end.additionalInfo} />
+                </p>
+              )}
+              <p className="muted">
+                Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
+              </p>
+            </div>
+          ) : (
+            <table className="stats">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Life</th>
+                  <th>Library</th>
+                  <th>Hand</th>
+                  <th>Graveyard</th>
+                  <th>Exile</th>
+                  <th>Permanents</th>
+                </tr>
+              </thead>
+              <tbody>
+                {end.players.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.name}</td>
+                    <td>{p.life}</td>
+                    <td>{p.libraryCount}</td>
+                    <td>{p.handCount}</td>
+                    <td>{p.graveyard.length}</td>
+                    <td>{p.exile.length}</td>
+                    <td>{p.battlefield.length}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      ) : (
+        <p className="muted">{game.info ? <Rich html={game.info} /> : 'The game has ended.'}</p>
+      )}
+    </Modal>
+  )
+}

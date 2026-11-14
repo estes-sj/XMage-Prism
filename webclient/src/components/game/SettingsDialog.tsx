@@ -1,0 +1,166 @@
+import { useState } from 'react'
+import { DEFAULT_ENGINE, useSettings } from '../../lib/useSettings'
+import { useUi } from '../../lib/useUi'
+import { useStore } from '../../state/store'
+import type { Settings, StepStops } from '../../protocol/messages'
+import { Modal } from './Modal'
+
+type Tab = 'game' | 'steps' | 'display'
+
+const ROWS: { key: keyof StepStops; label: string }[] = [
+  { key: 'upkeep', label: 'Upkeep' },
+  { key: 'draw', label: 'Draw' },
+  { key: 'main1', label: 'Precombat main' },
+  { key: 'beforeCombat', label: 'Beginning of combat' },
+  { key: 'endOfCombat', label: 'End of combat' },
+  { key: 'main2', label: 'Postcombat main' },
+  { key: 'endOfTurn', label: 'End step' },
+]
+
+const ALL_ON: StepStops = { upkeep: true, draw: true, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: true }
+const MAINS: StepStops = { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false }
+const NONE: StepStops = { upkeep: false, draw: false, main1: false, beforeCombat: false, endOfCombat: false, main2: false, endOfTurn: false }
+
+export function SettingsDialog() {
+  const engine = useSettings((s) => s.engine)
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  const apply = useStore((s) => s.applyEngineSettings)
+  const [tab, setTab] = useState<Tab>('game')
+  const close = () => useUi.getState().setSettingsOpen(false)
+
+  const set = (patch: Partial<Settings>) => void apply({ ...engine, ...patch })
+  const toggle = (key: keyof Settings) => set({ [key]: !engine[key] } as Partial<Settings>)
+
+  const check = (key: keyof Settings, label: string, hint?: string) => (
+    <label className="check-row">
+      <input type="checkbox" checked={engine[key] as boolean} onChange={() => toggle(key)} />
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  )
+
+  type Flag = 'declareAttackers' | 'blockersWithAnyPermanents' | 'blockersWithZeroPermanents' | 'allMainPhases' | 'allEndPhases' | 'newStackObjects'
+  const flag = (key: Flag, label: string) => (
+    <label className="check-row">
+      <input type="checkbox" checked={engine.stops[key]} onChange={() => void apply({ ...engine, stops: { ...engine.stops, [key]: !engine.stops[key] } })} />
+      <span>{label}</span>
+    </label>
+  )
+
+  const stop = (turn: 'yourTurn' | 'opponentTurn', key: keyof StepStops) => (
+    <input
+      type="checkbox"
+      aria-label={`${turn === 'yourTurn' ? 'Your turn' : 'Opponents’ turn'}, ${key}`}
+      checked={engine.stops[turn][key]}
+      onChange={() => void apply({ ...engine, stops: { ...engine.stops, [turn]: { ...engine.stops[turn], [key]: !engine.stops[turn][key] } } })}
+    />
+  )
+
+  const preset = (yours: StepStops, theirs: StepStops, flags: boolean) =>
+    void apply({
+      ...engine,
+      stops: { ...engine.stops, yourTurn: yours, opponentTurn: theirs, declareAttackers: flags, blockersWithAnyPermanents: flags, allMainPhases: flags, allEndPhases: flags, newStackObjects: flags },
+    })
+
+  return (
+    <Modal title="Settings" wide onClose={close} testId="settings">
+      <div className="tabs inline">
+        {(['game', 'steps', 'display'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            {{ game: 'Game', steps: 'Steps', display: 'Display' }[t]}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'game' && (
+        <div className="settings-col">
+          {check('autoPayMana', 'Pay mana automatically', 'Taps lands for you when the cost is clear')}
+          {check('autoPayOnlyWhenOneChoice', 'Only pay automatically when there is one way to pay')}
+          {check('useFirstManaAbility', 'Use the first mana ability of a land that has several')}
+          {check('passAfterCast', 'Pass priority after casting a spell', 'So your opponent can respond without you clicking Done')}
+          {check('passAfterActivation', 'Pass priority after activating an ability')}
+          {check('autoOrderTriggers', 'Order simultaneous triggers automatically when they are identical')}
+          {check('confirmEmptyManaPool', 'Ask before passing with mana in your pool')}
+          {check('allowRequestShowHand', 'Let opponents ask to see my hand')}
+          <label className="row-field">
+            <span>Choose targets automatically</span>
+            <select value={engine.autoTargetLevel} onChange={(e) => set({ autoTargetLevel: Number(e.target.value) })}>
+              <option value={0}>Never</option>
+              <option value={1}>When there is no real choice</option>
+              <option value={2}>Whenever possible</option>
+            </select>
+          </label>
+          <p className="muted">These are sent to the server and used for every game you play, on any device that signs in with your name.</p>
+        </div>
+      )}
+
+      {tab === 'steps' && (
+        <div className="settings-col">
+          <p className="muted">Steps where the game stops and waits for you, even if you have nothing to do. Skip buttons still pass through them.</p>
+          <div className="row">
+            <button onClick={() => preset(ALL_ON, ALL_ON, true)}>Every step</button>
+            <button onClick={() => preset(MAINS, MAINS, true)}>Relevant steps (default)</button>
+            <button onClick={() => preset(NONE, NONE, false)}>Only when needed</button>
+          </div>
+          <table className="stops">
+            <thead>
+              <tr>
+                <th />
+                <th>Your turn</th>
+                <th>Opponents’ turns</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r.key}>
+                  <td>{r.label}</td>
+                  <td>{stop('yourTurn', r.key)}</td>
+                  <td>{stop('opponentTurn', r.key)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {flag('declareAttackers', 'Stop to declare attackers when skipping')}
+          {flag('blockersWithAnyPermanents', 'Stop to declare blockers when I have creatures')}
+          {flag('blockersWithZeroPermanents', 'Stop to declare blockers even when I have none')}
+          {flag('allMainPhases', 'Stop at every main phase, whoever’s turn')}
+          {flag('allEndPhases', 'Stop at every end step, whoever’s turn')}
+          {flag('newStackObjects', 'Stop when something new goes on the stack')}
+          <button className="small" onClick={() => void apply(DEFAULT_ENGINE)}>
+            Restore defaults
+          </button>
+        </div>
+      )}
+
+      {tab === 'display' && (
+        <div className="settings-col">
+          <label className="slider">
+            <span>Battlefield card size</span>
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+            <output>{Math.round(ui.battlefieldScale * 100)}%</output>
+          </label>
+          <p className="muted">Cards shrink on their own until everything fits, this sets the largest they grow.</p>
+          <label className="slider">
+            <span>Hand card size</span>
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
+            <output>{Math.round(ui.handScale * 100)}%</output>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.shareRows} onChange={() => setUi({ shareRows: !ui.shareRows })} />
+            <span>
+              Let lands and other permanents share the creature rows
+              <small>Fits larger cards when the window is wide. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
+            <span>Draw arrows for attackers, blockers and targets</span>
+          </label>
+        </div>
+      )}
+    </Modal>
+  )
+}

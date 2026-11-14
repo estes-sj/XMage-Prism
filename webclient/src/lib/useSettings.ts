@@ -1,0 +1,80 @@
+import { create } from 'zustand'
+import type { Settings } from '../protocol/messages'
+
+/** How the page looks and feels, remembered in this browser. The engine's own settings are separate. */
+export interface UiSettings {
+  /** scales the largest battlefield card, 1 = 130px wide */
+  battlefieldScale: number
+  /** scales the hand */
+  handScale: number
+  /** show arrows for combat and for what a stack item targets */
+  arrows: boolean
+  /** let lands and other permanents share the creature rows when there is room, so cards can be larger */
+  shareRows: boolean
+}
+
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true }
+
+export const DEFAULT_ENGINE: Settings = {
+  autoPayMana: true,
+  autoPayOnlyWhenOneChoice: true,
+  passAfterCast: true,
+  passAfterActivation: true,
+  autoOrderTriggers: true,
+  autoTargetLevel: 1,
+  confirmEmptyManaPool: true,
+  useFirstManaAbility: false,
+  allowRequestShowHand: true,
+  stops: {
+    yourTurn: { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false },
+    opponentTurn: { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false },
+    declareAttackers: true,
+    blockersWithAnyPermanents: true,
+    blockersWithZeroPermanents: false,
+    allMainPhases: true,
+    allEndPhases: true,
+    newStackObjects: true,
+  },
+}
+
+const KEY = 'xmage.settings.v1'
+
+function read<T extends object>(part: 'ui' | 'engine', fallback: T): T {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return fallback
+    const saved = (JSON.parse(raw) as Record<string, unknown>)[part]
+    return saved && typeof saved === 'object' ? { ...fallback, ...(saved as object) } : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function write(ui: UiSettings, engine: Settings) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ui, engine }))
+  } catch {
+    // blocked storage: the settings just last for this visit
+  }
+}
+
+interface SettingsStore {
+  ui: UiSettings
+  engine: Settings
+  setUi: (patch: Partial<UiSettings>) => void
+  setEngine: (engine: Settings) => void
+}
+
+export const useSettings = create<SettingsStore>((set, get) => ({
+  ui: read('ui', DEFAULT_UI),
+  engine: read('engine', DEFAULT_ENGINE),
+  setUi(patch) {
+    const ui = { ...get().ui, ...patch }
+    set({ ui })
+    write(ui, get().engine)
+  },
+  setEngine(engine) {
+    set({ engine })
+    write(get().ui, engine)
+  },
+}))

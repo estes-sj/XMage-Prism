@@ -1,0 +1,41 @@
+import { useEffect, type ReactNode } from 'react'
+import { CloseIcon } from '../icons'
+
+interface Props {
+  title: ReactNode
+  children: ReactNode
+  /** omit for a dialog that must be answered */
+  onClose?: () => void
+  wide?: boolean
+  footer?: ReactNode
+  testId?: string
+}
+
+/** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
+export function Modal({ title, children, onClose, wide, footer, testId }: Props) {
+  useEffect(() => {
+    if (!onClose) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
+        <header className="modal-head">
+          <h2>{title}</h2>
+          {onClose && (
+            <button className="icon-btn" onClick={onClose} aria-label="Close">
+              <CloseIcon size={16} />
+            </button>
+          )}
+        </header>
+        <div className="modal-body">{children}</div>
+        {footer && <footer className="modal-foot">{footer}</footer>}
+      </div>
+    </div>
+  )
+}

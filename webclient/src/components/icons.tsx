@@ -1,0 +1,132 @@
+import type { ReactNode, SVGProps } from 'react'
+
+/** Small line icons, one weight and one grid so they read as a set. */
+function Icon({ children, size = 16, ...rest }: { children: ReactNode; size?: number } & SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>
+      {children}
+    </svg>
+  )
+}
+
+type P = { size?: number }
+
+export const HandIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="6" width="10" height="14" rx="1.5" />
+    <path d="M14 8.5l4.5 1.2-3 10.3" />
+  </Icon>
+)
+export const LibraryIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="6" y="7" width="12" height="13" rx="1.5" />
+    <path d="M8 4.5h8M10 2.5h4" />
+  </Icon>
+)
+export const GraveyardIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M7 20V10a5 5 0 0 1 10 0v10z" />
+    <path d="M12 9v6M9.5 11.5h5" />
+  </Icon>
+)
+export const ExileIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M6.3 6.3l11.4 11.4" />
+  </Icon>
+)
+export const CommandIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 18.5h16M5 18.5l-1.2-9.500 5 4 3.200-6.500 3.200 6.500 5-4-1.200 9.500" />
+  </Icon>
+)
+export const LifeIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z" />
+  </Icon>
+)
+export const ClockIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 7.500V12l3 2" />
+  </Icon>
+)
+export const SwordIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 19l9-9M14 6l4-3 3 3-3 4M7.500 14.500l2 2M4 20l2-2" />
+  </Icon>
+)
+export const ShieldIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3l7 2.500v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9v-6z" />
+  </Icon>
+)
+export const GearIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800" />
+  </Icon>
+)
+export const HelpIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.500" />
+    <path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17v.1" />
+  </Icon>
+)
+export const ZoomIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="10.500" cy="10.500" r="5.500" />
+    <path d="M15 15l5 5M10.500 8v5M8 10.500h5" />
+  </Icon>
+)
+export const CloseIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+)
+export const CrownIcon = CommandIcon
+export const PoisonIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3a6.500 6.500 0 0 0-4 11.600V17h8v-2.400A6.500 6.500 0 0 0 12 3z" />
+    <path d="M10 20.500v-3.500M14 20.500v-3.500M9.500 10.500h.1M14.500 10.500h.1" />
+  </Icon>
+)
+export const EnergyIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M13 2.500L5.500 13.500H11L10 21.500l8-11.500h-5.500z" />
+  </Icon>
+)
+export const StarIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900 6.800 19.700l1-5.900L3.500 9.700l5.900-.8z" />
+  </Icon>
+)
+export const RadIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="1.800" />
+    <path d="M12 4.500a7.500 7.500 0 0 1 6.500 3.750L14 10.800M5.500 8.250A7.500 7.500 0 0 1 12 4.500M5.500 8.250L10 10.800M12 19.500A7.500 7.500 0 0 1 5.500 15.750L10 13.200M18.500 15.750A7.500 7.500 0 0 1 12 19.500M18.500 15.750L14 13.200" />
+  </Icon>
+)
+export const TicketIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v1h16v-1a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V7H4z" />
+  </Icon>
+)
+export const MonarchIcon = CrownIcon
+export const LandIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 18.500l5.500-9 3.500 5 2.500-3.500L21 18.500z" />
+    <circle cx="17" cy="6.500" r="1.800" />
+  </Icon>
+)
+export const ArrowsIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 19c0-8 6-12 13-12M14 4l4 3-3 4" />
+  </Icon>
+)
+export const KeyboardIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="3" y="6.500" width="18" height="11" rx="1.800" />
+    <path d="M7 10h.1M10.500 10h.1M14 10h.1M17.500 10h.1M7.500 14h9" />
+  </Icon>
+)

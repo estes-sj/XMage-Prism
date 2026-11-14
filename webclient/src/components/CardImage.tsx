@@ -1,0 +1,130 @@
+import { memo, useEffect, useState } from 'react'
+import type { Card } from '../protocol/messages'
+import { imageCandidates, loadImageTables, onTablesLoaded, tablesReady, type ImageSize } from '../images/resolver'
+import { ManaCost, RulesLine } from '../lib/richText'
+import { useStore } from '../state/store'
+import type { Game } from '../protocol/messages'
+
+/** True once the image tables are loaded; tokens have no image before that. */
+function useTablesReady(): boolean {
+  const [ready, setReady] = useState(tablesReady())
+  useEffect(() => {
+    void loadImageTables()
+    return onTablesLoaded(() => setReady(true))
+  }, [])
+  return ready
+}
+
+/** The card an ability comes from, found by name among the cards on the table, for its picture. */
+function sourceCard(state: Game | null | undefined, name: string | null | undefined): Card | undefined {
+  if (!state || !name) return undefined
+  let token: Card | undefined
+  const pools = [...state.players.flatMap((p) => [p.battlefield, p.command, p.graveyard, p.exile]), state.hand]
+  for (const pool of pools) {
+    for (const c of pool) {
+      if (c.name !== name) continue
+      if (!c.token) return c
+      token ??= c
+    }
+  }
+  return token
+}
+
+/** Abilities the engine shows as cards (triggers waiting to be ordered, stack items) have no set of their own. */
+export function isAbilityCard(card: Card): boolean {
+  return card.ability || !!card.source || (!card.setCode && card.types.length === 0 && card.rules.length > 0)
+}
+
+/** An ability drawn like the original does: the source card's picture, its name, and the rule text. */
+function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
+  // the engine names the source card; failing that, look for a card of the same name on the table
+  const found = useStore((s) => (card.source ? undefined : sourceCard(s.game?.state, card.name)))
+  const source = card.source ?? found
+  const sourceName = source?.name || card.name
+  const text = (card.rules[0] ?? '').replace(/\{this\}/g, sourceName || 'this permanent')
+  return (
+    <div className={`ability-face ${large ? 'large' : ''}`}>
+      <div className="ability-art">
+        {source && (
+          <div className="ability-art-inner">
+            <CardImage card={source} size="normal" />
+          </div>
+        )}
+      </div>
+      <div className="ability-head">{sourceName && sourceName !== 'Ability' ? sourceName : 'Ability'}</div>
+      <div className="ability-type">{card.ability ? 'Ability' : 'Triggered ability'}</div>
+      <div className="ability-text">
+        <RulesLine text={text} size={large ? 14 : 10} />
+      </div>
+    </div>
+  )
+}
+
+/** The card drawn as text, used while an image loads, when there is none, and for abilities. */
+export function CardFace({ card, large = false }: { card: Card; large?: boolean }) {
+  const tint = card.colors.length > 1 ? 'M' : (card.colors[0] ?? 'C')
+  const types = [...card.supertypes, ...card.types].join(' ')
+  const sub = card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : ''
+  const hasPt = card.types.includes('Creature') && card.power !== '' && card.power !== null
+  return (
+    <div className={`card-face tint-${tint} ${large ? 'large' : ''}`}>
+      <div className="face-head">
+        <span className="face-name">{card.name || (card.ability ? 'Ability' : '')}</span>
+        <ManaCost cost={card.manaCost} size={large ? 16 : 11} />
+      </div>
+      <div className="face-type">{card.ability ? 'Ability' : types + sub}</div>
+      <div className="face-rules">
+        {card.rules.slice(0, large ? 12 : 5).map((r, i) => (
+          <p key={i}>
+            <RulesLine text={r.replace(/\{this\}/g, card.name)} size={large ? 14 : 10} />
+          </p>
+        ))}
+      </div>
+      {hasPt && (
+        <div className="face-pt">
+          {card.power}/{card.toughness}
+        </div>
+      )}
+      {card.loyalty && <div className="face-pt">◆ {card.loyalty}</div>}
+    </div>
+  )
+}
+
+interface Props {
+  card: Card
+  size?: ImageSize
+  large?: boolean
+}
+
+/** A card's picture with fallbacks: the next address if one fails, then the text face. */
+export const CardImage = memo(function CardImage({ card, size = 'normal', large }: Props) {
+  const ready = useTablesReady()
+  const candidates = ready || !card.token ? imageCandidates(card, size) : []
+  const key = candidates.join('|')
+  const [tried, setTried] = useState({ key, index: 0, loaded: false })
+
+  // a different card in the same tile starts over
+  const current = tried.key === key ? tried : { key, index: 0, loaded: false }
+  const src = candidates[current.index]
+
+  if (card.faceDown) return <div className="card-back" />
+  if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />
+  if (!src) return <CardFace card={card} large={large} />
+
+  return (
+    <>
+      {!current.loaded && <CardFace card={card} large={large} />}
+      <img
+        key={src}
+        className={current.loaded ? 'card-img loaded' : 'card-img'}
+        src={src}
+        alt={card.name}
+        draggable={false}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setTried({ ...current, loaded: true })}
+        onError={() => setTried({ key, index: current.index + 1, loaded: false })}
+      />
+    </>
+  )
+})

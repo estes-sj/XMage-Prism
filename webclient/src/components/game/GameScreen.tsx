@@ -1,0 +1,129 @@
+import { useCallback, useMemo, useRef } from 'react'
+import { layoutBattlefield } from '../../layout/battlefield'
+import { useElementSize } from '../../lib/useElementSize'
+import { useSettings } from '../../lib/useSettings'
+import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
+import { Inspector } from '../Inspector'
+import { ZoomOverlay } from '../ZoomOverlay'
+import { GearIcon, HelpIcon } from '../icons'
+import { ArrowsOverlay } from './ArrowsOverlay'
+import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
+import { GameEndDialog } from './GameEndDialog'
+import { Hand } from './Hand'
+import { cardInteraction, combatSets, stepLabel } from './interaction'
+import { LogPanel } from './LogPanel'
+import { PhaseRail } from './PhaseRail'
+import { PlayerPanel } from './PlayerPanel'
+import { PromptBar } from './PromptBar'
+import { PromptDialogs } from './PromptDialogs'
+import { SettingsDialog } from './SettingsDialog'
+import { ShortcutsHelp } from './ShortcutsHelp'
+import { SkipBar } from './SkipBar'
+import { StackPanel } from './StackPanel'
+import { useGameKeys, useHoverTracking } from './useGameKeys'
+import { ZoneViewer } from './ZoneViewer'
+
+/** The whole game: both battlefields, the hand and prompt along the bottom, the card inspector, stack and log on the side. */
+export function GameScreen() {
+  const game = useStore((s) => s.game)
+  const settingsOpen = useUi((s) => s.settingsOpen)
+  const helpOpen = useUi((s) => s.helpOpen)
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen)
+  const setHelpOpen = useUi((s) => s.setHelpOpen)
+  const root = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLElement>(null)
+  const tableSize = useElementSize(tableRef)
+  const scale = useSettings((s) => s.ui.battlefieldScale)
+  const shareRows = useSettings((s) => s.ui.shareRows)
+
+  useGameKeys()
+  useHoverTracking()
+
+  const state = game?.state ?? null
+  const prompt = game?.prompt ?? null
+  const step = state?.step ?? null
+  const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
+
+  // each seat gets height in proportion to what it needs at the largest card size, so a crowded board is not squeezed
+  // into half the screen while the other half is empty
+  const seatWeights = useMemo(() => {
+    if (!state || tableSize.w === 0) return null
+    const max = Math.round(BASE_MAX_WIDTH * scale)
+    const min = Math.max(40, Math.round(max * 0.4))
+    const me = state.players.find((p) => p.you) ?? state.players[0]
+    const ordered = [...state.players.filter((p) => p !== me), me]
+    return ordered.map((p) => {
+      const need = layoutBattlefield(p.battlefield, { width: Math.max(300, tableSize.w - 200), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows }).contentHeight
+      return Math.max(need, 180)
+    })
+  }, [state, tableSize.w, scale, shareRows])
+
+  const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
+  const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])
+
+  if (!game || !state) {
+    return <div className="center muted">Starting the game…</div>
+  }
+
+  const me = state.players.find((p) => p.you) ?? state.players[0]
+  const opponents = state.players.filter((p) => p !== me)
+  const active = state.players.find((p) => p.id === state.activePlayerId)
+
+  return (
+    <div className="game board" ref={root} data-testid="board">
+      <header className="topbar">
+        <div className="turn" data-testid="turn">
+          Turn {state.turn}
+          {active && <span className="muted"> · {active.name}</span>}
+          <span className="muted step"> · {stepLabel(step)}</span>
+        </div>
+        <div className="spacer" />
+        <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
+          <HelpIcon size={17} />
+        </button>
+        <button className="icon-btn" title="Settings" onClick={() => setSettingsOpen(!settingsOpen)} aria-label="Settings" data-testid="settings-button">
+          <GearIcon size={17} />
+        </button>
+      </header>
+
+      <div className="table-wrap">
+        <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
+          {opponents.map((o) => (
+            <section key={o.id} className="seat theirs" data-testid="seat-theirs">
+              <PlayerPanel player={o} everyone={state.players} />
+              <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+            </section>
+          ))}
+          <section className="seat mine" data-testid="seat-mine">
+            <PlayerPanel player={me} everyone={state.players} />
+            <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
+          </section>
+        </main>
+        <PhaseRail />
+      </div>
+
+      <aside className="sidebar">
+        <Inspector />
+        <StackPanel />
+        <LogPanel />
+      </aside>
+
+      <footer className="dock">
+        <div className="dock-row">
+          <PromptBar />
+          <SkipBar />
+        </div>
+        <Hand cards={state.hand} interaction={mineInteraction} />
+      </footer>
+
+      <ArrowsOverlay root={root} />
+      <ZoomOverlay />
+      <PromptDialogs />
+      <ZoneViewer />
+      <GameEndDialog />
+      {settingsOpen && <SettingsDialog />}
+      {helpOpen && <ShortcutsHelp />}
+    </div>
+  )
+}

@@ -1,0 +1,127 @@
+import type { ReactNode } from 'react'
+
+/**
+ * The engine's text carries a little HTML (font colours, bold, italics, line breaks, hint markers) and mana symbols
+ * like {W} or {2}{R}. This turns it into React nodes without ever injecting markup, only the tags below are honoured.
+ */
+
+const SYMBOL = /\{([^}]+)\}/g
+/** W, U, B, R, G, C, S, X, T, Q, E, numbers, hybrids like W/U or 2/W, and Phyrexian like W/P */
+const REAL_SYMBOL = /^(?:[WUBRGCSXYZTQE]|\d{1,2}|[WUBRGC2]\/[WUBRGP]|[WUBRG]\/[WUBRG]\/P|CHAOS|PW|A)$/i
+
+/** Scryfall's symbol file name for the engine's symbol text: {W/P} -> WP, {2/W} -> 2W, {T} -> T */
+export function symbolFile(symbol: string): string {
+  return symbol.replace(/\//g, '').toUpperCase()
+}
+
+export function ManaSymbol({ symbol, size = 14 }: { symbol: string; size?: number }) {
+  return (
+    <img
+      className="mana"
+      src={`https://svgs.scryfall.io/card-symbols/${symbolFile(symbol)}.svg`}
+      alt={`{${symbol}}`}
+      title={`{${symbol}}`}
+      width={size}
+      height={size}
+      draggable={false}
+    />
+  )
+}
+
+/** Plain text with mana symbols turned into images. */
+export function WithSymbols({ text, size }: { text: string; size?: number }): ReactNode {
+  const parts: ReactNode[] = []
+  let last = 0
+  let key = 0
+  for (const match of text.matchAll(SYMBOL)) {
+    // other braces, like the {this} placeholder, are not symbols and stay as text
+    if (!REAL_SYMBOL.test(match[1])) continue
+    if (match.index > last) parts.push(text.slice(last, match.index))
+    parts.push(<ManaSymbol key={key++} symbol={match[1]} size={size} />)
+    last = match.index + match[0].length
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return parts
+}
+
+export function ManaCost({ cost, size }: { cost: string; size?: number }) {
+  if (!cost) return null
+  return (
+    <span className="mana-cost">
+      <WithSymbols text={cost} size={size} />
+    </span>
+  )
+}
+
+const SAFE_COLOR = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgb\([0-9, ]+\))$/
+
+function decode(text: string): string {
+  return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+}
+
+/** A rules line: hint markers dropped, breaks kept as line breaks, symbols as images. */
+export function RulesLine({ text, size }: { text: string; size?: number }) {
+  const cleaned = decode(text.replace(/<hintstart\s*\/?>/gi, '').replace(/<hintend\s*\/?>/gi, '').replace(/<br\s*\/?>/gi, '\n'))
+  const lines = cleaned.split('\n').filter((l) => l.trim().length > 0)
+  return (
+    <>
+      {lines.map((line, i) => (
+        <span key={i} className="rules-line">
+          <WithSymbols text={line} size={size} />
+        </span>
+      ))}
+    </>
+  )
+}
+
+interface Style {
+  color?: string
+  bold?: boolean
+  italic?: boolean
+}
+
+/** Engine messages and log lines: <font color>, <b>, <i> and <br> are kept, everything else is text. */
+export function Rich({ html }: { html: string }) {
+  const nodes: ReactNode[] = []
+  const stack: Style[] = [{}]
+  let key = 0
+  let last = 0
+  const tag = /<\s*(\/?)\s*(font|b|i|br)\b([^>]*)>/gi
+  const push = (text: string) => {
+    const decoded = decode(text)
+    if (!decoded) return
+    const style = stack[stack.length - 1]
+    nodes.push(
+      <span key={key++} style={{ color: style.color, fontWeight: style.bold ? 600 : undefined, fontStyle: style.italic ? 'italic' : undefined }}>
+        <WithSymbols text={decoded} size={12} />
+      </span>,
+    )
+  }
+  for (const m of html.matchAll(tag)) {
+    push(html.slice(last, m.index))
+    last = m.index + m[0].length
+    const [, closing, name, attrs] = m
+    const lower = name.toLowerCase()
+    if (lower === 'br') {
+      nodes.push(<br key={key++} />)
+    } else if (closing) {
+      if (stack.length > 1) stack.pop()
+    } else {
+      const next: Style = { ...stack[stack.length - 1] }
+      if (lower === 'b') next.bold = true
+      if (lower === 'i') next.italic = true
+      if (lower === 'font') {
+        const color = /color\s*=\s*["']?([^"'>\s]+)/i.exec(attrs)?.[1]
+        if (color && SAFE_COLOR.test(color)) next.color = color
+      }
+      stack.push(next)
+    }
+  }
+  push(html.slice(last))
+  return <>{nodes}</>
+}
+
+export function plain(html: string | null | undefined): string {
+  if (!html) return ''
+  return decode(html.replace(/<br\s*\/?>|<\/p>|<\/div>/gi, ' ')).trim()
+}

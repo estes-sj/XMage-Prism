@@ -1,0 +1,82 @@
+.card-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.login {
+  width: min(360px, calc(100vw - 32px));
+}
+.center:has(.login) {
+  background: radial-gradient(90% 70% at 50% 35%, #1a2824 0%, #0d1214 70%);
+}
+
+.lobby {
+  height: 100%;
+  overflow: auto;
+}
+.lobby .topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.lobby-grid .wide {
+  grid-column: 1 / -1;
+}
+.preview {
+  display: grid;
+  gap: 4px;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+table.tables,
+table.stats,
+table.stops,
+table.keys {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tables th,
+.tables td,
+.stats th,
+.stats td,
+.stops th,
+.stops td,
+.keys td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.tables th,
+.stats th,
+.stops th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+.stops td:not(:first-child),
+.stops th:not(:first-child) {
+  text-align: center;
+}

@@ -1,16 +1,20 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
+import { useSettings } from '../lib/useSettings'
 import {
   isPromptType,
   PROTOCOL_VERSION,
+  type Card,
   type Chat,
   type DeckPreview,
   type Envelope,
   type Game,
   type GameEnd,
   type GameEvent,
+  type Player,
   type Prompt,
   type ServerState,
+  type Settings,
   type Table,
   type TableEvent,
 } from '../protocol/messages'
@@ -21,8 +25,9 @@ export interface GameSession {
   tableId: string | null
   state: Game | null
   prompt: Prompt | null
-  /** the last informational message from the engine, e.g. "Alice casts Lightning Bolt" */
+  /** the last status line from the engine, e.g. "Precombat Main - Waiting for Bob" */
   info: string | null
+  /** public game events, engine markup kept (colours, bold) */
   log: string[]
   /** true once the engine reports GAME_OVER */
   over: boolean
@@ -43,6 +48,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** true when the board shows a saved fixture and there is no server behind it */
+  demo: boolean
   error: string | null
   username: string
   serverState: ServerState | null
@@ -64,13 +71,16 @@ interface Store {
   startMatch: (tableId: string) => Promise<void>
   leaveGame: () => void
   sendChat: (message: string) => Promise<void>
+  applyEngineSettings: (settings: Settings) => Promise<void>
+  loadFixture: (state: Game, prompt: Prompt | null) => void
 
   // answers to the engine's prompts
   answerBoolean: (value: boolean) => Promise<void>
-  answerUuid: (value: string) => Promise<void>
+  answerUuid: (value: string | null) => Promise<void>
   answerInteger: (value: number) => Promise<void>
   answerString: (value: string) => Promise<void>
-  playerAction: (action: string) => Promise<void>
+  /** an action that is not an answer, such as skipping ahead or ordering triggers; `keepPrompt` leaves the prompt open */
+  playerAction: (action: string, data?: string | number | null, keepPrompt?: boolean) => Promise<void>
   payMana: (manaType: string) => Promise<void>
 }
 
@@ -85,17 +95,54 @@ function readDeck(): string {
   }
 }
 
-/** Engine messages carry a little HTML (font tags, entities); the UI shows plain text. */
-export function plainText(message: string | null | undefined): string {
-  if (!message) return ''
-  return message
-    .replace(/<br\s*\/?>|<\/p>|<\/div>/gi, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .trim()
+// ---- structural sharing: a card that did not change keeps its object, so memoized components skip it ----
+
+function same<T>(a: T, b: T): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b)
+}
+
+function internCards(prev: Card[] | undefined, next: Card[]): Card[] {
+  if (!prev) return next
+  const byId = new Map(prev.map((c) => [c.id, c]))
+  let identical = prev.length === next.length
+  const out = next.map((card, i) => {
+    const old = byId.get(card.id)
+    const kept = old && same(old, card) ? old : card
+    if (identical && prev[i] !== kept) identical = false
+    return kept
+  })
+  return identical ? prev : out
+}
+
+function internPlayer(prev: Player | undefined, next: Player): Player {
+  if (!prev) return next
+  const merged: Player = {
+    ...next,
+    battlefield: internCards(prev.battlefield, next.battlefield),
+    graveyard: internCards(prev.graveyard, next.graveyard),
+    exile: internCards(prev.exile, next.exile),
+    command: internCards(prev.command, next.command),
+  }
+  const rest = (p: Player) => ({ ...p, battlefield: 0, graveyard: 0, exile: 0, command: 0 })
+  const identical =
+    same(rest(prev), rest(merged)) &&
+    merged.battlefield === prev.battlefield &&
+    merged.graveyard === prev.graveyard &&
+    merged.exile === prev.exile &&
+    merged.command === prev.command
+  return identical ? prev : merged
+}
+
+export function internGame(prev: Game | null, next: Game): Game {
+  if (!prev) return next
+  const players = next.players.map((p) => internPlayer(prev.players.find((o) => o.id === p.id), p))
+  const merged: Game = {
+    ...next,
+    players,
+    hand: internCards(prev.hand, next.hand),
+    stack: internCards(prev.stack, next.stack),
+  }
+  return merged
 }
 
 export const useStore = create<Store>((set, get) => {
@@ -110,6 +157,8 @@ export const useStore = create<Store>((set, get) => {
     },
   )
 
+  const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e) })
+
   /**
    * The engine keeps a disconnected player's seat and puts them back into their game when the same name logs in
    * again (START_GAME, GAME_INIT and the pending prompt are sent again), so reconnecting is just logging in again.
@@ -122,7 +171,11 @@ export const useStore = create<Store>((set, get) => {
       if (signedOut) break
       try {
         await client.connect(gatewayUrl)
-        const { connected } = await client.call<{ connected: boolean }>('connect', { username, protocol: PROTOCOL_VERSION })
+        const { connected } = await client.call<{ connected: boolean }>('connect', {
+          username,
+          protocol: PROTOCOL_VERSION,
+          settings: useSettings.getState().engine,
+        })
         if (connected) {
           set({ reconnecting: false, error: null })
           void get().refreshLobby()
@@ -135,8 +188,6 @@ export const useStore = create<Store>((set, get) => {
     set({ reconnecting: false })
     if (!signedOut) set({ error: 'Could not reconnect to the server. Reload the page to try again.' })
   }
-
-  const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e) })
 
   const updateGame = (patch: (g: GameSession) => Partial<GameSession>) =>
     set((s) => (s.game ? { game: { ...s.game, ...patch(s.game) } } : {}))
@@ -156,17 +207,7 @@ export const useStore = create<Store>((set, get) => {
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
-          game: {
-            gameId: e.gameId,
-            tableId: e.tableId,
-            state: null,
-            prompt: null,
-            info: null,
-            log: [],
-            over: false,
-            end: null,
-            chatId: null,
-          },
+          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null },
           chat: [],
         })
         void joinGame(e.gameId)
@@ -183,32 +224,32 @@ export const useStore = create<Store>((set, get) => {
         updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null }))
         return
       case 'GAME_ERROR':
-        fail(new Error(plainText((env.payload as GameEvent).message)))
+        fail(new Error(((env.payload as GameEvent).message ?? '').replace(/<[^>]*>/g, '')))
         return
     }
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
     updateGame((g) => {
-      const next: Partial<GameSession> = { state: event.game ?? g.state }
+      const state = event.game ? internGame(g.state, event.game) : g.state
+      const next: Partial<GameSession> = { state }
       if (isPromptType(env.type)) {
-        next.prompt = { type: env.type, event }
+        next.prompt = { type: env.type, event: { ...event, game: state as Game } }
       } else if (env.type === 'GAME_OVER') {
         next.over = true
         next.prompt = null
-        next.info = plainText(event.message) || g.info
+        next.info = event.message ?? g.info
       } else if (env.type === 'GAME_UPDATE_AND_INFORM') {
-        // public game events go to the log
-        const text = plainText(event.message)
-        if (WAITING.test(text)) {
+        const text = event.message ?? ''
+        if (WAITING.test(text.replace(/<[^>]*>/g, ''))) {
           // "Precombat Main - Waiting for Bob" is a status line, not something that happened
           next.info = text
         } else if (text) {
           next.info = text
-          next.log = [...g.log.slice(-99), text]
+          next.log = [...g.log.slice(-299), text]
         }
       } else if (env.type === 'GAME_INFORM_PERSONAL') {
         // status for this player only ("Waiting for ..."), not part of the game record
-        next.info = plainText(event.message) || g.info
+        next.info = event.message ?? g.info
       }
       return next
     })
@@ -227,11 +268,11 @@ export const useStore = create<Store>((set, get) => {
     }
   }
 
-  /** Sends one answer to the engine and clears the prompt so it cannot be answered twice. */
-  async function answer(type: string, extra: Record<string, unknown>) {
+  /** Sends one command for the current game; an answer also clears the prompt so it cannot be answered twice. */
+  async function send(type: string, extra: Record<string, unknown>, clearPrompt: boolean) {
     const game = get().game
-    if (!game) return
-    updateGame(() => ({ prompt: null }))
+    if (!game || get().demo) return
+    if (clearPrompt) updateGame(() => ({ prompt: null }))
     try {
       await client.call(type, { gameId: game.gameId, ...extra })
     } catch (e) {
@@ -242,6 +283,7 @@ export const useStore = create<Store>((set, get) => {
   return {
     status: 'idle',
     reconnecting: false,
+    demo: false,
     error: null,
     username: '',
     serverState: null,
@@ -255,7 +297,11 @@ export const useStore = create<Store>((set, get) => {
       try {
         gatewayUrl = url
         await client.connect(url)
-        const { connected } = await client.call<{ connected: boolean }>('connect', { username, protocol: PROTOCOL_VERSION })
+        const { connected } = await client.call<{ connected: boolean }>('connect', {
+          username,
+          protocol: PROTOCOL_VERSION,
+          settings: useSettings.getState().engine,
+        })
         if (!connected) {
           client.close()
           set({ error: 'The server refused this username' })
@@ -345,12 +391,12 @@ export const useStore = create<Store>((set, get) => {
 
     leaveGame() {
       set({ game: null, chat: [] })
-      void get().refreshLobby()
+      if (!get().demo) void get().refreshLobby()
     },
 
     async sendChat(message) {
       const chatId = get().game?.chatId
-      if (!chatId || !message.trim()) return
+      if (!chatId || !message.trim() || get().demo) return
       try {
         await client.call('chatSend', { chatId, message })
       } catch (e) {
@@ -358,14 +404,33 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
-    answerBoolean: (value) => answer('playerBoolean', { value }),
-    answerUuid: (value) => answer('playerUUID', { value }),
-    answerInteger: (value) => answer('playerInteger', { value }),
-    answerString: (value) => answer('playerString', { value }),
-    playerAction: (action) => answer('playerAction', { action }),
-    payMana: (manaType) => {
-      const playerId = get().game?.state?.myPlayerId
-      return answer('playerMana', { playerId, manaType })
+    async applyEngineSettings(settings) {
+      useSettings.getState().setEngine(settings)
+      if (get().demo || get().status !== 'open') return
+      try {
+        await client.call('setSettings', { settings })
+      } catch (e) {
+        fail(e)
+      }
     },
+
+    /** Shows a captured game without a server, for the demo route and for layout tests. */
+    loadFixture(state, prompt) {
+      set({
+        demo: true,
+        status: 'open',
+        username: 'demo',
+        error: null,
+        chat: [],
+        game: { gameId: 'demo', tableId: null, state, prompt, info: null, log: [], over: false, end: null, chatId: null },
+      })
+    },
+
+    answerBoolean: (value) => send('playerBoolean', { value }, true),
+    answerUuid: (value) => send('playerUUID', { value }, true),
+    answerInteger: (value) => send('playerInteger', { value }, true),
+    answerString: (value) => send('playerString', { value }, true),
+    playerAction: (action, data, keepPrompt = false) => send('playerAction', { action, data: data ?? null }, !keepPrompt),
+    payMana: (manaType) => send('playerMana', { playerId: get().game?.state?.myPlayerId, manaType }, true),
   }
 })

@@ -1,0 +1,105 @@
+import { memo, type CSSProperties, type MouseEvent } from 'react'
+import type { Card } from '../protocol/messages'
+import { CardImage } from './CardImage'
+import { CrownIcon, ShieldIcon, SwordIcon } from './icons'
+
+export type Highlight = 'playable' | 'target' | 'pay' | 'select' | null
+
+export interface TileProps {
+  card: Card
+  /** width in pixels, the height follows the card aspect */
+  width: number
+  highlight?: Highlight
+  attacking?: boolean
+  blocking?: boolean
+  /** how many cards this tile stands for when it is the top of a stack */
+  stacked?: number
+  style?: CSSProperties
+  className?: string
+  onClick?: (e: MouseEvent) => void
+  onContextMenu?: (e: MouseEvent) => void
+}
+
+/**
+ * One card anywhere on the screen. It is memoized: the store keeps the same card object for a card that did not
+ * change, so a board update re-renders only what changed.
+ */
+export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu }: TileProps) {
+  const perm = card.permanent
+  const creature = card.types.includes('Creature')
+  const showPt = creature && card.power !== '' && card.power !== null && !card.faceDown
+  const classes = [
+    'card-tile',
+    perm?.tapped ? 'tapped' : '',
+    perm?.summoningSick && creature ? 'sick' : '',
+    perm && !perm.phasedIn ? 'phased' : '',
+    highlight ? `hl-${highlight}` : '',
+    attacking ? 'attacking' : '',
+    blocking ? 'blocking' : '',
+    onClick ? 'clickable' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <div
+      className={classes}
+      data-card-id={card.id}
+      data-name={card.faceDown ? undefined : card.name}
+      data-types={card.types.join(' ')}
+      style={{ width, height: Math.round(width * 1.4), ...style }}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+    >
+      <div className="card-art">
+        <CardImage card={card} large={width > 200} />
+      </div>
+      {showPt && (
+        <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''}`} title="Power / toughness">
+          {card.power}/{card.toughness}
+          {perm && perm.damage > 0 ? <span className="dmg">−{perm.damage}</span> : null}
+        </span>
+      )}
+      {card.loyalty && !card.faceDown && <span className="pt-box loyalty">{card.loyalty}</span>}
+      {card.counters.length > 0 && (
+        <span className="counter-stack">
+          {card.counters.slice(0, 4).map((c) => (
+            <span key={c.name} className="counter-chip" title={`${c.count} ${c.name} counter${c.count === 1 ? '' : 's'}`}>
+              {c.count}
+              <small>{c.name.length > 7 ? c.name.slice(0, 6) + '…' : c.name}</small>
+            </span>
+          ))}
+        </span>
+      )}
+      <span className="corner-badges">
+        {card.commander && (
+          <span className="badge-icon cmdr" title="Commander">
+            <CrownIcon size={13} />
+          </span>
+        )}
+        {attacking && (
+          <span className="badge-icon atk" title="Attacking">
+            <SwordIcon size={13} />
+          </span>
+        )}
+        {blocking && (
+          <span className="badge-icon blk" title="Blocking">
+            <ShieldIcon size={13} />
+          </span>
+        )}
+        {perm?.summoningSick && creature && (
+          <span className="badge-icon sick" title="Summoning sick">
+            zZ
+          </span>
+        )}
+        {perm?.copy && (
+          <span className="badge-icon copy" title="A copy">
+            ⧉
+          </span>
+        )}
+      </span>
+      {stacked !== undefined && stacked > 1 && <span className="stack-count">×{stacked}</span>}
+    </div>
+  )
+})

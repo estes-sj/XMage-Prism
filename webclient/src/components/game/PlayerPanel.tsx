@@ -1,0 +1,249 @@
+import { memo, useMemo } from 'react'
+import type { Card, Counter, Player } from '../../protocol/messages'
+import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
+import { ManaSymbol } from '../../lib/richText'
+import { CardTile } from '../CardTile'
+import { CommandIcon, EnergyIcon, ExileIcon, GraveyardIcon, HandIcon, LandIcon, LibraryIcon, LifeIcon, MonarchIcon, PoisonIcon, RadIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
+import { cardInteraction, playerIsTargetable } from './interaction'
+
+const POOL: [keyof Player['mana'], string, string][] = [
+  ['white', 'W', 'WHITE'],
+  ['blue', 'U', 'BLUE'],
+  ['black', 'B', 'BLACK'],
+  ['red', 'R', 'RED'],
+  ['green', 'G', 'GREEN'],
+  ['colorless', 'C', 'COLORLESS'],
+]
+
+function clock(seconds: number): string {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${two(h)}:${two(m)}:${two(s)}`
+}
+
+/** Icon and label for the player counters the original shows, any other counter is shown by name. */
+function counterIcon(name: string) {
+  const n = name.toLowerCase()
+  if (n.includes('poison')) return <PoisonIcon size={13} />
+  if (n.includes('energy')) return <EnergyIcon size={13} />
+  if (n.includes('experience')) return <StarIcon size={13} />
+  if (n.includes('rad')) return <RadIcon size={13} />
+  if (n.includes('ticket')) return <TicketIcon size={13} />
+  return null
+}
+
+function typeCounts(cards: Card[]): string {
+  const counts = new Map<string, number>()
+  for (const c of cards) for (const t of c.types) counts.set(t, (counts.get(t) ?? 0) + 1)
+  return [...counts.entries()].map(([t, n]) => `${t} ${n}`).join(', ') || 'none'
+}
+
+/**
+ * What the player's untapped permanents could produce right now, read from their mana abilities. It is a guide, not a
+ * promise: it counts each permanent once per colour it offers and does not know about costs.
+ */
+export function availableMana(battlefield: Card[]): { lands: number; untappedLands: number; colors: Record<string, number>; any: number } {
+  const colors: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 }
+  let any = 0
+  let lands = 0
+  let untappedLands = 0
+  for (const c of battlefield) {
+    const land = c.types.includes('Land')
+    if (land) {
+      lands++
+      if (!c.permanent?.tapped) untappedLands++
+    }
+    if (c.permanent?.tapped || !c.permanent?.phasedIn) continue
+    if (c.types.includes('Creature') && c.permanent?.summoningSick) continue // cannot use {T} abilities yet
+    for (const rule of c.rules) {
+      const text = rule.replace(/<[^>]*>/g, '')
+      if (!/\{T\}[^:]*:\s*Add/i.test(text) && !/^\s*Add /i.test(text)) continue
+      const add = /Add\s+([^.]*)/i.exec(text)?.[1] ?? ''
+      if (/any color|any type/i.test(add)) {
+        any++
+        continue
+      }
+      const offered = new Set<string>()
+      for (const m of add.matchAll(/\{([WUBRGC])\}/g)) offered.add(m[1])
+      offered.forEach((sym) => {
+        colors[sym] += 1
+      })
+    }
+  }
+  return { lands, untappedLands, colors, any }
+}
+
+interface Props {
+  player: Player
+  /** the other players' commander cards and permanents carry the damage dealt to this one */
+  everyone: Player[]
+}
+
+/** The original's player panel, with the same counters, and a few more that help while playing. */
+export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props) {
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const step = useStore((s) => s.game?.state?.step ?? null)
+  const answerUuid = useStore((s) => s.answerUuid)
+  const payMana = useStore((s) => s.payMana)
+  const openZone = useUi((s) => s.openZone)
+
+  const targetable = playerIsTargetable(prompt, player)
+  const paying = prompt?.type === 'GAME_PLAY_MANA' && player.you
+  const pool = POOL.filter(([k]) => player.mana[k] > 0)
+
+  const mana = useMemo(() => availableMana(player.battlefield), [player.battlefield])
+  const creatures = player.battlefield.filter((c) => c.types.includes('Creature') && !c.token).length
+  const tokens = player.battlefield.filter((c) => c.token).length
+
+  const damage = useMemo(() => {
+    const out: { commander: string; damage: number }[] = []
+    for (const p of everyone) {
+      for (const c of [...p.command, ...p.battlefield]) {
+        const dealt = c.commanderInfo?.damage[player.name]
+        if (dealt) out.push({ commander: c.name, damage: dealt })
+      }
+    }
+    return out
+  }, [everyone, player.name])
+
+  const zone = (z: 'graveyard' | 'exile' | 'command') => () => openZone({ playerId: player.id, zone: z })
+
+  return (
+    <div
+      className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
+      data-player-id={player.id}
+      data-testid="player-panel"
+      onClick={targetable ? () => void answerUuid(player.id) : undefined}
+    >
+      <div className="pp-head">
+        <span className="pp-name" title={player.name}>
+          {player.name}
+        </span>
+        {player.hasPriority && <span className="tag priority">priority</span>}
+        {player.monarch && (
+          <span className="tag" title="The monarch">
+            <MonarchIcon size={12} /> monarch
+          </span>
+        )}
+        {player.initiative && <span className="tag">initiative</span>}
+        {player.designations.map((d) => (
+          <span className="tag" key={d}>
+            {d}
+          </span>
+        ))}
+        {player.left && <span className="tag muted">left</span>}
+      </div>
+
+      <div className="pp-life-row">
+        <span className="pp-life" aria-label="life" title="Life">
+          <LifeIcon size={18} />
+          <b className="life" data-testid="life">
+            {player.life}
+          </b>
+        </span>
+        {player.timeLeftSeconds > 0 && (
+          <span className={`pp-timer ${player.timerActive ? 'running' : ''}`} title="Match time left">
+            <ClockIcon size={13} /> {clock(player.timeLeftSeconds)}
+          </span>
+        )}
+      </div>
+
+      <div className="pp-zones">
+        <span className="chip" title="Hand">
+          <HandIcon size={14} /> {player.handCount}
+        </span>
+        <span className="chip" title="Library">
+          <LibraryIcon size={14} /> {player.libraryCount}
+        </span>
+        <button className="chip action" title={`Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
+          <GraveyardIcon size={14} /> {player.graveyard.length}
+        </button>
+        <button className="chip action" title="Exile" onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
+          <ExileIcon size={14} /> {player.exile.length}
+        </button>
+        {player.command.length > 0 && (
+          <button className="chip action" title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }}>
+            <CommandIcon size={14} /> {player.command.length}
+          </button>
+        )}
+      </div>
+
+      {player.counters.length > 0 && (
+        <div className="pp-counters">
+          {player.counters.map((c: Counter) => (
+            <span className="chip" key={c.name} title={`${c.name}: ${c.count}`}>
+              {counterIcon(c.name) ?? <span className="counter-name">{c.name}</span>} {c.count}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
+        {POOL.map(([key, symbol, type]) => (
+          <button
+            key={key}
+            className={`pool-btn ${player.mana[key] > 0 ? 'has' : ''}`}
+            disabled={!paying || player.mana[key] === 0}
+            onClick={(e) => {
+              e.stopPropagation()
+              void payMana(type)
+            }}
+          >
+            <ManaSymbol symbol={symbol} size={15} />
+            <b>{player.mana[key]}</b>
+          </button>
+        ))}
+      </div>
+
+      <div className="pp-tracker" title="Untapped permanents that can make mana, by colour">
+        <span className="tracker-label">
+          <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
+        </span>
+        <span className="tracker-mana">
+          {(['W', 'U', 'B', 'R', 'G', 'C'] as const)
+            .filter((s) => mana.colors[s] > 0)
+            .map((s) => (
+              <span key={s} className="tracker-sym">
+                <ManaSymbol symbol={s} size={13} />
+                {mana.colors[s]}
+              </span>
+            ))}
+          {mana.any > 0 && <span className="tracker-sym any">any {mana.any}</span>}
+        </span>
+      </div>
+
+      <div className="pp-stats">
+        <span>{creatures} creatures</span>
+        {tokens > 0 && <span>{tokens} tokens</span>}
+        {pool.length === 0 && step === null && null}
+      </div>
+
+      {damage.map((d) => (
+        <div key={d.commander} className={`cmdr-damage ${d.damage >= 18 ? 'danger' : ''}`} title="Commander damage taken, 21 is lethal">
+          <CommandIcon size={12} /> {d.commander}: {d.damage}/21
+        </div>
+      ))}
+
+      {player.command.length > 0 && (
+        <div className="command-zone" aria-label={`${player.name} command zone`} data-testid="command-zone">
+          {player.command.map((c) => {
+            const i = cardInteraction(prompt, c, player.you, step)
+            return (
+              <div key={c.id} className="cmdr-card">
+                <CardTile card={c} width={58} highlight={i?.highlight} onClick={i ? () => void answerUuid(i.uuid) : undefined} />
+                {c.commanderInfo && (
+                  <span className="cmdr-tax" title="Commander tax: {2} more for each earlier cast from the command zone">
+                    {c.commanderInfo.castCount}× · tax {c.commanderInfo.tax}
+                  </span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+})

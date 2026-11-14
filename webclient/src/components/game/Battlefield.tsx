@@ -1,0 +1,104 @@
+import { memo, useMemo, useRef } from 'react'
+import type { Card, Player } from '../../protocol/messages'
+import { layoutBattlefield, type Layout } from '../../layout/battlefield'
+import { useElementSize } from '../../lib/useElementSize'
+import { useSettings } from '../../lib/useSettings'
+import { useStore } from '../../state/store'
+import { CardTile, type Highlight } from '../CardTile'
+
+export const BASE_MAX_WIDTH = 150
+
+interface CellProps {
+  card: Card
+  width: number
+  x: number
+  y: number
+  z: number
+  highlight: Highlight
+  /** the answer sent on click, null when the card is not clickable now */
+  uuid: string | null
+  attacking: boolean
+  blocking: boolean
+  stacked: number
+}
+
+/** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked }: CellProps) {
+  const tapped = !!card.permanent?.tapped
+  // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in
+  const shift = tapped ? Math.round((Math.round(width * 1.4) - width) / 2) : 0
+  return (
+    <CardTile
+      card={card}
+      width={width}
+      highlight={highlight}
+      attacking={attacking}
+      blocking={blocking}
+      stacked={stacked}
+      // a card that can be clicked is raised above the rest of its stack, so the part of a pile you see is the part you can use
+      style={{ transform: `translate(${x + shift}px, ${y}px)${tapped ? ' rotate(90deg)' : ''}`, zIndex: z + (uuid ? 10000 : 0) }}
+      onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
+    />
+  )
+})
+
+interface Props {
+  player: Player
+  top: boolean
+  attackers: Set<string>
+  blockers: Set<string>
+  interaction: (card: Card) => { highlight: Highlight; uuid: string } | null
+}
+
+export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
+  const size = useElementSize(ref)
+  const scale = useSettings((s) => s.ui.battlefieldScale)
+  const shareRows = useSettings((s) => s.ui.shareRows)
+  const maxWidth = Math.round(BASE_MAX_WIDTH * scale)
+  const minWidth = Math.max(40, Math.round(maxWidth * 0.4))
+
+  const layout: Layout | null = useMemo(
+    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows }) : null),
+    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows],
+  )
+
+  const stackSize = useMemo(() => {
+    const map = new Map<string, number>()
+    layout?.stacks.forEach((s) => {
+      if (s.ids.length > 1) map.set(s.ids[s.ids.length - 1], s.ids.length)
+    })
+    return map
+  }, [layout])
+
+  const scrolls = !!layout && layout.contentHeight > size.h + 1
+
+  return (
+    <div ref={ref} className={`battlefield ${player.you ? 'mine' : 'theirs'} ${scrolls ? 'scrolls' : ''}`} data-testid="battlefield" data-card-width={layout?.cardWidth}>
+      {layout && (
+        <div className="bf-canvas" style={{ height: Math.max(layout.contentHeight, size.h), width: size.w }}>
+          {player.battlefield.map((card) => {
+            const placed = layout.placed.get(card.id)
+            if (!placed) return null
+            const i = interaction(card)
+            return (
+              <Cell
+                key={card.id}
+                card={card}
+                width={layout.cardWidth}
+                x={placed.x}
+                y={placed.y}
+                z={placed.z}
+                highlight={i?.highlight ?? null}
+                uuid={i?.uuid ?? null}
+                attacking={attackers.has(card.id)}
+                blocking={blockers.has(card.id)}
+                stacked={stackSize.get(card.id) ?? 1}
+              />
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+})

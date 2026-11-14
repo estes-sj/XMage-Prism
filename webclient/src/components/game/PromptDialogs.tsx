@@ -1,0 +1,326 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Card, GameEvent } from '../../protocol/messages'
+import { plain, Rich } from '../../lib/richText'
+import { useStore } from '../../state/store'
+import { CardTile } from '../CardTile'
+import { Modal } from './Modal'
+
+/** The prompts that need more room than the bar: lists of cards, choices, numbers and piles. */
+export function PromptDialogs() {
+  const prompt = useStore((s) => s.game?.prompt)
+  if (!prompt) return null
+  const e = prompt.event
+  switch (prompt.type) {
+    case 'GAME_TARGET':
+      return e.cards && e.cards.length > 0 ? <CardListDialog event={e} /> : null
+    case 'GAME_CHOOSE_ABILITY':
+      return <AbilityDialog event={e} />
+    case 'GAME_CHOOSE_CHOICE':
+      return e.choice ? <ChoiceDialog event={e} /> : null
+    case 'GAME_GET_AMOUNT':
+      return <AmountDialog event={e} min={e.min ?? 0} max={e.max ?? 99} label="Amount" />
+    case 'GAME_PLAY_XMANA':
+      return <AmountDialog event={e} min={0} max={99} label="X" />
+    case 'GAME_GET_MULTI_AMOUNT':
+      return <MultiAmountDialog event={e} />
+    case 'GAME_CHOOSE_PILE':
+      return <PileDialog event={e} />
+    default:
+      return null
+  }
+}
+
+interface Menu {
+  x: number
+  y: number
+  card: Card
+}
+
+/**
+ * Cards to pick from, such as the triggered abilities waiting to go on the stack. Click one to choose it. Right-click an
+ * ability for the original's automatic ordering: always first or last, for this ability or for every one with the same text.
+ */
+function CardListDialog({ event }: { event: GameEvent }) {
+  const answerUuid = useStore((s) => s.answerUuid)
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const playerAction = useStore((s) => s.playerAction)
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const cards = event.cards ?? []
+  // the engine sends an empty target set for a plain list, every card is then a choice
+  const selectable = event.targets && event.targets.length > 0 ? new Set(event.targets) : null
+  // abilities the engine shows as cards (triggers waiting to be ordered) have no set, real cards always do
+  const abilities = cards.some((c) => c.ability || !!c.source || !c.setCode)
+  const optional = event.flag === false
+  // identical abilities (forty "whenever a Zombie enters" triggers) are one tile with a count, any of them is a valid answer
+  const groups = useMemo(() => {
+    if (!abilities) return cards.map((card) => ({ card, count: 1 }))
+    const byText = new Map<string, { card: Card; count: number }>()
+    for (const card of cards) {
+      const key = `${card.source?.name ?? card.name}|${card.rules.join('|')}`
+      const group = byText.get(key)
+      if (group) group.count++
+      else byText.set(key, { card, count: 1 })
+    }
+    return [...byText.values()]
+  }, [cards, abilities])
+
+  useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(null)
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', close)
+    }
+  }, [menu])
+
+  const run = async (card: Card, kind: 'first' | 'last' | 'nameFirst' | 'nameLast' | 'reset') => {
+    setMenu(null)
+    const abilityId = card.abilityId ?? card.id
+    switch (kind) {
+      case 'first':
+        await playerAction('TRIGGER_AUTO_ORDER_ABILITY_FIRST', abilityId, true)
+        await answerUuid(card.id)
+        break
+      case 'last':
+        await playerAction('TRIGGER_AUTO_ORDER_ABILITY_LAST', abilityId, true)
+        await answerUuid(null) // asks for the list again without the last-ordered abilities
+        break
+      case 'nameFirst':
+        if (card.abilityRule) {
+          await playerAction('TRIGGER_AUTO_ORDER_NAME_FIRST', card.abilityRule, true)
+          await answerUuid(card.id)
+        }
+        break
+      case 'nameLast':
+        if (card.abilityRule) {
+          await playerAction('TRIGGER_AUTO_ORDER_NAME_LAST', card.abilityRule, true)
+          await answerUuid(null)
+        }
+        break
+      case 'reset':
+        await playerAction('TRIGGER_AUTO_ORDER_RESET_ALL', null, true)
+        break
+    }
+  }
+
+  return (
+    <Modal
+      title={<Rich html={event.message ?? 'Choose'} />}
+      wide
+      testId="card-list-dialog"
+      footer={
+        <>
+          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Right-click one to order it automatically.</span>}
+          {optional && (
+            <>
+              <button className="primary" onClick={() => void answerBoolean(true)}>
+                Done
+              </button>
+              <button onClick={() => void answerBoolean(false)}>Cancel</button>
+            </>
+          )}
+        </>
+      }
+    >
+      <div className="card-grid" data-count={cards.length}>
+        {groups.map(({ card, count }) => {
+          const ok = !selectable || selectable.has(card.id)
+          return (
+            <div key={card.id} className={`grid-card ${ok ? '' : 'disabled'}`}>
+              <CardTile
+                card={card}
+                width={abilities ? 210 : 150}
+                stacked={count}
+                highlight={ok ? (abilities ? 'select' : 'target') : null}
+                onClick={ok ? () => void answerUuid(card.id) : undefined}
+                onContextMenu={
+                  abilities
+                    ? (ev) => {
+                        ev.preventDefault()
+                        setMenu({ x: ev.clientX, y: ev.clientY, card })
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          )
+        })}
+      </div>
+      {menu && (
+        <ul className="context-menu" style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
+          <li role="menuitem" onClick={() => void run(menu.card, 'first')}>
+            Always put this ability first
+          </li>
+          <li role="menuitem" onClick={() => void run(menu.card, 'last')}>
+            Always put this ability last
+          </li>
+          {menu.card.abilityRule && (
+            <>
+              <li role="menuitem" onClick={() => void run(menu.card, 'nameFirst')}>
+                Always put abilities with this text first
+              </li>
+              <li role="menuitem" onClick={() => void run(menu.card, 'nameLast')}>
+                Always put abilities with this text last
+              </li>
+            </>
+          )}
+          <li role="menuitem" className="sep" onClick={() => void run(menu.card, 'reset')}>
+            Reset all automatic ordering
+          </li>
+        </ul>
+      )}
+    </Modal>
+  )
+}
+
+function AbilityDialog({ event }: { event: GameEvent }) {
+  const answerUuid = useStore((s) => s.answerUuid)
+  return (
+    <Modal title={<Rich html={event.message ?? 'Choose an ability'} />} testId="ability-dialog">
+      <ul className="choice-list">
+        {(event.abilities ?? []).map((a) => (
+          <li key={a.id}>
+            <button onClick={() => void answerUuid(a.id)}>
+              <Rich html={a.text} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  )
+}
+
+function ChoiceDialog({ event }: { event: GameEvent }) {
+  const answerString = useStore((s) => s.answerString)
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const [filter, setFilter] = useState('')
+  const choice = event.choice!
+  const entries = useMemo(() => Object.entries(choice.options), [choice.options])
+  const shown = entries.filter(([, label]) => plain(label).toLowerCase().includes(filter.toLowerCase()))
+  return (
+    <Modal
+      title={<Rich html={choice.message || event.message || 'Choose'} />}
+      testId="choice-dialog"
+      footer={!choice.required ? <button onClick={() => void answerBoolean(false)}>Cancel</button> : undefined}
+    >
+      {choice.subMessage && <p className="muted">{plain(choice.subMessage)}</p>}
+      {entries.length > 10 && <input autoFocus placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+      <ul className="choice-list">
+        {shown.map(([key, label]) => (
+          <li key={key}>
+            <button onClick={() => void answerString(key)}>
+              <Rich html={label} />
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="muted">Nothing matches.</li>}
+      </ul>
+    </Modal>
+  )
+}
+
+function AmountDialog({ event, min, max, label }: { event: GameEvent; min: number; max: number; label: string }) {
+  const answerInteger = useStore((s) => s.answerInteger)
+  const [value, setValue] = useState(min)
+  const ok = Number.isInteger(value) && value >= min && value <= max
+  return (
+    <Modal
+      title={<Rich html={event.message ?? label} />}
+      testId="amount-dialog"
+      footer={
+        <button className="primary" disabled={!ok} onClick={() => void answerInteger(value)}>
+          OK
+        </button>
+      }
+    >
+      <div className="stepper">
+        <button onClick={() => setValue(Math.max(min, value - 1))} aria-label="Less">
+          −
+        </button>
+        <input
+          type="number"
+          autoFocus
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => setValue(Number(e.target.value))}
+          onKeyDown={(e) => e.key === 'Enter' && ok && void answerInteger(value)}
+        />
+        <button onClick={() => setValue(Math.min(max, value + 1))} aria-label="More">
+          +
+        </button>
+      </div>
+      <p className="muted">
+        {label}, from {min} to {max}
+      </p>
+    </Modal>
+  )
+}
+
+function MultiAmountDialog({ event }: { event: GameEvent }) {
+  const answerString = useStore((s) => s.answerString)
+  const labels = event.amountLabels ?? []
+  const [values, setValues] = useState<number[]>(() => labels.map(() => 0))
+  const min = event.min ?? 0
+  const max = event.max ?? 99
+  const total = values.reduce((a, b) => a + b, 0)
+  const ok = total >= min && total <= max
+  return (
+    <Modal
+      title={<Rich html={event.message ?? 'Distribute'} />}
+      testId="multi-amount-dialog"
+      footer={
+        <button className="primary" disabled={!ok} onClick={() => void answerString(values.join(','))}>
+          OK
+        </button>
+      }
+    >
+      {labels.map((l, i) => (
+        <label key={i} className="row-field">
+          <span>
+            <Rich html={l} />
+          </span>
+          <input type="number" min={0} value={values[i]} onChange={(e) => setValues(values.map((v, j) => (j === i ? Number(e.target.value) : v)))} />
+        </label>
+      ))}
+      <p className={ok ? 'muted' : 'bad'}>
+        Total {total}, needs {min} to {max}
+      </p>
+    </Modal>
+  )
+}
+
+function PileDialog({ event }: { event: GameEvent }) {
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const pile = (cards: Card[] | undefined) => (
+    <div className="card-grid small">
+      {(cards ?? []).map((c) => (
+        <div key={c.id} className="grid-card">
+          <CardTile card={c} width={120} />
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <Modal title={<Rich html={event.message ?? 'Choose a pile'} />} wide testId="pile-dialog">
+      <div className="piles">
+        <section>
+          <h3>Pile 1</h3>
+          {pile(event.cards)}
+          <button className="primary" onClick={() => void answerBoolean(true)}>
+            Take pile 1
+          </button>
+        </section>
+        <section>
+          <h3>Pile 2</h3>
+          {pile(event.cards2)}
+          <button className="primary" onClick={() => void answerBoolean(false)}>
+            Take pile 2
+          </button>
+        </section>
+      </div>
+    </Modal>
+  )
+}
