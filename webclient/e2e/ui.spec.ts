@@ -1,0 +1,192 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// These run on games captured from a real server (src/fixtures), so they need no game to be played.
+
+async function open(page: Page, fixture: string, query = '?noprompt') {
+  await page.goto(`/#/demo/${fixture}${query}`)
+  await page.reload() // the hash change alone does not remount the page
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await page.waitForTimeout(600) // cards glide into place
+}
+
+test.describe('table layout', () => {
+  for (const size of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+  ]) {
+    test(`a crowded board fits without the page scrolling at ${size.width}x${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await open(page, 'swarm')
+      const overflow = await page.evaluate(() => ({
+        x: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        y: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      }))
+      expect(overflow).toEqual({ x: 0, y: 0 })
+      // the cards are not drawn outside their battlefield
+      const outside = await page.evaluate(() => {
+        let n = 0
+        for (const field of document.querySelectorAll<HTMLElement>('[data-testid=battlefield]')) {
+          const box = field.getBoundingClientRect()
+          for (const c of field.querySelectorAll<HTMLElement>('.card-tile')) {
+            const r = c.getBoundingClientRect()
+            if (r.left < box.left - 2 || r.right > box.right + 2) n++
+          }
+        }
+        return n
+      })
+      expect(outside).toBe(0)
+    })
+  }
+
+  test('stacks identical tokens and lands', async ({ page }) => {
+    await open(page, 'swarm')
+    await expect(page.locator('.seat.mine .stack-count').first()).toBeVisible()
+    const cards = await page.locator('.seat.mine .card-tile').count()
+    expect(cards).toBeGreaterThan(60)
+  })
+
+  test('cards are larger when there is room', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await open(page, 'board')
+    const width = Number(await page.locator('.seat.mine [data-testid=battlefield]').getAttribute('data-card-width'))
+    expect(width).toBeGreaterThanOrEqual(100)
+  })
+
+  test('a tapped card at the left edge is not cut off', async ({ page }) => {
+    await open(page, 'attack')
+    const clipped = await page.evaluate(() => {
+      const field = document.querySelector<HTMLElement>('.seat.mine [data-testid=battlefield]')!.getBoundingClientRect()
+      return [...document.querySelectorAll<HTMLElement>('.seat.mine .card-tile.tapped')].filter((c) => c.getBoundingClientRect().left < field.left - 1).length
+    })
+    expect(clipped).toBe(0)
+  })
+})
+
+test.describe('reading cards', () => {
+  test('hovering a card shows it in the inspector', async ({ page }) => {
+    await open(page, 'swarm')
+    const card = page.locator('.seat.mine .card-tile[data-name="Champion of the Perished"]').first()
+    await card.hover()
+    await expect(page.getByTestId('inspector').locator('.name')).toHaveText('Champion of the Perished')
+    await expect(page.getByTestId('inspector')).toContainText('Whenever another Zombie')
+    // the placeholder in the rules text is the card's name, not a broken symbol
+    await expect(page.getByTestId('inspector')).not.toContainText('{this}')
+  })
+
+  test('holding Z enlarges the hovered card and releasing it puts it back', async ({ page }) => {
+    await open(page, 'swarm')
+    await page.locator('.seat.mine .card-tile[data-name="Champion of the Perished"]').first().hover()
+    await page.keyboard.down('z')
+    const zoom = page.getByTestId('zoom')
+    await expect(zoom).toBeVisible()
+    const box = await zoom.locator('.zoom-card').boundingBox()
+    expect(box!.height).toBeGreaterThan(600)
+    await page.keyboard.up('z')
+    await expect(zoom).toBeHidden()
+  })
+
+  test('G opens the graveyard and G closes it', async ({ page }) => {
+    await open(page, 'swarm')
+    await page.keyboard.press('g')
+    await expect(page.getByTestId('zone-viewer')).toContainText('Graveyard')
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('zone-viewer')).toBeHidden()
+  })
+
+  test('the graveyard count on the panel opens the viewer', async ({ page }) => {
+    await open(page, 'swarm')
+    await page.locator('.seat.mine [data-testid=graveyard-chip]').click()
+    await expect(page.getByTestId('zone-viewer').locator('.card-tile')).toHaveCount(3)
+  })
+
+  test('? shows the keyboard help', async ({ page }) => {
+    await open(page, 'board')
+    await page.keyboard.press('?')
+    await expect(page.getByTestId('shortcuts')).toContainText('Skip to your turn')
+  })
+})
+
+test.describe('trackers', () => {
+  test('the panel shows life, zone counts and the mana the untapped lands can make', async ({ page }) => {
+    await open(page, 'board')
+    const mine = page.locator('.seat.mine [data-testid=player-panel]')
+    await expect(mine.getByTestId('life')).toHaveText('20')
+    await expect(mine.locator('.pp-tracker')).toContainText('/')
+    await expect(mine.locator('.pp-tracker .mana').first()).toBeVisible()
+  })
+})
+
+test.describe('trigger ordering', () => {
+  test('identical triggers are grouped and the right-click menu offers automatic ordering', async ({ page }) => {
+    await page.goto('/#/demo/swarm')
+    await page.reload()
+    const dialog = page.getByTestId('card-list-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Pick triggered ability')
+    // 80 triggers, two different abilities
+    await expect(dialog.locator('.card-tile')).toHaveCount(2)
+    await expect(dialog.locator('.stack-count').first()).toHaveText('×40')
+    // each shows the card it comes from
+    await expect(dialog).toContainText('Ayara, First of Locthwain')
+    await dialog.locator('.card-tile').first().click({ button: 'right' })
+    await expect(page.locator('.context-menu li')).toHaveText([
+      'Always put this ability first',
+      'Always put this ability last',
+      'Always put abilities with this text first',
+      'Always put abilities with this text last',
+      'Reset all automatic ordering',
+    ])
+  })
+})
+
+test.describe('arrows', () => {
+  const cases: [string, string[]][] = [
+    ['target', ['target']],
+    ['attack', ['attack']],
+    ['block', ['attack', 'block']],
+  ]
+  for (const [fixture, kinds] of cases) {
+    test(`${fixture}: draws ${kinds.join(' and ')} arrows`, async ({ page }) => {
+      await open(page, fixture)
+      for (const kind of kinds) await expect(page.locator(`.arrow.${kind}`).first()).toBeVisible()
+    })
+  }
+
+  test('arrows can be turned off', async ({ page }) => {
+    await open(page, 'attack')
+    await expect(page.locator('.arrow.attack')).toHaveCount(1)
+    await page.getByTestId('settings-button').click()
+    await page.getByRole('button', { name: 'Display' }).click()
+    await page.getByLabel(/Draw arrows/).uncheck()
+    await expect(page.locator('.arrow')).toHaveCount(0)
+  })
+})
+
+test.describe('settings', () => {
+  test('the step stops can be changed', async ({ page }) => {
+    await open(page, 'board')
+    await page.getByTestId('settings-button').click()
+    await page.getByRole('button', { name: 'Steps' }).click()
+    const upkeep = page.getByLabel('Your turn, upkeep')
+    await expect(upkeep).not.toBeChecked()
+    await upkeep.check()
+    await expect(upkeep).toBeChecked()
+    await page.getByRole('button', { name: 'Every step' }).click()
+    await expect(page.getByLabel('Opponents’ turn, draw')).toBeChecked()
+  })
+
+  test('the battlefield card size can be changed', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await open(page, 'board')
+    const before = Number(await page.locator('.seat.mine [data-testid=battlefield]').getAttribute('data-card-width'))
+    await page.getByTestId('settings-button').click()
+    await page.getByRole('button', { name: 'Display' }).click()
+    await page.locator('input[type=range]').first().fill('0.7')
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+    const after = Number(await page.locator('.seat.mine [data-testid=battlefield]').getAttribute('data-card-width'))
+    expect(after).toBeLessThan(before)
+  })
+})

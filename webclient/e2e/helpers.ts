@@ -26,6 +26,8 @@ interface View {
   selfTarget: boolean
   /** a highlighted card to pick, in the hand, on a battlefield, or in the prompt's own list */
   cardTarget: boolean
+  /** a dialog with cards to pick from, such as triggered abilities to order */
+  listCard: boolean
   commander: boolean
   land: boolean
   payLand: boolean
@@ -42,14 +44,15 @@ function readView(page: Page): Promise<View> {
     const has = (selector: string) => document.querySelector(selector) !== null
     return {
       kind: document.querySelector('.prompt[data-prompt]')?.getAttribute('data-prompt') ?? null,
-      selfTarget: has('.seat.mine .strip.hl-target'),
-      cardTarget: has('.card.hl-target'),
-      commander: has('.seat.mine .command-zone .hl-playable'),
-      land: has('.hand .hl-playable[data-types~="Land"]'),
-      payLand: has('.seat.mine .battlefield .hl-pay[data-types~="Land"]'),
-      step: document.querySelector('.phases .on')?.textContent ?? null,
+      selfTarget: has('.seat.mine .player-panel.hl-target'),
+      cardTarget: has('.card-tile.hl-target'),
+      listCard: has('[data-testid=card-list-dialog] .card-tile'),
+      commander: has('.seat.mine .command-zone .card-tile.hl-playable'),
+      land: has('.hand .card-tile.hl-playable[data-types~="Land"]'),
+      payLand: has('.seat.mine .battlefield .card-tile.hl-pay[data-types~="Land"]'),
+      step: document.querySelector('.phases li.on .phase-name')?.textContent ?? null,
       turn: document.querySelector('.turn')?.textContent?.match(/Turn (\d+)/)?.[1] ?? null,
-      attacker: has('.seat.mine .battlefield .card.hl-playable[data-types~="Creature"]'),
+      attacker: has('.seat.mine .battlefield .card-tile.hl-playable[data-types~="Creature"]'),
     }
   })
 }
@@ -65,35 +68,46 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
   const mine = page.locator('.seat.mine')
   switch (view.kind) {
     case 'GAME_ASK':
-      await prompt.getByRole('button', { name: 'No' }).click()
+      // the right-hand button answers no: "Keep" for the mulligan question
+      await page.getByTestId('ask-right').click()
       return
     case 'GAME_TARGET':
-      if (view.selfTarget) await mine.locator('.strip.hl-target').click()
-      else if (view.cardTarget) await page.locator('.card.hl-target').first().click() // e.g. discard down to seven
-      else await prompt.getByRole('button', { name: 'Done' }).click()
+      if (view.selfTarget) await mine.locator('.player-panel.hl-target').click()
+      else if (view.listCard) await page.locator('[data-testid=card-list-dialog] .card-tile').first().click() // e.g. which trigger goes first
+      else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click() // e.g. discard down to seven
+      else await page.getByTestId('done').click()
       return
     case 'GAME_SELECT':
-      if (options.attack && view.step === 'Attackers' && view.attacker) {
+      if (options.attack && view.step === 'ATK' && view.attacker) {
         const done = attacked.get(page) ?? new Set<string>()
         attacked.set(page, done)
         if (!done.has(view.turn ?? '')) {
           done.add(view.turn ?? '')
-          await mine.locator('.battlefield .card.hl-playable[data-types~="Creature"]').first().click()
+          await mine.locator('.battlefield .card-tile.hl-playable[data-types~="Creature"]').first().click()
           return
         }
       }
-      if (view.commander) await mine.locator('.command-zone .hl-playable').first().click()
-      else if (view.land) await page.locator('.hand .hl-playable[data-types~="Land"]').first().click()
+      if (view.commander) await mine.locator('.command-zone .card-tile.hl-playable').first().click()
+      else if (view.land) await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().click()
       // the quick pass would also skip the attackers step, so a page that wants to attack passes one step at a time
-      else if (options.attack) await prompt.getByRole('button', { name: /Pass/ }).click()
-      else await prompt.getByRole('button', { name: 'To my turn' }).click()
+      else if (options.attack) await page.getByTestId('done').click()
+      else await page.getByRole('button', { name: /To your turn/ }).click()
       return
     case 'GAME_PLAY_MANA':
-      if (view.payLand) await mine.locator('.battlefield .hl-pay[data-types~="Land"]').first().click()
+      // the sample deck is red with one Command Tower, which cannot pay for red mana, so look for a Mountain first
+      if (view.payLand) {
+        // piles of lands overlap, so click the one on top; the app raises clickable cards above the rest of their pile
+        const id = await page.evaluate(() => {
+          const lands = [...document.querySelectorAll<HTMLElement>('.seat.mine .battlefield .card-tile.hl-pay[data-types~="Land"]')]
+          const best = (list: HTMLElement[]) => list.sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0]
+          return (best(lands.filter((l) => l.dataset.name === 'Mountain')) ?? best(lands))?.dataset.cardId
+        })
+        if (id) await page.locator(`[data-card-id="${id}"]`).first().click()
+      }
       else await prompt.getByRole('button', { name: 'Cancel' }).click()
       return
     case 'GAME_CHOOSE_ABILITY':
-      await prompt.locator('.choices button').first().click()
+      await page.locator('[data-testid=ability-dialog] .choice-list button').first().click()
       return
     default:
       await prompt.getByRole('button', { name: 'Cancel' }).click({ timeout: 1000 })

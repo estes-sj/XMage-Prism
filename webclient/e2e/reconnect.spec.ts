@@ -14,15 +14,15 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await page.getByRole('button', { name: 'Create table' }).click()
   await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
-  await expect(page.locator('.board')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('prompt')).toBeVisible({ timeout: 30_000 })
 
   // get past the opening prompts so the game is clearly in progress
   for (let i = 0; i < 6; i++) {
     await playStep(page).catch(() => undefined)
     await page.waitForTimeout(300)
   }
-  const handBefore = await page.locator('.hand .card').count()
+  const handBefore = await page.locator('.hand .card-tile').count()
   expect(handBefore).toBeGreaterThan(0)
 
   // the network drops
@@ -35,10 +35,10 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
 
   // the engine put this player back into the game and asked its pending question again
   expect(sockets.length).toBeGreaterThan(1)
-  await expect(page.locator('.board')).toBeVisible()
-  await expect(page.locator('.hand .card').first()).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.locator('.hand .card-tile').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('prompt')).toBeVisible({ timeout: 30_000 })
 
-  await page.getByRole('button', { name: 'Concede' }).click()
-  await expect(page.locator('.overlay')).toContainText('You lost', { timeout: 30_000 })
+  await page.getByTestId('concede').click()
+  await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
 })

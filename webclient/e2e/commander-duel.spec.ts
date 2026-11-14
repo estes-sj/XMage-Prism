@@ -25,8 +25,8 @@ test('two players play a Commander duel, with an attack and commander damage', a
   await a.getByRole('button', { name: 'Create table' }).click()
   await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
-  await expect(a.locator('.board')).toBeVisible({ timeout: 30_000 })
-  await expect(b.locator('.board')).toBeVisible({ timeout: 30_000 })
+  await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // each player starts with their commander in the command zone
   await expect(a.locator('.seat.mine .command-zone [data-name="Krenko, Mob Boss"]')).toBeVisible({ timeout: 30_000 })
@@ -43,10 +43,10 @@ test('two players play a Commander duel, with an attack and commander damage', a
   await playUntil([a, b], async () => (await b.locator('.seat.mine .cmdr-damage').count()) > 0, 220_000, a)
   await expect(b.locator('.seat.mine .cmdr-damage')).toContainText('Krenko, Mob Boss: 3/21')
   await expect(a.locator('.seat.theirs .cmdr-damage')).toContainText('Krenko, Mob Boss: 3/21')
-  await expect(b.locator('.seat.mine .life')).toHaveText('37')
+  await expect(b.locator('.seat.mine [data-testid=life]')).toHaveText('37')
 
   // A concedes, B sees the win
-  await a.getByRole('button', { name: 'Concede' }).click()
-  await expect(a.locator('.overlay')).toContainText('You lost', { timeout: 30_000 })
-  await expect(b.locator('.overlay')).toContainText('You won', { timeout: 30_000 })
+  await a.getByTestId('concede').click()
+  await expect(a.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
+  await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })
