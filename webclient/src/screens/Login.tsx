@@ -1,8 +1,17 @@
 import { useState } from 'react'
+import { fixtureNames } from '../demo/Demo'
 import { defaultGatewayUrl } from '../net/gateway'
 import { useStore } from '../state/store'
 
 const NAME_KEY = 'xmage.username'
+
+const DEMO_TITLES: Record<string, string> = {
+  board: 'A normal board',
+  swarm: 'Zombie swarm (80 triggers)',
+  attack: 'An attack',
+  block: 'An attack, blocked',
+  target: 'A spell on the stack',
+}
 
 function savedName(): string {
   try {
@@ -41,6 +50,16 @@ export function Login() {
         <button className="primary" disabled={!valid || status === 'connecting'}>
           {status === 'connecting' ? 'Connecting…' : 'Connect'}
         </button>
+        <div className="demo-links" data-testid="demo-links">
+          <span className="muted small-text">No server? Play a captured game offline:</span>
+          <span className="row wrap">
+            {fixtureNames().filter((n) => !n.includes('-')).map((n) => (
+              <a key={n} href={`#/demo/${n}`}>
+                {DEMO_TITLES[n] ?? n}
+              </a>
+            ))}
+          </span>
+        </div>
       </form>
     </div>
   )

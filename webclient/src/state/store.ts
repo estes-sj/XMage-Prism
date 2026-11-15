@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { useSettings } from '../lib/useSettings'
+import { DemoEngine, type Update } from '../demo/engine'
 import {
   isPromptType,
   PROTOCOL_VERSION,
@@ -73,6 +74,8 @@ interface Store {
   sendChat: (message: string) => Promise<void>
   applyEngineSettings: (settings: Settings) => Promise<void>
   loadFixture: (state: Game, prompt: Prompt | null) => void
+  /** starts the demo over from its captured beginning */
+  restartDemo: () => void
 
   // answers to the engine's prompts
   answerBoolean: (value: boolean) => Promise<void>
@@ -146,6 +149,9 @@ export function internGame(prev: Game | null, next: Game): Game {
 }
 
 export const useStore = create<Store>((set, get) => {
+  // the offline demo: a small local engine answers the commands, see demo/engine.ts
+  let demoEngine: DemoEngine | null = null
+  let demoSource: { state: Game; prompt: Prompt | null } | null = null
   let gatewayUrl = ''
   let signedOut = true
 
@@ -268,10 +274,29 @@ export const useStore = create<Store>((set, get) => {
     }
   }
 
+  /** Shows what the demo engine says the game looks like now. */
+  function applyDemo(u: Update) {
+    updateGame((g) => {
+      const state = internGame(g.state, u.state)
+      return {
+        state,
+        prompt: u.prompt ? { ...u.prompt, event: { ...u.prompt.event, game: state } } : null,
+        info: u.info,
+        log: [...g.log.slice(-299), ...u.log],
+        over: u.over,
+        end: u.end,
+      }
+    })
+  }
+
   /** Sends one command for the current game; an answer also clears the prompt so it cannot be answered twice. */
   async function send(type: string, extra: Record<string, unknown>, clearPrompt: boolean) {
     const game = get().game
-    if (!game || get().demo) return
+    if (!game) return
+    if (get().demo) {
+      if (demoEngine) applyDemo(demoEngine.dispatch(type, extra))
+      return
+    }
     if (clearPrompt) updateGame(() => ({ prompt: null }))
     try {
       await client.call(type, { gameId: game.gameId, ...extra })
@@ -395,6 +420,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     async sendChat(message) {
+      if (get().demo) return
       const chatId = get().game?.chatId
       if (!chatId || !message.trim() || get().demo) return
       try {
@@ -416,14 +442,21 @@ export const useStore = create<Store>((set, get) => {
 
     /** Shows a captured game without a server, for the demo route and for layout tests. */
     loadFixture(state, prompt) {
+      demoSource = { state, prompt }
+      demoEngine = new DemoEngine(state, prompt)
+      const start = demoEngine.snapshot()
       set({
         demo: true,
         status: 'open',
         username: 'demo',
         error: null,
         chat: [],
-        game: { gameId: 'demo', tableId: null, state, prompt, info: null, log: [], over: false, end: null, chatId: null },
+        game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null },
       })
+    },
+
+    restartDemo() {
+      if (demoSource) get().loadFixture(demoSource.state, demoSource.prompt)
     },
 
     answerBoolean: (value) => send('playerBoolean', { value }, true),

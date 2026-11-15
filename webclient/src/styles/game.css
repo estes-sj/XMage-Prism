@@ -1151,3 +1151,14 @@ button.chip.action:hover {
   overflow: hidden;
   background: #181d23;
 }
+
+.demo-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+}
+.tag.demo {
+  background: #4d3b12;
+  color: #ffd98a;
+}

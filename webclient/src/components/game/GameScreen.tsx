@@ -31,6 +31,8 @@ export function GameScreen() {
   const helpOpen = useUi((s) => s.helpOpen)
   const setSettingsOpen = useUi((s) => s.setSettingsOpen)
   const setHelpOpen = useUi((s) => s.setHelpOpen)
+  const demo = useStore((s) => s.demo)
+  const restartDemo = useStore((s) => s.restartDemo)
   const root = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLElement>(null)
   const tableSize = useElementSize(tableRef)
@@ -79,6 +81,17 @@ export function GameScreen() {
           <span className="muted step"> · {stepLabel(step)}</span>
         </div>
         <div className="spacer" />
+        {demo && (
+          <div className="demo-note" data-testid="demo-note">
+            <span className="tag demo">Demo, offline</span>
+            <span className="muted small-text" title="Costs are paid by tapping any untapped sources, colours are not checked. Activated abilities do nothing. The opponent takes empty turns and blocks with what it has. Only damage, destroy, +1/+1 counter and drain effects are understood.">
+              A local stand-in plays this game, not the real rules. Refresh to start over.
+            </span>
+            <button className="small" onClick={restartDemo} data-testid="restart-demo-top">
+              Restart
+            </button>
+          </div>
+        )}
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />
         </button>

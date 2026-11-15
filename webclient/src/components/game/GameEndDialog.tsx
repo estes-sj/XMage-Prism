@@ -7,6 +7,8 @@ import { Modal } from './Modal'
 export function GameEndDialog() {
   const game = useStore((s) => s.game)
   const leave = useStore((s) => s.leaveGame)
+  const demo = useStore((s) => s.demo)
+  const restart = useStore((s) => s.restartDemo)
   const [tab, setTab] = useState<'result' | 'stats'>('result')
   if (!game?.over) return null
   const end = game.end
@@ -16,9 +18,15 @@ export function GameEndDialog() {
       title={end ? (end.won ? 'You won' : 'You lost') : 'Game over'}
       testId="game-over"
       footer={
-        <button className="primary" onClick={leave} data-testid="back-to-lobby">
-          Back to the lobby
-        </button>
+        demo ? (
+          <button className="primary" onClick={restart} data-testid="restart-demo">
+            Play the demo again
+          </button>
+        ) : (
+          <button className="primary" onClick={leave} data-testid="back-to-lobby">
+            Back to the lobby
+          </button>
+        )
       }
     >
       {end ? (

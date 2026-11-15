@@ -80,3 +80,17 @@ table.keys {
 .stops th:not(:first-child) {
   text-align: center;
 }
+
+.demo-links {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.demo-links a {
+  color: var(--blue);
+  font-size: 12px;
+}
+.demo-links a:hover {
+  text-decoration: underline;
+}
