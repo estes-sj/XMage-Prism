@@ -30,12 +30,12 @@ RUN useradd --system --create-home --home-dir /opt/xmage xmage
 WORKDIR /opt/xmage
 COPY --from=build --chown=xmage:xmage /out/ /opt/xmage/
 COPY --from=web --chown=xmage:xmage /web/dist/ /opt/xmage/web/
-RUN mkdir -p db saved gamelogs \
+RUN mkdir -p db saved gamelogs imagecache \
  && chown -R xmage:xmage /opt/xmage
 USER xmage
 # 17171/17172: remoting ports for the Swing client, 8080: web gateway (WebSocket and static client)
 EXPOSE 17171 17172 8080
-VOLUME ["/opt/xmage/db", "/opt/xmage/saved"]
+VOLUME ["/opt/xmage/db", "/opt/xmage/saved", "/opt/xmage/imagecache"]
 # JBoss Remoting 2 (the Swing client's protocol) needs reflective access to java.base, which Java 17 forbids by default.
 # Kept apart from JAVA_OPTS so that overriding the heap size does not drop it.
 ENV JAVA_OPTS="-Xmx1024m" \

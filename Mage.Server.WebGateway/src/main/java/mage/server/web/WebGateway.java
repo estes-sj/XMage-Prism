@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>{@code xmage.web.port} - listen port, default 8080</li>
  * <li>{@code xmage.web.static} - optional directory with the built web client, served at /</li>
+ * <li>{@code xmage.web.imageCache} - where fetched card images are kept, default {@code imagecache}</li>
  * </ul>
  */
 public final class WebGateway {
@@ -56,6 +57,9 @@ public final class WebGateway {
         });
 
         app.get("/healthz", ctx -> ctx.result("ok"));
+        // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
+        ImageProxy images = ImageProxy.fromSettings();
+        app.get("/img", images::handle);
         app.ws("/ws", ws -> {
             ws.onConnect(ctx -> {
                 WebSession session = new WebSession(managers, server, ctx);

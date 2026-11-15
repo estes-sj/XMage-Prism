@@ -43,6 +43,14 @@ export function loadImageTables(): Promise<void> {
 
 export type ImageSize = 'small' | 'normal' | 'large'
 
+/**
+ * Images are fetched through the gateway, which spaces its requests to Scryfall and keeps every image on disk. Loading
+ * them from Scryfall directly gets a crowded board rate limited on its first view.
+ */
+export function viaGateway(address: string): string {
+  return `/img?u=${encodeURIComponent(address)}`
+}
+
 /** Scryfall writes some collector numbers differently from the engine. */
 export function scryfallNumber(number: string): string {
   let n = number
@@ -72,6 +80,12 @@ function fromLink(link: string, size: ImageSize, back: boolean): string {
 
 /** Addresses to try in order, the card face is drawn when none of them loads. */
 export function imageCandidates(card: Card, size: ImageSize = 'normal'): string[] {
+  // the gateway's copy of each address first, the plain address as a last resort when no gateway answers
+  const direct = directCandidates(card, size)
+  return [...direct.map(viaGateway), ...direct]
+}
+
+function directCandidates(card: Card, size: ImageSize): string[] {
   if (card.faceDown || card.ability || !card.setCode) return []
   const back = !!card.permanent?.transformed
   const set = card.setCode

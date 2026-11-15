@@ -42,3 +42,13 @@ test('a client that speaks another protocol version is refused', async ({ baseUR
   expect(String(error.payload.message)).toContain('Unsupported protocol version 99')
   ws.close()
 })
+
+test.describe('image proxy', () => {
+  test('refuses addresses that are not Scryfall', async ({ request }) => {
+    for (const address of ['https://example.com/a.png', 'http://api.scryfall.com/cards/x', 'file:///etc/passwd', 'https://api.scryfall.com.evil.test/x', 'https://user@api.scryfall.com/x']) {
+      const response = await request.get(`/img?u=${encodeURIComponent(address)}`)
+      expect(response.status(), address).toBe(400)
+    }
+    expect((await request.get('/img')).status()).toBe(400)
+  })
+})

@@ -8,9 +8,11 @@ services:
       - "18081:8080"
     volumes: !override
       - xmage-dev-db:/opt/xmage/db
+      - xmage-dev-images:/opt/xmage/imagecache
       - ./docker/dev/init.txt:/opt/xmage/config/init.txt:ro
     environment:
       JAVA_OPTS: "-Xmx2g -Dxmage.testMode=true"
 
 volumes:
   xmage-dev-db:
+  xmage-dev-images:

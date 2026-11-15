@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { viaGateway } from '../images/resolver'
 
 /**
  * The engine's text carries a little HTML (font colours, bold, italics, line breaks, hint markers) and mana symbols
@@ -18,7 +19,7 @@ export function ManaSymbol({ symbol, size = 14 }: { symbol: string; size?: numbe
   return (
     <img
       className="mana"
-      src={`https://svgs.scryfall.io/card-symbols/${symbolFile(symbol)}.svg`}
+      src={viaGateway(`https://svgs.scryfall.io/card-symbols/${symbolFile(symbol)}.svg`)}
       alt={`{${symbol}}`}
       title={`{${symbol}}`}
       width={size}

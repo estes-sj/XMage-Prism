@@ -12,6 +12,7 @@ services:
     volumes:
       - xmage-db:/opt/xmage/db
       - xmage-saved:/opt/xmage/saved
+      - xmage-images:/opt/xmage/imagecache
     environment:
       JAVA_OPTS: "-Xmx2g"
       WEB_ENABLED: "true"
@@ -19,3 +20,4 @@ services:
 volumes:
   xmage-db:
   xmage-saved:
+  xmage-images:
