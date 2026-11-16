@@ -50,6 +50,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Start the documentation
+        run: |
+          docker build -f docker/Dockerfile.docs -t xmage-modern/docs:ci .
+          docker run -d --name docs -p 8081:80 xmage-modern/docs:ci
+
       - name: Start the server
         run: |
           docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g xmage-modern/server:ci
@@ -66,7 +71,7 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          BASE_URL=http://localhost:8080 npm run e2e
+          DOCS_URL=http://localhost:8081 BASE_URL=http://localhost:8080 npm run e2e
 
       - name: Server log
         if: failure()

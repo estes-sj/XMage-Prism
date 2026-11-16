@@ -16,6 +16,17 @@ services:
     environment:
       JAVA_OPTS: "-Xmx2g"
       WEB_ENABLED: "true"
+      DOCS_PORT: "${DOCS_PORT:-8081}"   # tells the page where the documentation is, keep it equal to the docs port below
+
+  # the documentation, built from docs-site/ and served as static files
+  docs:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.docs
+    image: xmage-modern/docs:dev
+    restart: unless-stopped
+    ports:
+      - "${DOCS_PORT:-8081}:80"   # set DOCS_PORT if 8081 is taken
 
 volumes:
   xmage-db:
