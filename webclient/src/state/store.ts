@@ -66,6 +66,8 @@ interface Store {
   setDeckText: (text: string) => void
   previewDeck: (text: string, deckType: string) => Promise<void>
   refreshLobby: () => Promise<void>
+  /** one call to the gateway outside a game, for the deck editor */
+  rpc: <T>(type: string, payload?: Record<string, unknown>) => Promise<T>
   createTable: (options: CreateTableOptions) => Promise<void>
   joinTable: (tableId: string, deckText: string) => Promise<void>
   addAi: (tableId: string, deckText: string) => Promise<void>
@@ -369,6 +371,8 @@ export const useStore = create<Store>((set, get) => {
         fail(e)
       }
     },
+
+    rpc: (type, payload) => client.call(type, payload ?? {}),
 
     async refreshLobby() {
       try {

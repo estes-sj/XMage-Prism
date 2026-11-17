@@ -1,0 +1,200 @@
+import type { CardResult, DeckEntry } from '../protocol/dto'
+import type { Card } from '../protocol/messages'
+
+export interface Deck {
+  name: string
+  main: DeckEntry[]
+  side: DeckEntry[]
+}
+
+export const EMPTY_DECK: Deck = { name: '', main: [], side: [] }
+
+export const COLOR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }
+export const TYPE_ORDER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Enchantment', 'Artifact', 'Battle', 'Land'] as const
+export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Special', 'Bonus', 'Land']
+
+export const count = (list: DeckEntry[]) => list.reduce((n, e) => n + e.count, 0)
+
+const same = (a: DeckEntry, name: string) => a.name === name
+
+/** One more copy, merging with the card already in the list whatever its printing. */
+export function addCard(list: DeckEntry[], card: CardResult, n = 1): DeckEntry[] {
+  const at = list.findIndex((e) => same(e, card.name))
+  if (at >= 0) return list.map((e, i) => (i === at ? { ...e, count: e.count + n } : e))
+  return [...list, { name: card.name, setCode: card.setCode, number: card.number, count: n, card }]
+}
+
+/** n copies fewer, the card leaves the list at zero. */
+export function removeCard(list: DeckEntry[], name: string, n = 1): DeckEntry[] {
+  return list.flatMap((e) => (e.name !== name ? [e] : e.count - n > 0 ? [{ ...e, count: e.count - n }] : []))
+}
+
+export function setCount(list: DeckEntry[], name: string, n: number): DeckEntry[] {
+  return n <= 0 ? list.filter((e) => e.name !== name) : list.map((e) => (e.name === name ? { ...e, count: n } : e))
+}
+
+export const isLand = (e: DeckEntry) => !!e.card?.types.includes('Land')
+export const typeOf = (e: DeckEntry) => (e.card ? (TYPE_ORDER.find((t) => e.card!.types.includes(t)) ?? 'Other') : 'Unknown')
+
+/** The deck as plain MTGO-style text: main, a blank line, then the sideboard or commander. What the lobby's box holds. */
+export function toText(deck: Deck): string {
+  const lines = (list: DeckEntry[]) => list.map((e) => `${e.count} ${e.name}`).join('\n')
+  return deck.side.length ? `${lines(deck.main)}\n\n${lines(deck.side)}` : lines(deck.main)
+}
+
+export type SortBy = 'type' | 'cost' | 'color' | 'rarity' | 'name'
+
+export const SORTS: { id: SortBy; label: string }[] = [
+  { id: 'type', label: 'Card type' },
+  { id: 'cost', label: 'Casting cost' },
+  { id: 'color', label: 'Color' },
+  { id: 'rarity', label: 'Rarity' },
+  { id: 'name', label: 'Name' },
+]
+
+/** The entries in columns, like the original's piles: each column a heading and its cards in name order. */
+export function groupDeck(list: DeckEntry[], by: SortBy): { title: string; entries: DeckEntry[] }[] {
+  const groups = new Map<string, DeckEntry[]>()
+  const put = (title: string, e: DeckEntry) => groups.set(title, [...(groups.get(title) ?? []), e])
+  for (const e of list) {
+    const c = e.card
+    switch (by) {
+      case 'type':
+        put(typeOf(e), e)
+        break
+      case 'cost':
+        put(isLand(e) ? 'Land' : c ? String(Math.min(c.manaValue, 7)) + (c.manaValue >= 7 ? '+' : '') : '?', e)
+        break
+      case 'color':
+        put(!c ? '?' : c.colors.length > 1 ? 'Multicolor' : c.colors ? COLOR_NAMES[c.colors] : isLand(e) ? 'Land' : 'Colorless', e)
+        break
+      case 'rarity':
+        put(c?.rarity || '?', e)
+        break
+      default:
+        put(e.name[0]?.toUpperCase() ?? '?', e)
+    }
+  }
+  const order = (t: string): number => {
+    if (by === 'type') return (TYPE_ORDER as readonly string[]).indexOf(t) + (t === 'Other' ? 50 : 0)
+    if (by === 'rarity') return RARITIES.indexOf(t)
+    if (by === 'color') return ['White', 'Blue', 'Black', 'Red', 'Green', 'Multicolor', 'Colorless', 'Land'].indexOf(t)
+    return t === 'Land' ? 99 : t.charCodeAt(0)
+  }
+  return [...groups.entries()]
+    .sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]))
+    .map(([title, entries]) => ({ title, entries: entries.sort((a, b) => (a.card?.manaValue ?? 0) - (b.card?.manaValue ?? 0) || a.name.localeCompare(b.name)) }))
+}
+
+export interface Stats {
+  total: number
+  lands: number
+  spells: number
+  averageValue: number
+  /** copies by mana value, 0 to 7 (7 means 7 or more), lands left out */
+  curve: number[]
+  /** cards by colour letter, a gold card counts once for each of its colours */
+  colors: Record<string, number>
+  /** coloured mana symbols in the costs, what the basic lands should follow */
+  symbols: Record<string, number>
+  types: Record<string, number>
+}
+
+export function statsOf(list: DeckEntry[]): Stats {
+  const stats: Stats = { total: 0, lands: 0, spells: 0, averageValue: 0, curve: Array(8).fill(0), colors: {}, symbols: {}, types: {} }
+  let valueSum = 0
+  for (const e of list) {
+    stats.total += e.count
+    stats.types[typeOf(e)] = (stats.types[typeOf(e)] ?? 0) + e.count
+    if (isLand(e)) {
+      stats.lands += e.count
+      continue
+    }
+    stats.spells += e.count
+    const c = e.card
+    if (!c) continue
+    valueSum += c.manaValue * e.count
+    stats.curve[Math.min(c.manaValue, 7)] += e.count
+    for (const ch of c.colors || 'C') stats.colors[ch] = (stats.colors[ch] ?? 0) + e.count
+    for (const m of c.manaCost.matchAll(/\{([^}]+)}/g)) {
+      for (const ch of 'WUBRG') if (m[1].includes(ch)) stats.symbols[ch] = (stats.symbols[ch] ?? 0) + e.count
+    }
+  }
+  stats.averageValue = stats.spells ? valueSum / stats.spells : 0
+  return stats
+}
+
+/** How many basic lands of each colour bring the main deck to `size`, in proportion to the coloured symbols. */
+export function suggestLands(list: DeckEntry[], size: number): Record<string, number> {
+  const stats = statsOf(list)
+  const need = Math.max(0, size - stats.total)
+  const sum = Object.values(stats.symbols).reduce((a, b) => a + b, 0)
+  const out: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 }
+  if (!need || !sum) return out
+  let left = need
+  for (const [c, n] of Object.entries(stats.symbols).sort((a, b) => b[1] - a[1])) {
+    out[c] = Math.floor((need * n) / sum)
+    left -= out[c]
+  }
+  const order = Object.keys(stats.symbols).sort((a, b) => stats.symbols[b] - stats.symbols[a])
+  for (let i = 0; left > 0; i++, left--) out[order[i % order.length]]++
+  return out
+}
+
+/** A card for the existing card picture, which was written for cards in a game. */
+export function toCard(r: CardResult): Card {
+  return {
+    id: `${r.setCode}|${r.number}|${r.name}`,
+    name: r.name,
+    setCode: r.setCode,
+    number: r.number,
+    manaCost: r.manaCost,
+    manaValue: r.manaValue,
+    types: r.types,
+    subtypes: r.subtypes,
+    supertypes: r.supertypes,
+    colors: r.colors.split(''),
+    rules: r.rules,
+    power: r.power,
+    toughness: r.toughness,
+    loyalty: r.loyalty,
+    defense: '',
+    faceDown: false,
+    token: false,
+    ability: false,
+    commander: false,
+    playable: false,
+    canAttack: false,
+    canBlock: false,
+    zone: '',
+    counters: [],
+    targets: [],
+    abilityId: '',
+    abilityRule: '',
+    imageFileName: '',
+    imageNumber: 0,
+  } as unknown as Card
+}
+
+export const BASIC_LANDS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }
+
+// ---- saved decks, in this browser ----
+
+const KEY = 'xmage.decks.v1'
+
+export function loadSaved(): Record<string, Deck> {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Deck>
+  } catch {
+    return {}
+  }
+}
+
+export function writeSaved(all: Record<string, Deck>): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all))
+    return true
+  } catch {
+    return false
+  }
+}

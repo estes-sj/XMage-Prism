@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import type { CardResult, DeckEntry } from '../../protocol/dto'
+import { CardTile } from '../../components/CardTile'
+import { ManaCost } from '../../lib/richText'
+import { count, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
+
+interface Props {
+  title: string
+  entries: DeckEntry[]
+  onAdd: (card: CardResult) => void
+  onRemove: (name: string) => void
+  onMove: (name: string) => void
+  moveLabel: string
+  onPreview: (card: CardResult | null) => void
+}
+
+/** A deck list as the original shows it: columns of overlapping cards, or a plain list, sorted by type, cost, colour or rarity. */
+export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, onPreview }: Props) {
+  const [sort, setSort] = useState<SortBy>('type')
+  const [images, setImages] = useState(true)
+  const groups = groupDeck(entries, sort)
+
+  const controls = (e: DeckEntry) => (
+    <div className="deck-card-buttons">
+      <button className="small" title="One fewer" onClick={() => onRemove(e.name)} aria-label={`Remove one ${e.name}`}>
+        −
+      </button>
+      <button className="small" title="One more" disabled={!e.card} onClick={() => e.card && onAdd(e.card)} aria-label={`Add one ${e.name}`}>
+        +
+      </button>
+      <button className="small" title={moveLabel} onClick={() => onMove(e.name)} aria-label={`${moveLabel}: ${e.name}`}>
+        ⇄
+      </button>
+    </div>
+  )
+
+  return (
+    <section className="deck-view" data-testid={`deck-${title.toLowerCase()}`}>
+      <header className="deck-view-head">
+        <h3>
+          {title} <span className="muted">({count(entries)})</span>
+        </h3>
+        <span className="spacer" />
+        <select value={sort} onChange={(e) => setSort(e.target.value as SortBy)} aria-label="Sort by">
+          {SORTS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        <button className={`small ${images ? 'on' : ''}`} onClick={() => setImages(true)}>
+          Piles
+        </button>
+        <button className={`small ${!images ? 'on' : ''}`} onClick={() => setImages(false)}>
+          List
+        </button>
+      </header>
+      {entries.length === 0 && <p className="muted pad">Nothing here yet. Double-click a card on the left to add it.</p>}
+      {images ? (
+        <div className="piles" onMouseLeave={() => onPreview(null)}>
+          {groups.map((g) => (
+            <div key={g.title} className="dpile">
+              <h4>
+                {g.title} <span className="muted">{count(g.entries)}</span>
+              </h4>
+              <div className="dpile-cards">
+                {g.entries.map((e) => (
+                  <div key={e.name} className="pile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
+                    {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
+                    {controls(e)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="deck-list" onMouseLeave={() => onPreview(null)}>
+          {groups.map((g) => (
+            <div key={g.title}>
+              <h4>
+                {g.title} <span className="muted">{count(g.entries)}</span>
+              </h4>
+              {g.entries.map((e) => (
+                <div key={e.name} className={`row-line ${e.card ? '' : 'unknown'}`} onMouseEnter={() => e.card && onPreview(e.card)}>
+                  <b className="qty">{e.count}</b>
+                  <span className="n">{e.name}</span>
+                  {e.card && <ManaCost cost={e.card.manaCost} size={13} />}
+                  {controls(e)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

@@ -4,6 +4,7 @@ import App from './App'
 import { loadImageTables } from './images/resolver'
 import './styles/base.css'
 import './styles/lobby.css'
+import './styles/deck.css'
 import './styles/game.css'
 
 void loadImageTables()

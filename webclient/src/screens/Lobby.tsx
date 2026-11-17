@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { Pips } from './Login'
+import { GenerateDialog } from './deck/DeckDialogs'
+import { loadSaved, toText, count } from '../lib/deckModel'
+import { useUi } from '../lib/useUi'
+import type { GeneratedDeck, SetInfo } from '../protocol/dto'
 import type { Table } from '../protocol/messages'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
@@ -12,7 +16,9 @@ function DeckBox({ deckType }: { deckType: string }) {
   const setDeckText = useStore((s) => s.setDeckText)
   const preview = useStore((s) => s.deckPreview)
   const previewDeck = useStore((s) => s.previewDeck)
-  const count = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
+  const total = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
+  const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
+  const saved = loadSaved()
 
   return (
     <section className="card-panel">
@@ -34,10 +40,28 @@ function DeckBox({ deckType }: { deckType: string }) {
           </button>
         ))}
       </div>
+      <div className="row wrap">
+        <button className="small primary" onClick={() => setEditorOpen(true)} data-testid="open-editor">
+          Deck editor
+        </button>
+        {Object.keys(saved).length > 0 && (
+          <select
+            className="small-select"
+            value=""
+            aria-label="Load a saved deck"
+            onChange={(e) => e.target.value && setDeckText(toText(saved[e.target.value]))}
+          >
+            <option value="">Saved decks…</option>
+            {Object.keys(saved).map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        )}
+      </div>
       {preview && (
         <div className="preview">
           <div>
-            {count(preview.main)} main · {count(preview.sideboard)} sideboard / commander{' '}
+            {total(preview.main)} main · {total(preview.sideboard)} sideboard / commander{' '}
             <strong className={preview.valid ? 'ok' : 'bad'}>{preview.valid ? `valid for ${deckType}` : `not valid for ${deckType}`}</strong>
           </div>
           {[...preview.errors, ...preview.validationErrors].map((e, i) => (
@@ -58,6 +82,22 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const username = useStore((s) => s.username)
   const [gameType, setGameType] = useState('Two Player Duel')
   const [vsAi, setVsAi] = useState(true)
+  const rpc = useStore((s) => s.rpc)
+  const [aiDeck, setAiDeck] = useState<'same' | 'generated' | 'saved'>('same')
+  const [aiText, setAiText] = useState('')
+  const [aiSummary, setAiSummary] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [sets, setSets] = useState<SetInfo[]>([])
+  const saved = loadSaved()
+  const takeGenerated = (deck: GeneratedDeck) => {
+    setAiText(toText({ name: '', main: deck.main, side: deck.sideboard }))
+    setAiSummary(`${count(deck.main)} cards${deck.sideboard.length ? ' with a commander' : ''}${deck.notes[0] ? `. ${deck.notes[0]}` : ''}`)
+    setGenerating(false)
+  }
+  const openGenerator = () => {
+    if (!sets.length) void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets))
+    setGenerating(true)
+  }
 
   return (
     <section className="card-panel">
@@ -89,10 +129,40 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       <label className="check">
         <input type="checkbox" checked={vsAi} onChange={(e) => setVsAi(e.target.checked)} /> Play against the computer
       </label>
+      {vsAi && (
+        <div className="ai-deck" data-testid="ai-deck">
+          <label>
+            The computer plays
+            <select value={aiDeck} onChange={(e) => setAiDeck(e.target.value as typeof aiDeck)}>
+              <option value="same">The same deck as mine</option>
+              <option value="generated">A random deck</option>
+              {Object.keys(saved).length > 0 && <option value="saved">One of my saved decks</option>}
+            </select>
+          </label>
+          {aiDeck === 'generated' && (
+            <div className="row wrap">
+              <button className="small" onClick={openGenerator}>
+                {aiText ? 'Generate another…' : 'Choose colours and options…'}
+              </button>
+              <span className="muted small-text">{aiText ? aiSummary : 'Pick colours first'}</span>
+            </div>
+          )}
+          {aiDeck === 'saved' && (
+            <select value="" aria-label="The computer's saved deck" onChange={(e) => e.target.value && (setAiText(toText(saved[e.target.value])), setAiSummary(e.target.value))}>
+              <option value="">{aiSummary || 'Pick a saved deck…'}</option>
+              {Object.keys(saved).map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {generating && <GenerateDialog sets={sets} title="A deck for the computer" submit="Use this deck" onClose={() => setGenerating(false)} onResult={takeGenerated} />}
       <button
         className="primary"
-        disabled={!deckText.trim()}
-        onClick={() => void createTable({ name: `${username}'s game`, gameType, deckType, deckText, vsAi })}
+        disabled={!deckText.trim() || (vsAi && aiDeck !== 'same' && !aiText)}
+        title={vsAi && aiDeck !== 'same' && !aiText ? 'Pick the computer’s deck first' : undefined}
+        onClick={() => void createTable({ name: `${username}'s game`, gameType, deckType, deckText, vsAi, aiDeckText: vsAi && aiDeck !== 'same' ? aiText : undefined })}
       >
         Create table
       </button>

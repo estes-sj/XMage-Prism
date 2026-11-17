@@ -1,0 +1,110 @@
+import { expect, test } from '@playwright/test'
+import { login, uniqueName } from './helpers'
+
+async function openEditor(page: import('@playwright/test').Page) {
+  await login(page, uniqueName('deckr'))
+  await page.getByTestId('open-editor').click()
+  await expect(page.getByTestId('deck-editor')).toBeVisible()
+  await expect(page.locator('[data-testid=card-browser] .result').first()).toBeVisible()
+}
+
+test.describe('deck editor', () => {
+  test('search narrows the cards, double-click adds one and the stats follow', async ({ page }) => {
+    await openEditor(page)
+    await page.getByLabel('Search cards').fill('Lightning Bolt')
+    const bolt = page.locator('.result', { has: page.locator('[data-name="Lightning Bolt"]') }).first()
+    await expect(bolt).toBeVisible()
+    await bolt.dblclick()
+    await bolt.dblclick()
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
+    await expect(page.getByTestId('deck-stats')).toContainText('2 cards')
+    await page.locator('.dpile-card').first().hover()
+    await page.getByRole('button', { name: 'Remove one Lightning Bolt' }).first().click()
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (1)')
+    // alt + double-click goes to the sideboard
+    await bolt.dblclick({ modifiers: ['Alt'] })
+    await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
+  })
+
+  test('colour and type filters apply', async ({ page }) => {
+    await openEditor(page)
+    await page.getByLabel('Search cards').fill('a')
+    await page.getByRole('button', { name: 'R', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Instant', exact: true }).click()
+    await page.getByRole('button', { name: 'List' }).first().click()
+    const types = () => page.locator('.results.list .row-line .t').allTextContents()
+    await expect.poll(async () => {
+      const t = await types()
+      return t.length > 3 && t.every((x) => x.includes('Instant'))
+    }).toBe(true)
+  })
+
+  test('a deck is generated, exported in every format and imported back', async ({ page }) => {
+    await openEditor(page)
+    await page.getByRole('button', { name: 'Generate' }).click()
+    const gen = page.getByTestId('generate-dialog')
+    await gen.getByRole('button', { name: 'R', exact: true }).click()
+    await gen.getByRole('button', { name: 'Generate' }).click()
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards', { timeout: 30_000 })
+
+    await page.getByRole('button', { name: 'Export' }).click()
+    const exp = page.getByTestId('export-dialog')
+    for (const format of ['xmage', 'xmage-info', 'mtgo', 'arena']) {
+      await exp.getByRole('combobox').selectOption(format)
+      await expect(exp.getByLabel('Exported deck')).not.toHaveValue('')
+    }
+    await exp.getByRole('combobox').selectOption('arena')
+    const text = await exp.getByLabel('Exported deck').inputValue()
+    await exp.getByRole('button', { name: 'Close' }).click()
+
+    await page.getByRole('button', { name: 'New' }).click()
+    await page.getByRole('button', { name: 'Import' }).click()
+    const imp = page.getByTestId('import-dialog')
+    await imp.getByLabel('Decklist').fill(text)
+    await imp.getByRole('button', { name: 'Read it' }).click()
+    await expect(imp).toContainText('in the deck')
+    await imp.getByRole('button', { name: 'Replace deck' }).click()
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
+  })
+
+  test('basic lands are suggested from the deck and added', async ({ page }) => {
+    await openEditor(page)
+    await page.getByLabel('Search cards').fill('Lightning Bolt')
+    await page.locator('.result', { has: page.locator('[data-name="Lightning Bolt"]') }).first().dblclick()
+    await page.getByRole('button', { name: 'Lands' }).click()
+    const lands = page.getByTestId('lands-dialog')
+    await lands.getByRole('button', { name: 'Suggest lands' }).click()
+    await expect(lands.getByLabel('Mountain')).toHaveValue('59')
+    await lands.getByRole('button', { name: 'Add lands' }).click()
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
+  })
+
+  test('the deck is saved in the browser, validated, and used in the lobby', async ({ page }) => {
+    await openEditor(page)
+    await page.getByRole('button', { name: 'Load…' }).first().isVisible().catch(() => undefined)
+    await page.getByLabel('Load a deck').selectOption({ label: 'Mono red burn (60)' })
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
+    await page.getByLabel('Deck name').fill('Burn test')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('button', { name: 'Validate' }).click()
+    await expect(page.getByTestId('legality-dialog')).toContainText('Legal')
+    await page.getByTestId('legality-dialog').getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Use this deck' }).click()
+    await expect(page.getByRole('heading', { name: 'Your deck' })).toBeVisible()
+    await expect(page.locator('textarea').first()).toHaveValue(/4 Lightning Bolt/)
+    await expect(page.getByLabel('Load a saved deck')).toBeVisible()
+  })
+
+  test('the computer can be given a generated deck', async ({ page }) => {
+    await login(page, uniqueName('aigen'))
+    await page.getByRole('button', { name: 'Load: Mono red burn (60)' }).click()
+    await page.getByLabel('The computer plays').selectOption('generated')
+    await page.getByRole('button', { name: /Choose colours/ }).click()
+    const gen = page.getByTestId('generate-dialog')
+    await gen.getByRole('button', { name: 'G', exact: true }).click()
+    await gen.getByRole('button', { name: 'Use this deck' }).click()
+    await expect(page.getByTestId('ai-deck')).toContainText('60 cards', { timeout: 30_000 })
+    await page.getByRole('button', { name: 'Create table' }).click()
+    await expect(page.locator('table.tables')).toContainText('Computer', { timeout: 15_000 })
+  })
+})

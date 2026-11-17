@@ -3,6 +3,8 @@ import { Demo } from './demo/Demo'
 import { GameScreen } from './components/game/GameScreen'
 import { Login } from './screens/Login'
 import { Lobby } from './screens/Lobby'
+import { DeckEditor } from './screens/DeckEditor'
+import { useUi } from './lib/useUi'
 import { useStore } from './state/store'
 
 /** `#/demo/<fixture>` shows a saved game with no server, see demo/Demo.tsx */
@@ -23,6 +25,8 @@ export default function App() {
   const reconnecting = useStore((s) => s.reconnecting)
   const username = useStore((s) => s.username)
   const inGame = useStore((s) => s.game !== null)
+  const editing = useUi((s) => s.deckEditorOpen)
+  const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const error = useStore((s) => s.error)
   const clearError = useStore((s) => s.clearError)
 
@@ -32,7 +36,7 @@ export default function App() {
 
   return (
     <>
-      {!signedIn ? <Login /> : inGame ? <GameScreen /> : <Lobby />}
+      {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
       {error && (
         <div className="toast" role="alert" onClick={clearError}>

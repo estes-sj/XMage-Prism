@@ -1,0 +1,197 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
+import { CardTile } from '../../components/CardTile'
+import { ManaCost } from '../../lib/richText'
+import { toCard } from '../../lib/deckModel'
+import { useStore } from '../../state/store'
+
+const COLORS = ['W', 'U', 'B', 'R', 'G', 'C']
+const TYPES = ['Land', 'Creature', 'Artifact', 'Sorcery', 'Instant', 'Enchantment', 'Planeswalker']
+const RARITIES = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Special']
+const PAGE = 60
+
+interface Props {
+  onAdd: (card: CardResult, toSide: boolean) => void
+  onPreview: (card: CardResult | null) => void
+  sets: SetInfo[]
+}
+
+function Toggle({ on, label, title, onClick, className = '' }: { on: boolean; label: React.ReactNode; title: string; onClick: (e: React.MouseEvent) => void; className?: string }) {
+  return (
+    <button className={`tog ${className} ${on ? 'on' : ''}`} title={title} aria-pressed={on} onClick={onClick}>
+      {label}
+    </button>
+  )
+}
+
+/** Flip one value in a list; alt keeps only it, ctrl keeps everything else, as the original's toggles do. */
+function flip(list: string[], all: string[], value: string, e: React.MouseEvent): string[] {
+  if (e.altKey) return [value]
+  if (e.ctrlKey || e.metaKey) return all.filter((v) => v !== value)
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
+}
+
+/** The original's card selector: search by text with name, type and rules switches, filter by colour, type, rarity and set. */
+export function CardBrowser({ onAdd, onPreview, sets }: Props) {
+  const rpc = useStore((s) => s.rpc)
+  const [text, setText] = useState('')
+  const [fields, setFields] = useState({ names: true, types: false, rules: false })
+  const [colors, setColors] = useState<string[]>([])
+  const [types, setTypes] = useState<string[]>([])
+  const [rarities, setRarities] = useState<string[]>([])
+  const [set, setSet] = useState('')
+  const [unique, setUnique] = useState(true)
+  const [images, setImages] = useState(true)
+  const [cards, setCards] = useState<CardResult[]>([])
+  const [more, setMore] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
+  const request = useRef(0)
+
+  const query = useMemo(
+    (): Omit<CardQuery, 'offset'> => ({
+      text,
+      inNames: fields.names,
+      inTypes: fields.types,
+      inRules: fields.rules,
+      colors: colors.join(''),
+      types: types.map((t) => t.toUpperCase()),
+      rarities: rarities.map((r) => r.toUpperCase()),
+      sets: set ? [set] : [],
+      manaValueMin: null as unknown as number,
+      manaValueMax: null as unknown as number,
+      unique,
+      limit: PAGE,
+    }),
+    [text, fields, colors, types, rarities, set, unique],
+  )
+
+  const run = async (offset: number) => {
+    const mine = ++request.current
+    setBusy(true)
+    try {
+      const { result } = await rpc<{ result: { cards: CardResult[]; more: boolean } }>('cardSearch', { query: { ...query, offset } })
+      if (mine !== request.current) return
+      setCards((old) => (offset ? [...old, ...result.cards] : result.cards))
+      setMore(result.more)
+      setFailed(null)
+    } catch (e) {
+      if (mine === request.current) setFailed(e instanceof Error ? e.message : String(e))
+    } finally {
+      if (mine === request.current) setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => void run(0), 250)
+    return () => clearTimeout(timer)
+    // run reads `query`, which is what this reacts to
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query])
+
+  const clear = () => {
+    setText('')
+    setColors([])
+    setTypes([])
+    setRarities([])
+    setSet('')
+  }
+
+  return (
+    <section className="browser" data-testid="card-browser">
+      <div className="search-row">
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search cards, or mana symbols like {W}" aria-label="Search cards" />
+        <button className="small" onClick={clear}>
+          Clear
+        </button>
+      </div>
+      <div className="filter-row">
+        <label className="check">
+          <input type="checkbox" checked={fields.names} onChange={() => setFields({ ...fields, names: !fields.names })} /> Names
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={fields.types} onChange={() => setFields({ ...fields, types: !fields.types })} /> Types
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={fields.rules} onChange={() => setFields({ ...fields, rules: !fields.rules })} /> Rules
+        </label>
+        <label className="check" title="Show only the first card found of every name">
+          <input type="checkbox" checked={unique} onChange={() => setUnique(!unique)} /> Unique
+        </label>
+        <span className="spacer" />
+        <button className={`small ${images ? 'on' : ''}`} onClick={() => setImages(true)} title="Show the cards as pictures">
+          Cards
+        </button>
+        <button className={`small ${!images ? 'on' : ''}`} onClick={() => setImages(false)} title="Show the cards as a list">
+          List
+        </button>
+      </div>
+      <div className="filter-row">
+        {COLORS.map((c) => (
+          <Toggle key={c} on={colors.includes(c)} className={`color-${c}`} label={c} title={`${c === 'C' ? 'Colorless' : c}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setColors(flip(colors, COLORS, c, e))} />
+        ))}
+        <span className="sep" />
+        {RARITIES.map((r) => (
+          <Toggle key={r} on={rarities.includes(r)} className={`rarity-${r}`} label={r[0]} title={r} onClick={(e) => setRarities(flip(rarities, RARITIES, r, e))} />
+        ))}
+      </div>
+      <div className="filter-row wrap">
+        {TYPES.map((t) => (
+          <Toggle key={t} on={types.includes(t)} label={t} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
+        ))}
+      </div>
+      <div className="filter-row">
+        <select value={set} onChange={(e) => setSet(e.target.value)} aria-label="Set">
+          <option value="">Any set</option>
+          {sets.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name} ({s.code})
+            </option>
+          ))}
+        </select>
+        <span className="muted small-text" title="Number of cards currently shown">
+          {cards.length}
+          {more ? '+' : ''} cards {busy ? '…' : ''}
+        </span>
+      </div>
+
+      {failed && <p className="bad small-text">{failed}</p>}
+      <div className={`results ${images ? 'images' : 'list'}`} onMouseLeave={() => onPreview(null)}>
+        {images
+          ? cards.map((c) => (
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)} title="Double-click to add to the deck, alt + double-click for the sideboard">
+                <CardTile card={toCard(c)} width={118} />
+                <div className="result-buttons">
+                  <button className="small" onClick={() => onAdd(c, false)}>
+                    + Deck
+                  </button>
+                  <button className="small" onClick={() => onAdd(c, true)}>
+                    + Side
+                  </button>
+                </div>
+              </div>
+            ))
+          : cards.map((c) => (
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)}>
+                <span className="n">{c.name}</span>
+                <ManaCost cost={c.manaCost} size={13} />
+                <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
+                <span className="muted">{c.setCode}</span>
+                <button className="small" onClick={() => onAdd(c, false)}>
+                  +
+                </button>
+                <button className="small" onClick={() => onAdd(c, true)}>
+                  SB
+                </button>
+              </div>
+            ))}
+        {!busy && cards.length === 0 && !failed && <p className="muted">No cards match.</p>}
+        {more && (
+          <button className="load-more" onClick={() => void run(cards.length)} disabled={busy}>
+            Show more
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
