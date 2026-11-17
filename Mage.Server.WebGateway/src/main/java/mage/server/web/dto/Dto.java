@@ -188,7 +188,77 @@ public final class Dto {
             List<Seat> seats) {
     }
 
-    public record DeckEntry(String name, String setCode, String number, int count) {
+    /** A card from the database, as the deck editor and the card search show it. */
+    public record CardResult(
+            String name,
+            String setCode,
+            String number,
+            String manaCost,
+            int manaValue,
+            List<String> types,
+            List<String> subtypes,
+            List<String> supertypes,
+            /** the colours as letters, like "WU", empty for colourless */
+            String colors,
+            String rarity,
+            String power,
+            String toughness,
+            String loyalty,
+            List<String> rules) {
+    }
+
+    /** `card` is null when the engine does not know the name. */
+    public record DeckEntry(String name, String setCode, String number, int count, CardResult card) {
+    }
+
+    public record Legality(String deckType, boolean valid, List<String> errors) {
+    }
+
+    public record SetInfo(String code, String name, String type, String block, String released) {
+    }
+
+    public record CardSearchResult(List<CardResult> cards, boolean more) {
+    }
+
+    /** What the deck editor's search asks for. Empty lists and strings mean "any". */
+    public record CardQuery(
+            String text,
+            boolean inNames,
+            boolean inTypes,
+            boolean inRules,
+            /** letters from WUBRGC, a card matches when it has any of them */
+            String colors,
+            List<String> types,
+            List<String> rarities,
+            List<String> sets,
+            Integer manaValueMin,
+            Integer manaValueMax,
+            boolean unique,
+            int offset,
+            int limit) {
+    }
+
+    /** The original generator dialog's choices. */
+    public record GenOptions(
+            /** letters from WUBRGX, X is a random colour */
+            String colors,
+            /** "all", "modern", "pioneer", "historic" or "set:CODE" */
+            String format,
+            int size,
+            boolean singleton,
+            boolean artifacts,
+            boolean nonBasicLands,
+            boolean colorless,
+            boolean commander,
+            boolean customDistribution,
+            int creaturePercent,
+            int nonCreaturePercent,
+            int landPercent,
+            /** "low", "default" or "high" */
+            String curve) {
+    }
+
+    public record GeneratedDeck(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> notes) {
     }
 
     public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid) {

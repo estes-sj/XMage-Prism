@@ -45,6 +45,44 @@ export interface CardGroup {
     cards: Card[];
 }
 
+export interface CardQuery {
+    text: string;
+    inNames: boolean;
+    inTypes: boolean;
+    inRules: boolean;
+    colors: string;
+    types: string[];
+    rarities: string[];
+    sets: string[];
+    manaValueMin: number;
+    manaValueMax: number;
+    unique: boolean;
+    offset: number;
+    limit: number;
+}
+
+export interface CardResult {
+    name: string;
+    setCode: string;
+    number: string;
+    manaCost: string;
+    manaValue: number;
+    types: string[];
+    subtypes: string[];
+    supertypes: string[];
+    colors: string;
+    rarity: string;
+    power: string;
+    toughness: string;
+    loyalty: string;
+    rules: string[];
+}
+
+export interface CardSearchResult {
+    cards: CardResult[];
+    more: boolean;
+}
+
 export interface Chat {
     username: string;
     time: number;
@@ -85,6 +123,7 @@ export interface DeckEntry {
     setCode: string;
     number: string;
     count: number;
+    card: CardResult;
 }
 
 export interface DeckPreview {
@@ -136,6 +175,34 @@ export interface GameEvent {
     abilities: AbilityOption[];
     amountLabels: string[];
     specialButton: string;
+}
+
+export interface GenOptions {
+    colors: string;
+    format: string;
+    size: number;
+    singleton: boolean;
+    artifacts: boolean;
+    nonBasicLands: boolean;
+    colorless: boolean;
+    commander: boolean;
+    customDistribution: boolean;
+    creaturePercent: number;
+    nonCreaturePercent: number;
+    landPercent: number;
+    curve: string;
+}
+
+export interface GeneratedDeck {
+    main: DeckEntry[];
+    sideboard: DeckEntry[];
+    notes: string[];
+}
+
+export interface Legality {
+    deckType: string;
+    valid: boolean;
+    errors: string[];
 }
 
 export interface ManaPool {
@@ -190,6 +257,14 @@ export interface Seat {
     playerId: string;
     name: string;
     playerType: string;
+}
+
+export interface SetInfo {
+    code: string;
+    name: string;
+    type: string;
+    block: string;
+    released: string;
 }
 
 export interface Settings {

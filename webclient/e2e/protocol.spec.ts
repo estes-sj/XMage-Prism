@@ -23,7 +23,7 @@ function open(url: string) {
     }
     throw new Error(`no ${type} message`)
   }
-  return { ws, next }
+  return { ws, next, inbox }
 }
 
 test('the server announces its protocol version', async ({ baseURL }) => {
@@ -50,5 +50,89 @@ test.describe('image proxy', () => {
       expect(response.status(), address).toBe(400)
     }
     expect((await request.get('/img')).status()).toBe(400)
+  })
+})
+
+test.describe('deck API', () => {
+  /** A connected socket with a call helper that waits for the reply to its own id. */
+  async function connected(baseURL: string | undefined) {
+    const { ws, next, inbox } = open(wsUrl(baseURL))
+    await next('hello')
+    let n = 0
+    const call = async (type: string, payload: Record<string, unknown>) => {
+      const id = `d${++n}`
+      ws.send(JSON.stringify({ id, type, payload }))
+      for (let i = 0; i < 400; i++) {
+        const at = inbox.findIndex((m) => m.id === id)
+        if (at >= 0) return inbox.splice(at, 1)[0]
+        await new Promise((r) => setTimeout(r, 50))
+      }
+      throw new Error(`no reply to ${type}`)
+    }
+    const name = 'deck' + (Date.now() % 100000)
+    const hello = await call('connect', { username: name, protocol: 1 })
+    expect(hello.payload.connected).toBe(true)
+    return { ws, call }
+  }
+
+  test('a generated deck has the asked size, only the asked colours and no more than four copies', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const reply = await call('deckGenerate', { options: { colors: 'RG', format: 'modern', size: 60, singleton: false, artifacts: false, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } })
+    const deck = reply.payload.deck as { main: { name: string; count: number; card: { colors: string; types: string[] } }[]; sideboard: unknown[] }
+    expect(deck.main.reduce((n, e) => n + e.count, 0)).toBe(60)
+    for (const e of deck.main) {
+      expect(e.card.colors.replace(/[RG]/g, ''), e.name).toBe('')
+      if (!e.card.types.includes('Land')) expect(e.count, e.name).toBeLessThanOrEqual(4)
+    }
+    ws.close()
+  })
+
+  test('a commander deck is a hundred cards, singleton, with the commander on the side', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const reply = await call('deckGenerate', { options: { colors: 'B', format: 'all', size: 100, singleton: true, artifacts: false, nonBasicLands: false, colorless: false, commander: true, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } })
+    const deck = reply.payload.deck as { main: { name: string; count: number; card: { types: string[] } }[]; sideboard: { count: number }[] }
+    expect(deck.sideboard).toHaveLength(1)
+    expect(deck.main.reduce((n, e) => n + e.count, 0)).toBe(99)
+    for (const e of deck.main) if (!e.card.types.includes('Land')) expect(e.count, e.name).toBe(1)
+    ws.close()
+  })
+
+  test('formats are recognised, exported and read back', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const text = '4 Lightning Bolt\n20 Mountain\n\n2 Smash to Smithereens'
+    const preview = (await call('deckPreview', { text, deckType: 'Constructed - Freeform' })).payload.deck as { main: { name: string; count: number; card: { manaCost: string } | null }[]; sideboard: { name: string }[] }
+    expect(preview.main.map((e) => e.name)).toEqual(['Lightning Bolt', 'Mountain'])
+    expect(preview.main[0].card?.manaCost).toBe('{R}')
+    expect(preview.sideboard.map((e) => e.name)).toEqual(['Smash to Smithereens'])
+    for (const format of ['xmage', 'mtgo', 'arena']) {
+      const out = (await call('deckExport', { main: preview.main, sideboard: preview.sideboard, format })).payload.text as string
+      expect(out, format).toContain('Lightning Bolt')
+      const back = (await call('deckPreview', { text: out, deckType: '' })).payload.deck as { main: { name: string; count: number }[] }
+      expect(back.main.find((e) => e.name === 'Mountain')?.count, format).toBe(20)
+    }
+    ws.close()
+  })
+
+  test('a DOCTYPE is refused and an unknown format name is ignored', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const bad = await call('deckPreview', { text: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><deck/>', format: 'cod' })
+    expect(bad.type).toBe('error')
+    const odd = await call('deckPreview', { text: '4 Lightning Bolt', format: '../../etc/x' })
+    expect((odd.payload.deck as { main: unknown[] }).main).toHaveLength(1)
+    ws.close()
+  })
+
+  test('card search filters by text, colour and type, and lists the sets', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const q = { text: 'lightning', inNames: true, inTypes: false, inRules: false, colors: 'R', types: ['INSTANT'], rarities: [], sets: [], unique: true, offset: 0, limit: 50 }
+    const result = (await call('cardSearch', { query: q })).payload.result as { cards: { name: string; colors: string; types: string[] }[] }
+    expect(result.cards.map((c) => c.name)).toContain('Lightning Bolt')
+    for (const c of result.cards) {
+      expect(c.colors).toContain('R')
+      expect(c.types).toContain('Instant')
+    }
+    const sets = (await call('cardSets', {})).payload.sets as { code: string }[]
+    expect(sets.length).toBeGreaterThan(100)
+    ws.close()
   })
 })

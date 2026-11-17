@@ -1,0 +1,187 @@
+package mage.server.web;
+
+import mage.cards.repository.CardCriteria;
+import mage.cards.repository.CardInfo;
+import mage.cards.repository.CardRepository;
+import mage.cards.repository.ExpansionInfo;
+import mage.cards.repository.ExpansionRepository;
+import mage.constants.CardType;
+import mage.constants.Rarity;
+import mage.constants.SubType;
+import mage.constants.SuperType;
+import mage.ObjectColor;
+import mage.server.web.dto.Dto;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * The card database as the deck editor needs it: mapping engine cards to the wire, searching, listing sets.
+ */
+final class CardSearch {
+
+    /** the most rows pulled from the database before the filters the database cannot do are applied */
+    private static final int FETCH_CAP = 6000;
+    static final int MAX_PAGE = 200;
+
+    private CardSearch() {
+    }
+
+    static Dto.CardResult toResult(CardInfo c) {
+        List<String> types = c.getTypes().stream().map(CardType::toString).collect(Collectors.toList());
+        List<String> subtypes = new ArrayList<>();
+        for (SubType s : c.getSubTypes()) {
+            subtypes.add(s.toString());
+        }
+        List<String> supertypes = c.getSupertypes().stream().map(SuperType::toString).collect(Collectors.toList());
+        String cost = String.join("", c.getManaCosts(CardInfo.ManaCostSide.LEFT));
+        return new Dto.CardResult(c.getName(), c.getSetCode(), c.getCardNumber(), cost, c.getManaValue(), types, subtypes, supertypes,
+                colorLetters(c.getColor()), c.getRarity() == null ? "" : c.getRarity().toString(),
+                c.getPower(), c.getToughness(), c.getStartingLoyalty(), c.getRules());
+    }
+
+    static String colorLetters(ObjectColor color) {
+        StringBuilder sb = new StringBuilder();
+        if (color.isWhite()) sb.append('W');
+        if (color.isBlue()) sb.append('U');
+        if (color.isBlack()) sb.append('B');
+        if (color.isRed()) sb.append('R');
+        if (color.isGreen()) sb.append('G');
+        return sb.toString();
+    }
+
+    /** The card for a deck line: the exact printing when it is known, else the engine's preferred one. */
+    static CardInfo lookup(String name, String setCode, String number) {
+        CardInfo card = null;
+        if (setCode != null && !setCode.isEmpty() && number != null && !number.isEmpty()) {
+            card = CardRepository.instance.findCard(setCode, number);
+        }
+        return card != null && card.getName().equals(name) ? card : CardRepository.instance.findCard(name);
+    }
+
+    static Dto.CardSearchResult search(Dto.CardQuery q) {
+        int limit = Math.max(1, Math.min(q.limit() <= 0 ? 60 : q.limit(), MAX_PAGE));
+        int offset = Math.max(0, q.offset());
+        String text = q.text() == null ? "" : q.text().trim();
+        boolean anyField = !q.inNames() && !q.inTypes() && !q.inRules();
+        boolean inNames = q.inNames() || anyField;
+        boolean inRules = q.inRules() || anyField;
+        boolean inTypes = q.inTypes() || anyField;
+
+        List<CardInfo> rows;
+        if (text.isEmpty()) {
+            rows = fetch(base(q), 0);
+        } else {
+            // the database can only AND its clauses, so each field is its own query and the rows are merged
+            Map<String, CardInfo> merged = new LinkedHashMap<>();
+            if (inNames) {
+                CardCriteria byName = base(q).nameContains(text);
+                fetch(byName, 0).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+            }
+            if (inRules) {
+                CardCriteria byRules = base(q).rules(text);
+                fetch(byRules, 0).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+            }
+            if (inTypes) {
+                String lower = text.toLowerCase(Locale.ENGLISH);
+                fetch(base(q), 0).stream()
+                        .filter(c -> typeLine(c).contains(lower))
+                        .forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+            }
+            rows = new ArrayList<>(merged.values());
+        }
+
+        List<CardInfo> filtered = new ArrayList<>();
+        Map<String, Boolean> seen = new LinkedHashMap<>();
+        String colors = q.colors() == null ? "" : q.colors().toUpperCase(Locale.ENGLISH);
+        for (CardInfo c : rows) {
+            if (!colors.isEmpty() && !matchesColors(c, colors)) {
+                continue;
+            }
+            if (q.unique() && seen.putIfAbsent(c.getName(), true) != null) {
+                continue;
+            }
+            filtered.add(c);
+        }
+        filtered.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        boolean more = filtered.size() > offset + limit;
+        List<Dto.CardResult> page = filtered.stream().skip(offset).limit(limit).map(CardSearch::toResult).collect(Collectors.toList());
+        return new Dto.CardSearchResult(page, more);
+    }
+
+    private static CardCriteria base(Dto.CardQuery q) {
+        CardCriteria criteria = new CardCriteria();
+        if (q.sets() != null && !q.sets().isEmpty()) {
+            criteria.setCodes(q.sets());
+        }
+        if (q.rarities() != null && !q.rarities().isEmpty()) {
+            List<Rarity> rarities = new ArrayList<>();
+            for (String name : q.rarities()) {
+                try {
+                    rarities.add(Rarity.valueOf(name.toUpperCase(Locale.ENGLISH)));
+                } catch (IllegalArgumentException ignored) {
+                    // an unknown rarity name filters nothing
+                }
+            }
+            criteria.rarities(rarities.toArray(new Rarity[0]));
+        }
+        if (q.types() != null && !q.types().isEmpty()) {
+            List<CardType> types = new ArrayList<>();
+            for (String name : q.types()) {
+                try {
+                    types.add(CardType.valueOf(name.toUpperCase(Locale.ENGLISH)));
+                } catch (IllegalArgumentException ignored) {
+                    // an unknown type filters nothing
+                }
+            }
+            criteria.types(types.toArray(new CardType[0]));
+        }
+        if (q.manaValueMin() != null && q.manaValueMax() != null && q.manaValueMin().equals(q.manaValueMax())) {
+            criteria.manaValue(q.manaValueMin());
+        }
+        return criteria;
+    }
+
+    private static List<CardInfo> fetch(CardCriteria criteria, long start) {
+        criteria.start(start);
+        criteria.count((long) FETCH_CAP);
+        return CardRepository.instance.findCards(criteria);
+    }
+
+    private static boolean matchesColors(CardInfo c, String wanted) {
+        String have = colorLetters(c.getColor());
+        if (have.isEmpty()) {
+            return wanted.indexOf('C') >= 0;
+        }
+        for (char w : wanted.toCharArray()) {
+            if (have.indexOf(w) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String typeLine(CardInfo c) {
+        StringBuilder sb = new StringBuilder();
+        c.getSupertypes().forEach(s -> sb.append(s.toString()).append(' '));
+        c.getTypes().forEach(t -> sb.append(t.toString()).append(' '));
+        c.getSubTypes().forEach(s -> sb.append(s.toString()).append(' '));
+        return sb.toString().toLowerCase(Locale.ENGLISH);
+    }
+
+    static List<Dto.SetInfo> sets() {
+        SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        List<Dto.SetInfo> out = new ArrayList<>();
+        for (ExpansionInfo e : ExpansionRepository.instance.getAll()) {
+            out.add(new Dto.SetInfo(e.getCode(), e.getName(), e.getType() == null ? "" : e.getType().toString(),
+                    e.getBlockName() == null ? "" : e.getBlockName(), e.getReleaseDate() == null ? "" : day.format(e.getReleaseDate())));
+        }
+        out.sort((a, b) -> b.released().compareTo(a.released()));
+        return out;
+    }
+}

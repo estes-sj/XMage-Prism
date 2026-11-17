@@ -131,8 +131,36 @@ final class WebSession {
 
             // ---- decks ----
             case "deckPreview": {
-                Dto.DeckPreview preview = DeckSupport.preview(payload.path("text").asText(""), payload.path("deckType").asText(null));
+                Dto.DeckPreview preview = DeckSupport.preview(payload.path("text").asText(""), payload.path("deckType").asText(null), payload.path("format").asText(null));
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(preview)));
+                break;
+            }
+            case "deckLegality": {
+                DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                List<Dto.Legality> legality = DeckSupport.legality(lists);
+                reply(id, p -> p.set("legality", Json.MAPPER.valueToTree(legality)));
+                break;
+            }
+            case "deckExport": {
+                DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                String text = DeckSupport.export(lists, payload.path("format").asText(""));
+                reply(id, p -> p.put("text", text));
+                break;
+            }
+            case "deckGenerate": {
+                Dto.GenOptions options = Json.MAPPER.treeToValue(payload.path("options"), Dto.GenOptions.class);
+                Dto.GeneratedDeck generated = RandomDeck.generate(options);
+                reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(generated)));
+                break;
+            }
+            case "cardSearch": {
+                Dto.CardSearchResult found = CardSearch.search(Json.MAPPER.treeToValue(payload.path("query"), Dto.CardQuery.class));
+                reply(id, p -> p.set("result", Json.MAPPER.valueToTree(found)));
+                break;
+            }
+            case "cardSets": {
+                List<Dto.SetInfo> sets = CardSearch.sets();
+                reply(id, p -> p.set("sets", Json.MAPPER.valueToTree(sets)));
                 break;
             }
 
@@ -351,6 +379,14 @@ final class WebSession {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("'" + field + "' must be a UUID");
         }
+    }
+
+    private static List<Dto.DeckEntry> entries(JsonNode payload, String field) throws Exception {
+        List<Dto.DeckEntry> out = new ArrayList<>();
+        for (JsonNode e : payload.path(field)) {
+            out.add(Json.MAPPER.treeToValue(e, Dto.DeckEntry.class));
+        }
+        return out;
     }
 
     private static DeckCardLists deckOrFail(String text) throws Exception {
