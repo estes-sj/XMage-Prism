@@ -141,6 +141,19 @@ test.describe('trigger ordering', () => {
   })
 })
 
+test.describe('choosing several triggers', () => {
+  test('a stacked ability can be chosen N at a time or all at once', async ({ page }) => {
+    await page.goto('/#/demo/swarm')
+    await page.reload()
+    const dialog = page.getByTestId('card-list-dialog')
+    await dialog.getByLabel(/How many of these 40/).first().fill('7')
+    await dialog.getByRole('button', { name: 'Choose' }).first().click()
+    await expect(dialog.locator('.stack-count')).toHaveText(['×40', '×33'])
+    await dialog.getByRole('button', { name: 'All 33' }).click()
+    await expect(dialog.locator('.stack-count')).toHaveText('×40')
+  })
+})
+
 test.describe('arrows', () => {
   const cases: [string, string[]][] = [
     ['target', ['target']],

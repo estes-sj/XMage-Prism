@@ -1219,3 +1219,12 @@ button.chip.action:hover {
   padding: 10px;
   overflow: auto;
 }
+
+.pick-many {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pick-many input {
+  width: 56px;
+}

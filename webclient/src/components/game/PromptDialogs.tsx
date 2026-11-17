@@ -53,16 +53,32 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const optional = event.flag === false
   // identical abilities (forty "whenever a Zombie enters" triggers) are one tile with a count, any of them is a valid answer
   const groups = useMemo(() => {
-    if (!abilities) return cards.map((card) => ({ card, count: 1 }))
-    const byText = new Map<string, { card: Card; count: number }>()
+    if (!abilities) return cards.map((card) => ({ card, count: 1, ids: [card.id] }))
+    const byText = new Map<string, { card: Card; count: number; ids: string[] }>()
     for (const card of cards) {
       const key = `${card.source?.name ?? card.name}|${card.rules.join('|')}`
       const group = byText.get(key)
-      if (group) group.count++
-      else byText.set(key, { card, count: 1 })
+      if (group) {
+        group.count++
+        group.ids.push(card.id)
+      } else byText.set(key, { card, count: 1, ids: [card.id] })
     }
     return [...byText.values()]
   }, [cards, abilities])
+
+  /** Choose several identical abilities in a row, waiting for the engine to ask again between answers. */
+  const pickMany = async (ids: string[]) => {
+    for (const id of ids) {
+      const before = useStore.getState().game?.prompt
+      await answerUuid(id)
+      for (let i = 0; i < 100; i++) {
+        const now = useStore.getState().game?.prompt
+        if (now && now !== before) break
+        await new Promise((r) => setTimeout(r, 30))
+      }
+    }
+  }
+  const [many, setMany] = useState<Record<string, number>>({})
 
   useEffect(() => {
     if (!menu) return
@@ -125,7 +141,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
       }
     >
       <div className="card-grid" data-count={cards.length}>
-        {groups.map(({ card, count }) => {
+        {groups.map(({ card, count, ids }) => {
           const ok = !selectable || selectable.has(card.id)
           return (
             <div key={card.id} className={`grid-card ${ok ? '' : 'disabled'}`}>
@@ -144,6 +160,24 @@ function CardListDialog({ event }: { event: GameEvent }) {
                     : undefined
                 }
               />
+              {abilities && count > 1 && (
+                <div className="pick-many" onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={count}
+                    value={many[card.id] ?? Math.min(count, 5)}
+                    aria-label={`How many of these ${count} abilities`}
+                    onChange={(e) => setMany({ ...many, [card.id]: Math.max(1, Math.min(count, Number(e.target.value) || 1)) })}
+                  />
+                  <button className="small" onClick={() => void pickMany(ids.slice(0, many[card.id] ?? Math.min(count, 5)))}>
+                    Choose
+                  </button>
+                  <button className="small primary" title="Choose every one of them" onClick={() => void pickMany(ids)}>
+                    All {count}
+                  </button>
+                </div>
+              )}
             </div>
           )
         })}
