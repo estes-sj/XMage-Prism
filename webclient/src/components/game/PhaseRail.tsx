@@ -7,6 +7,8 @@ interface Step {
   steps: string[]
   label: string
   short: string
+  /** the original client's picture for the step */
+  icon: string
   /** which setting stops here, if any is configurable */
   stop?: (s: Settings, mine: boolean) => boolean
   toggle?: (s: Settings, mine: boolean) => Settings
@@ -24,29 +26,29 @@ function turnStop(key: keyof StepStops): Pick<Step, 'stop' | 'toggle'> {
 }
 
 const STEPS: Step[] = [
-  { steps: ['UNTAP'], label: 'Untap', short: 'UNT' },
-  { steps: ['UPKEEP'], label: 'Upkeep', short: 'UPK', ...turnStop('upkeep') },
-  { steps: ['DRAW'], label: 'Draw', short: 'DRW', ...turnStop('draw') },
-  { steps: ['PRECOMBAT_MAIN'], label: 'Main 1', short: 'M1', ...turnStop('main1') },
-  { steps: ['BEGIN_COMBAT'], label: 'Beginning of combat', short: 'CMB', ...turnStop('beforeCombat') },
+  { steps: ['UNTAP'], label: 'Untap', short: 'UNT', icon: 'untap' },
+  { steps: ['UPKEEP'], label: 'Upkeep', short: 'UPK', icon: 'upkeep', ...turnStop('upkeep') },
+  { steps: ['DRAW'], label: 'Draw', short: 'DRW', icon: 'draw', ...turnStop('draw') },
+  { steps: ['PRECOMBAT_MAIN'], label: 'Main 1', short: 'M1', icon: 'main1', ...turnStop('main1') },
+  { steps: ['BEGIN_COMBAT'], label: 'Beginning of combat', short: 'CMB', icon: 'combat_start', ...turnStop('beforeCombat') },
   {
     steps: ['DECLARE_ATTACKERS'],
     label: 'Declare attackers',
-    short: 'ATK',
+    short: 'ATK', icon: 'combat_attack',
     stop: (s) => s.stops.declareAttackers,
     toggle: (s) => ({ ...s, stops: { ...s.stops, declareAttackers: !s.stops.declareAttackers } }),
   },
   {
     steps: ['DECLARE_BLOCKERS'],
     label: 'Declare blockers',
-    short: 'BLK',
+    short: 'BLK', icon: 'combat_block',
     stop: (s) => s.stops.blockersWithAnyPermanents,
     toggle: (s) => ({ ...s, stops: { ...s.stops, blockersWithAnyPermanents: !s.stops.blockersWithAnyPermanents } }),
   },
-  { steps: ['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'], label: 'Combat damage', short: 'DMG' },
-  { steps: ['END_COMBAT'], label: 'End of combat', short: 'ECB', ...turnStop('endOfCombat') },
-  { steps: ['POSTCOMBAT_MAIN'], label: 'Main 2', short: 'M2', ...turnStop('main2') },
-  { steps: ['END_TURN', 'CLEANUP'], label: 'End step', short: 'END', ...turnStop('endOfTurn') },
+  { steps: ['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'], label: 'Combat damage', short: 'DMG', icon: 'combat_damage' },
+  { steps: ['END_COMBAT'], label: 'End of combat', short: 'ECB', icon: 'combat_end', ...turnStop('endOfCombat') },
+  { steps: ['POSTCOMBAT_MAIN'], label: 'Main 2', short: 'M2', icon: 'main2', ...turnStop('main2') },
+  { steps: ['END_TURN', 'CLEANUP'], label: 'End step', short: 'END', icon: 'cleanup', ...turnStop('endOfTurn') },
 ]
 
 /**
@@ -75,6 +77,7 @@ export function PhaseRail() {
               title={`${entry.label}${entry.toggle ? `\n${stopped ? 'Stops here' : 'Skipped'} on ${myTurn ? 'your' : 'opponents’'} turn. Click to change, shift-click for the other turn.` : ''}`}
               onClick={(e) => entry.toggle && void apply(entry.toggle(engine, e.shiftKey ? !myTurn : myTurn))}
             >
+              <img src={`${import.meta.env.BASE_URL}phases/phase_${entry.icon}.png`} alt="" draggable={false} />
               <span className="phase-name">{entry.short}</span>
               {stopped !== null && <span className={`stop-dot ${stopped ? 'on' : ''}`} />}
             </button>
