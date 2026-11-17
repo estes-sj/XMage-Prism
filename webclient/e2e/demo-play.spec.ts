@@ -35,7 +35,7 @@ test('play a land, cast a spell at the opponent, pass to resolve it', async ({ p
   // Lightning Bolt asks for a target, the opponent's panel is highlighted
   await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().click()
   await expect(page.getByTestId('prompt')).toContainText('Select target')
-  await page.locator('.seat.theirs .player-panel.hl-target').click()
+  await page.locator('.seat.theirs .player-panel.hl-target .pp-head').click()
 
   // it is on the stack, aimed at the opponent, with an arrow
   await expect(page.getByTestId('stack-item')).toHaveCount(1)

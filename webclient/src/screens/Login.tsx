@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
 import { useDocsUrl } from '../lib/useDocs'
+import { avatarUrl } from '../lib/looks'
 import { defaultGatewayUrl } from '../net/gateway'
 import { useStore } from '../state/store'
 
@@ -32,6 +33,19 @@ export function Pips() {
   )
 }
 
+const FAN = ['10', '14', '18', '22', '26', '30', '12']
+
+/** A fan of portraits along the bottom of the page, like a hand of cards held at the table. */
+export function Portraits() {
+  return (
+    <div className="portraits" aria-hidden="true">
+      {FAN.map((id, i) => (
+        <img key={id} src={avatarUrl(id)} alt="" draggable={false} style={{ ['--i' as string]: i - (FAN.length - 1) / 2 }} />
+      ))}
+    </div>
+  )
+}
+
 export function Login() {
   const docs = useDocsUrl()
   const connect = useStore((s) => s.connect)
@@ -41,6 +55,7 @@ export function Login() {
 
   return (
     <div className="center">
+      <Portraits />
       <form
         className="card-panel login"
         onSubmit={(e) => {

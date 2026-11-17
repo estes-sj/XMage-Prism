@@ -1228,3 +1228,72 @@ button.chip.action:hover {
 .pick-many input {
   width: 56px;
 }
+
+/* ---------- arena and avatars ---------- */
+.table-wrap {
+  background-size: cover;
+  background-position: center;
+}
+.pp-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border: 2px solid #8a6f33;
+  border-radius: 6px;
+  box-shadow: 0 2px 5px #000a;
+}
+.player-panel.active .pp-avatar {
+  border-color: var(--gold);
+  box-shadow: 0 0 8px #e8b04a99;
+}
+.pick-field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.arena-grid,
+.avatar-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-opt {
+  width: 112px;
+  height: 64px;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(160deg, #1a2a25, #0b1210) center / cover;
+  border: 2px solid var(--line-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.arena-opt small {
+  width: 100%;
+  padding: 1px 4px;
+  background: #000a;
+  color: #fff;
+  font-size: 11px;
+  text-align: left;
+}
+.avatar-opt {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.avatar-opt img {
+  display: block;
+  object-fit: cover;
+}
+.arena-opt.on,
+.avatar-opt.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 8px #e8b04a99;
+}

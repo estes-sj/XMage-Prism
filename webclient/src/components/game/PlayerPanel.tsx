@@ -2,6 +2,8 @@ import { memo, useMemo } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { useSettings } from '../../lib/useSettings'
+import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
 import { CommandIcon, EnergyIcon, ExileIcon, GraveyardIcon, HandIcon, LandIcon, LibraryIcon, LifeIcon, MonarchIcon, PoisonIcon, RadIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
@@ -89,6 +91,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
   const answerUuid = useStore((s) => s.answerUuid)
   const payMana = useStore((s) => s.payMana)
   const openZone = useUi((s) => s.openZone)
+  const myAvatar = useSettings((s) => s.ui.avatar)
 
   const targetable = playerIsTargetable(prompt, player)
   const paying = prompt?.type === 'GAME_PLAY_MANA' && player.you
@@ -119,6 +122,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
       onClick={targetable ? () => void answerUuid(player.id) : undefined}
     >
       <div className="pp-head">
+        <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
         <span className="pp-name" title={player.name}>
           {player.name}
         </span>

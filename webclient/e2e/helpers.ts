@@ -72,7 +72,7 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
       await page.getByTestId('ask-right').click()
       return
     case 'GAME_TARGET':
-      if (view.selfTarget) await mine.locator('.player-panel.hl-target').click()
+      if (view.selfTarget) await mine.locator('.player-panel.hl-target .pp-head').click()
       else if (view.listCard) await page.locator('[data-testid=card-list-dialog] .card-tile').first().click() // e.g. which trigger goes first
       else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click() // e.g. discard down to seven
       else await page.getByTestId('done').click()

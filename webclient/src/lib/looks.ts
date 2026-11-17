@@ -1,0 +1,27 @@
+/** Arena pictures and player avatars, taken from the original client. Files live in public/. */
+const base = import.meta.env.BASE_URL
+
+export const ARENAS = [
+  { id: 'felt', name: 'Green felt' },
+  { id: 'duel', name: 'Duel' },
+  { id: 'coffee', name: 'Coffee' },
+  { id: 'carbon', name: 'Carbon fiber' },
+  { id: 'abstract', name: 'Blue abstract' },
+  { id: 'nebula', name: 'Nebula' },
+  { id: 'galaxy', name: 'Galaxy' },
+  { id: 'island', name: 'Island' },
+  { id: 'pixel', name: '16-bit' },
+] as const
+
+export const arenaUrl = (id: string) => `${base}arenas/${id}.webp`
+
+export const AVATAR_IDS = Array.from({ length: 23 }, (_, i) => String(i + 10))
+export const avatarUrl = (id: string) => `${base}avatars/${id}.jpg`
+
+/** The chosen avatar, or one picked from the name so the same player always looks the same. */
+export function avatarFor(name: string, chosen: string | null): string {
+  if (chosen && AVATAR_IDS.includes(chosen)) return chosen
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return AVATAR_IDS[h % AVATAR_IDS.length]
+}

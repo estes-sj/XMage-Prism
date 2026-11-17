@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
+import { arenaUrl } from '../../lib/looks'
 import { useStore } from '../../state/store'
 import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
@@ -40,6 +41,7 @@ export function GameScreen() {
   const tableSize = useElementSize(tableRef)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
+  const arena = useSettings((s) => s.ui.arena)
 
   useGameKeys()
   useHoverTracking()
@@ -107,7 +109,7 @@ export function GameScreen() {
         </button>
       </header>
 
-      <div className="table-wrap">
+      <div className="table-wrap" style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
           {opponents.map((o) => (
             <section key={o.id} className="seat theirs" data-testid="seat-theirs">

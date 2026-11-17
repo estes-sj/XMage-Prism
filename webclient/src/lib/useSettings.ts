@@ -11,9 +11,13 @@ export interface UiSettings {
   arrows: boolean
   /** let lands and other permanents share the creature rows when there is room, so cards can be larger */
   shareRows: boolean
+  /** an id from ARENAS, the picture behind the battlefield */
+  arena: string
+  /** an id from AVATAR_IDS, or '' to be given one from the name */
+  avatar: string
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '' }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

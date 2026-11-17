@@ -4,6 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { Modal } from './Modal'
+import { ARENAS, AVATAR_IDS, arenaUrl, avatarUrl } from '../../lib/looks'
 
 type Tab = 'game' | 'steps' | 'display'
 
@@ -159,6 +160,29 @@ export function SettingsDialog() {
             <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
             <span>Draw arrows for attackers, blockers and targets</span>
           </label>
+          <div className="pick-field">
+            <span>Arena</span>
+            <div className="arena-grid">
+              {ARENAS.map((a) => (
+                <button key={a.id} className={`arena-opt ${ui.arena === a.id ? 'on' : ''}`} title={a.name} aria-label={a.name} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                  <small>{a.name}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pick-field">
+            <span>Your avatar</span>
+            <div className="avatar-grid">
+              <button className={`avatar-opt auto ${ui.avatar === '' ? 'on' : ''}`} title="Chosen from your name" onClick={() => setUi({ avatar: '' })}>
+                auto
+              </button>
+              {AVATAR_IDS.map((id) => (
+                <button key={id} className={`avatar-opt ${ui.avatar === id ? 'on' : ''}`} aria-label={`Avatar ${id}`} onClick={() => setUi({ avatar: id })}>
+                  <img src={avatarUrl(id)} alt="" width={44} height={44} draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </Modal>
