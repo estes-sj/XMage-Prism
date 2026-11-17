@@ -1,7 +1,45 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { CardTile } from '../CardTile'
-import { Modal } from './Modal'
+import { CloseIcon } from '../icons'
+
+/** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
+function FloatingWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const [pos, setPos] = useState({ x: 80, y: 80 })
+  const drag = useRef<{ dx: number; dy: number } | null>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const move = (e: PointerEvent) => {
+    if (!drag.current) return
+    const x = Math.min(Math.max(e.clientX - drag.current.dx, 0), window.innerWidth - 120)
+    const y = Math.min(Math.max(e.clientY - drag.current.dy, 0), window.innerHeight - 40)
+    setPos({ x, y })
+  }
+  return (
+    <div className="float-win" style={{ left: pos.x, top: pos.y }} role="dialog" data-testid="zone-viewer">
+      <header
+        className="float-head"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return
+          drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={move}
+        onPointerUp={() => (drag.current = null)}
+      >
+        <h2>{title}</h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <CloseIcon size={16} />
+        </button>
+      </header>
+      <div className="float-body">{children}</div>
+    </div>
+  )
+}
 
 const TITLES = { graveyard: 'Graveyard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
 
@@ -40,7 +78,7 @@ export function ZoneViewer() {
   }
 
   return (
-    <Modal title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} wide onClose={() => close(null)} testId="zone-viewer">
+    <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)}>
       {cards.length === 0 ? (
         <p className="muted">Nothing here.</p>
       ) : (
@@ -52,6 +90,6 @@ export function ZoneViewer() {
           ))}
         </div>
       )}
-    </Modal>
+    </FloatingWindow>
   )
 }

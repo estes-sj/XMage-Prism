@@ -36,7 +36,7 @@
 .table-wrap {
   grid-area: table;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1fr) 58px;
   min-height: 0;
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
@@ -244,6 +244,7 @@ button.chip.action:hover {
 /* ---------- battlefield ---------- */
 .battlefield {
   position: relative;
+  isolation: isolate; /* raised cards must not climb above the dialogs and the zoom */
   min-height: 0;
   min-width: 0;
   overflow: hidden;
@@ -503,6 +504,7 @@ button.chip.action:hover {
   padding: 6px 8px 0;
 }
 .hand {
+  isolation: isolate;
   min-height: 0;
   padding: 6px 8px 8px;
   overflow: hidden;
@@ -597,50 +599,57 @@ button.chip.action:hover {
 .phases {
   list-style: none;
   margin: 0;
-  padding: 6px 0;
+  padding: 8px 6px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  background: #0d1214b0;
-  border-left: 1px solid var(--line);
+  gap: 5px;
+  background: linear-gradient(90deg, #07090b, #12100a 60%, #07090b);
+  border-left: 2px solid #5a4a24;
+  box-shadow: inset 4px 0 10px #000a;
 }
 .phases li {
   display: grid;
 }
 .phase {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 5px 0;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  color: var(--muted);
-  font: 600 10px/1 ui-monospace, Menlo, monospace;
-  letter-spacing: 0.03em;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 0;
+  background: linear-gradient(180deg, #2a2418, #14110a);
+  border: 1px solid #4a3d20;
+  border-radius: 12px / 9px;
+  color: #8b7a4a;
+  font: 700 11px/1 Georgia, 'Palatino Linotype', serif;
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 1px 2px #000;
 }
 .phase:disabled {
   opacity: 1;
   cursor: default;
 }
 .phases li.on .phase {
-  background: var(--gold);
-  color: #1a1305;
-  border-color: var(--gold);
+  background: radial-gradient(120% 140% at 50% 0%, #fff2b8 0%, #e2b64a 45%, #a8791d 100%);
+  color: #2a1b02;
+  border-color: #ffe9a0;
+  box-shadow: 0 0 10px 2px #e8b04acc, inset 0 1px 0 #fff8;
+  text-shadow: 0 1px 0 #fff6;
 }
 .stop-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #3b4553;
+  background: #3b3526;
+  box-shadow: inset 0 1px 1px #000;
 }
 .stop-dot.on {
-  background: var(--green);
+  background: #5fe08f;
+  box-shadow: 0 0 4px #5fe08f;
 }
 .phases li.on .stop-dot.on {
-  background: #1a5a36;
+  background: #14683a;
+  box-shadow: none;
 }
 
 /* ---------- sidebar ---------- */
@@ -1171,4 +1180,42 @@ button.chip.action:hover {
 .docs-link:hover {
   color: var(--text);
   text-decoration: underline;
+}
+
+/* ---------- floating zone window ---------- */
+.float-win {
+  position: fixed;
+  z-index: 150;
+  width: min(760px, 70vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #1c2128, #12161b);
+  border: 2px solid #6b5a30;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px #000b, inset 0 0 0 1px #0008;
+}
+.float-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 12px;
+  background: linear-gradient(180deg, #4a3d20, #2b2412);
+  border-bottom: 1px solid #0009;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.float-head:active {
+  cursor: grabbing;
+}
+.float-head h2 {
+  font: 600 13px/1.6 Georgia, 'Palatino Linotype', serif;
+  color: #f1dfae;
+  letter-spacing: 0.04em;
+}
+.float-body {
+  padding: 10px;
+  overflow: auto;
 }

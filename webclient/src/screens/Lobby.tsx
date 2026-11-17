@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
+import { Pips } from './Login'
 import type { Table } from '../protocol/messages'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
@@ -15,7 +16,7 @@ function DeckBox({ deckType }: { deckType: string }) {
 
   return (
     <section className="card-panel">
-      <h2>Deck</h2>
+      <h2>Your deck</h2>
       <textarea
         value={deckText}
         onChange={(e) => setDeckText(e.target.value)}
@@ -156,8 +157,10 @@ export function Lobby() {
   return (
     <div className="lobby">
       <header className="topbar">
-        <h1>XMage</h1>
+        <h1 className="wordmark">XMage</h1>
+        <Pips />
         <span className="muted">Signed in as {username}</span>
+        <span className="spacer" />
         <button className="small" onClick={disconnect}>
           Sign out
         </button>
@@ -166,7 +169,7 @@ export function Lobby() {
         <DeckBox deckType={deckType} />
         <NewGame deckType={deckType} setDeckType={setDeckType} />
         <section className="card-panel wide">
-          <h2>Tables</h2>
+          <h2>Open tables</h2>
           <table className="tables">
             <thead>
               <tr>

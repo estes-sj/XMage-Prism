@@ -1,30 +1,111 @@
 .card-panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 16px;
+  position: relative;
+  background:
+    linear-gradient(180deg, #ffffff0a, transparent 40px),
+    #17140e;
+  border: 3px solid #0a0805;
+  outline: 2px solid #8a6f33;
+  outline-offset: -5px;
+  border-radius: 14px / 10px;
+  padding: 44px 22px 20px;
   display: grid;
   gap: 10px;
   align-content: start;
+  box-shadow: 0 14px 40px #000a, inset 0 0 40px #0008;
+}
+/* the title sits in a banner across the top, like a card's name bar */
+.card-panel > h1,
+.card-panel > h2 {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  padding: 3px 12px;
+  background: linear-gradient(180deg, #efe3c2, #cdbb8c);
+  color: #1d1608;
+  border: 1px solid #5a4a24;
+  border-radius: 10px / 14px;
+  font: 700 15px/1.5 Georgia, 'Palatino Linotype', serif;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 #fff9, 0 2px 3px #0008;
+}
+.card-panel.login {
+  padding-top: 20px;
+  text-align: center;
+}
+.card-panel.login > h1 {
+  position: static;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #f1dfae;
+  font-size: 44px;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 #000, 0 0 18px #c8942a66;
+}
+.card-panel.login label {
+  text-align: left;
+}
+.wordmark {
+  font-family: Georgia, 'Palatino Linotype', serif;
+  letter-spacing: 0.08em;
+  color: #f1dfae;
+  text-shadow: 0 2px 0 #000;
+}
+.pips {
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
+}
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #0009;
+  box-shadow: inset 0 -2px 2px #0005, inset 0 1px 1px #fff7, 0 1px 2px #000;
+}
+.pip.W { background: #f8f3d6; }
+.pip.U { background: #5aa6dc; }
+.pip.B { background: #4a403f; }
+.pip.R { background: #e3573b; }
+.pip.G { background: #3f9a5a; }
+.card-panel button.primary {
+  background: linear-gradient(180deg, #e9c566, #a8791d);
+  border-color: #ffe9a0;
+  color: #241702;
+  text-shadow: 0 1px 0 #fff5;
+}
+.card-panel button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f5d78a, #c08f2a);
+  border-color: #fff3c4;
+}
+.card-panel input,
+.card-panel select,
+.card-panel textarea {
+  background: #0c0a06;
+  border-color: #5a4a24;
 }
 .login {
   width: min(360px, calc(100vw - 32px));
 }
 .center:has(.login) {
-  background: radial-gradient(90% 70% at 50% 35%, #1a2824 0%, #0d1214 70%);
+  background:
+    radial-gradient(70% 55% at 50% 40%, #2a2112 0%, #0d0a06 75%),
+    #0d0a06;
 }
 
 .lobby {
   height: 100%;
   overflow: auto;
+  background: radial-gradient(90% 60% at 50% 0%, #241d0e 0%, #0d0a06 70%);
 }
 .lobby .topbar {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 10px 18px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #2b2412, #120f08);
+  border-bottom: 2px solid #8a6f33;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -88,7 +169,7 @@ table.keys {
   border-top: 1px solid var(--line);
 }
 .demo-links a {
-  color: var(--blue);
+  color: #e0c574;
   font-size: 12px;
 }
 .demo-links a:hover {

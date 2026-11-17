@@ -22,6 +22,16 @@ function savedName(): string {
   }
 }
 
+export function Pips() {
+  return (
+    <span className="pips" aria-hidden="true">
+      {['W', 'U', 'B', 'R', 'G'].map((c) => (
+        <i key={c} className={`pip ${c}`} />
+      ))}
+    </span>
+  )
+}
+
 export function Login() {
   const docs = useDocsUrl()
   const connect = useStore((s) => s.connect)
@@ -43,8 +53,9 @@ export function Login() {
           void connect(defaultGatewayUrl(), name)
         }}
       >
-        <h1>XMage</h1>
-        <p className="muted">Pick a name to join the server.</p>
+        <h1 className="wordmark">XMage</h1>
+        <Pips />
+        <p className="muted">Name yourself, planeswalker, to join the server.</p>
         <label>
           Username
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} />
