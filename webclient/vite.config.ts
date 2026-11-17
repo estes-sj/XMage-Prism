@@ -8,6 +8,7 @@ const proxy = {
   '/ws': { target: `ws://${gateway}`, ws: true },
   '/healthz': { target: `http://${gateway}` },
   '/img': { target: `http://${gateway}` },
+  '/config.json': { target: `http://${gateway}` },
 }
 
 export default defineConfig({

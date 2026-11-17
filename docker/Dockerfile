@@ -42,4 +42,4 @@ ENV JAVA_OPTS="-Xmx1024m" \
     JAVA_OPENS="--add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED" \
     WEB_ENABLED="true"
 # the jar manifest only lists the server's own dependencies, so use a wildcard classpath to pick up the gateway too
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS $JAVA_OPENS -Dxmage.web.enabled=$WEB_ENABLED -Dxmage.web.static=/opt/xmage/web -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp 'lib/*' mage.server.Main"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS $JAVA_OPENS -Dxmage.web.enabled=$WEB_ENABLED -Dxmage.web.static=/opt/xmage/web -Dxmage.web.docsPort=${DOCS_PORT:-0} -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp 'lib/*' mage.server.Main"]

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
+import { useDocsUrl } from '../lib/useDocs'
 import { defaultGatewayUrl } from '../net/gateway'
 import { useStore } from '../state/store'
 
@@ -22,6 +23,7 @@ function savedName(): string {
 }
 
 export function Login() {
+  const docs = useDocsUrl()
   const connect = useStore((s) => s.connect)
   const status = useStore((s) => s.status)
   const [name, setName] = useState(savedName)
@@ -59,6 +61,11 @@ export function Login() {
               </a>
             ))}
           </span>
+          {docs && (
+            <a href={docs} target="_blank" rel="noopener noreferrer" data-testid="docs-link">
+              Documentation
+            </a>
+          )}
         </div>
       </form>
     </div>

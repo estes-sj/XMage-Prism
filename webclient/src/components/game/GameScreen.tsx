@@ -3,6 +3,7 @@ import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
+import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
 import { Inspector } from '../Inspector'
 import { ZoomOverlay } from '../ZoomOverlay'
@@ -32,6 +33,7 @@ export function GameScreen() {
   const setSettingsOpen = useUi((s) => s.setSettingsOpen)
   const setHelpOpen = useUi((s) => s.setHelpOpen)
   const demo = useStore((s) => s.demo)
+  const docs = useDocsUrl()
   const restartDemo = useStore((s) => s.restartDemo)
   const root = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLElement>(null)
@@ -91,6 +93,11 @@ export function GameScreen() {
               Restart
             </button>
           </div>
+        )}
+        {docs && (
+          <a className="docs-link" href={docs} target="_blank" rel="noopener noreferrer" title="Open the documentation in a new tab" data-testid="docs-link">
+            Documentation
+          </a>
         )}
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />

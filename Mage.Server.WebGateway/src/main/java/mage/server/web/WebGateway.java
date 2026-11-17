@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>{@code xmage.web.port} - listen port, default 8080</li>
  * <li>{@code xmage.web.static} - optional directory with the built web client, served at /</li>
+ * <li>{@code xmage.web.docsPort} - the port the documentation is published on, so the page can link to it</li>
  * <li>{@code xmage.web.imageCache} - where fetched card images are kept, default {@code imagecache}</li>
  * </ul>
  */
@@ -57,6 +58,8 @@ public final class WebGateway {
         });
 
         app.get("/healthz", ctx -> ctx.result("ok"));
+        // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
+        app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsPort", Integer.getInteger("xmage.web.docsPort", 0))));
         // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
         ImageProxy images = ImageProxy.fromSettings();
         app.get("/img", images::handle);

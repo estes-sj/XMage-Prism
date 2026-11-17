@@ -1162,3 +1162,13 @@ button.chip.action:hover {
   background: #4d3b12;
   color: #ffd98a;
 }
+
+.docs-link {
+  color: var(--muted);
+  font-size: 12px;
+  margin-right: 4px;
+}
+.docs-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
