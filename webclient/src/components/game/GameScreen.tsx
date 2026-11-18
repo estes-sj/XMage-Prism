@@ -24,7 +24,7 @@ import { ShortcutsHelp } from './ShortcutsHelp'
 import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
-import { ZoneViewer } from './ZoneViewer'
+import { AutoWindows, ZoneViewer } from './ZoneViewer'
 
 /** The whole game: both battlefields, the hand and prompt along the bottom, the card inspector, stack and log on the side. */
 export function GameScreen() {
@@ -143,6 +143,7 @@ export function GameScreen() {
       <ZoomOverlay />
       <PromptDialogs />
       <ZoneViewer />
+      <AutoWindows />
       <GameEndDialog />
       {settingsOpen && <SettingsDialog />}
       {helpOpen && <ShortcutsHelp />}

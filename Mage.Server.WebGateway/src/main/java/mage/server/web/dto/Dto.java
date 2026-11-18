@@ -106,7 +106,9 @@ public final class Dto {
             List<Card> battlefield,
             List<Card> graveyard,
             List<Card> exile,
-            List<Card> command) {
+            List<Card> command,
+            /** how many game states the player can go back to, above 0 means Undo is possible (for an empty stack) */
+            int statesSaved) {
     }
 
     /** A named set of cards: revealed cards, cards looked at, or a named exile zone. */

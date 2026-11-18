@@ -25,7 +25,7 @@ function player(over: Partial<Player>): Player {
   return {
     id: 'p', name: 'P', you: false, human: true, life: 20, libraryCount: 40, handCount: 0, active: false, hasPriority: false, left: false, monarch: false,
     initiative: false, wins: 0, winsNeeded: 1, timeLeftSeconds: 0, timerActive: false, designations: [], counters: [], mana: { white: 0, blue: 0, black: 0, red: 0, green: 0, colorless: 0 },
-    battlefield: [], graveyard: [], exile: [], command: [], ...over,
+    battlefield: [], graveyard: [], exile: [], command: [], statesSaved: 0, ...over,
   }
 }
 

@@ -29,7 +29,7 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.handScale)
 
-  const maxWidth = Math.round(160 * scale)
+  const maxWidth = Math.round(200 * scale)
   const byHeight = Math.floor((size.h - 14) / 1.4)
   const width = Math.max(64, Math.min(maxWidth, byHeight))
   const n = cards.length

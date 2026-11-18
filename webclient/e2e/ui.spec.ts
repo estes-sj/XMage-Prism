@@ -154,6 +154,27 @@ test.describe('choosing several triggers', () => {
   })
 })
 
+test.describe('looks like the original', () => {
+  test('a summoning sick creature wears the hourglass', async ({ page }) => {
+    await open(page, 'swarm')
+    await expect(page.locator('.card-tile.sick .sick-glass').first()).toBeVisible()
+  })
+
+  test('the prompt is blue in a main phase, red in combat and green elsewhere', async ({ page }) => {
+    await open(page, 'board')
+    await expect(page.locator('.prompt.active.tint-main')).toBeVisible()
+    await open(page, 'attack')
+    await expect(page.locator('.prompt.active.tint-combat')).toBeVisible()
+  })
+
+  test('the hand is big enough to read at 1366x768', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await open(page, 'board')
+    const box = await page.locator('.hand .card-tile').first().boundingBox()
+    expect(box!.width).toBeGreaterThan(100)
+  })
+})
+
 test.describe('arrows', () => {
   const cases: [string, string[]][] = [
     ['target', ['target']],

@@ -251,6 +251,7 @@ export interface Player {
     graveyard: Card[];
     exile: Card[];
     command: Card[];
+    statesSaved: number;
 }
 
 export interface Seat {

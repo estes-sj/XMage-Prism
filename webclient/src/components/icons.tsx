@@ -130,3 +130,11 @@ export const KeyboardIcon = (p: P) => (
     <path d="M7 10h.1M10.500 10h.1M14 10h.1M17.500 10h.1M7.500 14h9" />
   </Icon>
 )
+
+/** The original's summoning-sickness hourglass, drawn over the whole card. */
+export const HourglassIcon = ({ size = 16 }: P) => (
+  <svg viewBox="0 0 24 32" width={size} height={size * (32 / 24)} aria-hidden="true">
+    <path d="M3 2h18v3c0 4-4 7-7 9 3 2 7 5 7 9v7H3v-7c0-4 4-7 7-9-3-2-7-5-7-9z" fill="#0a0d10cc" stroke="#ffffffdd" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M6 5h12c0 2-3 4-6 6-3-2-6-4-6-6zM12 17c3 2 6 4 6 8H6c0-4 3-6 6-8z" fill="#ffffffb0" />
+  </svg>
+)

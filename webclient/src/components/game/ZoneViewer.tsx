@@ -5,8 +5,8 @@ import { CardTile } from '../CardTile'
 import { CloseIcon } from '../icons'
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-function FloatingWindow({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const [pos, setPos] = useState({ x: 80, y: 80 })
+export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer' }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string }) {
+  const [pos, setPos] = useState(start)
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -20,7 +20,7 @@ function FloatingWindow({ title, onClose, children }: { title: string; onClose: 
     setPos({ x, y })
   }
   return (
-    <div className="float-win" style={{ left: pos.x, top: pos.y }} role="dialog" data-testid="zone-viewer">
+    <div className="float-win" style={{ left: pos.x, top: pos.y }} role="dialog" data-testid={testId}>
       <header
         className="float-head"
         onPointerDown={(e) => {
@@ -91,5 +91,44 @@ export function ZoneViewer() {
         </div>
       )}
     </FloatingWindow>
+  )
+}
+
+/**
+ * Cards the engine shows to everyone or to you alone (a revealed hand, Glasses of Urza, an exile zone with a name) open
+ * in their own windows, like the original's. Close one and it stays closed until its cards change.
+ */
+export function AutoWindows() {
+  const state = useStore((s) => s.game?.state)
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const answerUuid = useStore((s) => s.answerUuid)
+  const [closed, setClosed] = useState<Record<string, string>>({})
+  if (!state) return null
+  const groups = [
+    ...(state.revealed ?? []).map((g) => ({ kind: 'Revealed', g })),
+    ...(state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
+    ...(state.exileZones ?? []).map((g) => ({ kind: 'Exile', g })),
+  ].filter(({ g }) => g.cards.length > 0)
+  // a card the open prompt can pick is clickable here, as it is in the original's windows
+  const targets = new Set(prompt?.type === 'GAME_TARGET' ? (prompt.event.targets ?? []) : [])
+  return (
+    <>
+      {groups.map(({ kind, g }, i) => {
+        const key = `${kind}|${g.name}`
+        const signature = g.cards.map((c) => c.id).join(',')
+        if (closed[key] === signature) return null
+        return (
+          <FloatingWindow key={key} title={`${g.name} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" onClose={() => setClosed({ ...closed, [key]: signature })}>
+            <div className="card-grid">
+              {g.cards.map((card) => (
+                <div key={card.id} className="grid-card">
+                  <CardTile card={card} width={150} highlight={targets.has(card.id) ? 'target' : null} onClick={targets.has(card.id) ? () => void answerUuid(card.id) : undefined} />
+                </div>
+              ))}
+            </div>
+          </FloatingWindow>
+        )
+      })}
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import { memo, type CSSProperties, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
-import { CrownIcon, ShieldIcon, SwordIcon } from './icons'
+import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
 
 export type Highlight = 'playable' | 'target' | 'pay' | 'select' | null
 
@@ -55,6 +55,11 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       <div className="card-art">
         <CardImage card={card} large={width > 200} />
       </div>
+      {perm?.summoningSick && creature && (
+        <span className="sick-glass" title="Summoning sick: can't attack or use {T} abilities yet">
+          <HourglassIcon size={Math.max(18, Math.round(width * 0.42))} />
+        </span>
+      )}
       {showPt && (
         <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''}`} title="Power / toughness">
           {card.power}/{card.toughness}
@@ -86,11 +91,6 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         {blocking && (
           <span className="badge-icon blk" title="Blocking">
             <ShieldIcon size={13} />
-          </span>
-        )}
-        {perm?.summoningSick && creature && (
-          <span className="badge-icon sick" title="Summoning sick">
-            zZ
           </span>
         )}
         {perm?.copy && (

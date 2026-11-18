@@ -2,6 +2,13 @@ import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
 
+/** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
+function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
+  if (step === 'PRECOMBAT_MAIN' || step === 'POSTCOMBAT_MAIN') return 'main'
+  if (step && /COMBAT|DECLARE|BLOCKERS|ATTACKERS/.test(step)) return 'combat'
+  return 'other'
+}
+
 /**
  * The bar above the hand, like the original's feedback panel: blue when the engine waits for you, green when it waits
  * for someone else. The buttons carry the engine's own labels ("Mulligan" and "Keep", not "Yes" and "No").
@@ -10,10 +17,20 @@ export function PromptBar() {
   const game = useStore((s) => s.game)
   const answerBoolean = useStore((s) => s.answerBoolean)
   const answerString = useStore((s) => s.answerString)
+  const playerAction = useStore((s) => s.playerAction)
   if (!game) return null
   const state = game.state
   const prompt = game.prompt
   const active = state?.players.find((p) => p.id === state.activePlayerId)
+  const me = state?.players.find((p) => p.you)
+  // like the original: Undo is offered while the engine holds saved states and nothing is on the stack
+  const canUndo = !!me && (me.statesSaved ?? 0) > 0 && (state?.stack.length ?? 0) === 0 && !game.over
+  const undo = canUndo ? (
+    <button className="undo" data-testid="undo" title="Take back your last action" onClick={() => void playerAction('UNDO', null, true)}>
+      Undo
+    </button>
+  ) : null
+  const tint = phaseTint(state?.step)
   const turn = state ? `${active?.you ? 'Your turn' : `${active?.name ?? ''}'s turn`} / ${stepLabel(state.step)}` : ''
 
   if (!prompt) {
@@ -31,7 +48,7 @@ export function PromptBar() {
   const right = options['UI.right.btn.text']
 
   return (
-    <div className="prompt active" data-prompt={prompt.type} data-testid="prompt">
+    <div className={`prompt active tint-${tint}`} data-prompt={prompt.type} data-testid="prompt">
       <div className="prompt-title">
         <Rich html={e.message || prompt.type} />
       </div>
@@ -75,6 +92,7 @@ export function PromptBar() {
             <button onClick={() => void answerBoolean(false)}>Cancel</button>
           </>
         )}
+        {undo}
       </div>
     </div>
   )

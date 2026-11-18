@@ -250,7 +250,8 @@ final class ViewMapper {
                 battlefield,
                 cards(p.getGraveyard(), marks),
                 cards(p.getExile(), marks),
-                command);
+                command,
+                p.getStatesSavedSize());
     }
 
     static Dto.Card card(CardView c, Marks marks) {

@@ -65,7 +65,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
               </h4>
               <div className="dpile-cards">
                 {g.entries.map((e) => (
-                  <div key={e.name} className="pile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
+                  <div key={e.name} className="dpile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
                     {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
                     {controls(e)}
                   </div>
