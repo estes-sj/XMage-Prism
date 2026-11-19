@@ -1,7 +1,14 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { CHANGES } from '../../changelog'
 
 const DAYS_PER_PAGE = 3
+
+/** The desktop app (Electron) sends new windows to the browser, so there the gallery opens in the window itself. */
+function openGallery(e: MouseEvent) {
+  if (!navigator.userAgent.includes('Electron')) return
+  e.preventDefault()
+  location.hash = '#/gallery'
+}
 
 /** A bullet is plain text, with [words](https://address) turned into a link. Only https addresses become links. */
 function Bullet({ text }: { text: string }) {
@@ -53,7 +60,11 @@ export function WhatsChanged() {
         )}
       </div>
       <p className="wc-intro">
-        This project is meant to modernize the XMage Java client while following its general format and layout. <a href="#/gallery" target="_blank" rel="noopener">Click here</a> to see a gallery of the original client.
+        This project aims to modernize the XMage Java client while preserving its general layout and design. XMage is backed by one of the most extensively tested open-source rules enforcement engines.{' '}
+        <a href="https://mage.example.invalid/?#/gallery" target="_blank" rel="noopener" onClick={openGallery}>
+          Click here
+        </a>{' '}
+        to explore a gallery of the original client.
       </p>
       {open && (
         <div className="wc-body">
