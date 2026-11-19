@@ -47,18 +47,69 @@ final class DeckSupport {
         String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(text);
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
-            Files.write(file, text.getBytes(StandardCharsets.UTF_8));
+            Files.write(file, (extension.equals("txt") ? applySections(text) : text).getBytes(StandardCharsets.UTF_8));
             StringBuilder messages = new StringBuilder();
             DeckCardLists lists = DeckImporter.importDeckFromFile(file.toString(), messages, false);
             for (String line : messages.toString().split("\n")) {
                 if (!line.trim().isEmpty()) {
-                    errors.add(line.trim());
+                    errors.add(explain(line.trim()));
                 }
             }
             return lists;
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    private static final Pattern SECTION = Pattern.compile("(?i)^(deck|main|mainboard|main deck|sideboard|side|commanders?|companion|maybeboard|maybe|considering|tokens?)\\s*(\\(\\d+\\))?\\s*:?$");
+    private static final Pattern NOT_FOUND = Pattern.compile("^Could not find card: '(.*)' at line (\\d+)$");
+
+    /**
+     * Lists from other sites name their parts on a line of their own ("Deck", "Sideboard", "Commander"), which the text
+     * importer reads as cards. Each card line is rewritten under its part: plain for the deck, "SB:" for the sideboard
+     * and commander, and dropped for the maybeboard and tokens. Other lines become comments so line numbers stay true.
+     */
+    static String applySections(String text) {
+        String[] lines = text.split("\r?\n", -1);
+        boolean any = false;
+        for (String line : lines) {
+            any |= SECTION.matcher(line.trim()).matches();
+        }
+        if (!any) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder();
+        String part = "main";
+        for (String line : lines) {
+            String t = line.trim();
+            java.util.regex.Matcher m = SECTION.matcher(t);
+            if (m.matches()) {
+                String name = m.group(1).toLowerCase(Locale.ENGLISH);
+                part = name.startsWith("main") || name.equals("deck") ? "main"
+                        : name.startsWith("side") || name.startsWith("command") || name.equals("companion") ? "side" : "skip";
+                out.append("//").append(t).append('\n');
+            } else if (t.isEmpty() || t.startsWith("//")) {
+                out.append("//\n");
+            } else {
+                out.append(part.equals("main") ? t : part.equals("side") ? "SB: " + t : "// " + t).append('\n');
+            }
+        }
+        return out.toString();
+    }
+
+    /** The importer's wording is for the Swing client's log, say what is wrong and what to do about it. */
+    private static String explain(String message) {
+        java.util.regex.Matcher m = NOT_FOUND.matcher(message);
+        if (!m.matches()) {
+            return message;
+        }
+        String name = m.group(1);
+        boolean token = mage.cards.repository.TokenRepository.instance.getAll().stream()
+                .anyMatch(t -> t.getName().equalsIgnoreCase(name) || t.getName().equalsIgnoreCase(name + " Token"));
+        if (token) {
+            return "Line " + m.group(2) + ": '" + name + "' is a token, not a card. It is left out; the game makes tokens itself.";
+        }
+        return "Line " + m.group(2) + ": '" + name + "' is not in this XMage version. It is either misspelled or too new to have been added yet, so it is left out.";
     }
 
     static DeckCardLists parse(String text, List<String> errors) throws IOException {
@@ -210,7 +261,7 @@ final class DeckSupport {
             boolean ok = validator.validate(deck);
             for (DeckValidatorError error : validator.getErrorsList()) {
                 String card = error.getCardName() == null ? "" : error.getCardName() + ": ";
-                out.add(card + error.getMessage());
+                out.add(card + friendly(error.getMessage()));
             }
             return ok;
         } catch (Exception e) {
@@ -219,14 +270,29 @@ final class DeckSupport {
         }
     }
 
+    private static final Pattern TOO_MANY = Pattern.compile("^Too many: (\\d+)$");
+    private static final Pattern TOO_FEW = Pattern.compile("^Must contain (at least )?(\\d+) cards\\s*: has (only )?(\\d+) cards$");
+
+    private static String friendly(String message) {
+        java.util.regex.Matcher many = TOO_MANY.matcher(message);
+        if (many.matches()) {
+            return many.group(1) + " copies, more than this format allows";
+        }
+        java.util.regex.Matcher size = TOO_FEW.matcher(message);
+        if (size.matches()) {
+            return "needs " + (size.group(1) == null ? "" : "at least ") + size.group(2) + " cards, has " + size.group(4);
+        }
+        return message;
+    }
+
     private static boolean looksLikeMtga(String text) {
         for (String line : text.split("\n")) {
             String lower = line.trim().toLowerCase(Locale.ENGLISH);
             if (lower.isEmpty()) {
                 continue;
             }
-            return lower.startsWith("deck") || lower.startsWith("commander") || lower.startsWith("about")
-                    || lower.startsWith("companion") || lower.startsWith("mainboard");
+            // only the Arena export's own header; Deck / Commander / Sideboard lines are read by applySections
+            return lower.startsWith("about");
         }
         return false;
     }

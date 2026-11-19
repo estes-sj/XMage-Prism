@@ -788,3 +788,17 @@ kbd {
 .prompt .prompt-buttons {
   height: 28px;
 }
+
+/* ---------- lobby scrolling ---------- */
+/* a box that reaches its end must not pass the wheel on to the page, and a long deck check scrolls in its own box */
+.card-panel textarea,
+.chat-log,
+.table-scroll,
+.preview {
+  overscroll-behavior: contain;
+}
+.preview {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}

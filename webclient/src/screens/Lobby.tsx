@@ -174,8 +174,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setGameType(name)
     const t = serverState?.gameTypes.find((g) => g.name === name)
     if (t && (1 + computers + humans < t.minPlayers || 1 + computers + humans > t.maxPlayers)) {
-      setComputers(Math.max(1, t.minPlayers - 1))
-      setHumans(0)
+      // a table for people stays one: its open seats grow to the size the game needs
+      const open = computers === 0
+      setComputers(open ? 0 : Math.max(1, t.minPlayers - 1))
+      setHumans(open ? Math.max(1, t.minPlayers - 1) : 0)
     }
   }
   /** Checks the deck against the rules first, so a refusal is explained here rather than by the server afterwards. */
@@ -249,7 +251,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         </select>
       </label>
       <label className="check">
-        <input type="checkbox" checked={vsAi} onChange={(e) => { setComputers(e.target.checked ? 1 : 0); setHumans(e.target.checked ? 0 : 1) }} /> Play against the computer
+        <input type="checkbox" checked={vsAi} onChange={(e) => { setComputers(e.target.checked ? Math.max(1, (type?.minPlayers ?? 2) - 1) : 0); setHumans(e.target.checked ? 0 : Math.max(1, (type?.minPlayers ?? 2) - 1)) }} /> Play against the computer (turn off to open the table for other people)
       </label>
       <div className="row wrap seats" data-testid="seats">
         <label className="inline">
