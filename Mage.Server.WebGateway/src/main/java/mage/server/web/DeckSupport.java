@@ -99,7 +99,29 @@ final class DeckSupport {
         if (deckType != null && !deckType.isEmpty()) {
             valid = validate(lists, deckType, validation);
         }
-        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid);
+        List<Dto.DeckEntry> main = entries(lists.getCards());
+        List<Dto.DeckEntry> side = entries(lists.getSideboard());
+        splitCommander(main, side);
+        return new Dto.DeckPreview(main, side, errors, validation, valid);
+    }
+
+    /**
+     * Lists from other sites hold the commander among the 100 cards, the engine keeps it in the sideboard. When nothing is
+     * in the sideboard, a 100 card list moves its last legendary creature there.
+     * shortcut: a guess, a deck with several legendary creatures may lose the wrong one, it can be moved back in the editor.
+     */
+    private static void splitCommander(List<Dto.DeckEntry> main, List<Dto.DeckEntry> side) {
+        if (!side.isEmpty() || main.stream().mapToInt(Dto.DeckEntry::count).sum() != 100) {
+            return;
+        }
+        for (int i = main.size() - 1; i >= 0; i--) {
+            Dto.DeckEntry e = main.get(i);
+            Dto.CardResult c = e.card();
+            if (c != null && c.supertypes().contains("Legendary") && c.types().contains("Creature") && e.count() == 1) {
+                side.add(main.remove(i));
+                return;
+            }
+        }
     }
 
     static Dto.DeckPreview preview(String text, String deckType) throws IOException {
