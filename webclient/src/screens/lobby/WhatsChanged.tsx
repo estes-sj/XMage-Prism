@@ -3,19 +3,24 @@ import { CHANGES } from '../../changelog'
 
 const DAYS_PER_PAGE = 3
 
-const heading = (day: string) =>
-  new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+const when = (day: string, long = false) =>
+  new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { weekday: long ? 'long' : undefined, month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 
-/** The changes players can notice, newest day first, a few days to a page. */
+/** The changes players can notice: a closed bar with the date of the last update, newest day first when opened, a few days to a page. */
 export function WhatsChanged() {
+  const [open, setOpen] = useState(false)
   const [page, setPage] = useState(0)
-  const pages = Math.ceil(CHANGES.length / DAYS_PER_PAGE)
+  const pages = Math.max(1, Math.ceil(CHANGES.length / DAYS_PER_PAGE))
   const days = CHANGES.slice(page * DAYS_PER_PAGE, (page + 1) * DAYS_PER_PAGE)
   return (
-    <section className="whats-changed" data-testid="whats-changed" aria-label="What's changed">
+    <section className={open ? 'whats-changed open' : 'whats-changed'} data-testid="whats-changed" aria-label="What's changed">
       <div className="wc-head">
-        <strong>What’s changed</strong>
-        {pages > 1 && (
+        <button className="wc-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="wc-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>
+          <strong>What’s changed</strong>
+          {CHANGES[0] && <span className="muted">(last update {when(CHANGES[0].day)})</span>}
+        </button>
+        {open && pages > 1 && (
           <span className="wc-pager">
             <button className="small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Newer changes">
               Newer
@@ -29,16 +34,20 @@ export function WhatsChanged() {
           </span>
         )}
       </div>
-      {days.map((d) => (
-        <div key={d.day} className="wc-day">
-          <h3>{heading(d.day)}</h3>
-          <ul>
-            {d.items.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
+      {open && (
+        <div className="wc-body">
+          {days.map((d) => (
+            <div key={d.day} className="wc-day">
+              <h3>{when(d.day, true)}</h3>
+              <ul>
+                {d.items.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </section>
   )
 }

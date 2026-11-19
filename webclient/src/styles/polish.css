@@ -806,27 +806,56 @@ kbd {
 /* ---------- what's changed ---------- */
 .whats-changed {
   margin: 8px 16px 0;
-  padding: 8px 12px;
   border: 1px solid var(--line-2);
   border-radius: 6px;
   background: #0e1216cc;
   font-size: 13px;
 }
-.wc-head,
+.wc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.wc-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+}
+.wc-caret {
+  width: 1ch;
+  color: var(--muted);
+}
 .wc-pager {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.wc-head {
-  justify-content: space-between;
+/* a fixed height, so a page with fewer bullets does not move what is below */
+.wc-body {
+  height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px 8px;
+  border-top: 1px solid var(--line-2);
 }
 .wc-day h3 {
-  margin: 8px 0 2px;
-  font-size: 12px;
-  color: var(--muted);
+  margin: 10px 0 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 .wc-day ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
+  display: grid;
+  gap: 2px;
 }

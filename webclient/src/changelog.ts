@@ -1,19 +1,14 @@
-/**
- * What's Changed, shown at the top of the lobby. Newest day first, days in EST, at most MAX_ITEMS bullets in all:
- * when a day is added, drop bullets from the end of the oldest day. Keep it up to date with every change a player can notice.
- */
+/** What's Changed, shown at the top of the lobby. Newest day first, days in EST, no limit. Keep it up to date with every change a player can notice. */
 export interface ChangeDay {
   day: string // YYYY-MM-DD
   items: string[]
 }
 
-export const MAX_ITEMS = 100
-
 export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-18',
     items: [
-      'What’s changed list at the top of the lobby',
+      'What’s changed list at the top of the lobby, closed until opened',
       'Deck check reads Deck, Sideboard and Commander lines, and says when a card is a token or too new for this version',
       'A 100-card list with its commander inside it is split into deck and commander on import',
       'Lobby dialogs open centred on the screen',
