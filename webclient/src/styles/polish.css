@@ -802,3 +802,31 @@ kbd {
   overflow-y: auto;
   padding-right: 4px;
 }
+
+/* ---------- what's changed ---------- */
+.whats-changed {
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: #0e1216cc;
+  font-size: 13px;
+}
+.wc-head,
+.wc-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wc-head {
+  justify-content: space-between;
+}
+.wc-day h3 {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wc-day ul {
+  margin: 0;
+  padding-left: 18px;
+}

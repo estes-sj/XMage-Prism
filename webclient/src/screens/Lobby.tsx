@@ -1,3 +1,4 @@
+import { WhatsChanged } from './lobby/WhatsChanged'
 import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
@@ -458,6 +459,7 @@ export function Lobby() {
           Sign out
         </button>
       </header>
+      <WhatsChanged />
       <Motd />
       <div className="lobby-grid">
         <div className="lobby-col side">

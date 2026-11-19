@@ -1,0 +1,60 @@
+/**
+ * What's Changed, shown at the top of the lobby. Newest day first, days in EST, at most MAX_ITEMS bullets in all:
+ * when a day is added, drop bullets from the end of the oldest day. Keep it up to date with every change a player can notice.
+ */
+export interface ChangeDay {
+  day: string // YYYY-MM-DD
+  items: string[]
+}
+
+export const MAX_ITEMS = 100
+
+export const CHANGES: ChangeDay[] = [
+  {
+    day: '2026-11-18',
+    items: [
+      'What’s changed list at the top of the lobby',
+      'Deck check reads Deck, Sideboard and Commander lines, and says when a card is a token or too new for this version',
+      'A 100-card list with its commander inside it is split into deck and commander on import',
+      'Lobby dialogs open centred on the screen',
+      'Lobby boxes no longer scroll the page when they reach their end',
+      'Turning off "Play against the computer" opens the table for other people, with the seats the game needs',
+      'Hold Z on a Room to see it turned upright',
+      'Face-down cards show the Magic card back and their power and toughness',
+      'A token that copies a card shows that card\'s art (Settings can turn this off)',
+      'Piles and revealed cards (Curator of Destinies) now open before you are asked to choose',
+      'Undo restores the right state',
+      'Replay of finished games',
+    ],
+  },
+  {
+    day: '2026-11-17',
+    items: [
+      'Deck editor: card search, piles, stats, import and export, random deck generator, legality and saved decks',
+      'Summoning-sick hourglass, prompt colour by step, and Undo',
+      'Looked-at and revealed cards open in windows',
+      'Original step pictures on the phase rail',
+      'Arena backgrounds and avatars from the original client',
+    ],
+  },
+  {
+    day: '2026-11-16',
+    items: [
+      'Choose a stack of identical triggers N at a time or all at once',
+      'Zone views are movable windows; raised cards stay under the zoom and dialogs',
+      'Links to the documentation from the login page and the game',
+    ],
+  },
+  {
+    day: '2026-11-15',
+    items: ['Offline demo is playable with a small local engine, with a guide', 'Documentation site served with the stack'],
+  },
+  {
+    day: '2026-11-14',
+    items: ['Card pictures come through the server with a cache, so a crowded board no longer falls back to text'],
+  },
+  {
+    day: '2026-11-13',
+    items: ['Game screen rebuilt after the original: inspector, zoom, zone viewers, trackers, skip bar, stops, trigger ordering and arrows'],
+  },
+]
