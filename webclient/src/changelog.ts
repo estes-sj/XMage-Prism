@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'Joining a table with a deck its rules refuse now says why, and the Add AI menu is no longer cut off',
       'A gallery of the original client, linked from the top of the lobby, opened in the same window',
     ],
   },

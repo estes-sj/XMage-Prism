@@ -222,6 +222,21 @@ export const useStore = create<Store>((set, get) => {
   )
 
   const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e) })
+  /** The server refuses a seat without saying why; the usual reason is a deck the table's rules do not accept, so check it the same way. */
+  const explainRefusal = async (tableId: string, deckText: string, what: string) => {
+    const table = get().tables.find((t) => t.id === tableId)
+    // the table lists the short name ("Commander"), the server's deck types are the full ones ("Variant Magic - Commander")
+    const short = table?.deckType ?? ''
+    const rules = get().serverState?.deckTypes.find((d) => d === short || d.endsWith(` - ${short}`)) ?? ''
+    if (rules) {
+      const { deck } = await client.call<{ deck: { valid: boolean; errors: string[]; validationErrors: string[] } }>('deckPreview', { text: deckText, deckType: rules })
+      if (!deck.valid) {
+        const why = [...deck.errors, ...deck.validationErrors].slice(0, 3).join(' ')
+        return fail(`Could not ${what} this table: your deck is not valid for ${rules}. ${why}`.trim())
+      }
+    }
+    fail(`Could not ${what} this table. It may be full, started, or need a different password.`)
+  }
 
   /**
    * The engine keeps a disconnected player's seat and puts them back into their game when the same name logs in
@@ -533,7 +548,8 @@ export const useStore = create<Store>((set, get) => {
 
     async joinTable(tableId, deckText, password) {
       try {
-        await client.call('joinTable', { tableId, deckText, password: password ?? '' })
+        const { joined } = await client.call<{ joined: boolean }>('joinTable', { tableId, deckText, password: password ?? '' })
+        if (!joined) await explainRefusal(tableId, deckText, 'join')
         await get().refreshLobby()
       } catch (e) {
         fail(e)
@@ -542,7 +558,8 @@ export const useStore = create<Store>((set, get) => {
 
     async addAi(tableId, deckText, aiType) {
       try {
-        await client.call('addAi', { tableId, deckText, aiType })
+        const { joined } = await client.call<{ joined: boolean }>('addAi', { tableId, deckText, aiType })
+        if (!joined) await explainRefusal(tableId, deckText, 'add a computer to')
         await get().refreshLobby()
       } catch (e) {
         fail(e)

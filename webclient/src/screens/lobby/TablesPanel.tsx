@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
@@ -50,7 +51,8 @@ function TableRow({ table }: { table: Table }) {
   const startMatch = useStore((s) => s.startMatch)
   const watchTable = useStore((s) => s.watchTable)
   const rpc = useStore((s) => s.rpc)
-  const [aiMenu, setAiMenu] = useState(false)
+  // the table scrolls sideways, which clips anything inside it, so the menu is placed on the screen from the button's position
+  const [aiMenu, setAiMenu] = useState<{ top: number; right: number } | null>(null)
 
   const seated = table.seats.filter((s) => s.name)
   const full = seated.length >= table.seats.length
@@ -91,15 +93,28 @@ function TableRow({ table }: { table: Table }) {
         )}
         {waiting && table.owned && !full && (
           <span className="menu-anchor">
-            <button className="small" disabled={!deckText.trim()} onClick={() => setAiMenu(!aiMenu)}>
+            <button
+              className="small"
+              disabled={!deckText.trim()}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                setAiMenu(aiMenu ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })
+              }}
+            >
               Add AI ▾
             </button>
-            {aiMenu && (
-              <span className="mini-menu">
-                <button onClick={() => (setAiMenu(false), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
-                <button onClick={() => (setAiMenu(false), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>
-              </span>
-            )}
+            {aiMenu &&
+              // portalled: a panel with backdrop-filter is the containing block of fixed children
+              createPortal(
+                <>
+                  <span className="menu-shield" onClick={() => setAiMenu(null)} />
+                  <span className="mini-menu" style={{ position: 'fixed', top: aiMenu.top, right: aiMenu.right, left: 'auto' }}>
+                    <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
+                    <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>
+                  </span>
+                </>,
+                document.body,
+              )}
           </span>
         )}
         {ready && table.owned && (
