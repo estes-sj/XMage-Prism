@@ -1474,10 +1474,17 @@ button.chip.action:hover {
   opacity: 0.7;
 }
 
+.dock {
+  position: relative;
+}
+/* floats over the top edge of the dock so it does not take height from the hand */
 .hand-tabs {
+  position: absolute;
+  right: 12px;
+  top: -26px;
+  z-index: 5;
   display: flex;
   gap: 4px;
-  padding: 2px 8px;
 }
 .hand-tabs button.on {
   background: #3b6b4a;
