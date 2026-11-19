@@ -3,6 +3,24 @@ import { CHANGES } from '../../changelog'
 
 const DAYS_PER_PAGE = 3
 
+/** A bullet is plain text, with [words](https://address) turned into a link. Only https addresses become links. */
+function Bullet({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\[[^\]]+\]\(https:\/\/[^)\s]+\))/).map((part, i) => {
+        const m = /^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/.exec(part)
+        return m ? (
+          <a key={i} href={m[2]} target="_blank" rel="noopener noreferrer">
+            {m[1]}
+          </a>
+        ) : (
+          part
+        )
+      })}
+    </>
+  )
+}
+
 const when = (day: string, long = false) =>
   new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { weekday: long ? 'long' : undefined, month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 
@@ -41,7 +59,9 @@ export function WhatsChanged() {
               <h3>{when(d.day, true)}</h3>
               <ul>
                 {d.items.map((t) => (
-                  <li key={t}>{t}</li>
+                  <li key={t}>
+                    <Bullet text={t} />
+                  </li>
                 ))}
               </ul>
             </div>
