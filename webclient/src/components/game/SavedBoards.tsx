@@ -6,12 +6,15 @@ interface SavedGame {
   gameId: string
   players: string[]
   turns: number[]
+  /** whose turn each saved turn was */
+  active: string[]
   saved: number
 }
 
 /** Boards the server saved each turn of earlier games. Loading one replaces this game's board, to carry on a game a restart lost. */
 export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
+  const activeNow = useStore((s) => s.game?.state?.players.find((p) => p.active)?.name)
   const [games, setGames] = useState<SavedGame[] | null>(null)
   const [message, setMessage] = useState('')
 
@@ -22,8 +25,9 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
     )
   }, [rpc])
 
-  const load = (from: SavedGame, turn: number) => {
-    if (!confirm(`Replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}?`)) return
+  const load = (from: SavedGame, turn: number, active: string) => {
+    const wrongTurn = active && activeNow && active !== activeNow ? `\n\nIt was ${active}'s turn then, and it is ${activeNow}'s turn now. Loading it now gives a turn too many or too few.` : ''
+    if (!confirm(`Replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}?${wrongTurn}`)) return
     rpc<{ restored: string }>('boardRestore', { gameId, fromGameId: from.gameId, turn }).then(
       (r) => setMessage(r.restored),
       (e: Error) => setMessage(e.message),
@@ -43,9 +47,9 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
             {g.players.join(', ')} <span className="muted small-text">{new Date(g.saved).toLocaleString()}</span>
           </div>
           <div className="row wrap">
-            {[...g.turns].reverse().map((t) => (
-              <button key={t} className="small" onClick={() => load(g, t)}>
-                Turn {t}
+            {g.turns.map((t, i) => ({ t, active: g.active[i] ?? '' })).reverse().map(({ t, active }) => (
+              <button key={t} className="small" onClick={() => load(g, t, active)}>
+                Turn {t}{active && `, ${active}`}
               </button>
             ))}
           </div>

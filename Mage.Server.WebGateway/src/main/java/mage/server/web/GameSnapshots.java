@@ -2,6 +2,7 @@ package mage.server.web;
 
 import mage.abilities.Ability;
 import mage.abilities.common.SimpleStaticAbility;
+import mage.abilities.effects.ContinuousEffect;
 import mage.abilities.effects.common.InfoEffect;
 import mage.cards.Card;
 import mage.cards.repository.CardInfo;
@@ -12,16 +13,17 @@ import mage.constants.Zone;
 import mage.counters.Counter;
 import mage.counters.CounterType;
 import mage.game.Game;
-import mage.game.PutToBattlefieldInfo;
 import mage.game.Table;
 import mage.game.command.Commander;
 import mage.game.events.Listener;
 import mage.game.events.TableEvent;
 import mage.game.permanent.Permanent;
 import mage.game.permanent.PermanentCard;
+import mage.game.permanent.PermanentImpl;
 import mage.game.permanent.PermanentToken;
 import mage.game.permanent.token.Token;
 import mage.players.Player;
+import mage.util.CardUtil;
 import mage.server.game.GameController;
 import mage.watchers.common.CommanderInfoWatcher;
 import mage.watchers.common.CommanderPlaysCountWatcher;
@@ -174,12 +176,15 @@ final class GameSnapshots {
         final String gameId;
         final List<String> players;
         final List<Integer> turns;
+        /** whose turn each saved turn was */
+        final List<String> active;
         final long saved;
 
-        Saved(String gameId, List<String> players, List<Integer> turns, long saved) {
+        Saved(String gameId, List<String> players, List<Integer> turns, List<String> active, long saved) {
             this.gameId = gameId;
             this.players = players;
             this.turns = turns;
+            this.active = active;
             this.saved = saved;
         }
     }
@@ -213,8 +218,15 @@ final class GameSnapshots {
                 if (!players.contains(playerName)) {
                     continue;
                 }
-                List<Integer> turns = files.stream().map(f -> Integer.parseInt(f.getFileName().toString().replaceAll("\\D", ""))).collect(Collectors.toList());
-                result.add(new Saved(dir.getFileName().toString(), players, turns, saved));
+                List<Integer> turns = new ArrayList<>();
+                List<String> active = new ArrayList<>();
+                for (Path f : files) {
+                    turns.add(Integer.parseInt(f.getFileName().toString().replaceAll("\\D", "")));
+                    try (Stream<String> head = Files.lines(f, StandardCharsets.UTF_8)) {
+                        active.add(head.limit(5).filter(l -> l.startsWith("active\t")).map(l -> l.substring(7)).findFirst().orElse(""));
+                    }
+                }
+                result.add(new Saved(dir.getFileName().toString(), players, turns, active, saved));
             }
         }
         result.sort(Comparator.comparingLong((Saved s) -> s.saved).reversed());
@@ -275,6 +287,9 @@ final class GameSnapshots {
             restoreCommanderInfo(game, entry.getValue(), sections.get(entry.getKey()), byName, problems);
         }
         game.applyEffects();
+        // the turn was saved before the load, save it again with the loaded board
+        watched.put(game.getId(), -1);
+        maybeSave(game);
         return problems;
     }
 
@@ -313,8 +328,7 @@ final class GameSnapshots {
         p.loseAllCounters(source, game);
 
         List<Card> library = new ArrayList<>(), hand = new ArrayList<>(), graveyard = new ArrayList<>(), exile = new ArrayList<>();
-        List<PutToBattlefieldInfo> battlefield = new ArrayList<>();
-        Map<UUID, String> counters = new HashMap<>();
+        Map<Card, String[]> battlefield = new LinkedHashMap<>();
         List<String[]> tokens = new ArrayList<>();
         Set<String> commandersInCommand = new HashSet<>();
         for (String[] f : lines) {
@@ -353,8 +367,7 @@ final class GameSnapshots {
                         break;
                     }
                     if (f[0].equals("battlefield")) {
-                        battlefield.add(new PutToBattlefieldInfo(card, f[4].equals("tapped")));
-                        counters.put(card.getId(), f[5]);
+                        battlefield.put(card, f);
                     } else {
                         (f[0].equals("hand") ? hand : f[0].equals("library") ? library : f[0].equals("graveyard") ? graveyard : exile).add(card);
                     }
@@ -365,16 +378,17 @@ final class GameSnapshots {
         }
         // cheat puts each library card on top, so the saved top card goes last
         Collections.reverse(library);
-        game.cheat(p.getId(), library, hand, battlefield, graveyard, Collections.emptyList(), exile);
+        game.cheat(p.getId(), library, hand, Collections.emptyList(), graveyard, Collections.emptyList(), exile);
 
-        for (Map.Entry<UUID, String> e : counters.entrySet()) {
-            Permanent perm = game.getPermanent(e.getKey());
-            if (perm != null) {
-                addCounters(game, perm, e.getValue(), problems);
-            }
+        game.loadCards(battlefield.keySet(), p.getId());
+        for (Map.Entry<Card, String[]> e : battlefield.entrySet()) {
+            Card side = CardUtil.getDefaultCardSideForBattlefield(game, e.getKey());
+            side.setZone(Zone.BATTLEFIELD, game);
+            side.setOwnerId(p.getId());
+            put(game, p, new PermanentCard(side, p.getId(), game), e.getValue()[4], e.getValue()[5], problems);
         }
         for (String[] f : tokens) {
-            restoreToken(game, p, source, f, problems);
+            restoreToken(game, p, f, problems);
         }
         // commanders the file does not name anywhere else go back to the command zone
         for (Card c : commanders.values()) {
@@ -446,7 +460,29 @@ final class GameSnapshots {
         }
     }
 
-    private static void restoreToken(Game game, Player p, Ability source, String[] f, List<String> problems) {
+    /**
+     * Puts a permanent down as the file describes it. It skips entering the battlefield on purpose: entering would
+     * fire triggers, apply "enters tapped" and starting counters, and ask Clone-like cards questions while the game
+     * thread waits for the same player.
+     */
+    private static void put(Game game, Player p, PermanentImpl perm, String tapped, String counters, List<String> problems) {
+        game.getState().addCard(perm);
+        game.addPermanent(perm, game.getState().getNextPermanentOrderNumber());
+        perm.setZone(Zone.BATTLEFIELD, game);
+        perm.removeSummoningSickness();
+        perm.setTapped(tapped.equals("tapped"));
+        perm.getCounters(game).clear();
+        addCounters(game, perm, counters, problems);
+        // start the continuous effects of its static abilities, as CardUtil.putCardOntoBattlefieldWithEffects does
+        for (ContinuousEffect effect : game.getState().getContinuousEffects().getLayeredEffects(game)) {
+            Optional<Ability> ability = game.getState().getContinuousEffects().getLayeredEffectAbilities(effect).stream().findFirst();
+            if (ability.isPresent() && perm.getId().equals(ability.get().getSourceId())) {
+                effect.init(ability.get(), game, p.getId());
+            }
+        }
+    }
+
+    private static void restoreToken(Game game, Player p, String[] f, List<String> problems) {
         Token token;
         try {
             token = (Token) Class.forName(f[1]).getConstructor().newInstance();
@@ -454,17 +490,7 @@ final class GameSnapshots {
             problems.add(p.getName() + "'s " + f[2] + " token");
             return;
         }
-        // the same steps as a cheat puts a card down, so enter-the-battlefield abilities and token doublers do not fire
-        PermanentToken perm = new PermanentToken(token, p.getId(), game);
-        game.getState().addCard(perm);
-        game.getPermanentsEntering().put(perm.getId(), perm);
-        perm.entersBattlefield(source, game, Zone.OUTSIDE, false);
-        game.addPermanent(perm, game.getState().getNextPermanentOrderNumber());
-        perm.setZone(Zone.BATTLEFIELD, game);
-        game.getPermanentsEntering().remove(perm.getId());
-        perm.removeSummoningSickness();
-        perm.setTapped(f[3].equals("tapped"));
-        addCounters(game, perm, f[4], problems);
+        put(game, p, new PermanentToken(token, p.getId(), game), f[3], f[4], problems);
     }
 
     /** For the chat: which turn the file is and whose turn it was. */

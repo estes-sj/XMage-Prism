@@ -9,7 +9,7 @@ export const CHANGES: ChangeDay[] = [
     day: '2026-11-19',
     items: [
       'A line at the top of the lobby says the IP whitelist is enabled',
-      'The server saves every game\'s board each turn. After a restart, start a new game with the same players and decks and use Game, Load a saved board to carry on',
+      'The server saves every game\'s board each turn. After a restart, start a new game with the same players and decks and use Game, Load a saved board to carry on. Each saved turn says whose turn it was',
       'A pasted 100-card list with its commander inside it now counts as a valid commander deck when joining or creating a table, same as in the deck check',
       'The prompt box glows gold on your turn, and a new Auto-pass their turn checkbox passes priority for you on an opponent\'s turn (it stops for blockers and spells to respond to)',
       'Joining a table with a deck its rules refuse now says why, and the Add AI menu is no longer cut off',
