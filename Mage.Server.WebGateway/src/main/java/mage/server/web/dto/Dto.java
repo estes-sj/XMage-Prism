@@ -108,7 +108,9 @@ public final class Dto {
             List<Card> exile,
             List<Card> command,
             /** how many game states the player can go back to, above 0 means Undo is possible (for an empty stack) */
-            int statesSaved) {
+            int statesSaved,
+            /** the sideboard, only filled for your own seat and for computer seats, like the engine does */
+            List<Card> sideboard) {
     }
 
     /** A named set of cards: revealed cards, cards looked at, or a named exile zone. */
@@ -131,7 +133,9 @@ public final class Dto {
             List<CombatGroup> combat,
             List<CardGroup> revealed,
             List<CardGroup> lookedAt,
-            List<CardGroup> exileZones) {
+            List<CardGroup> exileZones,
+            /** hands other players let this person see: watched hands for a spectator, opponents' hands for a player, named by owner */
+            List<CardGroup> otherHands) {
     }
 
     public record AbilityOption(String id, String text) {
@@ -171,6 +175,25 @@ public final class Dto {
     public record TableEvent(String roomId, String tableId, String parentTableId, String gameId, String playerId, boolean flag) {
     }
 
+    /** A user in the lobby, from the room's user list. */
+    public record RoomUser(String name, String flag, String matchHistory, int matchQuitRatio, String infoGames, String infoPing, int generalRating, int constructedRating, int limitedRating) {
+    }
+
+    /** One line of the finished-matches list. */
+    public record FinishedMatch(String id, String tableId, String name, String gameType, String deckType, String players, String result, long started, long ended, List<String> games, boolean replayAvailable, boolean tournament, boolean rated) {
+    }
+
+    /** A pop-up the engine asks the player, such as a rollback request or a request to see the hand. Each button names a PlayerAction. */
+    public record UserRequest(String title, String message, String relatedUserId, String relatedUserName, String gameId, String tableId, String roomId, List<RequestButton> buttons) {
+    }
+
+    public record RequestButton(String text, String action) {
+    }
+
+    /** The engine asks for a deck between the games of a match: `time` seconds to submit, `construct` for limited. */
+    public record DeckRequest(String tableId, String parentTableId, int time, boolean construct, String name, List<DeckEntry> main, List<DeckEntry> sideboard) {
+    }
+
     public record Seat(String playerId, String name, String playerType) {
     }
 
@@ -187,7 +210,13 @@ public final class Dto {
             boolean tournament,
             boolean passworded,
             long created,
-            List<Seat> seats) {
+            List<Seat> seats,
+            String skillLevel,
+            boolean rated,
+            boolean spectatorsAllowed,
+            boolean limited,
+            String quitRatio,
+            String minimumRating) {
     }
 
     /** A card from the database, as the deck editor and the card search show it. */

@@ -141,6 +141,25 @@ final class DeckSupport {
         return out.toString();
     }
 
+    record DeckLists(String name, List<Dto.DeckEntry> main, List<Dto.DeckEntry> sideboard) {
+    }
+
+    /** The deck the engine sends between games: its cards are only set codes and numbers, the names come from the card database. */
+    static DeckLists fromView(mage.view.DeckView view) {
+        return new DeckLists(view.getName(), entries(cardInfos(view.getCards().values())), entries(cardInfos(view.getSideboard().values())));
+    }
+
+    private static List<DeckCardInfo> cardInfos(java.util.Collection<mage.view.SimpleCardView> cards) {
+        List<DeckCardInfo> out = new ArrayList<>();
+        for (mage.view.SimpleCardView c : cards) {
+            mage.cards.repository.CardInfo info = mage.cards.repository.CardRepository.instance.findCard(c.getExpansionSetCode(), c.getCardNumber());
+            if (info != null) {
+                out.add(new DeckCardInfo(info.getName(), info.getCardNumber(), info.getSetCode(), 1));
+            }
+        }
+        return out;
+    }
+
     static DeckCardLists fromEntries(List<Dto.DeckEntry> main, List<Dto.DeckEntry> sideboard) {
         DeckCardLists lists = new DeckCardLists();
         lists.setCards(infos(main));

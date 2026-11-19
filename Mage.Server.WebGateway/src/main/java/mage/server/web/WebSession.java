@@ -125,6 +125,21 @@ final class WebSession {
             case "serverState":
                 reply(id, p -> p.set("state", Json.raw(server.getServerState())));
                 break;
+            case "serverMessages": {
+                // the message of the day, what the Swing client shows under the table list
+                Object messages = server.serverGetPromotionMessages(sessionId);
+                List<String> out = new ArrayList<>();
+                if (messages instanceof List) {
+                    for (Object m : (List<?>) messages) {
+                        out.add(String.valueOf(m));
+                    }
+                }
+                reply(id, p -> {
+                    p.set("messages", Json.MAPPER.valueToTree(out));
+                    p.put("version", Main.getVersion().toString());
+                });
+                break;
+            }
             case "ping":
                 reply(id, p -> p.put("pong", server.ping(sessionId, payload.path("info").asText("web"))));
                 break;
@@ -180,6 +195,70 @@ final class WebSession {
             case "createTable":
                 createTable(id, payload);
                 break;
+            case "roomUsers": {
+                List<Dto.RoomUser> users = new ArrayList<>();
+                for (mage.view.RoomUsersView view : server.roomGetUsers(mainRoom())) {
+                    for (mage.view.UsersView u : view.getUsersView()) {
+                        users.add(ViewMapper.roomUser(u));
+                    }
+                }
+                reply(id, p -> p.set("users", Json.MAPPER.valueToTree(users)));
+                break;
+            }
+            case "finishedMatches": {
+                List<Dto.FinishedMatch> matches = new ArrayList<>();
+                for (mage.view.MatchView m : server.roomGetFinishedMatches(mainRoom())) {
+                    matches.add(ViewMapper.finishedMatch(m));
+                }
+                reply(id, p -> p.set("matches", Json.MAPPER.valueToTree(matches)));
+                break;
+            }
+            case "chatFindByRoom": {
+                UUID chat = server.chatFindByRoom(mainRoom());
+                reply(id, p -> p.put("chatId", chat == null ? null : chat.toString()));
+                break;
+            }
+            case "chatLeave":
+                server.chatLeave(uuid(payload, "chatId"), sessionId);
+                reply(id, p -> p.put("left", true));
+                break;
+            case "watchTable": {
+                // the engine answers with a WATCHGAME callback that carries the game id
+                boolean ok = server.roomWatchTable(sessionId, mainRoom(), uuid(payload, "tableId"));
+                reply(id, p -> p.put("watching", ok));
+                break;
+            }
+            case "gameWatchStart": {
+                boolean ok = server.gameWatchStart(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("watching", ok));
+                break;
+            }
+            case "gameWatchStop":
+                server.gameWatchStop(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("stopped", true));
+                break;
+            case "swapSeats":
+                server.tableSwapSeats(sessionId, mainRoom(), uuid(payload, "tableId"), payload.path("seat1").asInt(), payload.path("seat2").asInt());
+                reply(id, p -> p.put("swapped", true));
+                break;
+            case "deckSubmit": {
+                DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
+                reply(id, p -> p.put("submitted", ok));
+                break;
+            }
+            case "deckSave": {
+                // keeps the timer running: the player may still change the deck before it runs out
+                DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                server.deckSave(sessionId, uuid(payload, "tableId"), lists);
+                reply(id, p -> p.put("saved", true));
+                break;
+            }
+            case "feedback":
+                server.serverAddFeedbackMessage(sessionId, userName, payload.path("title").asText(""), payload.path("type").asText("Feedback"),
+                        payload.path("message").asText(""), payload.path("email").asText(""));
+                reply(id, p -> p.put("sent", true));
+                break;
             case "joinTable": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
@@ -190,7 +269,7 @@ final class WebSession {
             case "addAi": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", PlayerType.COMPUTER_MAD,
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", aiType(payload.path("aiType").asText("")),
                         payload.path("skill").asInt(1), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -240,6 +319,10 @@ final class WebSession {
             case "playerAction": {
                 PlayerAction action = PlayerAction.valueOf(payload.path("action").asText());
                 UUID gameId = uuid(payload, "gameId");
+                if (action.name().startsWith("CLIENT_")) {
+                    // these are the Swing client's own, it answers a confirm dialog with a different server call
+                    throw new IllegalArgumentException(action + " is not a server action, use matchQuit, gameWatchStop or CONCEDE");
+                }
                 Object data = actionData(action, payload.path("data"));
                 if (action.name().startsWith("PASS_PRIORITY")) {
                     // The engine applies these straight away, without waiting for the player's response slot to
@@ -301,30 +384,54 @@ final class WebSession {
         return settings;
     }
 
+    private static PlayerType aiType(String name) {
+        return "COMPUTER_MONTE_CARLO".equals(name) ? PlayerType.COMPUTER_MONTE_CARLO : PlayerType.COMPUTER_MAD;
+    }
+
+    private static <E extends Enum<E>> E option(JsonNode payload, String field, Class<E> type, E fallback) {
+        String value = payload.path(field).asText("");
+        return value.isEmpty() ? fallback : Enum.valueOf(type, value);
+    }
+
+    /**
+     * Creates the table with the options of the Swing client's New Table dialog. `seats` lists the other seats
+     * ("HUMAN", "COMPUTER_MAD", "COMPUTER_MONTE_CARLO"); computer seats are filled at once with `aiDeckText`, or
+     * with the creator's deck. `vsAi` stays as the short form of one computer seat.
+     */
     private void createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
-        boolean vsAi = payload.path("vsAi").asBoolean(false);
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+
+        List<PlayerType> others = new ArrayList<>();
+        if (payload.has("seats")) {
+            for (JsonNode seat : payload.get("seats")) {
+                others.add("HUMAN".equals(seat.asText()) ? PlayerType.HUMAN : aiType(seat.asText()));
+            }
+        } else {
+            others.add(payload.path("vsAi").asBoolean(false) ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
+        }
 
         MatchOptions options = new MatchOptions(payload.path("name").asText(userName + "'s table"), gameType, false);
         options.getPlayerTypes().add(PlayerType.HUMAN);
-        options.getPlayerTypes().add(vsAi ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
+        options.getPlayerTypes().addAll(others);
         options.setDeckType(deckType);
-        options.setMatchTimeLimit(MatchTimeLimit.NONE);
-        options.setMatchBufferTime(MatchBufferTime.NONE);
-        options.setAttackOption(MultiplayerAttackOption.LEFT);
-        options.setRange(RangeOfInfluence.ALL);
-        options.setSkillLevel(SkillLevel.CASUAL);
+        options.setMatchTimeLimit(option(payload, "timeLimit", MatchTimeLimit.class, MatchTimeLimit.NONE));
+        options.setMatchBufferTime(option(payload, "bufferTime", MatchBufferTime.class, MatchBufferTime.NONE));
+        options.setAttackOption(option(payload, "attackOption", MultiplayerAttackOption.class, MultiplayerAttackOption.LEFT));
+        options.setRange(option(payload, "range", RangeOfInfluence.class, RangeOfInfluence.ALL));
+        options.setSkillLevel(option(payload, "skillLevel", SkillLevel.class, SkillLevel.CASUAL));
+        options.setMullgianType(option(payload, "mulligan", mage.game.mulligan.MulliganType.class, mage.game.mulligan.MulliganType.GAME_DEFAULT));
+        options.setFreeMulligans(payload.path("freeMulligans").asInt(0));
         options.setWinsNeeded(payload.path("winsNeeded").asInt(1));
-        options.setRollbackTurnsAllowed(false);
-        options.setSpectatorsAllowed(true);
-        options.setRated(false);
+        options.setRollbackTurnsAllowed(payload.path("rollbacks").asBoolean(true));
+        options.setSpectatorsAllowed(payload.path("spectators").asBoolean(true));
+        options.setRated(payload.path("rated").asBoolean(false));
         options.setPassword(payload.path("password").asText(""));
-        options.setQuitRatio(100);
-        options.setMinimumRating(0);
-        options.setEdhPowerLevel(100);
-        options.setLimited(deckType.startsWith("Limited"));
+        options.setQuitRatio(payload.path("quitRatio").asInt(100));
+        options.setMinimumRating(payload.path("minRating").asInt(0));
+        options.setEdhPowerLevel(payload.path("edhPowerLevel").asInt(100));
+        options.setLimited(deckType.startsWith("Limited") || deckType.startsWith("Variant Magic - Freeform Unlimited Commander"));
 
         UUID room = mainRoom();
         TableView table = server.roomCreateTable(sessionId, room, options);
@@ -332,11 +439,13 @@ final class WebSession {
             throw new IllegalStateException("The server refused to create the table");
         }
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
-        if (joined && vsAi) {
-            String aiText = payload.path("aiDeckText").asText("");
+        String aiText = payload.path("aiDeckText").asText("");
+        for (PlayerType type : others) {
+            if (!joined || type == PlayerType.HUMAN) {
+                continue;
+            }
             DeckCardLists aiDeck = aiText.isEmpty() ? deck : deckOrFail(aiText);
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", PlayerType.COMPUTER_MAD,
-                    payload.path("skill").asInt(1), aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, payload.path("skill").asInt(1), aiDeck, "");
         }
         boolean ok = joined;
         TableView fresh = server.roomGetTableById(room, table.getTableId());
@@ -360,6 +469,11 @@ final class WebSession {
                 return data.asText();
             case ROLLBACK_TURNS:
                 return data.asInt();
+            case REQUEST_PERMISSION_TO_SEE_HAND_CARDS:
+            case ADD_PERMISSION_TO_SEE_HAND_CARDS:
+            case VIEW_LIMITED_DECK:
+            case VIEW_SIDEBOARD:
+                return UUID.fromString(data.asText());
             default:
                 return data.isNumber() ? (Object) data.asInt() : data.asText();
         }

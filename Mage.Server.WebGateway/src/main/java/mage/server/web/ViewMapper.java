@@ -5,7 +5,9 @@ import mage.constants.CardType;
 import mage.constants.SubType;
 import mage.constants.SuperType;
 import mage.choices.Choice;
+import mage.constants.PlayerAction;
 import mage.interfaces.callback.ClientCallback;
+import mage.interfaces.callback.ClientCallbackMethod;
 import mage.players.PlayableObjectsList;
 import mage.server.web.dto.Dto;
 import mage.util.MultiAmountMessage;
@@ -18,6 +20,7 @@ import mage.view.ExileView;
 import mage.view.LookedAtView;
 import mage.view.RevealedView;
 import mage.view.SimpleCardView;
+import mage.view.SimpleCardsView;
 import mage.view.ChatMessage;
 import mage.view.CombatGroupView;
 import mage.view.CommandObjectView;
@@ -31,7 +34,10 @@ import mage.view.PermanentView;
 import mage.view.PlayerView;
 import mage.view.SeatView;
 import mage.view.TableClientMessage;
+import mage.view.MatchView;
 import mage.view.TableView;
+import mage.view.UserRequestMessage;
+import mage.view.UsersView;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -100,7 +106,18 @@ final class ViewMapper {
                 return data instanceof ChatMessage ? chat((ChatMessage) data) : null;
             case START_GAME:
             case JOINED_TABLE:
+            case WATCHGAME:
                 return data instanceof TableClientMessage ? tableEvent((TableClientMessage) data) : null;
+            case SIDEBOARD:
+            case CONSTRUCT:
+                return data instanceof TableClientMessage ? deckRequest((TableClientMessage) data, call.getMethod() == ClientCallbackMethod.CONSTRUCT) : null;
+            case USER_REQUEST_DIALOG:
+                return data instanceof UserRequestMessage ? userRequest((UserRequestMessage) data) : null;
+            case SHOW_USERMESSAGE:
+                if (data instanceof List && ((List<?>) data).size() == 2) {
+                    return new Dto.Chat("", System.currentTimeMillis(), String.valueOf(((List<?>) data).get(1)), null, "USER_INFO", String.valueOf(((List<?>) data).get(0)));
+                }
+                return null;
             default:
                 return null;
         }
@@ -174,7 +191,27 @@ final class ViewMapper {
                 combat,
                 groups(g.getRevealed(), m),
                 lookedAtGroups(g.getLookedAt()),
-                exileGroups(g.getExile(), m));
+                exileGroups(g.getExile(), m),
+                otherHands(g));
+    }
+
+    /** Hands arrive as set codes and numbers only, the cards are built from the card database like the Swing client does. */
+    private static List<Dto.CardGroup> otherHands(GameView g) {
+        List<Dto.CardGroup> out = new ArrayList<>();
+        for (Map<String, SimpleCardsView> hands : List.of(g.getWatchedHands(), g.getOpponentHands())) {
+            for (Map.Entry<String, SimpleCardsView> hand : hands.entrySet()) {
+                List<Dto.Card> cards = new ArrayList<>();
+                for (SimpleCardView simple : hand.getValue().values()) {
+                    mage.cards.repository.CardInfo info = mage.cards.repository.CardRepository.instance.findCard(simple.getExpansionSetCode(), simple.getCardNumber());
+                    mage.cards.Card card = info == null ? null : info.createMockCard();
+                    if (card != null) {
+                        cards.add(card(new CardView(card, simple), Marks.NONE));
+                    }
+                }
+                out.add(new Dto.CardGroup(hand.getKey(), cards));
+            }
+        }
+        return out;
     }
 
     private static List<Dto.CardGroup> groups(List<RevealedView> views, Marks marks) {
@@ -251,7 +288,8 @@ final class ViewMapper {
                 cards(p.getGraveyard(), marks),
                 cards(p.getExile(), marks),
                 command,
-                p.getStatesSavedSize());
+                p.getStatesSavedSize(),
+                cards(p.getSideboard(), marks));
     }
 
     static Dto.Card card(CardView c, Marks marks) {
@@ -440,6 +478,42 @@ final class ViewMapper {
                 str(m.getGameId()), str(m.getPlayerId()), m.getFlag());
     }
 
+    static Dto.DeckRequest deckRequest(TableClientMessage m, boolean construct) {
+        DeckSupport.DeckLists lists = DeckSupport.fromView(m.getDeck());
+        return new Dto.DeckRequest(str(m.getCurrentTableId()), str(m.getParentTableId()), m.getTime(),
+                construct || m.getFlag(), lists.name(), lists.main(), lists.sideboard());
+    }
+
+    static Dto.UserRequest userRequest(UserRequestMessage m) {
+        List<Dto.RequestButton> buttons = new ArrayList<>();
+        addButton(buttons, m.getButton1Text(), m.getButton1Action());
+        addButton(buttons, m.getButton2Text(), m.getButton2Action());
+        addButton(buttons, m.getButton3Text(), m.getButton3Action());
+        return new Dto.UserRequest(m.getTitle(), m.getMessage(), str(m.getRelatedUserId()), m.getRelatedUserName(),
+                str(m.getGameId()), str(m.getTableId()), str(m.getRoomId()), buttons);
+    }
+
+    private static void addButton(List<Dto.RequestButton> to, String text, PlayerAction action) {
+        if (text != null) {
+            to.add(new Dto.RequestButton(text, action == null ? null : action.name()));
+        }
+    }
+
+    static Dto.RoomUser roomUser(UsersView u) {
+        return new Dto.RoomUser(u.getUserName(), u.getFlagName(), u.getMatchHistory(), u.getMatchQuitRatio(), u.getInfoGames(),
+                u.getInfoPing(), u.getGeneralRating(), u.getConstructedRating(), u.getLimitedRating());
+    }
+
+    static Dto.FinishedMatch finishedMatch(MatchView m) {
+        List<String> games = new ArrayList<>();
+        for (UUID g : m.getGames()) {
+            games.add(g.toString());
+        }
+        return new Dto.FinishedMatch(str(m.getMatchId()), str(m.getTableId()), m.getName(), m.getGameType(), m.getDeckType(),
+                m.getPlayers(), m.getResult(), m.getStartTime() == null ? 0 : m.getStartTime().getTime(),
+                m.getEndTime() == null ? 0 : m.getEndTime().getTime(), games, m.isReplayAvailable(), m.isTournament(), m.isRated());
+    }
+
     static Dto.Table table(TableView t, boolean owned) {
         List<Dto.Seat> seats = new ArrayList<>();
         for (SeatView s : t.getSeats()) {
@@ -458,7 +532,13 @@ final class ViewMapper {
                 t.isTournament(),
                 t.isPassworded(),
                 t.getCreateTime() == null ? 0 : t.getCreateTime().getTime(),
-                seats);
+                seats,
+                t.getSkillLevel() == null ? null : t.getSkillLevel().name(),
+                t.isRated(),
+                t.getSpectatorsAllowed(),
+                t.isLimited(),
+                t.getQuitRatio(),
+                t.getMinimumRating());
     }
 
     // ---- helpers ----
