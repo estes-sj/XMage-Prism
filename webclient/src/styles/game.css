@@ -1402,3 +1402,84 @@ button.chip.action:hover {
 .game {
   --dock-h: clamp(250px, 34vh, 360px);
 }
+
+/* ---------- game menu, requests, sideboarding ---------- */
+.game-menu {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 60;
+  min-width: 320px;
+  max-height: 80vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--panel, #161d1a);
+  border: 1px solid var(--line, #2c3a34);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px #000a;
+}
+.menu-item {
+  display: flex;
+  gap: 8px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.menu-item:hover:not(:disabled) {
+  background: #ffffff14;
+}
+.menu-item.danger {
+  color: #ff9a8a;
+}
+.menu-check {
+  width: 1em;
+  color: #8fd694;
+}
+.menu-sep {
+  margin: 6px 8px 2px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.deck-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+.linkish {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  text-align: left;
+  width: 100%;
+}
+.linkish .n {
+  display: inline-block;
+  min-width: 1.6em;
+  opacity: 0.7;
+}
+
+.hand-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 2px 8px;
+}
+.hand-tabs button.on {
+  background: #3b6b4a;
+  border-color: #5fa073;
+}

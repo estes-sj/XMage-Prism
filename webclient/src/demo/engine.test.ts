@@ -25,7 +25,7 @@ function player(over: Partial<Player>): Player {
   return {
     id: 'p', name: 'P', you: false, human: true, life: 20, libraryCount: 40, handCount: 0, active: false, hasPriority: false, left: false, monarch: false,
     initiative: false, wins: 0, winsNeeded: 1, timeLeftSeconds: 0, timerActive: false, designations: [], counters: [], mana: { white: 0, blue: 0, black: 0, red: 0, green: 0, colorless: 0 },
-    battlefield: [], graveyard: [], exile: [], command: [], statesSaved: 0, ...over,
+    battlefield: [], graveyard: [], exile: [], command: [], statesSaved: 0, sideboard: [], ...over,
   }
 }
 
@@ -33,7 +33,7 @@ function game(mine: Card[], theirs: Card[], hand: Card[], step = 'PRECOMBAT_MAIN
   return {
     turn: 3, phase: step, step, activePlayerId: 'me', priorityPlayerName: 'Me', myPlayerId: 'me',
     players: [player({ id: 'me', name: 'Me', you: true, battlefield: mine }), player({ id: 'foe', name: 'Foe', battlefield: theirs })],
-    hand, stack: [], combat: [], revealed: [], lookedAt: [], exileZones: [],
+    hand, stack: [], combat: [], revealed: [], lookedAt: [], exileZones: [], otherHands: [],
   }
 }
 

@@ -3,7 +3,7 @@ import { create } from 'zustand'
 /** Which player's zone is open in a viewer. */
 export interface ZoneView {
   playerId: string
-  zone: 'graveyard' | 'exile' | 'command' | 'revealed' | 'lookedAt' | 'exileZone'
+  zone: 'graveyard' | 'sideboard' | 'exile' | 'command' | 'revealed' | 'lookedAt' | 'exileZone'
   /** the name of a revealed set, a looked-at set or a named exile zone */
   name?: string
 }
@@ -13,11 +13,18 @@ interface UiStore {
   settingsOpen: boolean
   deckEditorOpen: boolean
   helpOpen: boolean
+  /** the player holds priority: the engine does not pass for them until they let go */
+  holdPriority: boolean
+  aboutOpen: boolean
+  feedbackOpen: boolean
   logTab: 'log' | 'chat'
   openZone: (zone: ZoneView | null) => void
   setSettingsOpen: (open: boolean) => void
   setDeckEditorOpen: (open: boolean) => void
   setHelpOpen: (open: boolean) => void
+  setHoldPriority: (hold: boolean) => void
+  setAboutOpen: (open: boolean) => void
+  setFeedbackOpen: (open: boolean) => void
   setLogTab: (tab: 'log' | 'chat') => void
 }
 
@@ -26,10 +33,16 @@ export const useUi = create<UiStore>((set) => ({
   settingsOpen: false,
   deckEditorOpen: false,
   helpOpen: false,
+  holdPriority: false,
+  aboutOpen: false,
+  feedbackOpen: false,
   logTab: 'log',
   openZone: (zone) => set({ zone }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setDeckEditorOpen: (deckEditorOpen) => set({ deckEditorOpen }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  setHoldPriority: (holdPriority) => set({ holdPriority }),
+  setAboutOpen: (aboutOpen) => set({ aboutOpen }),
+  setFeedbackOpen: (feedbackOpen) => set({ feedbackOpen }),
   setLogTab: (logTab) => set({ logTab }),
 }))

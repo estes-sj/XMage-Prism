@@ -1,0 +1,185 @@
+import { useMemo, useState } from 'react'
+import { useStore } from '../../state/store'
+import type { Table } from '../../protocol/messages'
+
+/** The original's format buttons, matched on the deck type the same way. */
+const FORMATS: [string, RegExp][] = [
+  ['Block', /^Constructed.*Block/],
+  ['Standard', /^Constructed - Standard/],
+  ['Modern', /^Constructed - Modern/],
+  ['Pioneer', /^Constructed - Pioneer/],
+  ['Legacy', /^Constructed - Legacy/],
+  ['Vintage', /^Constructed - Vintage/],
+  ['Premodern', /^Constructed - Premodern/],
+  ['Commander', /^(Variant Magic - )?(Commander|Duel Commander|Centurion Commander|Penny Dreadful Commander|Freeform Commander|Freeform Unlimited Commander|MTGO 1v1 Commander|Duel Brawl|Brawl)/],
+  ['Oathbreaker', /Oathbreaker/],
+  ['Tiny Leader', /Tiny Leaders/],
+  ['Limited', /^Limited/],
+]
+const STATES = ['Waiting', 'Active', 'Finished'] as const
+const SKILLS = ['BEGINNER', 'CASUAL', 'SERIOUS'] as const
+const WAITING = ['WAITING', 'READY_TO_START', 'STARTING']
+
+function stateGroup(state: string): (typeof STATES)[number] {
+  if (WAITING.includes(state)) return 'Waiting'
+  return state === 'FINISHED' ? 'Finished' : 'Active'
+}
+
+function Chips<T extends string>({ label, all, on, toggle }: { label: string; all: readonly T[]; on: Set<T>; toggle: (v: T) => void }) {
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {all.map((v) => (
+        <button key={v} className={`chip ${on.has(v) ? 'on' : ''}`} aria-pressed={on.has(v)} onClick={() => toggle(v)}>
+          {v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function useSet<T>(initial: T[] = []) {
+  const [set, setSet] = useState(new Set<T>(initial))
+  return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n })] as const
+}
+
+function TableRow({ table }: { table: Table }) {
+  const username = useStore((s) => s.username)
+  const deckText = useStore((s) => s.deckText)
+  const joinTable = useStore((s) => s.joinTable)
+  const addAi = useStore((s) => s.addAi)
+  const startMatch = useStore((s) => s.startMatch)
+  const watchTable = useStore((s) => s.watchTable)
+  const rpc = useStore((s) => s.rpc)
+  const [aiMenu, setAiMenu] = useState(false)
+
+  const seated = table.seats.filter((s) => s.name)
+  const full = seated.length >= table.seats.length
+  const mine = table.seats.some((s) => s.name === username)
+  const waiting = table.state === 'WAITING'
+  const ready = table.state === 'READY_TO_START'
+  const active = stateGroup(table.state) === 'Active'
+
+  const join = () => {
+    const password = table.passworded ? (prompt('This table needs a password') ?? null) : ''
+    if (password !== null) void joinTable(table.id, deckText, password)
+  }
+
+  return (
+    <tr data-testid="table-row">
+      <td>
+        {table.name}
+        {table.passworded && <span title="Needs a password"> 🔒</span>}
+      </td>
+      <td>{table.gameType}</td>
+      <td className="small-text">{table.deckType}</td>
+      <td>{seated.map((s) => s.name).join(' vs ') || '—'}{!full && <span className="muted"> ({seated.length}/{table.seats.length})</span>}</td>
+      <td className="small-text">
+        {table.skillLevel?.toLowerCase()}
+        {table.rated ? ', rated' : ''}
+      </td>
+      <td>{table.state}</td>
+      <td className="row">
+        {waiting && !mine && !full && (
+          <button className="small primary" disabled={!deckText.trim()} onClick={join}>
+            Join
+          </button>
+        )}
+        {waiting && table.owned && !full && (
+          <span className="menu-anchor">
+            <button className="small" disabled={!deckText.trim()} onClick={() => setAiMenu(!aiMenu)}>
+              Add AI ▾
+            </button>
+            {aiMenu && (
+              <span className="mini-menu">
+                <button onClick={() => (setAiMenu(false), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
+                <button onClick={() => (setAiMenu(false), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>
+              </span>
+            )}
+          </span>
+        )}
+        {ready && table.owned && (
+          <button className="small primary" onClick={() => void startMatch(table.id)}>
+            Start
+          </button>
+        )}
+        {(waiting || ready) && mine && (
+          <button className="small" onClick={() => void rpc('leaveTable', { tableId: table.id })} title="Leave this table">
+            Leave
+          </button>
+        )}
+        {table.owned && (waiting || ready) && (
+          <button className="small" onClick={() => confirm('Remove this table?') && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
+            Remove
+          </button>
+        )}
+        {active && !mine && table.spectatorsAllowed && (
+          <button className="small" data-testid="watch" onClick={() => void watchTable(table.id)}>
+            Watch
+          </button>
+        )}
+      </td>
+    </tr>
+  )
+}
+
+/** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
+export function TablesPanel() {
+  const tables = useStore((s) => s.tables)
+  const [states, toggleState] = useSet<(typeof STATES)[number]>(['Waiting', 'Active'])
+  const [formats, toggleFormat] = useSet<string>()
+  const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>()
+  const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>()
+  const [access, toggleAccess] = useSet<'Open' | 'Password'>()
+
+  const shown = useMemo(
+    () =>
+      tables.filter((t) => {
+        if (t.tournament) return false // tournaments and drafts are not in the web client
+        if (!states.has(stateGroup(t.state))) return false
+        if (formats.size && ![...formats].some((f) => FORMATS.find(([n]) => n === f)![1].test(t.deckType))) return false
+        if (skills.size && !skills.has(t.skillLevel as (typeof SKILLS)[number])) return false
+        if (rating.size && !rating.has(t.rated ? 'Rated' : 'Unrated')) return false
+        if (access.size && !access.has(t.passworded ? 'Password' : 'Open')) return false
+        return true
+      }),
+    [tables, states, formats, skills, rating, access],
+  )
+
+  return (
+    <section className="card-panel wide">
+      <h2>Tables</h2>
+      <div className="filters">
+        <Chips label="State" all={STATES} on={states} toggle={toggleState} />
+        <Chips label="Format" all={FORMATS.map(([n]) => n) as readonly string[]} on={formats} toggle={toggleFormat} />
+        <Chips label="Skill" all={SKILLS} on={skills} toggle={toggleSkill} />
+        <Chips label="Rating" all={['Rated', 'Unrated'] as const} on={rating} toggle={toggleRating} />
+        <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
+      </div>
+      <table className="tables">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Game</th>
+            <th>Rules</th>
+            <th>Players</th>
+            <th>Skill</th>
+            <th>State</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((t) => (
+            <TableRow key={t.id} table={t} />
+          ))}
+          {shown.length === 0 && (
+            <tr>
+              <td colSpan={7} className="muted">
+                No tables match. Create one to start playing.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
+  )
+}

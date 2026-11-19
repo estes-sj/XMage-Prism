@@ -6,7 +6,10 @@ import { GenerateDialog } from './deck/DeckDialogs'
 import { loadSaved, toText, count } from '../lib/deckModel'
 import { useUi } from '../lib/useUi'
 import type { GeneratedDeck, SetInfo } from '../protocol/dto'
-import type { Table } from '../protocol/messages'
+import { TablesPanel } from './lobby/TablesPanel'
+import { FinishedMatches, Players, RoomChat } from './lobby/RoomPanels'
+import { Motd } from './lobby/Motd'
+import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_DECK = 'Variant Magic - Commander'
@@ -75,13 +78,47 @@ function DeckBox({ deckType }: { deckType: string }) {
   )
 }
 
+const TIME_LIMITS = ['NONE', 'MIN___5', 'MIN__10', 'MIN__15', 'MIN__20', 'MIN__25', 'MIN__30', 'MIN__35', 'MIN__40', 'MIN__45', 'MIN__50', 'MIN__55', 'MIN__60', 'MIN__90', 'MIN_120']
+const BUFFERS = ['NONE', 'SEC__01', 'SEC__02', 'SEC__03', 'SEC__05', 'SEC__10', 'SEC__15', 'SEC__20', 'SEC__25', 'SEC__30']
+const label = (v: string) => (v === 'NONE' ? 'None' : v.replace(/^MIN_+/, '').replace(/^SEC_+/, '') + (v.startsWith('MIN') ? ' min' : ' s'))
+const MULLIGANS: [string, string][] = [
+  ['GAME_DEFAULT', 'Game default'],
+  ['VANCOUVER', 'Vancouver'],
+  ['PARIS', 'Paris'],
+  ['LONDON', 'London'],
+  ['SMOOTHED_LONDON', 'Smoothed London'],
+  ['CANADIAN_HIGHLANDER', 'Canadian Highlander'],
+]
+
+const DEFAULT_OPTIONS = {
+  password: '',
+  winsNeeded: 1,
+  skillLevel: 'CASUAL',
+  timeLimit: 'NONE',
+  bufferTime: 'NONE',
+  attackOption: 'LEFT',
+  range: 'ALL',
+  mulligan: 'GAME_DEFAULT',
+  freeMulligans: 0,
+  rollbacks: true,
+  spectators: true,
+  rated: false,
+  quitRatio: 100,
+  minRating: 0,
+  edhPowerLevel: 100,
+}
+
 function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t: string) => void }) {
   const serverState = useStore((s) => s.serverState)
   const deckText = useStore((s) => s.deckText)
   const createTable = useStore((s) => s.createTable)
   const username = useStore((s) => s.username)
   const [gameType, setGameType] = useState('Two Player Duel')
-  const [vsAi, setVsAi] = useState(true)
+  const [computers, setComputers] = useState(1)
+  const [humans, setHumans] = useState(0)
+  const [aiKind, setAiKind] = useState('COMPUTER_MAD')
+  const [options, setOptions] = useState(DEFAULT_OPTIONS)
+  const vsAi = computers > 0
   const rpc = useStore((s) => s.rpc)
   const [aiDeck, setAiDeck] = useState<'same' | 'generated' | 'saved'>('same')
   const [aiText, setAiText] = useState('')
@@ -89,6 +126,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const [generating, setGenerating] = useState(false)
   const [sets, setSets] = useState<SetInfo[]>([])
   const saved = loadSaved()
+  const type = serverState?.gameTypes.find((g) => g.name === gameType)
+  const players = 1 + computers + humans
+  const sizeOk = !type || (players >= type.minPlayers && players <= type.maxPlayers)
+  const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
   const takeGenerated = (deck: GeneratedDeck) => {
     setAiText(toText({ name: '', main: deck.main, side: deck.sideboard }))
     setAiSummary(`${count(deck.main)} cards${deck.sideboard.length ? ' with a commander' : ''}${deck.notes[0] ? `. ${deck.notes[0]}` : ''}`)
@@ -98,21 +139,54 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     if (!sets.length) void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets))
     setGenerating(true)
   }
+  /** A game type with a different size gets the seats it needs: the rest of the table is filled with computers. */
+  const chooseType = (name: string) => {
+    setGameType(name)
+    const t = serverState?.gameTypes.find((g) => g.name === name)
+    if (t && (1 + computers + humans < t.minPlayers || 1 + computers + humans > t.maxPlayers)) {
+      setComputers(Math.max(1, t.minPlayers - 1))
+      setHumans(0)
+    }
+  }
+  const create = (over: Partial<Parameters<typeof createTable>[0]> = {}) =>
+    void createTable({
+      name: `${username}'s game`,
+      gameType,
+      deckType,
+      deckText,
+      seats: [...Array<string>(computers).fill(aiKind), ...Array<string>(humans).fill('HUMAN')],
+      aiDeckText: vsAi && aiDeck !== 'same' ? aiText : undefined,
+      ...options,
+      ...over,
+    })
+  /** The original's quick start buttons: a table with computers only, started by the owner in the lobby. */
+  const quick = (seats: number) => {
+    const freeForAll = serverState?.gameTypes.find((g) => g.minPlayers <= seats && g.maxPlayers >= seats && /free for all/i.test(g.name))
+    const name = seats === 2 ? 'Two Player Duel' : freeForAll?.name
+    if (!name) return
+    create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined })
+  }
 
   return (
     <section className="card-panel">
       <h2>New game</h2>
       <div className="row wrap">
-        <button className="small" onClick={() => { setGameType('Two Player Duel'); setDeckType('Constructed - Freeform') }}>
+        <button className="small" onClick={() => { chooseType('Two Player Duel'); setDeckType('Constructed - Freeform') }}>
           Duel
         </button>
-        <button className="small" onClick={() => { setGameType(COMMANDER_GAME); setDeckType(COMMANDER_DECK) }}>
+        <button className="small" onClick={() => { chooseType(COMMANDER_GAME); setDeckType(COMMANDER_DECK) }}>
           Commander duel
+        </button>
+        <button className="small" disabled={!deckText.trim()} onClick={() => quick(2)} data-testid="quick-2">
+          Quick 2 player
+        </button>
+        <button className="small" disabled={!deckText.trim()} onClick={() => quick(4)} data-testid="quick-4">
+          Quick 4 player
         </button>
       </div>
       <label>
         Game type
-        <select value={gameType} onChange={(e) => setGameType(e.target.value)}>
+        <select value={gameType} onChange={(e) => chooseType(e.target.value)}>
           {(serverState?.gameTypes ?? []).map((g) => (
             <option key={g.name}>{g.name}</option>
           ))}
@@ -127,8 +201,29 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         </select>
       </label>
       <label className="check">
-        <input type="checkbox" checked={vsAi} onChange={(e) => setVsAi(e.target.checked)} /> Play against the computer
+        <input type="checkbox" checked={vsAi} onChange={(e) => { setComputers(e.target.checked ? 1 : 0); setHumans(e.target.checked ? 0 : 1) }} /> Play against the computer
       </label>
+      <div className="row wrap seats" data-testid="seats">
+        <label className="inline">
+          Computer opponents
+          <input type="number" min={0} max={9} value={computers} onChange={(e) => setComputers(Math.max(0, Number(e.target.value) || 0))} />
+        </label>
+        <label className="inline">
+          Open seats
+          <input type="number" min={0} max={9} value={humans} onChange={(e) => setHumans(Math.max(0, Number(e.target.value) || 0))} />
+        </label>
+        {vsAi && (
+          <select value={aiKind} aria-label="Kind of computer player" onChange={(e) => setAiKind(e.target.value)}>
+            <option value="COMPUTER_MAD">Computer (mad)</option>
+            <option value="COMPUTER_MONTE_CARLO">Computer (monte carlo)</option>
+          </select>
+        )}
+      </div>
+      {!sizeOk && type && (
+        <div className="bad small-text">
+          {type.name} needs {type.minPlayers === type.maxPlayers ? type.minPlayers : `${type.minPlayers} to ${type.maxPlayers}`} players, this table has {players}.
+        </div>
+      )}
       {vsAi && (
         <div className="ai-deck" data-testid="ai-deck">
           <label>
@@ -157,12 +252,103 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           )}
         </div>
       )}
+      <details className="table-options" data-testid="table-options">
+        <summary>Table options</summary>
+        <label className="row-field">
+          <span>Password</span>
+          <input value={options.password} onChange={(e) => setOpt('password', e.target.value)} autoComplete="off" />
+        </label>
+        <label className="row-field">
+          <span>Games to win</span>
+          <input type="number" min={1} max={5} value={options.winsNeeded} onChange={(e) => setOpt('winsNeeded', Math.min(5, Math.max(1, Number(e.target.value) || 1)))} />
+        </label>
+        <label className="row-field">
+          <span>Skill level</span>
+          <select value={options.skillLevel} onChange={(e) => setOpt('skillLevel', e.target.value)}>
+            <option value="BEGINNER">Beginner</option>
+            <option value="CASUAL">Casual</option>
+            <option value="SERIOUS">Serious</option>
+          </select>
+        </label>
+        <label className="row-field">
+          <span>Time limit</span>
+          <select value={options.timeLimit} onChange={(e) => setOpt('timeLimit', e.target.value)}>
+            {TIME_LIMITS.map((t) => (
+              <option key={t} value={t}>{label(t)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="row-field">
+          <span>Extra time per action</span>
+          <select value={options.bufferTime} onChange={(e) => setOpt('bufferTime', e.target.value)}>
+            {BUFFERS.map((t) => (
+              <option key={t} value={t}>{label(t)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="row-field">
+          <span>Mulligan</span>
+          <select value={options.mulligan} onChange={(e) => setOpt('mulligan', e.target.value)}>
+            {MULLIGANS.map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+        </label>
+        <label className="row-field">
+          <span>Free mulligans</span>
+          <input type="number" min={0} max={5} value={options.freeMulligans} onChange={(e) => setOpt('freeMulligans', Math.min(5, Math.max(0, Number(e.target.value) || 0)))} />
+        </label>
+        {type?.name && players > 2 && (
+          <>
+            <label className="row-field">
+              <span>Attack</span>
+              <select value={options.attackOption} onChange={(e) => setOpt('attackOption', e.target.value)}>
+                <option value="LEFT">Attack left</option>
+                <option value="RIGHT">Attack right</option>
+                <option value="MULTIPLE">Attack multiple players</option>
+              </select>
+            </label>
+            <label className="row-field">
+              <span>Range of influence</span>
+              <select value={options.range} onChange={(e) => setOpt('range', e.target.value)}>
+                <option value="ALL">All</option>
+                <option value="ONE">One</option>
+                <option value="TWO">Two</option>
+              </select>
+            </label>
+          </>
+        )}
+        <label className="row-field">
+          <span>Minimum rating</span>
+          <input type="number" min={0} max={3000} value={options.minRating} onChange={(e) => setOpt('minRating', Math.max(0, Number(e.target.value) || 0))} />
+        </label>
+        <label className="row-field">
+          <span>Highest quit ratio %</span>
+          <input type="number" min={0} max={100} value={options.quitRatio} onChange={(e) => setOpt('quitRatio', Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
+        </label>
+        <label className="row-field">
+          <span>Commander power level</span>
+          <input type="number" min={1} max={100} value={options.edhPowerLevel} onChange={(e) => setOpt('edhPowerLevel', Math.min(100, Math.max(1, Number(e.target.value) || 100)))} />
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={options.rollbacks} onChange={(e) => setOpt('rollbacks', e.target.checked)} />
+          <span>Allow rollbacks if everyone agrees</span>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={options.spectators} onChange={(e) => setOpt('spectators', e.target.checked)} />
+          <span>Allow spectators</span>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={options.rated} onChange={(e) => setOpt('rated', e.target.checked)} />
+          <span>Rated</span>
+        </label>
+      </details>
       {generating && <GenerateDialog sets={sets} title="A deck for the computer" submit="Use this deck" onClose={() => setGenerating(false)} onResult={takeGenerated} />}
       <button
         className="primary"
-        disabled={!deckText.trim() || (vsAi && aiDeck !== 'same' && !aiText)}
+        disabled={!deckText.trim() || !sizeOk || (vsAi && aiDeck !== 'same' && !aiText)}
         title={vsAi && aiDeck !== 'same' && !aiText ? 'Pick the computer’s deck first' : undefined}
-        onClick={() => void createTable({ name: `${username}'s game`, gameType, deckType, deckText, vsAi, aiDeckText: vsAi && aiDeck !== 'same' ? aiText : undefined })}
+        onClick={() => create()}
       >
         Create table
       </button>
@@ -170,54 +356,15 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   )
 }
 
-function TableRow({ table }: { table: Table }) {
-  const username = useStore((s) => s.username)
-  const deckText = useStore((s) => s.deckText)
-  const joinTable = useStore((s) => s.joinTable)
-  const addAi = useStore((s) => s.addAi)
-  const startMatch = useStore((s) => s.startMatch)
-
-  const seated = table.seats.filter((s) => s.name)
-  const full = seated.length >= table.seats.length
-  const mine = table.seats.some((s) => s.name === username)
-  const owner = table.owned
-  const waiting = table.state === 'WAITING'
-  const ready = table.state === 'READY_TO_START'
-
-  return (
-    <tr>
-      <td>{table.name}</td>
-      <td>{table.gameType}</td>
-      <td className="small-text">{table.deckType}</td>
-      <td>{seated.map((s) => s.name).join(' vs ') || '—'}</td>
-      <td>{table.state}</td>
-      <td className="row">
-        {waiting && !mine && !full && (
-          <button className="small primary" disabled={!deckText.trim()} onClick={() => void joinTable(table.id, deckText)}>
-            Join
-          </button>
-        )}
-        {waiting && owner && !full && (
-          <button className="small" disabled={!deckText.trim()} onClick={() => void addAi(table.id, deckText)}>
-            Add AI
-          </button>
-        )}
-        {ready && owner && (
-          <button className="small primary" onClick={() => void startMatch(table.id)}>
-            Start
-          </button>
-        )}
-      </td>
-    </tr>
-  )
-}
-
 export function Lobby() {
-  const tables = useStore((s) => s.tables)
   const refresh = useStore((s) => s.refreshLobby)
   const username = useStore((s) => s.username)
   const disconnect = useStore((s) => s.disconnect)
   const [deckType, setDeckType] = useState('Constructed - Freeform')
+  const about = useUi((s) => s.aboutOpen)
+  const setAbout = useUi((s) => s.setAboutOpen)
+  const feedback = useUi((s) => s.feedbackOpen)
+  const setFeedback = useUi((s) => s.setFeedbackOpen)
 
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
@@ -231,41 +378,27 @@ export function Lobby() {
         <Pips />
         <span className="muted">Signed in as {username}</span>
         <span className="spacer" />
+        <button className="small" onClick={() => setAbout(true)}>
+          About
+        </button>
+        <button className="small" onClick={() => setFeedback(true)}>
+          Feedback
+        </button>
         <button className="small" onClick={disconnect}>
           Sign out
         </button>
       </header>
+      <Motd />
       <div className="lobby-grid">
         <DeckBox deckType={deckType} />
         <NewGame deckType={deckType} setDeckType={setDeckType} />
-        <section className="card-panel wide">
-          <h2>Open tables</h2>
-          <table className="tables">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Game</th>
-                <th>Rules</th>
-                <th>Players</th>
-                <th>State</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {tables.map((t) => (
-                <TableRow key={t.id} table={t} />
-              ))}
-              {tables.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    No tables yet. Create one to start playing.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </section>
+        <TablesPanel />
+        <RoomChat />
+        <Players />
+        <FinishedMatches />
       </div>
+      {about && <AboutDialog onClose={() => setAbout(false)} />}
+      {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
   )
 }

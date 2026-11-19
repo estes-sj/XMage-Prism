@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSettings } from '../../lib/useSettings'
+import { useUi } from '../../lib/useUi'
+import { useStore } from '../../state/store'
+import type { Settings } from '../../protocol/messages'
+
+/** The original's right-click menu on a player panel: toggles, resets, rollback, hand and sideboard, concede. */
+export function GameMenu() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const game = useStore((s) => s.game)
+  const act = useStore((s) => s.playerAction)
+  const apply = useStore((s) => s.applyEngineSettings)
+  const concedeMatch = useStore((s) => s.concedeMatch)
+  const stopWatching = useStore((s) => s.stopWatching)
+  const engine = useSettings((s) => s.engine)
+  const holding = useUi((s) => s.holdPriority)
+  const setHolding = useUi((s) => s.setHoldPriority)
+  const openZone = useUi((s) => s.openZone)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [open])
+
+  const state = game?.state
+  if (!game || !state) return null
+  const watching = game.watching
+  const others = state.players.filter((p) => !p.you)
+  const send = (action: string, data?: string | number | null) => {
+    setOpen(false)
+    void act(action, data ?? null, true)
+  }
+  /** a toggle both changes the running game and is remembered for the next one */
+  const toggle = (key: keyof Settings, on: string, off: string) => {
+    const next = !engine[key]
+    void apply({ ...engine, [key]: next })
+    void act(next ? on : off, null, true)
+  }
+  const check = (label: string, on: boolean, change: () => void): ReactNode => (
+    <button className="menu-item" role="menuitemcheckbox" aria-checked={on} onClick={change}>
+      <span className="menu-check">{on ? '✓' : ''}</span>
+      {label}
+    </button>
+  )
+  const rollbacks: [string, number][] = [
+    ['To the start of the current turn', 0],
+    ['To the start of the previous turn', 1],
+    ['The current turn and the 2 turns before', 2],
+    ['The current turn and the 3 turns before', 3],
+  ]
+
+  return (
+    <div className="game-menu" ref={ref}>
+      <button className="small" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="game-menu-button">
+        Game ▾
+      </button>
+      {open && (
+        <div className="menu" role="menu" data-testid="game-menu">
+          {!watching && (
+            <>
+              {check('Hold priority', holding, () => {
+                setHolding(!holding)
+                void act(holding ? 'UNHOLD_PRIORITY' : 'HOLD_PRIORITY', null, true)
+              })}
+              <div className="menu-sep">Mana</div>
+              {check('Pay mana automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}
+              {check('Not automatically with mana already in the pool', engine.autoPayOnlyWhenOneChoice, () =>
+                toggle('autoPayOnlyWhenOneChoice', 'MANA_AUTO_PAYMENT_RESTRICTED_ON', 'MANA_AUTO_PAYMENT_RESTRICTED_OFF'),
+              )}
+              {check('Use the first mana ability when tapping lands', engine.useFirstManaAbility, () => toggle('useFirstManaAbility', 'USE_FIRST_MANA_ABILITY_ON', 'USE_FIRST_MANA_ABILITY_OFF'))}
+              <div className="menu-sep">Automatic answers</div>
+              <button className="menu-item" onClick={() => send('RESET_AUTO_SELECT_REPLACEMENT_EFFECTS')}>Replacement effects: forget my choices</button>
+              <button className="menu-item" onClick={() => send('TRIGGER_AUTO_ORDER_RESET_ALL')}>Triggered abilities: forget the stack order</button>
+              <button className="menu-item" onClick={() => send('REQUEST_AUTO_ANSWER_RESET_ALL')}>Yes or no questions: forget my answers</button>
+              <div className="menu-sep">Rollback, if every player agrees</div>
+              {rollbacks.map(([label, turns]) => (
+                <button key={turns} className="menu-item" onClick={() => send('ROLLBACK_TURNS', turns)}>
+                  {label}
+                </button>
+              ))}
+            </>
+          )}
+          <div className="menu-sep">Hands and sideboards</div>
+          {!watching && check('Let others ask to see my hand', engine.allowRequestShowHand, () => toggle('allowRequestShowHand', 'PERMISSION_REQUESTS_ALLOWED_ON', 'PERMISSION_REQUESTS_ALLOWED_OFF'))}
+          {!watching && (
+            <button className="menu-item" onClick={() => send('REVOKE_PERMISSIONS_TO_SEE_HAND_CARDS')}>
+              Take back everyone’s permission to see my hand
+            </button>
+          )}
+          {others.map((p) => (
+            <button key={p.id} className="menu-item" onClick={() => send('REQUEST_PERMISSION_TO_SEE_HAND_CARDS', p.id)}>
+              Ask to see {p.name}’s hand
+            </button>
+          ))}
+          {state.players
+            .filter((p) => (p.sideboard?.length ?? 0) > 0)
+            .map((p) => (
+              <button
+                key={p.id}
+                className="menu-item"
+                onClick={() => {
+                  setOpen(false)
+                  openZone({ playerId: p.id, zone: 'sideboard' })
+                }}
+              >
+                View {p.you ? 'my' : `${p.name}’s`} sideboard
+              </button>
+            ))}
+          <div className="menu-sep" />
+          {watching ? (
+            <button className="menu-item danger" onClick={() => confirm('Stop watching this game?') && void stopWatching()}>
+              Stop watching
+            </button>
+          ) : (
+            <>
+              <button className="menu-item danger" disabled={game.over} onClick={() => confirm('Concede this game?') && send('CONCEDE')}>
+                Concede the game
+              </button>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => confirm('Concede the whole match? Every remaining game is lost.') && (setOpen(false), void concedeMatch())}>
+                Concede the match
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

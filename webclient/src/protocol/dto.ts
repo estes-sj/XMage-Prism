@@ -134,6 +134,32 @@ export interface DeckPreview {
     valid: boolean;
 }
 
+export interface DeckRequest {
+    tableId: string;
+    parentTableId: string;
+    time: number;
+    construct: boolean;
+    name: string;
+    main: DeckEntry[];
+    sideboard: DeckEntry[];
+}
+
+export interface FinishedMatch {
+    id: string;
+    tableId: string;
+    name: string;
+    gameType: string;
+    deckType: string;
+    players: string;
+    result: string;
+    started: number;
+    ended: number;
+    games: string[];
+    replayAvailable: boolean;
+    tournament: boolean;
+    rated: boolean;
+}
+
 export interface Game {
     turn: number;
     phase: string;
@@ -148,6 +174,7 @@ export interface Game {
     revealed: CardGroup[];
     lookedAt: CardGroup[];
     exileZones: CardGroup[];
+    otherHands: CardGroup[];
 }
 
 export interface GameEnd {
@@ -252,6 +279,24 @@ export interface Player {
     exile: Card[];
     command: Card[];
     statesSaved: number;
+    sideboard: Card[];
+}
+
+export interface RequestButton {
+    text: string;
+    action: string;
+}
+
+export interface RoomUser {
+    name: string;
+    flag: string;
+    matchHistory: string;
+    matchQuitRatio: number;
+    infoGames: string;
+    infoPing: string;
+    generalRating: number;
+    constructedRating: number;
+    limitedRating: number;
 }
 
 export interface Seat {
@@ -315,6 +360,12 @@ export interface Table {
     passworded: boolean;
     created: number;
     seats: Seat[];
+    skillLevel: string;
+    rated: boolean;
+    spectatorsAllowed: boolean;
+    limited: boolean;
+    quitRatio: string;
+    minimumRating: string;
 }
 
 export interface TableEvent {
@@ -324,4 +375,15 @@ export interface TableEvent {
     gameId: string;
     playerId: string;
     flag: boolean;
+}
+
+export interface UserRequest {
+    title: string;
+    message: string;
+    relatedUserId: string;
+    relatedUserName: string;
+    gameId: string;
+    tableId: string;
+    roomId: string;
+    buttons: RequestButton[];
 }

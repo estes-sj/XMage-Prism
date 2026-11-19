@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { useSettings } from '../lib/useSettings'
+import { play } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
 import {
   isPromptType,
@@ -8,6 +9,8 @@ import {
   type Card,
   type Chat,
   type DeckPreview,
+  type DeckRequest,
+  type UserRequest,
   type Envelope,
   type Game,
   type GameEnd,
@@ -34,15 +37,37 @@ export interface GameSession {
   over: boolean
   end: GameEnd | null
   chatId: string | null
+  /** true when this person watches a game they are not playing */
+  watching: boolean
 }
 
+/** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
 export interface CreateTableOptions {
   name: string
   gameType: string
   deckType: string
   deckText: string
-  vsAi: boolean
+  /** short form of one computer seat, used when `seats` is not given */
+  vsAi?: boolean
+  /** the other seats: HUMAN, COMPUTER_MAD or COMPUTER_MONTE_CARLO */
+  seats?: string[]
   aiDeckText?: string
+  skill?: number
+  password?: string
+  winsNeeded?: number
+  timeLimit?: string
+  bufferTime?: string
+  attackOption?: string
+  range?: string
+  skillLevel?: string
+  mulligan?: string
+  freeMulligans?: number
+  rollbacks?: boolean
+  spectators?: boolean
+  rated?: boolean
+  quitRatio?: number
+  minRating?: number
+  edhPowerLevel?: number
 }
 
 interface Store {
@@ -59,6 +84,13 @@ interface Store {
   deckPreview: DeckPreview | null
   game: GameSession | null
   chat: Chat[]
+  /** the main room's chat and the people in it */
+  roomChat: Chat[]
+  roomChatId: string | null
+  /** questions from the engine that wait for an answer: a rollback, a request to see a hand */
+  requests: UserRequest[]
+  /** set between the games of a match, when the engine wants the deck back */
+  deckRequest: DeckRequest | null
 
   connect: (url: string, username: string) => Promise<boolean>
   disconnect: () => void
@@ -69,8 +101,16 @@ interface Store {
   /** one call to the gateway outside a game, for the deck editor */
   rpc: <T>(type: string, payload?: Record<string, unknown>) => Promise<T>
   createTable: (options: CreateTableOptions) => Promise<void>
-  joinTable: (tableId: string, deckText: string) => Promise<void>
-  addAi: (tableId: string, deckText: string) => Promise<void>
+  joinTable: (tableId: string, deckText: string, password?: string) => Promise<void>
+  addAi: (tableId: string, deckText: string, aiType?: string) => Promise<void>
+  watchTable: (tableId: string) => Promise<void>
+  /** leaves a watched game, or the finished game screen */
+  stopWatching: () => Promise<void>
+  concedeMatch: () => Promise<void>
+  sendRoomChat: (message: string) => Promise<void>
+  /** answers a `UserRequest` with one of its buttons, or just dismisses it when `action` is null */
+  answerRequest: (request: UserRequest, action: string | null) => Promise<void>
+  submitDeck: (deck: { main: DeckRequest['main']; sideboard: DeckRequest['sideboard'] }, final: boolean) => Promise<void>
   startMatch: (tableId: string) => Promise<void>
   leaveGame: () => void
   sendChat: (message: string) => Promise<void>
@@ -187,6 +227,7 @@ export const useStore = create<Store>((set, get) => {
         if (connected) {
           set({ reconnecting: false, error: null })
           void get().refreshLobby()
+          void joinRoomChat()
           return
         }
       } catch {
@@ -215,20 +256,48 @@ export const useStore = create<Store>((set, get) => {
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
-          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null },
+          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false },
           chat: [],
         })
+        play('OnGameStart')
         void joinGame(e.gameId)
         return
       }
+      case 'WATCHGAME': {
+        const e = env.payload as TableEvent
+        const gameId = env.objectId ?? e.gameId
+        set({
+          game: { gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true },
+          chat: [],
+        })
+        void joinGame(gameId, true)
+        return
+      }
       case 'JOINED_TABLE':
+        play('OnPlayerJoined')
         void get().refreshLobby()
         return
-      case 'CHATMESSAGE':
-      case 'SERVER_MESSAGE':
-        set((s) => ({ chat: [...s.chat.slice(-199), env.payload as Chat] }))
+      case 'USER_REQUEST_DIALOG':
+        set((s) => ({ requests: [...s.requests, env.payload as UserRequest] }))
         return
+      case 'SHOW_USERMESSAGE': {
+        const c = env.payload as Chat
+        set((s) => ({ requests: [...s.requests, { title: c.turnInfo ?? 'Message', message: c.message, relatedUserId: '', relatedUserName: '', gameId: '', tableId: '', roomId: '', buttons: [] }] }))
+        return
+      }
+      case 'SIDEBOARD':
+      case 'CONSTRUCT':
+        set({ deckRequest: env.payload as DeckRequest })
+        return
+      case 'CHATMESSAGE':
+      case 'SERVER_MESSAGE': {
+        const message = env.payload as Chat
+        if (env.objectId && env.objectId === get().roomChatId) set((s) => ({ roomChat: [...s.roomChat.slice(-299), message] }))
+        else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
+        return
+      }
       case 'END_GAME_INFO':
+        play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
         updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null }))
         return
       case 'GAME_ERROR':
@@ -239,6 +308,10 @@ export const useStore = create<Store>((set, get) => {
     const event = env.payload as GameEvent
     updateGame((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
+      if (g.state && state) {
+        if (state.stack.length > g.state.stack.length) play('OnStackNew')
+        else if (state.hand.length > g.state.hand.length) play('OnDraw')
+      }
       const next: Partial<GameSession> = { state }
       if (isPromptType(env.type)) {
         next.prompt = { type: env.type, event: { ...event, game: state as Game } }
@@ -263,9 +336,20 @@ export const useStore = create<Store>((set, get) => {
     })
   }
 
-  async function joinGame(gameId: string) {
+  async function joinRoomChat() {
     try {
-      await client.call('gameJoin', { gameId })
+      const { chatId } = await client.call<{ chatId: string | null }>('chatFindByRoom')
+      if (!chatId) return
+      set({ roomChatId: chatId, roomChat: [] })
+      await client.call('chatJoin', { chatId })
+    } catch {
+      // the lobby works without its chat
+    }
+  }
+
+  async function joinGame(gameId: string, watching = false) {
+    try {
+      await client.call(watching ? 'gameWatchStart' : 'gameJoin', { gameId })
       const { chatId } = await client.call<{ chatId: string | null }>('chatFindByGame', { gameId })
       if (chatId) {
         await client.call('chatJoin', { chatId })
@@ -319,6 +403,10 @@ export const useStore = create<Store>((set, get) => {
     deckPreview: null,
     game: null,
     chat: [],
+    roomChat: [],
+    roomChatId: null,
+    requests: [],
+    deckRequest: null,
 
     async connect(url, username) {
       try {
@@ -339,6 +427,7 @@ export const useStore = create<Store>((set, get) => {
         const { state } = await client.call<{ state: ServerState }>('serverState')
         set({ serverState: state })
         await get().refreshLobby()
+        void joinRoomChat()
         return true
       } catch (e) {
         fail(e)
@@ -349,7 +438,7 @@ export const useStore = create<Store>((set, get) => {
     disconnect() {
       signedOut = true
       client.close()
-      set({ status: 'idle', reconnecting: false, username: '', game: null, tables: [], serverState: null, chat: [] })
+      set({ status: 'idle', reconnecting: false, username: '', game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),
@@ -392,19 +481,83 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
-    async joinTable(tableId, deckText) {
+    async joinTable(tableId, deckText, password) {
       try {
-        await client.call('joinTable', { tableId, deckText })
+        await client.call('joinTable', { tableId, deckText, password: password ?? '' })
         await get().refreshLobby()
       } catch (e) {
         fail(e)
       }
     },
 
-    async addAi(tableId, deckText) {
+    async addAi(tableId, deckText, aiType) {
       try {
-        await client.call('addAi', { tableId, deckText })
+        await client.call('addAi', { tableId, deckText, aiType })
         await get().refreshLobby()
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async watchTable(tableId) {
+      try {
+        await client.call('watchTable', { tableId })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async stopWatching() {
+      const game = get().game
+      if (game?.watching && !get().demo) {
+        try {
+          await client.call('gameWatchStop', { gameId: game.gameId })
+        } catch {
+          // the server may already have dropped the watcher
+        }
+      }
+      get().leaveGame()
+    },
+
+    async concedeMatch() {
+      const game = get().game
+      if (!game || get().demo) return
+      try {
+        await client.call('matchQuit', { gameId: game.gameId })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async sendRoomChat(message) {
+      const chatId = get().roomChatId
+      if (!chatId || !message.trim()) return
+      try {
+        await client.call('chatSend', { chatId, message })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async answerRequest(request, action) {
+      set((s) => ({ requests: s.requests.filter((r) => r !== request) }))
+      if (!action) return
+      const gameId = request.gameId || get().game?.gameId
+      if (!gameId) return
+      try {
+        // the engine's own pop-ups carry the other player's id as the data of the answer
+        await client.call('playerAction', { gameId, action, data: request.relatedUserId || null })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async submitDeck(deck, final) {
+      const request = get().deckRequest
+      if (!request) return
+      try {
+        await client.call(final ? 'deckSubmit' : 'deckSave', { tableId: request.tableId, ...deck })
+        if (final) set({ deckRequest: null })
       } catch (e) {
         fail(e)
       }
@@ -455,7 +608,7 @@ export const useStore = create<Store>((set, get) => {
         username: 'demo',
         error: null,
         chat: [],
-        game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null },
+        game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null, watching: false },
       })
     },
 

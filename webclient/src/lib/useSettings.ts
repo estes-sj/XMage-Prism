@@ -15,9 +15,11 @@ export interface UiSettings {
   arena: string
   /** an id from AVATAR_IDS, or '' to be given one from the name */
   avatar: string
+  /** play the original client's sounds */
+  sound: boolean
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '' }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

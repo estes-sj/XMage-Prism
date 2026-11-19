@@ -160,6 +160,10 @@ export function SettingsDialog() {
             <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
             <span>Draw arrows for attackers, blockers and targets</span>
           </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} />
+            <span>Play sounds for new cards on the stack, drawing, winning and losing</span>
+          </label>
           <div className="pick-field">
             <span>Arena</span>
             <div className="arena-grid">

@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { arenaUrl } from '../../lib/looks'
 import { useStore } from '../../state/store'
+import { Rich } from '../../lib/richText'
 import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
 import { Inspector } from '../Inspector'
@@ -11,6 +12,9 @@ import { ZoomOverlay } from '../ZoomOverlay'
 import { GearIcon, HelpIcon } from '../icons'
 import { ArrowsOverlay } from './ArrowsOverlay'
 import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
+import { GameMenu } from './GameMenu'
+import { RequestDialogs } from './RequestDialogs'
+import { SideboardDialog } from './SideboardDialog'
 import { GameEndDialog } from './GameEndDialog'
 import { Hand } from './Hand'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
@@ -36,6 +40,8 @@ export function GameScreen() {
   const demo = useStore((s) => s.demo)
   const docs = useDocsUrl()
   const restartDemo = useStore((s) => s.restartDemo)
+  const stopWatching = useStore((s) => s.stopWatching)
+  const [handKey, setHandKey] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLElement>(null)
   const tableSize = useElementSize(tableRef)
@@ -72,6 +78,9 @@ export function GameScreen() {
     return <div className="center muted">Starting the game…</div>
   }
 
+  const otherHands = state.otherHands ?? []
+  // a spectator sees whichever hand was shared first; a player sees their own unless they pick an opponent's
+  const shownHand = otherHands.find((h) => h.name === handKey) ?? (game.watching ? (otherHands[0] ?? null) : null)
   const me = state.players.find((p) => p.you) ?? state.players[0]
   const opponents = state.players.filter((p) => p !== me)
   const active = state.players.find((p) => p.id === state.activePlayerId)
@@ -101,6 +110,7 @@ export function GameScreen() {
             Documentation
           </a>
         )}
+        <GameMenu />
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />
         </button>
@@ -132,11 +142,42 @@ export function GameScreen() {
       </aside>
 
       <footer className="dock">
-        <div className="dock-row">
-          <PromptBar />
-          <SkipBar />
-        </div>
-        <Hand cards={state.hand} interaction={mineInteraction} />
+        {otherHands.length > 0 && (
+          <div className="hand-tabs" role="tablist" aria-label="Whose hand">
+            {!game.watching && (
+              <button role="tab" aria-selected={shownHand === null} className={shownHand === null ? 'on' : ''} onClick={() => setHandKey('')}>
+                My hand
+              </button>
+            )}
+            {otherHands.map((h) => (
+              <button key={h.name} role="tab" aria-selected={shownHand === h} className={shownHand === h ? 'on' : ''} onClick={() => setHandKey(h.name)}>
+                {h.name}’s hand
+              </button>
+            ))}
+          </div>
+        )}
+        {game.watching ? (
+          <>
+          <div className="dock-row">
+            <div className="prompt waiting" data-testid="watching-bar">
+              <div className="prompt-title">You are watching this game</div>
+              <div className="prompt-sub">{game.info ? <Rich html={game.info} /> : ''}</div>
+            </div>
+            <button className="skip-btn concede" onClick={() => void stopWatching()} data-testid="stop-watching">
+              <span className="skip-label">Stop watching</span>
+            </button>
+          </div>
+          {shownHand && <Hand cards={shownHand.cards} interaction={() => null} />}
+          </>
+        ) : (
+          <>
+            <div className="dock-row">
+              <PromptBar />
+              <SkipBar />
+            </div>
+            <Hand cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand ? () => null : mineInteraction} />
+          </>
+        )}
       </footer>
 
       <ArrowsOverlay root={root} />
@@ -145,6 +186,8 @@ export function GameScreen() {
       <ZoneViewer />
       <AutoWindows />
       <GameEndDialog />
+      <RequestDialogs />
+      <SideboardDialog />
       {settingsOpen && <SettingsDialog />}
       {helpOpen && <ShortcutsHelp />}
     </div>

@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test'
+import { login, playUntil, uniqueName } from './helpers'
+
+test('lobby chat, watching, hand requests and rollback between two players', async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage()
+  const b = await (await browser.newContext()).newPage()
+  const c = await (await browser.newContext()).newPage()
+  for (const p of [a, b, c]) p.on('dialog', (d) => void (d.type() === 'prompt' ? d.accept('sesame') : d.accept()))
+  const [na, nb, nc] = [uniqueName('lobA'), uniqueName('lobB'), uniqueName('lobC')]
+  await login(a, na)
+  await login(b, nb)
+  await login(c, nc)
+
+  // the room chat and the player list reach everyone
+  await a.getByLabel('Lobby message').fill('hello lobby')
+  await a.getByLabel('Lobby message').press('Enter')
+  await expect(c.getByTestId('room-chat')).toContainText('hello lobby', { timeout: 15_000 })
+  await expect(c.getByTestId('room-users')).toContainText(na, { timeout: 15_000 })
+
+  // A opens a passworded table for a human
+  for (const p of [a, b]) await p.getByRole('button', { name: /Load: Mono red/ }).click()
+  await a.getByLabel('Play against the computer').uncheck()
+  await a.getByTestId('table-options').locator('summary').click()
+  await a.getByTestId('table-options').getByLabel('Password').fill('sesame')
+  await a.getByRole('button', { name: 'Create table' }).click()
+  await expect(b.getByTestId('table-row').filter({ hasText: na })).toContainText('🔒', { timeout: 15_000 })
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click()
+  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+
+  // C watches the running game
+  await c.getByTestId('table-row').filter({ hasText: na }).getByTestId('watch').click({ timeout: 30_000 })
+  await expect(c.getByTestId('watching-bar')).toBeVisible({ timeout: 30_000 })
+  await expect(c.locator('.seat')).toHaveCount(2)
+
+  // A asks to see B's hand, B accepts
+  await a.getByTestId('game-menu-button').click()
+  await a.getByRole('button', { name: new RegExp(`Ask to see ${nb}`) }).click()
+  await expect(b.getByTestId('user-request')).toBeVisible({ timeout: 15_000 })
+  await b.getByTestId('user-request').getByRole('button', { name: 'Accept' }).click()
+
+  // A asks to roll back the current turn when A has priority, B is asked and denies it
+  const turnOf = async () => Number(((await a.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
+  await playUntil([a, b], async () => (await turnOf()) >= 2 && (await a.locator('.prompt[data-prompt=GAME_SELECT]').count()) > 0, 120_000)
+  await a.getByTestId('game-menu-button').click()
+  await a.getByRole('button', { name: 'To the start of the previous turn' }).click()
+  await expect(b.getByTestId('user-request')).toContainText(/rollback/i, { timeout: 15_000 })
+  await b.getByTestId('user-request').getByRole('button', { name: 'Deny' }).click()
+
+  // C stops watching, A concedes the whole match from the menu
+  await c.getByTestId('stop-watching').click()
+  await expect(c.getByTestId('board')).toHaveCount(0)
+  await a.getByTestId('game-menu-button').click()
+  await a.getByTestId('concede-match').click()
+  await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
+})
+
+test('quick 4 player start seats three computers', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('quad'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByTestId('quick-4').click()
+  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.seat.theirs')).toHaveCount(3)
+  await page.getByTestId('concede').click()
+  await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
+})
+
+test('a best-of-three match asks for the deck between games', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('bo3'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByTestId('table-options').locator('summary').click()
+  await page.getByTestId('table-options').getByLabel('Games to win').fill('2')
+  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+
+  await page.getByTestId('concede').click()
+  await page.getByRole('button', { name: 'Back to the lobby' }).or(page.getByTestId('sideboarding')).first().waitFor({ timeout: 30_000 })
+  const sideboarding = page.getByTestId('sideboarding')
+  await expect(sideboarding).toBeVisible({ timeout: 30_000 })
+  await sideboarding.getByTestId('submit-deck').click()
+  await expect(sideboarding).toHaveCount(0)
+  // the second game starts with a fresh board
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
+})
