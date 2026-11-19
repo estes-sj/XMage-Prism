@@ -85,6 +85,19 @@ public final class WebGateway {
             ws.onError(ctx -> logger.warn("web socket error", ctx.error()));
         });
 
+        // save each running game's board every turn, so a game survives a restart, see GameSnapshots
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "web-gateway-snapshots");
+            t.setDaemon(true);
+            return t;
+        }).scheduleWithFixedDelay(() -> {
+            try {
+                GameSnapshots.watchAll(managers);
+            } catch (Exception e) {
+                logger.warn("could not watch games for snapshots", e);
+            }
+        }, 1, 1, java.util.concurrent.TimeUnit.SECONDS);
+
         app.start(port);
         logger.info("Started web gateway on port " + port
                 + (clientDir.isEmpty() ? "" : ", serving client from " + clientDir));

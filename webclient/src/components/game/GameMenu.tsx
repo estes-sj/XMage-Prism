@@ -3,10 +3,12 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings } from '../../protocol/messages'
+import { SavedBoards } from './SavedBoards'
 
 /** The original's right-click menu on a player panel: toggles, resets, rollback, hand and sideboard, concede. */
 export function GameMenu() {
   const [open, setOpen] = useState(false)
+  const [saved, setSaved] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const game = useStore((s) => s.game)
   const act = useStore((s) => s.playerAction)
@@ -81,6 +83,9 @@ export function GameMenu() {
                   {label}
                 </button>
               ))}
+              <button className="menu-item" onClick={() => (setOpen(false), setSaved(true))} data-testid="saved-boards-open">
+                Load a saved board, after a restart
+              </button>
             </>
           )}
           <div className="menu-sep">Hands and sideboards</div>
@@ -126,6 +131,7 @@ export function GameMenu() {
           )}
         </div>
       )}
+      {saved && <SavedBoards gameId={game.gameId} onClose={() => setSaved(false)} />}
     </div>
   )
 }

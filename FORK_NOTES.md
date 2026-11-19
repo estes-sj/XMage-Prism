@@ -25,7 +25,7 @@ are untouched and will also run on this fork.
 | File | Change |
 |---|---|
 | `pom.xml` | Adds the `Mage.Server.WebGateway` module in a profile that is only active on JDK 17 or newer, so builds on upstream's Java 8 baseline are unaffected |
-| `Mage.Server/src/main/java/mage/server/game/GameController.java` | After `UNDO` it clears the cached views and sends a fresh update (see `GameSessionWatcher`). `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it |
+| `Mage.Server/src/main/java/mage/server/game/GameController.java` | After `UNDO` it clears the cached views and sends a fresh update (see `GameSessionWatcher`), through the public `sendFreshGameViews`, which the gateway also calls after loading a saved board. `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it |
 | `Mage/src/main/java/mage/game/GameImpl.java` | `restoreState` (what Undo uses) compared the bookmark with the stored state indexes (`savedStates.contains`) and cut `gameStates` at the bookmark number (in `restoreState` and `removeBookmark`), so Undo silently did nothing once a second bookmark existed (saved states `[0, 3]`). It now checks the bookmark's position and cuts `gameStates` after the state the bookmark points at. Drop this if upstream fixes it |
 | `Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java` | `clearCachedGameView()`. Upstream rebuilds a player's cached game view only on the game thread, and Undo runs on a network thread, so the update sent after an undo repeated the view from before it |
 | `Mage.Server/src/main/java/mage/server/Main.java` | `MageServerImpl` is kept in a local variable, and an opt-in `startWebGateway` hook loads the gateway by name when `-Dxmage.web.enabled=true` |
@@ -38,6 +38,7 @@ If a merge changes one of these, re-check the gateway:
 - `mage.server.SessionManagerImpl#createSession` / `disconnect`
 - `mage.interfaces.MageServer` (the command API)
 - `mage.interfaces.callback.ClientCallback` (zipped payloads, `decompressData`)
+- `GameController#sendFreshGameViews`, `Game#cheat` and `TableEvent` UPDATE, used by `GameSnapshots` to save and load boards
 
 Why each of these is fragile, and what the gateway does about it, is in
 `docs-site/docs/architecture/engine-quirks.md`.

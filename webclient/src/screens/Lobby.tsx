@@ -444,6 +444,7 @@ export function Lobby() {
 
   return (
     <div className="lobby">
+      <div className="ip-note">IP whitelist is enabled</div>
       <header className="topbar">
         <h1 className="wordmark">XMage</h1>
         <Pips />

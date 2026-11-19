@@ -412,6 +412,17 @@ final class WebSession {
                 server.cheatShow(uuid(payload, "gameId"), sessionId, uuid(payload, "playerId"));
                 reply(id, p -> p.put("sent", true));
                 break;
+            case "boardSnapshots": {
+                // saved boards of games this user played in, see GameSnapshots
+                List<GameSnapshots.Saved> saved = GameSnapshots.list(userName);
+                reply(id, p -> p.set("games", Json.MAPPER.valueToTree(saved.stream().map(g -> java.util.Map.of(
+                        "gameId", g.gameId, "players", g.players, "turns", g.turns, "saved", g.saved)).collect(java.util.stream.Collectors.toList()))));
+                break;
+            }
+            case "boardRestore": {
+                reply(id, p -> p.put("restored", restoreBoard(uuid(payload, "gameId"), uuid(payload, "fromGameId"), payload.path("turn").asInt())));
+                break;
+            }
             case "matchQuit":
                 server.matchQuit(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("quit", true));
@@ -566,6 +577,31 @@ final class WebSession {
             mainRoomId = server.serverGetMainRoomId();
         }
         return mainRoomId;
+    }
+
+    /** Puts a saved board into the running game. Only a player of both games, while they hold priority. */
+    private String restoreBoard(UUID gameId, UUID fromGameId, int turn) throws Exception {
+        if (GameSnapshots.list(userName).stream().noneMatch(g -> g.gameId.equals(fromGameId.toString()))) {
+            throw new IllegalArgumentException("You did not play in that saved game");
+        }
+        mage.server.game.GameController controller = managers.gameManager().getGameController().get(gameId);
+        mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
+        mage.game.Game game = table == null || table.getMatch() == null ? null : table.getMatch().getGame();
+        if (game == null || game.hasEnded()) {
+            throw new IllegalArgumentException("That game is not running");
+        }
+        mage.players.Player me = game.getPlayer(game.getPriorityPlayerId());
+        // while the engine waits for this player's answer the game thread is parked, so the board can change safely
+        if (me == null || !me.getName().equals(userName) || !game.getStack().isEmpty()) {
+            throw new IllegalArgumentException("Load a saved board while you have priority and the stack is empty");
+        }
+        List<String> lines = java.nio.file.Files.readAllLines(GameSnapshots.file(fromGameId, turn), java.nio.charset.StandardCharsets.UTF_8);
+        List<String> problems = GameSnapshots.restore(game, lines);
+        String text = userName + " loaded the saved board of " + GameSnapshots.describe(lines)
+                + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
+        game.informPlayers(text);
+        controller.sendFreshGameViews();
+        return text;
     }
 
     private static UUID uuid(JsonNode payload, String field) {
