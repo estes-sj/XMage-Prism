@@ -92,6 +92,7 @@ final class ViewMapper {
             case GAME_UPDATE_AND_INFORM:
             case GAME_INFORM_PERSONAL:
             case GAME_OVER:
+            case REPLAY_DONE:
                 if (data instanceof GameClientMessage) {
                     return gameEvent((GameClientMessage) data);
                 }
@@ -108,6 +109,9 @@ final class ViewMapper {
             case JOINED_TABLE:
             case WATCHGAME:
                 return data instanceof TableClientMessage ? tableEvent((TableClientMessage) data) : null;
+            case REPLAY_GAME:
+                // no data, the game id is the callback's object id
+                return new Dto.TableEvent(null, null, null, str(call.getObjectId()), null, false);
             case SIDEBOARD:
             case CONSTRUCT:
                 return data instanceof TableClientMessage ? deckRequest((TableClientMessage) data, call.getMethod() == ClientCallbackMethod.CONSTRUCT) : null;

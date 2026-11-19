@@ -98,12 +98,23 @@
   color: #241702;
   font-weight: 700;
 }
-.tog.color-W.on { background: #f8f3d6; }
-.tog.color-U.on { background: #5aa6dc; }
-.tog.color-B.on { background: #8c7f7d; }
-.tog.color-R.on { background: #e3573b; }
-.tog.color-G.on { background: #3f9a5a; }
-.tog.color-C.on { background: #b9b3a8; }
+.tog.color-W { --c: #f8f3d6; }
+.tog.color-U { --c: #5aa6dc; }
+.tog.color-B { --c: #9a8a98; }
+.tog.color-R { --c: #e3573b; }
+.tog.color-G { --c: #3f9a5a; }
+.tog.color-C { --c: #b9b3a8; }
+/* off: the colour shows in the text and edge, on: it fills the button */
+.tog[class*='color-'] {
+  color: var(--c);
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, #14181d);
+}
+.tog[class*='color-'].on {
+  color: #14181d;
+  border-color: var(--c);
+  background: var(--c);
+}
 button.small.on {
   border-color: var(--gold);
   color: var(--gold);

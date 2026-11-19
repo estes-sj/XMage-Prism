@@ -24,6 +24,7 @@ are untouched and will also run on this fork.
 | File | Change |
 |---|---|
 | `pom.xml` | Adds the `Mage.Server.WebGateway` module in a profile that is only active on JDK 17 or newer, so builds on upstream's Java 8 baseline are unaffected |
+| `Mage.Server/src/main/java/mage/server/game/GameController.java` | `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it |
 | `Mage.Server/src/main/java/mage/server/Main.java` | `MageServerImpl` is kept in a local variable, and an opt-in `startWebGateway` hook loads the gateway by name when `-Dxmage.web.enabled=true` |
 
 ## Server internals the gateway depends on

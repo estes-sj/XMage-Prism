@@ -26,7 +26,7 @@ export function GameMenu() {
   }, [open])
 
   const state = game?.state
-  if (!game || !state) return null
+  if (!game || !state || game.replay) return null
   const watching = game.watching
   const others = state.players.filter((p) => !p.you)
   const send = (action: string, data?: string | number | null) => {

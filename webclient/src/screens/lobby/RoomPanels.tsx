@@ -89,6 +89,7 @@ export function Players() {
 
 export function FinishedMatches() {
   const matches = usePolled<FinishedMatch>('finishedMatches', 'matches', 15000).filter((m) => !m.tournament)
+  const startReplay = useStore((s) => s.startReplay)
   const fmt = (t: number) => (t ? new Date(t).toLocaleString() : '')
   return (
     <section className="card-panel wide" data-testid="finished-matches">
@@ -102,6 +103,7 @@ export function FinishedMatches() {
             <th>Result</th>
             <th>Started</th>
             <th>Ended</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -113,11 +115,19 @@ export function FinishedMatches() {
               <td className="small-text">{m.result}</td>
               <td className="small-text">{fmt(m.started)}</td>
               <td className="small-text">{fmt(m.ended)}</td>
+              <td className="row">
+                {m.replayAvailable &&
+                  m.games.map((g, i) => (
+                    <button key={g} className="small" data-testid="replay" onClick={() => void startReplay(g)}>
+                      {m.games.length > 1 ? `Replay game ${i + 1}` : 'Replay'}
+                    </button>
+                  ))}
+              </td>
             </tr>
           ))}
           {matches.length === 0 && (
             <tr>
-              <td colSpan={6} className="muted">
+              <td colSpan={7} className="muted">
                 Nothing has finished since the server started.
               </td>
             </tr>

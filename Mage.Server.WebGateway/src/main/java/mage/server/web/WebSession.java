@@ -237,6 +237,31 @@ final class WebSession {
                 server.gameWatchStop(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("stopped", true));
                 break;
+            // ---- replay of a saved game, the engine answers with REPLAY_GAME, then REPLAY_INIT and REPLAY_UPDATE ----
+            case "replayInit":
+                server.replayInit(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "replayStart":
+                server.replayStart(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "replayNext":
+                server.replayNext(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "replayPrevious":
+                server.replayPrevious(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "replaySkip":
+                server.replaySkipForward(uuid(payload, "gameId"), sessionId, payload.path("moves").asInt(10));
+                reply(id, p -> p.put("sent", true));
+                break;
+            case "replayStop":
+                server.replayStop(uuid(payload, "gameId"), sessionId);
+                reply(id, p -> p.put("sent", true));
+                break;
             case "swapSeats":
                 server.tableSwapSeats(sessionId, mainRoom(), uuid(payload, "tableId"), payload.path("seat1").asInt(), payload.path("seat2").asInt());
                 reply(id, p -> p.put("swapped", true));

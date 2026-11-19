@@ -39,6 +39,8 @@ export interface GameSession {
   chatId: string | null
   /** true when this person watches a game they are not playing */
   watching: boolean
+  /** a saved game played back from the server, the controls step through it */
+  replay: boolean
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
@@ -106,6 +108,10 @@ interface Store {
   watchTable: (tableId: string) => Promise<void>
   /** leaves a watched game, or the finished game screen */
   stopWatching: () => Promise<void>
+  /** opens a finished game from the finished matches list */
+  startReplay: (gameId: string) => Promise<void>
+  /** one of next, previous or skip (ten steps), or stop to leave the replay */
+  replayStep: (step: 'Next' | 'Previous' | 'Skip' | 'Stop') => Promise<void>
   concedeMatch: () => Promise<void>
   sendRoomChat: (message: string) => Promise<void>
   /** answers a `UserRequest` with one of its buttons, or just dismisses it when `action` is null */
@@ -256,7 +262,7 @@ export const useStore = create<Store>((set, get) => {
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
-          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false },
+          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false, replay: false },
           chat: [],
         })
         play('OnGameStart')
@@ -267,12 +273,28 @@ export const useStore = create<Store>((set, get) => {
         const e = env.payload as TableEvent
         const gameId = env.objectId ?? e.gameId
         set({
-          game: { gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true },
+          game: { gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true, replay: false },
           chat: [],
         })
         void joinGame(gameId, true)
         return
       }
+      case 'REPLAY_GAME': {
+        const gameId = (env.payload as TableEvent).gameId
+        set({
+          game: { gameId, tableId: null, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true, replay: true },
+          chat: [],
+        })
+        void client.call('replayStart', { gameId }).catch(fail)
+        return
+      }
+      case 'REPLAY_INIT':
+      case 'REPLAY_UPDATE':
+        updateGame((g) => ({ state: internGame(g.state, (env.payload as GameEvent).game as Game) }))
+        return
+      case 'REPLAY_DONE':
+        updateGame(() => ({ over: true, info: (env.payload as GameEvent).message ?? 'The replay is over' }))
+        return
       case 'JOINED_TABLE':
         play('OnPlayerJoined')
         void get().refreshLobby()
@@ -507,8 +529,28 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
+    async startReplay(gameId) {
+      try {
+        await client.call('replayInit', { gameId })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async replayStep(step) {
+      const game = get().game
+      if (!game?.replay) return
+      try {
+        await client.call(`replay${step}`, { gameId: game.gameId })
+      } catch (e) {
+        fail(e)
+      }
+      if (step === 'Stop') get().leaveGame()
+    },
+
     async stopWatching() {
       const game = get().game
+      if (game?.replay) return get().replayStep('Stop')
       if (game?.watching && !get().demo) {
         try {
           await client.call('gameWatchStop', { gameId: game.gameId })
@@ -608,7 +650,7 @@ export const useStore = create<Store>((set, get) => {
         username: 'demo',
         error: null,
         chat: [],
-        game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null, watching: false },
+        game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null, watching: false, replay: false },
       })
     },
 

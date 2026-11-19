@@ -12,6 +12,7 @@ import { ZoomOverlay } from '../ZoomOverlay'
 import { GearIcon, HelpIcon } from '../icons'
 import { ArrowsOverlay } from './ArrowsOverlay'
 import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
+import { ReplayBar } from './ReplayBar'
 import { GameMenu } from './GameMenu'
 import { RequestDialogs } from './RequestDialogs'
 import { SideboardDialog } from './SideboardDialog'
@@ -156,7 +157,9 @@ export function GameScreen() {
             ))}
           </div>
         )}
-        {game.watching ? (
+        {game.replay ? (
+          <ReplayBar />
+        ) : game.watching ? (
           <>
           <div className="dock-row">
             <div className="prompt waiting" data-testid="watching-bar">
