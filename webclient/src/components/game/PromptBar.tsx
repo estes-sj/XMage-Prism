@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useStore } from '../../state/store'
+import { useSettings } from '../../lib/useSettings'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
 
@@ -10,6 +12,27 @@ function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other'
 }
 
 /**
+ * With "Auto-pass their turn" on, plain priority prompts on an opponent's turn are answered with Done. It stops for
+ * anything that needs a choice: blockers to declare, a spell or ability on the stack to respond to, a special button.
+ */
+function useAutoPass() {
+  const on = useSettings((s) => s.ui.autoPass)
+  const game = useStore((s) => s.game)
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const prompt = game?.prompt
+  const state = game?.state
+  useEffect(() => {
+    if (!on || !game || !state || !prompt || game.over || game.watching || game.replay) return
+    if (prompt.type !== 'GAME_SELECT' || prompt.event.specialButton) return
+    if (state.activePlayerId === state.myPlayerId || state.stack.length > 0) return
+    const me = state.players.find((p) => p.you)
+    if (state.step === 'DECLARE_BLOCKERS' && me?.battlefield.some((c) => c.canBlock)) return
+    const timer = setTimeout(() => void answerBoolean(true), 250)
+    return () => clearTimeout(timer)
+  }, [on, game, state, prompt, answerBoolean])
+}
+
+/**
  * The bar above the hand, like the original's feedback panel: blue when the engine waits for you, green when it waits
  * for someone else. The buttons carry the engine's own labels ("Mulligan" and "Keep", not "Yes" and "No").
  */
@@ -18,6 +41,9 @@ export function PromptBar() {
   const answerBoolean = useStore((s) => s.answerBoolean)
   const answerString = useStore((s) => s.answerString)
   const playerAction = useStore((s) => s.playerAction)
+  const autoPass = useSettings((s) => s.ui.autoPass)
+  const setUi = useSettings((s) => s.setUi)
+  useAutoPass()
   if (!game) return null
   const state = game.state
   const prompt = game.prompt
@@ -68,7 +94,7 @@ export function PromptBar() {
   const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
 
   return (
-    <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
+    <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}${active?.you ? ' mine' : ''}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
       <div className="prompt-title">{idle ? waitingTitle : <Rich html={e.message || String(options.header ?? options.title ?? '') || shown.type} />}</div>
       <div className="prompt-sub">
         {turn} {stackChip}
@@ -107,6 +133,9 @@ export function PromptBar() {
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}
+        <label className="auto-pass" title="Pass priority for you on an opponent's turn. It still stops to declare blockers, or when something is on the stack to respond to.">
+          <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" /> Auto-pass their turn
+        </label>
         <button
           className="undo"
           data-testid="undo"

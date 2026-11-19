@@ -21,9 +21,11 @@ export interface UiSettings {
   theme: string
   /** draw a token that copies a card with that card's picture, when it has no token art */
   copyArt: boolean
+  /** answer Done for you on an opponent's turn, except where a choice is needed */
+  autoPass: boolean
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

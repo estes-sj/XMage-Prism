@@ -1527,3 +1527,16 @@ button.chip.action:hover {
 .modal-body > * {
   min-width: 0;
 }
+
+/* the gold glow says the engine is waiting for you, on your own turn */
+.prompt.active.mine {
+  border-color: #f0c040;
+  box-shadow: 0 0 0 1px #f0c040, 0 0 16px 3px #f0c04099, inset 0 0 14px #f0c04033;
+}
+.prompt-buttons .auto-pass {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--muted);
+}

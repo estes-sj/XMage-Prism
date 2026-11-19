@@ -8,6 +8,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'A pasted 100-card list with its commander inside it now counts as a valid commander deck when joining or creating a table, same as in the deck check',
+      'The prompt box glows gold on your turn, and a new Auto-pass their turn checkbox passes priority for you on an opponent\'s turn (it stops for blockers and spells to respond to)',
       'Joining a table with a deck its rules refuse now says why, and the Add AI menu is no longer cut off',
       'A gallery of the original client, linked from the top of the lobby, opened in the same window',
     ],

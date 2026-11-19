@@ -55,6 +55,7 @@ final class DeckSupport {
                     errors.add(explain(line.trim()));
                 }
             }
+            splitCommander(lists);
             return lists;
         } finally {
             Files.deleteIfExists(file);
@@ -150,26 +151,26 @@ final class DeckSupport {
         if (deckType != null && !deckType.isEmpty()) {
             valid = validate(lists, deckType, validation);
         }
-        List<Dto.DeckEntry> main = entries(lists.getCards());
-        List<Dto.DeckEntry> side = entries(lists.getSideboard());
-        splitCommander(main, side);
-        return new Dto.DeckPreview(main, side, errors, validation, valid);
+        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid);
     }
 
     /**
      * Lists from other sites hold the commander among the 100 cards, the engine keeps it in the sideboard. When nothing is
-     * in the sideboard, a 100 card list moves its last legendary creature there.
+     * in the sideboard, a 100 card list moves its last legendary creature there. Done where the text is parsed, so the
+     * deck check, joining a table and creating one all see the same deck.
      * shortcut: a guess, a deck with several legendary creatures may lose the wrong one, it can be moved back in the editor.
      */
-    private static void splitCommander(List<Dto.DeckEntry> main, List<Dto.DeckEntry> side) {
-        if (!side.isEmpty() || main.stream().mapToInt(Dto.DeckEntry::count).sum() != 100) {
+    private static void splitCommander(DeckCardLists lists) {
+        List<DeckCardInfo> main = lists.getCards();
+        if (!lists.getSideboard().isEmpty() || main.stream().mapToInt(c -> Math.max(1, c.getAmount())).sum() != 100) {
             return;
         }
         for (int i = main.size() - 1; i >= 0; i--) {
-            Dto.DeckEntry e = main.get(i);
-            Dto.CardResult c = e.card();
-            if (c != null && c.supertypes().contains("Legendary") && c.types().contains("Creature") && e.count() == 1) {
-                side.add(main.remove(i));
+            DeckCardInfo c = main.get(i);
+            mage.cards.repository.CardInfo info = CardSearch.lookup(c.getCardName(), c.getSetCode(), c.getCardNumber());
+            if (info != null && c.getAmount() <= 1 && info.getSupertypes().contains(mage.constants.SuperType.LEGENDARY)
+                    && info.getTypes().contains(mage.constants.CardType.CREATURE)) {
+                lists.getSideboard().add(main.remove(i));
                 return;
             }
         }
