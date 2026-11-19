@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-18',
     items: [
+      'Card update from upstream XMage: 70 new cards, 193 changes',
       'What’s changed list at the top of the lobby, closed until opened',
       'Deck check reads Deck, Sideboard and Commander lines, and says when a card is a token or too new for this version',
       'A 100-card list with its commander inside it is split into deck and commander on import',
