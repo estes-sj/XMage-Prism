@@ -637,7 +637,7 @@ final class WebSession {
             s.send("USER_REQUEST_DIALOG", p -> p.setAll((ObjectNode) Json.MAPPER.valueToTree(question)));
         }
         return waiting.isEmpty()
-                ? "Loading " + what + " the next time a player has priority with an empty stack"
+                ? "Loading " + what + " the next time a player has priority in a first main phase with an empty stack"
                 : "Asked " + String.join(", ", waiting) + " to agree to load " + what;
     }
 
@@ -652,7 +652,7 @@ final class WebSession {
             game.informPlayers(userName + " said no, the saved board is not loaded");
         } else {
             game.informPlayers(userName + " agreed to load the saved board" + (load.waiting.isEmpty()
-                    ? ". It loads the next time a player has priority with an empty stack"
+                    ? ". It loads the next time a player has priority in a first main phase with an empty stack"
                     : ". Waiting for " + String.join(", ", load.waiting)));
         }
         return true;

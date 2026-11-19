@@ -123,7 +123,8 @@ final class GameSnapshots {
     }
 
     /**
-     * Puts down a load everyone agreed to, once the game thread waits for the priority player with an empty stack.
+     * Puts down a load everyone agreed to, once the game thread waits for the priority player in a first main phase
+     * with an empty stack.
      * While this holds the player's response lock the game thread cannot come out of its wait, so the board is safe
      * to change from here.
      */
@@ -135,12 +136,20 @@ final class GameSnapshots {
             return;
         }
         synchronized (response) {
-            if (!Boolean.TRUE.equals(field(p, "responseOpenedForAnswer")) || !game.getStack().isEmpty() || !loads.remove(game.getId(), load)) {
+            // boards are saved in the first main phase, loading in another step would leave combat or a draw behind
+            if (!Boolean.TRUE.equals(field(p, "responseOpenedForAnswer")) || !game.getStack().isEmpty()
+                    || game.getTurnStepType() != PhaseStep.PRECOMBAT_MAIN || !loads.remove(game.getId(), load)) {
                 return;
             }
-            List<String> problems = restore(game, load.lines);
-            game.informPlayers("Loaded the saved board of " + describe(load.lines)
-                    + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems)));
+            try {
+                List<String> problems = restore(game, load.lines);
+                game.informPlayers("Loaded the saved board of " + describe(load.lines)
+                        + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems)));
+            } catch (Exception e) {
+                // restore empties the zones first, so a failure part way leaves a broken board
+                logger.warn("could not load a saved board into game " + game.getId(), e);
+                game.informPlayers("Loading the saved board failed part way (" + e + "). Use Rollback to go back to the start of this turn");
+            }
             controller.sendFreshGameViews();
         }
     }

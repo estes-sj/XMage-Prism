@@ -37,7 +37,7 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
   return (
     <Modal title="Load a saved board" onClose={onClose} testId="saved-boards">
       <p className="muted small-text">
-        The server saves every game's board at the first main phase of each turn. Start a new game with the same players and decks and let the player whose turn it was go first. Any player can ask to load a board. It loads once every player agrees, the next time someone has priority with an empty stack.
+        The server saves every game's board at the first main phase of each turn. Start a new game with the same players and decks and let the player whose turn it was go first. Any player can ask to load a board. It loads once every player agrees, the next time someone has priority in a first main phase with an empty stack.
       </p>
       {message && <p data-testid="saved-boards-message">{message}</p>}
       {games?.length === 0 && <p className="muted">No saved games that a player of this game played in.</p>}
