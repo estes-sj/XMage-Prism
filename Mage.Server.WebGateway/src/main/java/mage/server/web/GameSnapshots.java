@@ -1,6 +1,12 @@
 package mage.server.web;
 
+import mage.MageObject;
+import mage.MageObjectReference;
 import mage.abilities.Ability;
+import mage.abilities.costs.mana.ManaCosts;
+import mage.abilities.costs.mana.ManaCostsImpl;
+import mage.abilities.effects.common.continuous.BecomesFaceDownCreatureEffect;
+import mage.abilities.effects.common.continuous.BecomesFaceDownCreatureEffect.FaceDownType;
 import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.effects.ContinuousEffect;
 import mage.abilities.effects.common.InfoEffect;
@@ -9,13 +15,20 @@ import mage.cards.DoubleFacedCard;
 import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
 import mage.constants.CommanderCardType;
+import mage.constants.Duration;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import mage.counters.Counter;
 import mage.counters.CounterType;
+import mage.designations.CitysBlessing;
+import mage.designations.DesignationType;
+import mage.designations.Initiative;
+import mage.designations.Monarch;
 import mage.game.Game;
 import mage.game.Table;
+import mage.game.command.CommandObject;
 import mage.game.command.Commander;
+import mage.game.command.Emblem;
 import mage.game.events.Listener;
 import mage.game.events.TableEvent;
 import mage.game.permanent.Permanent;
@@ -25,6 +38,8 @@ import mage.game.permanent.PermanentToken;
 import mage.game.permanent.token.Token;
 import mage.players.Player;
 import mage.util.CardUtil;
+import mage.util.functions.CopyTokenFunction;
+import mage.util.functions.EmptyCopyApplier;
 import mage.server.game.GameController;
 import mage.watchers.common.CommanderInfoWatcher;
 import mage.watchers.common.CommanderPlaysCountWatcher;
@@ -57,14 +72,18 @@ import java.util.stream.Stream;
  * Lines are tab separated. {@code player} starts a player's section, the lines after it belong to that player:
  * <pre>
  * turn 7 / active alice / saved 2026-11-19T15:00:00Z
- * player alice / life 33 / counter poison 2
- * hand|library|graveyard|exile  SET  NUMBER  Name          (library top first)
- * battlefield  SET  NUMBER  Name  tapped|untapped  +1/+1=2,charge=1  controller  front|transformed  index  attachedTo
- * token  className  Name  tapped|untapped  counters  controller  front  index  attachedTo
+ * monarch alice / initiative bob / daynight day|night      (only when the game has them)
+ * player alice / life 33 / counter poison 2 / speed 2 / citysblessing
+ * hand|library|graveyard  SET  NUMBER  Name               (library top first)
+ * exile  SET  NUMBER  Name  time=3  facedown|up
+ * battlefield  SET  NUMBER  Name  tapped|untapped  +1/+1=2,charge=1  controller  face  index  attachedTo  copyOf
+ * token  className  Name  tapped|untapped  counters  controller  face  index  attachedTo  copyOf
+ * emblem  className
  * commander  Name  ZONE  casts                            (where each commander is, and how often it was cast)
  * cmddamage  CommanderName  PlayerName  amount            (combat damage this commander dealt to a player)
  * </pre>
- * {@code index} numbers the permanents of the whole file. {@code attachedTo} is the index of the permanent an Aura or
+ * {@code face} is front, transformed or facedown:MORPHED (any BecomesFaceDownCreatureEffect.FaceDownType).
+ * {@code copyOf} is SET|NUMBER|Name of the card a copy copies, or empty. {@code index} numbers the permanents of the whole file. {@code attachedTo} is the index of the permanent an Aura or
  * Equipment is on, {@code p:Name} for an Aura on a player, or empty. Files from before these fields still load.
  */
 final class GameSnapshots {
@@ -243,6 +262,17 @@ final class GameSnapshots {
         Player active = game.getPlayer(game.getActivePlayerId());
         out.add("active\t" + (active == null ? "" : active.getName()));
         out.add("saved\t" + Instant.now());
+        Player monarch = game.getMonarchId() == null ? null : game.getPlayer(game.getMonarchId());
+        Player initiative = game.getInitiativeId() == null ? null : game.getPlayer(game.getInitiativeId());
+        if (monarch != null) {
+            out.add("monarch\t" + monarch.getName());
+        }
+        if (initiative != null) {
+            out.add("initiative\t" + initiative.getName());
+        }
+        if (game.hasDayNight()) {
+            out.add("daynight\t" + (game.checkDayNight(true) ? "day" : "night"));
+        }
         Map<UUID, Integer> index = new HashMap<>();
         for (Permanent perm : game.getBattlefield().getAllPermanents()) {
             index.put(perm.getId(), index.size());
@@ -257,10 +287,22 @@ final class GameSnapshots {
             for (Counter c : p.getCountersAsCopy().values()) {
                 out.add("counter\t" + c.getName() + "\t" + c.getCount());
             }
+            if (p.getSpeed() > 0) {
+                out.add("speed\t" + p.getSpeed());
+            }
+            if (p.hasDesignation(DesignationType.CITYS_BLESSING)) {
+                out.add("citysblessing");
+            }
             p.getHand().getCards(game).forEach(c -> out.add(card("hand", c)));
             p.getLibrary().getCards(game).forEach(c -> out.add(card("library", c)));
             p.getGraveyard().getCards(game).forEach(c -> out.add(card("graveyard", c)));
-            game.getExile().getAllCards(game).stream().filter(c -> c.isOwnedBy(playerId)).forEach(c -> out.add(card("exile", c)));
+            game.getExile().getAllCards(game).stream().filter(c -> c.isOwnedBy(playerId)).forEach(c -> out.add(card("exile", c)
+                    + "\t" + counters(c.getCounters(game).values()) + "\t" + (c.isFaceDown(game) ? "facedown" : "up")));
+            for (CommandObject o : game.getState().getCommand()) {
+                if (o instanceof Emblem && playerId.equals(o.getControllerId())) {
+                    out.add("emblem\t" + o.getClass().getName());
+                }
+            }
             for (Permanent perm : game.getBattlefield().getAllPermanents()) {
                 if (!perm.isOwnedBy(playerId)) {
                     continue;
@@ -268,12 +310,15 @@ final class GameSnapshots {
                 Player controller = game.getPlayer(perm.getControllerId());
                 Player enchanted = perm.getAttachedTo() == null ? null : game.getPlayer(perm.getAttachedTo());
                 Integer on = perm.getAttachedTo() == null ? null : index.get(perm.getAttachedTo());
-                String state = (perm.isTapped() ? "tapped" : "untapped") + "\t" + perm.getCounters(game).values().stream()
-                        .map(c -> c.getName() + "=" + c.getCount()).collect(Collectors.joining(","))
+                FaceDownType faceDown = BecomesFaceDownCreatureEffect.findFaceDownType(game, perm);
+                MageObject copyOf = perm instanceof PermanentToken && ((PermanentToken) perm).getToken().getCopySourceCard() != null
+                        ? ((PermanentToken) perm).getToken().getCopySourceCard() : perm.isCopy() ? perm.getCopyFrom() : null;
+                String state = (perm.isTapped() ? "tapped" : "untapped") + "\t" + counters(perm.getCounters(game).values())
                         + "\t" + (controller == null ? "" : controller.getName())
-                        + "\t" + (perm.isTransformed() ? "transformed" : "front")
+                        + "\t" + (faceDown != null ? "facedown:" + faceDown : perm.isTransformed() ? "transformed" : "front")
                         + "\t" + index.get(perm.getId())
-                        + "\t" + (enchanted != null ? "p:" + enchanted.getName() : on != null ? on : "");
+                        + "\t" + (enchanted != null ? "p:" + enchanted.getName() : on != null ? on : "")
+                        + "\t" + (copyOf instanceof Card ? card("", (Card) copyOf).substring(1).replace('\t', '|') : "");
                 if (perm instanceof PermanentToken) {
                     Token token = ((PermanentToken) perm).getToken();
                     out.add("token\t" + token.getClass().getName() + "\t" + perm.getName() + "\t" + state);
@@ -300,6 +345,10 @@ final class GameSnapshots {
             }
         }
         return out;
+    }
+
+    private static String counters(Collection<Counter> counters) {
+        return counters.stream().map(c -> c.getName() + "=" + c.getCount()).collect(Collectors.joining(","));
     }
 
     private static String card(String zone, Card c) {
@@ -429,15 +478,13 @@ final class GameSnapshots {
             restorePlayer(game, entry.getValue(), sections.get(entry.getKey()), byName, byIndex, attachedTo, problems);
         }
         attach(game, byName, byIndex, attachedTo, problems);
-        for (String line : lines) {
-            if (line.startsWith("turn\t")) {
-                game.getState().setTurnNum(Integer.parseInt(line.substring(5).trim()));
-            }
-        }
+        restoreGlobals(game, lines, byName, problems);
         for (Map.Entry<String, Player> entry : byName.entrySet()) {
             restoreCommanderInfo(game, entry.getValue(), sections.get(entry.getKey()), byName, problems);
         }
         game.applyEffects();
+        // so Rollback can go back to the loaded board
+        game.saveRollBackGameState();
         // the turn was saved before the load, save it again with the loaded board
         watched.put(game.getId(), -1);
         maybeSave(game);
@@ -479,9 +526,11 @@ final class GameSnapshots {
         }
         p.loseAllCounters(source, game);
         p.getAttachments().clear();
+        game.getState().getCommand().removeIf(o -> o instanceof Emblem && p.getId().equals(o.getControllerId()));
 
         List<Card> library = new ArrayList<>(), hand = new ArrayList<>(), graveyard = new ArrayList<>(), exile = new ArrayList<>();
         Map<Card, String[]> battlefield = new LinkedHashMap<>();
+        Map<Card, String[]> exiled = new LinkedHashMap<>();
         List<String[]> tokens = new ArrayList<>();
         Set<String> commandersInCommand = new HashSet<>();
         for (String[] f : lines) {
@@ -505,6 +554,24 @@ final class GameSnapshots {
                 case "token":
                     tokens.add(f);
                     break;
+                case "speed":
+                    p.initSpeed(game);
+                    while (p.getSpeed() < Integer.parseInt(f[1])) {
+                        p.increaseSpeed(game);
+                    }
+                    break;
+                case "citysblessing":
+                    if (!p.hasDesignation(DesignationType.CITYS_BLESSING)) {
+                        p.addDesignation(new CitysBlessing());
+                    }
+                    break;
+                case "emblem":
+                    try {
+                        game.addEmblem((Emblem) Class.forName(f[1]).getConstructor().newInstance(), null, p.getId());
+                    } catch (Exception | LinkageError e) {
+                        problems.add(p.getName() + "'s emblem " + f[1].substring(f[1].lastIndexOf('.') + 1));
+                    }
+                    break;
                 case "hand":
                 case "library":
                 case "graveyard":
@@ -522,6 +589,9 @@ final class GameSnapshots {
                     if (f[0].equals("battlefield")) {
                         battlefield.put(card, f);
                     } else {
+                        if (f[0].equals("exile")) {
+                            exiled.put(card, f);
+                        }
                         (f[0].equals("hand") ? hand : f[0].equals("library") ? library : f[0].equals("graveyard") ? graveyard : exile).add(card);
                     }
                     break;
@@ -532,6 +602,19 @@ final class GameSnapshots {
         // cheat puts each library card on top, so the saved top card goes last
         Collections.reverse(library);
         game.cheat(p.getId(), library, hand, Collections.emptyList(), graveyard, Collections.emptyList(), exile);
+        // time counters keep suspend going, a face down exiled card stays hidden
+        for (Map.Entry<Card, String[]> e : exiled.entrySet()) {
+            for (String part : at(e.getValue(), 4).split(",")) {
+                int eq = part.lastIndexOf('=');
+                CounterType type = eq < 1 ? null : CounterType.findByName(part.substring(0, eq));
+                if (type != null) {
+                    e.getKey().getCounters(game).addCounter(type.createInstance(Integer.parseInt(part.substring(eq + 1))));
+                }
+            }
+            if (at(e.getValue(), 5).equals("facedown")) {
+                e.getKey().setFaceDown(true, game);
+            }
+        }
 
         game.loadCards(battlefield.keySet(), p.getId());
         for (Map.Entry<Card, String[]> e : battlefield.entrySet()) {
@@ -543,7 +626,14 @@ final class GameSnapshots {
             side.setOwnerId(p.getId());
             // the controller given here is the one the permanent keeps when effects reset each update
             Player controller = byName.getOrDefault(at(f, 6), p);
-            remember(put(game, controller, new PermanentCard(side, controller.getId(), game), f[4], f[5], problems), f, 8, byIndex, attachedTo);
+            Permanent perm = put(game, controller, new PermanentCard(side, controller.getId(), game), f[4], f[5], problems);
+            remember(perm, f, 8, byIndex, attachedTo);
+            if (at(f, 7).startsWith("facedown:")) {
+                faceDown(game, perm, f[7], problems);
+            }
+            if (!at(f, 10).isEmpty()) {
+                copy(game, p, perm, f[10], problems);
+            }
         }
         for (String[] f : tokens) {
             remember(restoreToken(game, byName.getOrDefault(at(f, 5), p), f, problems), f, 7, byIndex, attachedTo);
@@ -555,6 +645,93 @@ final class GameSnapshots {
             }
             game.addCommander(new Commander(c));
             game.getState().setZone(c.getId(), Zone.COMMAND);
+        }
+    }
+
+    /** The turn number, the monarch, the initiative and day or night, set straight in the state so no events fire. */
+    private static void restoreGlobals(Game game, List<String> lines, Map<String, Player> byName, List<String> problems) {
+        for (String line : lines) {
+            String[] f = line.split("\t", -1);
+            Player p = f.length > 1 ? byName.get(f[1]) : null;
+            switch (f[0]) {
+                case "turn":
+                    game.getState().setTurnNum(Integer.parseInt(f[1].trim()));
+                    break;
+                case "monarch":
+                    if (p != null) {
+                        if (game.getMonarchId() == null) {
+                            game.getState().addDesignation(new Monarch(), game, p.getId());
+                        }
+                        game.getState().setMonarchId(p.getId());
+                    }
+                    break;
+                case "initiative":
+                    // shortcut: the Undercity room reached is not saved, the player starts the dungeon again
+                    if (p != null) {
+                        if (game.getInitiativeId() == null) {
+                            game.getState().addDesignation(new Initiative(), game, p.getId());
+                        }
+                        game.getState().setInitiativeId(p.getId());
+                    }
+                    break;
+                case "daynight":
+                    try {
+                        // GameState.setDaytime is package private, Game.setDaytime would transform the loaded permanents again
+                        java.lang.reflect.Method m = game.getState().getClass().getDeclaredMethod("setDaytime", boolean.class);
+                        m.setAccessible(true);
+                        m.invoke(game.getState(), f[1].equals("day"));
+                    } catch (Exception e) {
+                        problems.add("day or night");
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
+
+    private static Card cardFrom(String setNumberName) {
+        String[] s = setNumberName.split("\\|", 3);
+        CardInfo info = s.length < 3 ? null : CardRepository.instance.findCardWithPreferredSetAndNumber(s[2], s[0], s[1]);
+        return info == null ? null : info.createCard();
+    }
+
+    /** Makes a restored permanent a copy of the named card again, as Clone's own copy effect would. */
+    private static void copy(Game game, Player p, Permanent perm, String copyOf, List<String> problems) {
+        Card from = cardFrom(copyOf);
+        if (from == null) {
+            problems.add("what " + perm.getName() + " copied");
+            return;
+        }
+        Ability source = new SimpleStaticAbility(Zone.BATTLEFIELD, new InfoEffect("restored copy"));
+        source.setSourceId(perm.getId());
+        source.setControllerId(perm.getControllerId());
+        game.copyPermanent(Duration.Custom, new PermanentCard(CardUtil.getDefaultCardSideForBattlefield(game, from), p.getId(), game),
+                perm.getId(), source, new EmptyCopyApplier());
+    }
+
+    /** Turns a restored permanent face down again. Morph and disguise bring their own face down ability, the rest get one. */
+    private static void faceDown(Game game, Permanent perm, String face, List<String> problems) {
+        FaceDownType type;
+        try {
+            type = FaceDownType.valueOf(face.substring("facedown:".length()));
+        } catch (IllegalArgumentException e) {
+            problems.add(perm.getName() + " face down");
+            return;
+        }
+        perm.setFaceDown(true, game);
+        if (type == FaceDownType.MANIFESTED || type == FaceDownType.CLOAKED || type == FaceDownType.MANUAL) {
+            // the turn face up cost manifest gives a creature card, see ManifestEffect
+            ManaCosts costs = null;
+            if (type != FaceDownType.MANUAL && perm.getMainCard().isCreature(game)) {
+                costs = perm.getMainCard().getSpellAbility() != null ? perm.getMainCard().getSpellAbility().getManaCosts() : new ManaCostsImpl<>("{0}");
+            }
+            Ability source = new SimpleStaticAbility(Zone.BATTLEFIELD, new InfoEffect("restored face down"));
+            source.setSourceId(perm.getId());
+            source.setControllerId(perm.getControllerId());
+            source.setWorksFaceDown(true);
+            game.addEffect(new BecomesFaceDownCreatureEffect(costs, new MageObjectReference(perm.getId(), perm.getZoneChangeCounter(game), game),
+                    Duration.Custom, type), source);
         }
     }
 
@@ -677,7 +854,9 @@ final class GameSnapshots {
     private static Permanent restoreToken(Game game, Player p, String[] f, List<String> problems) {
         Token token;
         try {
-            token = (Token) Class.forName(f[1]).getConstructor().newInstance();
+            // a token copy of a card is made again from that card, the token class alone is a blank token
+            Card copyOf = at(f, 9).isEmpty() ? null : cardFrom(f[9]);
+            token = copyOf != null ? CopyTokenFunction.createTokenCopy(copyOf, game) : (Token) Class.forName(f[1]).getConstructor().newInstance();
         } catch (Exception | LinkageError e) {
             problems.add(p.getName() + "'s " + f[2] + " token");
             return null;

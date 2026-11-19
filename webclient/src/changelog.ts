@@ -8,6 +8,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'A loaded board now also brings back face-down cards (morph, disguise, manifest, cloak), copies like Clone and token copies, emblems, the monarch, the initiative, day or night, speed, the city\'s blessing, and counters on exiled cards, and Rollback can go back to the loaded board',
+      'Emblems now show in the command zone',
+      'Load a saved board shows a warning that lists what does not come back, and the docs list everything that is and is not saved',
       'Saved boards are now encrypted on the server',
       'Any player can ask to load a saved board, and it loads only once every player agrees',
       'A loaded board now also brings back the turn number, who controls each permanent, transformed cards, and Auras and Equipment on what they were attached to',

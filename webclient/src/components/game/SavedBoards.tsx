@@ -27,7 +27,7 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
 
   const load = (from: SavedGame, turn: number, active: string) => {
     const wrongTurn = active && activeNow && active !== activeNow ? `\n\nIt was ${active}'s turn then, and it is ${activeNow}'s turn now. Loading it now gives a turn too many or too few.` : ''
-    if (!confirm(`Ask the other players to replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}? It loads once everyone agrees.${wrongTurn}`)) return
+    if (!confirm(`Ask the other players to replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}? It loads once everyone agrees.\n\nThis cannot be undone except by Rollback, and some things do not come back (see the warning in this dialog).${wrongTurn}`)) return
     rpc<{ restored: string }>('boardRestore', { gameId, fromGameId: from.gameId, turn }).then(
       (r) => setMessage(r.restored),
       (e: Error) => setMessage(e.message),
@@ -39,6 +39,9 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
       <p className="muted small-text">
         The server saves every game's board at the first main phase of each turn. Start a new game with the same players and decks and let the player whose turn it was go first. Any player can ask to load a board. It loads once every player agrees, the next time someone has priority in a first main phase with an empty stack.
       </p>
+      <div className="saved-board-warning" data-testid="saved-boards-warning">
+        <strong>Warning: a load replaces the whole board and is not a perfect copy.</strong> It brings back cards in every zone, tapped state, counters, controllers, attachments, face-down and transformed cards, copies, life, player counters, emblems, the monarch, the initiative, day or night, commander tax and damage, and the turn number. It does not bring back effects that last "until end of turn" or "for as long as" (a card exiled by Banishing Light stays exiled), permission to play exiled cards (adventure, foretell, plot, "you may play it this turn"), the "except" parts of copies, dungeon progress, or phased-out status. Check the board after loading and fix the rest by hand. The full list is in the docs, under Recovering a broken game.
+      </div>
       {message && <p data-testid="saved-boards-message">{message}</p>}
       {games?.length === 0 && <p className="muted">No saved games that a player of this game played in.</p>}
       {games?.map((g) => (

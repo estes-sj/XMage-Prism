@@ -267,6 +267,13 @@ final class ViewMapper {
         for (CommandObjectView obj : p.getCommandObjectList()) {
             if (obj instanceof CardView) {
                 command.add(card((CardView) obj, marks));
+            } else {
+                // emblems, dungeons and planes have no card behind them: name, rules and image only
+                command.add(new Dto.Card(str(obj.getId()), obj.getName(), obj.getExpansionSetCode(), "", "", 0,
+                        List.of(), List.of(), List.of(), List.of(), obj.getRules() == null ? List.of() : new ArrayList<>(obj.getRules()),
+                        "", "", "", "", false, false, false, false, null,
+                        marks.playable() != null && marks.playable().containsObject(obj.getId()), false, false, "COMMAND",
+                        List.of(), null, List.of(), null, null, obj.getImageFileName(), obj.getImageNumber(), null));
             }
         }
         return new Dto.Player(
