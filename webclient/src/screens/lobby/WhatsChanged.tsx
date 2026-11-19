@@ -52,6 +52,9 @@ export function WhatsChanged() {
           </span>
         )}
       </div>
+      <p className="wc-intro">
+        This project is meant to modernize the XMage Java client while following its general format and layout. <a href="#/gallery" target="_blank" rel="noopener">Click here</a> to see a gallery of the original client.
+      </p>
       {open && (
         <div className="wc-body">
           {days.map((d) => (

@@ -1,26 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Demo } from './demo/Demo'
 import { GameScreen } from './components/game/GameScreen'
+import { Gallery } from './screens/Gallery'
 import { Login } from './screens/Login'
 import { Lobby } from './screens/Lobby'
 import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
 import { useStore } from './state/store'
 
-/** `#/demo/<fixture>` shows a saved game with no server, see demo/Demo.tsx */
-function useDemoName(): string | null {
-  const read = () => /^#\/demo\/([\w-]+)/.exec(location.hash)?.[1] ?? null
-  const [name, setName] = useState(read)
+function useHash(): string {
+  const [hash, setHash] = useState(location.hash)
   useEffect(() => {
-    const on = () => setName(read())
+    const on = () => setHash(location.hash)
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  return name
+  return hash
 }
 
 export default function App() {
-  const demo = useDemoName()
+  const hash = useHash()
+  // `#/demo/<fixture>` shows a saved game with no server, see demo/Demo.tsx; `#/gallery` shows the original client's screenshots
+  const demo = /^#\/demo\/([\w-]+)/.exec(hash)?.[1] ?? null
   const status = useStore((s) => s.status)
   const reconnecting = useStore((s) => s.reconnecting)
   const username = useStore((s) => s.username)
@@ -31,6 +32,7 @@ export default function App() {
   const clearError = useStore((s) => s.clearError)
 
   if (demo) return <Demo name={demo} />
+  if (hash === '#/gallery') return <Gallery />
 
   const signedIn = (status === 'open' || reconnecting) && username !== ''
 

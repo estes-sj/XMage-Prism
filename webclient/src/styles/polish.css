@@ -859,3 +859,56 @@ kbd {
   display: grid;
   gap: 2px;
 }
+
+/* ---------- gallery ---------- */
+.gallery {
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+.gallery-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.gallery-shot {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  text-align: left;
+}
+.gallery-shot img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.gallery-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 16px;
+  background: #05080af2;
+  cursor: zoom-out;
+}
+.gallery-lightbox img {
+  max-width: 100%;
+  max-height: calc(100vh - 64px);
+  object-fit: contain;
+}
+.wc-intro {
+  margin: 0;
+  padding: 0 12px 6px;
+  color: var(--muted);
+}
