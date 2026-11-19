@@ -8,7 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
-      'A gallery of the original client, linked from the top of the lobby (opens in the same window in the desktop app)',
+      'A gallery of the original client, linked from the top of the lobby, opened in the same window',
     ],
   },
   {

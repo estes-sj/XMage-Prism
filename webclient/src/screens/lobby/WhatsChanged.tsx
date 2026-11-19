@@ -3,9 +3,8 @@ import { CHANGES } from '../../changelog'
 
 const DAYS_PER_PAGE = 3
 
-/** The desktop app (Electron) sends new windows to the browser, so there the gallery opens in the window itself. */
+/** Opens the gallery in this window: the lobby keeps its state across the hash change, and an installed app or the desktop app would send a new window to the browser. */
 function openGallery(e: MouseEvent) {
-  if (!navigator.userAgent.includes('Electron')) return
   e.preventDefault()
   location.hash = '#/gallery'
 }
@@ -61,7 +60,7 @@ export function WhatsChanged() {
       </div>
       <p className="wc-intro">
         This project aims to modernize the XMage Java client while preserving its general layout and design. XMage is backed by one of the most extensively tested open-source rules enforcement engines.{' '}
-        <a href="https://mage.example.invalid/?#/gallery" target="_blank" rel="noopener" onClick={openGallery}>
+        <a href="https://mage.example.invalid/?#/gallery" onClick={openGallery}>
           Click here
         </a>{' '}
         to explore a gallery of the original client.
