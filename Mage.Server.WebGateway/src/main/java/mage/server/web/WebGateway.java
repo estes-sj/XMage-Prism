@@ -25,6 +25,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class WebGateway {
 
+    /** every open browser connection, by web socket session id */
+    static final Map<String, WebSession> sessions = new ConcurrentHashMap<>();
+
     private static final Logger logger = Logger.getLogger(WebGateway.class);
 
     private static Javalin app;
@@ -44,7 +47,6 @@ public final class WebGateway {
             staticDir = "";
         }
         final String clientDir = staticDir;
-        Map<String, WebSession> sessions = new ConcurrentHashMap<>();
 
         app = Javalin.create(config -> {
             config.showJavalinBanner = false;

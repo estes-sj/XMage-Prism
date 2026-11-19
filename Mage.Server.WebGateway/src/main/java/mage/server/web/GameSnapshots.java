@@ -5,6 +5,7 @@ import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.effects.ContinuousEffect;
 import mage.abilities.effects.common.InfoEffect;
 import mage.cards.Card;
+import mage.cards.DoubleFacedCard;
 import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
 import mage.constants.CommanderCardType;
@@ -30,7 +31,12 @@ import mage.watchers.common.CommanderPlaysCountWatcher;
 import mage.server.managers.ManagerFactory;
 import org.apache.log4j.Logger;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,20 +49,23 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Writes every running game's board to a text file at the start of each turn's first main phase, and puts such a board
- * back into a new game. Rollback only lives in memory, so this is how a game survives a server restart or redeploy.
- * The file names cards, not engine objects, so it still loads after the engine's code has changed.
+ * Writes every running game's board to a file at the start of each turn's first main phase, and puts such a board
+ * back into a new game once every player agrees. Rollback only lives in memory, so this is how a game survives a server
+ * restart or redeploy. The file names cards, not engine objects, so it still loads after the engine's code has changed.
+ * With {@code SNAPSHOT_KEY} set the files are AES-GCM encrypted with that key, see {@link #seal}.
  * <p>
  * Lines are tab separated. {@code player} starts a player's section, the lines after it belong to that player:
  * <pre>
  * turn 7 / active alice / saved 2026-11-19T15:00:00Z
  * player alice / life 33 / counter poison 2
  * hand|library|graveyard|exile  SET  NUMBER  Name          (library top first)
- * battlefield  SET  NUMBER  Name  tapped|untapped  +1/+1=2,charge=1
- * token  className  Name  tapped|untapped  counters
+ * battlefield  SET  NUMBER  Name  tapped|untapped  +1/+1=2,charge=1  controller  front|transformed  index  attachedTo
+ * token  className  Name  tapped|untapped  counters  controller  front  index  attachedTo
  * commander  Name  ZONE  casts                            (where each commander is, and how often it was cast)
  * cmddamage  CommanderName  PlayerName  amount            (combat damage this commander dealt to a player)
  * </pre>
+ * {@code index} numbers the permanents of the whole file. {@code attachedTo} is the index of the permanent an Aura or
+ * Equipment is on, {@code p:Name} for an Aura on a player, or empty. Files from before these fields still load.
  */
 final class GameSnapshots {
 
@@ -67,6 +76,25 @@ final class GameSnapshots {
 
     /** game id to the turn last written, for every game that has a listener */
     private static final Map<UUID, Integer> watched = new ConcurrentHashMap<>();
+
+    /** A load a player asked for: the board, and who still has to agree. */
+    static final class Load {
+        final List<String> lines;
+        final Set<String> waiting = ConcurrentHashMap.newKeySet();
+        /** sent with the question, so an answer to an older request does not count for this one */
+        final String nonce = UUID.randomUUID().toString();
+
+        Load(List<String> lines, Collection<String> waiting) {
+            this.lines = lines;
+            this.waiting.addAll(waiting);
+        }
+    }
+
+    /** game id to the load waiting for answers, or for a safe moment once everyone agreed */
+    static final Map<UUID, Load> loads = new ConcurrentHashMap<>();
+
+    private static final String MAGIC = "XMSNAP1\n";
+    private static final SecretKeySpec KEY = key();
 
     private GameSnapshots() {
     }
@@ -88,8 +116,96 @@ final class GameSnapshots {
                     }
                 });
             }
+            applyAgreed(game, controller);
         }
         watched.keySet().retainAll(live);
+        loads.keySet().retainAll(live);
+    }
+
+    /**
+     * Puts down a load everyone agreed to, once the game thread waits for the priority player with an empty stack.
+     * While this holds the player's response lock the game thread cannot come out of its wait, so the board is safe
+     * to change from here.
+     */
+    private static void applyAgreed(Game game, GameController controller) {
+        Load load = loads.get(game.getId());
+        Player p = game.getPlayer(game.getPriorityPlayerId());
+        Object response = load == null || !load.waiting.isEmpty() || p == null ? null : field(p, "response");
+        if (response == null) {
+            return;
+        }
+        synchronized (response) {
+            if (!Boolean.TRUE.equals(field(p, "responseOpenedForAnswer")) || !game.getStack().isEmpty() || !loads.remove(game.getId(), load)) {
+                return;
+            }
+            List<String> problems = restore(game, load.lines);
+            game.informPlayers("Loaded the saved board of " + describe(load.lines)
+                    + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems)));
+            controller.sendFreshGameViews();
+        }
+    }
+
+    /** shortcut: reads HumanPlayer's private wait state by name, replace it if upstream exposes it; null for AI players */
+    private static Object field(Object o, String name) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(o);
+            } catch (NoSuchFieldException e) {
+                // look in the superclass
+            } catch (IllegalAccessException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static SecretKeySpec key() {
+        String secret = System.getenv("SNAPSHOT_KEY");
+        if (secret == null || secret.isEmpty()) {
+            logger.warn("SNAPSHOT_KEY is not set, saved boards are written as plain text");
+            return null;
+        }
+        try {
+            return new SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(secret.getBytes(StandardCharsets.UTF_8)), "AES");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The file's bytes: MAGIC, a random 12 byte IV, then the AES-GCM encrypted lines. Plain text without a key. */
+    static byte[] seal(List<String> lines) throws Exception {
+        byte[] text = (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8);
+        if (KEY == null) {
+            return text;
+        }
+        byte[] iv = new byte[12];
+        new SecureRandom().nextBytes(iv);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, KEY, new GCMParameterSpec(128, iv));
+        byte[] magic = MAGIC.getBytes(StandardCharsets.US_ASCII);
+        byte[] body = cipher.doFinal(text);
+        byte[] out = Arrays.copyOf(magic, magic.length + iv.length + body.length);
+        System.arraycopy(iv, 0, out, magic.length, iv.length);
+        System.arraycopy(body, 0, out, magic.length + iv.length, body.length);
+        return out;
+    }
+
+    /** Reads a file {@link #seal} wrote. Files without MAGIC are plain text, as the server wrote them before the key. */
+    static List<String> open(Path file) throws Exception {
+        byte[] data = Files.readAllBytes(file);
+        byte[] magic = MAGIC.getBytes(StandardCharsets.US_ASCII);
+        if (data.length < magic.length + 12 || !Arrays.equals(Arrays.copyOf(data, magic.length), magic)) {
+            return Arrays.asList(new String(data, StandardCharsets.UTF_8).split("\n"));
+        }
+        if (KEY == null) {
+            throw new IllegalStateException("This saved board is encrypted and the server has no SNAPSHOT_KEY");
+        }
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, KEY, new GCMParameterSpec(128, data, magic.length, 12));
+        byte[] text = cipher.doFinal(data, magic.length + 12, data.length - magic.length - 12);
+        return Arrays.asList(new String(text, StandardCharsets.UTF_8).split("\n"));
     }
 
     private static void maybeSave(Game game) {
@@ -102,8 +218,8 @@ final class GameSnapshots {
             Path dir = DIR.resolve(game.getId().toString());
             Files.createDirectories(dir);
             Path tmp = dir.resolve("turn.tmp");
-            Files.write(tmp, write(game), StandardCharsets.UTF_8);
-            Files.move(tmp, dir.resolve(String.format("turn-%03d.txt", turn)), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.write(tmp, seal(write(game)));
+            Files.move(tmp, dir.resolve(String.format("turn-%03d.snap", turn)), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             watched.put(game.getId(), turn);
         } catch (Exception e) {
             // a later update in the same main phase tries again
@@ -118,6 +234,10 @@ final class GameSnapshots {
         Player active = game.getPlayer(game.getActivePlayerId());
         out.add("active\t" + (active == null ? "" : active.getName()));
         out.add("saved\t" + Instant.now());
+        Map<UUID, Integer> index = new HashMap<>();
+        for (Permanent perm : game.getBattlefield().getAllPermanents()) {
+            index.put(perm.getId(), index.size());
+        }
         for (UUID playerId : game.getState().getPlayerList()) {
             Player p = game.getPlayer(playerId);
             if (p == null) {
@@ -136,8 +256,15 @@ final class GameSnapshots {
                 if (!perm.isOwnedBy(playerId)) {
                     continue;
                 }
+                Player controller = game.getPlayer(perm.getControllerId());
+                Player enchanted = perm.getAttachedTo() == null ? null : game.getPlayer(perm.getAttachedTo());
+                Integer on = perm.getAttachedTo() == null ? null : index.get(perm.getAttachedTo());
                 String state = (perm.isTapped() ? "tapped" : "untapped") + "\t" + perm.getCounters(game).values().stream()
-                        .map(c -> c.getName() + "=" + c.getCount()).collect(Collectors.joining(","));
+                        .map(c -> c.getName() + "=" + c.getCount()).collect(Collectors.joining(","))
+                        + "\t" + (controller == null ? "" : controller.getName())
+                        + "\t" + (perm.isTransformed() ? "transformed" : "front")
+                        + "\t" + index.get(perm.getId())
+                        + "\t" + (enchanted != null ? "p:" + enchanted.getName() : on != null ? on : "");
                 if (perm instanceof PermanentToken) {
                     Token token = ((PermanentToken) perm).getToken();
                     out.add("token\t" + token.getClass().getName() + "\t" + perm.getName() + "\t" + state);
@@ -189,8 +316,8 @@ final class GameSnapshots {
         }
     }
 
-    /** Saved games that the named player was in, newest first. Also drops games older than 30 days. */
-    static List<Saved> list(String playerName) throws IOException {
+    /** Saved games that any of the named players was in, newest first. Also drops games older than 30 days. */
+    static List<Saved> list(Collection<String> playerNames) throws IOException {
         List<Saved> result = new ArrayList<>();
         if (!Files.isDirectory(DIR)) {
             return result;
@@ -199,7 +326,7 @@ final class GameSnapshots {
             for (Path dir : games.collect(Collectors.toList())) {
                 List<Path> files;
                 try (Stream<Path> s = Files.list(dir)) {
-                    files = s.filter(f -> f.getFileName().toString().matches("turn-\\d+\\.txt")).sorted().collect(Collectors.toList());
+                    files = s.filter(f -> f.getFileName().toString().matches("turn-\\d+\\.(snap|txt)")).sorted().collect(Collectors.toList());
                 }
                 if (files.isEmpty()) {
                     continue;
@@ -213,18 +340,23 @@ final class GameSnapshots {
                     Files.deleteIfExists(dir);
                     continue;
                 }
-                List<String> players = Files.readAllLines(files.get(0), StandardCharsets.UTF_8).stream()
-                        .filter(l -> l.startsWith("player\t")).map(l -> l.substring(7)).collect(Collectors.toList());
-                if (!players.contains(playerName)) {
-                    continue;
-                }
+                List<String> players = new ArrayList<>();
                 List<Integer> turns = new ArrayList<>();
                 List<String> active = new ArrayList<>();
-                for (Path f : files) {
-                    turns.add(Integer.parseInt(f.getFileName().toString().replaceAll("\\D", "")));
-                    try (Stream<String> head = Files.lines(f, StandardCharsets.UTF_8)) {
-                        active.add(head.limit(5).filter(l -> l.startsWith("active\t")).map(l -> l.substring(7)).findFirst().orElse(""));
+                try {
+                    players = open(files.get(0)).stream()
+                            .filter(l -> l.startsWith("player\t")).map(l -> l.substring(7)).collect(Collectors.toList());
+                    if (Collections.disjoint(players, playerNames)) {
+                        continue;
                     }
+                    for (Path f : files) {
+                        turns.add(Integer.parseInt(f.getFileName().toString().replaceAll("\\D", "")));
+                        active.add(open(f).stream().limit(5).filter(l -> l.startsWith("active\t")).map(l -> l.substring(7)).findFirst().orElse(""));
+                    }
+                } catch (Exception e) {
+                    // a wrong key or a damaged file must not hide the other saved games
+                    logger.warn("could not read the saved boards in " + dir, e);
+                    continue;
                 }
                 result.add(new Saved(dir.getFileName().toString(), players, turns, active, saved));
             }
@@ -234,12 +366,14 @@ final class GameSnapshots {
     }
 
     static Path file(UUID gameId, int turn) {
-        return DIR.resolve(gameId.toString()).resolve(String.format("turn-%03d.txt", turn));
+        Path snap = DIR.resolve(gameId.toString()).resolve(String.format("turn-%03d.snap", turn));
+        return Files.exists(snap) ? snap : DIR.resolve(gameId.toString()).resolve(String.format("turn-%03d.txt", turn));
     }
 
     /**
-     * Replaces every player's zones, life and counters with the saved ones. Players are matched by name, the rest in
-     * seat order. Call it only while the game waits for a player's answer, so the game thread is not running.
+     * Replaces every player's zones, life and counters and the turn number with the saved ones. Players are matched by
+     * name, the rest in seat order. Call it only while the game waits for a player's answer, so the game thread is not
+     * running.
      *
      * @return what could not be put back, for the chat
      */
@@ -280,8 +414,16 @@ final class GameSnapshots {
             }
         }
 
+        Map<String, Permanent> byIndex = new HashMap<>();
+        Map<Permanent, String> attachedTo = new LinkedHashMap<>();
         for (Map.Entry<String, Player> entry : byName.entrySet()) {
-            restorePlayer(game, entry.getValue(), sections.get(entry.getKey()), problems);
+            restorePlayer(game, entry.getValue(), sections.get(entry.getKey()), byName, byIndex, attachedTo, problems);
+        }
+        attach(game, byName, byIndex, attachedTo, problems);
+        for (String line : lines) {
+            if (line.startsWith("turn\t")) {
+                game.getState().setTurnNum(Integer.parseInt(line.substring(5).trim()));
+            }
         }
         for (Map.Entry<String, Player> entry : byName.entrySet()) {
             restoreCommanderInfo(game, entry.getValue(), sections.get(entry.getKey()), byName, problems);
@@ -293,7 +435,8 @@ final class GameSnapshots {
         return problems;
     }
 
-    private static void restorePlayer(Game game, Player p, List<String[]> lines, List<String> problems) {
+    private static void restorePlayer(Game game, Player p, List<String[]> lines, Map<String, Player> byName,
+                                      Map<String, Permanent> byIndex, Map<Permanent, String> attachedTo, List<String> problems) {
         Ability source = new SimpleStaticAbility(Zone.OUTSIDE, new InfoEffect("restored board"));
         source.setControllerId(p.getId());
 
@@ -326,6 +469,7 @@ final class GameSnapshots {
             }
         }
         p.loseAllCounters(source, game);
+        p.getAttachments().clear();
 
         List<Card> library = new ArrayList<>(), hand = new ArrayList<>(), graveyard = new ArrayList<>(), exile = new ArrayList<>();
         Map<Card, String[]> battlefield = new LinkedHashMap<>();
@@ -382,13 +526,18 @@ final class GameSnapshots {
 
         game.loadCards(battlefield.keySet(), p.getId());
         for (Map.Entry<Card, String[]> e : battlefield.entrySet()) {
-            Card side = CardUtil.getDefaultCardSideForBattlefield(game, e.getKey());
+            String[] f = e.getValue();
+            // the back face makes PermanentCard start transformed, without the event transforming fires
+            Card side = at(f, 7).equals("transformed") && e.getKey() instanceof DoubleFacedCard
+                    ? ((DoubleFacedCard) e.getKey()).getRightHalfCard() : CardUtil.getDefaultCardSideForBattlefield(game, e.getKey());
             side.setZone(Zone.BATTLEFIELD, game);
             side.setOwnerId(p.getId());
-            put(game, p, new PermanentCard(side, p.getId(), game), e.getValue()[4], e.getValue()[5], problems);
+            // the controller given here is the one the permanent keeps when effects reset each update
+            Player controller = byName.getOrDefault(at(f, 6), p);
+            remember(put(game, controller, new PermanentCard(side, controller.getId(), game), f[4], f[5], problems), f, 8, byIndex, attachedTo);
         }
         for (String[] f : tokens) {
-            restoreToken(game, p, f, problems);
+            remember(restoreToken(game, byName.getOrDefault(at(f, 5), p), f, problems), f, 7, byIndex, attachedTo);
         }
         // commanders the file does not name anywhere else go back to the command zone
         for (Card c : commanders.values()) {
@@ -397,6 +546,39 @@ final class GameSnapshots {
             }
             game.addCommander(new Commander(c));
             game.getState().setZone(c.getId(), Zone.COMMAND);
+        }
+    }
+
+    /** field i of a line, or empty for files written before it existed */
+    private static String at(String[] f, int i) {
+        return i < f.length ? f[i] : "";
+    }
+
+    private static void remember(Permanent perm, String[] f, int indexField, Map<String, Permanent> byIndex, Map<Permanent, String> attachedTo) {
+        if (perm != null && !at(f, indexField).isEmpty()) {
+            byIndex.put(f[indexField], perm);
+            if (!at(f, indexField + 1).isEmpty()) {
+                attachedTo.put(perm, f[indexField + 1]);
+            }
+        }
+    }
+
+    /** Puts Auras and Equipment back on what they were on, setting both sides directly so no attach events fire. */
+    private static void attach(Game game, Map<String, Player> byName, Map<String, Permanent> byIndex, Map<Permanent, String> attachedTo, List<String> problems) {
+        Ability source = new SimpleStaticAbility(Zone.OUTSIDE, new InfoEffect("restored board"));
+        for (Map.Entry<Permanent, String> e : attachedTo.entrySet()) {
+            String on = e.getValue();
+            Player player = on.startsWith("p:") ? byName.get(on.substring(2)) : null;
+            Permanent target = on.startsWith("p:") ? null : byIndex.get(on);
+            if (player != null) {
+                player.getAttachments().add(e.getKey().getId());
+                e.getKey().attachTo(player.getId(), source, game);
+            } else if (target != null) {
+                target.getAttachments().add(e.getKey().getId());
+                e.getKey().attachTo(target.getId(), source, game);
+            } else {
+                problems.add("what " + e.getKey().getName() + " was attached to");
+            }
         }
     }
 
@@ -465,7 +647,7 @@ final class GameSnapshots {
      * fire triggers, apply "enters tapped" and starting counters, and ask Clone-like cards questions while the game
      * thread waits for the same player.
      */
-    private static void put(Game game, Player p, PermanentImpl perm, String tapped, String counters, List<String> problems) {
+    private static Permanent put(Game game, Player p, PermanentImpl perm, String tapped, String counters, List<String> problems) {
         game.getState().addCard(perm);
         game.addPermanent(perm, game.getState().getNextPermanentOrderNumber());
         perm.setZone(Zone.BATTLEFIELD, game);
@@ -480,17 +662,18 @@ final class GameSnapshots {
                 effect.init(ability.get(), game, p.getId());
             }
         }
+        return perm;
     }
 
-    private static void restoreToken(Game game, Player p, String[] f, List<String> problems) {
+    private static Permanent restoreToken(Game game, Player p, String[] f, List<String> problems) {
         Token token;
         try {
             token = (Token) Class.forName(f[1]).getConstructor().newInstance();
         } catch (Exception | LinkageError e) {
             problems.add(p.getName() + "'s " + f[2] + " token");
-            return;
+            return null;
         }
-        put(game, p, new PermanentToken(token, p.getId(), game), f[3], f[4], problems);
+        return put(game, p, new PermanentToken(token, p.getId(), game), f[3], f[4], problems);
     }
 
     /** For the chat: which turn the file is and whose turn it was. */

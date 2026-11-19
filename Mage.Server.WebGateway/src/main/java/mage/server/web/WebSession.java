@@ -381,6 +381,12 @@ final class WebSession {
                 reply(id, p -> p.put("sent", true));
                 break;
             case "playerAction": {
+                if (payload.path("action").asText().startsWith("BOARD_LOAD_")) {
+                    // the answer to a load request, see requestLoad
+                    reply(id, p -> p.put("sent", answerLoad(uuid(payload, "gameId"), payload.path("data").asText(""),
+                            payload.path("action").asText().equals("BOARD_LOAD_YES"))));
+                    break;
+                }
                 PlayerAction action = PlayerAction.valueOf(payload.path("action").asText());
                 UUID gameId = uuid(payload, "gameId");
                 if (action.name().startsWith("CLIENT_")) {
@@ -413,14 +419,14 @@ final class WebSession {
                 reply(id, p -> p.put("sent", true));
                 break;
             case "boardSnapshots": {
-                // saved boards of games this user played in, see GameSnapshots
-                List<GameSnapshots.Saved> saved = GameSnapshots.list(userName);
+                // saved boards of games a player of this game played in, see GameSnapshots
+                List<GameSnapshots.Saved> saved = GameSnapshots.list(humans(runningGame(uuid(payload, "gameId"))));
                 reply(id, p -> p.set("games", Json.MAPPER.valueToTree(saved.stream().map(g -> java.util.Map.of(
                         "gameId", g.gameId, "players", g.players, "turns", g.turns, "active", g.active, "saved", g.saved)).collect(java.util.stream.Collectors.toList()))));
                 break;
             }
             case "boardRestore": {
-                reply(id, p -> p.put("restored", restoreBoard(uuid(payload, "gameId"), uuid(payload, "fromGameId"), payload.path("turn").asInt())));
+                reply(id, p -> p.put("restored", requestLoad(uuid(payload, "gameId"), uuid(payload, "fromGameId"), payload.path("turn").asInt())));
                 break;
             }
             case "matchQuit":
@@ -579,29 +585,77 @@ final class WebSession {
         return mainRoomId;
     }
 
-    /** Puts a saved board into the running game. Only a player of both games, while they hold priority. */
-    private String restoreBoard(UUID gameId, UUID fromGameId, int turn) throws Exception {
-        if (GameSnapshots.list(userName).stream().noneMatch(g -> g.gameId.equals(fromGameId.toString()))) {
-            throw new IllegalArgumentException("You did not play in that saved game");
-        }
+    private mage.game.Game runningGame(UUID gameId) {
         mage.server.game.GameController controller = managers.gameManager().getGameController().get(gameId);
         mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
         mage.game.Game game = table == null || table.getMatch() == null ? null : table.getMatch().getGame();
         if (game == null || game.hasEnded()) {
             throw new IllegalArgumentException("That game is not running");
         }
-        mage.players.Player me = game.getPlayer(game.getPriorityPlayerId());
-        // while the engine waits for this player's answer the game thread is parked, so the board can change safely
-        if (me == null || !me.getName().equals(userName) || !game.getStack().isEmpty()) {
-            throw new IllegalArgumentException("Load a saved board while you have priority and the stack is empty");
+        return game;
+    }
+
+    /** the people still playing the game, they are the ones who must agree to a load */
+    private static java.util.Set<String> humans(mage.game.Game game) {
+        return game.getPlayers().values().stream().filter(p -> p.isHuman() && p.isInGame())
+                .map(mage.players.Player::getName).collect(java.util.stream.Collectors.toSet());
+    }
+
+    /**
+     * Asks the other players to agree to put a saved board into the running game. Any player of the game may ask, the
+     * asker counts as agreeing, and GameSnapshots puts the board down once everyone has.
+     */
+    private String requestLoad(UUID gameId, UUID fromGameId, int turn) throws Exception {
+        mage.game.Game game = runningGame(gameId);
+        java.util.Set<String> humans = humans(game);
+        if (!humans.contains(userName)) {
+            throw new IllegalArgumentException("Only a player of this game can load a saved board");
         }
-        List<String> lines = java.nio.file.Files.readAllLines(GameSnapshots.file(fromGameId, turn), java.nio.charset.StandardCharsets.UTF_8);
-        List<String> problems = GameSnapshots.restore(game, lines);
-        String text = userName + " loaded the saved board of " + GameSnapshots.describe(lines)
-                + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
-        game.informPlayers(text);
-        controller.sendFreshGameViews();
-        return text;
+        if (GameSnapshots.list(humans).stream().noneMatch(g -> g.gameId.equals(fromGameId.toString()))) {
+            throw new IllegalArgumentException("No player of this game played in that saved game");
+        }
+        List<String> lines = GameSnapshots.open(GameSnapshots.file(fromGameId, turn));
+        java.util.Set<String> waiting = new java.util.TreeSet<>(humans);
+        waiting.remove(userName);
+        List<WebSession> askees = WebGateway.sessions.values().stream().filter(s -> waiting.contains(s.userName)).collect(java.util.stream.Collectors.toList());
+        for (String name : waiting) {
+            if (askees.stream().noneMatch(s -> s.userName.equals(name))) {
+                throw new IllegalArgumentException(name + " is not on the web client, so cannot be asked to agree");
+            }
+        }
+        GameSnapshots.Load load = new GameSnapshots.Load(lines, waiting);
+        // a newer request replaces one nobody finished answering
+        GameSnapshots.loads.put(gameId, load);
+        String what = "the saved board of " + GameSnapshots.describe(lines);
+        game.informPlayers(userName + " asks to load " + what
+                + (waiting.isEmpty() ? "" : ". Waiting for " + String.join(", ", waiting) + " to agree"));
+        Dto.UserRequest question = new Dto.UserRequest("Load a saved board",
+                userName + " wants to replace this game's board with " + what + ". It loads only if every player agrees.",
+                load.nonce, userName, gameId.toString(), "", "",
+                List.of(new Dto.RequestButton("Load it", "BOARD_LOAD_YES"), new Dto.RequestButton("No", "BOARD_LOAD_NO")));
+        for (WebSession s : askees) {
+            s.send("USER_REQUEST_DIALOG", p -> p.setAll((ObjectNode) Json.MAPPER.valueToTree(question)));
+        }
+        return waiting.isEmpty()
+                ? "Loading " + what + " the next time a player has priority with an empty stack"
+                : "Asked " + String.join(", ", waiting) + " to agree to load " + what;
+    }
+
+    private boolean answerLoad(UUID gameId, String nonce, boolean yes) {
+        GameSnapshots.Load load = GameSnapshots.loads.get(gameId);
+        if (load == null || !load.nonce.equals(nonce) || !load.waiting.remove(userName)) {
+            throw new IllegalArgumentException("That load request is over");
+        }
+        mage.game.Game game = runningGame(gameId);
+        if (!yes) {
+            GameSnapshots.loads.remove(gameId, load);
+            game.informPlayers(userName + " said no, the saved board is not loaded");
+        } else {
+            game.informPlayers(userName + " agreed to load the saved board" + (load.waiting.isEmpty()
+                    ? ". It loads the next time a player has priority with an empty stack"
+                    : ". Waiting for " + String.join(", ", load.waiting)));
+        }
+        return true;
     }
 
     private static UUID uuid(JsonNode payload, String field) {

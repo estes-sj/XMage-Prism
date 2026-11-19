@@ -11,7 +11,7 @@ interface SavedGame {
   saved: number
 }
 
-/** Boards the server saved each turn of earlier games. Loading one replaces this game's board, to carry on a game a restart lost. */
+/** Boards the server saved each turn of earlier games. Loading one replaces this game's board once every player agrees, to carry on a game a restart lost. */
 export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
   const activeNow = useStore((s) => s.game?.state?.players.find((p) => p.active)?.name)
@@ -19,15 +19,15 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    rpc<{ games: SavedGame[] }>('boardSnapshots').then(
+    rpc<{ games: SavedGame[] }>('boardSnapshots', { gameId }).then(
       (r) => setGames(r.games),
       (e: Error) => setMessage(e.message),
     )
-  }, [rpc])
+  }, [rpc, gameId])
 
   const load = (from: SavedGame, turn: number, active: string) => {
     const wrongTurn = active && activeNow && active !== activeNow ? `\n\nIt was ${active}'s turn then, and it is ${activeNow}'s turn now. Loading it now gives a turn too many or too few.` : ''
-    if (!confirm(`Replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}?${wrongTurn}`)) return
+    if (!confirm(`Ask the other players to replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}? It loads once everyone agrees.${wrongTurn}`)) return
     rpc<{ restored: string }>('boardRestore', { gameId, fromGameId: from.gameId, turn }).then(
       (r) => setMessage(r.restored),
       (e: Error) => setMessage(e.message),
@@ -37,10 +37,10 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
   return (
     <Modal title="Load a saved board" onClose={onClose} testId="saved-boards">
       <p className="muted small-text">
-        The server saves every game's board at the first main phase of each turn. Start a new game with the same players and decks, let the player whose turn it was go first, then load the board while you have priority.
+        The server saves every game's board at the first main phase of each turn. Start a new game with the same players and decks and let the player whose turn it was go first. Any player can ask to load a board. It loads once every player agrees, the next time someone has priority with an empty stack.
       </p>
       {message && <p data-testid="saved-boards-message">{message}</p>}
-      {games?.length === 0 && <p className="muted">No saved games you played in.</p>}
+      {games?.length === 0 && <p className="muted">No saved games that a player of this game played in.</p>}
       {games?.map((g) => (
         <div key={g.gameId} className="saved-board">
           <div>

@@ -28,7 +28,11 @@ const board = (s) => {
 };
 
 class Player extends Bot {
-  constructor(name) { super(name, url); this.boards = {}; this.hold = false; this.held = null; }
+  constructor(name) { super(name, url); this.boards = {}; this.hold = false; this.held = null; this.request = null; }
+  onMessage(m) {
+    if (m.type === 'USER_REQUEST_DIALOG') this.request = m.payload;
+    return super.onMessage(m);
+  }
   scan() {
     super.scan();
     // the first update of a turn's first main phase is the moment the server saves the board
@@ -80,10 +84,10 @@ const want = { A: a.boards[turn], B: b.boards[turn] };
 if (!want.A || !want.B) fail(`turn ${turn} main phase never reached`);
 log(`saved turn ${turn}:`, JSON.stringify(want));
 
-const saved = (await a.call('boardSnapshots')).games.find((g) => g.gameId === firstGame);
+const saved = (await a.call('boardSnapshots', { gameId: firstGame })).games.find((g) => g.gameId === firstGame);
 log('snapshots of game 1:', JSON.stringify(saved));
 if (!saved?.turns.includes(turn)) fail(`turn ${turn} was not saved`);
-if ((await b.call('boardSnapshots')).games.every((g) => g.gameId !== firstGame)) fail('B cannot see the saved game');
+if ((await b.call('boardSnapshots', { gameId: firstGame })).games.every((g) => g.gameId !== firstGame)) fail('B cannot see the saved game');
 
 a.concedeWhen = () => true;
 await a.send('playerAction', { gameId: firstGame, action: 'CONCEDE' });
@@ -92,7 +96,7 @@ a.concedeWhen = () => false; a.attack = false; a.end = b.end = null;
 await a.send('matchQuit', { gameId: firstGame });
 await b.send('matchQuit', { gameId: firstGame });
 
-// game 2: whoever gets priority in a main phase first loads the saved board
+// game 2: the player without priority asks to load the saved board, the one holding priority in a main phase agrees
 a.hold = b.hold = true;
 const secondGame = await startGame();
 log('second game', secondGame);
@@ -107,14 +111,14 @@ for (let i = 0; i < 120 && !loader; i++) {
 }
 if (!loader) fail('nobody got priority in a main phase');
 const other = loader === a ? b : a;
-// someone else loading, or loading without priority, is refused
-const refused = await other.call('boardRestore', { gameId: secondGame, fromGameId: firstGame, turn }).then(() => null, (e) => e.message);
-log('without priority:', refused);
-if (!refused) fail('a player without priority could load a board');
-
-const result = await loader.call('boardRestore', { gameId: secondGame, fromGameId: firstGame, turn });
-log(`${loader.name} loaded:`, result.restored);
+const asked = await other.call('boardRestore', { gameId: secondGame, fromGameId: firstGame, turn });
+log(`${other.name} asked:`, asked.restored);
+for (let i = 0; i < 20 && !loader.request; i++) await sleep(250);
+if (!loader.request) fail(`${loader.name} was not asked to agree`);
 await sleep(1500);
+if (JSON.stringify(board(a.state)) === JSON.stringify(want.A)) fail('the board loaded before everyone agreed');
+await loader.call('playerAction', { gameId: secondGame, action: 'BOARD_LOAD_YES', data: loader.request.relatedUserId });
+await sleep(2500);
 const got = { A: board(a.state), B: board(b.state) };
 log('after load:', JSON.stringify(got));
 for (const k of ['A', 'B']) {

@@ -8,6 +8,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'Saved boards are now encrypted on the server',
+      'Any player can ask to load a saved board, and it loads only once every player agrees',
+      'A loaded board now also brings back the turn number, who controls each permanent, transformed cards, and Auras and Equipment on what they were attached to',
       'A line at the top of the lobby says the IP whitelist is enabled',
       'The server saves every game\'s board each turn. After a restart, start a new game with the same players and decks and use Game, Load a saved board to carry on. Each saved turn says whose turn it was',
       'A pasted 100-card list with its commander inside it now counts as a valid commander deck when joining or creating a table, same as in the deck check',
