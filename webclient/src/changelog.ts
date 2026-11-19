@@ -6,6 +6,12 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-19',
+    items: [
+      'A gallery of the original client, linked from the top of the lobby (opens in the same window in the desktop app)',
+    ],
+  },
+  {
     day: '2026-11-18',
     items: [
       'Card and engine updates from upstream XMage: 70 new cards, 193 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))',
