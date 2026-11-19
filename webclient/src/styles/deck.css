@@ -302,6 +302,7 @@ textarea[aria-label='Exported deck'] {
 }
 .gen-colors {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -364,4 +365,17 @@ ul.legality {
 }
 .deck-editor .topbar select {
   width: auto;
+}
+/* the symbol is the colour: off is dimmed, on is lit with a ring */
+.gen-colors .tog {
+  padding: 2px;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+  opacity: 0.45;
+}
+.gen-colors .tog.on {
+  opacity: 1;
+  background: none;
+  box-shadow: 0 0 0 2px var(--c);
 }

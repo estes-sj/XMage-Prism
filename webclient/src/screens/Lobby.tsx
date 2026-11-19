@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { Pips } from './Login'
-import { GenerateDialog } from './deck/DeckDialogs'
-import { loadSaved, toText, count } from '../lib/deckModel'
+import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
+import { loadSaved, toText, count, type Deck } from '../lib/deckModel'
 import { useUi } from '../lib/useUi'
 import type { GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
@@ -12,7 +12,9 @@ import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
+const COMMANDER_FFA = 'Commander Free For All'
 const COMMANDER_DECK = 'Variant Magic - Commander'
+const isCommander = (name: string) => /Commander|Brawl|Oathbreaker|Tiny Leaders/i.test(name)
 
 function DeckBox({ deckType }: { deckType: string }) {
   const deckText = useStore((s) => s.deckText)
@@ -96,7 +98,7 @@ const DEFAULT_OPTIONS = {
   skillLevel: 'CASUAL',
   timeLimit: 'NONE',
   bufferTime: 'NONE',
-  attackOption: 'LEFT',
+  attackOption: 'MULTIPLE',
   range: 'ALL',
   mulligan: 'GAME_DEFAULT',
   freeMulligans: 0,
@@ -113,27 +115,55 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const deckText = useStore((s) => s.deckText)
   const createTable = useStore((s) => s.createTable)
   const username = useStore((s) => s.username)
-  const [gameType, setGameType] = useState('Two Player Duel')
-  const [computers, setComputers] = useState(1)
+  const [gameType, setGameType] = useState(COMMANDER_FFA)
+  const [computers, setComputers] = useState(2)
   const [humans, setHumans] = useState(0)
   const [aiKind, setAiKind] = useState('COMPUTER_MAD')
   const [options, setOptions] = useState(DEFAULT_OPTIONS)
   const vsAi = computers > 0
   const rpc = useStore((s) => s.rpc)
-  const [aiDeck, setAiDeck] = useState<'same' | 'generated' | 'saved'>('same')
+  const [aiDeck, setAiDeck] = useState<'random' | 'same' | 'generated' | 'saved'>('random')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const [aiText, setAiText] = useState('')
   const [aiSummary, setAiSummary] = useState('')
+  /** the computer's deck as entries, kept to view and export it */
+  const [aiShown, setAiShown] = useState<Deck | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [sets, setSets] = useState<SetInfo[]>([])
   const saved = loadSaved()
   const type = serverState?.gameTypes.find((g) => g.name === gameType)
   const players = 1 + computers + humans
+  const kindMismatch = isCommander(gameType) !== isCommander(deckType)
+  const [seeded, setSeeded] = useState(false)
+  // the server's own list decides whether the commander free for all type exists and how many seats it needs
+  useEffect(() => {
+    if (seeded || !serverState) return
+    setSeeded(true)
+    const found = serverState.gameTypes.find((g) => g.name === COMMANDER_FFA)
+    if (found) {
+      setGameType(found.name)
+      setComputers(Math.max(1, found.minPlayers - 1))
+    } else setGameType('Two Player Duel')
+  }, [serverState, seeded])
   const sizeOk = !type || (players >= type.minPlayers && players <= type.maxPlayers)
   const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
   const takeGenerated = (deck: GeneratedDeck) => {
     setAiText(toText({ name: '', main: deck.main, side: deck.sideboard }))
+    setAiShown({ name: 'computer-deck', main: deck.main, side: deck.sideboard })
     setAiSummary(`${count(deck.main)} cards${deck.sideboard.length ? ' with a commander' : ''}${deck.notes[0] ? `. ${deck.notes[0]}` : ''}`)
     setGenerating(false)
+  }
+  /** Makes the random deck now, with the options the server uses for a computer seat, so it can be looked at and exported. */
+  const previewRandom = async () => {
+    const commander = isCommander(gameType)
+    const options = { colors: 'XX', format: 'all', size: commander ? 100 : 60, singleton: commander, artifacts: false, nonBasicLands: false, colorless: false, commander, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
+    try {
+      takeGenerated((await rpc<{ deck: GeneratedDeck }>('deckGenerate', { options })).deck)
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e))
+    }
   }
   const openGenerator = () => {
     if (!sets.length) void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets))
@@ -148,23 +178,41 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       setHumans(0)
     }
   }
-  const create = (over: Partial<Parameters<typeof createTable>[0]> = {}) =>
-    void createTable({
-      name: `${username}'s game`,
-      gameType,
-      deckType,
-      deckText,
-      seats: [...Array<string>(computers).fill(aiKind), ...Array<string>(humans).fill('HUMAN')],
-      aiDeckText: vsAi && aiDeck !== 'same' ? aiText : undefined,
-      ...options,
-      ...over,
-    })
+  /** Checks the deck against the rules first, so a refusal is explained here rather than by the server afterwards. */
+  const create = async (over: Partial<Parameters<typeof createTable>[0]> = {}) => {
+    const rules = over.deckType ?? deckType
+    setProblem(null)
+    setCreating(true)
+    try {
+      const { deck } = await rpc<{ deck: { valid: boolean; errors: string[]; validationErrors: string[] } }>('deckPreview', { text: deckText, deckType: rules })
+      if (!deck.valid) {
+        const why = [...deck.errors, ...deck.validationErrors].slice(0, 4)
+        setProblem(`Your deck is not valid for ${rules}.${why.length ? ' ' + why.join(' ') : ''} Change the deck rules or fix the deck.`)
+        return
+      }
+      await createTable({
+        name: `${username}'s game`,
+        gameType,
+        deckType,
+        deckText,
+        seats: [...Array<string>(computers).fill(aiKind), ...Array<string>(humans).fill('HUMAN')],
+        aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
+        aiRandom: vsAi && aiDeck === 'random' && !aiText,
+        ...options,
+        ...over,
+      })
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e))
+    } finally {
+      setCreating(false)
+    }
+  }
   /** The original's quick start buttons: a table with computers only, started by the owner in the lobby. */
   const quick = (seats: number) => {
     const freeForAll = serverState?.gameTypes.find((g) => g.minPlayers <= seats && g.maxPlayers >= seats && /free for all/i.test(g.name))
     const name = seats === 2 ? 'Two Player Duel' : freeForAll?.name
     if (!name) return
-    create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined })
+    void create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined, aiRandom: false })
   }
 
   return (
@@ -219,6 +267,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </select>
         )}
       </div>
+      {kindMismatch && (
+        <div className="bad small-text" data-testid="mismatch">
+          {isCommander(gameType) ? `${gameType} needs a commander deck, but the deck rules are ${deckType}.` : `${gameType} is not a commander game, but the deck rules are ${deckType}.`} Change one of them.
+        </div>
+      )}
       {!sizeOk && type && (
         <div className="bad small-text">
           {type.name} needs {type.minPlayers === type.maxPlayers ? type.minPlayers : `${type.minPlayers} to ${type.maxPlayers}`} players, this table has {players}.
@@ -228,12 +281,19 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         <div className="ai-deck" data-testid="ai-deck">
           <label>
             The computer plays
-            <select value={aiDeck} onChange={(e) => setAiDeck(e.target.value as typeof aiDeck)}>
+            <select value={aiDeck} onChange={(e) => { setAiDeck(e.target.value as typeof aiDeck); setAiText(''); setAiSummary(''); setAiShown(null) }}>
+              <option value="random">A random deck</option>
               <option value="same">The same deck as mine</option>
-              <option value="generated">A random deck</option>
+              <option value="generated">A random deck, I pick the colours</option>
               {Object.keys(saved).length > 0 && <option value="saved">One of my saved decks</option>}
             </select>
           </label>
+          {aiDeck === 'random' && (
+            <div className="row wrap">
+              <button className="small" onClick={() => void previewRandom()}>{aiText ? 'Another random deck' : 'Look at the deck first'}</button>
+              <span className="muted small-text">{aiText ? `${aiSummary}. Every computer plays this deck.` : 'Each computer gets its own random deck'}</span>
+            </div>
+          )}
           {aiDeck === 'generated' && (
             <div className="row wrap">
               <button className="small" onClick={openGenerator}>
@@ -242,8 +302,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               <span className="muted small-text">{aiText ? aiSummary : 'Pick colours first'}</span>
             </div>
           )}
+          {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
           {aiDeck === 'saved' && (
-            <select value="" aria-label="The computer's saved deck" onChange={(e) => e.target.value && (setAiText(toText(saved[e.target.value])), setAiSummary(e.target.value))}>
+            <select value="" aria-label="The computer's saved deck" onChange={(e) => e.target.value && (setAiText(toText(saved[e.target.value])), setAiSummary(e.target.value), setAiShown(saved[e.target.value]))}>
               <option value="">{aiSummary || 'Pick a saved deck…'}</option>
               {Object.keys(saved).map((n) => (
                 <option key={n}>{n}</option>
@@ -343,15 +404,22 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           <span>Rated</span>
         </label>
       </details>
+      {exporting && aiShown && <ExportDialog deck={aiShown} onClose={() => setExporting(false)} />}
       {generating && <GenerateDialog sets={sets} title="A deck for the computer" submit="Use this deck" onClose={() => setGenerating(false)} onResult={takeGenerated} />}
       <button
         className="primary"
-        disabled={!deckText.trim() || !sizeOk || (vsAi && aiDeck !== 'same' && !aiText)}
-        title={vsAi && aiDeck !== 'same' && !aiText ? 'Pick the computer’s deck first' : undefined}
-        onClick={() => create()}
+        disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
+        title={!deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText ? 'Pick the computer’s deck first' : undefined}
+        onClick={() => void create()}
+        data-testid="create-table"
       >
-        Create table
+        {creating ? 'Creating…' : vsAi ? 'Create table and play' : 'Create table'}
       </button>
+      {problem && (
+        <div className="bad problem" role="alert" data-testid="create-problem">
+          {problem}
+        </div>
+      )}
     </section>
   )
 }
@@ -360,7 +428,7 @@ export function Lobby() {
   const refresh = useStore((s) => s.refreshLobby)
   const username = useStore((s) => s.username)
   const disconnect = useStore((s) => s.disconnect)
-  const [deckType, setDeckType] = useState('Constructed - Freeform')
+  const [deckType, setDeckType] = useState(COMMANDER_DECK)
   const about = useUi((s) => s.aboutOpen)
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
@@ -390,12 +458,18 @@ export function Lobby() {
       </header>
       <Motd />
       <div className="lobby-grid">
-        <DeckBox deckType={deckType} />
-        <NewGame deckType={deckType} setDeckType={setDeckType} />
-        <TablesPanel />
-        <RoomChat />
-        <Players />
-        <FinishedMatches />
+        <div className="lobby-col side">
+          <NewGame deckType={deckType} setDeckType={setDeckType} />
+          <DeckBox deckType={deckType} />
+        </div>
+        <div className="lobby-col main">
+          <TablesPanel />
+          <div className="lobby-pair">
+            <RoomChat />
+            <Players />
+          </div>
+          <FinishedMatches />
+        </div>
       </div>
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}

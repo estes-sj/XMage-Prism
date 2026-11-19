@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Card, GameEvent } from '../../protocol/messages'
+import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
 import { plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
@@ -296,7 +297,8 @@ function AmountDialog({ event, min, max, label }: { event: GameEvent; min: numbe
 function MultiAmountDialog({ event }: { event: GameEvent }) {
   const answerString = useStore((s) => s.answerString)
   const labels = event.amountLabels ?? []
-  const [values, setValues] = useState<number[]>(() => labels.map(() => 0))
+  const limits = labels.map(parseAmountLabel)
+  const [values, setValues] = useState<number[]>(() => limits.map((l) => l.value))
   const min = event.min ?? 0
   const max = event.max ?? 99
   const total = values.reduce((a, b) => a + b, 0)
@@ -306,7 +308,7 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
       title={<Rich html={event.message ?? 'Distribute'} />}
       testId="multi-amount-dialog"
       footer={
-        <button className="primary" disabled={!ok} onClick={() => void answerString(values.join(','))}>
+        <button className="primary" disabled={!ok} onClick={() => void answerString(amountAnswer(values))}>
           OK
         </button>
       }
@@ -316,7 +318,13 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
           <span>
             <Rich html={l} />
           </span>
-          <input type="number" min={0} value={values[i]} onChange={(e) => setValues(values.map((v, j) => (j === i ? Number(e.target.value) : v)))} />
+          <input
+            type="number"
+            min={limits[i].min}
+            max={limits[i].max}
+            value={values[i]}
+            onChange={(e) => setValues(values.map((v, j) => (j === i ? Math.min(limits[i].max, Math.max(limits[i].min, Number(e.target.value) || 0)) : v)))}
+          />
         </label>
       ))}
       <p className={ok ? 'muted' : 'bad'}>

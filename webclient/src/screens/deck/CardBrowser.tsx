@@ -24,6 +24,9 @@ function Toggle({ on, label, title, onClick, className = '' }: { on: boolean; la
   )
 }
 
+const TYPE_ICON: Record<string, string> = { Creature: 'type_creatures', Land: 'type_land', Instant: 'type_instant', Sorcery: 'type_sorcery', Artifact: 'type_artifact', Enchantment: 'type_enchantment', Planeswalker: 'type_planeswalker' }
+const RARITY_ICON: Record<string, string> = { Common: 'rarity_common_20', Uncommon: 'rarity_uncommon_20', Rare: 'rarity_rare_20', Mythic: 'rarity_mythic_20' }
+
 /** Flip one value in a list; alt keeps only it, ctrl keeps everything else, as the original's toggles do. */
 function flip(list: string[], all: string[], value: string, e: React.MouseEvent): string[] {
   if (e.altKey) return [value]
@@ -132,12 +135,12 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
         ))}
         <span className="sep" />
         {RARITIES.map((r) => (
-          <Toggle key={r} on={rarities.includes(r)} className={`rarity-${r}`} label={r[0]} title={r} onClick={(e) => setRarities(flip(rarities, RARITIES, r, e))} />
+          <Toggle key={r} on={rarities.includes(r)} className={`rarity-${r}`} label={RARITY_ICON[r] ? <img src={`${import.meta.env.BASE_URL}ui/${RARITY_ICON[r]}.png`} alt={r[0]} width={20} height={20} /> : r[0]} title={r} onClick={(e) => setRarities(flip(rarities, RARITIES, r, e))} />
         ))}
       </div>
       <div className="filter-row wrap">
         {TYPES.map((t) => (
-          <Toggle key={t} on={types.includes(t)} label={t} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
+          <Toggle key={t} on={types.includes(t)} label={<>{TYPE_ICON[t] && <img src={`${import.meta.env.BASE_URL}ui/${TYPE_ICON[t]}.png`} alt="" width={16} height={16} />}{t}</>} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
         ))}
       </div>
       <div className="filter-row">

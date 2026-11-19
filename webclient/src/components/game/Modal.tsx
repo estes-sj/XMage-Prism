@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { CloseIcon } from '../icons'
 
 interface Props {
@@ -22,7 +23,8 @@ export function Modal({ title, children, onClose, wide, footer, testId }: Props)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
         <header className="modal-head">
@@ -36,6 +38,7 @@ export function Modal({ title, children, onClose, wide, footer, testId }: Props)
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -12,6 +12,7 @@ touched, so that merging `upstream/master` stays predictable.
 | `webclient/` | The browser client (Vite, React, TypeScript) and its Playwright tests |
 | `docker/` | Dockerfiles for the server image and the docs site, and `compose.dev.yml` with `dev/init.txt` for the test-mode dev stack |
 | `docs-site/` | Docusaurus documentation |
+| `desktop/` | Electron window around the web client (`XMAGE_URL`), see its README |
 
 ## New top-level files
 
@@ -24,7 +25,9 @@ are untouched and will also run on this fork.
 | File | Change |
 |---|---|
 | `pom.xml` | Adds the `Mage.Server.WebGateway` module in a profile that is only active on JDK 17 or newer, so builds on upstream's Java 8 baseline are unaffected |
-| `Mage.Server/src/main/java/mage/server/game/GameController.java` | `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it |
+| `Mage.Server/src/main/java/mage/server/game/GameController.java` | After `UNDO` it clears the cached views and sends a fresh update (see `GameSessionWatcher`). `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it |
+| `Mage/src/main/java/mage/game/GameImpl.java` | `restoreState` (what Undo uses) compared the bookmark with the stored state indexes (`savedStates.contains`) and cut `gameStates` at the bookmark number (in `restoreState` and `removeBookmark`), so Undo silently did nothing once a second bookmark existed (saved states `[0, 3]`). It now checks the bookmark's position and cuts `gameStates` after the state the bookmark points at. Drop this if upstream fixes it |
+| `Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java` | `clearCachedGameView()`. Upstream rebuilds a player's cached game view only on the game thread, and Undo runs on a network thread, so the update sent after an undo repeated the view from before it |
 | `Mage.Server/src/main/java/mage/server/Main.java` | `MageServerImpl` is kept in a local variable, and an opt-in `startWebGateway` hook loads the gateway by name when `-Dxmage.web.enabled=true` |
 
 ## Server internals the gateway depends on

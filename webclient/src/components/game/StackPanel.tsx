@@ -39,7 +39,7 @@ export function StackPanel() {
   board?.hand.forEach((c) => names.set(c.id, c.name))
 
   return (
-    <section className="stack-panel" aria-label="stack" data-testid="stack">
+    <section className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
       <header className="panel-title">
         Stack <span className="count">{stack.length}</span>
       </header>

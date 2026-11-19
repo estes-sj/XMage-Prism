@@ -3,7 +3,8 @@ import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
 
-export type Highlight = 'playable' | 'target' | 'pay' | 'select' | null
+/** weak: the engine allows the click, but the card looks unable to do it (a blocker that cannot block any attacker) */
+export type Highlight = 'playable' | 'target' | 'pay' | 'select' | 'weak' | null
 
 export interface TileProps {
   card: Card
@@ -27,7 +28,7 @@ export interface TileProps {
 export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu }: TileProps) {
   const perm = card.permanent
   const creature = card.types.includes('Creature')
-  const showPt = creature && card.power !== '' && card.power !== null && !card.faceDown
+  const showPt = creature && card.power !== '' && card.power !== null
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',

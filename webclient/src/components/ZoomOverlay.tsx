@@ -15,9 +15,11 @@ export function ZoomOverlay() {
   if (!zoom || !card) return null
   const shown = card.source ?? card
   const image = !shown.ability && !shown.faceDown && !!shown.setCode
+  // the picture of a Room is a portrait file with the card lying on its side
+  const sideways = image && shown.subtypes.includes('Room')
   return (
     <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
-      <div className="zoom-card">{image ? <CardImage card={shown} size="large" large /> : <CardFace card={card} large />}</div>
+      <div className={sideways ? 'zoom-card sideways' : 'zoom-card'}>{image ? <CardImage card={shown} size="large" large /> : <CardFace card={card} large />}</div>
     </div>
   )
 }

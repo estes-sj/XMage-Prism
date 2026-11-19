@@ -135,3 +135,9 @@ export async function playUntil(pages: Page[], done: () => Promise<boolean>, tim
   }
   throw new Error('timed out while playing')
 }
+
+/** The lobby starts on a Commander free for all against two random decks, these tests want the plain duel with the same deck on both sides. */
+export async function newDuel(page: Page) {
+  await page.getByRole('button', { name: 'Duel', exact: true }).click()
+  await page.getByLabel('The computer plays').selectOption('same')
+}

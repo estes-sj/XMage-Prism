@@ -29,6 +29,8 @@ export interface GameSession {
   tableId: string | null
   state: Game | null
   prompt: Prompt | null
+  /** the prompt just answered, kept so the prompt bar holds its shape until the next prompt arrives */
+  answered?: Prompt | null
   /** the last status line from the engine, e.g. "Precombat Main - Waiting for Bob" */
   info: string | null
   /** public game events, engine markup kept (colours, bold) */
@@ -54,6 +56,8 @@ export interface CreateTableOptions {
   /** the other seats: HUMAN, COMPUTER_MAD or COMPUTER_MONTE_CARLO */
   seats?: string[]
   aiDeckText?: string
+  /** the gateway makes a random legal deck for each computer seat */
+  aiRandom?: boolean
   skill?: number
   password?: string
   winsNeeded?: number
@@ -94,7 +98,9 @@ interface Store {
   /** set between the games of a match, when the engine wants the deck back */
   deckRequest: DeckRequest | null
 
-  connect: (url: string, username: string) => Promise<boolean>
+  connect: (url: string, username: string, password?: string) => Promise<boolean>
+  /** reserves a name behind a password, then signs in with it */
+  register: (url: string, username: string, password: string) => Promise<boolean>
   disconnect: () => void
   clearError: () => void
   setDeckText: (text: string) => void
@@ -134,6 +140,8 @@ interface Store {
   playerAction: (action: string, data?: string | number | null, keepPrompt?: boolean) => Promise<void>
   payMana: (manaType: string) => Promise<void>
 }
+
+let keepAlive: ReturnType<typeof setInterval> | undefined
 
 const DECK_KEY = 'xmage.deckText'
 const WAITING = /(^|\s-\s)Waiting for /
@@ -201,6 +209,8 @@ export const useStore = create<Store>((set, get) => {
   let demoEngine: DemoEngine | null = null
   let demoSource: { state: Game; prompt: Prompt | null } | null = null
   let gatewayUrl = ''
+  // kept in memory only, so a dropped socket can sign back in without asking again
+  let loginPassword = ''
   let signedOut = true
 
   const client = new GatewayClient(
@@ -227,6 +237,7 @@ export const useStore = create<Store>((set, get) => {
         await client.connect(gatewayUrl)
         const { connected } = await client.call<{ connected: boolean }>('connect', {
           username,
+          password: loginPassword,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
         })
@@ -320,7 +331,7 @@ export const useStore = create<Store>((set, get) => {
       }
       case 'END_GAME_INFO':
         play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
-        updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null }))
+        updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null, answered: null }))
         return
       case 'GAME_ERROR':
         fail(new Error(((env.payload as GameEvent).message ?? '').replace(/<[^>]*>/g, '')))
@@ -340,6 +351,7 @@ export const useStore = create<Store>((set, get) => {
       } else if (env.type === 'GAME_OVER') {
         next.over = true
         next.prompt = null
+        next.answered = null
         next.info = event.message ?? g.info
       } else if (env.type === 'GAME_UPDATE_AND_INFORM') {
         const text = event.message ?? ''
@@ -405,7 +417,7 @@ export const useStore = create<Store>((set, get) => {
       if (demoEngine) applyDemo(demoEngine.dispatch(type, extra))
       return
     }
-    if (clearPrompt) updateGame(() => ({ prompt: null }))
+    if (clearPrompt) updateGame((g) => ({ prompt: null, answered: g.prompt ?? g.answered }))
     try {
       await client.call(type, { gameId: game.gameId, ...extra })
     } catch (e) {
@@ -430,12 +442,27 @@ export const useStore = create<Store>((set, get) => {
     requests: [],
     deckRequest: null,
 
-    async connect(url, username) {
+    async register(url, username, password) {
+      try {
+        await client.connect(url)
+        await client.call('register', { username, password })
+        client.close()
+      } catch (e) {
+        client.close()
+        fail(e)
+        return false
+      }
+      return get().connect(url, username, password)
+    },
+
+    async connect(url, username, password = '') {
       try {
         gatewayUrl = url
+        loginPassword = password
         await client.connect(url)
         const { connected } = await client.call<{ connected: boolean }>('connect', {
           username,
+          password,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
         })
@@ -446,6 +473,9 @@ export const useStore = create<Store>((set, get) => {
         }
         signedOut = false
         set({ username, error: null })
+        // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
+        clearInterval(keepAlive)
+        keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)
         const { state } = await client.call<{ state: ServerState }>('serverState')
         set({ serverState: state })
         await get().refreshLobby()
@@ -459,6 +489,7 @@ export const useStore = create<Store>((set, get) => {
 
     disconnect() {
       signedOut = true
+      clearInterval(keepAlive)
       client.close()
       set({ status: 'idle', reconnecting: false, username: '', game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
@@ -494,13 +525,10 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
+    /** a refusal is thrown, the lobby shows it next to the button */
     async createTable(options) {
-      try {
-        await client.call('createTable', { ...options })
-        await get().refreshLobby()
-      } catch (e) {
-        fail(e)
-      }
+      await client.call('createTable', { ...options })
+      await get().refreshLobby()
     },
 
     async joinTable(tableId, deckText, password) {

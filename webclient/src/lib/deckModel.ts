@@ -98,14 +98,20 @@ export interface Stats {
   /** coloured mana symbols in the costs, what the basic lands should follow */
   symbols: Record<string, number>
   types: Record<string, number>
+  /** the curve split by colour: one letter, M for a gold card, C for colourless */
+  curveColors: Record<string, number>[]
+  /** spells and lands by rarity */
+  rarities: Record<string, number>
 }
 
 export function statsOf(list: DeckEntry[]): Stats {
-  const stats: Stats = { total: 0, lands: 0, spells: 0, averageValue: 0, curve: Array(8).fill(0), colors: {}, symbols: {}, types: {} }
+  const stats: Stats = { total: 0, lands: 0, spells: 0, averageValue: 0, curve: Array(8).fill(0), colors: {}, symbols: {}, types: {}, curveColors: Array.from({ length: 8 }, () => ({})), rarities: {} }
   let valueSum = 0
   for (const e of list) {
     stats.total += e.count
     stats.types[typeOf(e)] = (stats.types[typeOf(e)] ?? 0) + e.count
+    const rarity = e.card?.rarity || 'Unknown'
+    stats.rarities[rarity] = (stats.rarities[rarity] ?? 0) + e.count
     if (isLand(e)) {
       stats.lands += e.count
       continue
@@ -115,6 +121,9 @@ export function statsOf(list: DeckEntry[]): Stats {
     if (!c) continue
     valueSum += c.manaValue * e.count
     stats.curve[Math.min(c.manaValue, 7)] += e.count
+    const colour = c.colors.length > 1 ? 'M' : c.colors || 'C'
+    const slot = stats.curveColors[Math.min(c.manaValue, 7)]
+    slot[colour] = (slot[colour] ?? 0) + e.count
     for (const ch of c.colors || 'C') stats.colors[ch] = (stats.colors[ch] ?? 0) + e.count
     for (const m of c.manaCost.matchAll(/\{([^}]+)}/g)) {
       for (const ch of 'WUBRG') if (m[1].includes(ch)) stats.symbols[ch] = (stats.symbols[ch] ?? 0) + e.count

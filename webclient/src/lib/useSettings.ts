@@ -17,9 +17,13 @@ export interface UiSettings {
   avatar: string
   /** play the original client's sounds */
   sound: boolean
+  /** an id from THEMES, the colours of the frames and the menu backgrounds */
+  theme: string
+  /** draw a token that copies a card with that card's picture, when it has no token art */
+  copyArt: boolean
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

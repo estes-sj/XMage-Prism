@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.javalin.websocket.WsContext;
 import mage.interfaces.MageServer;
 import mage.interfaces.callback.ClientCallback;
+import mage.server.AuthorizedUser;
+import mage.server.AuthorizedUserRepository;
 import mage.server.Main;
 import mage.server.managers.ManagerFactory;
 import mage.server.web.dto.Dto;
@@ -89,6 +91,10 @@ final class WebSession {
         String id = msg.path("id").asText(null);
         String type = msg.path("type").asText("");
         try {
+            if (userName != null && !"connect".equals(type)) {
+                // the server drops a user it has not heard from in about three minutes
+                server.ping(sessionId, "web");
+            }
             handle(id, type, msg.path("payload"));
         } catch (Exception e) {
             logger.warn("command " + type + " failed for session " + sessionId, e);
@@ -106,7 +112,19 @@ final class WebSession {
                             + ", this server speaks version " + Json.PROTOCOL_VERSION + ". Reload the page to get a matching client.");
                 }
                 String user = payload.path("username").asText("");
-                boolean ok = server.connectUser(user, payload.path("password").asText(""), sessionId,
+                String password = payload.path("password").asText("");
+                // the server runs without authentication so anyone may join by name. A registered name is the
+                // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
+                AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
+                if (account != null) {
+                    if (!account.doCredentialsMatch(user, password)) {
+                        throw new IllegalArgumentException(password.isEmpty()
+                                ? "This name is registered. Enter its password." : "Wrong password for this name.");
+                    }
+                    managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
+                            .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
+                }
+                boolean ok = server.connectUser(user, password, sessionId,
                         payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());
                 if (ok) {
                     userName = user;
@@ -115,6 +133,27 @@ final class WebSession {
                     applySettings(payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null);
                 }
                 reply(id, p -> p.put("connected", ok));
+                break;
+            }
+            case "register": {
+                // optional account: reserves a name behind a password. The email column is unique in the engine's
+                // table and the web client has none, so it gets a placeholder
+                String user = payload.path("username").asText("");
+                String password = payload.path("password").asText("");
+                if (!user.matches("[A-Za-z0-9_]{3,14}")) {
+                    throw new IllegalArgumentException("Names are 3 to 14 letters, digits or _.");
+                }
+                if (password.length() < 8) {
+                    throw new IllegalArgumentException("A password needs at least 8 characters.");
+                }
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    if (AuthorizedUserRepository.getInstance().getByName(user) != null
+                            || managers.userManager().getUserByName(user).isPresent()) {
+                        throw new IllegalArgumentException("That name is taken.");
+                    }
+                    AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
+                }
+                reply(id, p -> p.put("registered", true));
                 break;
             }
             case "setSettings": {
@@ -427,6 +466,7 @@ final class WebSession {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+        requireValid(deck, deckType, "Your deck");
 
         List<PlayerType> others = new ArrayList<>();
         if (payload.has("seats")) {
@@ -459,9 +499,15 @@ final class WebSession {
         options.setLimited(deckType.startsWith("Limited") || deckType.startsWith("Variant Magic - Freeform Unlimited Commander"));
 
         UUID room = mainRoom();
-        TableView table = server.roomCreateTable(sessionId, room, options);
+        TableView table;
+        try {
+            table = server.roomCreateTable(sessionId, room, options);
+        } catch (Exception e) {
+            throw new IllegalStateException(e.getMessage() == null ? "The server refused to create the table" : e.getMessage()
+                    + ". You may already have two tables that have not started, remove one and try again.");
+        }
         if (table == null) {
-            throw new IllegalStateException("The server refused to create the table");
+            throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         String aiText = payload.path("aiDeckText").asText("");
@@ -469,8 +515,19 @@ final class WebSession {
             if (!joined || type == PlayerType.HUMAN) {
                 continue;
             }
-            DeckCardLists aiDeck = aiText.isEmpty() ? deck : deckOrFail(aiText);
+            DeckCardLists aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+            if (!aiText.isEmpty()) {
+                requireValid(aiDeck, deckType, "The computer's deck");
+            }
             joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, payload.path("skill").asInt(1), aiDeck, "");
+        }
+        if (!joined) {
+            server.tableRemove(sessionId, room, table.getTableId());
+            throw new IllegalStateException("The table could not be filled, a deck was refused for " + deckType + ".");
+        }
+        // a table of only computers is full, so there is nobody to wait for
+        if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
+            server.matchStart(sessionId, room, table.getTableId());
         }
         boolean ok = joined;
         TableView fresh = server.roomGetTableById(room, table.getTableId());
@@ -526,6 +583,28 @@ final class WebSession {
             out.add(Json.MAPPER.treeToValue(e, Dto.DeckEntry.class));
         }
         return out;
+    }
+
+    private static void requireValid(DeckCardLists lists, String deckType, String who) {
+        List<String> errors = new ArrayList<>();
+        if (!DeckSupport.validate(lists, deckType, errors)) {
+            String first = errors.stream().limit(3).collect(java.util.stream.Collectors.joining("; "));
+            throw new IllegalArgumentException(who + " is not valid for " + deckType + (first.isEmpty() ? "" : ": " + first));
+        }
+    }
+
+    /** A random legal deck for a computer seat, a singleton deck with a commander for the commander formats. */
+    private static DeckCardLists randomDeck(String deckType) {
+        boolean commander = deckType.contains("Commander") || deckType.contains("Brawl") || deckType.contains("Oathbreaker");
+        Dto.GenOptions options = new Dto.GenOptions("XX", "all", commander ? 100 : 60, commander, false, false, false, commander, false, 38, 21, 41, "default");
+        for (int attempt = 0; attempt < 5; attempt++) {
+            Dto.GeneratedDeck made = RandomDeck.generate(options);
+            DeckCardLists lists = DeckSupport.fromEntries(made.main(), made.sideboard());
+            if (DeckSupport.validate(lists, deckType, new ArrayList<>())) {
+                return lists;
+            }
+        }
+        throw new IllegalStateException("Could not make a random deck that is legal for " + deckType + ", pick a deck for the computer.");
     }
 
     private static DeckCardLists deckOrFail(String text) throws Exception {

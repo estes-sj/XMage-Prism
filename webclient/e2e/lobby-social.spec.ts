@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, playUntil, uniqueName } from './helpers'
+import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 test('lobby chat, watching, hand requests and rollback between two players', async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()
@@ -19,6 +19,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
 
   // A opens a passworded table for a human
   for (const p of [a, b]) await p.getByRole('button', { name: /Load: Mono red/ }).click()
+  await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('table-options').locator('summary').click()
   await a.getByTestId('table-options').getByLabel('Password').fill('sesame')
@@ -61,7 +62,6 @@ test('quick 4 player start seats three computers', async ({ page }) => {
   await login(page, uniqueName('quad'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await page.getByTestId('quick-4').click()
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.seat.theirs')).toHaveCount(3)
   await page.getByTestId('concede').click()
@@ -74,8 +74,8 @@ test('a best-of-three match asks for the deck between games', async ({ page }) =
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await page.getByTestId('table-options').locator('summary').click()
   await page.getByTestId('table-options').getByLabel('Games to win').fill('2')
+  await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   await page.getByTestId('concede').click()
@@ -93,9 +93,10 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('rply'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(8_000) // the engine saves the game while it runs, an instant concede leaves nothing to replay
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()

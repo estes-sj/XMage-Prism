@@ -65,7 +65,7 @@ function TableRow({ table }: { table: Table }) {
   }
 
   return (
-    <tr data-testid="table-row">
+    <tr data-testid="table-row" className={`row-${stateGroup(table.state).toLowerCase()}`}>
       <td>
         {table.name}
         {table.passworded && <span title="Needs a password"> 🔒</span>}
@@ -77,7 +77,12 @@ function TableRow({ table }: { table: Table }) {
         {table.skillLevel?.toLowerCase()}
         {table.rated ? ', rated' : ''}
       </td>
-      <td>{table.state}</td>
+      <td>
+        <span className={`state state-${stateGroup(table.state).toLowerCase()}`}>
+          <img src={`${import.meta.env.BASE_URL}ui/state_${stateGroup(table.state) === 'Waiting' ? 'waiting' : stateGroup(table.state) === 'Active' ? 'active' : 'finished'}.png`} alt="" width={16} height={16} />
+          {table.state.toLowerCase().replace(/_/g, ' ')}
+        </span>
+      </td>
       <td className="row">
         {waiting && !mine && !full && (
           <button className="small primary" disabled={!deckText.trim()} onClick={join}>
@@ -155,6 +160,7 @@ export function TablesPanel() {
         <Chips label="Rating" all={['Rated', 'Unrated'] as const} on={rating} toggle={toggleRating} />
         <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
       </div>
+      <div className="table-scroll">
       <table className="tables">
         <thead>
           <tr>
@@ -180,6 +186,7 @@ export function TablesPanel() {
           )}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }

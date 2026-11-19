@@ -2,6 +2,7 @@ import { memo, useEffect, useState } from 'react'
 import type { Card } from '../protocol/messages'
 import { imageCandidates, loadImageTables, onTablesLoaded, tablesReady, type ImageSize } from '../images/resolver'
 import { ManaCost, RulesLine } from '../lib/richText'
+import { useSettings } from '../lib/useSettings'
 import { useStore } from '../state/store'
 import type { Game } from '../protocol/messages'
 
@@ -99,6 +100,7 @@ interface Props {
 /** A card's picture with fallbacks: the next address if one fails, then the text face. */
 export const CardImage = memo(function CardImage({ card, size = 'normal', large }: Props) {
   const ready = useTablesReady()
+  useSettings((s) => s.ui.copyArt) // redraw when the setting changes
   const candidates = ready || !card.token ? imageCandidates(card, size) : []
   const key = candidates.join('|')
   const [tried, setTried] = useState({ key, index: 0, loaded: false })

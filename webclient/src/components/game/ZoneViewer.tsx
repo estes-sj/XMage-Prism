@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { CardTile } from '../CardTile'
+import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
@@ -48,6 +49,8 @@ export function ZoneViewer() {
   const zone = useUi((s) => s.zone)
   const close = useUi((s) => s.openZone)
   const state = useStore((s) => s.game?.state)
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const answerUuid = useStore((s) => s.answerUuid)
   if (!zone || !state) return null
 
   const player = state.players.find((p) => p.id === zone.playerId)
@@ -80,6 +83,9 @@ export function ZoneViewer() {
       break
   }
 
+  // only your own cards can be played, and only when the engine says so
+  const pick = (card: (typeof cards)[number]) => (player?.you ? cardInteraction(prompt, card, true, state.step) : null)
+
   return (
     <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)}>
       {cards.length === 0 ? (
@@ -88,7 +94,20 @@ export function ZoneViewer() {
         <div className="card-grid">
           {cards.map((card) => (
             <div key={card.id} className="grid-card">
-              <CardTile card={card} width={150} />
+              <CardTile
+                card={card}
+                width={150}
+                highlight={pick(card)?.highlight}
+                onClick={
+                  pick(card)
+                    ? () => {
+                        // the cast goes on, the window would only hide the table
+                        close(null)
+                        void answerUuid(card.id)
+                      }
+                    : undefined
+                }
+              />
             </div>
           ))}
         </div>
@@ -111,6 +130,7 @@ export function AutoWindows() {
     ...(state.revealed ?? []).map((g) => ({ kind: 'Revealed', g })),
     ...(state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
     ...(state.exileZones ?? []).map((g) => ({ kind: 'Exile', g })),
+    ...(state.companions ?? []).map((g) => ({ kind: 'Companion', g })),
   ].filter(({ g }) => g.cards.length > 0)
   // a card the open prompt can pick is clickable here, as it is in the original's windows
   const targets = new Set(prompt?.type === 'GAME_TARGET' ? (prompt.event.targets ?? []) : [])

@@ -1,0 +1,69 @@
+import { expect, test } from '@playwright/test'
+import { login, newDuel, playStep, uniqueName } from './helpers'
+
+test('the default table is a commander free for all against random decks, and it starts by itself', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('ffa'))
+  await expect(page.getByLabel('Game type')).toHaveValue('Commander Free For All')
+  await expect(page.getByLabel('Deck rules')).toHaveValue('Variant Magic - Commander')
+  await expect(page.getByLabel('The computer plays')).toHaveValue('random')
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('.seat.theirs')).toHaveCount(2)
+})
+
+test('a deck that breaks the rules is explained next to the button', async ({ page }) => {
+  await login(page, uniqueName('bad'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('create-problem')).toContainText('not valid for Variant Magic - Commander')
+  await expect(page.getByTestId('board')).toHaveCount(0)
+})
+
+test('a game and a deck rule of different kinds is flagged before creating', async ({ page }) => {
+  await login(page, uniqueName('mix'))
+  await page.getByLabel('Deck rules').selectOption('Constructed - Freeform')
+  await expect(page.getByTestId('mismatch')).toBeVisible()
+  await expect(page.getByTestId('create-table')).toBeDisabled()
+})
+
+test('a player who sits in the lobby for four minutes can still create a table', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('idle'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await page.waitForTimeout(240_000)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+})
+
+test('the prompt bar and its first button stay put from prompt to prompt, and opponents sit side by side', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('shape'))
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('.seat.theirs')).toHaveCount(2)
+  const xs = await page.locator('.seat.theirs').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)))
+  expect(new Set(xs).size).toBe(2)
+  // record the boxes on every frame while the game plays on
+  await page.evaluate(() => {
+    const w = window as unknown as { __boxes: string[] }
+    w.__boxes = []
+    const tick = () => {
+      const bar = document.querySelector('.prompt')?.getBoundingClientRect()
+      const btn = document.querySelector('.prompt .prompt-buttons button')?.getBoundingClientRect()
+      if (bar && btn) w.__boxes.push([bar.x, bar.y, bar.width, bar.height, btn.x, btn.y].map(Math.round).join(','))
+      requestAnimationFrame(tick)
+    }
+    tick()
+  })
+  for (let i = 0; i < 12; i++) {
+    await playStep(page)
+    await page.waitForTimeout(400)
+  }
+  const boxes = await page.evaluate(() => (window as unknown as { __boxes: string[] }).__boxes)
+  expect(boxes.length).toBeGreaterThan(20)
+  expect([...new Set(boxes)]).toHaveLength(1)
+})

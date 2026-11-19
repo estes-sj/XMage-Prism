@@ -41,6 +41,9 @@ export function GameEndDialog() {
           </div>
           {tab === 'result' ? (
             <div className="result">
+              <div className={`end-banner ${end.won ? 'won' : 'lost'}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}ui/game_${end.won ? 'won' : 'lost'}.jpg)` }}>
+                {end.won ? 'Victory' : 'Defeat'}
+              </div>
               <p className="result-line">
                 <Rich html={end.gameInfo} />
               </p>

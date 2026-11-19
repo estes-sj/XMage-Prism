@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Rich } from '../../lib/richText'
+import { nameColor } from '../../lib/looks'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 
@@ -44,14 +45,14 @@ export function LogPanel() {
       <div className="log-lines" data-testid={tab === 'log' ? 'log' : 'chat'}>
         {tab === 'log' &&
           log.map((line, i) => (
-            <div key={i} className="log-line">
+            <div key={i} className={`log-line ${/^turn \d+/i.test(line.replace(/<[^>]*>/g, '').trim()) ? 'turn' : ''}`}>
               <Rich html={line} />
             </div>
           ))}
         {tab === 'chat' &&
           chat.map((m, i) => (
             <div key={i} className="chat-line">
-              {m.username && <strong>{m.username}: </strong>}
+              {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
               <Rich html={m.message ?? ''} />
             </div>
           ))}

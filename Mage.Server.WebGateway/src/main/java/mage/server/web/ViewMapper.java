@@ -196,7 +196,8 @@ final class ViewMapper {
                 groups(g.getRevealed(), m),
                 lookedAtGroups(g.getLookedAt()),
                 exileGroups(g.getExile(), m),
-                otherHands(g));
+                otherHands(g),
+                groups(g.getCompanion(), m));
     }
 
     /** Hands arrive as set codes and numbers only, the cards are built from the card database like the Swing client does. */
@@ -293,7 +294,18 @@ final class ViewMapper {
                 cards(p.getExile(), marks),
                 command,
                 p.getStatesSavedSize(),
-                cards(p.getSideboard(), marks));
+                cards(p.getSideboard(), marks),
+                passedSkip(p));
+    }
+
+    private static String passedSkip(PlayerView p) {
+        if (p.isPassedTurn()) return "PASS_PRIORITY_UNTIL_NEXT_TURN";
+        if (p.isPassedUntilEndOfTurn()) return "PASS_PRIORITY_UNTIL_TURN_END_STEP";
+        if (p.isPassedUntilNextMain()) return "PASS_PRIORITY_UNTIL_NEXT_MAIN_PHASE";
+        if (p.isPassedAllTurns()) return "PASS_PRIORITY_UNTIL_MY_NEXT_TURN";
+        if (p.isPassedUntilStackResolved()) return "PASS_PRIORITY_UNTIL_STACK_RESOLVED";
+        if (p.isPassedUntilEndStepBeforeMyTurn()) return "PASS_PRIORITY_UNTIL_END_STEP_BEFORE_MY_NEXT_TURN";
+        return null;
     }
 
     static Dto.Card card(CardView c, Marks marks) {

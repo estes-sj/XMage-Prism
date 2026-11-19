@@ -3,6 +3,7 @@ import type { CardResult, DeckEntry, GenOptions, GeneratedDeck, Legality, SetInf
 import { Modal } from '../../components/game/Modal'
 import { BASIC_LANDS, COLOR_NAMES, count, suggestLands, type Deck } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
+import { ManaSymbol } from '../../lib/richText'
 
 const asError = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -262,7 +263,7 @@ export function GenerateDialog({ sets, onClose, onResult, title = 'Generate a de
         <span className="muted">Colours</span>
         {COLOR_KEYS.map((c) => (
           <button key={c} className={`tog color-${c} ${picked.includes(c) ? 'on' : ''}`} aria-pressed={picked.includes(c)} title={COLOR_NAMES[c]} onClick={() => toggle(c)}>
-            {c}
+            <ManaSymbol symbol={c} size={22} />
           </button>
         ))}
         <label className="inline" title="Random colours added to the ones you picked">

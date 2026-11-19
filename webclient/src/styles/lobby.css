@@ -172,16 +172,33 @@ table.keys {
 
 .demo-links {
   display: grid;
-  gap: 4px;
-  padding-top: 10px;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
+  text-align: center;
+}
+.demo-links .row {
+  justify-content: center;
+  gap: 6px;
+}
+.demo-links .row a {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
 }
 .demo-links a {
   color: #e0c574;
   font-size: 12px;
+  text-decoration: none;
 }
 .demo-links a:hover {
   text-decoration: underline;
+}
+.demo-links .row a:hover {
+  border-color: #e0c574;
+  text-decoration: none;
 }
 
 /* a hand of portraits fanned along the bottom of the login page */
@@ -302,4 +319,12 @@ table.keys {
 }
 .table-options summary {
   cursor: pointer;
+}
+/* a phone is narrower than the table, so the table scrolls by itself and the header wraps */
+.table-scroll {
+  overflow-x: auto;
+}
+.lobby .topbar {
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }

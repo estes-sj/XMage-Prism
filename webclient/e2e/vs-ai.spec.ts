@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
-import { login, playUntil, uniqueName } from './helpers'
+import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 test('play a duel against the computer and concede', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('solo'))
 
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // play until the game has gone a couple of turns and we hold a land on the battlefield
@@ -32,8 +32,8 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   page.on('websocket', (ws) => ws.on('framesent', (f) => sentFrames.push(String(f.payload))))
   await login(page, uniqueName('undo'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
@@ -45,13 +45,14 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   }
   await land.click()
   // the engine takes a land drop for good, tapping a land for mana is what Undo takes back
-  const mine = page.locator('.seat.mine .battlefield .card-tile[data-types~="Land"]').first()
+  // the land just played is the last one on the battlefield, earlier lands may already be tapped
+  const mine = page.locator('.seat.mine .battlefield .card-tile[data-types~="Land"]').last()
   await expect(mine).toBeVisible()
   await mine.click()
   await expect(mine).toHaveClass(/tapped/)
   await expect(page.getByTestId('undo')).toBeVisible()
-  // the client's part: the button is offered and asks the engine to undo. Whether the engine takes the tap back is
-  // upstream's: its own TODO calls undo from the network thread "a critical bug"
   await page.getByTestId('undo').click()
   await expect.poll(() => sentFrames.some((f) => /"action":"UNDO"/.test(f))).toBe(true)
+  // and the engine takes the tap back (upstream's restoreState refused this before the fork's fix)
+  await expect(mine).not.toHaveClass(/tapped/, { timeout: 10_000 })
 })

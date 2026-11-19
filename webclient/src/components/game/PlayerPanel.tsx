@@ -1,3 +1,4 @@
+import { useFlash } from '../../lib/useFlash'
 import { memo, useMemo } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
@@ -6,8 +7,11 @@ import { useSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
-import { CommandIcon, EnergyIcon, ExileIcon, GraveyardIcon, HandIcon, LandIcon, LibraryIcon, LifeIcon, MonarchIcon, PoisonIcon, RadIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
+import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
 import { cardInteraction, playerIsTargetable } from './interaction'
+
+/** The original's picture for a zone or counter. */
+const Info = ({ n, size = 16 }: { n: string; size?: number }) => <img className="info-icon" src={`${import.meta.env.BASE_URL}info/${n}.png`} alt="" width={size} height={size} draggable={false} />
 
 const POOL: [keyof Player['mana'], string, string][] = [
   ['white', 'W', 'WHITE'],
@@ -29,10 +33,10 @@ function clock(seconds: number): string {
 /** Icon and label for the player counters the original shows, any other counter is shown by name. */
 function counterIcon(name: string) {
   const n = name.toLowerCase()
-  if (n.includes('poison')) return <PoisonIcon size={13} />
-  if (n.includes('energy')) return <EnergyIcon size={13} />
+  if (n.includes('poison')) return <Info n="poison" size={14} />
+  if (n.includes('energy')) return <Info n="energy" size={14} />
   if (n.includes('experience')) return <StarIcon size={13} />
-  if (n.includes('rad')) return <RadIcon size={13} />
+  if (n.includes('rad')) return <Info n="rad" size={14} />
   if (n.includes('ticket')) return <TicketIcon size={13} />
   return null
 }
@@ -101,10 +105,12 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
   const creatures = player.battlefield.filter((c) => c.types.includes('Creature') && !c.token).length
   const tokens = player.battlefield.filter((c) => c.token).length
 
+  const lifeFlash = useFlash(player.life)
+
   const damage = useMemo(() => {
     const out: { commander: string; damage: number }[] = []
     for (const p of everyone) {
-      for (const c of [...p.command, ...p.battlefield]) {
+      for (const c of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile]) {
         const dealt = c.commanderInfo?.damage[player.name]
         if (dealt) out.push({ commander: c.name, damage: dealt })
       }
@@ -113,6 +119,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
   }, [everyone, player.name])
 
   const zone = (z: 'graveyard' | 'exile' | 'command') => () => openZone({ playerId: player.id, zone: z })
+  /** a card in a zone that can be cast or activated from there now, such as Gravecrawler with a Zombie in play */
+  const usable = (cards: Card[]) => cards.filter((c) => cardInteraction(prompt, c, player.you, step)?.highlight === 'playable').length
+  const hint = (n: number) => (n > 0 ? `hint` : '')
 
   return (
     <div
@@ -143,8 +152,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
 
       <div className="pp-life-row">
         <span className="pp-life" aria-label="life" title="Life">
-          <LifeIcon size={18} />
-          <b className="life" data-testid="life">
+          <Info n="life" size={30} />
+          <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
             {player.life}
           </b>
         </span>
@@ -157,20 +166,20 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
 
       <div className="pp-zones">
         <span className="chip" title="Hand">
-          <HandIcon size={14} /> {player.handCount}
+          <Info n="hand" size={14} /> {player.handCount}
         </span>
         <span className="chip" title="Library">
-          <LibraryIcon size={14} /> {player.libraryCount}
+          <Info n="library" size={14} /> {player.libraryCount}
         </span>
-        <button className="chip action" title={`Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
-          <GraveyardIcon size={14} /> {player.graveyard.length}
+        <button className={`chip action ${hint(usable(player.graveyard))}`} title={usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
+          <Info n="grave" size={14} /> {player.graveyard.length}
         </button>
-        <button className="chip action" title="Exile" onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
-          <ExileIcon size={14} /> {player.exile.length}
+        <button className={`chip action ${hint(usable(player.exile))}`} title={usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
+          <Info n="exile" size={14} /> {player.exile.length}
         </button>
         {player.command.length > 0 && (
-          <button className="chip action" title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }}>
-            <CommandIcon size={14} /> {player.command.length}
+          <button className={`chip action ${hint(usable(player.command))}`} title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }}>
+            <Info n="command_zone" size={14} /> {player.command.length}
           </button>
         )}
       </div>

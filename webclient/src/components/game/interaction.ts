@@ -17,7 +17,9 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
     case 'GAME_SELECT': {
       if (card.playable) return { highlight: 'playable', uuid: card.id }
       if (mine && step === 'DECLARE_ATTACKERS' && card.canAttack) return { highlight: 'playable', uuid: card.id }
-      if (mine && step === 'DECLARE_BLOCKERS' && card.canBlock) return { highlight: 'playable', uuid: card.id }
+      if (mine && step === 'DECLARE_BLOCKERS' && card.canBlock) {
+        return { highlight: canBlockAny(card, prompt.event.game) ? 'playable' : 'weak', uuid: card.id }
+      }
       return null
     }
     case 'GAME_TARGET':
@@ -27,6 +29,24 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
     default:
       return null
   }
+}
+
+const plain = (rule: string) => rule.replace(/<[^>]*>/g, '').trim()
+const has = (card: Card, keyword: RegExp) => card.rules.some((r) => keyword.test(plain(r)))
+
+/**
+ * Whether the card could block at least one attacker, read from the keywords on the cards. The engine marks every untapped
+ * creature as a possible blocker and only refuses the pairing after the click. This knows flying, reach, "can't block" and
+ * "can't be blocked"; anything else is assumed to be blockable, so a card is never hidden by a rule that is not understood.
+ */
+export function canBlockAny(blocker: Card, game: Game | undefined): boolean {
+  if (!game) return true
+  if (has(blocker, new RegExp(`^(?:\\{this\\}|${blocker.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}) can't block\\.?$`, 'i'))) return false
+  const { attackers } = combatSets(game)
+  const attacking = game.players.flatMap((p) => p.battlefield).filter((c) => attackers.has(c.id))
+  if (attacking.length === 0) return true
+  const reaches = has(blocker, /^(flying|reach)\b/i)
+  return attacking.some((a) => !has(a, /^can't be blocked\.?$/i) && (reaches || !has(a, /^flying\b/i)))
 }
 
 export function playerIsTargetable(prompt: Prompt | null, player: Player): boolean {

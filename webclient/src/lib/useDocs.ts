@@ -9,8 +9,8 @@ let loaded: Promise<string | null> | null = null
 function loadDocsUrl(): Promise<string | null> {
   if (!loaded) {
     loaded = fetch('/config.json')
-      .then((r) => (r.ok ? (r.json() as Promise<{ docsPort?: number }>) : { docsPort: 0 }))
-      .then(({ docsPort }) => (docsPort ? `${location.protocol}//${location.hostname}:${docsPort}` : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ docsPort?: number; docsUrl?: string }>) : { docsPort: 0 }))
+      .then(({ docsPort, docsUrl }) => docsUrl || (docsPort ? `${location.protocol}//${location.hostname}:${docsPort}` : null))
       .catch(() => null)
   }
   return loaded

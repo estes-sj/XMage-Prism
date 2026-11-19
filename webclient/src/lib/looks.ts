@@ -13,6 +13,13 @@ export const ARENAS = [
   { id: 'pixel', name: '16-bit' },
 ] as const
 
+export const THEMES = [
+  { id: 'gold', name: 'Gold' },
+  { id: 'island', name: 'Island' },
+  { id: 'coffee', name: 'Coffee' },
+  { id: 'carbon', name: 'Carbon fiber' },
+] as const
+
 export const arenaUrl = (id: string) => `${base}arenas/${id}.webp`
 
 export const AVATAR_IDS = Array.from({ length: 23 }, (_, i) => String(i + 10))
@@ -24,4 +31,11 @@ export function avatarFor(name: string, chosen: string | null): string {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return AVATAR_IDS[h % AVATAR_IDS.length]
+}
+
+/** A stable, readable colour per name, for chat speakers. */
+export function nameColor(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return `hsl(${h % 360} 60% 68%)`
 }

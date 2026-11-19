@@ -6,8 +6,14 @@ import './styles/base.css'
 import './styles/lobby.css'
 import './styles/deck.css'
 import './styles/game.css'
+import './styles/polish.css'
+import { useSettings } from './lib/useSettings'
 
 void loadImageTables()
+
+const applyTheme = (t: string) => (document.documentElement.dataset.theme = t)
+applyTheme(useSettings.getState().ui.theme)
+useSettings.subscribe((s) => applyTheme(s.ui.theme))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -173,6 +173,8 @@ export interface Game {
     combat: CombatGroup[];
     revealed: CardGroup[];
     lookedAt: CardGroup[];
+    /** companions still outside the game, by owner */
+    companions?: CardGroup[];
     exileZones: CardGroup[];
     otherHands: CardGroup[];
 }
@@ -280,6 +282,8 @@ export interface Player {
     command: Card[];
     statesSaved: number;
     sideboard: Card[];
+    /** the skip the player has switched on, as a PlayerAction name */
+    passed?: string | null;
 }
 
 export interface RequestButton {

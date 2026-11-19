@@ -4,6 +4,7 @@
  * - cards by set and collector number, with a table of special cases
  * The tables come from the original client's own classes (tools/DumpImageTables.java) and load on first use.
  */
+import { useSettings } from '../lib/useSettings'
 import type { Card } from '../protocol/messages'
 
 interface Tables {
@@ -97,7 +98,8 @@ function directCandidates(card: Card, size: ImageSize): string[] {
     const name = (card.imageFileName || card.name).replace(' Token', '')
     const link = (card.imageNumber ? tables.tokens[`${set}/${name}/${card.imageNumber}`] : undefined) ?? tables.tokens[`${set}/${name}`]
     if (link) out.push(fromLink(link, size, back))
-    return out
+    // a copy of a card has no token art, but it carries the card's set and number: show the card it copies
+    if (out.length || !useSettings.getState().ui.copyArt) return out
   }
 
   const special = tables?.cards[`${set}/${card.name}/${card.number}`] ?? tables?.cards[`${set}/${card.name}`]

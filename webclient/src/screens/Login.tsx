@@ -1,3 +1,4 @@
+import { ManaSymbol } from '../lib/richText'
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
 import { useDocsUrl } from '../lib/useDocs'
@@ -27,7 +28,7 @@ export function Pips() {
   return (
     <span className="pips" aria-hidden="true">
       {['W', 'U', 'B', 'R', 'G'].map((c) => (
-        <i key={c} className={`pip ${c}`} />
+        <ManaSymbol key={c} symbol={c} size={20} />
       ))}
     </span>
   )
@@ -49,9 +50,12 @@ export function Portraits() {
 export function Login() {
   const docs = useDocsUrl()
   const connect = useStore((s) => s.connect)
+  const register = useStore((s) => s.register)
   const status = useStore((s) => s.status)
   const [name, setName] = useState(savedName)
-  const valid = /^[A-Za-z0-9_]{3,14}$/.test(name)
+  const [password, setPassword] = useState('')
+  const [creating, setCreating] = useState(false)
+  const valid = /^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8)
 
   return (
     <div className="center">
@@ -65,7 +69,7 @@ export function Login() {
           } catch {
             // not remembering the name is fine
           }
-          void connect(defaultGatewayUrl(), name)
+          void (creating ? register : connect)(defaultGatewayUrl(), name, password)
         }}
       >
         <h1 className="wordmark">XMage</h1>
@@ -74,6 +78,13 @@ export function Login() {
         <label>
           Username
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} />
+        </label>
+        <label>
+          Password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : 'only if the name is registered'} />
+        </label>
+        <label className="row">
+          <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
         </label>
         <button className="primary" disabled={!valid || status === 'connecting'}>
           {status === 'connecting' ? 'Connecting…' : 'Connect'}

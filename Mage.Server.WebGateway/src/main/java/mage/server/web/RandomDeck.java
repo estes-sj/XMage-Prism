@@ -160,6 +160,10 @@ final class RandomDeck {
         }
         List<String> codes = new ArrayList<>();
         for (ExpansionInfo e : ExpansionRepository.instance.getAll()) {
+            // the commander formats only take the sets the validator calls eternal legal, other cards are refused
+            if (o.commander() && !(e.getType() != null && e.getType().isEternalLegal())) {
+                continue;
+            }
             if (e.hasBoosters() && (from == null || (e.getReleaseDate() != null && !e.getReleaseDate().before(from)))) {
                 codes.add(e.getCode());
             }
@@ -185,7 +189,7 @@ final class RandomDeck {
 
     /** all of the card's colours are chosen ones, and a colourless card needs the colourless option */
     private boolean fits(CardInfo c) {
-        String colors = CardSearch.colorLetters(c.getColor());
+        String colors = o.commander() ? identity(c) : CardSearch.colorLetters(c.getColor());
         if (colors.isEmpty()) return o.colorless();
         for (char ch : colors.toCharArray()) {
             if (allowed.indexOf(ch) < 0) return false;
@@ -193,8 +197,22 @@ final class RandomDeck {
         return true;
     }
 
+    /** a commander deck follows the colour identity: the card's colours and every colour symbol in its cost and text */
+    private static String identity(CardInfo c) {
+        StringBuilder out = new StringBuilder(CardSearch.colorLetters(c.getColor()));
+        List<String> texts = new ArrayList<>(c.getRules());
+        texts.addAll(c.getManaCosts(CardInfo.ManaCostSide.ALL));
+        var m = COST_SYMBOL.matcher(String.join(" ", texts));
+        while (m.find()) {
+            for (char col : COLORS.toCharArray()) {
+                if (m.group(1).indexOf(col) >= 0 && out.indexOf(String.valueOf(col)) < 0) out.append(col);
+            }
+        }
+        return out.toString();
+    }
+
     private boolean sameColors(CardInfo c) {
-        String colors = CardSearch.colorLetters(c.getColor());
+        String colors = identity(c);
         return colors.length() == allowed.length() && fits(c);
     }
 

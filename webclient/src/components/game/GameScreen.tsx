@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
@@ -65,11 +65,14 @@ export function GameScreen() {
     const max = Math.round(BASE_MAX_WIDTH * scale)
     const min = Math.max(40, Math.round(max * 0.4))
     const me = state.players.find((p) => p.you) ?? state.players[0]
-    const ordered = [...state.players.filter((p) => p !== me), me]
-    return ordered.map((p) => {
-      const need = layoutBattlefield(p.battlefield, { width: Math.max(300, tableSize.w - 200), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows }).contentHeight
-      return Math.max(need, 180)
-    })
+    const opponents = state.players.filter((p) => p !== me)
+    // with several opponents they sit side by side in one row, each with a share of the width
+    const side = opponents.length > 1
+    const needOf = (p: typeof me, width: number) =>
+      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows }).contentHeight, 180)
+    const mine = needOf(me, tableSize.w - 200)
+    if (side) return [Math.max(...opponents.map((o) => needOf(o, (tableSize.w - 58) / opponents.length - 8))), mine]
+    return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
   }, [state, tableSize.w, scale, shareRows])
 
   const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
@@ -122,12 +125,14 @@ export function GameScreen() {
 
       <div className="table-wrap" style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
-          {opponents.map((o) => (
-            <section key={o.id} className="seat theirs" data-testid="seat-theirs">
-              <PlayerPanel player={o} everyone={state.players} />
-              <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
-            </section>
-          ))}
+          <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
+            {opponents.map((o) => (
+              <section key={o.id} className="seat theirs" data-testid="seat-theirs">
+                <PlayerPanel player={o} everyone={state.players} />
+                <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+              </section>
+            ))}
+          </div>
           <section className="seat mine" data-testid="seat-mine">
             <PlayerPanel player={me} everyone={state.players} />
             <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />

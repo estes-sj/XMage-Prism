@@ -12,6 +12,7 @@ const ROWS: [string, string][] = [
   ['F10 · S', 'Skip until the stack is resolved'],
   ['F11 · P', 'Skip to the end step before your turn'],
   ['F3 · X', 'Cancel skipping'],
+  ['1 to 9', 'Pick which opponent Shift+G, K and C open'],
   ['G · Shift+G', 'Your graveyard · the opponent’s graveyard'],
   ['K · Shift+K', 'Your exile · the opponent’s exile'],
   ['C', 'Your command zone'],

@@ -14,6 +14,8 @@ function typing(target: EventTarget | null): boolean {
  */
 export function useGameKeys() {
   useEffect(() => {
+    // 1 to 9 pick which opponent Shift+G, K and C look at, for pods with more than one
+    let picked = 0
     const setZoom = useHover.getState().setZoom
 
     const onDown = (e: KeyboardEvent) => {
@@ -38,7 +40,12 @@ export function useGameKeys() {
       // zone viewers, for the player at the bottom or, with shift, the first opponent
       const players = game.state?.players ?? []
       const me = players.find((p) => p.you)
-      const opponent = players.find((p) => !p.you)
+      const others = players.filter((p) => !p.you)
+      if (/^[1-9]$/.test(key) && !e.shiftKey && others[Number(key) - 1]) {
+        picked = Number(key) - 1
+        return
+      }
+      const opponent = others[picked] ?? others[0]
       const zoneKeys: Record<string, 'graveyard' | 'exile' | 'command'> = { g: 'graveyard', k: 'exile', c: 'command' }
       if (zoneKeys[lower] && !e.repeat) {
         const owner = e.shiftKey ? opponent : me

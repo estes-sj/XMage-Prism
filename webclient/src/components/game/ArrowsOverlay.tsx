@@ -16,6 +16,19 @@ function center(el: Element, root: DOMRect) {
   return { x: r.left + r.width / 2 - root.left, y: r.top + r.height / 2 - root.top }
 }
 
+/** False when a scrolling or clipping ancestor (the stack list, a player panel) has scrolled the element out of view. */
+function inView(el: Element, host: Element): boolean {
+  const r = el.getBoundingClientRect()
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  for (let p = el.parentElement; p && p !== host; p = p.parentElement) {
+    if (getComputedStyle(p).overflowY === 'visible') continue
+    const b = p.getBoundingClientRect()
+    if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return false
+  }
+  return true
+}
+
 /**
  * Arrows over the table: attackers to what they attack, blockers to what they block, and from a spell or ability on the
  * stack to its targets. Positions are read from the elements, so they follow the layout wherever it puts cards.
@@ -40,7 +53,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       const add = (id: string, kind: Arrow['kind'], from: string, to: string) => {
         const a = find(from)
         const b = find(to)
-        if (!a || !b || a === b) return
+        if (!a || !b || a === b || !inView(a, host) || !inView(b, host)) return
         const p = center(a, box)
         const q = center(b, box)
         out.push({ id, kind, x1: p.x, y1: p.y, x2: q.x, y2: q.y })
@@ -54,7 +67,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         if (!source) continue
         for (const target of item.targets) {
           const dest = find(target)
-          if (!dest) continue
+          if (!dest || !inView(source, host) || !inView(dest, host)) continue
           const p = center(source, box)
           const q = center(dest, box)
           out.push({ id: `t-${item.id}-${target}`, kind: 'target', x1: p.x, y1: p.y, x2: q.x, y2: q.y })
@@ -72,7 +85,10 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     const observer = new ResizeObserver(schedule)
     observer.observe(host)
     window.addEventListener('resize', schedule)
+    // scrolling does not bubble, the capture phase sees the stack list and the player panels scroll
+    host.addEventListener('scroll', schedule, true)
     return () => {
+      host.removeEventListener('scroll', schedule, true)
       window.clearTimeout(settle)
       cancelAnimationFrame(frame.current)
       observer.disconnect()

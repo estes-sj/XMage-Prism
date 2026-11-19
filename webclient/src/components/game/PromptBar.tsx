@@ -23,76 +23,99 @@ export function PromptBar() {
   const prompt = game.prompt
   const active = state?.players.find((p) => p.id === state.activePlayerId)
   const me = state?.players.find((p) => p.you)
-  // like the original: Undo is offered while the engine holds saved states and nothing is on the stack
+  // like the original: Undo is offered while the engine holds saved states and nothing is on the stack, and only when you
+  // have priority (a prompt to pay or to pick a target cannot be undone, the engine is waiting inside the cast)
   const canUndo = !!me && (me.statesSaved ?? 0) > 0 && (state?.stack.length ?? 0) === 0 && !game.over
-  const undo = canUndo ? (
-    <button className="undo" data-testid="undo" title="Take back your last action" onClick={() => void playerAction('UNDO', null, true)}>
-      Undo
-    </button>
-  ) : null
+  const onStack = state?.stack.length ?? 0
+  const stackChip =
+    onStack > 0 ? (
+      <span className="stack-chip" data-testid="stack-chip" title="Spells and abilities waiting to resolve, passing priority resolves the top one">
+        {onStack} on the stack
+      </span>
+    ) : null
   const tint = phaseTint(state?.step)
   const turn = state ? `${active?.you ? 'Your turn' : `${active?.name ?? ''}'s turn`} / ${stepLabel(state.step)}` : ''
 
-  if (!prompt) {
+  // after an answer the bar keeps the shape of the prompt it answered, buttons disabled, until the next prompt arrives:
+  // swapping to a button-less layout in between made the buttons jump on every step
+  const shown = prompt ?? (game.over ? null : game.answered) ?? null
+  const idle = !prompt
+  if (!shown) {
     return (
       <div className="prompt waiting" data-testid="prompt-waiting">
         <div className="prompt-title">{game.over ? 'The game is over' : game.info ? <Rich html={game.info} /> : 'Waiting…'}</div>
-        {!game.over && <div className="prompt-sub">{turn}</div>}
+        <div className="prompt-sub">{!game.over && turn}</div>
+        <div className="prompt-buttons" />
       </div>
     )
   }
 
-  const e = prompt.event
+  const e = shown.event
   const options = e.options ?? {}
   const left = options['UI.left.btn.text']
   const right = options['UI.right.btn.text']
+  // the primary button is always first and the escape button second, whatever the prompt
+  const primary = (label: string, testId: string, answer: () => void) => (
+    <button className="primary" data-testid={testId} disabled={idle} onClick={answer}>
+      {label}
+    </button>
+  )
+  const secondary = (label: string, answer: () => void, testId?: string) => (
+    <button data-testid={testId} disabled={idle} onClick={answer}>
+      {label}
+    </button>
+  )
+  const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
 
   return (
-    <div className={`prompt active tint-${tint}`} data-prompt={prompt.type} data-testid="prompt">
-      <div className="prompt-title">
-        <Rich html={e.message || prompt.type} />
+    <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
+      <div className="prompt-title">{idle ? waitingTitle : <Rich html={e.message || String(options.header ?? options.title ?? '') || shown.type} />}</div>
+      <div className="prompt-sub">
+        {turn} {stackChip}
       </div>
-      <div className="prompt-sub">{turn}</div>
       <div className="prompt-buttons">
-        {prompt.type === 'GAME_SELECT' && (
+        {shown.type === 'GAME_SELECT' && (
           <>
-            <button className="primary" data-testid="done" onClick={() => void answerBoolean(true)}>
-              Done
-            </button>
-            {e.specialButton && <button onClick={() => void answerString('special')}>{e.specialButton}</button>}
+            {primary('Done', 'done', () => void answerBoolean(true))}
+            {e.specialButton ? secondary(e.specialButton, () => void answerString('special')) : null}
           </>
         )}
 
-        {prompt.type === 'GAME_ASK' && (
+        {shown.type === 'GAME_ASK' && (
           <>
-            <button className="primary" data-testid="ask-left" onClick={() => void answerBoolean(true)}>
-              {left ?? 'Yes'}
-            </button>
-            <button data-testid="ask-right" onClick={() => void answerBoolean(false)}>
-              {right ?? 'No'}
-            </button>
+            {primary(left ?? 'Yes', 'ask-left', () => void answerBoolean(true))}
+            {secondary(right ?? 'No', () => void answerBoolean(false), 'ask-right')}
           </>
         )}
 
-        {prompt.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
+        {shown.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
           <>
-            {e.flag === false && (
-              <button className="primary" data-testid="done" onClick={() => void answerBoolean(true)}>
-                {right ?? 'Done'}
-              </button>
-            )}
-            {e.flag === false && <button onClick={() => void answerBoolean(false)}>Cancel</button>}
+            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(true))}
+            {e.flag === false && secondary('Cancel', () => void answerBoolean(false))}
             {e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
+            {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
+              <span className="prompt-hint" data-testid="cannot-block">
+                No attacker can be blocked by this creature. Press Cancel and pick another blocker.
+              </span>
+            )}
           </>
         )}
 
-        {prompt.type === 'GAME_PLAY_MANA' && (
+        {shown.type === 'GAME_PLAY_MANA' && (
           <>
+            {secondary('Cancel', () => void answerBoolean(false))}
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
-            <button onClick={() => void answerBoolean(false)}>Cancel</button>
           </>
         )}
-        {undo}
+        <button
+          className="undo"
+          data-testid="undo"
+          title="Take back your last action"
+          disabled={idle || shown.type !== 'GAME_SELECT' || !canUndo}
+          onClick={() => void playerAction('UNDO', null, true)}
+        >
+          Undo
+        </button>
       </div>
     </div>
   )

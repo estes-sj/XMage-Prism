@@ -4,7 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { Modal } from './Modal'
-import { ARENAS, AVATAR_IDS, arenaUrl, avatarUrl } from '../../lib/looks'
+import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
 
 type Tab = 'game' | 'steps' | 'display'
 
@@ -157,6 +157,13 @@ export function SettingsDialog() {
             </span>
           </label>
           <label className="check-row">
+            <input type="checkbox" checked={ui.copyArt} onChange={() => setUi({ copyArt: !ui.copyArt })} />
+            <span>
+              Show copies with the art of the card they copy
+              <small>For a token that has no token art of its own. Off shows its text.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
             <span>Draw arrows for attackers, blockers and targets</span>
           </label>
@@ -164,6 +171,16 @@ export function SettingsDialog() {
             <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} />
             <span>Play sounds for new cards on the stack, drawing, winning and losing</span>
           </label>
+          <div className="pick-field">
+            <span>Theme</span>
+            <div className="row wrap">
+              {THEMES.map((t) => (
+                <button key={t.id} className={`small ${ui.theme === t.id ? 'on' : ''}`} aria-pressed={ui.theme === t.id} onClick={() => setUi({ theme: t.id })}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="pick-field">
             <span>Arena</span>
             <div className="arena-grid">

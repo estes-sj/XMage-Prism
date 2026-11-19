@@ -26,6 +26,26 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
   })
 
+  test('holding Z enlarges the card under the pointer, and typing a z in the search does not', async ({ page }) => {
+    await openEditor(page)
+    await page.locator('[data-testid=card-browser] .result').first().hover()
+    await expect(page.locator('.card-preview .preview-card')).toBeVisible()
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom')).toBeVisible()
+    await page.keyboard.up('z')
+    await expect(page.getByTestId('zoom')).toHaveCount(0)
+    await page.getByLabel('Search cards').type('z')
+    await expect(page.getByTestId('zoom')).toHaveCount(0)
+  })
+
+  test('the stats tabs switch between the curve, colours, types and rarity', async ({ page }) => {
+    await openEditor(page)
+    for (const tab of ['Colours', 'Types', 'Rarity', 'Curve']) {
+      await page.getByRole('tab', { name: tab }).click()
+      await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
+    }
+  })
+
   test('colour and type filters apply', async ({ page }) => {
     await openEditor(page)
     await page.getByLabel('Search cards').fill('a')
@@ -43,7 +63,7 @@ test.describe('deck editor', () => {
     await openEditor(page)
     await page.getByRole('button', { name: 'Generate' }).click()
     const gen = page.getByTestId('generate-dialog')
-    await gen.getByRole('button', { name: 'R', exact: true }).click()
+    await gen.getByRole('button', { name: '{R}', exact: true }).click()
     await gen.getByRole('button', { name: 'Generate' }).click()
     await expect(page.getByTestId('deck-stats')).toContainText('60 cards', { timeout: 30_000 })
 
@@ -98,13 +118,14 @@ test.describe('deck editor', () => {
   test('the computer can be given a generated deck', async ({ page }) => {
     await login(page, uniqueName('aigen'))
     await page.getByRole('button', { name: 'Load: Mono red burn (60)' }).click()
+    await page.getByRole('button', { name: 'Duel', exact: true }).click()
     await page.getByLabel('The computer plays').selectOption('generated')
     await page.getByRole('button', { name: /Choose colours/ }).click()
     const gen = page.getByTestId('generate-dialog')
-    await gen.getByRole('button', { name: 'G', exact: true }).click()
+    await gen.getByRole('button', { name: '{G}', exact: true }).click()
     await gen.getByRole('button', { name: 'Use this deck' }).click()
     await expect(page.getByTestId('ai-deck')).toContainText('60 cards', { timeout: 30_000 })
     await page.getByRole('button', { name: 'Create table' }).click()
-    await expect(page.getByTestId('table-row').first()).toContainText('Computer', { timeout: 15_000 })
+    await expect(page.getByTestId('board')).toContainText('Computer', { timeout: 30_000 })
   })
 })

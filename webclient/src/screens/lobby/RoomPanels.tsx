@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
+import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { Rich } from '../../lib/richText'
 
 /** The main room's chat, shared by everyone signed in. */
@@ -18,7 +19,7 @@ export function RoomChat() {
       <div className="chat-log">
         {chat.map((m, i) => (
           <div key={i} className={`chat-line ${m.messageType ?? ''}`}>
-            {m.username && <strong>{m.username}: </strong>}
+            {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
             <Rich html={m.message} />
           </div>
         ))}
@@ -75,7 +76,10 @@ export function Players() {
         <tbody>
           {users.map((u) => (
             <tr key={u.name}>
-              <td>{u.name}</td>
+              <td className="who">
+                <img src={avatarUrl(avatarFor(u.name, null))} alt="" width={22} height={22} draggable={false} />
+                {u.name}
+              </td>
               <td className="small-text">{u.infoGames}</td>
               <td className="small-text">{u.matchHistory}</td>
               <td className="small-text">{u.matchQuitRatio}</td>

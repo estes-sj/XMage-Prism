@@ -23,6 +23,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [saved, setSaved] = useState(loadSaved)
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [zoomed, setZoomed] = useState(false)
 
   // the lobby's deck is where editing starts
   useEffect(() => {
@@ -38,6 +39,22 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
     // only on opening, later edits must not be overwritten by the lobby's copy
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // hold Z to enlarge the card under the pointer, as in the game; typing in a field is left alone
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
+    const down = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'z' && !e.repeat && !typing(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) setZoomed(true)
+    }
+    const up = (e: KeyboardEvent) => e.key.toLowerCase() === 'z' && setZoomed(false)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', () => setZoomed(false))
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
   }, [])
 
   const change = (fn: (d: Deck) => Deck) => {
@@ -162,7 +179,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                 <CardImage card={toCard(preview)} size="large" large />
               </div>
             ) : (
-              <p className="muted">Point at a card to read it here.</p>
+              <p className="muted">
+                Point at a card to read it here.
+                <br />
+                Hold <kbd>Z</kbd> to enlarge it.
+              </p>
             )}
           </div>
           <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} />
@@ -174,6 +195,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </main>
       </div>
 
+      {zoomed && preview && (
+        <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
+          <div className="zoom-card">
+            <CardImage card={toCard(preview)} size="large" large />
+          </div>
+        </div>
+      )}
       {dialog === 'import' && (
         <ImportDialog
           onClose={() => setDialog(null)}

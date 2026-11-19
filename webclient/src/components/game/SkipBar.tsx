@@ -14,10 +14,11 @@ export const SKIPS: { key: string; letter: string; label: string; action: string
 export function SkipBar() {
   const action = useStore((s) => s.playerAction)
   const over = useStore((s) => s.game?.over ?? false)
+  const passed = useStore((s) => s.game?.state?.players.find((p) => p.you)?.passed)
   return (
     <div className="skip-bar" aria-label="skip" data-testid="skip-bar">
       {SKIPS.map((s) => (
-        <button key={s.action} className="skip-btn" disabled={over} title={`${s.title}\n${s.key} or ${s.letter}`} onClick={() => void action(s.action)}>
+        <button key={s.action} className={`skip-btn ${passed === s.action ? 'on' : ''}`} aria-pressed={passed === s.action} disabled={over} title={`${s.title}\n${s.key} or ${s.letter}`} onClick={() => void action(s.action)}>
           <span className="skip-label">{s.label}</span>
           <span className="skip-key">
             {s.key}

@@ -175,6 +175,20 @@ test.describe('looks like the original', () => {
   })
 })
 
+test.describe('the stack', () => {
+  test('a spell on the stack lights up the stack panel and the prompt', async ({ page }) => {
+    await open(page, 'target')
+    await expect(page.locator('.stack-panel.has-items')).toBeVisible()
+    await expect(page.getByTestId('stack-chip')).toContainText('1 on the stack')
+  })
+
+  test('an empty stack does not', async ({ page }) => {
+    await open(page, 'board')
+    await expect(page.locator('.stack-panel.has-items')).toHaveCount(0)
+    await expect(page.getByTestId('stack-chip')).toHaveCount(0)
+  })
+})
+
 test.describe('arrows', () => {
   const cases: [string, string[]][] = [
     ['target', ['target']],

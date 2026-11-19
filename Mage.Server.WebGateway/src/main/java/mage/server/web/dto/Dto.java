@@ -110,7 +110,9 @@ public final class Dto {
             /** how many game states the player can go back to, above 0 means Undo is possible (for an empty stack) */
             int statesSaved,
             /** the sideboard, only filled for your own seat and for computer seats, like the engine does */
-            List<Card> sideboard) {
+            List<Card> sideboard,
+            /** the skip the player has switched on, as the engine's PlayerAction name, null for none */
+            String passed) {
     }
 
     /** A named set of cards: revealed cards, cards looked at, or a named exile zone. */
@@ -135,7 +137,9 @@ public final class Dto {
             List<CardGroup> lookedAt,
             List<CardGroup> exileZones,
             /** hands other players let this person see: watched hands for a spectator, opponents' hands for a player, named by owner */
-            List<CardGroup> otherHands) {
+            List<CardGroup> otherHands,
+            /** companions still outside the game, by owner */
+            List<CardGroup> companions) {
     }
 
     public record AbilityOption(String id, String text) {
