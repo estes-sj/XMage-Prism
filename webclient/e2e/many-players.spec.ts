@@ -4,6 +4,8 @@ import { login, playUntil, uniqueName } from './helpers'
 
 // A free for all with computers: the seats, the panels on the 3D table, a few turns, and a concession.
 test.describe.configure({ timeout: 400_000 })
+// random computer decks hold cards whose picture Scryfall does not have, the 3D table asks for those directly and a 404 is the answer
+test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 
 async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
   page.on('dialog', (d) => void d.accept())
@@ -29,6 +31,8 @@ for (const total of [4, 5, 6]) {
     await expect(page.locator('.seat.mine')).toHaveCount(1)
     await expect(page.locator('.seat.theirs')).toHaveCount(total - 1)
 
+    // the opening questions (who starts, the mulligan) are answered on the flat board first, the 3D table is for the game after them
+    await playUntil([page], async () => (await turnOf(page)) >= 2, 120_000)
     await page.getByTestId('view-toggle').click()
     const canvas = page.getByTestId('table3d').locator('canvas')
     await expect(canvas).toBeVisible()

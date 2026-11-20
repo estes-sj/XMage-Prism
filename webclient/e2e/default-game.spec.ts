@@ -47,13 +47,13 @@ test('the prompt bar and its first button stay put from prompt to prompt, and op
   await expect(page.locator('.seat.theirs')).toHaveCount(2)
   const xs = await page.locator('.seat.theirs').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)))
   expect(new Set(xs).size).toBe(2)
-  // record the boxes on every frame while the game plays on
+  // record the boxes on every frame while the game plays on. The question who starts has no button but Undo, so it is not a frame
   await page.evaluate(() => {
     const w = window as unknown as { __boxes: string[] }
     w.__boxes = []
     const tick = () => {
       const bar = document.querySelector('.prompt')?.getBoundingClientRect()
-      const btn = document.querySelector('.prompt .prompt-buttons button')?.getBoundingClientRect()
+      const btn = document.querySelector('.prompt .prompt-buttons button:not([data-testid=undo])')?.getBoundingClientRect()
       if (bar && btn) w.__boxes.push([bar.x, bar.y, bar.width, bar.height, btn.x, btn.y].map(Math.round).join(','))
       requestAnimationFrame(tick)
     }
