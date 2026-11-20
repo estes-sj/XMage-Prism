@@ -10,6 +10,29 @@ export function GameEndDialog() {
   const demo = useStore((s) => s.demo)
   const restart = useStore((s) => s.restartDemo)
   const [tab, setTab] = useState<'result' | 'stats'>('result')
+  const [watchOn, setWatchOn] = useState(false)
+  const me = game?.state?.players.find((p) => p.you)
+  // with three or more players the game goes on after you lose; the end of the game comes only when the others finish
+  if (game && !game.over && !game.watching && me?.left && !watchOn) {
+    return (
+      <Modal
+        title="You lost"
+        testId="game-over"
+        footer={
+          <>
+            <button onClick={() => setWatchOn(true)} data-testid="keep-watching">
+              Keep watching
+            </button>
+            <button className="primary" onClick={leave} data-testid="back-to-lobby">
+              Back to the lobby
+            </button>
+          </>
+        }
+      >
+        <p>You are out of this game. The other players play on.</p>
+      </Modal>
+    )
+  }
   if (!game?.over) return null
   const end = game.end
 

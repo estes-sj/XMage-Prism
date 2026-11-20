@@ -36,6 +36,10 @@
 .modal {
   outline-color: var(--acc);
 }
+/* the dialog itself takes the focus when it opens, only a keyboard user needs to see that */
+.modal:focus:not(:focus-visible) {
+  outline: none;
+}
 .card-panel button.primary,
 button.primary {
   background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));

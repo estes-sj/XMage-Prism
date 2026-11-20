@@ -8,6 +8,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'In a game of three or more players, losing now tells you so, and you can keep watching the others or go back to the lobby',
+      'On a phone the top bar of the game no longer pushes the Game menu and buttons off the screen',
+      'A dialog takes the keyboard when it opens, so Tab and Enter work in it right away, and the keyboard goes back where it was when it closes',
       'Cards you have already picked in a "choose up to N" prompt now show as picked (blue), and clicking one again takes it back',
       'A library search lights up only the cards you may take, such as basic lands, not the whole library',
       'A prompt that asks for a card in a graveyard or in exile opens that zone by itself and its counter glows red, and cards in an opponent\'s graveyard can be picked from there too',

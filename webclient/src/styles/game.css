@@ -25,6 +25,20 @@
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
+/* on a narrow screen the long parts give way, the menu and buttons on the right stay on screen */
+.topbar > .turn,
+.topbar > .demo-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .topbar .demo-note .small-text,
+  .topbar .turn .step {
+    display: none;
+  }
+}
 .game .topbar .turn {
   font-weight: 600;
 }
