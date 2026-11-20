@@ -96,6 +96,19 @@ test('the table draws nothing while nothing changes, and the camera presets move
   await expect(page.getByTestId('orbit-toggle')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('holding the middle button orbits the table, letting go returns to the seat', async ({ page }) => {
+  await open(page)
+  const land = (await page.locator('.hand .card-tile').first().getAttribute('data-card-id'))!
+  const seated = await at(page, land)
+  const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+  await page.mouse.down({ button: 'middle' })
+  await page.mouse.move(box.x + box.width / 2 + 300, box.y + box.height / 3, { steps: 10 })
+  await expect.poll(async () => (await screenOf(page, land))?.x).not.toBeCloseTo(seated.x, 0)
+  await page.mouse.up({ button: 'middle' })
+  await expect.poll(async () => (await screenOf(page, land))?.x).toBeCloseTo(seated.x, 0)
+})
+
 test('without a graphics card the 3D button is off and says why', async ({ page }) => {
   await page.goto('/#/demo/board?noprompt')
   await page.reload()

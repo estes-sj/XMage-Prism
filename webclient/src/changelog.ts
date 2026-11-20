@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      feature('On the 3D table, hold the middle mouse button and drag to orbit around the table. Let go and the camera swings back to your seat'),
       feature('What’s changed marks each change as New or Fixed'),
       feature('Feedback from the lobby now reaches the developers on Discord. It asks for a name or email (both optional) and takes up to three pictures; big ones are shrunk before sending'),
       feature('On the 3D table, the Opponent button (F) now looks at each opponent from behind their own seat, the way they see their side, with their labels the right way up'),

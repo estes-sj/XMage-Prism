@@ -390,7 +390,7 @@ CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4
 
 /**
  * The camera. Seated: always from behind your seat, drag to pan and the wheel to zoom. Free orbit: drag to turn around
- * the table, right drag to pan. The presets in useCamera move it smoothly, and it refits when the window changes size.
+ * the table, right drag to pan. Holding the middle button orbits freely until it is let go. The presets in useCamera move it smoothly, and it refits when the window changes size.
  */
 function CameraRig({ n }: { n: number }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
@@ -400,6 +400,31 @@ function CameraRig({ n }: { n: number }) {
   const invalidate = useThree((s) => s.invalidate)
   const { orbit, view, nonce } = useCamera()
   const controls = useMemo(() => new CameraControls(camera, gl.domElement), [camera, gl])
+  const held = useRef(false)
+  const [holding, setHeld] = useState(false)
+  const free = orbit || holding
+
+  useEffect(() => {
+    const el = gl.domElement
+    const down = (e: PointerEvent) => {
+      if (e.button !== 1) return
+      e.preventDefault() // no autoscroll
+      setHeld((held.current = true))
+    }
+    const up = (e: PointerEvent) => {
+      if (e.button !== 1 || !held.current) return
+      setHeld((held.current = false))
+      // like leaving free orbit: back to the view it was on
+      const cam = useCamera.getState()
+      if (!cam.orbit) cam.setView(cam.view)
+    }
+    el.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    return () => {
+      el.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
+    }
+  }, [gl])
 
   useEffect(() => {
     set({ controls: controls as unknown as EventDispatcher })
@@ -433,16 +458,18 @@ function CameraRig({ n }: { n: number }) {
     controls.minDistance = 3
     controls.maxDistance = 200
     controls.mouseButtons.left = orbit ? A.ROTATE : A.TRUCK
+    controls.mouseButtons.middle = A.ROTATE
     controls.mouseButtons.right = A.TRUCK
     controls.mouseButtons.wheel = A.DOLLY
     controls.touches.one = orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
     controls.minPolarAngle = 0
-    controls.maxPolarAngle = ((orbit ? 85 : 60) * Math.PI) / 180
-    // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked
+    controls.maxPolarAngle = ((free ? 85 : 60) * Math.PI) / 180
+    // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked. Letting go of
+    // the middle button swings it back there
     const angle = viewAngle(view, n)
-    controls.minAzimuthAngle = orbit ? -Infinity : angle
-    controls.maxAzimuthAngle = orbit ? Infinity : angle
-  }, [controls, orbit, view, n])
+    controls.minAzimuthAngle = free ? -Infinity : angle
+    controls.maxAzimuthAngle = free ? Infinity : angle
+  }, [controls, orbit, free, view, n])
 
   useEffect(() => {
     const scratch = camera.clone()

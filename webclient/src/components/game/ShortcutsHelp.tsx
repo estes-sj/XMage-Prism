@@ -21,6 +21,7 @@ const ROWS: [string, string][] = [
   ['V · B', '3D table: look from above · at your battlefield'],
   ['F', '3D table: look at the next opponent'],
   ['O', '3D table: free orbit on or off'],
+  ['Middle mouse (hold)', '3D table: orbit while held'],
   ['?', 'This list'],
 ]
 
