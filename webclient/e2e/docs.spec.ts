@@ -5,7 +5,7 @@ const docs = process.env.DOCS_URL
 
 test.skip(!docs, 'set DOCS_URL to the running documentation to test it')
 
-const PAGES = ['/', '/roadmap', '/guides/demo', '/guides/using-the-client', '/guides/developing-the-client', '/guides/testing', '/guides/running-with-docker', '/architecture/wire-protocol', '/architecture/client-layout', '/architecture/engine-quirks']
+const PAGES = ['/', '/roadmap', '/guides/demo', '/guides/using-the-client', '/guides/developing-the-client', '/guides/testing', '/guides/test-plan', '/guides/running-with-docker', '/architecture/wire-protocol', '/architecture/client-layout', '/architecture/engine-quirks']
 
 test('every page is served, with or without a trailing slash', async ({ request }) => {
   for (const path of PAGES) {
