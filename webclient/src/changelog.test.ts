@@ -7,4 +7,8 @@ describe('changelog', () => {
     expect(days).toEqual([...days].sort().reverse())
     expect(new Set(days).size).toBe(days.length)
   })
+
+  it('marks every change as a bug fix or a new feature', () => {
+    for (const d of CHANGES) for (const c of d.items) expect(['fix', 'feature'], c.text).toContain(c.kind)
+  })
 })

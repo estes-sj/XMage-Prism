@@ -867,6 +867,29 @@ kbd {
   display: grid;
   gap: 2px;
 }
+/* each bullet says whether it fixes a bug or adds something new */
+.wc-kind {
+  display: inline-block;
+  min-width: 40px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.wc-kind.fix {
+  background: #ee646426;
+  color: var(--red);
+  border: 1px solid #ee646466;
+}
+.wc-kind.feature {
+  background: #4fc07f26;
+  color: var(--green);
+  border: 1px solid #4fc07f66;
+}
 
 /* ---------- gallery ---------- */
 .gallery {

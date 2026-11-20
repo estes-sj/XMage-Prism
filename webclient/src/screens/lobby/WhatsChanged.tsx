@@ -71,9 +71,9 @@ export function WhatsChanged() {
             <div key={d.day} className="wc-day">
               <h3>{when(d.day, true)}</h3>
               <ul>
-                {d.items.map((t) => (
-                  <li key={t}>
-                    <Bullet text={t} />
+                {d.items.map((c) => (
+                  <li key={c.text} className={`wc-${c.kind}`}>
+                    <span className={`wc-kind ${c.kind}`}>{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
                   </li>
                 ))}
               </ul>
