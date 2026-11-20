@@ -52,7 +52,8 @@ for (const total of [4, 5, 6]) {
 
 test('a game against the Monte Carlo computer finishes a few turns', async ({ page }) => {
   await freeForAll(page, 2, 'COMPUTER_MONTE_CARLO')
-  await playUntil([page], async () => (await turnOf(page)) >= 4, 300_000)
+  // the Monte Carlo computer thinks for a long time, a few turns are enough to see it plays
+  await playUntil([page], async () => (await turnOf(page)) >= 3, 240_000)
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
 })

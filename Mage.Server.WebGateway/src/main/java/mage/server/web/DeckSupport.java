@@ -192,10 +192,16 @@ final class DeckSupport {
             return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream()
                     .map(type -> new Dto.Legality(type, false, List.of(message))).collect(java.util.stream.Collectors.toList());
         }
-        return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream().map(type -> {
+        // each type has its own validator and its own copy of the deck. Two of them (Historical and Super Type 2) try the deck
+        // against every old standard and take seconds, so the types run side by side and the answer takes as long as the slowest
+        Map<String, Deck> copies = new java.util.TreeMap<>();
+        for (String type : DeckValidatorFactory.instance.getDeckTypes()) {
+            copies.put(type, loaded.copy());
+        }
+        return copies.entrySet().stream().parallel().map(entry -> {
             List<String> errors = new ArrayList<>();
-            boolean ok = validate(loaded.copy(), type, errors);
-            return new Dto.Legality(type, ok, errors);
+            boolean ok = validate(entry.getValue(), entry.getKey(), errors);
+            return new Dto.Legality(entry.getKey(), ok, errors);
         }).collect(java.util.stream.Collectors.toList());
     }
 

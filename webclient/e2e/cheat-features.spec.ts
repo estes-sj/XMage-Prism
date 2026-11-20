@@ -1,4 +1,6 @@
 import { type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { expect, test } from './test'
 import { cheatsEnabled, count, myCard, newCheatGame, payAndResolve, prompt, seed, snapshot, startCheatGame, storeCall, theirCard } from './cheats'
 import { login, newDuel, uniqueName } from './helpers'
@@ -102,10 +104,18 @@ test('the monarch: the crown shows, a card comes at the end step, and combat dam
 test('Clone copies a creature: the copy shows the other card and is marked as a copy', async ({ page }) => {
   await seed(page, 'clone')
   await myCard(page, 'hand', 'Clone').click()
-  await playUntil(page, async () => (await info(page)).mine.battlefield.filter((c) => c.name === 'Grizzly Bears').length === 2)
-  const bears = (await info(page)).mine.battlefield.filter((c) => c.name === 'Grizzly Bears')
-  expect(bears.filter((c) => c.copy)).toHaveLength(1)
-  await expect(page.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"]')).toHaveCount(2)
+  // the question to copy, answered yes. Which creature it becomes is the engine's pick: my bears or a creature the computer cast
+  await payAndResolve(
+    page,
+    async () => {
+      if ((await snapshot(page)).type === 'GAME_ASK') await page.getByTestId('ask-left').click().catch(() => undefined)
+      return (await info(page)).mine.battlefield.some((c) => c.copy)
+    },
+    60_000,
+  )
+  const copy = (await info(page)).mine.battlefield.find((c) => c.copy)!
+  expect(['Grizzly Bears', 'Goblin Guide']).toContain(copy.name)
+  await expect(page.locator(`.seat.mine .battlefield .card-tile[data-name="${copy.name}"]`).first()).toBeVisible()
   expect(await count(page, true, 'battlefield', 'Clone')).toBe(0)
 })
 
@@ -197,6 +207,7 @@ async function passOn(page: Page, until: () => Promise<boolean>, timeoutMs = 180
   let last = 0
   while (Date.now() < deadline) {
     if (await until()) return
+    expect(await page.getByTestId('game-over').count(), 'the game ended while passing').toBe(0)
     const s = await snapshot(page)
     if (s.type && Date.now() - last > 400) {
       last = Date.now()
@@ -250,19 +261,66 @@ test('saved board: the monarch, day, a copy and a transformed card come back aft
   const second = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
   expect(await board(page)).not.toBe(saved)
   await storeCall(page, 'rpc', 'boardRestore', { gameId: second, fromGameId: first, turn: savedTurn })
-  await expect.poll(async () => {
-    // it loads the next time somebody has priority in a first main phase, answering the prompt lets the engine ask again
-    if ((await snapshot(page)).type === 'GAME_SELECT') await storeCall(page, 'answerBoolean', false)
-    return board(page)
-  }, { timeout: 60_000 }).toBe(saved)
+  // the game holds my first main phase prompt open, which is when the server loads it
+  await expect.poll(() => board(page), { timeout: 60_000 }).toBe(saved)
 
   // play on to my next turn, then roll back to the start of the turn before: the loaded permanents come back
   // (day may have turned to night by then, and the computer may have killed the bears, so those are not compared)
-  const loaded = (await info(page)).turn
-  await toMyMainAfter(page, loaded)
+  // the loaded board brings its turn number with it
+  await expect.poll(async () => (await info(page)).turn).toBe(savedTurn)
+  await toMyMainAfter(page, savedTurn)
+  const before = (await info(page)).turn
   await storeCall(page, 'playerAction', 'ROLLBACK_TURNS', 1)
-  await expect.poll(async () => (await info(page)).turn, { timeout: 60_000 }).toBeLessThan(loaded + 1)
+  await expect.poll(async () => (await info(page)).turn, { timeout: 60_000 }).toBeLessThan(before)
   const kept = (await info(page)).mine
   expect(kept.monarch).toBe(true)
   for (const name of ['Thorn of the Black Rose', 'Jace, Telepath Unbound']) expect(kept.battlefield.map((c) => c.name)).toContain(name)
+})
+
+/** Breaks a saved board on the dev stack's disk: its first life total is no number, so a load stops part way. */
+function corruptSnapshot(gameId: string, turn: number) {
+  const container = process.env.DEV_CONTAINER ?? 'xmagedev-server-1'
+  const file = `/opt/xmage/saved/snapshots/${gameId}/turn-${String(turn).padStart(3, '0')}.snap`
+  const docker = (args: string[], input?: Buffer) => execFileSync('docker', ['exec', ...(input ? ['-i'] : []), container, ...args], { input })
+  const secret = docker(['printenv', 'SNAPSHOT_KEY']).toString().trim()
+  const key = createHash('sha256').update(secret).digest()
+  const magic = Buffer.from('XMSNAP1\n')
+  const data = docker(['cat', file])
+  const iv = data.subarray(magic.length, magic.length + 12)
+  const body = data.subarray(magic.length + 12)
+  const decipher = createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(body.subarray(body.length - 16))
+  const text = Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]).toString().replace(/^life\t\d+/m, 'life\tnot a number')
+  const newIv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', key, newIv)
+  const sealed = Buffer.concat([cipher.update(text), cipher.final()])
+  docker(['sh', '-c', `cat > ${file}`], Buffer.concat([magic, newIv, sealed, cipher.getAuthTag()]))
+}
+
+test('a saved board that fails part way is reported in a red notice that stays, and the game goes on', async ({ page }) => {
+  test.setTimeout(600_000)
+  await seed(page, 'clone')
+  const gameId = () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
+  const first = await gameId()
+  await toMyMainAfter(page, (await info(page)).turn)
+  const savedTurn = (await info(page)).turn
+  corruptSnapshot(first, savedTurn)
+
+  await newCheatGame(page)
+  await storeCall(page, 'rpc', 'boardRestore', { gameId: await gameId(), fromGameId: first, turn: savedTurn })
+  const notice = page.getByTestId('notice')
+  await expect
+    .poll(async () => {
+      return notice.count()
+    }, { timeout: 60_000 })
+    .toBe(1)
+  await expect(notice).toContainText('failed part way')
+  // a good notice goes away by itself after 12 seconds, a failure waits to be read
+  await page.waitForTimeout(15_000)
+  await expect(notice).toBeVisible()
+  await expect(notice).not.toHaveClass(/\bok\b/)
+  await notice.click()
+  await expect(notice).toHaveCount(0)
+  // the game is still there to carry on with
+  await expect(page.getByTestId('board')).toBeVisible()
 })

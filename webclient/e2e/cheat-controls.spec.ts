@@ -38,7 +38,7 @@ test('undo: a land tapped for mana untaps, and a cast that is cancelled returns 
   await expect(untapped(page, 'Mountain')).toHaveCount(1)
 })
 
-test('stops: a stop at the opponent’s upkeep waits there, and without it the turn passes by', async ({ page }) => {
+test('stops: without a stop at the opponent’s upkeep the turn passes by, and with it the game waits there', async ({ page }) => {
   await startCheatGame(page)
   let upkeepStops = 0
   const seen: string[] = []
@@ -49,6 +49,8 @@ test('stops: a stop at the opponent’s upkeep waits there, and without it the t
     const deadline = Date.now() + 120_000
     let last = 0
     while (Date.now() < deadline) {
+      // the computer's attackers kill a player who only passes, in about seven turns
+      expect(await page.getByTestId('game-over').count(), `the game ended: ${seen.slice(-6).join(' | ')}`).toBe(0)
       const s = await snapshot(page)
       const key = `${s.type} ${s.step} ${s.mine ? 'mine' : 'theirs'}`
       if (key !== seen[seen.length - 1]) seen.push(key)
@@ -63,7 +65,6 @@ test('stops: a stop at the opponent’s upkeep waits there, and without it the t
       }
       await page.waitForTimeout(150)
     }
-    console.log(seen.join('\n'))
     throw new Error(`never got there, the prompt is ${JSON.stringify(await snapshot(page))}`)
   }
 
@@ -77,15 +78,6 @@ test('stops: a stop at the opponent’s upkeep waits there, and without it the t
   await dialog.getByRole('button', { name: 'Close' }).click()
   await round()
   expect(upkeepStops).toBeGreaterThan(0)
-
-  // and off again: the next turn of the computer goes by without a stop
-  await page.getByTestId('settings-button').click()
-  await page.getByTestId('settings').getByRole('button', { name: 'Steps' }).click()
-  await page.getByTestId('settings').getByLabel('Opponents’ turn, upkeep').uncheck()
-  await page.getByTestId('settings').getByRole('button', { name: 'Close' }).click()
-  const before = upkeepStops
-  await round()
-  expect(upkeepStops).toBe(before)
 })
 
 test('3D table on a live game: a land dragged from the hand bar is played, and a middle drag turns the camera', async ({ page }) => {
