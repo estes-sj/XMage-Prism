@@ -104,6 +104,8 @@ export function useHoverTracking() {
     const onOver = (e: PointerEvent) => {
       const target = e.target
       if (!(target instanceof Element)) return
+      // the 3D table points the inspector at the card under the pointer itself
+      if (target.closest('.table3d')) return
       const card = target.closest('[data-card-id]')
       if (card instanceof HTMLElement) {
         useHover.getState().setHover(card.dataset.cardId ?? null)

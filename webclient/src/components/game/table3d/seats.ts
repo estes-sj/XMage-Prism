@@ -1,0 +1,116 @@
+/**
+ * Where everything sits on the 3D table, as pure functions so it is tested without WebGL.
+ *
+ * The table lies in the x/z plane with y up. Every seat has its own frame: x to the owner's right, z towards the owner
+ * (away from the centre). Each battlefield is laid out by the 2D layout in pixels, then scaled into the seat's frame.
+ */
+import type { Card, Player } from '../../../protocol/messages'
+import { layoutBattlefield, CARD_ASPECT, type Layout } from '../../../layout/battlefield'
+
+/** world units per layout pixel */
+export const PX = 0.01
+/** a seat's battlefield in layout pixels */
+export const AREA_W = 2200
+export const AREA_D = 720
+/** the strip between a battlefield and its owner's edge: life, piles and the hand */
+export const STRIP_D = 2.2
+const GAP = 0.5
+
+export const areaW = AREA_W * PX
+export const areaD = AREA_D * PX
+
+/** Players in seat order: the engine's turn order, starting with you (or, for a spectator, the first player). */
+export function seatOrder(players: Player[]): Player[] {
+  const me = Math.max(0, players.findIndex((p) => p.you))
+  return [...players.slice(me), ...players.slice(0, me)]
+}
+
+export interface SeatPose {
+  /** the centre of the seat's battlefield */
+  x: number
+  z: number
+  /** rotation about y that turns the seat's frame into the table's */
+  angle: number
+}
+
+/** The distance from the table centre to the middle of each battlefield, so neighbouring seats do not overlap. */
+export function seatRadius(n: number): number {
+  const half = areaD / 2 + GAP
+  if (n <= 2) return half
+  return areaW / 2 / Math.tan(Math.PI / n) + half
+}
+
+/**
+ * Seat i of n. Seat 0 is at the bottom of the screen (+z). Turn order passes to the left, which for the bottom seat is
+ * screen left (-x), so the seats go clockwise seen from above.
+ */
+export function seatPose(i: number, n: number): SeatPose {
+  const angle = (-i * 2 * Math.PI) / n
+  const r = seatRadius(n)
+  return { x: r * Math.sin(angle), z: r * Math.cos(angle), angle }
+}
+
+/** Half the size of a square that holds every seat with its strip, for the table top. */
+export function tableExtent(n: number): number {
+  return seatRadius(n) + areaD / 2 + STRIP_D + GAP
+}
+
+export interface Bounds {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
+/** The box around every seat's battlefield and strip, for fitting the camera. */
+export function tableBounds(n: number): Bounds {
+  const b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+  for (let i = 0; i < n; i++) {
+    const p = seatPose(i, n)
+    for (const lx of [-areaW / 2, areaW / 2]) {
+      for (const lz of [-areaD / 2, areaD / 2 + STRIP_D]) {
+        const x = p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle)
+        const z = p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle)
+        b.minX = Math.min(b.minX, x)
+        b.maxX = Math.max(b.maxX, x)
+        b.minZ = Math.min(b.minZ, z)
+        b.maxZ = Math.max(b.maxZ, z)
+      }
+    }
+  }
+  return b
+}
+
+export interface CardPose {
+  /** centre, in the seat's frame */
+  x: number
+  z: number
+  /** small lift that keeps overlapping cards in order */
+  y: number
+  w: number
+  h: number
+  tapped: boolean
+}
+
+export function layoutSeat(cards: Card[], shareRows: boolean): Layout {
+  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth: 230, shareRows })
+}
+
+/** A placed card in the seat's frame. Matches Battlefield.tsx: the layout gives the top left corner of the untapped card. */
+export function cardPose(layout: Layout, card: Card): CardPose | null {
+  const placed = layout.placed.get(card.id)
+  if (!placed) return null
+  const w = layout.cardWidth
+  const h = Math.round(w * CARD_ASPECT)
+  const tapped = !!card.permanent?.tapped
+  // a tapped card is drawn turned about its centre, shifted back in by half the difference of its sides
+  const shift = tapped ? Math.round((Math.round(w * 1.4) - w) / 2) : 0
+  return {
+    x: (placed.x + shift + w / 2) * PX - areaW / 2,
+    z: (placed.y + h / 2) * PX - areaD / 2,
+    y: 0.02 + placed.z * 0.002,
+    w: w * PX,
+    h: h * PX,
+    tapped,
+  }
+}

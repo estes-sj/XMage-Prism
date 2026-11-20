@@ -138,6 +138,16 @@ export function SettingsDialog() {
 
       {tab === 'display' && (
         <div className="settings-col">
+          <div className="pick-field">
+            <span>Game view</span>
+            <div className="row wrap">
+              {(['2d', '3d'] as const).map((v) => (
+                <button key={v} className={`small ${ui.view === v ? 'on' : ''}`} aria-pressed={ui.view === v} onClick={() => setUi({ view: v })} data-testid={`view-${v}`}>
+                  {v === '2d' ? 'Flat board (2D)' : 'Table (3D)'}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="slider">
             <span>Battlefield card size</span>
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />

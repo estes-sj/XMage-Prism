@@ -7,7 +7,7 @@ import { useStore } from '../state/store'
 import type { Game } from '../protocol/messages'
 
 /** True once the image tables are loaded; tokens have no image before that. */
-function useTablesReady(): boolean {
+export function useTablesReady(): boolean {
   const [ready, setReady] = useState(tablesReady())
   useEffect(() => {
     void loadImageTables()

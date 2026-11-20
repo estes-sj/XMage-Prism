@@ -8,6 +8,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'A new 3D table view: press 3D at the top of a game, or pick it in Settings, Display. Seats go around the table in turn order with you at the bottom. The flat board stays the default',
+      'On the 3D table you click cards, a player\'s life plate and the graveyard and exile piles the same way as on the flat board, and the card under the pointer shows in the inspector',
       'After a server restart in the middle of a game, the page goes back to the lobby and says the game is gone and how to carry on from a saved board, instead of waiting forever',
       'In a game of three or more players, losing now tells you so, and you can keep watching the others or go back to the lobby',
       'On a phone the top bar of the game no longer pushes the Game menu and buttons off the screen',

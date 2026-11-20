@@ -23,9 +23,11 @@ export interface UiSettings {
   copyArt: boolean
   /** answer Done for you on an opponent's turn, except where a choice is needed */
   autoPass: boolean
+  /** draw the game as the flat 2D board or as a 3D table */
+  view: '2d' | '3d'
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false, view: '2d' }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

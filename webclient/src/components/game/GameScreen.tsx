@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
@@ -30,6 +30,10 @@ import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
+import { seatOrder } from './table3d/seats'
+
+// three.js is only downloaded by players who pick the 3D table
+const Table3D = lazy(() => import('./table3d/Table3D'))
 
 /** The whole game: both battlefields, the hand and prompt along the bottom, the card inspector, stack and log on the side. */
 export function GameScreen() {
@@ -49,6 +53,8 @@ export function GameScreen() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const arena = useSettings((s) => s.ui.arena)
+  const view = useSettings((s) => s.ui.view)
+  const setUi = useSettings((s) => s.setUi)
 
   useGameKeys()
   useHoverTracking()
@@ -116,6 +122,9 @@ export function GameScreen() {
           </a>
         )}
         <GameMenu />
+        <button className="icon-btn view-toggle" title={view === '3d' ? 'Show the flat board' : 'Show the 3D table'} onClick={() => setUi({ view: view === '3d' ? '2d' : '3d' })} data-testid="view-toggle">
+          {view === '3d' ? '2D' : '3D'}
+        </button>
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />
         </button>
@@ -125,20 +134,33 @@ export function GameScreen() {
       </header>
 
       <div className="table-wrap" style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
-        <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
-          <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
-            {opponents.map((o) => (
-              <section key={o.id} className="seat theirs" data-testid="seat-theirs">
-                <PlayerPanel player={o} everyone={state.players} />
-                <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
-              </section>
-            ))}
+        {view === '3d' ? (
+          <div className="table3d-wrap">
+            <div className="panels3d">
+              {[...seatOrder(state.players).slice(1), seatOrder(state.players)[0]].map((p) => (
+                <PlayerPanel key={p.id} player={p} everyone={state.players} />
+              ))}
+            </div>
+            <Suspense fallback={<div className="center muted">Setting up the table…</div>}>
+              <Table3D />
+            </Suspense>
           </div>
-          <section className="seat mine" data-testid="seat-mine">
-            <PlayerPanel player={me} everyone={state.players} />
-            <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
-          </section>
-        </main>
+        ) : (
+          <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
+            <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
+              {opponents.map((o) => (
+                <section key={o.id} className="seat theirs" data-testid="seat-theirs">
+                  <PlayerPanel player={o} everyone={state.players} />
+                  <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+                </section>
+              ))}
+            </div>
+            <section className="seat mine" data-testid="seat-mine">
+              <PlayerPanel player={me} everyone={state.players} />
+              <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
+            </section>
+          </main>
+        )}
         <PhaseRail />
       </div>
 

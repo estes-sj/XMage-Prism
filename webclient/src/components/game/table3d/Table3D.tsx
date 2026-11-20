@@ -1,0 +1,421 @@
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { memo, useEffect, useMemo, useState } from 'react'
+import { DoubleSide, Vector3, type PerspectiveCamera, type Texture } from 'three'
+import type { Card, Player, Prompt } from '../../../protocol/messages'
+import { useHover } from '../../../lib/hover'
+import { useSettings } from '../../../lib/useSettings'
+import { useUi } from '../../../lib/useUi'
+import { useStore } from '../../../state/store'
+import { useTablesReady } from '../../CardImage'
+import type { Highlight } from '../../CardTile'
+import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
+import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, tableBounds, tableExtent, type Bounds, type SeatPose } from './seats'
+import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
+
+const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
+const ATTACK = '#ee6464'
+const BLOCK = '#4f97e8'
+const FLAT = -Math.PI / 2
+/** hand cards stand up from the table by this much, facing their owner */
+const HAND_TILT = 0.75
+const PILE_W = 0.9
+const HAND_W = 1.0
+/** the height of a standing hand card's centre */
+const HAND_Y = ((HAND_W * 1.4) / 2) * Math.sin(HAND_TILT) + 0.01
+
+/** The texture for a card, shared with every other card that has the same picture. */
+function useCardTexture(card: Card): Texture | null {
+  const ready = useTablesReady()
+  const invalidate = useThree((s) => s.invalidate)
+  const key = cardTextureKey(card, ready)
+  const [texture, setTexture] = useState<Texture | null>(null)
+  useEffect(() => {
+    // the card only seeds the text face of a new key, so it is not a dependency
+    const entry = acquireCardTexture(key, card)
+    setTexture(entry.texture)
+    entry.listeners.add(invalidate)
+    invalidate()
+    return () => {
+      entry.listeners.delete(invalidate)
+      releaseCardTexture(key)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, invalidate])
+  return texture
+}
+
+/** A text label drawn on a canvas, rebuilt only when its text or colours change. */
+function useLabel(lines: string[], bg: string, fg: string, border: string | undefined, w: number, h: number): Texture {
+  const key = JSON.stringify([lines, bg, fg, border, w, h])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const texture = useMemo(() => canvasTexture(drawLabel(lines, bg, fg, border), w, h), [key])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
+}
+
+function useCursor() {
+  const get = useThree((s) => s.get)
+  return (on: boolean) => void (get().gl.domElement.style.cursor = on ? 'pointer' : '')
+}
+
+function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, name, onClick }: { name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
+  const texture = useLabel(lines, bg, fg, border, Math.round(w * 200), Math.round(h * 200))
+  const cursor = useCursor()
+  return (
+    <mesh
+      name={name}
+      position={[x, y, z]}
+      rotation={[FLAT, 0, turn]}
+      onClick={onClick ? (e) => (e.stopPropagation(), onClick()) : undefined}
+      onPointerOver={onClick ? () => cursor(true) : undefined}
+      onPointerOut={onClick ? () => cursor(false) : undefined}
+    >
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
+  )
+}
+
+/** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
+function Badges({ card, w, h, turn }: { card: Card; w: number; h: number; turn: number }) {
+  const perm = card.permanent
+  const lw = w * 0.46
+  const lh = w * 0.22
+  const showPt = card.types.includes('Creature') && card.power !== '' && card.power !== null && !card.faceDown
+  const damaged = !!perm && perm.damage > 0
+  const counter = card.counters[0]
+  return (
+    <>
+      {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} />}
+      {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} />}
+      {counter && <Label lines={[`${counter.count} ${counter.name}${card.counters.length > 1 ? ' +' : ''}`]} x={-w / 2 + lw / 2 + 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lw * 1.3} h={lh} bg="#2a1d07e6" fg="#f3d68a" turn={turn} />}
+    </>
+  )
+}
+
+interface CardMeshProps {
+  card: Card
+  x: number
+  y: number
+  z: number
+  w: number
+  h: number
+  tapped?: boolean
+  /** rotation about x of a standing card, 0 for a card lying on the table */
+  tilt?: number
+  highlight?: Highlight
+  /** the answer sent on click, null when the card is not clickable now */
+  uuid?: string | null
+  ring?: string | null
+  badges?: boolean
+  /** turns the badge text to face the viewer, against the seat's rotation */
+  turn?: number
+}
+
+/** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
+const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0 }: CardMeshProps) {
+  const texture = useCardTexture(card)
+  const cursor = useCursor()
+  const border = highlight ? HL[highlight] : ring
+  const perm = card.permanent
+  const sick = !!perm?.summoningSick && card.types.includes('Creature')
+  const phased = !!perm && !perm.phasedIn
+  const over = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation()
+    useHover.getState().setHover(card.id)
+    cursor(!!uuid)
+  }
+  const out = () => {
+    useHover.getState().setHover(null)
+    cursor(false)
+  }
+  return (
+    <group position={[x, y, z]} rotation={[tilt, tapped ? -Math.PI / 2 : 0, 0]}>
+      <group rotation-x={FLAT}>
+        {tilt === 0 && (
+          <mesh position={[0.05, -0.06, -0.001]}>
+            <planeGeometry args={[w, h]} />
+            <meshBasicMaterial color="#000" transparent opacity={0.35} />
+          </mesh>
+        )}
+        {border && (
+          <mesh position-z={-0.0005}>
+            <planeGeometry args={[w + 0.12, h + 0.12]} />
+            <meshBasicMaterial color={border} toneMapped={false} />
+          </mesh>
+        )}
+        <mesh
+          name={card.id}
+          onClick={uuid ? (e) => (e.stopPropagation(), void useStore.getState().answerUuid(uuid)) : undefined}
+          onPointerOver={over}
+          onPointerOut={out}
+        >
+          <planeGeometry args={[w, h]} />
+          {/* keyed: three only rebuilds the shader for a map when the material is new */}
+          <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={!texture ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
+        </mesh>
+      </group>
+      {badges && <Badges card={card} w={w} h={h} turn={turn + (tapped ? Math.PI / 2 : 0)} />}
+    </group>
+  )
+})
+
+/** A face-down card of an opponent's hand: just the back, seen from either side. */
+const BackCard = memo(function BackCard({ x, z }: { x: number; z: number }) {
+  const card = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
+  const texture = useCardTexture(card)
+  return (
+    <mesh position={[x, HAND_Y, z]} rotation-x={FLAT + HAND_TILT}>
+      <planeGeometry args={[HAND_W, HAND_W * 1.4]} />
+      <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} side={DoubleSide} toneMapped={false} />
+    </mesh>
+  )
+})
+
+interface SeatProps {
+  player: Player
+  pose: SeatPose
+  hand: Card[] | null
+  prompt: Prompt | null
+  step: string | null
+  attackers: Set<string>
+  blockers: Set<string>
+  shareRows: boolean
+}
+
+/** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
+const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
+  const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
+  const openZone = useUi((s) => s.openZone)
+  const mine = player.you
+  const strip = areaD / 2 + STRIP_D / 2
+  const targetable = playerIsTargetable(prompt, player)
+  const pileX = (i: number) => areaW / 2 - 0.6 - i * 1.2
+  const top = (cards: Card[]) => cards[cards.length - 1]
+  // labels read the right way up from your seat, whichever way this seat faces
+  const turn = -pose.angle
+
+  // the hand fans out between the life plate and the piles
+  const handLeft = -areaW / 2 + 2.3
+  const handRight = pileX(3) - 1.0
+  const handCards = hand ?? []
+  const handCount = hand ? hand.length : player.handCount
+  const step_ = handCount > 1 ? Math.min(HAND_W * 1.08, (handRight - handLeft - HAND_W) / (handCount - 1)) : 0
+  const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
+
+  return (
+    <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
+      <mesh rotation-x={FLAT} position-y={0.01}>
+        <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
+        <meshBasicMaterial color={player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
+      </mesh>
+      {player.battlefield.map((card) => {
+        const pose = cardPose(layout, card)
+        if (!pose) return null
+        const i = cardInteraction(prompt, card, mine, step)
+        return (
+          <CardMesh
+            key={card.id}
+            card={card}
+            {...pose}
+            highlight={i?.highlight ?? null}
+            uuid={i?.uuid ?? null}
+            ring={attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null}
+            turn={turn}
+          />
+        )
+      })}
+
+      <Label
+        name={player.id}
+        lines={[player.name, `♥ ${player.life}`]}
+        x={-areaW / 2 + 0.95}
+        z={strip}
+        w={1.7}
+        h={1.05}
+        turn={turn}
+        bg={player.hasPriority ? '#2a2310f0' : '#10161bf0'}
+        border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'}
+        onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : undefined}
+      />
+
+      {mine
+        ? handCards.map((card, i) => {
+            const it = cardInteraction(prompt, card, true, step)
+            return <CardMesh key={card.id} card={card} x={handX(i)} y={HAND_Y} z={strip + i * 0.0001} w={HAND_W} h={HAND_W * 1.4} tilt={HAND_TILT} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} badges={false} />
+          })
+        : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} />)}
+
+      {player.command.map((card, i) => {
+        const it = cardInteraction(prompt, card, mine, step)
+        return <CardMesh key={card.id} card={card} x={pileX(3) - i * 0.25} y={0.03 + i * 0.002} z={strip - 0.15} w={PILE_W} h={PILE_W * 1.4} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} badges={false} />
+      })}
+      <Label lines={['Command']} x={pileX(3)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
+
+      {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} />}
+      <Label lines={[`Library ${player.libraryCount}`]} x={pileX(2)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
+
+      {(['graveyard', 'exile'] as const).map((zone, n) => {
+        const cards = player[zone]
+        const x = pileX(1 - n)
+        const open = () => openZone({ playerId: player.id, zone })
+        return (
+          <group key={zone}>
+            {cards.length > 0 && <PileTop card={top(cards)} x={x} z={strip - 0.15} onClick={open} />}
+            <Label lines={[`${zone === 'graveyard' ? 'Graveyard' : 'Exile'} ${cards.length}`]} x={x} z={strip + 0.85} w={1.05} h={0.26} turn={turn} onClick={open} />
+          </group>
+        )
+      })}
+    </group>
+  )
+})
+
+const LibraryPile = memo(function LibraryPile({ x, z, count }: { x: number; z: number; count: number }) {
+  const back = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
+  // a thin box under the top card, as tall as the library is deep
+  const height = Math.min(0.6, 0.02 + count * 0.006)
+  return (
+    <group>
+      <mesh position={[x, height / 2, z]}>
+        <boxGeometry args={[PILE_W, height, PILE_W * 1.4]} />
+        <meshBasicMaterial color="#1a0d06" />
+      </mesh>
+      <CardMesh card={back} x={x} y={height + 0.001} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
+    </group>
+  )
+})
+
+/** The top card of a graveyard or exile. A click opens the whole zone, where its cards can be targeted. */
+function PileTop({ card, x, z, onClick }: { card: Card; x: number; z: number; onClick: () => void }) {
+  const cursor = useCursor()
+  return (
+    <group onClick={(e) => (e.stopPropagation(), onClick())} onPointerOver={() => cursor(true)} onPointerOut={() => cursor(false)}>
+      <CardMesh card={card} x={x} y={0.03} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
+    </group>
+  )
+}
+
+/** The seated view: from behind your seat, as close as it can be while the whole table fits, refitted on resize. */
+function SeatedCamera({ bounds }: { bounds: Bounds }) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera
+  const size = useThree((s) => s.size)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    const tilt = (30 * Math.PI) / 180
+    const target = new Vector3((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2)
+    const corners = [bounds.minX, bounds.maxX].flatMap((x) => [bounds.minZ, bounds.maxZ].map((z) => new Vector3(x, 0, z)))
+    const place = (d: number) => {
+      camera.position.set(target.x, target.y + d * Math.cos(tilt), target.z + d * Math.sin(tilt))
+      camera.lookAt(target)
+      camera.updateMatrixWorld()
+    }
+    const fits = (d: number) => {
+      place(d)
+      return corners.every((c) => {
+        const p = c.clone().project(camera)
+        return Math.abs(p.x) <= 0.98 && Math.abs(p.y) <= 0.97 && p.z < 1
+      })
+    }
+    // the nearest distance at which every corner of the table is on screen
+    let lo = 1
+    let hi = 400
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2
+      if (fits(mid)) hi = mid
+      else lo = mid
+    }
+    place(hi)
+    invalidate()
+  }, [camera, size, bounds, invalidate])
+  return null
+}
+
+declare global {
+  interface Window {
+    /** for end-to-end tests: where a card is on screen, in page pixels */
+    __table3d?: { screenOf: (cardId: string) => { x: number; y: number } | null }
+  }
+}
+
+/** Lets a test find a card on the canvas, which has no elements to look up. */
+function ScreenProbe() {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    window.__table3d = {
+      screenOf(cardId) {
+        const { scene, camera, gl } = get()
+        const mesh = scene.getObjectByName(cardId)
+        if (!mesh) return null
+        const p = mesh.getWorldPosition(new Vector3()).project(camera)
+        const box = gl.domElement.getBoundingClientRect()
+        return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+      },
+    }
+    return () => void delete window.__table3d
+  }, [get])
+  return null
+}
+
+function TableTop({ extent }: { extent: number }) {
+  const texture = useMemo(
+    () =>
+      canvasTexture(
+        (ctx, w, h) => {
+          const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.7)
+          g.addColorStop(0, '#1a2a25')
+          g.addColorStop(0.6, '#111b18')
+          g.addColorStop(1, '#0b1210')
+          ctx.fillStyle = g
+          ctx.fillRect(0, 0, w, h)
+        },
+        256,
+        256,
+      ),
+    [],
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <mesh rotation-x={FLAT}>
+      <planeGeometry args={[extent * 2.2, extent * 2.2]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  )
+}
+
+/** The game drawn as a 3D table. Prompts, panels and the hand bar stay in the page around it. */
+export default function Table3D() {
+  const state = useStore((s) => s.game?.state ?? null)
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const shareRows = useSettings((s) => s.ui.shareRows)
+  const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
+  const n = state?.players.length ?? 0
+  // the same pose objects every render, so a seat whose player did not change is not redrawn
+  const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n)), [n])
+  const bounds = useMemo(() => tableBounds(n), [n])
+  if (!state) return null
+  const seats = seatOrder(state.players)
+  const extent = tableExtent(n)
+  return (
+    <div className="table3d" data-testid="table3d">
+      <Canvas frameloop="demand" dpr={[1, 2]} flat camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
+        <color attach="background" args={['#0b1210']} />
+        <SeatedCamera bounds={bounds} />
+        <ScreenProbe />
+        <TableTop extent={extent} />
+        {seats.map((player, i) => (
+          <Seat
+            key={player.id}
+            player={player}
+            pose={poses[i]}
+            hand={player.you ? state.hand : null}
+            prompt={prompt}
+            step={state.step}
+            attackers={combat.attackers}
+            blockers={combat.blockers}
+            shareRows={shareRows}
+          />
+        ))}
+      </Canvas>
+    </div>
+  )
+}

@@ -1,0 +1,190 @@
+/**
+ * Card textures for the 3D table. Cards with the same picture share one texture, which is freed a few seconds after
+ * the last card using it leaves the table. A texture starts as the card drawn as text, the same fallback the 2D
+ * client shows, and becomes the picture once one of the image addresses loads.
+ */
+import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
+import type { Card } from '../../../protocol/messages'
+import { imageCandidates } from '../../../images/resolver'
+
+const FACE_W = 250
+const FACE_H = 350
+const RELEASE_DELAY = 5000
+
+interface Entry {
+  texture: Texture
+  refs: number
+  /** called when the picture replaces the text face, so a canvas that only draws on demand draws again */
+  listeners: Set<() => void>
+  timer?: ReturnType<typeof setTimeout>
+}
+
+const cache = new Map<string, Entry>()
+
+export function cardTextureKey(card: Card, tablesReady: boolean): string {
+  if (card.faceDown) return 'back'
+  const candidates = tablesReady || !card.token ? imageCandidates(card) : []
+  return candidates.length ? candidates.join('|') : `face|${card.name}|${card.manaCost}|${card.types.join(' ')}|${card.power}/${card.toughness}|${card.rules.join('\n')}`
+}
+
+/** Takes a reference on the texture for this key, creating it on first use. Give it back with releaseCardTexture. */
+export function acquireCardTexture(key: string, card: Card): Entry {
+  let entry = cache.get(key)
+  if (!entry) {
+    entry = { texture: key === 'back' ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set() }
+    cache.set(key, entry)
+    if (key !== 'back' && !key.startsWith('face|')) load(entry, key.split('|'))
+  }
+  clearTimeout(entry.timer)
+  entry.refs++
+  return entry
+}
+
+export function releaseCardTexture(key: string) {
+  const entry = cache.get(key)
+  if (!entry || --entry.refs > 0) return
+  entry.timer = setTimeout(() => {
+    if (entry.refs > 0) return
+    entry.texture.dispose()
+    cache.delete(key)
+  }, RELEASE_DELAY)
+}
+
+/** How many textures are held, for tests. */
+export const cachedTextures = () => cache.size
+
+/** Tries each address in order, like CardImage does, and keeps the text face when none loads. */
+function load(entry: Entry, candidates: string[], index = 0) {
+  const src = candidates[index]
+  if (!src) return
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.referrerPolicy = 'no-referrer'
+  img.decoding = 'async'
+  img.onload = () => {
+    if (!cache.has(candidates.join('|'))) return
+    // the picture has another size than the text face: free the old upload so it is created again at the new size
+    entry.texture.dispose()
+    entry.texture.image = img
+    entry.texture.needsUpdate = true
+    entry.listeners.forEach((l) => l())
+  }
+  img.onerror = () => load(entry, candidates, index + 1)
+  img.src = src
+}
+
+export function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w = FACE_W, h = FACE_H): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (ctx) draw(ctx, w, h)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}
+
+/** The Magic card back, drawn like the 2D client's .card-back. */
+function drawBack(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = '#0b0705'
+  ctx.fillRect(0, 0, w, h)
+  const field = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.6)
+  field.addColorStop(0, '#6a3417')
+  field.addColorStop(1, '#2b150a')
+  ctx.fillStyle = field
+  ctx.fillRect(8, 8, w - 16, h - 16)
+  ctx.beginPath()
+  ctx.ellipse(w / 2, h / 2, w * 0.34, h * 0.26, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#3a1608'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(w / 2, h / 2, w * 0.3, h * 0.22, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#e8742a'
+  ctx.fill()
+}
+
+const TINT: Record<string, [string, string]> = {
+  W: ['#e9e4cf', '#1d1a12'],
+  U: ['#2a5d8f', '#f2f5f8'],
+  B: ['#2e2a2b', '#f2f0f0'],
+  R: ['#9a3324', '#fbf1ee'],
+  G: ['#2f6b3b', '#f0f7f1'],
+  M: ['#b08b3a', '#1d1608'],
+  C: ['#8c8f94', '#16181b'],
+}
+
+const plain = (text: string) => text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim()
+
+/** Splits text into lines that fit the width. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word
+    if (ctx.measureText(next).width > width && line) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+/** The card as text, the same parts as CardFace: name, cost, type line, rules, power and toughness. */
+export function drawFace(ctx: CanvasRenderingContext2D, card: Card) {
+  const w = FACE_W
+  const h = FACE_H
+  const [bg, fg] = TINT[card.colors.length > 1 ? 'M' : (card.colors[0] ?? 'C')] ?? TINT.C
+  ctx.fillStyle = '#0b0b0c'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = bg
+  ctx.fillRect(8, 8, w - 16, h - 16)
+  ctx.fillStyle = fg
+  ctx.textBaseline = 'top'
+  ctx.font = 'bold 19px Georgia, serif'
+  const name = card.name || 'Card'
+  ctx.fillText(wrap(ctx, name, w - 32)[0] ?? name, 16, 16)
+  ctx.font = '15px sans-serif'
+  ctx.fillText(card.manaCost, 16, 40)
+  const types = [...card.supertypes, ...card.types].join(' ') + (card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : '')
+  ctx.font = 'italic 14px Georgia, serif'
+  ctx.fillText(wrap(ctx, types, w - 32)[0] ?? '', 16, 64)
+  ctx.font = '13px sans-serif'
+  let y = 92
+  for (const rule of card.rules) {
+    for (const line of wrap(ctx, plain(rule.replace(/\{this\}/g, name)), w - 32)) {
+      if (y > h - 52) break
+      ctx.fillText(line, 16, y)
+      y += 16
+    }
+    y += 4
+  }
+  if (card.types.includes('Creature') && card.power) {
+    ctx.font = 'bold 20px sans-serif'
+    const pt = `${card.power}/${card.toughness}`
+    ctx.fillText(pt, w - 20 - ctx.measureText(pt).width, h - 40)
+  }
+}
+
+/** A small label: rounded box, one or two lines of text. */
+export function drawLabel(lines: string[], bg: string, fg: string, border?: string) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = border ?? bg
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, h * 0.18)
+    ctx.fill()
+    ctx.fillStyle = bg
+    ctx.beginPath()
+    ctx.roundRect(4, 4, w - 8, h - 8, h * 0.15)
+    ctx.fill()
+    ctx.fillStyle = fg
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const size = Math.floor((h * 0.62) / lines.length)
+    lines.forEach((line, i) => {
+      ctx.font = `${i === 0 ? 'bold ' : ''}${size}px sans-serif`
+      ctx.fillText(line, w / 2, (h * (i + 0.5)) / lines.length, w - 12)
+    })
+  }
+}

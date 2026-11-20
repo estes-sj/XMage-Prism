@@ -1554,3 +1554,35 @@ button.chip.action:hover {
   white-space: nowrap;
   color: var(--muted);
 }
+
+/* ---------- the 3D table: player panels down the left, the canvas beside them ---------- */
+.table3d-wrap {
+  display: grid;
+  grid-template-columns: var(--pp-w) minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+.panels3d {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.panels3d > :last-child {
+  margin-top: auto;
+}
+.table3d {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.table3d > div {
+  position: absolute !important;
+  inset: 0;
+}
+button.icon-btn.view-toggle {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
