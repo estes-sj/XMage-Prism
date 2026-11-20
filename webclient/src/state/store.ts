@@ -84,6 +84,8 @@ interface Store {
   demo: boolean
   error: string | null
   username: string
+  /** logged in with a registered name's password, so decks are kept on the server */
+  registered: boolean
   serverState: ServerState | null
   tables: Table[]
   deckText: string
@@ -431,6 +433,7 @@ export const useStore = create<Store>((set, get) => {
     demo: false,
     error: null,
     username: '',
+    registered: false,
     serverState: null,
     tables: [],
     deckText: readDeck(),
@@ -460,7 +463,7 @@ export const useStore = create<Store>((set, get) => {
         gatewayUrl = url
         loginPassword = password
         await client.connect(url)
-        const { connected } = await client.call<{ connected: boolean }>('connect', {
+        const { connected, registered } = await client.call<{ connected: boolean; registered: boolean }>('connect', {
           username,
           password,
           protocol: PROTOCOL_VERSION,
@@ -472,7 +475,7 @@ export const useStore = create<Store>((set, get) => {
           return false
         }
         signedOut = false
-        set({ username, error: null })
+        set({ username, registered: !!registered, error: null })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
         keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)
@@ -491,7 +494,7 @@ export const useStore = create<Store>((set, get) => {
       signedOut = true
       clearInterval(keepAlive)
       client.close()
-      set({ status: 'idle', reconnecting: false, username: '', game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, username: '', registered: false, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),

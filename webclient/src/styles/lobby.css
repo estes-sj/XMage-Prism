@@ -351,3 +351,17 @@ table.keys {
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
+
+.saved-decks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.saved-deck .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

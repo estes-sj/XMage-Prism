@@ -8,6 +8,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'Save up to 10 decks. The lobby lists them with Use, Edit and Delete. A registered name keeps them on the server, so they follow you to any browser; other names keep them in this browser',
+      'Saved decks keep the printing you picked for each card, and renaming a saved deck in the editor asks whether to rename it or save a copy',
       'A loaded board now also brings back face-down cards (morph, disguise, manifest, cloak), copies like Clone and token copies, emblems, the monarch, the initiative, day or night, speed, the city\'s blessing, and counters on exiled cards, and Rollback can go back to the loaded board',
       'Emblems now show in the command zone',
       'Load a saved board shows a warning that lists what does not come back, and the docs list everything that is and is not saved',

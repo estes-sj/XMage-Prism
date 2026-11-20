@@ -1,0 +1,93 @@
+import { create } from 'zustand'
+import type { DeckEntry, SavedDeck } from '../protocol/dto'
+import { useStore } from '../state/store'
+import { count, type Deck } from './deckModel'
+
+export const MAX_DECKS = 10
+
+/** The deck in the .dck format, which keeps each card's printing; the server's deck parser reads it back. */
+export function toDck(deck: Deck): string {
+  const line = (e: DeckEntry) => (e.setCode && e.number ? `${e.count} [${e.setCode}:${e.number}] ${e.name}` : `${e.count} ${e.name}`)
+  return [...deck.main.map(line), ...deck.side.map((e) => `SB: ${line(e)}`)].join('\n')
+}
+
+export const savedOf = (deck: Deck, name: string): SavedDeck => ({ name, text: toDck(deck), cards: count(deck.main) + count(deck.side), updated: Date.now() })
+
+/** The server's rule (DeckStore.put), for decks kept in the browser: same name replaces, a rename drops the old one. */
+export function putDeck(list: SavedDeck[], deck: SavedDeck, oldName = ''): SavedDeck[] {
+  const name = deck.name.trim()
+  if (!name || name.length > 60) throw new Error('A deck name is 1 to 60 characters.')
+  const rest = list.filter((d) => d.name !== name && d.name !== oldName)
+  if (rest.length >= MAX_DECKS) throw new Error(`You have ${MAX_DECKS} saved decks. Delete one first.`)
+  return [...rest, { ...deck, name }]
+}
+
+// ---- in this browser, for names that are not registered ----
+
+const KEY = 'xmage.decks.v2'
+const OLD_KEY = 'xmage.decks.v1'
+
+/** the browser's decks; older saves held whole decks by name and are read the same way */
+export function readLocal(): SavedDeck[] {
+  try {
+    const now = localStorage.getItem(KEY)
+    if (now) return JSON.parse(now) as SavedDeck[]
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}') as Record<string, Deck>
+    return Object.values(old).map((d) => savedOf(d, d.name))
+  } catch {
+    return []
+  }
+}
+
+function writeLocal(list: SavedDeck[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list))
+  } catch {
+    throw new Error('The browser would not save the deck, export it instead.')
+  }
+}
+
+interface DecksStore {
+  decks: SavedDeck[]
+  /** the browser's decks a registered player can copy to the server while the server has none */
+  local: SavedDeck[]
+  refresh: () => Promise<void>
+  save: (deck: SavedDeck, oldName?: string) => Promise<void>
+  remove: (name: string) => Promise<void>
+  upload: () => Promise<void>
+}
+
+const rpc = <T,>(type: string, payload?: Record<string, unknown>) => useStore.getState().rpc<T>(type, payload)
+const onServer = () => useStore.getState().registered
+
+export const useDecks = create<DecksStore>((set, get) => ({
+  decks: readLocal(),
+  local: [],
+  async refresh() {
+    if (!onServer()) return set({ decks: readLocal(), local: [] })
+    const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDecks')
+    set({ decks, local: decks.length ? [] : readLocal() })
+  },
+  async save(deck, oldName = '') {
+    if (!onServer()) {
+      const next = putDeck(readLocal(), deck, oldName)
+      writeLocal(next)
+      return set({ decks: next })
+    }
+    const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDeckPut', { name: deck.name, oldName, text: deck.text, cards: deck.cards })
+    set({ decks, local: [] })
+  },
+  async remove(name) {
+    if (!onServer()) {
+      const next = readLocal().filter((d) => d.name !== name)
+      writeLocal(next)
+      return set({ decks: next })
+    }
+    const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDeckDelete', { name })
+    set({ decks })
+  },
+  async upload() {
+    for (const d of get().local.slice(0, MAX_DECKS)) await get().save(d)
+    set({ local: [] })
+  },
+}))

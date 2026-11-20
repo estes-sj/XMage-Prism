@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+import { MAX_DECKS, putDeck, toDck } from './savedDecks'
+import type { SavedDeck } from '../protocol/dto'
+
+const d = (name: string): SavedDeck => ({ name, text: '1 [M10:146] Lightning Bolt', cards: 1, updated: 0 })
+const full = Array.from({ length: MAX_DECKS }, (_, i) => d(`deck ${i}`))
+
+describe('putDeck', () => {
+  it('refuses an eleventh deck but replaces or renames one', () => {
+    expect(() => putDeck(full, d('new'))).toThrow(/Delete one first/)
+    expect(putDeck(full, { ...d('deck 3'), cards: 9 })).toHaveLength(MAX_DECKS)
+    const renamed = putDeck(full, d('renamed'), 'deck 3')
+    expect(renamed.map((x) => x.name)).toContain('renamed')
+    expect(renamed.map((x) => x.name)).not.toContain('deck 3')
+  })
+  it('trims and checks the name', () => {
+    expect(putDeck([], d('  a  '))[0].name).toBe('a')
+    expect(() => putDeck([], d('  '))).toThrow()
+  })
+})
+
+describe('toDck', () => {
+  it('keeps printings and marks the sideboard', () => {
+    const e = (name: string, setCode: string, number: string, count: number) => ({ name, setCode, number, count }) as never
+    expect(toDck({ name: '', main: [e('Lightning Bolt', 'M10', '146', 4)], side: [e('Sol Ring', '', '', 1)] })).toBe('4 [M10:146] Lightning Bolt\nSB: 1 Sol Ring')
+  })
+})

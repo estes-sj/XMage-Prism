@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { SavedDeck } from '../protocol/dto'
 
 /** Which player's zone is open in a viewer. */
 export interface ZoneView {
@@ -12,6 +13,8 @@ interface UiStore {
   zone: ZoneView | null
   settingsOpen: boolean
   deckEditorOpen: boolean
+  /** the saved deck the editor opens on, else it opens on the lobby's deck */
+  editing: SavedDeck | null
   helpOpen: boolean
   /** the player holds priority: the engine does not pass for them until they let go */
   holdPriority: boolean
@@ -21,6 +24,7 @@ interface UiStore {
   openZone: (zone: ZoneView | null) => void
   setSettingsOpen: (open: boolean) => void
   setDeckEditorOpen: (open: boolean) => void
+  editDeck: (deck: SavedDeck) => void
   setHelpOpen: (open: boolean) => void
   setHoldPriority: (hold: boolean) => void
   setAboutOpen: (open: boolean) => void
@@ -32,6 +36,7 @@ export const useUi = create<UiStore>((set) => ({
   zone: null,
   settingsOpen: false,
   deckEditorOpen: false,
+  editing: null,
   helpOpen: false,
   holdPriority: false,
   aboutOpen: false,
@@ -39,7 +44,8 @@ export const useUi = create<UiStore>((set) => ({
   logTab: 'log',
   openZone: (zone) => set({ zone }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
-  setDeckEditorOpen: (deckEditorOpen) => set({ deckEditorOpen }),
+  setDeckEditorOpen: (deckEditorOpen) => set({ deckEditorOpen, editing: null }),
+  editDeck: (editing) => set({ deckEditorOpen: true, editing }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   setHoldPriority: (holdPriority) => set({ holdPriority }),
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),

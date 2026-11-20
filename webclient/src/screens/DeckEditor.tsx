@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { CardResult, DeckEntry, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, count, EMPTY_DECK, loadSaved, removeCard, statsOf, toCard, toText, writeSaved, type Deck } from '../lib/deckModel'
+import { addCard, count, EMPTY_DECK, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
+import { savedOf, useDecks } from '../lib/savedDecks'
+import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
 import { CardBrowser } from './deck/CardBrowser'
 import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog } from './deck/DeckDialogs'
@@ -20,7 +22,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [preview, setPreview] = useState<CardResult | null>(null)
   const [sets, setSets] = useState<SetInfo[]>([])
-  const [saved, setSaved] = useState(loadSaved)
+  const { decks: saved, save: saveDeck, remove: removeDeck } = useDecks()
+  const editing = useUi((s) => s.editing)
+  /** the saved deck being edited, so a new name renames it instead of taking another slot */
+  const [loadedName, setLoadedName] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [zoomed, setZoomed] = useState(false)
@@ -29,7 +34,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let alive = true
     void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => alive && setSets(r.sets))
-    if (deckText.trim()) {
+    if (editing) void open(editing.name, editing.text)
+    else if (deckText.trim()) {
       void rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text: deckText, deckType: '' }).then(
         (r) => alive && setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard }),
       )
@@ -83,39 +89,49 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     flash(generated.notes[0] ?? `Made a deck of ${count(generated.main)} cards`)
   }
 
-  const save = () => {
+  const open = async (name: string, text: string) => {
+    const { deck: d } = await rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text, deckType: '' })
+    setDeck({ name, main: d.main, side: d.sideboard })
+    setLoadedName(name)
+    setDirty(false)
+  }
+
+  const save = async () => {
     const name = deck.name.trim() || window.prompt('Name the deck')?.trim()
     if (!name) return
-    const next = { ...saved, [name]: { ...deck, name } }
-    if (writeSaved(next)) {
-      setSaved(next)
+    const renaming = loadedName && loadedName !== name && saved.some((d) => d.name === loadedName)
+    const oldName = renaming && window.confirm(`Rename “${loadedName}” to “${name}”? Cancel saves a copy instead.`) ? loadedName : ''
+    try {
+      await saveDeck(savedOf(deck, name), oldName)
       setDeck({ ...deck, name })
+      setLoadedName(name)
       setDirty(false)
-      flash(`Saved “${name}” in this browser`)
-    } else flash('The browser would not save the deck, export it instead')
+      flash(`Saved “${name}”`)
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e))
+    }
   }
 
   const load = async (value: string) => {
     if (!value) return
     if (dirty && !window.confirm('Replace the deck you are editing?')) return
     if (value.startsWith('saved:')) {
-      const found = saved[value.slice(6)]
-      if (found) setDeck(found)
+      const found = saved.find((d) => d.name === value.slice(6))
+      if (found) await open(found.name, found.text)
     } else {
       const sample = SAMPLE_DECKS.find((s) => s.name === value.slice(7))
       if (sample) {
         const { deck: d } = await rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text: sample.text, deckType: '' })
         setDeck({ name: sample.name, main: d.main, side: d.sideboard })
+        setLoadedName('')
       }
     }
     setDirty(false)
   }
 
   const remove = () => {
-    if (!saved[deck.name] || !window.confirm(`Delete the saved deck “${deck.name}”?`)) return
-    const { [deck.name]: _gone, ...rest } = saved
-    writeSaved(rest)
-    setSaved(rest)
+    if (!window.confirm(`Delete the saved deck “${deck.name}”?`)) return
+    removeDeck(deck.name).then(() => setLoadedName(''), (e: unknown) => flash(e instanceof Error ? e.message : String(e)))
   }
 
   const done = () => {
@@ -128,14 +144,14 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       <header className="topbar">
         <h1 className="wordmark">Deck editor</h1>
         <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
-        <button onClick={() => (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setDirty(false))}>New</button>
+        <button onClick={() => (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setLoadedName(''), setDirty(false))}>New</button>
         <select value="" onChange={(e) => void load(e.target.value)} aria-label="Load a deck">
           <option value="">Load…</option>
-          {Object.keys(saved).length > 0 && (
-            <optgroup label="Saved in this browser">
-              {Object.keys(saved).map((n) => (
-                <option key={n} value={`saved:${n}`}>
-                  {n}
+          {saved.length > 0 && (
+            <optgroup label="Saved decks">
+              {saved.map((d) => (
+                <option key={d.name} value={`saved:${d.name}`}>
+                  {d.name}
                 </option>
               ))}
             </optgroup>
@@ -148,8 +164,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             ))}
           </optgroup>
         </select>
-        <button onClick={save}>Save</button>
-        {saved[deck.name] && (
+        <button onClick={() => void save()}>Save</button>
+        {saved.some((d) => d.name === deck.name) && (
           <button className="danger" onClick={remove} title="Delete this saved deck">
             Delete
           </button>

@@ -186,24 +186,3 @@ export function toCard(r: CardResult): Card {
 }
 
 export const BASIC_LANDS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }
-
-// ---- saved decks, in this browser ----
-
-const KEY = 'xmage.decks.v1'
-
-export function loadSaved(): Record<string, Deck> {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Deck>
-  } catch {
-    return {}
-  }
-}
-
-export function writeSaved(all: Record<string, Deck>): boolean {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all))
-    return true
-  } catch {
-    return false
-  }
-}

@@ -52,6 +52,8 @@ final class WebSession {
     private final String sessionId = UUID.randomUUID().toString();
     private long seq;
     private String userName = "";
+    /** logged in with a registered name's password, so the name is really this player's */
+    private boolean registered;
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
 
@@ -128,11 +130,15 @@ final class WebSession {
                         payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());
                 if (ok) {
                     userName = user;
+                    registered = account != null;
                     // the Swing client always follows connectUser with this call, it finishes the login. The
                     // client's own settings come with it, so a reconnect restores them
                     applySettings(payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null);
                 }
-                reply(id, p -> p.put("connected", ok));
+                reply(id, p -> {
+                    p.put("connected", ok);
+                    p.put("registered", registered);
+                });
                 break;
             }
             case "register": {
@@ -187,6 +193,20 @@ final class WebSession {
             case "deckPreview": {
                 Dto.DeckPreview preview = DeckSupport.preview(payload.path("text").asText(""), payload.path("deckType").asText(null), payload.path("format").asText(null));
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(preview)));
+                break;
+            }
+            case "savedDecks":
+                reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(DeckStore.list(account()))));
+                break;
+            case "savedDeckPut": {
+                List<Dto.SavedDeck> decks = DeckStore.put(account(), payload.path("name").asText(""), payload.path("oldName").asText(""),
+                        payload.path("text").asText(""), payload.path("cards").asInt());
+                reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
+                break;
+            }
+            case "savedDeckDelete": {
+                List<Dto.SavedDeck> decks = DeckStore.delete(account(), payload.path("name").asText(""));
+                reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
                 break;
             }
             case "deckLegality": {
@@ -724,6 +744,13 @@ final class WebSession {
             node.set("payload", Json.MAPPER.valueToTree(mapped));
         }
         write(node);
+    }
+
+    private String account() {
+        if (!registered) {
+            throw new IllegalArgumentException("Register your name to save decks on the server.");
+        }
+        return userName;
     }
 
     private void reply(String id, ThrowingPayload fill) throws Exception {

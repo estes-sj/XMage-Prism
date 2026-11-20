@@ -4,7 +4,8 @@ import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { Pips } from './Login'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
-import { loadSaved, toText, count, type Deck } from '../lib/deckModel'
+import { toText, count, type Deck } from '../lib/deckModel'
+import { MAX_DECKS, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import type { GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
@@ -17,6 +18,55 @@ const COMMANDER_FFA = 'Commander Free For All'
 const COMMANDER_DECK = 'Variant Magic - Commander'
 const isCommander = (name: string) => /Commander|Brawl|Oathbreaker|Tiny Leaders/i.test(name)
 
+/** The player's saved decks: on the server for a registered name, in this browser otherwise. */
+function SavedDecks() {
+  const { decks, local, refresh, remove, upload } = useDecks()
+  const registered = useStore((s) => s.registered)
+  const setDeckText = useStore((s) => s.setDeckText)
+  const editDeck = useUi((s) => s.editDeck)
+  const [problem, setProblem] = useState<string | null>(null)
+  const run = (p: Promise<void>) => void p.then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))
+  useEffect(() => run(refresh()), [refresh, registered])
+
+  return (
+    <div className="saved-decks" data-testid="saved-decks">
+      <div className="row">
+        <strong>Saved decks</strong>
+        <span className="muted small-text">
+          {decks.length}/{MAX_DECKS} {registered ? 'on the server' : 'in this browser, register your name to keep them on the server'}
+        </span>
+      </div>
+      {local.length > 0 && (
+        <div className="row wrap small-text">
+          {local.length} deck{local.length > 1 ? 's' : ''} saved in this browser.
+          <button className="small" onClick={() => run(upload())}>
+            Copy to the server
+          </button>
+        </div>
+      )}
+      {decks.map((d) => (
+        <div key={d.name} className="row saved-deck">
+          <span className="name" title={d.name}>
+            {d.name}
+          </span>
+          <span className="muted small-text">{d.cards} cards</span>
+          <span className="spacer" />
+          <button className="small" onClick={() => setDeckText(d.text)} title="Use this deck in the lobby">
+            Use
+          </button>
+          <button className="small" onClick={() => editDeck(d)}>
+            Edit
+          </button>
+          <button className="small danger" onClick={() => window.confirm(`Delete the saved deck “${d.name}”?`) && run(remove(d.name))}>
+            Delete
+          </button>
+        </div>
+      ))}
+      {problem && <div className="bad small-text">{problem}</div>}
+    </div>
+  )
+}
+
 function DeckBox({ deckType }: { deckType: string }) {
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
@@ -24,7 +74,6 @@ function DeckBox({ deckType }: { deckType: string }) {
   const previewDeck = useStore((s) => s.previewDeck)
   const total = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
   const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
-  const saved = loadSaved()
 
   return (
     <section className="card-panel">
@@ -50,20 +99,8 @@ function DeckBox({ deckType }: { deckType: string }) {
         <button className="small primary" onClick={() => setEditorOpen(true)} data-testid="open-editor">
           Deck editor
         </button>
-        {Object.keys(saved).length > 0 && (
-          <select
-            className="small-select"
-            value=""
-            aria-label="Load a saved deck"
-            onChange={(e) => e.target.value && setDeckText(toText(saved[e.target.value]))}
-          >
-            <option value="">Saved decks…</option>
-            {Object.keys(saved).map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        )}
       </div>
+      <SavedDecks />
       {preview && (
         <div className="preview">
           <div>
@@ -133,7 +170,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const [exporting, setExporting] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [sets, setSets] = useState<SetInfo[]>([])
-  const saved = loadSaved()
+  const saved = useDecks((s) => s.decks)
   const type = serverState?.gameTypes.find((g) => g.name === gameType)
   const players = 1 + computers + humans
   const kindMismatch = isCommander(gameType) !== isCommander(deckType)
@@ -165,6 +202,16 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))
     }
+  }
+  const pickSaved = (name: string) => {
+    const d = saved.find((x) => x.name === name)
+    if (!d) return
+    setAiText(d.text)
+    setAiSummary(name)
+    void rpc<{ deck: { main: Deck['main']; sideboard: Deck['side'] } }>('deckPreview', { text: d.text, deckType: '' }).then(
+      (r) => setAiShown({ name, main: r.deck.main, side: r.deck.sideboard }),
+      (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)),
+    )
   }
   const openGenerator = () => {
     if (!sets.length) void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets))
@@ -288,7 +335,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               <option value="random">A random deck</option>
               <option value="same">The same deck as mine</option>
               <option value="generated">A random deck, I pick the colours</option>
-              {Object.keys(saved).length > 0 && <option value="saved">One of my saved decks</option>}
+              {saved.length > 0 && <option value="saved">One of my saved decks</option>}
             </select>
           </label>
           {aiDeck === 'random' && (
@@ -307,10 +354,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           )}
           {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
           {aiDeck === 'saved' && (
-            <select value="" aria-label="The computer's saved deck" onChange={(e) => e.target.value && (setAiText(toText(saved[e.target.value])), setAiSummary(e.target.value), setAiShown(saved[e.target.value]))}>
+            <select value="" aria-label="The computer's saved deck" onChange={(e) => pickSaved(e.target.value)}>
               <option value="">{aiSummary || 'Pick a saved deck…'}</option>
-              {Object.keys(saved).map((n) => (
-                <option key={n}>{n}</option>
+              {saved.map((d) => (
+                <option key={d.name}>{d.name}</option>
               ))}
             </select>
           )}

@@ -112,7 +112,12 @@ test.describe('deck editor', () => {
     await page.getByRole('button', { name: 'Use this deck' }).click()
     await expect(page.getByRole('heading', { name: 'Your deck' })).toBeVisible()
     await expect(page.locator('textarea').first()).toHaveValue(/4 Lightning Bolt/)
-    await expect(page.getByLabel('Load a saved deck')).toBeVisible()
+    const saved = page.getByTestId('saved-decks')
+    await expect(saved).toContainText('Burn test')
+    await expect(saved).toContainText('1/10')
+    await saved.getByRole('button', { name: 'Edit' }).click()
+    await expect(page.getByLabel('Deck name')).toHaveValue('Burn test')
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
   })
 
   test('the computer can be given a generated deck', async ({ page }) => {

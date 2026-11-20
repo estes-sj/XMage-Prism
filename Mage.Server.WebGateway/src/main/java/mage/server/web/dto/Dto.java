@@ -183,6 +183,10 @@ public final class Dto {
     public record RoomUser(String name, String flag, String matchHistory, int matchQuitRatio, String infoGames, String infoPing, int generalRating, int constructedRating, int limitedRating) {
     }
 
+    /** A deck a registered player keeps on the server, its text in the .dck format so printings survive. */
+    public record SavedDeck(String name, String text, int cards, long updated) {
+    }
+
     /** One line of the finished-matches list. */
     public record FinishedMatch(String id, String tableId, String name, String gameType, String deckType, String players, String result, long started, long ended, List<String> games, boolean replayAvailable, boolean tournament, boolean rated) {
     }

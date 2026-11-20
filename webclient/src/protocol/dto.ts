@@ -303,6 +303,13 @@ export interface RoomUser {
     limitedRating: number;
 }
 
+export interface SavedDeck {
+    name: string;
+    text: string;
+    cards: number;
+    updated: number;
+}
+
 export interface Seat {
     playerId: string;
     name: string;
