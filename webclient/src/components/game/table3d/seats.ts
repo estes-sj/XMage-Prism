@@ -44,18 +44,27 @@ export function seatRadius(n: number): number {
 }
 
 /**
- * Seat i of n. Seat 0 is at the bottom of the screen (+z). Turn order passes to the left, which for the bottom seat is
- * screen left (-x), so the seats go clockwise seen from above.
+ * Seat i of n. Turn order passes to the left, which for the bottom of the table is screen left (-x), so the seats go
+ * clockwise seen from above. Up to four players sit at a long table, two to a side facing each other:
+ *
+ * - 2 players: you at the bottom, the opponent across
+ * - 3 players: you at the bottom, the other two side by side across
+ * - 4 players: you at the bottom right, the next player beside you at the bottom left, the other two across
+ *
+ * More players than that sit around a circle.
  */
 export function seatPose(i: number, n: number): SeatPose {
+  const z = areaD / 2 + GAP
+  // a clear gap between the two battlefields on one side
+  const x = areaW / 2 + GAP
+  const bottom = (px: number): SeatPose => ({ x: px, z, angle: 0 })
+  const top = (px: number): SeatPose => ({ x: px, z: -z, angle: Math.PI })
+  if (n <= 2) return i === 0 ? bottom(0) : top(0)
+  if (n === 3) return [bottom(0), top(-x), top(x)][i]
+  if (n === 4) return [bottom(x), bottom(-x), top(-x), top(x)][i]
   const angle = (-i * 2 * Math.PI) / n
   const r = seatRadius(n)
   return { x: r * Math.sin(angle), z: r * Math.cos(angle), angle }
-}
-
-/** Half the size of a square that holds every seat with its strip, for the table top. */
-export function tableExtent(n: number): number {
-  return seatRadius(n) + areaD / 2 + STRIP_D + GAP
 }
 
 export interface Bounds {

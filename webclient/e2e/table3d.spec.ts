@@ -4,9 +4,9 @@ import { expect, test } from './test'
 // The 3D table on the offline demo. Headless Chromium draws in software, which the client refuses for the 3D table,
 // so these tests turn the override on. Cards on the canvas are found through window.__table3d.
 
-async function open(page: Page, fixture = 'board') {
+async function open(page: Page, fixture = 'board', query = '') {
   await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
-  await page.goto(`/#/demo/${fixture}?noprompt`)
+  await page.goto(`/#/demo/${fixture}?noprompt${query}`)
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible()
   await page.getByTestId('view-toggle').click()
@@ -101,4 +101,23 @@ test('without a graphics card the 3D button is off and says why', async ({ page 
   await page.reload()
   await expect(page.getByTestId('view-toggle')).toBeDisabled()
   await expect(page.getByTestId('view-toggle')).toHaveAttribute('title', /graphics card/)
+})
+
+test('four players sit two to a side: you bottom right, the next player beside you, the other two across', async ({ page }) => {
+  await open(page, 'board', '&players=4')
+  // the panels list the other players in turn order, then you
+  const ids = await page.locator('.panels3d [data-player-id]').evaluateAll((els) => els.map((e) => e.getAttribute('data-player-id')!))
+  expect(ids).toHaveLength(4)
+  const [next, across, last, me] = await Promise.all(ids.map((id) => at(page, id)))
+  expect(me.x).toBeGreaterThan(next.x)
+  expect(Math.abs(me.y - next.y)).toBeLessThan(5)
+  expect(across.y).toBeLessThan(me.y)
+  expect(across.x).toBeLessThan(last.x)
+  expect(Math.abs(across.y - last.y)).toBeLessThan(5)
+  // and the table still plays: a land from the scene hand
+  const before = await page.locator('.hand .card-tile').count()
+  const land = (await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().getAttribute('data-card-id'))!
+  const p = await at(page, land)
+  await page.mouse.click(p.x, p.y)
+  await expect(page.locator('.hand .card-tile')).toHaveCount(before - 1)
 })

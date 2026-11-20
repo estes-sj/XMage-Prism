@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, seatRadius, tableBounds, toSeatFrame } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
@@ -16,15 +16,41 @@ describe('seats', () => {
     expect(seatOrder([player('a'), player('b')]).map((p) => p.name)).toEqual(['a', 'b'])
   })
 
-  it('puts seat 0 at the bottom and the next player to its left', () => {
-    const me = seatPose(0, 4)
-    expect(me.x).toBeCloseTo(0)
+  it('seats four at a long table, two to a side, going clockwise from you', () => {
+    const [me, next, across, last] = [0, 1, 2, 3].map((i) => seatPose(i, 4))
+    // you at the bottom right, the next player to your left, then the far side from left to right
     expect(me.z).toBeGreaterThan(0)
-    const next = seatPose(1, 4)
+    expect(me.x).toBeGreaterThan(0)
+    expect(next.z).toBeCloseTo(me.z)
     expect(next.x).toBeLessThan(0)
-    expect(next.z).toBeCloseTo(0)
-    const across = seatPose(2, 4)
     expect(across.z).toBeLessThan(0)
+    expect(across.x).toBeLessThan(0)
+    expect(last.z).toBeCloseTo(across.z)
+    expect(last.x).toBeGreaterThan(0)
+    expect(across.angle).toBeCloseTo(Math.PI)
+  })
+
+  it('seats three with you alone at the bottom and two across, and two face to face', () => {
+    const three = [0, 1, 2].map((i) => seatPose(i, 3))
+    expect(three[0]).toMatchObject({ x: 0, angle: 0 })
+    expect(three[1].z).toBeLessThan(0)
+    expect(three[1].x).toBeLessThan(0)
+    expect(three[2].x).toBeGreaterThan(0)
+    expect(seatPose(1, 2)).toMatchObject({ x: 0, angle: Math.PI })
+  })
+
+  it('never overlaps two seats', () => {
+    for (const n of [2, 3, 4, 5, 6]) {
+      const boxes = Array.from({ length: n }, (_, i) => seatBounds(i, n))
+      for (let a = 0; a < n; a++)
+        for (let b = a + 1; b < n; b++) {
+          const A = boxes[a]
+          const B = boxes[b]
+          const overlap = Math.min(A.maxX, B.maxX) - Math.max(A.minX, B.minX) > 0.01 && Math.min(A.maxZ, B.maxZ) - Math.max(A.minZ, B.minZ) > 0.01
+          // a circle of five or more is checked by the corner test below, their boxes are tilted
+          if (n <= 4) expect(overlap, `seats ${a} and ${b} of ${n}`).toBe(false)
+        }
+    }
   })
 
   it('keeps neighbouring battlefields apart', () => {

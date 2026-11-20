@@ -6,6 +6,12 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-20',
+    items: [
+      'The 3D table seats up to four players at a long table, two to a side: with four, the next player sits beside you and the other two across',
+    ],
+  },
+  {
     day: '2026-11-19',
     items: [
       'A new 3D table view: press 3D at the top of a game, or pick it in Settings, Display. Seats go around the table in turn order with you at the bottom. The flat board stays the default',

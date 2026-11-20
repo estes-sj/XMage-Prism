@@ -12,7 +12,7 @@ import { useTablesReady } from '../../CardImage'
 import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
-import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, tableExtent, type SeatPose } from './seats'
+import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
@@ -542,7 +542,7 @@ function ScreenProbe() {
   return null
 }
 
-function TableTop({ extent }: { extent: number }) {
+function TableTop({ bounds }: { bounds: Bounds }) {
   const texture = useMemo(
     () =>
       canvasTexture(
@@ -561,8 +561,8 @@ function TableTop({ extent }: { extent: number }) {
   )
   useEffect(() => () => texture.dispose(), [texture])
   return (
-    <mesh rotation-x={FLAT}>
-      <planeGeometry args={[extent * 2.2, extent * 2.2]} />
+    <mesh rotation-x={FLAT} position={[(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2]}>
+      <planeGeometry args={[bounds.maxX - bounds.minX + 4, bounds.maxZ - bounds.minZ + 4]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   )
@@ -600,14 +600,13 @@ export default function Table3D() {
   const seats = seatOrder(state.players)
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
   const me = seats[0]?.you ? seats[0] : null
-  const extent = tableExtent(n)
   return (
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
       <Canvas frameloop="demand" dpr={[1, 2]} flat camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
         <color attach="background" args={['#0b1210']} />
         <CameraRig n={n} />
         <ScreenProbe />
-        <TableTop extent={extent} />
+        <TableTop bounds={bounds} />
         <ToyTable.Provider value={table}>
         {seats.map((player, i) => (
           <Seat
