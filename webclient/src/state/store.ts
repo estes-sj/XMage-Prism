@@ -94,6 +94,9 @@ interface Store {
   username: string
   /** logged in with a registered name's password, so decks are kept on the server */
   registered: boolean
+  /** a recovery code to show once and then forget, after registering, resetting or changing a password */
+  recoveryCode: string | null
+  clearRecoveryCode: () => void
   serverState: ServerState | null
   tables: Table[]
   deckText: string
@@ -111,6 +114,7 @@ interface Store {
   connect: (url: string, username: string, password?: string) => Promise<boolean>
   /** reserves a name behind a password, then signs in with it */
   register: (url: string, username: string, password: string) => Promise<boolean>
+  resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
   disconnect: () => void
   clearError: () => void
   setDeckText: (text: string) => void
@@ -481,6 +485,8 @@ export const useStore = create<Store>((set, get) => {
     clearNotice: () => set({ notice: null }),
     username: '',
     registered: false,
+    recoveryCode: null,
+    clearRecoveryCode: () => set({ recoveryCode: null }),
     serverState: null,
     tables: [],
     deckText: readDeck(),
@@ -493,16 +499,35 @@ export const useStore = create<Store>((set, get) => {
     deckRequest: null,
 
     async register(url, username, password) {
+      let recoveryCode: string | null = null
       try {
         await client.connect(url)
-        await client.call('register', { username, password })
+        recoveryCode = (await client.call<{ recoveryCode: string }>('register', { username, password })).recoveryCode
         client.close()
       } catch (e) {
         client.close()
         fail(e)
         return false
       }
-      return get().connect(url, username, password)
+      const ok = await get().connect(url, username, password)
+      if (ok) set({ recoveryCode })
+      return ok
+    },
+
+    async resetPassword(url, username, code, newPassword) {
+      let recoveryCode: string | null = null
+      try {
+        await client.connect(url)
+        recoveryCode = (await client.call<{ recoveryCode: string }>('resetPassword', { username, code, newPassword })).recoveryCode
+        client.close()
+      } catch (e) {
+        client.close()
+        fail(e)
+        return false
+      }
+      const ok = await get().connect(url, username, newPassword)
+      if (ok) set({ recoveryCode })
+      return ok
     },
 
     async connect(url, username, password = '') {
@@ -541,7 +566,7 @@ export const useStore = create<Store>((set, get) => {
       signedOut = true
       clearInterval(keepAlive)
       client.close()
-      set({ status: 'idle', reconnecting: false, username: '', registered: false, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),

@@ -153,9 +153,7 @@ final class WebSession {
                 if (!user.matches("[A-Za-z0-9_]{3,14}")) {
                     throw new IllegalArgumentException("Names are 3 to 14 letters, digits or _.");
                 }
-                if (password.length() < 8) {
-                    throw new IllegalArgumentException("A password needs at least 8 characters.");
-                }
+                checkNewPassword(password);
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
                             || managers.userManager().getUserByName(user).isPresent()) {
@@ -163,7 +161,41 @@ final class WebSession {
                     }
                     AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
                 }
-                reply(id, p -> p.put("registered", true));
+                // shown once, it is the only way back in when the password is forgotten
+                String code = RecoveryStore.issue(user);
+                reply(id, p -> {
+                    p.put("registered", true);
+                    p.put("recoveryCode", code);
+                });
+                break;
+            }
+            case "resetPassword": {
+                String user = payload.path("username").asText("");
+                String newPassword = payload.path("newPassword").asText("");
+                checkNewPassword(newPassword);
+                // one message for a wrong code, an unknown name and a name without a code, so names cannot be probed
+                if (!RecoveryStore.check(user, payload.path("code").asText(""))) {
+                    throw new IllegalArgumentException("That name and recovery code do not match.");
+                }
+                setPassword(user, newPassword);
+                String code = RecoveryStore.issue(user);
+                reply(id, p -> p.put("recoveryCode", code));
+                break;
+            }
+            case "changePassword": {
+                String newPassword = payload.path("newPassword").asText("");
+                checkNewPassword(newPassword);
+                requireOwnPassword(payload.path("password").asText(""));
+                setPassword(userName, newPassword);
+                String code = RecoveryStore.issue(userName);
+                reply(id, p -> p.put("recoveryCode", code));
+                break;
+            }
+            case "newRecoveryCode": {
+                // for names registered before recovery codes, and for a lost code. The old code stops working
+                requireOwnPassword(payload.path("password").asText(""));
+                String code = RecoveryStore.issue(userName);
+                reply(id, p -> p.put("recoveryCode", code));
                 break;
             }
             case "setSettings": {
@@ -875,9 +907,31 @@ final class WebSession {
         write(node);
     }
 
+    private static void checkNewPassword(String password) {
+        if (password.length() < 8) {
+            throw new IllegalArgumentException("A password needs at least 8 characters.");
+        }
+    }
+
+    /** the signed in registered player proves it is them before an account change */
+    private void requireOwnPassword(String password) {
+        AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(account());
+        if (account == null || !account.doCredentialsMatch(userName, password)) {
+            throw new IllegalArgumentException("Wrong password.");
+        }
+    }
+
+    /** the engine's table has no password update, the placeholder email is the one register gave */
+    private static void setPassword(String user, String password) {
+        synchronized (AuthorizedUserRepository.getInstance()) {
+            AuthorizedUserRepository.getInstance().remove(user);
+            AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
+        }
+    }
+
     private String account() {
         if (!registered) {
-            throw new IllegalArgumentException("Register your name to save decks on the server.");
+            throw new IllegalArgumentException("Register your name first.");
         }
         return userName;
     }

@@ -12,6 +12,7 @@ import { TablesPanel } from './lobby/TablesPanel'
 import { FinishedMatches, Players, RoomChat } from './lobby/RoomPanels'
 import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
+import { AccountDialog } from './Account'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -483,6 +484,8 @@ export function Lobby() {
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
   const setFeedback = useUi((s) => s.setFeedbackOpen)
+  const registered = useStore((s) => s.registered)
+  const [account, setAccount] = useState(false)
 
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
@@ -497,6 +500,11 @@ export function Lobby() {
         <Pips />
         <span className="muted">Signed in as {username}</span>
         <span className="spacer" />
+        {registered && (
+          <button className="small" onClick={() => setAccount(true)} data-testid="account-button">
+            Account
+          </button>
+        )}
         <button className="small" onClick={() => setAbout(true)}>
           About
         </button>
@@ -523,6 +531,7 @@ export function Lobby() {
           <FinishedMatches />
         </div>
       </div>
+      {account && <AccountDialog onClose={() => setAccount(false)} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>

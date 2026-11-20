@@ -4,6 +4,7 @@ import { fixtureNames } from '../demo/Demo'
 import { useDocsUrl } from '../lib/useDocs'
 import { avatarUrl } from '../lib/looks'
 import { defaultGatewayUrl } from '../net/gateway'
+import { ForgotPassword } from './Account'
 import { useStore } from '../state/store'
 
 const NAME_KEY = 'xmage.username'
@@ -55,6 +56,7 @@ export function Login() {
   const [name, setName] = useState(savedName)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
+  const [forgot, setForgot] = useState(false)
   const valid = /^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8)
 
   return (
@@ -89,6 +91,9 @@ export function Login() {
         <button className="primary" disabled={!valid || status === 'connecting'}>
           {status === 'connecting' ? 'Connecting…' : 'Connect'}
         </button>
+        <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
+          Forgot password?
+        </button>
         <div className="demo-links" data-testid="demo-links">
           <span className="muted small-text">No server? Play a captured game offline:</span>
           <span className="row wrap">
@@ -105,6 +110,7 @@ export function Login() {
           )}
         </div>
       </form>
+      {forgot && <ForgotPassword onClose={() => setForgot(false)} />}
     </div>
   )
 }

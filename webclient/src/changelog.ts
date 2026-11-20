@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      feature('Registering a name now gives you a recovery code. If you forget your password, “Forgot password?” on the sign-in screen sets a new one with that code. A new Account button in the lobby changes your password or makes a new code. Registering is still optional'),
       feature('On the 3D table, hold the middle mouse button and drag to orbit around the table. The camera stays where you leave it; H goes back to your seat'),
       feature('What’s changed marks each change as New or Fixed'),
       feature('Feedback from the lobby now reaches the developers on Discord. It asks for a name or email (both optional) and takes up to three pictures; big ones are shrunk before sending'),
