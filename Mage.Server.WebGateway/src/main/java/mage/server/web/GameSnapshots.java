@@ -162,12 +162,16 @@ final class GameSnapshots {
             }
             try {
                 List<String> problems = restore(game, load.lines);
-                game.informPlayers("Loaded the saved board of " + describe(load.lines)
-                        + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems)));
+                String done = "Loaded the saved board of " + describe(load.lines)
+                        + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
+                game.informPlayers(done);
+                WebSession.tellBoardLoaded(game.getId(), true, done);
             } catch (Exception e) {
                 // restore empties the zones first, so a failure part way leaves a broken board
                 logger.warn("could not load a saved board into game " + game.getId(), e);
-                game.informPlayers("Loading the saved board failed part way (" + e + "). Use Rollback to go back to the start of this turn");
+                String failed = "Loading the saved board failed part way (" + e + "). Use Rollback to go back to the start of this turn";
+                game.informPlayers(failed);
+                WebSession.tellBoardLoaded(game.getId(), false, failed);
             }
             controller.sendFreshGameViews();
         }
@@ -506,8 +510,9 @@ final class GameSnapshots {
             }
         }
 
-        // empty the player's zones, without leave-the-battlefield triggers
-        for (Permanent perm : game.getBattlefield().getAllPermanents()) {
+        // empty the player's zones, without leave-the-battlefield triggers; a copy, removing from the live list while
+        // walking it throws as soon as the board has two permanents
+        for (Permanent perm : new ArrayList<>(game.getBattlefield().getAllPermanents())) {
             if (perm.isOwnedBy(p.getId())) {
                 game.getBattlefield().removePermanent(perm.getId());
                 game.getState().setZone(perm.getId(), Zone.OUTSIDE);

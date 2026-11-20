@@ -100,16 +100,19 @@ await b.send('matchQuit', { gameId: firstGame });
 a.hold = b.hold = true;
 const secondGame = await startGame();
 log('second game', secondGame);
+// the load replaces a board that already has permanents on it: emptying a board of two or more once threw part way
+const permanents = (state) => state?.players.reduce((n, p) => n + p.battlefield.length, 0) ?? 0;
 let loader;
-for (let i = 0; i < 120 && !loader; i++) {
-  loader = [a, b].find((p) => p.held && p.state?.step === 'PRECOMBAT_MAIN');
+for (let i = 0; i < 240 && !loader; i++) {
+  loader = [a, b].find((p) => p.held && p.state?.step === 'PRECOMBAT_MAIN' && permanents(p.state) >= 2);
   if (!loader) {
     // a prompt outside the main phase is answered so the game moves on
     for (const p of [a, b]) if (p.held) { const ev = p.held; p.held = null; p.hold = false; await p.respond('GAME_SELECT', ev); p.hold = true; }
     await sleep(500);
   }
 }
-if (!loader) fail('nobody got priority in a main phase');
+if (!loader) fail('nobody got priority in a main phase with two permanents on the board');
+log('loading over a board with', permanents(loader.state), 'permanents');
 const other = loader === a ? b : a;
 const asked = await other.call('boardRestore', { gameId: secondGame, fromGameId: firstGame, turn });
 log(`${other.name} asked:`, asked.restored);
@@ -119,6 +122,10 @@ await sleep(1500);
 if (JSON.stringify(board(a.state)) === JSON.stringify(want.A)) fail('the board loaded before everyone agreed');
 await loader.call('playerAction', { gameId: secondGame, action: 'BOARD_LOAD_YES', data: loader.request.relatedUserId });
 await sleep(2500);
+for (const p of [a, b]) {
+  if (!p.loaded?.ok) fail(`${p.name} was not told the board loaded: ${JSON.stringify(p.loaded)}`);
+}
+log('told:', a.loaded.message);
 const got = { A: board(a.state), B: board(b.state) };
 log('after load:', JSON.stringify(got));
 for (const k of ['A', 'B']) {

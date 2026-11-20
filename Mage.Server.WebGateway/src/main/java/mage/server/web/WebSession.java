@@ -56,8 +56,8 @@ final class WebSession {
     private boolean registered;
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
-    /** the game whose table toys this session sees, and whether it plays in it (only players change toys) */
-    private volatile UUID toyGame;
+    /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
+    private volatile UUID inGame;
     private volatile boolean toyPlayer;
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
@@ -660,26 +660,26 @@ final class WebSession {
     }
 
     private void enterToys(UUID gameId, boolean player) {
-        if (toyGame != null && !toyGame.equals(gameId)) {
+        if (inGame != null && !inGame.equals(gameId)) {
             leaveToys();
         }
-        toyGame = gameId;
+        inGame = gameId;
         toyPlayer = player;
         sendToys(TableToys.of(gameId));
     }
 
     private void leaveToys() {
-        UUID game = toyGame;
-        toyGame = null;
+        UUID game = inGame;
+        inGame = null;
         if (game != null) {
-            TableToys.forgetUnless(game, WebGateway.sessions.values().stream().anyMatch(s -> game.equals(s.toyGame)));
+            TableToys.forgetUnless(game, WebGateway.sessions.values().stream().anyMatch(s -> game.equals(s.inGame)));
         }
     }
 
     /** The game a toy command is for. It must be the game this session plays in: spectators only see the toys. */
     private UUID toyGameOf(JsonNode payload) {
         UUID game = uuid(payload, "gameId");
-        if (!game.equals(toyGame) || !toyPlayer) {
+        if (!game.equals(inGame) || !toyPlayer) {
             throw new IllegalArgumentException("Only the players of this game can change its table toys");
         }
         return game;
@@ -687,7 +687,16 @@ final class WebSession {
 
     private static void broadcastToys(UUID gameId) {
         Dto.Toys toys = TableToys.of(gameId);
-        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.toyGame)).forEach(s -> s.sendToys(toys));
+        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.sendToys(toys));
+    }
+
+    /** Tells everyone on the web client who plays or watches the game that a saved board was put down, or failed to. */
+    static void tellBoardLoaded(UUID gameId, boolean ok, String message) {
+        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("boardLoaded", p -> {
+            p.put("gameId", gameId.toString());
+            p.put("ok", ok);
+            p.put("message", message);
+        }));
     }
 
     private void sendToys(Dto.Toys toys) {
@@ -764,7 +773,7 @@ final class WebSession {
             s.send("USER_REQUEST_DIALOG", p -> p.setAll((ObjectNode) Json.MAPPER.valueToTree(question)));
         }
         return waiting.isEmpty()
-                ? "Loading " + what + " the next time a player has priority in a first main phase with an empty stack"
+                ? "Loading " + what + " after the mulligans, the next time a player has priority in a first main phase with an empty stack"
                 : "Asked " + String.join(", ", waiting) + " to agree to load " + what;
     }
 
@@ -779,7 +788,7 @@ final class WebSession {
             game.informPlayers(userName + " said no, the saved board is not loaded");
         } else {
             game.informPlayers(userName + " agreed to load the saved board" + (load.waiting.isEmpty()
-                    ? ". It loads the next time a player has priority in a first main phase with an empty stack"
+                    ? ". It loads after the mulligans, the next time a player has priority in a first main phase with an empty stack"
                     : ". Waiting for " + String.join(", ", load.waiting)));
         }
         return true;

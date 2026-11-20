@@ -39,6 +39,15 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [error, sticky, clearError])
 
+  const notice = useStore((s) => s.notice)
+  const clearNotice = useStore((s) => s.clearNotice)
+  // a good notice goes away by itself, a failed load stays until it is read
+  useEffect(() => {
+    if (!notice?.ok) return
+    const timer = setTimeout(clearNotice, 12000)
+    return () => clearTimeout(timer)
+  }, [notice, clearNotice])
+
   if (demo) return <Demo name={demo} />
   if (hash === '#/gallery') return <Gallery />
 
@@ -48,6 +57,12 @@ export default function App() {
     <>
       {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
+      {notice && (
+        <div className={`toast ${notice.ok ? 'ok' : ''}`} role="status" onClick={clearNotice} title="Click to close" data-testid="notice">
+          {notice.text}
+          {!notice.ok && <span className="toast-close"> (click to close)</span>}
+        </div>
+      )}
       {error && (
         <div className="toast" role="alert" onClick={clearError} title="Click to close">
           {error}

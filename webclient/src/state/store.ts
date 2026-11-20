@@ -88,6 +88,9 @@ interface Store {
   /** true when the board shows a saved fixture and there is no server behind it */
   demo: boolean
   error: string | null
+  /** a message that is not an error: a loaded board (ok, green) or a load that failed (stays until closed) */
+  notice: { text: string; ok: boolean; at: number } | null
+  clearNotice: () => void
   username: string
   /** logged in with a registered name's password, so decks are kept on the server */
   registered: boolean
@@ -354,6 +357,13 @@ export const useStore = create<Store>((set, get) => {
       case 'CONSTRUCT':
         set({ deckRequest: env.payload as DeckRequest })
         return
+      case 'boardLoaded': {
+        const b = env.payload as { gameId: string; ok: boolean; message: string }
+        if (get().game?.gameId !== b.gameId) return
+        const text = b.ok ? `${b.message}. The board catches up with the next action if anything looks out of date.` : b.message
+        set({ notice: { text, ok: b.ok, at: Date.now() } })
+        return
+      }
       case 'toys': {
         const t = env.payload as Toys
         updateGame((g) => (g.gameId === t.gameId ? { toys: t.toys } : {}))
@@ -467,6 +477,8 @@ export const useStore = create<Store>((set, get) => {
     reconnecting: false,
     demo: false,
     error: null,
+    notice: null,
+    clearNotice: () => set({ notice: null }),
     username: '',
     registered: false,
     serverState: null,

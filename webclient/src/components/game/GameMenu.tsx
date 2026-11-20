@@ -9,6 +9,11 @@ import { SavedBoards } from './SavedBoards'
 export function GameMenu() {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
+  // a load that went through (or failed) closes the dialog, the notice at the bottom says how it went
+  const loadedAt = useStore((s) => s.notice?.at)
+  useEffect(() => {
+    if (loadedAt) setSaved(false)
+  }, [loadedAt])
   const ref = useRef<HTMLDivElement>(null)
   const game = useStore((s) => s.game)
   const act = useStore((s) => s.playerAction)

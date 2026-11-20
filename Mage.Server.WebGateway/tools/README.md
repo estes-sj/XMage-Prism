@@ -7,7 +7,7 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `smoke.mjs [url] [name]` | Login, server state, game types |
 | `play-vs-ai.mjs [url] [name]` | A full game against the AI over the gateway: table, start, prompts, concede |
 | `commander-duel.mjs url deck.txt` | Two humans play a Commander duel; both cast their commander, one concedes |
-| `restore-board.mjs url deck.txt` | Plays a Commander duel, then loads one of its saved boards into a new game and compares the board |
+| `restore-board.mjs url deck.txt` | Plays a Commander duel, then loads one of its saved boards into a new game that already has permanents, checks every player is told it loaded, and compares the board |
 | `table-toys.mjs [url]` | Table toys with two players and a spectator: everyone sees them, the spectator cannot change them, rolls reach the chat, the limits hold, and the second game of a match starts with none |
 | `capture-fixture.mjs url group out.json` | Seeds a game on the dev stack (test mode) with a group from `docker/dev/init.txt` and saves what the engine sends, for the client's demo route |
 | `capture-combat.mjs url dir` | Plays a real game on the dev stack and saves a targeted spell on the stack, an attack, and a blocked attack |

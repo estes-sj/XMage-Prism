@@ -8,6 +8,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      'Loading a saved board into a game that already has cards on the battlefield no longer stops part way. Before, only some players got their board back',
+      'When a saved board has loaded, the load dialog closes and a green notice at the bottom says so. A load that fails shows a red notice that stays until you click it',
       'Summoning sick creatures wear the hourglass on the 3D table too',
       'The message after a server restart, which says how to carry on from a saved board, now stays until you click it',
       'The 3D table seats up to four players at a long table, two to a side: with four, the next player sits beside you and the other two across',
