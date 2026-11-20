@@ -100,8 +100,8 @@ battlefield:Human:Essence Warden:1
 hand:Human:Grizzly Bears:1
 
 [combat]
-battlefield:Human:Grizzly Bears:2
-battlefield:Opponent:Hill Giant:1
+battlefield:Human:Lightning Elemental:1
+battlefield:Opponent:Grizzly Bears:2
 
 [abilities]
 battlefield:Human:Prodigal Sorcerer:1
@@ -122,3 +122,10 @@ hand:Human:Shock:1
 battlefield:Human:Plains:3
 battlefield:Human:Mountain:3
 hand:Human:Ainok Tracker:1
+
+[saved-extras]
+emblem:Human:ElspethSunsChampionEmblem:1
+token:Human:ZombieToken:2
+exiled:Human:Lightning Bolt:1
+battlefield:Human:Karn Liberated:1
+loyalty:Human:Karn Liberated:9

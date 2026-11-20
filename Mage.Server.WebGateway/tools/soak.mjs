@@ -59,7 +59,10 @@ class SoakBot extends Bot {
         const foe = this.state?.players.find((p) => !p.you);
         if (/starting player/i.test(ev.message ?? '') && me) return this.send('playerUUID', { ...g, value: me.id });
         if (foe && ev.targets?.includes(foe.id)) return this.send('playerUUID', { ...g, value: foe.id });
-        const pick = ev.targets?.[0] ?? (ev.cards?.length && !ev.targets?.length ? ev.cards[0].id : null);
+        // a card list sends no target set; the engine names the cards that may be picked in its options
+        const possible = ev.options?.possibleTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
+        const chosen = ev.options?.chosenTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
+        const pick = (ev.targets?.length ? ev.targets : possible.length ? possible : (ev.cards ?? []).map((c) => c.id)).find((id) => !chosen.includes(id));
         if (pick && !/selected [1-9]/.test(ev.message ?? '')) return this.send('playerUUID', { ...g, value: pick });
         return this.send('playerBoolean', { ...g, value: true });
       }
@@ -75,6 +78,8 @@ class SoakBot extends Bot {
         return this.send('playerString', { ...g, value: values.join(' ') });
       }
       case 'GAME_CHOOSE_PILE': return this.send('playerBoolean', { ...g, value: true });
+      // "you still have mana in your pool, pass anyway?": yes, a no brings the same priority back forever
+      case 'GAME_ASK': return this.send('playerBoolean', { ...g, value: /mana pool/i.test(ev.message ?? '') });
       default: return super.respond(type, ev);
     }
   }

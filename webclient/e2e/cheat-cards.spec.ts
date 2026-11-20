@@ -244,13 +244,19 @@ test('library: scry, and searching for basic lands', async ({ page }) => {
   await payAndResolve(page, async () => (await count(page, true, 'graveyard', 'Cultivate')) === 1)
 })
 
-test('two triggers at once both resolve, asking for their order when the engine does not order them itself', async ({ page }) => {
+test('two triggers at once ask for their order when automatic ordering is off', async ({ page }) => {
   await seed(page, 'triggers')
+  // the engine orders triggers with the same text itself by default: switch that off in the settings
+  await page.getByTestId('settings-button').click() // opens on the game tab
+  await page.getByLabel(/Order simultaneous triggers automatically/).uncheck()
+  await page.keyboard.press('Escape')
   const life = async () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: { you: boolean }) => p.you).life)
   await myCard(page, 'hand', 'Grizzly Bears').click()
   const before = await life()
-  // with "order triggers automatically" on (the default) the engine stacks two different but equal choices itself;
-  // when it asks, payAndResolve answers the order dialog
+  await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible()))
+  const list = page.getByTestId('card-list-dialog')
+  await expect(list.locator('.card-tile')).toHaveCount(2)
+  await list.locator('.card-tile').first().click()
   await payAndResolve(page, async () => (await life()) === before + 2)
 })
 

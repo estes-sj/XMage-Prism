@@ -1,0 +1,89 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+
+// Prompts the engine sends, laid over a captured board (src/fixtures/board.json) through the store, so they run with
+// no server. The live versions are in cheat-*.spec.ts.
+
+async function open(page: Page) {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+}
+
+/** Puts a prompt on the board; `edit` fills it in and may change the game state, which it gets as a copy. */
+function prompt(page: Page, type: string, edit: string) {
+  return page.evaluate(
+    ([type, edit]) => {
+      const store = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (f: (s: any) => any) => void } }).__xmageStore
+      const state = structuredClone(store.getState().game.state)
+      const me = state.players.find((p: { you: boolean }) => p.you)
+      const them = state.players.find((p: { you: boolean }) => !p.you)
+      const event: Record<string, unknown> = { message: 'Choose', flag: false, targets: [], cards: [], options: {} }
+      new Function('state', 'me', 'them', 'event', edit)(state, me, them, event)
+      // straight into the store: the demo engine would make its own prompt
+      store.setState((s) => ({ game: { ...s.game, state, prompt: { type, event: { ...event, game: state } } } }))
+    },
+    [type, edit] as const,
+  )
+}
+
+test('a card already picked in a multi-target prompt shows as picked', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_TARGET',
+    `const [a, b] = them.battlefield.filter((c) => c.types.includes('Creature'))
+     event.targets = [a.id, b.id]
+     event.options = { chosenTargets: '[' + a.id + ']' }
+     event.message = 'Select up to two (selected 1)'`,
+  )
+  await expect(page.locator('.seat.theirs .card-tile.hl-select')).toHaveCount(1)
+  await expect(page.locator('.seat.theirs .card-tile.hl-target')).toHaveCount(1)
+})
+
+test('a card list lights only the cards the engine allows', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_TARGET',
+    `event.cards = me.battlefield.slice(0, 4)
+     event.options = { possibleTargets: '[' + event.cards[0].id + ', ' + event.cards[2].id + ']' }
+     event.message = 'Select basic land cards'`,
+  )
+  const list = page.getByTestId('card-list-dialog')
+  await expect(list.locator('.card-tile')).toHaveCount(4)
+  await expect(list.locator('.card-tile.hl-target')).toHaveCount(2)
+})
+
+test('a target in the graveyard opens the graveyard and lights its counter', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_TARGET',
+    `const card = structuredClone(me.battlefield.find((c) => c.types.includes('Creature')))
+     card.id = '00000000-0000-4000-8000-000000000001'
+     card.permanent = null
+     me.graveyard = [card]
+     event.targets = [card.id]
+     event.message = 'Select a creature card from your graveyard'`,
+  )
+  await expect(page.getByTestId('zone-viewer').locator('.card-tile.hl-target')).toHaveCount(1)
+  await expect(page.locator('.seat.mine [data-testid=graveyard-chip]')).toHaveClass(/pick/)
+})
+
+test('rules text shows dashes and bullets, not their codes', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_SELECT',
+    `const card = structuredClone(them.battlefield[0])
+     card.id = '00000000-0000-4000-8000-000000000002'
+     card.permanent = null
+     card.rules = ['Choose two &mdash;<br>&bull Return target creature card<br>&amp;bull; Deal 2 damage']
+     state.stack = [card]`,
+  )
+  const text = page.getByTestId('stack-item').first()
+  await expect(text).toContainText('Choose two —')
+  await expect(text).toContainText('• Return target creature card')
+  await expect(text).not.toContainText('&')
+})
