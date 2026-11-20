@@ -156,6 +156,8 @@ let keepAlive: ReturnType<typeof setInterval> | undefined
 const dropped: string[] = []
 ;(globalThis as unknown as { __xmageDropped: string[] }).__xmageDropped = dropped
 const DECK_KEY = 'xmage.deckText'
+/** Says how to carry on after a restart, so it stays until the player closes it. */
+export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
 const WAITING = /(^|\s-\s)Waiting for /
 
 function readDeck(): string {
@@ -277,7 +279,7 @@ export const useStore = create<Store>((set, get) => {
     } catch (e) {
       if (!/not running/i.test(e instanceof Error ? e.message : String(e))) return
       if (get().game?.gameId !== game.gameId) return
-      set({ game: null, chat: [], error: 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.' })
+      set({ game: null, chat: [], error: GAME_GONE })
     }
   }
 

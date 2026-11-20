@@ -188,3 +188,17 @@ export function drawLabel(lines: string[], bg: string, fg: string, border?: stri
     })
   }
 }
+
+/** The summoning sickness hourglass, the same drawing as the 2D HourglassIcon. */
+export function drawHourglass(ctx: CanvasRenderingContext2D, w: number) {
+  ctx.scale(w / 24, w / 24)
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 1.4
+  const glass = new Path2D('M3 2h18v3c0 4-4 7-7 9 3 2 7 5 7 9v7H3v-7c0-4 4-7 7-9-3-2-7-5-7-9z')
+  ctx.fillStyle = '#0a0d10cc'
+  ctx.fill(glass)
+  ctx.strokeStyle = '#ffffffdd'
+  ctx.stroke(glass)
+  ctx.fillStyle = '#ffffffb0'
+  ctx.fill(new Path2D('M6 5h12c0 2-3 4-6 6-3-2-6-4-6-6zM12 17c3 2 6 4 6 8H6c0-4 3-6 6-8z'))
+}

@@ -8,6 +8,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      'Summoning sick creatures wear the hourglass on the 3D table too',
+      'The message after a server restart, which says how to carry on from a saved board, now stays until you click it',
       'The 3D table seats up to four players at a long table, two to a side: with four, the next player sits beside you and the other two across',
     ],
   },

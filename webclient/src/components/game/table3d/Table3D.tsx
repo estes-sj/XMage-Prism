@@ -17,7 +17,7 @@ import { fitBox, useCamera, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
-import { acquireCardTexture, canvasTexture, cardTextureKey, releaseCardTexture } from './textures'
+import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture } from './textures'
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
@@ -51,6 +51,19 @@ function useCardTexture(card: Card): Texture | null {
   return texture
 }
 
+let hourglass: Texture | null = null
+
+/** Summoning sickness, over the middle of the card like the 2D tile: one texture shared by every sick creature. */
+function Hourglass({ size }: { size: number }) {
+  hourglass ??= canvasTexture((ctx, w) => drawHourglass(ctx, w), 96, 128)
+  return (
+    <mesh position-y={0.005} rotation-x={FLAT} raycast={() => null}>
+      <planeGeometry args={[size, size * (32 / 24)]} />
+      <meshBasicMaterial map={hourglass} transparent opacity={0.7} toneMapped={false} />
+    </mesh>
+  )
+}
+
 /** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
 function Badges({ card, w, h, turn }: { card: Card; w: number; h: number; turn: number }) {
   const perm = card.permanent
@@ -59,8 +72,10 @@ function Badges({ card, w, h, turn }: { card: Card; w: number; h: number; turn: 
   const showPt = card.types.includes('Creature') && card.power !== '' && card.power !== null && !card.faceDown
   const damaged = !!perm && perm.damage > 0
   const counter = card.counters[0]
+  const sick = !!perm?.summoningSick && card.types.includes('Creature')
   return (
     <>
+      {sick && <Hourglass size={w * 0.42} />}
       {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} />}
       {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} />}
       {counter && <Label lines={[`${counter.count} ${counter.name}${card.counters.length > 1 ? ' +' : ''}`]} x={-w / 2 + lw / 2 + 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lw * 1.3} h={lh} bg="#2a1d07e6" fg="#f3d68a" turn={turn} />}

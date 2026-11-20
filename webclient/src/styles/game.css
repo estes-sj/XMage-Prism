@@ -1650,3 +1650,4 @@ button.icon-btn.view-toggle {
   border-radius: var(--radius);
   z-index: 3;
 }
+.toast-close { opacity: 0.7; font-size: 0.9em; }

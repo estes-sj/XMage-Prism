@@ -6,7 +6,7 @@ import { Login } from './screens/Login'
 import { Lobby } from './screens/Lobby'
 import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
-import { useStore } from './state/store'
+import { GAME_GONE, useStore } from './state/store'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -30,12 +30,14 @@ export default function App() {
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const error = useStore((s) => s.error)
   const clearError = useStore((s) => s.clearError)
-  // the message sits over the bottom of the screen, where dialogs keep their buttons: it goes away by itself
+  // the message sits over the bottom of the screen, where dialogs keep their buttons: it goes away by itself, except the
+  // steps for carrying on after a restart, which stay until clicked
+  const sticky = error === GAME_GONE
   useEffect(() => {
-    if (!error) return
+    if (!error || sticky) return
     const timer = setTimeout(clearError, 8000)
     return () => clearTimeout(timer)
-  }, [error, clearError])
+  }, [error, sticky, clearError])
 
   if (demo) return <Demo name={demo} />
   if (hash === '#/gallery') return <Gallery />
@@ -47,8 +49,9 @@ export default function App() {
       {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
       {error && (
-        <div className="toast" role="alert" onClick={clearError}>
+        <div className="toast" role="alert" onClick={clearError} title="Click to close">
           {error}
+          {sticky && <span className="toast-close"> (click to close)</span>}
         </div>
       )}
     </>
