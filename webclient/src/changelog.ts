@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      'On the 3D table, the Opponent button (F) now looks at each opponent from behind their own seat, the way they see their side, with their labels the right way up',
       'A camera button at the top right of a game saves a picture of the screen, the 3D table included',
       'Loading a saved board into a game that already has cards on the battlefield no longer stops part way. Before, only some players got their board back',
       'When a saved board has loaded, the load dialog closes and a green notice at the bottom says so. A load that fails shows a red notice that stays until you click it',

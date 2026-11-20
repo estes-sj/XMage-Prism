@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { PerspectiveCamera } from 'three'
 import { Vector3 } from 'three'
-import type { Bounds } from './seats'
+import { seatPose, type Bounds } from './seats'
 
 /** Where the camera looks. An opponent is counted from 0 in seat order, after you. */
 export type View = { kind: 'seat' } | { kind: 'overhead' } | { kind: 'board' } | { kind: 'opponent'; index: number }
@@ -25,15 +25,16 @@ export const useCamera = create<CameraStore>((set) => ({
 }))
 
 /**
- * The nearest camera, at this tilt from straight down and looking from the bottom of the screen, that shows the whole
- * box. The camera given is only used to measure: it is moved, so pass a copy.
+ * The nearest camera, at this tilt from straight down, that shows the whole box. It looks from the side `azimuth` points
+ * to (0 is the bottom of the table, a seat's angle is behind that seat). The camera given is only used to measure: it is
+ * moved, so pass a copy.
  */
-export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number): { position: Vector3; target: Vector3 } {
+export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number, azimuth = 0): { position: Vector3; target: Vector3 } {
   const tilt = (tiltDegrees * Math.PI) / 180
   const target = new Vector3((box.minX + box.maxX) / 2, 0, (box.minZ + box.maxZ) / 2)
   const corners = [box.minX, box.maxX].flatMap((x) => [box.minZ, box.maxZ].map((z) => new Vector3(x, 0, z)))
   const place = (d: number) => {
-    camera.position.set(target.x, d * Math.cos(tilt), target.z + d * Math.sin(tilt))
+    camera.position.set(target.x + d * Math.sin(tilt) * Math.sin(azimuth), d * Math.cos(tilt), target.z + d * Math.sin(tilt) * Math.cos(azimuth))
     camera.lookAt(target)
     camera.updateMatrixWorld()
   }
@@ -53,4 +54,9 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
   }
   place(hi)
   return { position: camera.position.clone(), target }
+}
+
+/** Which side of the table a view looks from: an opponent's view from behind their seat, every other view from yours. */
+export function viewAngle(view: View, n: number): number {
+  return view.kind === 'opponent' && n > 1 ? seatPose(1 + (view.index % (n - 1)), n).angle : 0
 }

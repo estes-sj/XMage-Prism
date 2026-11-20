@@ -13,7 +13,7 @@ import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
-import { fitBox, useCamera, type View } from './camera'
+import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
@@ -168,6 +168,8 @@ const BackCard = memo(function BackCard({ x, z }: { x: number; z: number }) {
 })
 
 interface SeatProps {
+  /** the side of the table the camera looks from, see viewAngle */
+  face: number
   gameId: string
   /** the toys on this player and on their permanents */
   toys: Toy[]
@@ -183,7 +185,7 @@ interface SeatProps {
 }
 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
-const Seat = memo(function Seat({ gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
+const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
   const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
@@ -191,8 +193,8 @@ const Seat = memo(function Seat({ gameId, toys, arranged, player, pose, hand, pr
   const targetable = playerIsTargetable(prompt, player)
   const pileX = (i: number) => areaW / 2 - 0.6 - i * 1.2
   const top = (cards: Card[]) => cards[cards.length - 1]
-  // labels read the right way up from your seat, whichever way this seat faces
-  const turn = -pose.angle
+  // labels read the right way up from the side the camera looks from, whichever way this seat faces
+  const turn = face - pose.angle
 
   // the hand fans out between the life plate and the piles
   const handLeft = -areaW / 2 + 2.3
@@ -436,9 +438,11 @@ function CameraRig({ n }: { n: number }) {
     controls.touches.one = orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
     controls.minPolarAngle = 0
     controls.maxPolarAngle = ((orbit ? 85 : 60) * Math.PI) / 180
-    controls.minAzimuthAngle = orbit ? -Infinity : 0
-    controls.maxAzimuthAngle = orbit ? Infinity : 0
-  }, [controls, orbit])
+    // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked
+    const angle = viewAngle(view, n)
+    controls.minAzimuthAngle = orbit ? -Infinity : angle
+    controls.maxAzimuthAngle = orbit ? Infinity : angle
+  }, [controls, orbit, view, n])
 
   useEffect(() => {
     const scratch = camera.clone()
@@ -450,7 +454,7 @@ function CameraRig({ n }: { n: number }) {
         : view.kind === 'board'
           ? fitBox(scratch, seatBounds(0, n), 30)
           : view.kind === 'opponent' && n > 1
-            ? fitBox(scratch, seatBounds(1 + (view.index % (n - 1)), n), 30)
+            ? fitBox(scratch, seatBounds(1 + (view.index % (n - 1)), n), 30, viewAngle(view, n))
             : fitBox(scratch, tableBounds(n), 30)
     void controls.setLookAt(fit.position.x, fit.position.y, fit.position.z, fit.target.x, fit.target.y, fit.target.z, nonce > 0)
     invalidate()
@@ -611,6 +615,7 @@ export default function Table3D() {
   // the same pose objects every render, so a seat whose player did not change is not redrawn
   const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n)), [n])
   const bounds = useMemo(() => tableBounds(n), [n])
+  const face = useCamera((s) => viewAngle(s.view, n))
   if (!state) return null
   const seats = seatOrder(state.players)
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
@@ -626,6 +631,7 @@ export default function Table3D() {
         {seats.map((player, i) => (
           <Seat
             key={player.id}
+            face={face}
             gameId={gameId}
             toys={toysOf(toys, player, seats)}
             arranged={player.you ? arranged : NONE}
