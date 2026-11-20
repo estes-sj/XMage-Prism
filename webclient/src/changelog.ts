@@ -8,6 +8,11 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'Cards you have already picked in a "choose up to N" prompt now show as picked (blue), and clicking one again takes it back',
+      'A library search lights up only the cards you may take, such as basic lands, not the whole library',
+      'A prompt that asks for a card in a graveyard or in exile opens that zone by itself and its counter glows red, and cards in an opponent\'s graveyard can be picked from there too',
+      'Card and stack text shows dashes and bullets (— and •) instead of codes like &mdash; and &bull;',
+      'An error message at the bottom of the screen now goes away by itself after a few seconds, so it no longer covers the buttons of a dialog',
       'Replays of finished games now play the whole game from the start, not only the last moment, and a game with nothing to replay says so instead of doing nothing',
       'The deck editor no longer mixes up two printings of the same card: minus, plus and move change only the printing you clicked',
       'Staying on a game with three or more players after you concede no longer overloads the page while the computers play fast',

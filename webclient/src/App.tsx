@@ -30,6 +30,12 @@ export default function App() {
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const error = useStore((s) => s.error)
   const clearError = useStore((s) => s.clearError)
+  // the message sits over the bottom of the screen, where dialogs keep their buttons: it goes away by itself
+  useEffect(() => {
+    if (!error) return
+    const timer = setTimeout(clearError, 8000)
+    return () => clearTimeout(timer)
+  }, [error, clearError])
 
   if (demo) return <Demo name={demo} />
   if (hash === '#/gallery') return <Gallery />

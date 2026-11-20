@@ -116,7 +116,8 @@ export function PromptBar() {
 
         {shown.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
           <>
-            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(true))}
+            {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
+            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false))}
             {e.flag === false && secondary('Cancel', () => void answerBoolean(false))}
             {e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (

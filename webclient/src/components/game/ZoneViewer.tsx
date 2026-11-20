@@ -83,8 +83,8 @@ export function ZoneViewer() {
       break
   }
 
-  // only your own cards can be played, and only when the engine says so
-  const pick = (card: (typeof cards)[number]) => (player?.you ? cardInteraction(prompt, card, true, state.step) : null)
+  // a card is clickable when the engine says so: one of yours to play, or anyone's that a prompt asks to pick
+  const pick = (card: (typeof cards)[number]) => cardInteraction(prompt, card, !!player?.you, state.step)
 
   return (
     <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)}>

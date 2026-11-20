@@ -53,3 +53,72 @@ hand:Human:Wrath of God:1
 battlefield:Computer:Grizzly Bears:3
 battlefield:Computer:Serra Angel:1
 battlefield:Computer:Plains:6
+
+// Scenarios for webclient/e2e/cheat-*.spec.ts, one prompt shape each. "Opponent" is the other player, human or computer.
+[x-spell]
+battlefield:Human:Mountain:6
+hand:Human:Fireball:1
+battlefield:Opponent:Grizzly Bears:2
+
+[modal]
+battlefield:Human:Mountain:3
+battlefield:Human:Swamp:3
+battlefield:Human:Island:3
+hand:Human:Kolaghan's Command:1
+battlefield:Opponent:Grizzly Bears:1
+graveyard:Human:Grizzly Bears:1
+
+[split-adventure]
+battlefield:Human:Mountain:4
+battlefield:Human:Island:4
+hand:Human:Fire // Ice:1
+hand:Human:Bonecrusher Giant:1
+battlefield:Opponent:Grizzly Bears:2
+
+[kicker-divided]
+battlefield:Human:Mountain:6
+hand:Human:Burst Lightning:1
+hand:Human:Forked Bolt:1
+battlefield:Opponent:Grizzly Bears:2
+
+[pile]
+battlefield:Human:Island:5
+hand:Human:Fact or Fiction:1
+
+[library]
+battlefield:Human:Island:2
+battlefield:Human:Forest:4
+battlefield:Human:Swamp:2
+hand:Human:Opt:1
+hand:Human:Cultivate:1
+hand:Human:Demonic Tutor:1
+
+[triggers]
+battlefield:Human:Forest:2
+battlefield:Human:Soul Warden:1
+battlefield:Human:Essence Warden:1
+hand:Human:Grizzly Bears:1
+
+[combat]
+battlefield:Human:Grizzly Bears:2
+battlefield:Opponent:Hill Giant:1
+
+[abilities]
+battlefield:Human:Prodigal Sorcerer:1
+battlefield:Human:Plains:3
+hand:Human:Kor Skyfisher:1
+battlefield:Opponent:Troll Ascetic:1
+battlefield:Opponent:Grizzly Bears:1
+hand:Human:Shock:1
+battlefield:Human:Mountain:1
+
+[commander-tax]
+battlefield:Human:Plains:6
+battlefield:Human:Mountain:1
+commander:Human:Silvercoat Lion:1
+hand:Human:Shock:1
+
+[morph]
+battlefield:Human:Plains:3
+battlefield:Human:Mountain:3
+hand:Human:Ainok Tracker:1

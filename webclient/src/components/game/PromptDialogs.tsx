@@ -4,6 +4,7 @@ import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
 import { plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
+import { chosenTargets, possibleTargets } from './interaction'
 import { Modal } from './Modal'
 
 /** The prompts that need more room than the bar: lists of cards, choices, numbers and piles. */
@@ -47,11 +48,14 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const playerAction = useStore((s) => s.playerAction)
   const [menu, setMenu] = useState<Menu | null>(null)
   const cards = event.cards ?? []
-  // the engine sends an empty target set for a plain list, every card is then a choice
-  const selectable = event.targets && event.targets.length > 0 ? new Set(event.targets) : null
+  // a card list comes with an empty target set; the engine names the cards that may be picked in its options, and
+  // without those (ordering triggers) every card is a choice
+  const possible = possibleTargets({ event })
+  const selectable = event.targets && event.targets.length > 0 ? new Set(event.targets) : possible.length > 0 ? new Set(possible) : null
   // abilities the engine shows as cards (triggers waiting to be ordered) have no set, real cards always do
   const abilities = cards.some((c) => c.ability || !!c.source || !c.setCode)
   const optional = event.flag === false
+  const chosen = chosenTargets({ event })
   // identical abilities (forty "whenever a Zombie enters" triggers) are one tile with a count, any of them is a valid answer
   const groups = useMemo(() => {
     if (!abilities) return cards.map((card) => ({ card, count: 1, ids: [card.id] }))
@@ -132,7 +136,8 @@ function CardListDialog({ event }: { event: GameEvent }) {
           {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Right-click one to order it automatically.</span>}
           {optional && (
             <>
-              <button className="primary" onClick={() => void answerBoolean(true)}>
+              {/* false, as the original sends: a true was left over and passed priority once the list closed */}
+              <button className="primary" onClick={() => void answerBoolean(false)}>
                 Done
               </button>
               <button onClick={() => void answerBoolean(false)}>Cancel</button>
@@ -150,7 +155,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
                 card={card}
                 width={abilities ? 210 : 150}
                 stacked={count}
-                highlight={ok ? (abilities ? 'select' : 'target') : null}
+                highlight={chosen.includes(card.id) ? 'select' : ok ? (abilities ? 'select' : 'target') : null}
                 onClick={ok ? () => void answerUuid(card.id) : undefined}
                 onContextMenu={
                   abilities
@@ -229,7 +234,6 @@ function AbilityDialog({ event }: { event: GameEvent }) {
 
 function ChoiceDialog({ event }: { event: GameEvent }) {
   const answerString = useStore((s) => s.answerString)
-  const answerBoolean = useStore((s) => s.answerBoolean)
   const [filter, setFilter] = useState('')
   const choice = event.choice!
   const entries = useMemo(() => Object.entries(choice.options), [choice.options])
@@ -238,7 +242,8 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
     <Modal
       title={<Rich html={choice.message || event.message || 'Choose'} />}
       testId="choice-dialog"
-      footer={!choice.required ? <button onClick={() => void answerBoolean(false)}>Cancel</button> : undefined}
+      // the original answers a cancelled choice with an empty string; a boolean was left over and passed priority
+      footer={!choice.required ? <button onClick={() => void answerString('')}>Cancel</button> : undefined}
     >
       {choice.subMessage && <p className="muted">{plain(choice.subMessage)}</p>}
       {entries.length > 10 && <input autoFocus placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />}

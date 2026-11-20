@@ -612,6 +612,10 @@ kbd {
   box-shadow: 0 0 8px #5fe08f99;
   animation: hint-pulse 1.4s ease-in-out infinite alternate;
 }
+.chip.pick {
+  border-color: var(--red);
+  box-shadow: 0 0 10px #ee6464cc;
+}
 @keyframes hint-pulse {
   to {
     box-shadow: 0 0 14px #5fe08fdd;

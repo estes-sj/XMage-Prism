@@ -704,3 +704,6 @@ export const useStore = create<Store>((set, get) => {
     payMana: (manaType) => send('playerMana', { playerId: get().game?.state?.myPlayerId, manaType }, true),
   }
 })
+
+// the e2e cheat scenarios read the game and call the server through the store, see e2e/cheats.ts
+;(globalThis as unknown as { __xmageStore: typeof useStore }).__xmageStore = useStore

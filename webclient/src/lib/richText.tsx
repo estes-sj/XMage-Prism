@@ -56,8 +56,21 @@ export function ManaCost({ cost, size }: { cost: string; size?: number }) {
 
 const SAFE_COLOR = /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}|rgb\([0-9, ]+\))$/
 
-function decode(text: string): string {
-  return text.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+/** The named entities the engine's rules text uses; numeric ones are decoded by number. */
+const ENTITIES: Record<string, string> = {
+  nbsp: ' ', lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", mdash: '—', ndash: '–', bull: '•', hellip: '…', minus: '−',
+  times: '×', middot: '·', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
+}
+
+const entities = (text: string) =>
+  // the engine writes some without the semicolon ("&bull Return target..."), as browsers accept
+  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e: string) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? m),
+  )
+
+export function decode(text: string): string {
+  // twice: some rules text arrives escaped twice ("&amp;mdash;")
+  return entities(entities(text.replace(/<[^>]*>/g, '')))
 }
 
 /** A rules line: hint markers dropped, breaks kept as line breaks, symbols as images. */

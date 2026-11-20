@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../../protocol/messages'
-import { canBlockAny } from './interaction'
+import { canBlockAny, cardInteraction, possibleTargets } from './interaction'
 
 const card = (id: string, name: string, rules: string[] = []) => ({ id, name, rules }) as unknown as Card
 const game = (attacker: Card, blockers: Card[] = []) =>
@@ -22,5 +22,18 @@ describe('canBlockAny', () => {
     expect(canBlockAny(card('b', 'Gravecrawler', ['Gravecrawler can\'t block.']), game(card('a', 'Bear')))).toBe(false)
     expect(canBlockAny(card('b', 'Gisa'), game(card('a', 'Ninja', ["Ninja can't be blocked."])))).toBe(true) // only the exact line counts
     expect(canBlockAny(card('b', 'Gisa'), game(card('a', 'Ghost', ["can't be blocked."])))).toBe(false)
+  })
+})
+
+describe('a multi-target prompt', () => {
+  const a = '11111111-1111-1111-1111-111111111111'
+  const b = '22222222-2222-2222-2222-222222222222'
+  const prompt = { type: 'GAME_TARGET', event: { targets: [a, b], options: { chosenTargets: `[${a}]` } } } as never
+  it('shows a picked card as picked and the others as targets', () => {
+    expect(cardInteraction(prompt, card(a, 'A'), true, null)).toEqual({ highlight: 'select', uuid: a })
+    expect(cardInteraction(prompt, card(b, 'B'), true, null)).toEqual({ highlight: 'target', uuid: b })
+  })
+  it('reads the cards a list allows from the options', () => {
+    expect(possibleTargets({ event: { options: { possibleTargets: `[${a}, ${b}]` } } } as never)).toEqual([a, b])
   })
 })

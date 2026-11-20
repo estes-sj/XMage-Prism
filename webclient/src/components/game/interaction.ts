@@ -23,6 +23,8 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
       return null
     }
     case 'GAME_TARGET':
+      // a card already picked in this prompt is shown as picked, clicking it again takes it back
+      if (chosenTargets(prompt).includes(card.id)) return { highlight: 'select', uuid: card.id }
       return prompt.event.targets?.includes(card.id) ? { highlight: 'target', uuid: card.id } : null
     case 'GAME_PLAY_MANA':
       return mine && card.permanent && !card.permanent.tapped ? { highlight: 'pay', uuid: card.id } : null
@@ -30,6 +32,15 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
       return null
   }
 }
+
+/** Ids from one of the engine's prompt options, which the gateway passes as text, "[id, id]". */
+const optionIds = (prompt: Pick<Prompt, 'event'>, key: string): string[] => prompt.event.options?.[key]?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? []
+
+/** The targets already picked in a multi-target prompt. */
+export const chosenTargets = (prompt: Pick<Prompt, 'event'>) => optionIds(prompt, 'chosenTargets')
+
+/** The cards of a card list that may be picked (a library search for basic lands), when the engine names them. */
+export const possibleTargets = (prompt: Pick<Prompt, 'event'>) => optionIds(prompt, 'possibleTargets')
 
 const plain = (rule: string) => rule.replace(/<[^>]*>/g, '').trim()
 const has = (card: Card, keyword: RegExp) => card.rules.some((r) => keyword.test(plain(r)))

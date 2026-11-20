@@ -68,7 +68,8 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       for (const item of game.stack) {
         const source = host.querySelector(`[data-stack-id="${CSS.escape(item.id)}"]`)
         if (!source) continue
-        for (const target of item.targets) {
+        // a modal spell can name the same target once per mode
+        for (const target of new Set(item.targets)) {
           const dest = find(target)
           if (!dest || !inView(source, host) || !inView(dest, host)) continue
           const p = center(source, box)

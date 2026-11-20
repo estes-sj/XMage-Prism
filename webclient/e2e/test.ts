@@ -13,9 +13,14 @@ export const test = base.extend<{ allowErrors: RegExp[]; guards: void }>({
       const watch = (page: Page) => {
         pages.push(page)
         page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
-        page.on('console', (m) => {
+        page.on('console', async (m) => {
           // a failed request is reported below with its address, the console line has none
-          if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`console error: ${m.text()}`)
+          if (m.type() !== 'error' || m.text().startsWith('Failed to load resource')) return
+          // React passes the details as arguments ("%s"), fill them in so the report says which key or component
+          const args = await Promise.all(m.args().slice(1).map((a) => a.jsonValue().catch(() => '?')))
+          let text = m.text()
+          for (const a of args) text = text.replace('%s', String(a).slice(0, 300))
+          problems.push(`console error: ${text}`)
         })
         page.on('response', (r) => {
           // card pictures try several addresses on purpose, as the original does: a 404 there moves to the next one

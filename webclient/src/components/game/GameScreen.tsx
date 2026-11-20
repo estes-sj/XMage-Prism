@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
@@ -52,6 +52,7 @@ export function GameScreen() {
 
   useGameKeys()
   useHoverTracking()
+  useOpenTargetZone()
 
   const state = game?.state ?? null
   const prompt = game?.prompt ?? null
@@ -200,4 +201,28 @@ export function GameScreen() {
       {helpOpen && <ShortcutsHelp />}
     </div>
   )
+}
+
+/**
+ * Opens the graveyard or exile when a prompt's targets are only there (Return target creature card from your
+ * graveyard): those cards are not on the table, so without this the prompt has nothing to click.
+ */
+function useOpenTargetZone() {
+  const prompt = useStore((s) => s.game?.prompt)
+  const openZone = useUi((s) => s.openZone)
+  useEffect(() => {
+    const state = prompt?.event.game
+    const targets = prompt?.type === 'GAME_TARGET' && !prompt.event.cards?.length ? (prompt.event.targets ?? []) : []
+    if (!state || targets.length === 0) return
+    const onTable = (id: string) => state.hand.some((c) => c.id === id) || state.players.some((p) => p.id === id || p.battlefield.some((c) => c.id === id))
+    if (targets.some(onTable)) return
+    for (const p of state.players) {
+      for (const zone of ['graveyard', 'exile'] as const) {
+        if (p[zone].some((c) => targets.includes(c.id))) {
+          openZone({ playerId: p.id, zone })
+          return
+        }
+      }
+    }
+  }, [prompt, openZone])
 }

@@ -1,0 +1,12 @@
+import { describe, expect, it } from 'vitest'
+import { decode } from './richText'
+
+describe('decode', () => {
+  it('turns the entities of rules text into characters, also when escaped twice', () => {
+    expect(decode('Choose two &mdash;<br>&bull; Return')).toBe('Choose two —• Return')
+    expect(decode('Choose two &amp;mdash; &amp;bull; x')).toBe('Choose two — • x')
+    expect(decode('&#8212; &#x2014; &lt;b&gt; &unknown;')).toBe('— — <b> &unknown;')
+    expect(decode('&bull Return target creature')).toBe('• Return target creature')
+    expect(decode('Salt & pepper')).toBe('Salt & pepper')
+  })
+})

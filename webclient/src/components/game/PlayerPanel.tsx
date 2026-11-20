@@ -122,6 +122,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
   /** a card in a zone that can be cast or activated from there now, such as Gravecrawler with a Zombie in play */
   const usable = (cards: Card[]) => cards.filter((c) => cardInteraction(prompt, c, player.you, step)?.highlight === 'playable').length
   const hint = (n: number) => (n > 0 ? `hint` : '')
+  /** cards in a zone that the pending prompt asks to pick, such as a creature card to return from a graveyard */
+  const picks = (cards: Card[]) => cards.filter((c) => prompt?.type === 'GAME_TARGET' && prompt.event.targets?.includes(c.id)).length
 
   return (
     <div
@@ -171,10 +173,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
         <span className="chip" title="Library">
           <Info n="library" size={14} /> {player.libraryCount}
         </span>
-        <button className={`chip action ${hint(usable(player.graveyard))}`} title={usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
+        <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
           <Info n="grave" size={14} /> {player.graveyard.length}
         </button>
-        <button className={`chip action ${hint(usable(player.exile))}`} title={usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
+        <button className={`chip action ${hint(usable(player.exile))} ${picks(player.exile) ? 'pick' : ''}`} title={picks(player.exile) ? `Exile, ${picks(player.exile)} to pick from here` : usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
           <Info n="exile" size={14} /> {player.exile.length}
         </button>
         {player.command.length > 0 && (
