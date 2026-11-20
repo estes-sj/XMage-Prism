@@ -211,7 +211,8 @@ export function GameScreen() {
         )}
       </footer>
 
-      <ArrowsOverlay root={root} />
+      {/* the 3D table draws its own arrows in the scene */}
+      {view !== '3d' && <ArrowsOverlay root={root} />}
       <ZoomOverlay />
       <PromptDialogs />
       <ZoneViewer />

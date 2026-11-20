@@ -10,6 +10,7 @@ import { useTablesReady } from '../../CardImage'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, tableBounds, tableExtent, type Bounds, type SeatPose } from './seats'
+import { Arrows } from './Arrows'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
@@ -212,6 +213,9 @@ const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, b
       {player.battlefield.map((card) => {
         const pose = cardPose(layout, card)
         if (!pose) return null
+        // attackers step out towards the middle of the table, blockers half as far
+        if (attackers.has(card.id)) pose.z -= 0.9
+        else if (blockers.has(card.id)) pose.z -= 0.45
         const i = cardInteraction(prompt, card, mine, step)
         return (
           <CardMesh
@@ -415,6 +419,7 @@ export default function Table3D() {
             shareRows={shareRows}
           />
         ))}
+        <Arrows state={state} stackX={bounds.maxX - 0.4} />
       </Canvas>
     </div>
   )
