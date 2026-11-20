@@ -36,7 +36,9 @@ test('three people play a free for all: every seat shows, the game goes on after
 
   // A concedes: B and C play on
   await a.getByTestId('concede').click()
-  await expect(a.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
+  // the engine takes A out of the game the next time it runs, so B and C keep playing meanwhile
+  await playUntil([b, c], async () => (await a.getByTestId('game-over').count()) > 0, 90_000)
+  await expect(a.getByTestId('game-over')).toContainText('You lost')
   await expect(b.getByTestId('game-over')).toHaveCount(0)
   await expect(c.getByTestId('game-over')).toHaveCount(0)
   await expect(b.locator('.seat.theirs').filter({ hasText: names[0] })).toBeVisible()

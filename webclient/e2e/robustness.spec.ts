@@ -46,20 +46,25 @@ test('signing in with the same name in a second tab leaves one working tab and n
   await two.goto('/')
   await two.getByPlaceholder(/letters, digits/).fill(name)
   await two.getByRole('button', { name: 'Connect' }).click()
-  // either the server takes the new tab and the old one is told, or it refuses the new one with a reason
+  // either the server hands the name (and its game) to the new tab, or it refuses the new one with a reason
   await expect
     .poll(
       async () => {
-        const twoIn = await two.getByText(`Signed in as ${name}`).isVisible().catch(() => false)
+        // signed in (the lobby, or straight into the game the name is playing) or refused
+        const twoIn = (await two.getByText(`Signed in as ${name}`).isVisible().catch(() => false)) || (await two.getByTestId('board').isVisible().catch(() => false))
         const twoRefused = await two.locator('.toast, .bad, [role=alert]').first().isVisible().catch(() => false)
         return twoIn || twoRefused
       },
       { timeout: 30_000 },
     )
     .toBe(true)
+    .catch(async (e) => {
+      await two.screenshot({ path: test.info().outputPath('two.png') })
+      throw e
+    })
   const states = {
     one: (await one.getByTestId('board').isVisible()) ? 'game' : 'other',
-    two: (await two.getByText(`Signed in as ${name}`).isVisible()) ? 'lobby' : 'refused',
+    two: (await two.getByTestId('board').isVisible()) ? 'game' : (await two.getByText(`Signed in as ${name}`).isVisible()) ? 'lobby' : 'refused',
   }
   console.log('same name in two tabs:', JSON.stringify(states))
 })
