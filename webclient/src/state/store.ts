@@ -250,6 +250,7 @@ export const useStore = create<Store>((set, get) => {
           set({ reconnecting: false, error: null })
           void get().refreshLobby()
           void joinRoomChat()
+          void dropLostGame()
           return
         }
       } catch {
@@ -258,6 +259,19 @@ export const useStore = create<Store>((set, get) => {
     }
     set({ reconnecting: false })
     if (!signedOut) set({ error: 'Could not reconnect to the server. Reload the page to try again.' })
+  }
+
+  /** After a server restart the game on screen is gone: the server would never send it again, leave it. */
+  async function dropLostGame() {
+    const game = get().game
+    if (!game || game.over || game.watching || game.replay || get().demo) return
+    try {
+      await client.call('boardSnapshots', { gameId: game.gameId }) // fails only when the game is not running
+    } catch (e) {
+      if (!/not running/i.test(e instanceof Error ? e.message : String(e))) return
+      if (get().game?.gameId !== game.gameId) return
+      set({ game: null, chat: [], error: 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.' })
+    }
   }
 
   const updateGame = (patch: (g: GameSession) => Partial<GameSession>) =>

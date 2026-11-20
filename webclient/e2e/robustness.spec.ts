@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { type Page, type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
 import { login, newDuel, playStep, uniqueName } from './helpers'
@@ -80,4 +81,21 @@ test('the game stays playable on a slow connection', async ({ page }) => {
   expect(turn).toBeGreaterThan(0)
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
+})
+
+test.describe('a server restart', () => {
+  // RESTART_CMD restarts the server under test, e.g. RESTART_CMD="docker restart -t 5 xmagedev-server-1"
+  test.skip(!process.env.RESTART_CMD, 'set RESTART_CMD to a command that restarts the test server')
+  // the socket fails while the server is down, and the toast says why
+  test.use({ allowErrors: /WebSocket connection .* failed|HTTP 50\d/ })
+
+  test('in the middle of a game, the game that is gone is left with a message', async ({ page }) => {
+    test.setTimeout(300_000)
+    await startDuel(page)
+    execSync(process.env.RESTART_CMD!, { timeout: 120_000 })
+    await expect(page.getByText(/reconnecting/i)).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.toast')).toContainText('this game is gone', { timeout: 150_000 })
+    await expect(page.getByTestId('board')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Tables' })).toBeVisible()
+  })
 })

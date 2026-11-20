@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'After a server restart in the middle of a game, the page goes back to the lobby and says the game is gone and how to carry on from a saved board, instead of waiting forever',
       'In a game of three or more players, losing now tells you so, and you can keep watching the others or go back to the lobby',
       'On a phone the top bar of the game no longer pushes the Game menu and buttons off the screen',
       'A dialog takes the keyboard when it opens, so Tab and Enter work in it right away, and the keyboard goes back where it was when it closes',

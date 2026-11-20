@@ -2,10 +2,11 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
 
 /**
  * The Playwright test with guards: a test fails when any of its pages throws, logs a console error, or receives a
- * server callback the client has no mapping for. A test that expects errors lists them with `allowErrors`.
+ * server callback the client has no mapping for. A test that expects errors names them with the `allowErrors` pattern.
  */
-export const test = base.extend<{ allowErrors: RegExp[]; guards: void }>({
-  allowErrors: [[], { option: true }],
+export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
+  // one pattern (an array would read as a fixture tuple in test.use)
+  allowErrors: [null, { option: true }],
   guards: [
     async ({ browser, context, allowErrors }, use, testInfo) => {
       const problems: string[] = []
@@ -45,7 +46,7 @@ export const test = base.extend<{ allowErrors: RegExp[]; guards: void }>({
         const dropped = await page.evaluate(() => (globalThis as unknown as { __xmageDropped?: string[] }).__xmageDropped ?? []).catch(() => [])
         for (const type of new Set(dropped)) problems.push(`unmapped server callback: ${type}`)
       }
-      const left = problems.filter((p) => !allowErrors.some((re) => re.test(p)))
+      const left = problems.filter((p) => !allowErrors?.test(p))
       if (left.length && testInfo.status === testInfo.expectedStatus) {
         throw new Error(`guards found ${left.length} problem(s):\n${[...new Set(left)].slice(0, 20).join('\n')}`)
       }
