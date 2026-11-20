@@ -9,7 +9,8 @@ import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
 import { Inspector } from '../Inspector'
 import { ZoomOverlay } from '../ZoomOverlay'
-import { GearIcon, HelpIcon } from '../icons'
+import { CameraIcon, GearIcon, HelpIcon } from '../icons'
+import { saveScreenshot, screenshotName } from '../../lib/screenshot'
 import { ArrowsOverlay } from './ArrowsOverlay'
 import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
 import { ReplayBar } from './ReplayBar'
@@ -49,6 +50,17 @@ export function GameScreen() {
   const restartDemo = useStore((s) => s.restartDemo)
   const stopWatching = useStore((s) => s.stopWatching)
   const [handKey, setHandKey] = useState('')
+  const [shooting, setShooting] = useState(false)
+  const shoot = async () => {
+    setShooting(true)
+    try {
+      await saveScreenshot(screenshotName(useStore.getState().game?.state?.turn))
+    } catch (e) {
+      useStore.setState({ error: `Could not save a screenshot: ${e instanceof Error ? e.message : String(e)}` })
+    } finally {
+      setShooting(false)
+    }
+  }
   const root = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLElement>(null)
   const tableSize = useElementSize(tableRef)
@@ -137,6 +149,9 @@ export function GameScreen() {
           {view === '3d' ? '2D' : '3D'}
         </button>
         )}
+        <button className="icon-btn" title="Save a picture of the screen" aria-label="Screenshot" disabled={shooting} onClick={() => void shoot()} data-testid="screenshot">
+          <CameraIcon size={17} />
+        </button>
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />
         </button>

@@ -121,3 +121,14 @@ test('four players sit two to a side: you bottom right, the next player beside y
   await page.mouse.click(p.x, p.y)
   await expect(page.locator('.hand .card-tile')).toHaveCount(before - 1)
 })
+
+test('the camera button saves a picture of the screen, the 3D table included, and of the flat board', async ({ page }) => {
+  await open(page)
+  for (const view of ['3D', '2D']) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('screenshot').click()])
+    expect(download.suggestedFilename(), view).toMatch(/^xmage-turn-\d+-\d{4}-\d\d-\d\d-\d{4}\.png$/)
+    const bytes = (await (await download.createReadStream()).toArray()).reduce((n, b) => n + b.length, 0)
+    expect(bytes, view).toBeGreaterThan(50_000)
+    await page.getByTestId('view-toggle').click()
+  }
+})

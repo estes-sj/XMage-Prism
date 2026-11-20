@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      'A camera button at the top right of a game saves a picture of the screen, the 3D table included',
       'Loading a saved board into a game that already has cards on the battlefield no longer stops part way. Before, only some players got their board back',
       'When a saved board has loaded, the load dialog closes and a green notice at the bottom says so. A load that fails shows a red notice that stays until you click it',
       'Summoning sick creatures wear the hourglass on the 3D table too',

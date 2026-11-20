@@ -73,6 +73,12 @@ export const HelpIcon = (p: P) => (
     <path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17v.1" />
   </Icon>
 )
+export const CameraIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 8h3l1.500-2h7L17 8h3v11H4z" />
+    <circle cx="12" cy="13" r="3.500" />
+  </Icon>
+)
 export const ZoomIcon = (p: P) => (
   <Icon {...p}>
     <circle cx="10.500" cy="10.500" r="5.500" />

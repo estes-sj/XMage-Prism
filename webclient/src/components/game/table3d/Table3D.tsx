@@ -617,7 +617,7 @@ export default function Table3D() {
   const me = seats[0]?.you ? seats[0] : null
   return (
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
-      <Canvas frameloop="demand" dpr={[1, 2]} flat camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
+      <Canvas frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
         <color attach="background" args={['#0b1210']} />
         <CameraRig n={n} />
         <ScreenProbe />
