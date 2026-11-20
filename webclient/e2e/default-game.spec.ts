@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { login, newDuel, playStep, uniqueName } from './helpers'
 
 test('the default table is a commander free for all against random decks, and it starts by itself', async ({ page }) => {

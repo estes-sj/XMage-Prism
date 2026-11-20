@@ -8,6 +8,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-19',
     items: [
+      'Replays of finished games now play the whole game from the start, not only the last moment, and a game with nothing to replay says so instead of doing nothing',
+      'The deck editor no longer mixes up two printings of the same card: minus, plus and move change only the printing you clicked',
+      'Staying on a game with three or more players after you concede no longer overloads the page while the computers play fast',
       'Save up to 10 decks. The lobby lists them with Use, Edit and Delete. A registered name keeps them on the server, so they follow you to any browser; other names keep them in this browser',
       'Saved decks keep the printing you picked for each card, and renaming a saved deck in the editor asks whether to rename it or save a copy',
       'A loaded board now also brings back face-down cards (morph, disguise, manifest, cloak), copies like Clone and token copies, emblems, the monarch, the initiative, day or night, speed, the city\'s blessing, and counters on exiled cards, and Rollback can go back to the loaded board',

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 test('play a duel against the computer and concede', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 function wsUrl(baseURL: string | undefined): string {
   return (baseURL ?? 'http://localhost:8080').replace(/^http/, 'ws') + '/ws'

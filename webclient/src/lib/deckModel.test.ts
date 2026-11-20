@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { statsOf } from './deckModel'
+import { addCard, entryKey, removeCard, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -20,5 +20,20 @@ describe('statsOf', () => {
     expect(stats.curveColors[3]).toEqual({ C: 1 })
     expect(stats.rarities).toEqual({ Rare: 2, Common: 6 })
     expect(stats.curve[2]).toBe(3)
+  })
+})
+
+describe('two printings of one card', () => {
+  const a = card({ name: 'Mountain', setCode: 'M21', number: '1' })
+  const b = card({ name: 'Mountain', setCode: 'ONE', number: '2' })
+  const list = [entry(3, a), entry(2, b)]
+
+  it('removes from the printing that was clicked only', () => {
+    expect(removeCard(list, entryKey(b))).toEqual([entry(3, a), entry(1, b)])
+  })
+
+  it('adds to the same printing, and a new printing to the card already listed', () => {
+    expect(addCard(list, b)[1].count).toBe(3)
+    expect(addCard([entry(3, a)], b)).toEqual([entry(4, a)])
   })
 })

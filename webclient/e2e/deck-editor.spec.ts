@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
 
 async function openEditor(page: import('@playwright/test').Page) {
@@ -107,7 +107,8 @@ test.describe('deck editor', () => {
     await page.getByLabel('Deck name').fill('Burn test')
     await page.getByRole('button', { name: 'Save' }).click()
     await page.getByRole('button', { name: 'Validate' }).click()
-    await expect(page.getByTestId('legality-dialog')).toContainText('Legal')
+    // the server checks about fifty deck types, which takes a few seconds
+    await expect(page.getByTestId('legality-dialog')).toContainText('Legal', { timeout: 20_000 })
     await page.getByTestId('legality-dialog').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Use this deck' }).click()
     await expect(page.getByRole('heading', { name: 'Your deck' })).toBeVisible()

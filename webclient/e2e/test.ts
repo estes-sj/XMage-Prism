@@ -1,0 +1,52 @@
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
+
+/**
+ * The Playwright test with guards: a test fails when any of its pages throws, logs a console error, or receives a
+ * server callback the client has no mapping for. A test that expects errors lists them with `allowErrors`.
+ */
+export const test = base.extend<{ allowErrors: RegExp[]; guards: void }>({
+  allowErrors: [[], { option: true }],
+  guards: [
+    async ({ browser, context, allowErrors }, use, testInfo) => {
+      const problems: string[] = []
+      const pages: Page[] = []
+      const watch = (page: Page) => {
+        pages.push(page)
+        page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
+        page.on('console', (m) => {
+          // a failed request is reported below with its address, the console line has none
+          if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(`console error: ${m.text()}`)
+        })
+        page.on('response', (r) => {
+          // card pictures try several addresses on purpose, as the original does: a 404 there moves to the next one
+          if (r.status() >= 400 && !(r.status() === 404 && new URL(r.url()).pathname === '/img')) problems.push(`HTTP ${r.status()}: ${r.url()}`)
+        })
+      }
+      const watchContext = (c: BrowserContext) => {
+        c.pages().forEach(watch)
+        c.on('page', watch)
+      }
+      watchContext(context)
+      const newContext = browser.newContext.bind(browser)
+      browser.newContext = async (...args) => {
+        const c = await newContext(...args)
+        watchContext(c)
+        return c
+      }
+      await use()
+      browser.newContext = newContext
+      for (const page of pages) {
+        if (page.isClosed()) continue
+        const dropped = await page.evaluate(() => (globalThis as unknown as { __xmageDropped?: string[] }).__xmageDropped ?? []).catch(() => [])
+        for (const type of new Set(dropped)) problems.push(`unmapped server callback: ${type}`)
+      }
+      const left = problems.filter((p) => !allowErrors.some((re) => re.test(p)))
+      if (left.length && testInfo.status === testInfo.expectedStatus) {
+        throw new Error(`guards found ${left.length} problem(s):\n${[...new Set(left)].slice(0, 20).join('\n')}`)
+      }
+    },
+    { auto: true },
+  ],
+})
+
+export { expect }

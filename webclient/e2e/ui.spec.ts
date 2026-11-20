@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
 
 // These run on games captured from a real server (src/fixtures), so they need no game to be played.
 

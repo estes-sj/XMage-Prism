@@ -42,8 +42,11 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
   // a passive effect: the parent's ref is not attached yet when a child's layout effect first runs
   useEffect(() => {
     const host = root.current
+    // keep the same array when nothing moved: computers send updates every few ms, and a new array each time
+    // re-renders after every one, which React stops as an update loop
+    const show = (next: Arrow[]) => setArrows((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     if (!host || !game || !enabled) {
-      setArrows([])
+      show([])
       return
     }
     const compute = () => {
@@ -73,7 +76,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
           out.push({ id: `t-${item.id}-${target}`, kind: 'target', x1: p.x, y1: p.y, x2: q.x, y2: q.y })
         }
       }
-      setArrows(out)
+      show(out)
     }
     const schedule = () => {
       cancelAnimationFrame(frame.current)

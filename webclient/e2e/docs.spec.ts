@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 // The documentation is a service next to the game: DOCS_URL=http://localhost:8081 npm run e2e
 const docs = process.env.DOCS_URL

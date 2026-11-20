@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { login, playUntil, uniqueName } from './helpers'
 
 const COMMANDER_DECK = 'Variant Magic - Commander'

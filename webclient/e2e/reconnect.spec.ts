@@ -1,4 +1,5 @@
-import { expect, test, type WebSocketRoute } from '@playwright/test'
+import { type WebSocketRoute } from '@playwright/test'
+import { expect, test } from './test'
 import { login, newDuel, playStep, uniqueName } from './helpers'
 
 test('a dropped connection comes back into the same game', async ({ page }) => {

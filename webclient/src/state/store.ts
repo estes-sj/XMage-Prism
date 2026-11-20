@@ -145,6 +145,9 @@ interface Store {
 
 let keepAlive: ReturnType<typeof setInterval> | undefined
 
+/** Callback types the server sent with no mapping, read by the e2e guards. */
+const dropped: string[] = []
+;(globalThis as unknown as { __xmageDropped: string[] }).__xmageDropped = dropped
 const DECK_KEY = 'xmage.deckText'
 const WAITING = /(^|\s-\s)Waiting for /
 
@@ -261,7 +264,11 @@ export const useStore = create<Store>((set, get) => {
     set((s) => (s.game ? { game: { ...s.game, ...patch(s.game) } } : {}))
 
   function handleEnvelope(env: Envelope) {
-    if (env.unmapped) return
+    if (env.unmapped) {
+      // the e2e guards fail a test when the server sent something the client cannot show
+      dropped.push(env.type)
+      return
+    }
     switch (env.type) {
       case 'hello': {
         const server = (env.payload as { protocolVersion?: number }).protocolVersion

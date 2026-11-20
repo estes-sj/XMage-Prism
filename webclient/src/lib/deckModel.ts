@@ -15,18 +15,20 @@ export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Special', 'Bon
 
 export const count = (list: DeckEntry[]) => list.reduce((n, e) => n + e.count, 0)
 
-const same = (a: DeckEntry, name: string) => a.name === name
+/** Tells two printings of a card apart: a list can hold the same name from two sets. */
+export const entryKey = (e: { name: string; setCode: string; number: string }) => `${e.name}|${e.setCode}|${e.number}`
 
-/** One more copy, merging with the card already in the list whatever its printing. */
+/** One more copy, merging with the same printing, else with the card already in the list whatever its printing. */
 export function addCard(list: DeckEntry[], card: CardResult, n = 1): DeckEntry[] {
-  const at = list.findIndex((e) => same(e, card.name))
+  const exact = list.findIndex((e) => entryKey(e) === entryKey(card))
+  const at = exact >= 0 ? exact : list.findIndex((e) => e.name === card.name)
   if (at >= 0) return list.map((e, i) => (i === at ? { ...e, count: e.count + n } : e))
   return [...list, { name: card.name, setCode: card.setCode, number: card.number, count: n, card }]
 }
 
-/** n copies fewer, the card leaves the list at zero. */
-export function removeCard(list: DeckEntry[], name: string, n = 1): DeckEntry[] {
-  return list.flatMap((e) => (e.name !== name ? [e] : e.count - n > 0 ? [{ ...e, count: e.count - n }] : []))
+/** n copies fewer of one printing (see entryKey), the card leaves the list at zero. */
+export function removeCard(list: DeckEntry[], key: string, n = 1): DeckEntry[] {
+  return list.flatMap((e) => (entryKey(e) !== key ? [e] : e.count - n > 0 ? [{ ...e, count: e.count - n }] : []))
 }
 
 export function setCount(list: DeckEntry[], name: string, n: number): DeckEntry[] {

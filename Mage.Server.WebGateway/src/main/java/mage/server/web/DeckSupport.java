@@ -182,13 +182,20 @@ final class DeckSupport {
 
     /** Whether the deck passes each of the server's deck types, the way the Swing editor's legality panel shows it. */
     static List<Dto.Legality> legality(DeckCardLists lists) {
-        List<Dto.Legality> out = new ArrayList<>();
-        for (String type : new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes())) {
-            List<String> errors = new ArrayList<>();
-            boolean ok = validate(lists, type, errors);
-            out.add(new Dto.Legality(type, ok, errors));
+        // loading the cards is most of the time, so load once and let each deck type check its own copy
+        Deck loaded;
+        try {
+            loaded = Deck.load(lists, false);
+        } catch (Exception e) {
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream()
+                    .map(type -> new Dto.Legality(type, false, List.of(message))).collect(java.util.stream.Collectors.toList());
         }
-        return out;
+        return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream().map(type -> {
+            List<String> errors = new ArrayList<>();
+            boolean ok = validate(loaded.copy(), type, errors);
+            return new Dto.Legality(type, ok, errors);
+        }).collect(java.util.stream.Collectors.toList());
     }
 
     /** The deck written in one of the formats the Swing client exports, as text for the browser to copy or save. */
@@ -252,13 +259,21 @@ final class DeckSupport {
     }
 
     static boolean validate(DeckCardLists lists, String deckType, List<String> out) {
+        try {
+            return validate(Deck.load(lists, false), deckType, out);
+        } catch (Exception e) {
+            out.add(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            return false;
+        }
+    }
+
+    private static boolean validate(Deck deck, String deckType, List<String> out) {
         DeckValidator validator = DeckValidatorFactory.instance.createDeckValidator(deckType);
         if (validator == null) {
             out.add("Unknown deck type: " + deckType);
             return false;
         }
         try {
-            Deck deck = Deck.load(lists, false);
             boolean ok = validator.validate(deck);
             for (DeckValidatorError error : validator.getErrorsList()) {
                 String card = error.getCardName() == null ? "" : error.getCardName() + ": ";

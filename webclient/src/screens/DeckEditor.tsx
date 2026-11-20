@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { CardResult, DeckEntry, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, count, EMPTY_DECK, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
+import { addCard, count, EMPTY_DECK, entryKey, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
 import { savedOf, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
@@ -75,12 +75,12 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
   const add = (card: CardResult, toSide: boolean) => change((d) => (toSide ? { ...d, side: addCard(d.side, card) } : { ...d, main: addCard(d.main, card) }))
 
-  const move = (from: 'main' | 'side') => (name: string) =>
+  const move = (from: 'main' | 'side') => (key: string) =>
     change((d) => {
-      const entry = d[from].find((e) => e.name === name)
+      const entry = d[from].find((e) => entryKey(e) === key)
       if (!entry?.card) return d
       const to = from === 'main' ? 'side' : 'main'
-      return { ...d, [from]: removeCard(d[from], name), [to]: addCard(d[to], entry.card) }
+      return { ...d, [from]: removeCard(d[from], key), [to]: addCard(d[to], entry.card) }
     })
 
   const take = (generated: GeneratedDeck) => {

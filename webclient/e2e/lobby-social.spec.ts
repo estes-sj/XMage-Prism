@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 test('lobby chat, watching, hand requests and rollback between two players', async ({ browser }) => {
@@ -91,7 +91,8 @@ test('a best-of-three match asks for the deck between games', async ({ page }) =
 
 test('a finished game can be replayed from the finished matches list', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
-  await login(page, uniqueName('rply'))
+  const me = uniqueName('rply')
+  await login(page, me)
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
@@ -101,7 +102,8 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()
 
-  const replay = page.getByTestId('finished-matches').getByTestId('replay').first()
+  // the list holds every finished match on the server, take this player's
+  const replay = page.getByTestId('finished-matches').locator('tr', { hasText: me }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()
   await expect(page.getByTestId('replay-bar')).toBeVisible({ timeout: 30_000 })

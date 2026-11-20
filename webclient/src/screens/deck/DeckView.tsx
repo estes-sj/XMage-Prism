@@ -2,14 +2,14 @@ import { useState } from 'react'
 import type { CardResult, DeckEntry } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
-import { count, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
+import { count, entryKey, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
 
 interface Props {
   title: string
   entries: DeckEntry[]
   onAdd: (card: CardResult) => void
-  onRemove: (name: string) => void
-  onMove: (name: string) => void
+  onRemove: (key: string) => void
+  onMove: (key: string) => void
   moveLabel: string
   onPreview: (card: CardResult | null) => void
 }
@@ -22,13 +22,13 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
 
   const controls = (e: DeckEntry) => (
     <div className="deck-card-buttons">
-      <button className="small" title="One fewer" onClick={() => onRemove(e.name)} aria-label={`Remove one ${e.name}`}>
+      <button className="small" title="One fewer" onClick={() => onRemove(entryKey(e))} aria-label={`Remove one ${e.name}`}>
         −
       </button>
       <button className="small" title="One more" disabled={!e.card} onClick={() => e.card && onAdd(e.card)} aria-label={`Add one ${e.name}`}>
         +
       </button>
-      <button className="small" title={moveLabel} onClick={() => onMove(e.name)} aria-label={`${moveLabel}: ${e.name}`}>
+      <button className="small" title={moveLabel} onClick={() => onMove(entryKey(e))} aria-label={`${moveLabel}: ${e.name}`}>
         ⇄
       </button>
     </div>
@@ -65,7 +65,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
               </h4>
               <div className="dpile-cards">
                 {g.entries.map((e) => (
-                  <div key={e.name} className="dpile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
+                  <div key={entryKey(e)} className="dpile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
                     {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
                     {controls(e)}
                   </div>
@@ -82,7 +82,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
                 {g.title} <span className="muted">{count(g.entries)}</span>
               </h4>
               {g.entries.map((e) => (
-                <div key={e.name} className={`row-line ${e.card ? '' : 'unknown'}`} onMouseEnter={() => e.card && onPreview(e.card)}>
+                <div key={entryKey(e)} className={`row-line ${e.card ? '' : 'unknown'}`} onMouseEnter={() => e.card && onPreview(e.card)}>
                   <b className="qty">{e.count}</b>
                   <span className="n">{e.name}</span>
                   {e.card && <ManaCost cost={e.card.manaCost} size={13} />}
