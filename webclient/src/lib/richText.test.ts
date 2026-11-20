@@ -8,5 +8,6 @@ describe('decode', () => {
     expect(decode('&#8212; &#x2014; &lt;b&gt; &unknown;')).toBe('— — <b> &unknown;')
     expect(decode('&bull Return target creature')).toBe('• Return target creature')
     expect(decode('Salt & pepper')).toBe('Salt & pepper')
+    expect(decode('ICON_BAD You are The Monarch')).toBe('✖ You are The Monarch')
   })
 })

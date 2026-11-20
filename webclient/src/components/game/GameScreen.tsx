@@ -119,6 +119,11 @@ export function GameScreen() {
           Turn {state.turn}
           {active && <span className="muted"> · {active.name}</span>}
           <span className="muted step"> · {stepLabel(step)}</span>
+          {state.dayNight && (
+            <span className="tag" data-testid="day-night" title={state.dayNight === 'day' ? 'It is day' : 'It is night'}>
+              {state.dayNight === 'day' ? 'Day' : 'Night'}
+            </span>
+          )}
         </div>
         <div className="spacer" />
         {demo && (

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { test } from './test'
 import { login, newDuel, uniqueName } from './helpers'
 
 // Scenarios that seed a board with the engine's cheats. They need the test-mode dev stack, see docker/compose.dev.yml:
@@ -99,4 +100,87 @@ export async function cheat(page: Page, label: string | RegExp): Promise<void> {
   await storeCall(page, 'rpc', 'cheat', { gameId, playerId: s.myId })
   const dialog = page.getByTestId('choice-dialog')
   await dialog.getByRole('button', { name: label }).click()
+}
+
+const BASIC: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }
+
+export type Zone = 'battlefield' | 'graveyard' | 'exile' | 'command' | 'hand'
+
+/** Names of the cards in one of my zones, or the opponent's. */
+export function names(page: Page, mine: boolean, zone: Zone): Promise<string[]> {
+  return page.evaluate(
+    ([mine, zone]) => {
+      const state = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game?.state
+      if (!state) return []
+      if (zone === 'hand') return mine ? state.hand.map((c: { name: string }) => c.name) : []
+      const p = state.players.find((x: { you: boolean }) => x.you === mine)
+      return (p?.[zone] ?? []).map((c: { name: string }) => c.name)
+    },
+    [mine, zone] as const,
+  )
+}
+
+export const count = async (page: Page, mine: boolean, zone: Zone, name: string) => (await names(page, mine, zone)).filter((n) => n === name).length
+
+/** A card of mine on the battlefield or in hand, by name. */
+export const myCard = (page: Page, where: 'hand' | 'battlefield', name: string) =>
+  (where === 'hand' ? page.locator('.hand') : page.locator('.seat.mine .battlefield')).locator(`.card-tile[data-name="${name}"]`).first()
+export const theirCard = (page: Page, name: string) => page.locator(`.seat.theirs .battlefield .card-tile[data-name="${name}"]`).first()
+
+/** Pays every mana prompt by clicking my highlighted lands, and passes priority while the stack resolves. */
+export async function payAndResolve(page: Page, until: () => Promise<boolean>, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs
+  const tried = new Set<string>()
+  while (Date.now() < deadline) {
+    if (await until()) return
+    const s = await snapshot(page)
+    if (s.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) {
+      // a card from a list (a library search): the next one that can be picked, then Done
+      const list = page.getByTestId('card-list-dialog')
+      const next = list.locator('.card-tile.hl-target').first()
+      if (await next.count()) await next.click().catch(() => undefined)
+      else await list.getByRole('button', { name: 'Done', exact: true }).click().catch(() => undefined)
+    } else if (s.type === 'GAME_TARGET' && /selected [1-9]/.test(s.message)) {
+      // "any number of targets" waits for Done once the wanted ones are picked
+      await page.getByTestId('done').click().catch(() => undefined)
+    } else if (s.type === 'GAME_TARGET' && (await page.getByTestId('zone-viewer').locator('.card-tile.hl-target').count())) {
+      // a target in a graveyard or exile: the zone opens by itself
+      await page.getByTestId('zone-viewer').locator('.card-tile.hl-target').first().click().catch(() => undefined)
+    } else if (s.type === 'GAME_TARGET' && (await page.locator('.seat.theirs .battlefield .card-tile.hl-target').count())) {
+      // a target the scenario did not name: the opponent's first creature
+      await page.locator('.seat.theirs .battlefield .card-tile.hl-target').first().click().catch(() => undefined)
+    } else if (s.type === 'GAME_PLAY_MANA') {
+      // the engine offers every untapped land, also those of the wrong colour: take a basic of a colour still owed first
+      const lands = await page
+        .locator('.seat.mine .battlefield .card-tile.hl-pay')
+        .evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset.cardId ?? '', name: (e as HTMLElement).dataset.name ?? '' })))
+      const owed = [...(s.message.match(/^Pay\s*((?:\{[^}]+\})+)/)?.[1] ?? '').matchAll(/\{([WUBRG])\}/g)].map((m) => BASIC[m[1]])
+      const ids = lands.map((l) => l.id)
+      const next = lands.find((l) => owed.includes(l.name) && !tried.has(l.id))?.id ?? (owed.length ? undefined : ids.find((id) => !tried.has(id))) ?? ids.find((id) => !tried.has(id)) ?? ids[0]
+      if (next) {
+        if (tried.size >= ids.length) tried.clear()
+        tried.add(next)
+        // lands in a pile overlap, a click at the card's place would hit the one on top: send the click to this card
+        await page.locator(`.seat.mine .battlefield [data-card-id="${next}"]`).dispatchEvent('click').catch(() => undefined)
+      }
+    } else if (s.type === 'GAME_SELECT' && s.mine) {
+      const stack = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game?.state?.stack.length ?? 0)
+      if (stack > 0) await page.getByTestId('done').click().catch(() => undefined)
+    }
+    await page.waitForTimeout(300)
+  }
+  const s = await snapshot(page)
+  await page.screenshot({ path: test.info().outputPath('stalled.png') })
+  throw new Error(`the spell never finished, the prompt is ${s.type}: ${s.message}`)
+}
+
+export async function prompt(page: Page, type: string, timeout = 15_000) {
+  await expect.poll(async () => (await snapshot(page)).type, { timeout }).toBe(type)
+  return snapshot(page)
+}
+
+export async function seed(page: Page, group: string, commander = false) {
+  await startCheatGame(page, commander ? 'Krenko goblins' : 'Mono red', commander)
+  await cheat(page, group)
+  await expect.poll(async () => (await snapshot(page)).type, { timeout: 30_000 }).toBe('GAME_SELECT')
 }

@@ -766,6 +766,14 @@ final class WebSession {
         return mainRoomId;
     }
 
+    /** "day" or "night" once a card has made it either, else null (also for a callback that is not about a running game) */
+    private String dayNight(UUID gameId) {
+        mage.server.game.GameController controller = gameId == null ? null : managers.gameManager().getGameController().get(gameId);
+        mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
+        mage.game.Game game = table == null || table.getMatch() == null ? null : table.getMatch().getGame();
+        return game == null || !game.hasDayNight() ? null : game.checkDayNight(true) ? "day" : "night";
+    }
+
     private mage.game.Game runningGame(UUID gameId) {
         mage.server.game.GameController controller = managers.gameManager().getGameController().get(gameId);
         mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
@@ -902,7 +910,13 @@ final class WebSession {
             node.put("unmapped", true);
             node.set("payload", Json.raw(call.getData()));
         } else {
-            node.set("payload", Json.MAPPER.valueToTree(mapped));
+            JsonNode tree = Json.MAPPER.valueToTree(mapped);
+            String dayNight = dayNight(call.getObjectId());
+            // the game view the engine sends has no day or night, it is read from the game itself
+            if (dayNight != null && tree.path("game").isObject()) {
+                ((ObjectNode) tree.get("game")).put("dayNight", dayNight);
+            }
+            node.set("payload", tree);
         }
         write(node);
     }

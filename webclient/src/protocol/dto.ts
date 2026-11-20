@@ -177,6 +177,8 @@ export interface Game {
     companions?: CardGroup[];
     exileZones: CardGroup[];
     otherHands: CardGroup[];
+    /** set by the gateway once a card has made it day or night */
+    dayNight?: 'day' | 'night' | null;
 }
 
 export interface GameEnd {

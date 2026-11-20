@@ -182,10 +182,11 @@ final class DeckSupport {
 
     /** Whether the deck passes each of the server's deck types, the way the Swing editor's legality panel shows it. */
     static List<Dto.Legality> legality(DeckCardLists lists) {
-        // loading the cards is most of the time, so load once and let each deck type check its own copy
+        // loading the cards is most of the time, so load once and let each deck type check its own copy. Real cards, not the
+        // mock ones the deck editor lists: a validator reads abilities (partner, companion) that mock cards do not have
         Deck loaded;
         try {
-            loaded = Deck.load(lists, false);
+            loaded = Deck.load(lists, false, false);
         } catch (Exception e) {
             String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream()
@@ -260,7 +261,7 @@ final class DeckSupport {
 
     static boolean validate(DeckCardLists lists, String deckType, List<String> out) {
         try {
-            return validate(Deck.load(lists, false), deckType, out);
+            return validate(Deck.load(lists, false, false), deckType, out);
         } catch (Exception e) {
             out.add(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             return false;

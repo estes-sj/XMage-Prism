@@ -1,0 +1,268 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+import { cheatsEnabled, count, myCard, newCheatGame, payAndResolve, prompt, seed, snapshot, startCheatGame, storeCall, theirCard } from './cheats'
+import { login, newDuel, uniqueName } from './helpers'
+
+// Features the roadmap listed as not verified, each on a seeded board (the groups in docker/dev/init.txt):
+//   CHEATS=1 BASE_URL=http://localhost:18081 npm run e2e -- cheat-features
+test.skip(!cheatsEnabled, 'needs the test-mode dev stack, set CHEATS=1')
+test.describe.configure({ timeout: 300_000 })
+test.beforeEach(({ page }) => page.setDefaultTimeout(20_000))
+
+interface Info {
+  stack: number
+  dayNight: string | null
+  hand: number
+  turn: number
+  mine: { monarch: boolean; designations: string[]; battlefield: { name: string; copy: boolean; transformed: boolean }[] }
+  theirs: { monarch: boolean }
+}
+
+/** What these scenarios look at, read from the store in one round trip. */
+function info(page: Page): Promise<Info> {
+  return page.evaluate(() => {
+    const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state
+    const me = s.players.find((p: { you: boolean }) => p.you)
+    const them = s.players.find((p: { you: boolean }) => !p.you)
+    return {
+      stack: s.stack.length,
+      dayNight: s.dayNight ?? null,
+      hand: s.hand.length,
+      turn: s.turn,
+      mine: {
+        monarch: me.monarch,
+        designations: me.designations,
+        battlefield: me.battlefield.map((c: { name: string; permanent: { copy: boolean; transformed: boolean } }) => ({ name: c.name, copy: !!c.permanent?.copy, transformed: !!c.permanent?.transformed })),
+      },
+      theirs: { monarch: them.monarch },
+    }
+  })
+}
+
+/** Answers the prompts a scenario meets on the way: the "may" question with yes, an ability choice with the first, a pick with the first card offered. */
+async function answerOthers(page: Page): Promise<void> {
+  const s = await snapshot(page)
+  if (s.type === 'GAME_ASK') await page.getByTestId('ask-left').click().catch(() => undefined)
+  else if (s.type === 'GAME_CHOOSE_ABILITY') await page.getByTestId('ability-dialog').locator('.choice-list button').first().click().catch(() => undefined)
+  else if (s.type === 'GAME_TARGET') {
+    const card = page.locator('.seat.theirs .battlefield .card-tile.hl-target, .seat.mine .battlefield .card-tile.hl-target, .hand .card-tile.hl-target').first()
+    if (await card.count()) await card.click().catch(() => undefined)
+  }
+}
+
+/** Passes priority (the way Done does) until the condition holds, answering nothing else. */
+const passUntil = (page: Page, until: () => Promise<boolean>, timeoutMs = 90_000) => payAndResolve(page, until, timeoutMs)
+/** The same, answering the other prompts too. */
+const playUntil = (page: Page, until: () => Promise<boolean>, timeoutMs = 60_000) =>
+  payAndResolve(
+    page,
+    async () => {
+      if (await until()) return true
+      await answerOthers(page)
+      return false
+    },
+    timeoutMs,
+  )
+
+test('responding: a spell cast while another waits on the stack resolves first', async ({ page }) => {
+  await seed(page, 'stack-response')
+  // casting normally passes priority at once, holding it leaves the player the chance to respond
+  await storeCall(page, 'playerAction', 'HOLD_PRIORITY', null, true)
+  await prompt(page, 'GAME_SELECT')
+  const waiting = async (n: number) => (await info(page)).stack === n && (await snapshot(page)).type === 'GAME_SELECT'
+  // the engine may ask for the target before the mana or after it
+  await myCard(page, 'hand', 'Shock').click()
+  await playUntil(page, () => waiting(1), 30_000)
+  // Shock waits on the stack and it is my priority again: this is the chance to respond
+  await expect(page.getByTestId('stack-chip')).toContainText('1')
+  await myCard(page, 'hand', 'Giant Growth').click()
+  await playUntil(page, async () => (await waiting(2)) || ((await info(page)).stack === 0 && (await count(page, true, 'graveyard', 'Giant Growth')) === 1), 30_000)
+  // the pump resolves first, so the 2/2 survives the 2 damage. The other way round it would be dead before the pump
+  await passUntil(page, async () => (await info(page)).stack === 0)
+  expect(await count(page, false, 'battlefield', 'Grizzly Bears')).toBe(1)
+  expect(await count(page, true, 'graveyard', 'Shock')).toBe(1)
+  expect(await count(page, true, 'graveyard', 'Giant Growth')).toBe(1)
+})
+
+test('the monarch: the crown shows, a card comes at the end step, and combat damage passes it on', async ({ page }) => {
+  await seed(page, 'monarch')
+  await myCard(page, 'hand', 'Thorn of the Black Rose').click()
+  await payAndResolve(page, async () => (await info(page)).mine.monarch)
+  await expect(page.locator('.seat.mine .player-panel', { hasText: 'monarch' })).toBeVisible()
+  await expect(page.locator('.seat.theirs .player-panel', { hasText: 'monarch' })).toHaveCount(0)
+  // the monarch draws at the beginning of their end step
+  const before = (await info(page)).hand
+  await passOn(page, async () => (await info(page)).hand === before + 1)
+  // an unblocked creature of the computer's takes the crown: no blocks, just pass until they have it
+  await passOn(page, async () => (await info(page)).theirs.monarch)
+  await expect(page.locator('.seat.theirs .player-panel', { hasText: 'monarch' })).toBeVisible()
+  await expect(page.locator('.seat.mine .player-panel', { hasText: 'monarch' })).toHaveCount(0)
+})
+
+test('Clone copies a creature: the copy shows the other card and is marked as a copy', async ({ page }) => {
+  await seed(page, 'clone')
+  await myCard(page, 'hand', 'Clone').click()
+  await playUntil(page, async () => (await info(page)).mine.battlefield.filter((c) => c.name === 'Grizzly Bears').length === 2)
+  const bears = (await info(page)).mine.battlefield.filter((c) => c.name === 'Grizzly Bears')
+  expect(bears.filter((c) => c.copy)).toHaveLength(1)
+  await expect(page.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"]')).toHaveCount(2)
+  expect(await count(page, true, 'battlefield', 'Clone')).toBe(0)
+})
+
+test('transform: Jace, Vryn\'s Prodigy turns into his planeswalker side', async ({ page }) => {
+  await seed(page, 'transform')
+  await myCard(page, 'battlefield', "Jace, Vryn's Prodigy").click()
+  // loot: draw, then discard a card, which makes five cards in the graveyard and flips him
+  await playUntil(page, async () => (await info(page)).mine.battlefield.some((c) => c.transformed))
+  const back = (await info(page)).mine.battlefield.find((c) => c.transformed)!
+  expect(back.name).toBe('Jace, Telepath Unbound')
+  await expect(page.locator('.seat.mine .battlefield .card-tile[data-name="Jace, Telepath Unbound"]')).toHaveCount(1)
+})
+
+test('day and night: casting a daybound card makes it day, and the panel says so', async ({ page }) => {
+  await seed(page, 'day-night')
+  await myCard(page, 'hand', 'Bird Admirer').click()
+  await payAndResolve(page, async () => (await info(page)).dayNight !== null)
+  expect((await info(page)).dayNight).toBe('day')
+  await expect(page.getByTestId('day-night')).toHaveText('Day')
+})
+
+test('partner commanders: both sit in the command zone and each is a commander', async ({ page }) => {
+  await seed(page, 'partner', true)
+  const zone = page.locator('.seat.mine .command-zone')
+  await expect(zone.locator('.card-tile[data-name="Thrasios, Triton Hero"]')).toBeVisible()
+  await expect(zone.locator('.card-tile[data-name="Tymna the Weaver"]')).toBeVisible()
+  await myCard(page, 'battlefield', 'Island').count()
+})
+
+test('partner commanders: the deck check accepts a partner pair and refuses a commander without partner', async ({ page }) => {
+  await startCheatGame(page)
+  const basics = ['25 Plains', '25 Island', '24 Swamp', '24 Forest'].join('\n')
+  const verdict = async (commanders: string[]) => {
+    const { deck } = (await storeCall(page, 'rpc', 'deckPreview', { text: `${basics}\n${commanders.map((c) => `SB: 1 ${c}`).join('\n')}`, deckType: 'Variant Magic - Commander' })) as {
+      deck: { valid: boolean; errors: string[]; validationErrors: string[] }
+    }
+    return deck
+  }
+  const pair = await verdict(['Thrasios, Triton Hero', 'Tymna the Weaver'])
+  expect([...pair.errors, ...pair.validationErrors]).toEqual([])
+  expect(pair.valid).toBe(true)
+  const lone = await verdict(['Thrasios, Triton Hero', 'Krenko, Mob Boss'])
+  expect(lone.valid).toBe(false)
+})
+
+test('mulligan: after taking one, a card goes to the bottom of the library and the hand is one smaller', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('mull'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await page.getByRole('button', { name: 'Create table' }).click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  const seen: string[] = []
+  let mulligans = 0
+  let last = 0
+  const deadline = Date.now() + 90_000
+  while (Date.now() < deadline) {
+    const s = await snapshot(page)
+    if (s.type === 'GAME_SELECT' && s.step === 'PRECOMBAT_MAIN') break
+    if (s.type && Date.now() - last > 500) {
+      last = Date.now()
+      seen.push(`${s.type}: ${s.message}`)
+      if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', mulligans++ === 0)
+      else if (s.type === 'GAME_TARGET' && /starting player/i.test(s.message)) await storeCall(page, 'answerUuid', s.myId)
+      else if (s.type === 'GAME_TARGET' && /bottom/i.test(s.message)) {
+        const card = page.locator('.hand .card-tile.hl-target, [data-testid=card-list-dialog] .card-tile').first()
+        await card.click()
+        await page.getByTestId('card-list-dialog').getByRole('button', { name: 'Done', exact: true }).click({ timeout: 1000 }).catch(() => undefined)
+      } else if (s.type === 'GAME_TARGET') await storeCall(page, 'answerUuid', null)
+      else await storeCall(page, 'answerBoolean', s.type === 'GAME_SELECT')
+    }
+    await page.waitForTimeout(150)
+  }
+  console.log(seen.join('\n'))
+  expect(seen.filter((m) => /bottom/i.test(m)).length, seen.join(' | ')).toBeGreaterThan(0)
+  const me = await page.evaluate(() => {
+    const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state
+    return { hand: s.hand.length, library: s.players.find((p: { you: boolean }) => p.you).libraryCount }
+  })
+  // 60 cards: a hand of 6 after the mulligan, plus the draw if the computer went first
+  expect(me.hand + me.library).toBe(60)
+  expect(me.hand).toBeLessThanOrEqual(7)
+  expect(me.hand).toBeGreaterThanOrEqual(6)
+})
+
+/** Passes priority, the way Done does, until the condition holds. Questions are answered with no and picks with nothing. */
+async function passOn(page: Page, until: () => Promise<boolean>, timeoutMs = 180_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  let last = 0
+  while (Date.now() < deadline) {
+    if (await until()) return
+    const s = await snapshot(page)
+    if (s.type && Date.now() - last > 400) {
+      last = Date.now()
+      if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', false)
+      else if (s.type === 'GAME_TARGET' && /discard/i.test(s.message)) await page.locator('.hand .card-tile.hl-target').first().click()
+      else if (s.type === 'GAME_TARGET') await storeCall(page, 'answerUuid', null)
+      else await storeCall(page, 'answerBoolean', s.type === 'GAME_SELECT')
+    }
+    await page.waitForTimeout(150)
+  }
+  throw new Error(`never got there, the prompt is ${JSON.stringify(await snapshot(page))}`)
+}
+
+/** Passes priority until my first main phase of a turn after the given one. */
+const toMyMainAfter = (page: Page, turn: number) =>
+  passOn(page, async () => {
+    const s = await snapshot(page)
+    return s.type === 'GAME_SELECT' && s.mine && s.step === 'PRECOMBAT_MAIN' && (await info(page)).turn > turn
+  })
+
+/** Everything the saved-board scenario compares before and after a load. */
+const board = async (page: Page) => {
+  const i = await info(page)
+  return JSON.stringify({ monarch: i.mine.monarch, theirsMonarch: i.theirs.monarch, dayNight: i.dayNight, battlefield: i.mine.battlefield.map((c) => `${c.name}${c.copy ? ' copy' : ''}${c.transformed ? ' transformed' : ''}`).sort() })
+}
+
+test('saved board: the monarch, day, a copy and a transformed card come back after a load, and a rollback reaches the loaded board', async ({ page }) => {
+  test.setTimeout(600_000)
+  await seed(page, 'saved-state')
+  await myCard(page, 'battlefield', "Jace, Vryn's Prodigy").click()
+  await playUntil(page, async () => (await info(page)).mine.battlefield.some((c) => c.transformed))
+  for (const [card, done] of [
+    ['Clone', async () => (await info(page)).mine.battlefield.some((c) => c.copy)],
+    ['Thorn of the Black Rose', async () => (await info(page)).mine.monarch],
+    ['Bird Admirer', async () => (await info(page)).dayNight !== null],
+  ] as const) {
+    await myCard(page, 'hand', card).click()
+    await playUntil(page, done)
+  }
+  // on to my next turn's first main phase: the server saves the board there
+  const first = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
+  const turn = (await info(page)).turn
+  await toMyMainAfter(page, turn)
+  const saved = await board(page)
+  const savedTurn = (await info(page)).turn
+  const { games } = (await storeCall(page, 'rpc', 'boardSnapshots', { gameId: first })) as { games: { gameId: string; turns: number[] }[] }
+  expect(games.find((g) => g.gameId === first)?.turns).toContain(savedTurn)
+
+  // a new game, the saved turn loaded into it (the computer needs nobody's agreement)
+  await newCheatGame(page)
+  const second = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
+  expect(await board(page)).not.toBe(saved)
+  await storeCall(page, 'rpc', 'boardRestore', { gameId: second, fromGameId: first, turn: savedTurn })
+  await expect.poll(async () => {
+    // it loads the next time somebody has priority in a first main phase, answering the prompt lets the engine ask again
+    if ((await snapshot(page)).type === 'GAME_SELECT') await storeCall(page, 'answerBoolean', false)
+    return board(page)
+  }, { timeout: 60_000 }).toBe(saved)
+
+  // play on to my next turn, then roll back to the start of the turn before: the loaded permanents come back
+  // (day may have turned to night by then, and the computer may have killed the bears, so those are not compared)
+  const loaded = (await info(page)).turn
+  await toMyMainAfter(page, loaded)
+  await storeCall(page, 'playerAction', 'ROLLBACK_TURNS', 1)
+  await expect.poll(async () => (await info(page)).turn, { timeout: 60_000 }).toBeLessThan(loaded + 1)
+  const kept = (await info(page)).mine
+  expect(kept.monarch).toBe(true)
+  for (const name of ['Thorn of the Black Rose', 'Jace, Telepath Unbound']) expect(kept.battlefield.map((c) => c.name)).toContain(name)
+})

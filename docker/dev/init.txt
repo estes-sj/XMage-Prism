@@ -129,3 +129,43 @@ token:Human:ZombieToken:2
 exiled:Human:Lightning Bolt:1
 battlefield:Human:Karn Liberated:1
 loyalty:Human:Karn Liberated:9
+
+[stack-response]
+battlefield:Human:Mountain:1
+battlefield:Human:Forest:1
+hand:Human:Shock:1
+hand:Human:Giant Growth:1
+battlefield:Opponent:Grizzly Bears:1
+
+[monarch]
+battlefield:Human:Swamp:4
+hand:Human:Thorn of the Black Rose:1
+battlefield:Opponent:Raging Goblin:2
+
+[clone]
+battlefield:Human:Island:4
+hand:Human:Clone:1
+battlefield:Human:Grizzly Bears:1
+
+[transform]
+battlefield:Human:Jace, Vryn's Prodigy:1
+graveyard:Human:Island:5
+
+[day-night]
+battlefield:Human:Forest:4
+hand:Human:Bird Admirer:1
+
+[partner]
+commander:Human:Thrasios, Triton Hero:1
+commander:Human:Tymna the Weaver:1
+
+[saved-state]
+battlefield:Human:Island:4
+battlefield:Human:Swamp:3
+battlefield:Human:Forest:4
+hand:Human:Clone:1
+hand:Human:Thorn of the Black Rose:1
+hand:Human:Bird Admirer:1
+battlefield:Human:Grizzly Bears:1
+battlefield:Human:Jace, Vryn's Prodigy:1
+graveyard:Human:Island:5

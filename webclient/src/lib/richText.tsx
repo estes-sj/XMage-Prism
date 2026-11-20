@@ -68,9 +68,12 @@ const entities = (text: string) =>
     e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? m),
   )
 
+/** The engine's hint lines start with a marker that the Swing client swaps for a picture. */
+const HINT_ICONS: Record<string, string> = { ICON_GOOD: '✔', ICON_BAD: '✖', ICON_RESTRICT: '⛔', ICON_REQUIRE: '❗', ICON_DUNGEON_ROOM_CURRENT: '▶', ICON_DUNGEON_ROOM_NEXT: '▷' }
+
 export function decode(text: string): string {
   // twice: some rules text arrives escaped twice ("&amp;mdash;")
-  return entities(entities(text.replace(/<[^>]*>/g, '')))
+  return entities(entities(text.replace(/<[^>]*>/g, ''))).replace(/\bICON_[A-Z_]+\b/g, (m) => HINT_ICONS[m] ?? '')
 }
 
 /** A rules line: hint markers dropped, breaks kept as line breaks, symbols as images. */
