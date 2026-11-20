@@ -103,21 +103,27 @@ test('the monarch: the crown shows, a card comes at the end step, and combat dam
   await expect(page.locator('.seat.mine .player-panel', { hasText: 'monarch' })).toHaveCount(0)
 })
 
-test('Clone copies a creature: the copy shows the other card and is marked as a copy', async ({ page }) => {
-  await seed(page, 'clone')
+test('Clone asks which creature to copy, and the copy shows that card and is marked as a copy', async ({ page }) => {
+  await seed(page, 'clone-two')
   await myCard(page, 'hand', 'Clone').click()
-  // the question to copy, answered yes. Which creature it becomes is the engine's pick: my bears or any creature the computer has cast
-  await payAndResolve(
-    page,
-    async () => {
-      if ((await snapshot(page)).type === 'GAME_ASK') await page.getByTestId('ask-left').click().catch(() => undefined)
-      return (await info(page)).mine.battlefield.some((c) => c.copy)
-    },
-    60_000,
-  )
+  // pay, answer yes to the copy question, then pick my own bears out of the two creatures on the table
+  let asked = false
+  const deadline = Date.now() + 40_000
+  while (Date.now() < deadline && !(await info(page)).mine.battlefield.some((c) => c.copy)) {
+    const s = await snapshot(page)
+    if (s.type === 'GAME_PLAY_MANA') await page.locator('.seat.mine .battlefield .card-tile.hl-pay').first().dispatchEvent('click').catch(() => undefined)
+    else if (s.type === 'GAME_ASK') await page.getByTestId('ask-left').click().catch(() => undefined)
+    else if (s.type === 'GAME_TARGET') {
+      asked = true
+      await expect(page.getByTestId('prompt')).toContainText('Select a creature')
+      await myCard(page, 'battlefield', 'Grizzly Bears').dispatchEvent('click')
+    } else if (s.type === 'GAME_SELECT' && (await info(page)).stack > 0) await page.getByTestId('done').click().catch(() => undefined)
+    await page.waitForTimeout(300)
+  }
+  expect(asked, 'the engine asked which creature to copy').toBe(true)
   const copy = (await info(page)).mine.battlefield.find((c) => c.copy)!
-  expect(copy.name).not.toBe('Clone')
-  await expect(page.locator(`.seat.mine .battlefield .card-tile[data-name="${copy.name}"]`).first()).toBeVisible()
+  expect(copy.name).toBe('Grizzly Bears')
+  expect(await count(page, true, 'battlefield', 'Grizzly Bears')).toBe(2)
   expect(await count(page, true, 'battlefield', 'Clone')).toBe(0)
 })
 

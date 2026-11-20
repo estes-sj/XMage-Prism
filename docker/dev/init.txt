@@ -173,3 +173,9 @@ graveyard:Human:Island:5
 [land-hand]
 hand:Human:Mountain:2
 battlefield:Opponent:Grizzly Bears:1
+
+[clone-two]
+battlefield:Human:Island:4
+hand:Human:Clone:1
+battlefield:Human:Grizzly Bears:1
+battlefield:Opponent:Raging Goblin:1
