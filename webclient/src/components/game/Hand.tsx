@@ -4,8 +4,11 @@ import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { CardTile, type Highlight } from '../CardTile'
+import { DRAG_TYPE } from './table3d/seats'
 
 const Slot = memo(function Slot({ card, width, overlap, highlight, uuid }: { card: Card; width: number; overlap: number; highlight: Highlight; uuid: string | null }) {
+  // with the 3D table, a playable card can also be dragged onto it
+  const draggable = useSettings((s) => s.ui.view === '3d') && !!uuid
   return (
     <CardTile
       card={card}
@@ -14,6 +17,7 @@ const Slot = memo(function Slot({ card, width, overlap, highlight, uuid }: { car
       className="hand-card"
       style={{ marginLeft: overlap ? -overlap : undefined }}
       onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
+      drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid } : null}
     />
   )
 })

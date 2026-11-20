@@ -1,6 +1,6 @@
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
-import { memo, useEffect, useMemo, useState } from 'react'
-import { DoubleSide, Vector3, type PerspectiveCamera, type Texture } from 'three'
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { DoubleSide, Plane, Vector3, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
@@ -9,7 +9,7 @@ import { useStore } from '../../../state/store'
 import { useTablesReady } from '../../CardImage'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
-import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, tableBounds, tableExtent, type Bounds, type SeatPose } from './seats'
+import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, tableBounds, tableExtent, type Bounds, type SeatPose } from './seats'
 import { Arrows } from './Arrows'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
 
@@ -111,10 +111,13 @@ interface CardMeshProps {
   badges?: boolean
   /** turns the badge text to face the viewer, against the seat's rotation */
   turn?: number
+  /** shows the pointer cursor although the card handles its own clicks (a hand card) */
+  pointer?: boolean
+  onHot?: (on: boolean) => void
 }
 
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
-const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0 }: CardMeshProps) {
+const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot }: CardMeshProps) {
   const texture = useCardTexture(card)
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
@@ -124,11 +127,13 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     useHover.getState().setHover(card.id)
-    cursor(!!uuid)
+    cursor(!!uuid || pointer)
+    onHot?.(true)
   }
   const out = () => {
     useHover.getState().setHover(null)
     cursor(false)
+    onHot?.(false)
   }
   return (
     <group position={[x, y, z]} rotation={[tilt, tapped ? -Math.PI / 2 : 0, 0]}>
@@ -246,7 +251,7 @@ const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, b
       {mine
         ? handCards.map((card, i) => {
             const it = cardInteraction(prompt, card, true, step)
-            return <CardMesh key={card.id} card={card} x={handX(i)} y={HAND_Y} z={strip + i * 0.0001} w={HAND_W} h={HAND_W * 1.4} tilt={HAND_TILT} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} badges={false} />
+            return <HandCard key={card.id} card={card} x={handX(i)} z={strip + i * 0.0001} seat={pose} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} />
           })
         : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} />)}
 
@@ -270,6 +275,56 @@ const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, b
           </group>
         )
       })}
+    </group>
+  )
+})
+
+const DROP_PLANE = new Plane(new Vector3(0, 1, 0), 0)
+
+/**
+ * A card in your hand at your seat. A playable card lifts when pointed at. Click it, or drag it onto the battlefield, to
+ * play it: both send the same answer. A card that is not played goes back, because its place comes from the store.
+ */
+const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: { card: Card; x: number; z: number; seat: SeatPose; highlight: Highlight; uuid: string | null }) {
+  const [hot, setHot] = useState(false)
+  const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const moved = useRef(false)
+  const answer = () => uuid && void useStore.getState().answerUuid(uuid)
+  // only your own seat has a hand, and it is never turned, so the seat's frame is the table's shifted
+  const local = (p: Vector3) => ({ x: p.x - seat.x, z: p.z - seat.z })
+
+  const down = (e: ThreeEvent<PointerEvent>) => {
+    if (!uuid || e.button !== 0) return
+    e.stopPropagation()
+    start.current = { x: e.clientX, y: e.clientY }
+    moved.current = false
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+  }
+  const move = (e: ThreeEvent<PointerEvent>) => {
+    if (!start.current) return
+    if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 6) return
+    moved.current = true
+    const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
+    if (p) setDrag(local(p))
+  }
+  const up = (e: ThreeEvent<PointerEvent>) => {
+    if (!start.current) return
+    ;(e.target as Element).releasePointerCapture(e.pointerId)
+    start.current = null
+    const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
+    const onBattlefield = !!p && local(p).z < areaD / 2
+    setDrag(null)
+    if (!moved.current || onBattlefield) answer()
+  }
+
+  return (
+    <group onPointerDown={down} onPointerMove={move} onPointerUp={up}>
+      {drag ? (
+        <CardMesh card={card} x={drag.x} y={0.5} z={drag.z} w={HAND_W * 1.3} h={HAND_W * 1.3 * 1.4} highlight={highlight} badges={false} />
+      ) : (
+        <CardMesh card={card} x={x} y={HAND_Y + (hot && uuid ? 0.3 : 0)} z={z - (hot && uuid ? 0.2 : 0)} w={HAND_W} h={HAND_W * 1.4} tilt={HAND_TILT} highlight={highlight} badges={false} pointer={!!uuid} onHot={setHot} />
+      )}
     </group>
   )
 })
@@ -386,6 +441,17 @@ function TableTop({ extent }: { extent: number }) {
   )
 }
 
+/** A card dragged from the hand bar below the table: dropping it anywhere on the table plays it. */
+const dragOver = (e: DragEvent) => {
+  if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault()
+}
+const drop = (e: DragEvent) => {
+  const uuid = e.dataTransfer.getData(DRAG_TYPE)
+  if (!uuid) return
+  e.preventDefault()
+  void useStore.getState().answerUuid(uuid)
+}
+
 /** The game drawn as a 3D table. Prompts, panels and the hand bar stay in the page around it. */
 export default function Table3D() {
   const state = useStore((s) => s.game?.state ?? null)
@@ -400,7 +466,7 @@ export default function Table3D() {
   const seats = seatOrder(state.players)
   const extent = tableExtent(n)
   return (
-    <div className="table3d" data-testid="table3d">
+    <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
       <Canvas frameloop="demand" dpr={[1, 2]} flat camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
         <color attach="background" args={['#0b1210']} />
         <SeatedCamera bounds={bounds} />

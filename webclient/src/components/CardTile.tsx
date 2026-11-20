@@ -19,13 +19,15 @@ export interface TileProps {
   className?: string
   onClick?: (e: MouseEvent) => void
   onContextMenu?: (e: MouseEvent) => void
+  /** makes the tile draggable, carrying this answer, for dropping on the 3D table */
+  drag?: { type: string; value: string } | null
 }
 
 /**
  * One card anywhere on the screen. It is memoized: the store keeps the same card object for a card that did not
  * change, so a board update re-renders only what changed.
  */
-export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu }: TileProps) {
+export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag }: TileProps) {
   const perm = card.permanent
   const creature = card.types.includes('Creature')
   const showPt = creature && card.power !== '' && card.power !== null
@@ -52,6 +54,8 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       style={{ width, height: Math.round(width * 1.4), ...style }}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      draggable={drag ? true : undefined}
+      onDragStart={drag ? (e) => e.dataTransfer.setData(drag.type, drag.value) : undefined}
     >
       <div className="card-art">
         <CardImage card={card} large={width > 200} />

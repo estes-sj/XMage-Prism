@@ -7,6 +7,9 @@
 import type { Card, Player } from '../../../protocol/messages'
 import { layoutBattlefield, CARD_ASPECT, type Layout } from '../../../layout/battlefield'
 
+/** the drag data type of a hand card dragged from the hand bar onto the 3D table */
+export const DRAG_TYPE = 'application/x-xmage-uuid'
+
 /** world units per layout pixel */
 export const PX = 0.01
 /** a seat's battlefield in layout pixels */
