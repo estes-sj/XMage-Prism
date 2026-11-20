@@ -95,7 +95,7 @@ export function PromptBar() {
 
   return (
     <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}${active?.you ? ' mine' : ''}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
-      <div className="prompt-title">{idle ? waitingTitle : <Rich html={e.message || String(options.header ?? options.title ?? '') || shown.type} />}</div>
+      <div className="prompt-title">{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</div>
       <div className="prompt-sub">
         {turn} {stackChip}
       </div>

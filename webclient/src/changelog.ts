@@ -19,6 +19,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-21',
+    items: [
+      feature('The gallery shows this client in real games with 2, 3, 4 and 6 players, in 2D and 3D, beside the original client’s screenshots'),
+      fix('A choice such as which alternative cost to pay shows its question in the prompt bar. Before, the bar showed GAME_CHOOSE_CHOICE'),
+    ],
+  },
+  {
     day: '2026-11-20',
     items: [
       fix('A game with Conspiracy, or another card that keeps a small rule in the card, can be replayed from the finished matches list. Before, saving it failed'),

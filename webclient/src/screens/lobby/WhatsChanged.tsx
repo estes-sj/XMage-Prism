@@ -63,7 +63,7 @@ export function WhatsChanged() {
         <a href="https://mage.example.invalid/?#/gallery" onClick={openGallery}>
           Click here
         </a>{' '}
-        to explore a gallery of the original client.
+        to explore a gallery of this client and the original.
       </p>
       {open && (
         <div className="wc-body">

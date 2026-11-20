@@ -904,6 +904,13 @@ kbd {
   gap: 16px;
   margin-bottom: 12px;
 }
+.gallery-section + .gallery-section {
+  margin-top: 24px;
+}
+.gallery-section h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
