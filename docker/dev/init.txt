@@ -169,3 +169,7 @@ hand:Human:Bird Admirer:1
 battlefield:Human:Grizzly Bears:1
 battlefield:Human:Jace, Vryn's Prodigy:1
 graveyard:Human:Island:5
+
+[land-hand]
+hand:Human:Mountain:2
+battlefield:Opponent:Grizzly Bears:1
