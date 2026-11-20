@@ -17,6 +17,10 @@ const ROWS: [string, string][] = [
   ['K · Shift+K', 'Your exile · the opponent’s exile'],
   ['C', 'Your command zone'],
   ['L', 'Switch the log and chat'],
+  ['H', '3D table: back to your seat'],
+  ['V · B', '3D table: look from above · at your battlefield'],
+  ['F', '3D table: look at the next opponent'],
+  ['O', '3D table: free orbit on or off'],
   ['?', 'This list'],
 ]
 

@@ -1,6 +1,7 @@
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { DoubleSide, Plane, Vector3, type PerspectiveCamera, type Texture } from 'three'
+import { Box3, DoubleSide, Matrix4, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
@@ -9,7 +10,8 @@ import { useStore } from '../../../state/store'
 import { useTablesReady } from '../../CardImage'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
-import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, tableBounds, tableExtent, type Bounds, type SeatPose } from './seats'
+import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, tableExtent, type SeatPose } from './seats'
+import { fitBox, useCamera, type View } from './camera'
 import { Arrows } from './Arrows'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
 
@@ -21,6 +23,8 @@ const FLAT = -Math.PI / 2
 const HAND_TILT = 0.75
 const PILE_W = 0.9
 const HAND_W = 1.0
+/** a press that moved this many pixels was a drag of the camera, not a click */
+const DRAGGED = 6
 /** the height of a standing hand card's centre */
 const HAND_Y = ((HAND_W * 1.4) / 2) * Math.sin(HAND_TILT) + 0.01
 
@@ -67,7 +71,7 @@ function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', 
       name={name}
       position={[x, y, z]}
       rotation={[FLAT, 0, turn]}
-      onClick={onClick ? (e) => (e.stopPropagation(), onClick()) : undefined}
+      onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined}
       onPointerOver={onClick ? () => cursor(true) : undefined}
       onPointerOut={onClick ? () => cursor(false) : undefined}
     >
@@ -152,7 +156,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
         )}
         <mesh
           name={card.id}
-          onClick={uuid ? (e) => (e.stopPropagation(), void useStore.getState().answerUuid(uuid)) : undefined}
+          onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
           onPointerOver={over}
           onPointerOut={out}
         >
@@ -290,6 +294,12 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: {
   const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
+  const get = useThree((s) => s.get)
+  // the camera must not pan while a card is dragged
+  const camera = (on: boolean) => {
+    const controls = get().controls as unknown as { enabled: boolean } | null
+    if (controls) controls.enabled = on
+  }
   const answer = () => uuid && void useStore.getState().answerUuid(uuid)
   // only your own seat has a hand, and it is never turned, so the seat's frame is the table's shifted
   const local = (p: Vector3) => ({ x: p.x - seat.x, z: p.z - seat.z })
@@ -299,11 +309,12 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: {
     e.stopPropagation()
     start.current = { x: e.clientX, y: e.clientY }
     moved.current = false
+    camera(false)
     ;(e.target as Element).setPointerCapture(e.pointerId)
   }
   const move = (e: ThreeEvent<PointerEvent>) => {
     if (!start.current) return
-    if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 6) return
+    if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < DRAGGED) return
     moved.current = true
     const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
     if (p) setDrag(local(p))
@@ -311,6 +322,7 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: {
   const up = (e: ThreeEvent<PointerEvent>) => {
     if (!start.current) return
     ;(e.target as Element).releasePointerCapture(e.pointerId)
+    camera(true)
     start.current = null
     const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
     const onBattlefield = !!p && local(p).z < areaD / 2
@@ -348,45 +360,122 @@ const LibraryPile = memo(function LibraryPile({ x, z, count }: { x: number; z: n
 function PileTop({ card, x, z, onClick }: { card: Card; x: number; z: number; onClick: () => void }) {
   const cursor = useCursor()
   return (
-    <group onClick={(e) => (e.stopPropagation(), onClick())} onPointerOver={() => cursor(true)} onPointerOut={() => cursor(false)}>
+    <group onClick={(e) => (e.stopPropagation(), e.delta < DRAGGED && onClick())} onPointerOver={() => cursor(true)} onPointerOut={() => cursor(false)}>
       <CardMesh card={card} x={x} y={0.03} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
     </group>
   )
 }
 
-/** The seated view: from behind your seat, as close as it can be while the whole table fits, refitted on resize. */
-function SeatedCamera({ bounds }: { bounds: Bounds }) {
+CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } })
+
+/**
+ * The camera. Seated: always from behind your seat, drag to pan and the wheel to zoom. Free orbit: drag to turn around
+ * the table, right drag to pan. The presets in useCamera move it smoothly, and it refits when the window changes size.
+ */
+function CameraRig({ n }: { n: number }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
+  const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
+  const set = useThree((s) => s.set)
   const invalidate = useThree((s) => s.invalidate)
+  const { orbit, view, nonce } = useCamera()
+  const controls = useMemo(() => new CameraControls(camera, gl.domElement), [camera, gl])
+
   useEffect(() => {
-    const tilt = (30 * Math.PI) / 180
-    const target = new Vector3((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2)
-    const corners = [bounds.minX, bounds.maxX].flatMap((x) => [bounds.minZ, bounds.maxZ].map((z) => new Vector3(x, 0, z)))
-    const place = (d: number) => {
-      camera.position.set(target.x, target.y + d * Math.cos(tilt), target.z + d * Math.sin(tilt))
-      camera.lookAt(target)
-      camera.updateMatrixWorld()
+    set({ controls: controls as unknown as EventDispatcher })
+    const wake = () => invalidate()
+    controls.addEventListener('control', wake)
+    controls.addEventListener('wake', wake)
+    controls.addEventListener('update', wake)
+    return () => {
+      controls.removeEventListener('control', wake)
+      controls.removeEventListener('wake', wake)
+      controls.removeEventListener('update', wake)
+      controls.dispose()
     }
-    const fits = (d: number) => {
-      place(d)
-      return corners.every((c) => {
-        const p = c.clone().project(camera)
-        return Math.abs(p.x) <= 0.98 && Math.abs(p.y) <= 0.97 && p.z < 1
-      })
-    }
-    // the nearest distance at which every corner of the table is on screen
-    let lo = 1
-    let hi = 400
-    for (let i = 0; i < 30; i++) {
-      const mid = (lo + hi) / 2
-      if (fits(mid)) hi = mid
-      else lo = mid
-    }
-    place(hi)
+  }, [controls, set, invalidate])
+
+  useFrame((_, delta) => {
+    // keep drawing while a move eases in, then stop
+    if (controls.update(delta)) invalidate()
+  })
+
+  useEffect(() => {
+    const A = CameraControls.ACTION
+    controls.dollyToCursor = true
+    controls.minDistance = 3
+    controls.maxDistance = 200
+    controls.mouseButtons.left = orbit ? A.ROTATE : A.TRUCK
+    controls.mouseButtons.right = A.TRUCK
+    controls.mouseButtons.wheel = A.DOLLY
+    controls.touches.one = orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
+    controls.minPolarAngle = 0
+    controls.maxPolarAngle = ((orbit ? 85 : 60) * Math.PI) / 180
+    controls.minAzimuthAngle = orbit ? -Infinity : 0
+    controls.maxAzimuthAngle = orbit ? Infinity : 0
+  }, [controls, orbit])
+
+  useEffect(() => {
+    const scratch = camera.clone()
+    scratch.aspect = size.width / Math.max(1, size.height)
+    scratch.updateProjectionMatrix()
+    const fit =
+      view.kind === 'overhead'
+        ? fitBox(scratch, tableBounds(n), 0.5)
+        : view.kind === 'board'
+          ? fitBox(scratch, seatBounds(0, n), 30)
+          : view.kind === 'opponent' && n > 1
+            ? fitBox(scratch, seatBounds(1 + (view.index % (n - 1)), n), 30)
+            : fitBox(scratch, tableBounds(n), 30)
+    void controls.setLookAt(fit.position.x, fit.position.y, fit.position.z, fit.target.x, fit.target.y, fit.target.z, nonce > 0)
     invalidate()
-  }, [camera, size, bounds, invalidate])
+    // nonce: choosing the same view again moves back to it
+  }, [controls, camera, size, n, view, nonce, invalidate])
+
   return null
+}
+
+/** The camera buttons over the canvas, and their keys: H your seat, V overhead, B your board, F the next opponent, O free orbit. */
+function CameraBar({ opponents }: { opponents: Player[] }) {
+  const { orbit, view, setView, toggleOrbit } = useCamera()
+  const next = view.kind === 'opponent' ? view.index + 1 : 0
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target
+      if ((t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]')) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      const cam = useCamera.getState()
+      const k = e.key.toLowerCase()
+      if (k === 'h') cam.setView({ kind: 'seat' })
+      else if (k === 'v') cam.setView({ kind: 'overhead' })
+      else if (k === 'b') cam.setView({ kind: 'board' })
+      else if (k === 'f' && opponents.length) cam.setView({ kind: 'opponent', index: cam.view.kind === 'opponent' ? cam.view.index + 1 : 0 })
+      else if (k === 'o') cam.toggleOrbit()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [opponents.length])
+  const on = (kind: View['kind']) => (view.kind === kind ? 'on' : '')
+  return (
+    <div className="camera-bar" role="toolbar" aria-label="Camera">
+      <button className={`small ${on('seat')}`} title="Your seat (H)" onClick={() => setView({ kind: 'seat' })}>
+        Seat
+      </button>
+      <button className={`small ${on('overhead')}`} title="From above (V)" onClick={() => setView({ kind: 'overhead' })}>
+        Above
+      </button>
+      <button className={`small ${on('board')}`} title="Your battlefield (B)" onClick={() => setView({ kind: 'board' })}>
+        Mine
+      </button>
+      {opponents.length > 0 && (
+        <button className={`small ${on('opponent')}`} title="The next opponent's battlefield (F)" onClick={() => setView({ kind: 'opponent', index: next })}>
+          {view.kind === 'opponent' ? opponents[view.index % opponents.length].name : 'Opponent'}
+        </button>
+      )}
+      <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" onClick={toggleOrbit} data-testid="orbit-toggle">
+        Orbit
+      </button>
+    </div>
+  )
 }
 
 declare global {
@@ -469,7 +558,7 @@ export default function Table3D() {
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
       <Canvas frameloop="demand" dpr={[1, 2]} flat camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
         <color attach="background" args={['#0b1210']} />
-        <SeatedCamera bounds={bounds} />
+        <CameraRig n={n} />
         <ScreenProbe />
         <TableTop extent={extent} />
         {seats.map((player, i) => (
@@ -487,6 +576,7 @@ export default function Table3D() {
         ))}
         <Arrows state={state} stackX={bounds.maxX - 0.4} />
       </Canvas>
+      <CameraBar opponents={seats.slice(1)} />
     </div>
   )
 }

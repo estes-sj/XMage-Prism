@@ -65,23 +65,32 @@ export interface Bounds {
   maxZ: number
 }
 
-/** The box around every seat's battlefield and strip, for fitting the camera. */
-export function tableBounds(n: number): Bounds {
+/** The box around one seat's battlefield and strip. */
+export function seatBounds(i: number, n: number): Bounds {
   const b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
-  for (let i = 0; i < n; i++) {
-    const p = seatPose(i, n)
-    for (const lx of [-areaW / 2, areaW / 2]) {
-      for (const lz of [-areaD / 2, areaD / 2 + STRIP_D]) {
-        const x = p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle)
-        const z = p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle)
-        b.minX = Math.min(b.minX, x)
-        b.maxX = Math.max(b.maxX, x)
-        b.minZ = Math.min(b.minZ, z)
-        b.maxZ = Math.max(b.maxZ, z)
-      }
+  const p = seatPose(i, n)
+  for (const lx of [-areaW / 2, areaW / 2]) {
+    for (const lz of [-areaD / 2, areaD / 2 + STRIP_D]) {
+      const x = p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle)
+      const z = p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle)
+      b.minX = Math.min(b.minX, x)
+      b.maxX = Math.max(b.maxX, x)
+      b.minZ = Math.min(b.minZ, z)
+      b.maxZ = Math.max(b.maxZ, z)
     }
   }
   return b
+}
+
+/** The box around every seat's battlefield and strip, for fitting the camera. */
+export function tableBounds(n: number): Bounds {
+  const all = Array.from({ length: n }, (_, i) => seatBounds(i, n))
+  return {
+    minX: Math.min(...all.map((b) => b.minX)),
+    maxX: Math.max(...all.map((b) => b.maxX)),
+    minZ: Math.min(...all.map((b) => b.minZ)),
+    maxZ: Math.max(...all.map((b) => b.maxZ)),
+  }
 }
 
 export interface CardPose {
