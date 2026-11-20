@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      fix('Games that people leave by closing the tab no longer hold up new games for minutes. The server runs up to 40 games at once instead of 10'),
+      fix('A game in which a dungeon was entered can be replayed from the finished matches list. Before, saving it failed and it had no replay'),
       fix('The deck editor’s legality list for all deck types appears in about a fifth of a second. Before, it took about four seconds'),
       fix('A game against computers now ends when the last person in it has lost or left. Before, the computers kept playing a multiplayer game among themselves, and enough of those games ran the server out of memory'),
       feature('Five wrong passwords for a registered name lock out more guesses for 15 minutes, so a password cannot be tried again and again'),
