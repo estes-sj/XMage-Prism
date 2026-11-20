@@ -3,6 +3,7 @@ import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { useSettings } from '../lib/useSettings'
 import { play } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
+import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
 import {
   isPromptType,
   PROTOCOL_VERSION,
@@ -21,6 +22,8 @@ import {
   type Settings,
   type Table,
   type TableEvent,
+  type Toy,
+  type Toys,
 } from '../protocol/messages'
 
 export interface GameSession {
@@ -43,6 +46,8 @@ export interface GameSession {
   watching: boolean
   /** a saved game played back from the server, the controls step through it */
   replay: boolean
+  /** dice, counters and notes on the 3D table, shared with everyone in the game */
+  toys?: Toy[]
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
@@ -141,6 +146,8 @@ interface Store {
   /** an action that is not an answer, such as skipping ahead or ordering triggers; `keepPrompt` leaves the prompt open */
   playerAction: (action: string, data?: string | number | null, keepPrompt?: boolean) => Promise<void>
   payMana: (manaType: string) => Promise<void>
+  /** changes the table toys; the gateway checks it and sends the new list to everyone in the game */
+  toy: (command: ToyCommand, payload: ToyPayload) => Promise<void>
 }
 
 let keepAlive: ReturnType<typeof setInterval> | undefined
@@ -345,6 +352,11 @@ export const useStore = create<Store>((set, get) => {
       case 'CONSTRUCT':
         set({ deckRequest: env.payload as DeckRequest })
         return
+      case 'toys': {
+        const t = env.payload as Toys
+        updateGame((g) => (g.gameId === t.gameId ? { toys: t.toys } : {}))
+        return
+      }
       case 'CHATMESSAGE':
       case 'SERVER_MESSAGE': {
         const message = env.payload as Chat
@@ -668,6 +680,20 @@ export const useStore = create<Store>((set, get) => {
     leaveGame() {
       set({ game: null, chat: [] })
       if (!get().demo) void get().refreshLobby()
+    },
+
+    async toy(command, payload) {
+      const game = get().game
+      if (!game || game.watching || game.replay) return
+      if (get().demo) {
+        updateGame((g) => ({ toys: applyToy(g.toys ?? [], command, payload, get().username || 'You') }))
+        return
+      }
+      try {
+        await client.call(command, { gameId: game.gameId, ...payload })
+      } catch (e) {
+        fail(e)
+      }
     },
 
     async sendChat(message) {

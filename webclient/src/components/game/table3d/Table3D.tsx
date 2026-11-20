@@ -1,8 +1,9 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { create } from 'zustand'
 import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Box3, DoubleSide, Matrix4, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type PerspectiveCamera, type Texture } from 'three'
-import type { Card, Player, Prompt } from '../../../protocol/messages'
+import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
@@ -14,18 +15,17 @@ import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, sea
 import { fitBox, useCamera, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
-import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
+import { ToyBar, ToyPiece, ToyTable } from './Toys'
+import { acquireCardTexture, canvasTexture, cardTextureKey, releaseCardTexture } from './textures'
+import { DRAGGED, FLAT, Label, useCursor } from './parts'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
 const ATTACK = '#ee6464'
 const BLOCK = '#4f97e8'
-const FLAT = -Math.PI / 2
 /** hand cards stand up from the table by this much, facing their owner */
 const HAND_TILT = 0.75
 const PILE_W = 0.9
 const HAND_W = 1.0
-/** a press that moved this many pixels was a drag of the camera, not a click */
-const DRAGGED = 6
 /** the height of a standing hand card's centre */
 const HAND_Y = ((HAND_W * 1.4) / 2) * Math.sin(HAND_TILT) + 0.01
 
@@ -48,38 +48,6 @@ function useCardTexture(card: Card): Texture | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, invalidate])
   return texture
-}
-
-/** A text label drawn on a canvas, rebuilt only when its text or colours change. */
-function useLabel(lines: string[], bg: string, fg: string, border: string | undefined, w: number, h: number): Texture {
-  const key = JSON.stringify([lines, bg, fg, border, w, h])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const texture = useMemo(() => canvasTexture(drawLabel(lines, bg, fg, border), w, h), [key])
-  useEffect(() => () => texture.dispose(), [texture])
-  return texture
-}
-
-function useCursor() {
-  const get = useThree((s) => s.get)
-  return (on: boolean) => void (get().gl.domElement.style.cursor = on ? 'pointer' : '')
-}
-
-function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, name, onClick }: { name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
-  const texture = useLabel(lines, bg, fg, border, Math.round(w * 200), Math.round(h * 200))
-  const cursor = useCursor()
-  return (
-    <mesh
-      name={name}
-      position={[x, y, z]}
-      rotation={[FLAT, 0, turn]}
-      onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined}
-      onPointerOver={onClick ? () => cursor(true) : undefined}
-      onPointerOut={onClick ? () => cursor(false) : undefined}
-    >
-      <planeGeometry args={[w, h]} />
-      <meshBasicMaterial map={texture} transparent toneMapped={false} />
-    </mesh>
-  )
 }
 
 /** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
@@ -185,6 +153,8 @@ const BackCard = memo(function BackCard({ x, z }: { x: number; z: number }) {
 
 interface SeatProps {
   gameId: string
+  /** the toys on this player and on their permanents */
+  toys: Toy[]
   arranged: Record<string, Spot>
   player: Player
   pose: SeatPose
@@ -197,7 +167,7 @@ interface SeatProps {
 }
 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
-const Seat = memo(function Seat({ gameId, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
+const Seat = memo(function Seat({ gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
   const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
@@ -216,6 +186,10 @@ const Seat = memo(function Seat({ gameId, arranged, player, pose, hand, prompt, 
   const step_ = handCount > 1 ? Math.min(HAND_W * 1.08, (handRight - handLeft - HAND_W) / (handCount - 1)) : 0
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
+  // where each permanent ends up, for the toys that sit on one
+  const placedAt = new Map<string, { x: number; z: number }>()
+  const onCard = new Map<string, number>()
+
   return (
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
       <mesh rotation-x={FLAT} position-y={0.01}>
@@ -230,9 +204,19 @@ const Seat = memo(function Seat({ gameId, arranged, player, pose, hand, prompt, 
         // attackers step out towards the middle of the table, blockers half as far
         if (attackers.has(card.id)) at.z -= 0.9
         else if (blockers.has(card.id)) at.z -= 0.45
+        placedAt.set(card.id, at)
         const i = cardInteraction(prompt, card, mine, step)
         const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn }
         return mine ? <MovableCard key={card.id} {...props} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} />
+      })}
+
+      {toys.map((toy) => {
+        const card = placedAt.get(toy.on)
+        if (!card) return <ToyPiece key={toy.id} toy={toy} x={toy.x} z={toy.z} seat={pose} turn={turn} />
+        // several toys on one card sit side by side
+        const n = onCard.get(toy.on) ?? 0
+        onCard.set(toy.on, n + 1)
+        return <ToyPiece key={toy.id} toy={toy} x={card.x + toy.x + n * 0.5 - 0.25} z={card.z + toy.z} seat={pose} turn={turn} />
       })}
 
       <Label
@@ -411,9 +395,16 @@ function CameraRig({ n }: { n: number }) {
     }
   }, [controls, set, invalidate])
 
+  const moving = useRef(false)
+  const slowFrames = useRef(0)
   useFrame((_, delta) => {
+    // a frame in the middle of a camera move should take a sixtieth of a second; many slow ones in a row mean this
+    // computer cannot draw the table smoothly
+    if (moving.current) slowFrames.current = delta > 1 / 15 ? slowFrames.current + 1 : 0
+    if (slowFrames.current === 40) useSlow.setState({ slow: true })
     // keep drawing while a move eases in, then stop
-    if (controls.update(delta)) invalidate()
+    moving.current = controls.update(delta)
+    if (moving.current) invalidate()
   })
 
   useEffect(() => {
@@ -501,9 +492,28 @@ function CameraBar({ opponents, arranged }: { opponents: Player[]; arranged: boo
 
 declare global {
   interface Window {
-    /** for end-to-end tests: where a card is on screen, in page pixels */
-    __table3d?: { screenOf: (cardId: string) => { x: number; y: number } | null }
+    /** for end-to-end tests: where a card (or a player's life plate, or a toy as toy:id) is on screen, and draw counts */
+    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number } }
   }
+}
+
+/** Set when the table draws too slowly here, to offer the flat board. */
+const useSlow = create<{ slow: boolean; dismissed: boolean }>(() => ({ slow: false, dismissed: false }))
+
+function SlowNotice() {
+  const { slow, dismissed } = useSlow()
+  if (!slow || dismissed) return null
+  return (
+    <div className="slow-notice" role="status" data-testid="slow-notice">
+      <span>The 3D table is slow on this computer.</span>
+      <button className="small primary" onClick={() => useSettings.getState().setUi({ view: '2d' })}>
+        Use the flat board
+      </button>
+      <button className="small" onClick={() => useSlow.setState({ dismissed: true })}>
+        Keep the table
+      </button>
+    </div>
+  )
 }
 
 /** Lets a test find a card on the canvas, which has no elements to look up. */
@@ -518,6 +528,10 @@ function ScreenProbe() {
         const p = mesh.getWorldPosition(new Vector3()).project(camera)
         const box = gl.domElement.getBoundingClientRect()
         return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+      },
+      stats() {
+        const { info } = get().gl
+        return { frames: info.render.frame, textures: info.memory.textures, geometries: info.memory.geometries }
       },
     }
     return () => void delete window.__table3d
@@ -564,12 +578,15 @@ const drop = (e: DragEvent) => {
 
 /** The game drawn as a 3D table. Prompts, panels and the hand bar stay in the page around it. */
 const NONE: Record<string, Spot> = {}
+const NO_TOYS: Toy[] = []
 
 export default function Table3D() {
   const state = useStore((s) => s.game?.state ?? null)
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const gameId = useStore((s) => s.game?.gameId ?? '')
   const arranged = useArrange((s) => (s.gameId === gameId ? s.cards : NONE))
+  const toys = useStore((s) => s.game?.toys ?? NO_TOYS)
+  const canAddToys = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
   const n = state?.players.length ?? 0
@@ -578,6 +595,12 @@ export default function Table3D() {
   const bounds = useMemo(() => tableBounds(n), [n])
   if (!state) return null
   const seats = seatOrder(state.players)
+  const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
+  const toysOf = (p: Player) => {
+    const own = new Set(p.battlefield.map((c) => c.id))
+    return toys.filter((t) => t.on === p.id || own.has(t.on))
+  }
+  const me = seats[0]?.you ? seats[0] : null
   const extent = tableExtent(n)
   return (
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
@@ -586,10 +609,12 @@ export default function Table3D() {
         <CameraRig n={n} />
         <ScreenProbe />
         <TableTop extent={extent} />
+        <ToyTable.Provider value={table}>
         {seats.map((player, i) => (
           <Seat
             key={player.id}
             gameId={gameId}
+            toys={toysOf(player)}
             arranged={player.you ? arranged : NONE}
             player={player}
             pose={poses[i]}
@@ -601,8 +626,11 @@ export default function Table3D() {
             shareRows={shareRows}
           />
         ))}
+        </ToyTable.Provider>
         <Arrows state={state} stackX={bounds.maxX - 0.4} />
       </Canvas>
+      {me && canAddToys && <ToyBar me={me} count={toys.filter((t) => t.on === me.id).length} />}
+      <SlowNotice />
       <CameraBar opponents={seats.slice(1)} arranged={Object.keys(arranged).length > 0} />
     </div>
   )

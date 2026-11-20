@@ -93,6 +93,24 @@ export function tableBounds(n: number): Bounds {
   }
 }
 
+/** A point on the table in the frame of the nearest seat, for dropping a toy there. The inverse of the seat's turn. */
+export function toSeatFrame(x: number, z: number, n: number): { seat: number; x: number; z: number } {
+  let best = { seat: 0, x: 0, z: 0, d: Infinity }
+  for (let i = 0; i < n; i++) {
+    const p = seatPose(i, n)
+    const dx = x - p.x
+    const dz = z - p.z
+    const lx = dx * Math.cos(p.angle) - dz * Math.sin(p.angle)
+    const lz = dx * Math.sin(p.angle) + dz * Math.cos(p.angle)
+    // distance to the seat's battlefield and strip, so a point over a battlefield always belongs to it
+    const ox = Math.max(0, Math.abs(lx) - areaW / 2)
+    const oz = Math.max(0, lz < 0 ? -lz - areaD / 2 : lz - areaD / 2 - STRIP_D)
+    const d = Math.hypot(ox, oz) * 1000 + Math.hypot(dx, dz)
+    if (d < best.d) best = { seat: i, x: lx, z: lz, d }
+  }
+  return { seat: best.seat, x: best.x, z: best.z }
+}
+
 export interface CardPose {
   /** centre, in the seat's frame */
   x: number

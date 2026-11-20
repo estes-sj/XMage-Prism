@@ -9,6 +9,7 @@ import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
 import { cardInteraction, playerIsTargetable } from './interaction'
+import { ToyChips } from './ToysUi'
 
 /** The original's picture for a zone or counter. */
 const Info = ({ n, size = 16 }: { n: string; size?: number }) => <img className="info-icon" src={`${import.meta.env.BASE_URL}info/${n}.png`} alt="" width={size} height={size} draggable={false} />
@@ -259,6 +260,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
           })}
         </div>
       )}
+      <ToyChips player={player} />
     </div>
   )
 })

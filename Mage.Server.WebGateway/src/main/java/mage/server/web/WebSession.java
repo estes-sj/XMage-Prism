@@ -56,6 +56,9 @@ final class WebSession {
     private boolean registered;
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
+    /** the game whose table toys this session sees, and whether it plays in it (only players change toys) */
+    private volatile UUID toyGame;
+    private volatile boolean toyPlayer;
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
         this.managers = managers;
@@ -79,6 +82,7 @@ final class WebSession {
     }
 
     void close() {
+        leaveToys();
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.LostConnection, true);
     }
 
@@ -290,9 +294,13 @@ final class WebSession {
             case "gameWatchStart": {
                 boolean ok = server.gameWatchStart(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("watching", ok));
+                if (ok) {
+                    enterToys(uuid(payload, "gameId"), false);
+                }
                 break;
             }
             case "gameWatchStop":
+                leaveToys();
                 server.gameWatchStop(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("stopped", true));
                 break;
@@ -377,7 +385,51 @@ final class WebSession {
             case "gameJoin":
                 server.gameJoin(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("joined", true));
+                enterToys(uuid(payload, "gameId"), playsIn(uuid(payload, "gameId")));
                 break;
+            // ---- table toys: dice, counters and notes on the 3D table, see TableToys ----
+            case "toyAdd": {
+                UUID game = toyGameOf(payload);
+                Dto.Toy toy = TableToys.add(game, userName, payload.path("kind").asText(""), payload.path("on").asText(""),
+                        payload.path("x").asDouble(0), payload.path("z").asDouble(0), payload.path("sides").asInt(6),
+                        payload.path("value").asInt(0), payload.path("text").asText(""));
+                reply(id, p -> p.put("id", toy.id()));
+                if ("die".equals(toy.kind())) {
+                    sayInChat(game, TableToys.rollMessage(toy));
+                }
+                broadcastToys(game);
+                break;
+            }
+            case "toyMove": {
+                UUID game = toyGameOf(payload);
+                TableToys.move(game, payload.path("id").asText(null), payload.path("on").asText(""), payload.path("x").asDouble(0), payload.path("z").asDouble(0));
+                reply(id, p -> p.put("moved", true));
+                broadcastToys(game);
+                break;
+            }
+            case "toyUpdate": {
+                UUID game = toyGameOf(payload);
+                TableToys.update(game, payload.path("id").asText(null), payload.has("value") ? payload.path("value").asInt() : null,
+                        payload.has("text") ? payload.path("text").asText("") : null);
+                reply(id, p -> p.put("updated", true));
+                broadcastToys(game);
+                break;
+            }
+            case "toyRemove": {
+                UUID game = toyGameOf(payload);
+                TableToys.remove(game, payload.path("id").asText(null));
+                reply(id, p -> p.put("removed", true));
+                broadcastToys(game);
+                break;
+            }
+            case "diceRoll": {
+                UUID game = toyGameOf(payload);
+                Dto.Toy die = TableToys.roll(game, payload.path("id").asText(null));
+                reply(id, p -> p.put("value", die.value()));
+                sayInChat(game, TableToys.rollMessage(die));
+                broadcastToys(game);
+                break;
+            }
             case "playerUUID":
                 // a null value is valid: the trigger order dialog uses it to refresh the shown abilities
                 server.sendPlayerUUID(uuid(payload, "gameId"), sessionId, payload.path("value").isNull() || !payload.has("value") ? null : uuid(payload, "value"));
@@ -595,6 +647,61 @@ final class WebSession {
                 return UUID.fromString(data.asText());
             default:
                 return data.isNumber() ? (Object) data.asInt() : data.asText();
+        }
+    }
+
+    /** Whether this user has a seat in the running game. */
+    private boolean playsIn(UUID gameId) {
+        try {
+            return runningGame(gameId).getPlayers().values().stream().anyMatch(p -> p.getName().equals(userName));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private void enterToys(UUID gameId, boolean player) {
+        if (toyGame != null && !toyGame.equals(gameId)) {
+            leaveToys();
+        }
+        toyGame = gameId;
+        toyPlayer = player;
+        sendToys(TableToys.of(gameId));
+    }
+
+    private void leaveToys() {
+        UUID game = toyGame;
+        toyGame = null;
+        if (game != null) {
+            TableToys.forgetUnless(game, WebGateway.sessions.values().stream().anyMatch(s -> game.equals(s.toyGame)));
+        }
+    }
+
+    /** The game a toy command is for. It must be the game this session plays in: spectators only see the toys. */
+    private UUID toyGameOf(JsonNode payload) {
+        UUID game = uuid(payload, "gameId");
+        if (!game.equals(toyGame) || !toyPlayer) {
+            throw new IllegalArgumentException("Only the players of this game can change its table toys");
+        }
+        return game;
+    }
+
+    private static void broadcastToys(UUID gameId) {
+        Dto.Toys toys = TableToys.of(gameId);
+        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.toyGame)).forEach(s -> s.sendToys(toys));
+    }
+
+    private void sendToys(Dto.Toys toys) {
+        send("toys", p -> p.setAll((ObjectNode) Json.MAPPER.valueToTree(toys)));
+    }
+
+    private void sayInChat(UUID gameId, String message) {
+        try {
+            UUID chat = server.chatFindByGame(gameId);
+            if (chat != null) {
+                server.chatSendMessage(chat, userName, message);
+            }
+        } catch (Exception e) {
+            logger.warn("could not post a dice roll to the game chat", e);
         }
     }
 

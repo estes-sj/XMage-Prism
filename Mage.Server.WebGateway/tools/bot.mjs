@@ -29,6 +29,11 @@ export class Bot {
       const p = this.pending.get(m.id); if (!p) return; this.pending.delete(m.id);
       return m.type === 'error' ? p.reject(new Error(m.payload.message)) : p.resolve(m.payload);
     }
+    if (m.type === 'toys') { this.toys = m.payload; return; }
+    // between the games of a match: keep the same deck
+    if (m.type === 'SIDEBOARD' || m.type === 'CONSTRUCT') { await this.send('deckSubmit', { tableId: m.payload.tableId, main: m.payload.main, sideboard: m.payload.sideboard }); return; }
+    if (m.type === 'CHATMESSAGE') { (this.chat ??= []).push(m.payload.message); return; }
+    if (m.type === 'WATCHGAME') { this.gameId = m.objectId ?? m.payload.gameId; await this.send('gameWatchStart', { gameId: this.gameId }); return; }
     if (m.unmapped) { if (process.env.DEBUG) log(`[${this.name}] (unmapped ${m.type})`); return; }
     if (m.type === 'START_GAME') { this.gameId = m.payload.gameId; await this.send('gameJoin', { gameId: this.gameId }); return; }
     if (m.type === 'END_GAME_INFO') { this.end = m.payload; return; }

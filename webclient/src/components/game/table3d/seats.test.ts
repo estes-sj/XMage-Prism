@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, seatRadius, tableBounds } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, seatRadius, tableBounds, toSeatFrame } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
@@ -51,6 +51,23 @@ describe('tableBounds', () => {
     expect(b.maxX).toBeCloseTo(areaW / 2)
     expect(b.maxZ).toBeCloseTo(seatPose(0, 2).z + areaD / 2 + STRIP_D)
     expect(b.minZ).toBeCloseTo(-b.maxZ)
+  })
+})
+
+describe('toSeatFrame', () => {
+  it('turns a point back into the frame of the seat it lies on', () => {
+    for (const n of [2, 3, 4]) {
+      for (let i = 0; i < n; i++) {
+        const p = seatPose(i, n)
+        // a point 1 to the owner's right and 2 towards the owner, in that seat's frame
+        const x = p.x + 1 * Math.cos(p.angle) + 2 * Math.sin(p.angle)
+        const z = p.z - 1 * Math.sin(p.angle) + 2 * Math.cos(p.angle)
+        const back = toSeatFrame(x, z, n)
+        expect(back.seat).toBe(i)
+        expect(back.x).toBeCloseTo(1)
+        expect(back.z).toBeCloseTo(2)
+      }
+    }
   })
 })
 

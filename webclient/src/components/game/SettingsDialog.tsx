@@ -4,6 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { Modal } from './Modal'
+import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
 
 type Tab = 'game' | 'steps' | 'display'
@@ -28,6 +29,7 @@ export function SettingsDialog() {
   const setUi = useSettings((s) => s.setUi)
   const apply = useStore((s) => s.applyEngineSettings)
   const [tab, setTab] = useState<Tab>('game')
+  const no3d = why3dUnavailable()
   const close = () => useUi.getState().setSettingsOpen(false)
 
   const set = (patch: Partial<Settings>) => void apply({ ...engine, ...patch })
@@ -142,12 +144,13 @@ export function SettingsDialog() {
             <span>Game view</span>
             <div className="row wrap">
               {(['2d', '3d'] as const).map((v) => (
-                <button key={v} className={`small ${ui.view === v ? 'on' : ''}`} aria-pressed={ui.view === v} onClick={() => setUi({ view: v })} data-testid={`view-${v}`}>
+                <button key={v} className={`small ${ui.view === v ? 'on' : ''}`} aria-pressed={ui.view === v} disabled={v === '3d' && !!no3d} onClick={() => setUi({ view: v })} data-testid={`view-${v}`}>
                   {v === '2d' ? 'Flat board (2D)' : 'Table (3D)'}
                 </button>
               ))}
             </div>
           </div>
+          {no3d && <p className="muted">{NO_3D_TEXT[no3d]}.</p>}
           <label className="slider">
             <span>Battlefield card size</span>
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />

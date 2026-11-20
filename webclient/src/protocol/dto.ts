@@ -388,6 +388,23 @@ export interface TableEvent {
     flag: boolean;
 }
 
+export interface Toy {
+    id: string;
+    kind: string;
+    on: string;
+    x: number;
+    z: number;
+    sides: number;
+    value: number;
+    text: string;
+    owner: string;
+}
+
+export interface Toys {
+    gameId: string;
+    toys: Toy[];
+}
+
 export interface UserRequest {
     title: string;
     message: string;

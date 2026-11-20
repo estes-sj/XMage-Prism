@@ -9,6 +9,8 @@ export const CHANGES: ChangeDay[] = [
     day: '2026-11-19',
     items: [
       'A new 3D table view: press 3D at the top of a game, or pick it in Settings, Display. Seats go around the table in turn order with you at the bottom. The flat board stays the default',
+      'Table toys on the 3D table: a d6, a d20, a coin, counters and notes that everyone in the game sees. Rolls go in the chat, and toys show in the player panels of the flat board too',
+      'The 3D button is greyed out, with the reason, on a phone, in a browser without 3D, or when the browser draws without the graphics card, and a table that draws too slowly offers the flat board',
       'On the 3D table you can drag your own permanents anywhere on your side. Only you see it, it lasts for the game, and Reset layout puts them back',
       'The 3D table has a camera: drag to pan and scroll to zoom, buttons and keys for your seat (H), from above (V), your battlefield (B) and the next opponent (F), and free orbit around the table (O)',
       'On the 3D table your hand stands at your seat as well as in the bar below. Point at a playable card to lift it, and click it or drag it onto the table from either place to play it',

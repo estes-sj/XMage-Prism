@@ -336,4 +336,16 @@ public final class Dto {
             boolean allowRequestShowHand,
             Stops stops) {
     }
+
+    /**
+     * A table toy: a die, a counter or a note that every player and spectator of the game sees. It sits on a card
+     * ({@code on} is the card id) or in a player's seat ({@code on} is the player id, {@code x} and {@code z} in that
+     * seat's frame). Toys are not part of the game: the engine never sees them, and its counters stay the real ones.
+     */
+    public record Toy(String id, String kind, String on, double x, double z, int sides, int value, String text, String owner) {
+    }
+
+    /** Pushed as "toys" whenever a game's toys change, and to a session when it joins or watches a game. */
+    public record Toys(String gameId, List<Toy> toys) {
+    }
 }

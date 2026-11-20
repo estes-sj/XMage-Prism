@@ -30,7 +30,9 @@ import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
+import { ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
+import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 
 // three.js is only downloaded by players who pick the 3D table
 const Table3D = lazy(() => import('./table3d/Table3D'))
@@ -53,7 +55,9 @@ export function GameScreen() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const arena = useSettings((s) => s.ui.arena)
-  const view = useSettings((s) => s.ui.view)
+  // the 3D table only where it can run well, the flat board otherwise
+  const no3d = why3dUnavailable()
+  const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
   const setUi = useSettings((s) => s.setUi)
 
   useGameKeys()
@@ -122,7 +126,13 @@ export function GameScreen() {
           </a>
         )}
         <GameMenu />
-        <button className="icon-btn view-toggle" title={view === '3d' ? 'Show the flat board' : 'Show the 3D table'} onClick={() => setUi({ view: view === '3d' ? '2d' : '3d' })} data-testid="view-toggle">
+        <button
+          className="icon-btn view-toggle"
+          title={no3d ? NO_3D_TEXT[no3d] : view === '3d' ? 'Show the flat board' : 'Show the 3D table'}
+          disabled={!!no3d}
+          onClick={() => setUi({ view: view === '3d' ? '2d' : '3d' })}
+          data-testid="view-toggle"
+        >
           {view === '3d' ? '2D' : '3D'}
         </button>
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
@@ -220,6 +230,7 @@ export function GameScreen() {
       <GameEndDialog />
       <RequestDialogs />
       <SideboardDialog />
+      <ToyEditor />
       {settingsOpen && <SettingsDialog />}
       {helpOpen && <ShortcutsHelp />}
     </div>

@@ -1,0 +1,104 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+
+// The 3D table on the offline demo. Headless Chromium draws in software, which the client refuses for the 3D table,
+// so these tests turn the override on. Cards on the canvas are found through window.__table3d.
+
+async function open(page: Page, fixture = 'board') {
+  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await page.goto(`/#/demo/${fixture}?noprompt`)
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.getByTestId('view-toggle').click()
+  await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+}
+
+const screenOf = (page: Page, name: string) => page.evaluate((n) => window.__table3d?.screenOf(n) ?? null, name)
+
+async function at(page: Page, name: string) {
+  await expect.poll(() => screenOf(page, name)).not.toBeNull()
+  return (await screenOf(page, name))!
+}
+
+test('switch to the 3D table, play a land from the scene hand, read a card, switch back', async ({ page }) => {
+  await open(page)
+  const hand = page.locator('.hand .card-tile')
+  const before = await hand.count()
+  const land = (await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().getAttribute('data-card-id'))!
+  const p = await at(page, land)
+  await page.mouse.move(p.x, p.y)
+  await expect(page.locator('.inspector')).toContainText('Basic Land')
+  await page.mouse.click(p.x, p.y)
+  await expect(hand).toHaveCount(before - 1)
+  await expect(page.getByTestId('log')).toContainText('You play')
+  await page.getByTestId('view-toggle').click()
+  await expect(page.getByTestId('table3d')).toHaveCount(0)
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+})
+
+test('aim Lightning Bolt at the opponent through their life plate', async ({ page }) => {
+  await open(page)
+  const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
+  const b = await at(page, bolt)
+  await page.mouse.click(b.x, b.y)
+  await expect(page.getByTestId('prompt')).toContainText('Select target')
+  const opponent = (await page.locator('.panels3d [data-player-id]').first().getAttribute('data-player-id'))!
+  const plate = await at(page, opponent)
+  await page.mouse.click(plate.x, plate.y)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.locator('.panels3d [data-testid=life]').first()).toHaveText('17')
+})
+
+test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
+  await open(page)
+  const bolt = page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first()
+  await bolt.dragTo(page.getByTestId('table3d'), { targetPosition: { x: 400, y: 200 } })
+  await expect(page.getByTestId('prompt')).toContainText('Select target')
+})
+
+test('toys: roll a die, count, and see them in the flat board too', async ({ page }) => {
+  await open(page)
+  const bar = page.getByTestId('toy-bar')
+  await bar.getByRole('button', { name: 'd20' }).click()
+  await bar.getByRole('button', { name: 'Counter' }).click()
+  await page.getByTestId('toy-text').fill('poison')
+  await page.getByTestId('toy-save').click()
+  const chips = page.locator('.panels3d [data-testid=toy-chips]').last()
+  await expect(chips.locator('button.die')).toHaveText(/^d20: \d+$/)
+  const counter = chips.locator('button.counter')
+  await counter.click()
+  await counter.click()
+  await counter.click({ button: 'right' })
+  await expect(counter).toHaveText('poison: 1')
+  // clicking the die on the table rolls it, shift-click removes it
+  const id = (await chips.locator('button.die').getAttribute('data-toy-id'))!
+  const die = await at(page, `toy:${id}`)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(die.x, die.y)
+  await page.keyboard.up('Shift')
+  await expect(chips.locator('button.die')).toHaveCount(0)
+  await page.getByTestId('view-toggle').click()
+  await expect(page.locator('.seat.mine [data-testid=toy-chips] button.counter')).toHaveText('poison: 1')
+})
+
+test('the table draws nothing while nothing changes, and the camera presets move it', async ({ page }) => {
+  await open(page)
+  await page.waitForTimeout(1500)
+  const stats = () => page.evaluate(() => window.__table3d!.stats())
+  const a = await stats()
+  await page.waitForTimeout(1500)
+  expect((await stats()).frames).toBe(a.frames)
+  const land = (await page.locator('.hand .card-tile').first().getAttribute('data-card-id'))!
+  const before = await at(page, land)
+  await page.keyboard.press('v')
+  await expect.poll(async () => (await screenOf(page, land))?.y).not.toBe(before.y)
+  await page.keyboard.press('o')
+  await expect(page.getByTestId('orbit-toggle')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('without a graphics card the 3D button is off and says why', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('view-toggle')).toBeDisabled()
+  await expect(page.getByTestId('view-toggle')).toHaveAttribute('title', /graphics card/)
+})
