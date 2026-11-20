@@ -12,6 +12,7 @@ import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, tableExtent, type SeatPose } from './seats'
 import { fitBox, useCamera, type View } from './camera'
+import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawLabel, releaseCardTexture } from './textures'
 
@@ -183,6 +184,8 @@ const BackCard = memo(function BackCard({ x, z }: { x: number; z: number }) {
 })
 
 interface SeatProps {
+  gameId: string
+  arranged: Record<string, Spot>
   player: Player
   pose: SeatPose
   hand: Card[] | null
@@ -194,7 +197,7 @@ interface SeatProps {
 }
 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
-const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
+const Seat = memo(function Seat({ gameId, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
   const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
@@ -220,23 +223,16 @@ const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, b
         <meshBasicMaterial color={player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
       </mesh>
       {player.battlefield.map((card) => {
-        const pose = cardPose(layout, card)
-        if (!pose) return null
+        const at = cardPose(layout, card)
+        if (!at) return null
+        const spot = arranged[card.id]
+        if (spot) Object.assign(at, spot)
         // attackers step out towards the middle of the table, blockers half as far
-        if (attackers.has(card.id)) pose.z -= 0.9
-        else if (blockers.has(card.id)) pose.z -= 0.45
+        if (attackers.has(card.id)) at.z -= 0.9
+        else if (blockers.has(card.id)) at.z -= 0.45
         const i = cardInteraction(prompt, card, mine, step)
-        return (
-          <CardMesh
-            key={card.id}
-            card={card}
-            {...pose}
-            highlight={i?.highlight ?? null}
-            uuid={i?.uuid ?? null}
-            ring={attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null}
-            turn={turn}
-          />
-        )
+        const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn }
+        return mine ? <MovableCard key={card.id} {...props} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} />
       })}
 
       <Label
@@ -286,11 +282,10 @@ const Seat = memo(function Seat({ player, pose, hand, prompt, step, attackers, b
 const DROP_PLANE = new Plane(new Vector3(0, 1, 0), 0)
 
 /**
- * A card in your hand at your seat. A playable card lifts when pointed at. Click it, or drag it onto the battlefield, to
- * play it: both send the same answer. A card that is not played goes back, because its place comes from the store.
+ * Dragging a card of your own seat across the table. A press that does not move is a click. Only your own seat has
+ * cards to drag, and it is never turned, so the seat's frame is the table's shifted.
  */
-const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: { card: Card; x: number; z: number; seat: SeatPose; highlight: Highlight; uuid: string | null }) {
-  const [hot, setHot] = useState(false)
+function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolean, at: { x: number; z: number } | null) => void) {
   const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
@@ -300,43 +295,64 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: {
     const controls = get().controls as unknown as { enabled: boolean } | null
     if (controls) controls.enabled = on
   }
-  const answer = () => uuid && void useStore.getState().answerUuid(uuid)
-  // only your own seat has a hand, and it is never turned, so the seat's frame is the table's shifted
-  const local = (p: Vector3) => ({ x: p.x - seat.x, z: p.z - seat.z })
-
-  const down = (e: ThreeEvent<PointerEvent>) => {
-    if (!uuid || e.button !== 0) return
+  const local = (e: ThreeEvent<PointerEvent>) => {
+    const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
+    return p ? { x: p.x - seat.x, z: p.z - seat.z } : null
+  }
+  const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!enabled || e.button !== 0) return
     e.stopPropagation()
     start.current = { x: e.clientX, y: e.clientY }
     moved.current = false
     camera(false)
     ;(e.target as Element).setPointerCapture(e.pointerId)
   }
-  const move = (e: ThreeEvent<PointerEvent>) => {
+  const onPointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (!start.current) return
     if (!moved.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < DRAGGED) return
     moved.current = true
-    const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
-    if (p) setDrag(local(p))
+    setDrag(local(e))
   }
-  const up = (e: ThreeEvent<PointerEvent>) => {
+  const onPointerUp = (e: ThreeEvent<PointerEvent>) => {
     if (!start.current) return
     ;(e.target as Element).releasePointerCapture(e.pointerId)
     camera(true)
     start.current = null
-    const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
-    const onBattlefield = !!p && local(p).z < areaD / 2
     setDrag(null)
-    if (!moved.current || onBattlefield) answer()
+    onRelease(moved.current, local(e))
   }
+  return { drag, handlers: { onPointerDown, onPointerMove, onPointerUp } }
+}
 
+/**
+ * A card in your hand at your seat. A playable card lifts when pointed at. Click it, or drag it onto the battlefield, to
+ * play it: both send the same answer. A card that is not played goes back, because its place comes from the store.
+ */
+const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: { card: Card; x: number; z: number; seat: SeatPose; highlight: Highlight; uuid: string | null }) {
+  const [hot, setHot] = useState(false)
+  const { drag, handlers } = useCardDrag(seat, !!uuid, (moved, at) => {
+    if (uuid && (!moved || (at && at.z < areaD / 2))) void useStore.getState().answerUuid(uuid)
+  })
   return (
-    <group onPointerDown={down} onPointerMove={move} onPointerUp={up}>
+    <group {...handlers}>
       {drag ? (
         <CardMesh card={card} x={drag.x} y={0.5} z={drag.z} w={HAND_W * 1.3} h={HAND_W * 1.3 * 1.4} highlight={highlight} badges={false} />
       ) : (
         <CardMesh card={card} x={x} y={HAND_Y + (hot && uuid ? 0.3 : 0)} z={z - (hot && uuid ? 0.2 : 0)} w={HAND_W} h={HAND_W * 1.4} tilt={HAND_TILT} highlight={highlight} badges={false} pointer={!!uuid} onHot={setHot} />
       )}
+    </group>
+  )
+})
+
+/** One of your permanents: drag it anywhere on your battlefield (only you see where), click it as usual. */
+const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: CardMeshProps & { gameId: string; seat: SeatPose }) {
+  const { drag, handlers } = useCardDrag(seat, true, (moved, at) => {
+    if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h))
+    else if (!moved && uuid) void useStore.getState().answerUuid(uuid)
+  })
+  return (
+    <group {...handlers}>
+      <CardMesh {...props} {...(drag ? { x: drag.x, z: drag.z, y: 0.4 } : {})} pointer={!!uuid} />
     </group>
   )
 })
@@ -436,7 +452,7 @@ function CameraRig({ n }: { n: number }) {
 }
 
 /** The camera buttons over the canvas, and their keys: H your seat, V overhead, B your board, F the next opponent, O free orbit. */
-function CameraBar({ opponents }: { opponents: Player[] }) {
+function CameraBar({ opponents, arranged }: { opponents: Player[]; arranged: boolean }) {
   const { orbit, view, setView, toggleOrbit } = useCamera()
   const next = view.kind === 'opponent' ? view.index + 1 : 0
   useEffect(() => {
@@ -469,6 +485,11 @@ function CameraBar({ opponents }: { opponents: Player[] }) {
       {opponents.length > 0 && (
         <button className={`small ${on('opponent')}`} title="The next opponent's battlefield (F)" onClick={() => setView({ kind: 'opponent', index: next })}>
           {view.kind === 'opponent' ? opponents[view.index % opponents.length].name : 'Opponent'}
+        </button>
+      )}
+      {arranged && (
+        <button className="small" title="Put the cards you moved back where the table places them" onClick={() => useArrange.getState().reset()} data-testid="reset-arrangement">
+          Reset layout
         </button>
       )}
       <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" onClick={toggleOrbit} data-testid="orbit-toggle">
@@ -542,9 +563,13 @@ const drop = (e: DragEvent) => {
 }
 
 /** The game drawn as a 3D table. Prompts, panels and the hand bar stay in the page around it. */
+const NONE: Record<string, Spot> = {}
+
 export default function Table3D() {
   const state = useStore((s) => s.game?.state ?? null)
   const prompt = useStore((s) => s.game?.prompt ?? null)
+  const gameId = useStore((s) => s.game?.gameId ?? '')
+  const arranged = useArrange((s) => (s.gameId === gameId ? s.cards : NONE))
   const shareRows = useSettings((s) => s.ui.shareRows)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
   const n = state?.players.length ?? 0
@@ -564,6 +589,8 @@ export default function Table3D() {
         {seats.map((player, i) => (
           <Seat
             key={player.id}
+            gameId={gameId}
+            arranged={player.you ? arranged : NONE}
             player={player}
             pose={poses[i]}
             hand={player.you ? state.hand : null}
@@ -576,7 +603,7 @@ export default function Table3D() {
         ))}
         <Arrows state={state} stackX={bounds.maxX - 0.4} />
       </Canvas>
-      <CameraBar opponents={seats.slice(1)} />
+      <CameraBar opponents={seats.slice(1)} arranged={Object.keys(arranged).length > 0} />
     </div>
   )
 }

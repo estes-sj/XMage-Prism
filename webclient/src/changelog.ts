@@ -9,6 +9,7 @@ export const CHANGES: ChangeDay[] = [
     day: '2026-11-19',
     items: [
       'A new 3D table view: press 3D at the top of a game, or pick it in Settings, Display. Seats go around the table in turn order with you at the bottom. The flat board stays the default',
+      'On the 3D table you can drag your own permanents anywhere on your side. Only you see it, it lasts for the game, and Reset layout puts them back',
       'The 3D table has a camera: drag to pan and scroll to zoom, buttons and keys for your seat (H), from above (V), your battlefield (B) and the next opponent (F), and free orbit around the table (O)',
       'On the 3D table your hand stands at your seat as well as in the bar below. Point at a playable card to lift it, and click it or drag it onto the table from either place to play it',
       'On the 3D table attackers step out towards the middle, blockers step forward, and arrows arc over the table from attackers, blockers and spells on the stack to what they aim at',
