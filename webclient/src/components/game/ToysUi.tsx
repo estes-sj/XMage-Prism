@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { create } from 'zustand'
 import type { Card, Player, Toy } from '../../protocol/messages'
-import { rollText } from '../../lib/toys'
+import { rollText, toysOf } from '../../lib/toys'
 import { useStore } from '../../state/store'
 import { Modal } from './Modal'
 
@@ -84,10 +84,11 @@ export function useToyActions() {
 /** A player's toys in their 2D panel: the ones on the player and on their permanents. */
 export function ToyChips({ player }: { player: Player }) {
   const toys = useStore((s) => s.game?.toys)
+  const everyone = useStore((s) => s.game?.state?.players)
   const { canEdit, click, secondary } = useToyActions()
-  if (!toys?.length) return null
+  if (!toys?.length || !everyone) return null
   const cards = new Map<string, Card>(player.battlefield.map((c) => [c.id, c]))
-  const mine = toys.filter((t) => t.on === player.id || cards.has(t.on))
+  const mine = toysOf(toys, player, everyone)
   if (!mine.length) return null
   const onClick = (t: Toy) => (e: MouseEvent) => {
     e.stopPropagation()

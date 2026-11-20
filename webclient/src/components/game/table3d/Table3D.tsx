@@ -9,6 +9,7 @@ import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
 import { useStore } from '../../../state/store'
 import { useTablesReady } from '../../CardImage'
+import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, tableExtent, type SeatPose } from './seats'
@@ -187,7 +188,7 @@ const Seat = memo(function Seat({ gameId, toys, arranged, player, pose, hand, pr
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
   // where each permanent ends up, for the toys that sit on one
-  const placedAt = new Map<string, { x: number; z: number }>()
+  const placedAt = new Map<string, { x: number; z: number; w: number; h: number }>()
   const onCard = new Map<string, number>()
 
   return (
@@ -210,13 +211,15 @@ const Seat = memo(function Seat({ gameId, toys, arranged, player, pose, hand, pr
         return mine ? <MovableCard key={card.id} {...props} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} />
       })}
 
-      {toys.map((toy) => {
+      {toys.map((toy, k) => {
         const card = placedAt.get(toy.on)
-        if (!card) return <ToyPiece key={toy.id} toy={toy} x={toy.x} z={toy.z} seat={pose} turn={turn} />
-        // several toys on one card sit side by side
+        if (toy.on === player.id) return <ToyPiece key={toy.id} toy={toy} x={toy.x} z={toy.z} seat={pose} turn={turn} />
+        // its card left the battlefield: it waits in a corner of its owner's battlefield until moved or removed
+        if (!card) return <ToyPiece key={toy.id} toy={toy} x={areaW / 2 - 1 - (k % 6) * 1.5} z={areaD / 2 - 0.6} seat={pose} turn={turn} />
+        // toys sit along the top of the card, side by side, so the middle of the card is still there to click
         const n = onCard.get(toy.on) ?? 0
         onCard.set(toy.on, n + 1)
-        return <ToyPiece key={toy.id} toy={toy} x={card.x + toy.x + n * 0.5 - 0.25} z={card.z + toy.z} seat={pose} turn={turn} />
+        return <ToyPiece key={toy.id} toy={toy} x={card.x + toy.x - card.w / 2 + 0.35 + n * 0.5} z={card.z + toy.z - card.h / 2 + 0.25} seat={pose} turn={turn} small />
       })}
 
       <Label
@@ -596,10 +599,6 @@ export default function Table3D() {
   if (!state) return null
   const seats = seatOrder(state.players)
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
-  const toysOf = (p: Player) => {
-    const own = new Set(p.battlefield.map((c) => c.id))
-    return toys.filter((t) => t.on === p.id || own.has(t.on))
-  }
   const me = seats[0]?.you ? seats[0] : null
   const extent = tableExtent(n)
   return (
@@ -614,7 +613,7 @@ export default function Table3D() {
           <Seat
             key={player.id}
             gameId={gameId}
-            toys={toysOf(player)}
+            toys={toysOf(toys, player, seats)}
             arranged={player.you ? arranged : NONE}
             player={player}
             pose={poses[i]}

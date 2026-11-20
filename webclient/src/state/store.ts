@@ -686,7 +686,7 @@ export const useStore = create<Store>((set, get) => {
       const game = get().game
       if (!game || game.watching || game.replay) return
       if (get().demo) {
-        updateGame((g) => ({ toys: applyToy(g.toys ?? [], command, payload, get().username || 'You') }))
+        updateGame((g) => ({ toys: applyToy(g.toys ?? [], command, payload, g.state?.players.find((p) => p.you)?.name ?? get().username) }))
         return
       }
       try {

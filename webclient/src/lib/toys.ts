@@ -1,4 +1,4 @@
-import type { Toy } from '../protocol/messages'
+import type { Player, Toy } from '../protocol/messages'
 
 /** The commands that change table toys, the same names the gateway takes. */
 export type ToyCommand = 'toyAdd' | 'toyMove' | 'toyUpdate' | 'toyRemove' | 'diceRoll'
@@ -42,4 +42,14 @@ export function applyToy(toys: Toy[], command: ToyCommand, p: ToyPayload, owner:
     case 'diceRoll':
       return change((t) => (t.kind === 'die' ? { ...t, value: roll(t.sides) } : t))
   }
+}
+
+/**
+ * The toys shown with a player: those on the player, on their permanents, and the toys they put on a card that has left
+ * the battlefield since, so a toy never becomes invisible while it still counts on the table.
+ */
+export function toysOf(toys: Toy[], player: Player, everyone: Player[]): Toy[] {
+  const own = new Set(player.battlefield.map((c) => c.id))
+  const anchors = new Set(everyone.flatMap((p) => [p.id, ...p.battlefield.map((c) => c.id)]))
+  return toys.filter((t) => t.on === player.id || own.has(t.on) || (!anchors.has(t.on) && t.owner === player.name))
 }

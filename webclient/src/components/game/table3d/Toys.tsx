@@ -55,7 +55,7 @@ function Look({ toy, turn }: { toy: Toy; turn: number }) {
  * A toy in a seat's frame. Players drag it to another place, onto another seat or onto a card, and click it to use it
  * (see useToyActions). Spectators only see it.
  */
-export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn }: { toy: Toy; x: number; z: number; seat: SeatPose; turn: number }) {
+export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = false }: { toy: Toy; x: number; z: number; seat: SeatPose; turn: number; small?: boolean }) {
   const { canEdit, click, secondary } = useToyActions()
   const { seats, cardIds } = useContext(ToyTable)
   const get = useThree((s) => s.get)
@@ -111,7 +111,7 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn }: { toy:
   return (
     <group
       name={`toy:${toy.id}`}
-      scale={1.4}
+      scale={small ? 0.8 : 1.4}
       position={[at.x, FLOAT + (drag ? 0.3 : 0), at.z]}
       onPointerDown={down}
       onPointerMove={move}

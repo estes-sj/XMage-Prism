@@ -126,6 +126,7 @@ export function GameScreen() {
           </a>
         )}
         <GameMenu />
+        {no3d !== 'phone' && (
         <button
           className="icon-btn view-toggle"
           title={no3d ? NO_3D_TEXT[no3d] : view === '3d' ? 'Show the flat board' : 'Show the 3D table'}
@@ -135,6 +136,7 @@ export function GameScreen() {
         >
           {view === '3d' ? '2D' : '3D'}
         </button>
+        )}
         <button className="icon-btn" title="Keyboard (?)" onClick={() => setHelpOpen(!helpOpen)} aria-label="Keyboard shortcuts">
           <HelpIcon size={17} />
         </button>
