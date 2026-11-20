@@ -31,6 +31,14 @@ class SoakBot extends Bot {
   async respond(type, ev) {
     const g = { gameId: this.gameId };
     const me = this.me();
+    // the same question again and again means the bot's answer is refused (a cost it cannot pay this way): back out
+    const key = `${type}:${ev.message ?? ''}`;
+    this.repeats = key === this.lastKey ? (this.repeats ?? 0) + 1 : 0;
+    this.lastKey = key;
+    if (this.repeats >= 6 && type !== 'GAME_SELECT') {
+      if (this.repeats === 6) this.problems.push(`bot: answer refused over and over: ${key.slice(0, 80)} (the bot backed out)`);
+      return this.send(type === 'GAME_CHOOSE_CHOICE' ? 'playerString' : 'playerBoolean', { ...g, value: type === 'GAME_CHOOSE_CHOICE' ? '' : false });
+    }
     switch (type) {
       case 'GAME_SELECT': {
         if (this.concedeWhen()) return this.send('playerAction', { ...g, action: 'CONCEDE' });
@@ -126,7 +134,8 @@ for (let n = 1; n <= games; n++) {
     r = { turns: 0, problems: [`crashed: ${e.message}`], seconds: 0 };
   }
   for (const p of r.problems) all[p] = (all[p] ?? 0) + 1;
-  if (r.problems.length) bad++;
+  // "bot:" lines are the bot's own limits, not the server's
+  if (r.problems.some((p) => !p.startsWith('bot:'))) bad++;
   console.log(`game ${n}: ${r.colors ?? ''} ${r.turns} turns, ${r.casts ?? 0} lands and spells, ${r.prompts ?? 0} kinds of prompt, ${r.seconds}s${r.problems.length ? ', ' + [...new Set(r.problems)].join('; ') : ''}`);
 }
 console.log(`\n${games - bad} of ${games} games had no problems`);
