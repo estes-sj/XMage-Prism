@@ -365,3 +365,29 @@ table.keys {
   white-space: nowrap;
   min-width: 0;
 }
+/* pictures attached to feedback */
+.feedback-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.feedback-picture {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.feedback-picture img {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+.feedback-add {
+  cursor: pointer;
+  padding: 4px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius);
+}

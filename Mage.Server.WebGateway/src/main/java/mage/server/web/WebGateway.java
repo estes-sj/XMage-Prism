@@ -52,7 +52,8 @@ public final class WebGateway {
             config.showJavalinBanner = false;
             config.jetty.modifyWebSocketServletFactory(factory -> {
                 factory.setIdleTimeout(Duration.ofMinutes(10));
-                factory.setMaxTextMessageSize(1_000_000);
+                // feedback carries up to three pictures of 3 MB each, as base64
+                factory.setMaxTextMessageSize(14_000_000);
             });
             if (!clientDir.isEmpty()) {
                 config.staticFiles.add(clientDir, Location.EXTERNAL);

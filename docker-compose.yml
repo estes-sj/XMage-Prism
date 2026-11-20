@@ -19,6 +19,7 @@ services:
       DOCS_URL: "${DOCS_URL:-}"   # full address of the docs when they are behind a proxy, e.g. https://docs.example.com
       DOCS_PORT: "${DOCS_PORT:-8081}"   # tells the page where the documentation is, keep it equal to the docs port below
       SNAPSHOT_KEY: "${SNAPSHOT_KEY:-}"   # encrypts the saved boards, set it in .env. Changing it makes older saves unreadable
+      FEEDBACK_WEBHOOK: "${FEEDBACK_WEBHOOK:-}"   # a Discord webhook the Feedback dialog posts to, set it in .env; empty keeps feedback on the server only
 
   # the documentation, built from docs-site/ and served as static files
   docs:

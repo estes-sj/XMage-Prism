@@ -8,6 +8,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      'Feedback from the lobby now reaches the developers on Discord. It asks for a name or email (both optional) and takes up to three pictures; big ones are shrunk before sending',
       'On the 3D table, the Opponent button (F) now looks at each opponent from behind their own seat, the way they see their side, with their labels the right way up',
       'A camera button at the top right of a game saves a picture of the screen, the 3D table included',
       'Loading a saved board into a game that already has cards on the battlefield no longer stops part way. Before, only some players got their board back',

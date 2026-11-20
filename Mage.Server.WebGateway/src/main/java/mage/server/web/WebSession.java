@@ -346,11 +346,24 @@ final class WebSession {
                 reply(id, p -> p.put("saved", true));
                 break;
             }
-            case "feedback":
-                server.serverAddFeedbackMessage(sessionId, userName, payload.path("title").asText(""), payload.path("type").asText("Feedback"),
-                        payload.path("message").asText(""), payload.path("email").asText(""));
+            case "feedback": {
+                String kind = FeedbackSender.clip(payload.path("type").asText("Feedback"), 100, "kind");
+                String title = FeedbackSender.clip(payload.path("title").asText(""), FeedbackSender.MAX_TITLE, "title");
+                String message = FeedbackSender.clip(payload.path("message").asText(""), FeedbackSender.MAX_MESSAGE, "message");
+                String contact = FeedbackSender.clip(payload.path("contact").asText(""), FeedbackSender.MAX_CONTACT, "name or email");
+                if (title.isEmpty() || message.isEmpty()) {
+                    throw new IllegalArgumentException("Write a title and a message");
+                }
+                List<FeedbackSender.Image> images = FeedbackSender.images(payload.get("images"));
+                FeedbackSender.throttle(userName.isEmpty() ? sessionId : userName);
+                // the server's own list too, as the Swing client's Feedback dialog does
+                server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
+                if (FeedbackSender.configured()) {
+                    FeedbackSender.send(userName, kind, title, message, contact, images);
+                }
                 reply(id, p -> p.put("sent", true));
                 break;
+            }
             case "joinTable": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
