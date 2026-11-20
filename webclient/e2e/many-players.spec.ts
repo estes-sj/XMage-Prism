@@ -50,10 +50,9 @@ for (const total of [4, 5, 6]) {
   })
 }
 
-test('a game against the Monte Carlo computer finishes a few turns', async ({ page }) => {
-  await freeForAll(page, 2, 'COMPUTER_MONTE_CARLO')
-  // the Monte Carlo computer thinks for a long time, a few turns are enough to see it plays
-  await playUntil([page], async () => (await turnOf(page)) >= 3, 240_000)
-  await page.getByTestId('concede').click()
-  await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
+test('the lobby offers only the kinds of computer the server has, which is not Monte Carlo in this image', async ({ page }) => {
+  await login(page, uniqueName('kind'))
+  const kinds = page.getByLabel('Kind of computer player')
+  await expect(kinds).toBeVisible()
+  expect(await kinds.locator('option').allTextContents()).toEqual(['Computer (mad)'])
 })

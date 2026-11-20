@@ -52,6 +52,8 @@ export interface Prompt {
 export interface ServerState {
   gameTypes: { name: string; minPlayers: number; maxPlayers: number }[]
   deckTypes: string[]
+  /** the kinds of player this server can seat, HUMAN, COMPUTER_MAD and, when its plugin is installed, COMPUTER_MONTE_CARLO */
+  playerTypes?: string[]
 }
 
 export type { Game }

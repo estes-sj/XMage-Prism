@@ -314,7 +314,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         {vsAi && (
           <select value={aiKind} aria-label="Kind of computer player" onChange={(e) => setAiKind(e.target.value)}>
             <option value="COMPUTER_MAD">Computer (mad)</option>
-            <option value="COMPUTER_MONTE_CARLO">Computer (monte carlo)</option>
+            {serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') && <option value="COMPUTER_MONTE_CARLO">Computer (monte carlo)</option>}
           </select>
         )}
       </div>

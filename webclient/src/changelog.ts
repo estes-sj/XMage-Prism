@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      fix('The lobby no longer offers Computer (monte carlo), which this server does not have. Choosing it failed with a message about a refused deck'),
       fix('Games that people leave by closing the tab no longer hold up new games for minutes. The server runs up to 40 games at once instead of 10'),
       fix('A game in which a dungeon was entered can be replayed from the finished matches list. Before, saving it failed and it had no replay'),
       fix('The deck editor’s legality list for all deck types appears in about a fifth of a second. Before, it took about four seconds'),

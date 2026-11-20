@@ -46,6 +46,7 @@ function useSet<T>(initial: T[] = []) {
 function TableRow({ table }: { table: Table }) {
   const username = useStore((s) => s.username)
   const deckText = useStore((s) => s.deckText)
+  const monteCarlo = useStore((s) => s.serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') ?? false)
   const joinTable = useStore((s) => s.joinTable)
   const addAi = useStore((s) => s.addAi)
   const startMatch = useStore((s) => s.startMatch)
@@ -110,7 +111,7 @@ function TableRow({ table }: { table: Table }) {
                   <span className="menu-shield" onClick={() => setAiMenu(null)} />
                   <span className="mini-menu" style={{ position: 'fixed', top: aiMenu.top, right: aiMenu.right, left: 'auto' }}>
                     <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
-                    <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>
+                    {monteCarlo && <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>}
                   </span>
                 </>,
                 document.body,
