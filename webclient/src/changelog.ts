@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-20',
     items: [
+      fix('A game against computers now ends when the last person in it has lost or left. Before, the computers kept playing a multiplayer game among themselves, and enough of those games ran the server out of memory'),
+      feature('Five wrong passwords for a registered name lock out more guesses for 15 minutes, so a password cannot be tried again and again'),
       fix('Partner commanders pass the deck check. Before, the deck editor refused every pair of partners as an invalid pair'),
       feature('The top bar of a game shows Day or Night once a card has made it either'),
       fix('Card hints no longer start with a code like ICON_BAD, they show a mark instead (for example ✖ You are the monarch)'),

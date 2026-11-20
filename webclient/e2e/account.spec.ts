@@ -107,6 +107,22 @@ test('after five wrong codes the name is locked for a while, even for the right 
   }).toPass({ timeout: 10_000 })
 })
 
+test('after five wrong passwords the name is locked for a while, even for the right password', async ({ page }) => {
+  const name = uniqueName('pwl')
+  await register(page, name, 'first-password')
+  await signOut(page)
+  await page.getByPlaceholder(/letters, digits/).fill(name)
+  for (let i = 0; i < 5; i++) {
+    await page.getByPlaceholder('only if the name is registered').fill(`wrong-password-${i}`)
+    await page.getByRole('button', { name: 'Connect' }).click()
+    await expect(page.getByRole('alert')).toContainText('Wrong password')
+    await page.getByRole('alert').click()
+  }
+  await page.getByPlaceholder('only if the name is registered').fill('first-password')
+  await page.getByRole('button', { name: 'Connect' }).click()
+  await expect(page.getByRole('alert')).toContainText('Too many wrong passwords')
+})
+
 test('playing without registering still works, and shows no account button', async ({ page }) => {
   await login(page, uniqueName('anon'))
   await expect(page.getByTestId('account-button')).toHaveCount(0)

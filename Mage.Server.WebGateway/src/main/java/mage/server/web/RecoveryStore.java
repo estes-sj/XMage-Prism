@@ -11,25 +11,19 @@ import java.nio.file.StandardCopyOption;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayDeque;
 import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * The recovery code of a registered name, one file per name under saved/recovery. It holds a salted hash, the code itself is
- * shown once and never kept. Wrong guesses are counted per name so a code cannot be tried again and again.
+ * shown once and never kept. Wrong guesses are counted per name, see Attempts.
  */
 final class RecoveryStore {
 
-    static final int MAX_WRONG = 5;
-    static final long WINDOW_MS = 15 * 60_000L;
     private static final int ITERATIONS = 60_000;
     // no 0, O, 1 or I, a code is read from paper
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final Path DIR = Paths.get("saved", "recovery");
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final Map<String, ArrayDeque<Long>> WRONG = new HashMap<>();
 
     private RecoveryStore() {
     }
@@ -83,14 +77,7 @@ final class RecoveryStore {
 
     /** True for the name's current code. Throws once the name has had too many wrong guesses lately. */
     static synchronized boolean check(String user, String code) throws IOException {
-        long now = System.currentTimeMillis();
-        ArrayDeque<Long> misses = WRONG.computeIfAbsent(user, k -> new ArrayDeque<>());
-        while (!misses.isEmpty() && now - misses.peekFirst() > WINDOW_MS) {
-            misses.pollFirst();
-        }
-        if (misses.size() >= MAX_WRONG) {
-            throw new IllegalArgumentException("Too many wrong codes. Try again in a few minutes.");
-        }
+        Attempts.CODES.guard(user);
         Path f = file(user);
         boolean ok = false;
         if (Files.exists(f)) {
@@ -98,9 +85,9 @@ final class RecoveryStore {
             ok = MessageDigest.isEqual(Base64.getDecoder().decode(parts[1]), hash(code, Base64.getDecoder().decode(parts[0])));
         }
         if (ok) {
-            misses.clear();
+            Attempts.CODES.clear(user);
         } else {
-            misses.addLast(now);
+            Attempts.CODES.miss(user);
         }
         return ok;
     }

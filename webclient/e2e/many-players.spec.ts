@@ -1,0 +1,58 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+import { login, playUntil, uniqueName } from './helpers'
+
+// A free for all with computers: the seats, the panels on the 3D table, a few turns, and a concession.
+test.describe.configure({ timeout: 400_000 })
+
+async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
+  page.on('dialog', (d) => void d.accept())
+  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await login(page, uniqueName('ffa'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  const types = await page.locator('select').first().locator('option').allTextContents()
+  const ffa = types.find((t) => /free for all/i.test(t) && !/commander/i.test(t))
+  expect(ffa, `a free for all game type in ${types.join(', ')}`).toBeTruthy()
+  await page.locator('select').first().selectOption(ffa!)
+  await page.locator('select').nth(1).selectOption('Constructed - Freeform')
+  await page.getByTestId('seats').getByLabel('Computer opponents').fill(String(total - 1))
+  if (kind !== 'COMPUTER_MAD') await page.getByLabel('Kind of computer player').selectOption(kind)
+  await page.getByRole('button', { name: 'Create table' }).click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+}
+
+const turnOf = async (page: Page) => Number(((await page.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
+
+for (const total of [4, 5, 6]) {
+  test(`${total} players: every seat shows in 2D and on the 3D table without overlapping, and the game plays on`, async ({ page }) => {
+    await freeForAll(page, total)
+    await expect(page.locator('.seat.mine')).toHaveCount(1)
+    await expect(page.locator('.seat.theirs')).toHaveCount(total - 1)
+
+    await page.getByTestId('view-toggle').click()
+    const canvas = page.getByTestId('table3d').locator('canvas')
+    await expect(canvas).toBeVisible()
+    const panels = page.locator('.panels3d [data-player-id]')
+    await expect(panels).toHaveCount(total)
+    const boxes = (await panels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) as { x: number; y: number; width: number; height: number }[]
+    for (const b of boxes) expect(b.width * b.height, 'a panel with a size').toBeGreaterThan(0)
+    for (const [i, a] of boxes.entries()) {
+      for (const b of boxes.slice(i + 1)) {
+        const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+        expect(overlap, `panels ${i} and ${boxes.indexOf(b)} do not overlap`).toBe(false)
+      }
+    }
+
+    // a few turns with everybody playing, then a concession ends it
+    await playUntil([page], async () => (await turnOf(page)) >= total + 1, 240_000)
+    await page.getByTestId('concede').click()
+    await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
+  })
+}
+
+test('a game against the Monte Carlo computer finishes a few turns', async ({ page }) => {
+  await freeForAll(page, 2, 'COMPUTER_MONTE_CARLO')
+  await playUntil([page], async () => (await turnOf(page)) >= 4, 300_000)
+  await page.getByTestId('concede').click()
+  await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
+})

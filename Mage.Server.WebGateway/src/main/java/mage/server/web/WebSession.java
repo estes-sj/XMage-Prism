@@ -123,10 +123,15 @@ final class WebSession {
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
                 AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
                 if (account != null) {
+                    Attempts.PASSWORDS.guard(user);
                     if (!account.doCredentialsMatch(user, password)) {
-                        throw new IllegalArgumentException(password.isEmpty()
-                                ? "This name is registered. Enter its password." : "Wrong password for this name.");
+                        if (password.isEmpty()) {
+                            throw new IllegalArgumentException("This name is registered. Enter its password.");
+                        }
+                        Attempts.PASSWORDS.miss(user);
+                        throw new IllegalArgumentException("Wrong password for this name.");
                     }
+                    Attempts.PASSWORDS.clear(user);
                     managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
                             .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
                 }
@@ -930,9 +935,12 @@ final class WebSession {
     /** the signed in registered player proves it is them before an account change */
     private void requireOwnPassword(String password) {
         AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(account());
+        Attempts.PASSWORDS.guard(userName);
         if (account == null || !account.doCredentialsMatch(userName, password)) {
+            Attempts.PASSWORDS.miss(userName);
             throw new IllegalArgumentException("Wrong password.");
         }
+        Attempts.PASSWORDS.clear(userName);
     }
 
     /** the engine's table has no password update, the placeholder email is the one register gave */
