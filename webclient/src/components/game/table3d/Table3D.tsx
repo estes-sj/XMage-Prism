@@ -390,7 +390,7 @@ CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4
 
 /**
  * The camera. Seated: always from behind your seat, drag to pan and the wheel to zoom. Free orbit: drag to turn around
- * the table, right drag to pan. Holding the middle button orbits freely until it is let go. The presets in useCamera move it smoothly, and it refits when the window changes size.
+ * the table, right drag to pan. Middle drag turns around the table anytime, and the camera stays there until a preset is picked. The presets in useCamera move it smoothly, and it refits when the window changes size.
  */
 function CameraRig({ n }: { n: number }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
@@ -400,30 +400,20 @@ function CameraRig({ n }: { n: number }) {
   const invalidate = useThree((s) => s.invalidate)
   const { orbit, view, nonce } = useCamera()
   const controls = useMemo(() => new CameraControls(camera, gl.domElement), [camera, gl])
-  const held = useRef(false)
-  const [holding, setHeld] = useState(false)
-  const free = orbit || holding
+  // a middle button drag frees the camera until a preset is picked
+  const [loose, setLoose] = useState(false)
+  const free = orbit || loose
+  useEffect(() => setLoose(false), [view, nonce])
 
   useEffect(() => {
     const el = gl.domElement
     const down = (e: PointerEvent) => {
       if (e.button !== 1) return
       e.preventDefault() // no autoscroll
-      setHeld((held.current = true))
-    }
-    const up = (e: PointerEvent) => {
-      if (e.button !== 1 || !held.current) return
-      setHeld((held.current = false))
-      // like leaving free orbit: back to the view it was on
-      const cam = useCamera.getState()
-      if (!cam.orbit) cam.setView(cam.view)
+      setLoose(true)
     }
     el.addEventListener('pointerdown', down)
-    window.addEventListener('pointerup', up)
-    return () => {
-      el.removeEventListener('pointerdown', down)
-      window.removeEventListener('pointerup', up)
-    }
+    return () => el.removeEventListener('pointerdown', down)
   }, [gl])
 
   useEffect(() => {
@@ -464,8 +454,7 @@ function CameraRig({ n }: { n: number }) {
     controls.touches.one = orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
     controls.minPolarAngle = 0
     controls.maxPolarAngle = ((free ? 85 : 60) * Math.PI) / 180
-    // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked. Letting go of
-    // the middle button swings it back there
+    // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked
     const angle = viewAngle(view, n)
     controls.minAzimuthAngle = free ? -Infinity : angle
     controls.maxAzimuthAngle = free ? Infinity : angle
