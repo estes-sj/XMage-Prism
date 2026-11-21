@@ -6,13 +6,16 @@ FROM maven:3.9-eclipse-temurin-17 AS build
 ENV MAVEN_OPTS="-Xmx3g"
 WORKDIR /src
 COPY . .
+# upstream XMage is the mage/ submodule; the script skips patches that are already applied in a local checkout
+RUN sh patches/apply.sh
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -q -pl Mage.Server,Mage.Server.WebGateway -am install -DskipTests -T 2 \
+    cd mage \
+ && mvn -B -q -pl :mage-server,:mage-server-webgateway -am install -DskipTests -T 2 \
  && (cd Mage.Server && mvn -B -q package assembly:single -DskipTests) \
  && mkdir /out \
- && (cd /out && jar xf /src/Mage.Server/target/mage-server.zip) \
+ && (cd /out && jar xf /src/mage/Mage.Server/target/mage-server.zip) \
  && sed -i 's/secondaryBindPort="-1"/secondaryBindPort="17172"/; s/saveGameActivated="false"/saveGameActivated="true"/; s/maxGameThreads="10"/maxGameThreads="40"/' /out/config/config.xml \
- && (cd Mage.Server.WebGateway \
+ && (cd /src/Mage.Server.WebGateway \
      && mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DexcludeGroupIds=org.mage,org.slf4j -DoutputDirectory=/out/lib \
      && cp target/mage-server-webgateway-*.jar /out/lib/)
 

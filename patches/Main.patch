@@ -1,0 +1,45 @@
+diff --git a/Mage.Server/src/main/java/mage/server/Main.java b/Mage.Server/src/main/java/mage/server/Main.java
+index c14888361e..71ad24d105 100644
+--- a/Mage.Server/src/main/java/mage/server/Main.java
++++ b/Mage.Server/src/main/java/mage/server/Main.java
+@@ -298,14 +298,16 @@ public final class Main {
+             // Parameter: serializationtype => jboss
+             InvokerLocator serverLocator = new InvokerLocator(connection.getURI());
+             if (!isAlreadyRunning(config, serverLocator)) {
++                MageServerImpl serverImpl = new MageServerImpl(managerFactory, adminPassword, testMode, detailsMode);
+                 server = new MageTransporterServer(
+                         managerFactory,
+                         serverLocator,
+-                        new MageServerImpl(managerFactory, adminPassword, testMode, detailsMode),
++                        serverImpl,
+                         MageServer.class.getName(),
+                         new MageServerInvocationHandler(managerFactory)
+                 );
+                 server.start();
++                startWebGateway(managerFactory, serverImpl);
+                 logger.info("Started MAGE server - listening on " + connection.toString());
+ 
+                 if (testMode) {
+@@ -320,6 +322,22 @@ public final class Main {
+         }
+     }
+ 
++    /**
++     * Optional browser gateway (Mage.Server.WebGateway), loaded by name so this module does not depend on it.
++     */
++    private static void startWebGateway(ManagerFactory managerFactory, MageServer serverImpl) {
++        if (!Boolean.getBoolean("xmage.web.enabled")) {
++            return;
++        }
++        try {
++            Class.forName("mage.server.web.WebGateway")
++                    .getMethod("start", ManagerFactory.class, MageServer.class)
++                    .invoke(null, managerFactory, serverImpl);
++        } catch (Throwable ex) {
++            logger.error("Can't start the web gateway, is mage-server-webgateway on the classpath?", ex);
++        }
++    }
++
+     static void initStatistics() {
+         ServerMessagesUtil.instance.setStartDate(System.currentTimeMillis());
+     }

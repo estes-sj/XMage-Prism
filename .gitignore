@@ -1,0 +1,10 @@
+# build output
+target/
+node_modules/
+dist/
+docs-site/.docusaurus/
+docs-site/build/
+*.log
+
+# local settings for docker compose, holds secrets
+.env

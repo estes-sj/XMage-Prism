@@ -1,0 +1,44 @@
+diff --git a/Mage.Server/src/main/java/mage/server/game/ReplaySession.java b/Mage.Server/src/main/java/mage/server/game/ReplaySession.java
+index 922b6bd17a..1a0fdf12e5 100644
+--- a/Mage.Server/src/main/java/mage/server/game/ReplaySession.java
++++ b/Mage.Server/src/main/java/mage/server/game/ReplaySession.java
+@@ -16,18 +16,26 @@ public class ReplaySession implements GameCallback {
+ 
+     private final ManagerFactory managerFactory;
+     private final GameReplay replay;
++    private final UUID gameId; // fork: the replay may have no game to read it from
+     protected final UUID userId;
+ 
+     ReplaySession(ManagerFactory managerFactory, UUID gameId, UUID userId) {
+         this.managerFactory = managerFactory;
++        this.gameId = gameId;
+         this.replay = new GameReplay(gameId);
+         this.userId = userId;
+     }
+ 
+     public void replay() {
+         replay.start();
++        GameState first = replay.next();
++        if (first == null) {
++            // fork fix: a game saved with no states threw here and the player saw nothing
++            endGameWithResult("This game has nothing to replay");
++            return;
++        }
+         managerFactory.userManager().getUser(userId).ifPresent(user ->
+-                user.fireCallback(new ClientCallback(ClientCallbackMethod.REPLAY_INIT, replay.getGame().getId(), new GameView(replay.next(), replay.getGame(), null, null))));
++                user.fireCallback(new ClientCallback(ClientCallbackMethod.REPLAY_INIT, replay.getGame().getId(), new GameView(first, replay.getGame(), null, null))));
+ 
+     }
+ 
+@@ -53,9 +61,9 @@ public class ReplaySession implements GameCallback {
+     @Override
+     public void endGameWithResult(final String result) {
+         managerFactory.userManager().getUser(userId).ifPresent(user ->
+-                user.fireCallback(new ClientCallback(ClientCallbackMethod.REPLAY_DONE, replay.getGame().getId(), result)));
++                user.fireCallback(new ClientCallback(ClientCallbackMethod.REPLAY_DONE, gameId, result)));
+ 
+-        managerFactory.replayManager().endReplay(replay.getGame().getId(), userId);
++        managerFactory.replayManager().endReplay(gameId, userId);
+     }
+ 
+     private void updateGame(final GameState state, Game game) {

@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/game/command/DungeonRoom.java b/Mage/src/main/java/mage/game/command/DungeonRoom.java
+index 121264cef4..eb4aad8d54 100644
+--- a/Mage/src/main/java/mage/game/command/DungeonRoom.java
++++ b/Mage/src/main/java/mage/game/command/DungeonRoom.java
+@@ -20,7 +20,7 @@ import java.util.UUID;
+ /**
+  * @author TheElk801
+  */
+-public class DungeonRoom {
++public class DungeonRoom implements java.io.Serializable {
+ 
+     private final UUID id;
+     private final String name;

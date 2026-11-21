@@ -1,0 +1,24 @@
+diff --git a/pom.xml b/pom.xml
+index 68b7f7f318..0bca1472b9 100644
+--- a/pom.xml
++++ b/pom.xml
+@@ -251,6 +251,19 @@
+         <module>Mage.Reports</module>
+     </modules>
+ 
++    <profiles>
++        <profile>
++            <!-- the web gateway (outside this checkout) needs Java 17, the rest of the project still builds with release 8 -->
++            <id>web-gateway</id>
++            <activation>
++                <jdk>[17,)</jdk>
++            </activation>
++            <modules>
++                <module>../Mage.Server.WebGateway</module>
++            </modules>
++        </profile>
++    </profiles>
++
+     <repositories>
+         <repository>
+             <id>jboss-public-repository</id>

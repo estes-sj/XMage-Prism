@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/common/continuous/ModifyObjectAllMultiZoneEffect.java b/Mage/src/main/java/mage/abilities/effects/common/continuous/ModifyObjectAllMultiZoneEffect.java
+index 3555ebe5aa..2118e609b1 100644
+--- a/Mage/src/main/java/mage/abilities/effects/common/continuous/ModifyObjectAllMultiZoneEffect.java
++++ b/Mage/src/main/java/mage/abilities/effects/common/continuous/ModifyObjectAllMultiZoneEffect.java
+@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
+ 
+ public class ModifyObjectAllMultiZoneEffect extends ContinuousEffectImpl {
+     @FunctionalInterface
+-    public interface ObjectModifier {
++    public interface ObjectModifier extends java.io.Serializable {
+         void modify(MageObject obj, Ability source, Game game);
+     }
+ 

@@ -1,30 +1,30 @@
-# Fork notes
+# Patches to upstream XMage
 
-This repository is a fork of [magefree/mage](https://github.com/magefree/mage) (remote `upstream`).
-All new work lives in new top-level directories. This file lists every upstream file that was
-touched, so that merging `upstream/master` stays predictable.
+Upstream [magefree/mage](https://github.com/magefree/mage) is the `mage/` submodule, pinned to one commit.
+The gateway needs a few upstream files changed. Each change is one patch in this folder, named after the file it
+touches. `apply.sh` applies them to `mage/` and skips the ones already applied, the Docker build runs it too.
 
-## New directories
+```bash
+git submodule update --init
+patches/apply.sh
+```
 
-| Directory | Purpose |
-|---|---|
-| `Mage.Server.WebGateway/` | In-JVM WebSocket gateway for the browser client, plus test tools in `tools/` |
-| `webclient/` | The browser client (Vite, React, TypeScript) and its Playwright tests |
-| `docker/` | Dockerfiles for the server image and the docs site, and `compose.dev.yml` with `dev/init.txt` for the test-mode dev stack |
-| `docs-site/` | Docusaurus documentation |
-| `desktop/` | Electron window around the web client (`XMAGE_URL`), see its README |
+## Updating upstream
 
-## New top-level files
+```bash
+cd mage && git fetch origin master && git checkout FETCH_HEAD && git checkout -- . && cd ..
+patches/apply.sh          # a patch that fails needs to be redone against the new upstream file
+git add mage && git commit
+```
 
-`docker-compose.yml`, `.dockerignore`, `FORK_NOTES.md`, and two workflows next to upstream's own:
-`.github/workflows/modern.yml` and `.github/workflows/upstream-drift.yml`. Upstream's workflows (for example `maven.yml`)
-are untouched and will also run on this fork.
+To redo a patch: change the file in `mage/` and write the patch again with `git -C mage diff -- <file> > patches/<Name>.patch`.
+The `upstream drift` workflow checks every week that the patches still apply to upstream master.
 
-## Touched upstream files
+## Patched files
 
 | File | Change |
 |---|---|
-| `pom.xml` | Adds the `Mage.Server.WebGateway` module in a profile that is only active on JDK 17 or newer, so builds on upstream's Java 8 baseline are unaffected |
+| `pom.xml` | Adds `../Mage.Server.WebGateway` (the gateway at the root of this repository) as a module in a profile that is only active on JDK 17 or newer, so builds on upstream's Java 8 baseline are unaffected |
 | `Mage.Server/src/main/java/mage/server/game/GameController.java` | After `UNDO` it clears the cached views and sends a fresh update (see `GameSessionWatcher`), through the public `sendFreshGameViews`, which the gateway also calls after loading a saved board. `saveGame` closes the gzip stream before the file under it. Upstream closed the file first and wrote truncated saved games that replay could not read. Drop this if upstream fixes it | `saveGame` drops the replay record from memory once it is written, because the match keeps finished games while saving is on (`MatchImpl.cleanUpOnMatchEnd`)
 | `Mage/src/main/java/mage/game/GameImpl.java` | `restoreState` (what Undo uses) compared the bookmark with the stored state indexes (`savedStates.contains`) and cut `gameStates` at the bookmark number (in `restoreState` and `removeBookmark`), so Undo silently did nothing once a second bookmark existed (saved states `[0, 3]`). It now checks the bookmark's position and cuts `gameStates` after the state the bookmark points at. Drop this if upstream fixes it | `saveState` puts a state that is not a bookmark in the replay record (`GameStates.record`) instead of the bookmark list | `checkIfGameIsOver` ends a game that had a person in it once every such player has lost or left. Upstream let the computers play a multiplayer game out among themselves, so a concession in a game with three or more computers left a game running and growing in the server's memory until it ran out (found by the many-players tests). Drop this if upstream fixes it
 | `Mage/src/main/java/mage/cards/decks/Constructed.java` | `legalSets` keeps the printings of a card name it already asked the database for (`printings`). Historical Type 2 and Super Type 2 try the deck against every old standard and asked again for every card each time, about three seconds of the deck legality check. Drop this if upstream fixes it |
@@ -33,11 +33,12 @@ are untouched and will also run on this fork.
 | `Mage.Server/src/main/java/mage/server/game/GameReplay.java` | Plays `getHistory()` instead of the bookmark list, and has nothing to replay when the file cannot be read |
 | `Mage.Server/src/main/java/mage/server/game/ReplaySession.java` | Keeps the game id, and ends the replay with "This game has nothing to replay" when there is no first state. Upstream threw a `NullPointerException` and the player saw nothing |
 | `Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java` | `clearCachedGameView()`. Upstream rebuilds a player's cached game view only on the game thread, and Undo runs on a network thread, so the update sent after an undo repeated the view from before it |
+| `Mage/src/main/java/mage/players/PlayerImpl.java` | `revealCards` sends a player update. Without it the reveal window only opened at the next update, after the prompt about the revealed cards (Curator of Destinies) was already answered. Drop this if upstream fixes it |
 | `Mage.Server/src/main/java/mage/server/Main.java` | `MageServerImpl` is kept in a local variable, and an opt-in `startWebGateway` hook loads the gateway by name when `-Dxmage.web.enabled=true` |
 
 ## Server internals the gateway depends on
 
-If a merge changes one of these, re-check the gateway:
+If an upstream update changes one of these, re-check the gateway:
 
 - `mage.server.Session` (callback handler type, package-private `setHost`)
 - `mage.server.SessionManagerImpl#createSession` / `disconnect`

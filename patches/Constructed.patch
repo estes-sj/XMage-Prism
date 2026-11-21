@@ -1,0 +1,23 @@
+diff --git a/Mage/src/main/java/mage/cards/decks/Constructed.java b/Mage/src/main/java/mage/cards/decks/Constructed.java
+index 535ed0bc3b..1f918bd768 100644
+--- a/Mage/src/main/java/mage/cards/decks/Constructed.java
++++ b/Mage/src/main/java/mage/cards/decks/Constructed.java
+@@ -21,6 +21,9 @@ public class Constructed extends DeckValidator {
+     protected List<String> setCodes = new ArrayList<>();
+     protected List<Rarity> rarities = new ArrayList<>();
+     protected Set<String> singleCards = new HashSet<>();
++    // fork fix: the printings of a card name, asked of the database once. Historical Type 2 and Super Type 2 try a deck against
++    // every old standard, and asked again for each card each time, which took seconds
++    private final Map<String, List<CardInfo>> printings = new java.util.concurrent.ConcurrentHashMap<>();
+ 
+     protected Constructed(String name) {
+         this(name, null);
+@@ -334,7 +337,7 @@ public class Constructed extends DeckValidator {
+     protected boolean legalSets(Card card) {
+         // check if card is legal if taken from other set
+         boolean legal = false;
+-        List<CardInfo> cardInfos = CardRepository.instance.findCards(card.getName());
++        List<CardInfo> cardInfos = printings.computeIfAbsent(card.getName(), name -> CardRepository.instance.findCards(name));
+         for (CardInfo cardInfo : cardInfos) {
+             if (isSetAllowed(cardInfo.getSetCode())) {
+                 legal = true;

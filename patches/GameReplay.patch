@@ -1,0 +1,39 @@
+diff --git a/Mage.Server/src/main/java/mage/server/game/GameReplay.java b/Mage.Server/src/main/java/mage/server/game/GameReplay.java
+index d674a9794d..a36ffde43c 100644
+--- a/Mage.Server/src/main/java/mage/server/game/GameReplay.java
++++ b/Mage.Server/src/main/java/mage/server/game/GameReplay.java
+@@ -13,6 +13,8 @@ import java.io.InputStream;
+ import java.io.ObjectInput;
+ import java.nio.file.Files;
+ import java.nio.file.Paths;
++import java.util.ArrayList;
++import java.util.List;
+ import java.util.UUID;
+ import java.util.zip.GZIPInputStream;
+ 
+@@ -25,13 +27,14 @@ public class GameReplay {
+ 
+     private static final Logger logger = Logger.getLogger(GameReplay.class);
+ 
+-    private final GameStates savedGame;
++    private final List<GameState> savedGame;
+     private final Game game;
+     private int stateIndex;
+ 
+     public GameReplay(UUID gameId) {
+         this.game = loadGame(gameId);
+-        this.savedGame = game.getGameStates();
++        // fork: the replay record, see GameStates; a file that cannot be read has nothing to replay
++        this.savedGame = game == null ? new ArrayList<>() : game.getGameStates().getHistory();
+     }
+ 
+     public void start() {
+@@ -39,7 +42,7 @@ public class GameReplay {
+     }
+ 
+     public GameState next() {
+-        if (this.stateIndex < savedGame.getSize()) {
++        if (this.stateIndex < savedGame.size()) {
+             return savedGame.get(stateIndex++);
+         }
+         return null;

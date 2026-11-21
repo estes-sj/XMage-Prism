@@ -1,17 +1,19 @@
-name: modern
+name: build
 
 # Builds the docs, the web client and the server image, then plays real games against the running container.
 on:
   push:
-    branches: [modern]
+    branches: [main]
   pull_request:
     paths:
       - 'Mage.Server.WebGateway/**'
+      - 'patches/**'
+      - 'mage'
       - 'webclient/**'
       - 'docs-site/**'
       - 'docker/**'
       - 'docker-compose.yml'
-      - '.github/workflows/modern.yml'
+      - '.github/workflows/build.yml'
 
 jobs:
   docs:
@@ -33,6 +35,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22

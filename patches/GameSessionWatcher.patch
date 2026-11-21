@@ -1,0 +1,19 @@
+diff --git a/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java b/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
+index 0be83adf62..7bc86950db 100644
+--- a/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
++++ b/Mage.Server/src/main/java/mage/server/game/GameSessionWatcher.java
+@@ -71,6 +71,14 @@ public class GameSessionWatcher {
+         }
+     }
+ 
++    /**
++     * Fork fix: the cached view is only rebuilt by the game thread, and Undo runs on a network thread, so without this
++     * the update sent right after an undo shows the state from before it.
++     */
++    public void clearCachedGameView() {
++        this.lastGameView = null;
++    }
++
+     public void update() {
+         if (!killed) {
+             userManager.getUser(userId).ifPresent(user -> user.fireCallback(new ClientCallback(ClientCallbackMethod.GAME_UPDATE, game.getId(), getGameView())));

@@ -1,0 +1,5 @@
+[submodule "mage"]
+	path = mage
+	url = https://github.com/magefree/mage.git
+	shallow = true
+	ignore = dirty

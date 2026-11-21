@@ -24,8 +24,8 @@ to pass with a quick-pass action instead of a plain pass.
 Needs the Mage.Common classpath and, on Java 17, the same `--add-opens` flags the image sets:
 
 ```bash
-mvn -q -pl Mage.Common dependency:build-classpath -Dmdep.outputFile=cp.txt
-CP=$(cat cp.txt):Mage.Common/target/classes
+(cd mage && mvn -q -pl Mage.Common dependency:build-classpath -Dmdep.outputFile=../cp.txt)
+CP=$(cat cp.txt):mage/Mage.Common/target/classes
 javac -cp $CP -d out Mage.Server.WebGateway/tools/RemotingCheck.java
 java --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED \
      --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED \

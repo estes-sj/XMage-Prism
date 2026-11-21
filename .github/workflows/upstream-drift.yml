@@ -1,6 +1,6 @@
 name: upstream drift
 
-# Rehearses merging magefree/mage into this fork, so conflicts show up early instead of on merge day.
+# Checks that patches/ still applies to the newest magefree/mage, so conflicts show up early instead of on update day.
 on:
   schedule:
     - cron: '23 6 * * 1'
@@ -12,19 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Merge upstream without committing
+          submodules: true
+      - name: Apply the patches to upstream master
+        working-directory: mage
         run: |
-          git config user.name drift-check
-          git config user.email drift-check@localhost
-          git remote add upstream https://github.com/magefree/mage.git
-          git fetch upstream master
-          echo "commits behind upstream: $(git rev-list --count HEAD..upstream/master)"
-          if git merge --no-commit --no-ff upstream/master; then
-            echo "merge is clean"
-          else
-            echo "conflicts in:"
-            git diff --name-only --diff-filter=U
-            echo "files this fork touches are listed in FORK_NOTES.md"
-            exit 1
-          fi
+          git fetch --depth 1 origin master
+          git checkout -q FETCH_HEAD
+          failed=0
+          for p in ../patches/*.patch; do
+            git apply --check "$p" || { echo "does not apply: $p"; failed=1; }
+          done
+          [ "$failed" = 0 ] && echo "all patches apply to $(git rev-parse --short HEAD)"
+          exit $failed

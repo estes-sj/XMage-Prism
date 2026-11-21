@@ -1,4 +1,4 @@
-// Seeded boards for developing the web client. Choose a group in the cheat prompt, see Mage.Server/release/config/init.example.txt
+// Seeded boards for developing the web client. Choose a group in the cheat prompt, see mage/Mage.Server/release/config/init.example.txt
 
 [swarm]
 battlefield:Human:Gisa, the Hellraiser:1

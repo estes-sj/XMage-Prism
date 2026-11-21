@@ -2,8 +2,8 @@
 # keep the engine's mage.target source packages (build output dirs are not under src/)
 !**/src/**/target
 **/node_modules
-.git
+**/.git
 docs-site/build
-Mage.Client/plugins/images
+mage/Mage.Client/plugins/images
 *.log
 webclient/dist

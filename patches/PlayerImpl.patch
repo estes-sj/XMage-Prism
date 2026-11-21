@@ -1,0 +1,15 @@
+diff --git a/Mage/src/main/java/mage/players/PlayerImpl.java b/Mage/src/main/java/mage/players/PlayerImpl.java
+index a1759e5825..048dc4054f 100644
+--- a/Mage/src/main/java/mage/players/PlayerImpl.java
++++ b/Mage/src/main/java/mage/players/PlayerImpl.java
+@@ -2017,6 +2017,10 @@ public abstract class PlayerImpl implements Player, Serializable {
+             sb.append(CardUtil.getSourceLogName(game, source));
+             game.informPlayers(sb.toString());
+         }
++        // fork fix: without an update the reveal window only opens at the next one, after a prompt about it (Curator of Destinies) is already answered
++        if (!game.isSimulation()) {
++            game.fireUpdatePlayersEvent();
++        }
+     }
+ 
+     @Override

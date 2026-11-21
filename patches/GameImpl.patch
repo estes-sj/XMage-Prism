@@ -1,0 +1,73 @@
+diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
+index 94dfd0afa4..775a3a9b62 100644
+--- a/Mage/src/main/java/mage/game/GameImpl.java
++++ b/Mage/src/main/java/mage/game/GameImpl.java
+@@ -860,8 +860,11 @@ public abstract class GameImpl implements Game {
+     @Override
+     public void saveState(boolean bookmark) {
+         if (!simulation && gameStates != null) {
+-            if (bookmark || saveGame) {
++            if (bookmark) {
+                 gameStates.save(state);
++            } else if (saveGame) {
++                // fork fix: replay states went into the bookmark list, which every priority empties
++                gameStates.record(state);
+             }
+         }
+     }
+@@ -957,6 +960,21 @@ public abstract class GameImpl implements Game {
+             }
+         }
+ 
++        // fork fix: a game that had people in it ends when the last of them has lost or left. Before, the computers played a
++        // multiplayer game out among themselves for as long as it took, and a server kept those games running (and in memory)
++        boolean humanSeated = false;
++        boolean humanPlaying = false;
++        for (Player player : state.getPlayers().values()) {
++            if (player.isHuman()) {
++                humanSeated = true;
++                humanPlaying |= !player.hasLeft() && !player.hasLost();
++            }
++        }
++        if (humanSeated && !humanPlaying) {
++            end();
++            return true;
++        }
++
+         // stop on no more active players
+         boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
+         if (noMorePlayers) {
+@@ -1034,14 +1052,20 @@ public abstract class GameImpl implements Game {
+     private GameState restoreState(int bookmark, String context, boolean keepStack) {
+         if (!simulation && !this.hasEnded()) { // if player left or game is over no undo is possible - this could lead to wrong winner
+             if (bookmark != 0) {
+-                if (!savedStates.contains(bookmark - 1)) {
++                // fork fix: savedStates holds indexes into gameStates, the bookmark is a 1-based position in it, so it
++                // exists when that position does (contains() compared the bookmark with the stored state indexes)
++                if (bookmark < 1 || bookmark > savedStates.size()) {
+                     if (!savedStates.isEmpty()) { // empty if rollback to a turn was requested before, otherwise unclear why
+                         logger.error("It was not possible to do the requested undo operation (bookmark " + (bookmark - 1) + " does not exist) context: " + context);
+                         logger.info("Saved states: " + savedStates.toString());
+                     }
+                 } else {
+                     int stateNum = savedStates.get(bookmark - 1);
+-                    removeBookmark(bookmark);
++                    // fork fix: removeBookmark() also cut gameStates at the bookmark number, which is not a state index
++                    // and dropped the state to restore; rollback() below already cuts gameStates after stateNum
++                    while (savedStates.size() > bookmark) {
++                        savedStates.pop();
++                    }
+                     GameState restore = gameStates.rollback(stateNum);
+                     if (restore != null) {
+                         state.restore(restore, keepStack);
+@@ -1061,7 +1085,9 @@ public abstract class GameImpl implements Game {
+                 while (savedStates.size() > bookmark) {
+                     savedStates.pop();
+                 }
+-                gameStates.remove(bookmark);
++                // fork fix: keep the states up to the one this bookmark points at (the bookmark number is only its
++                // position, cutting gameStates there dropped states that later bookmarks, and Undo, still needed)
++                gameStates.remove(bookmark >= 1 && bookmark <= savedStates.size() ? savedStates.get(bookmark - 1) + 1 : bookmark);
+             }
+         }
+     }

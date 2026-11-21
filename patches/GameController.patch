@@ -1,0 +1,46 @@
+diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
+index f8cf1c42fb..4e3930aff8 100644
+--- a/Mage.Server/src/main/java/mage/server/game/GameController.java
++++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
+@@ -557,6 +557,8 @@ public class GameController implements GameCallback {
+         switch (playerAction) {
+             case UNDO:
+                 game.undo(getPlayerId(userId));
++                // fork fix: the update the undo fired used the cached view of before it, send a fresh one
++                sendFreshGameViews();
+                 break;
+             case ROLLBACK_TURNS: // basic request of a player to rollback
+                 if (data instanceof Integer) {
+@@ -857,6 +859,13 @@ public class GameController implements GameCallback {
+         }
+     }
+ 
++    /** Fork: sends every player and watcher a view built now, after a change made outside the game thread (undo, a loaded board). */
++    public void sendFreshGameViews() {
++        getGameSessions().forEach(GameSessionPlayer::clearCachedGameView);
++        getGameSessionWatchers().forEach(GameSessionWatcher::clearCachedGameView);
++        updateGame();
++    }
++
+     private synchronized void updateGame() {
+         updatePriorityTimers();
+         for (final GameSessionPlayer gameSession : getGameSessions()) {
+@@ -1062,13 +1071,17 @@ public class GameController implements GameCallback {
+             output.writeObject(game);
+             output.writeObject(game.getGameStates());
+             logger.debug("Saved game:" + game.getId());
++            // fork fix: the match keeps finished games in memory while saving is on, replay reads the file instead
++            game.getGameStates().clearHistory();
+             return true;
+         } catch (IOException ex) {
+             logger.fatal("Cannot save game.", ex);
+         } finally {
+-            StreamUtils.closeQuietly(file);
++            // the gzip stream writes its trailer on close, so it must close before the file under it,
++            // otherwise the saved game is cut short and a replay cannot read it
+             StreamUtils.closeQuietly(output);
+             StreamUtils.closeQuietly(buffer);
++            StreamUtils.closeQuietly(file);
+         }
+         return false;
+     }

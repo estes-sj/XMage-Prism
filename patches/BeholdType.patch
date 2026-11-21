@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/constants/BeholdType.java b/Mage/src/main/java/mage/constants/BeholdType.java
+index ad1e9027ca..85a0a49bb0 100644
+--- a/Mage/src/main/java/mage/constants/BeholdType.java
++++ b/Mage/src/main/java/mage/constants/BeholdType.java
+@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
+ /**
+  * @author TheElk801
+  */
+-public class BeholdType {
++public class BeholdType implements java.io.Serializable {
+ 
+     private static Map<SubType, BeholdType> typeMap = new HashMap<>();
+ 

@@ -1,0 +1,40 @@
+diff --git a/Mage/src/main/java/mage/game/GameStates.java b/Mage/src/main/java/mage/game/GameStates.java
+index f8ab70c111..fe5b91ef36 100644
+--- a/Mage/src/main/java/mage/game/GameStates.java
++++ b/Mage/src/main/java/mage/game/GameStates.java
+@@ -14,6 +14,8 @@ public class GameStates implements Serializable {
+ 
+     private static final Logger logger = Logger.getLogger(GameStates.class);
+     private final List<GameState> states;
++    // fork: the replay record, which undo bookmarks never cut (clearAllBookmarks empties states at every priority)
++    private List<GameState> history = new ArrayList<>();
+ 
+     public GameStates() {
+         this.states = new ArrayList<>();
+@@ -24,6 +26,26 @@ public class GameStates implements Serializable {
+         //logger.warn("states size: " + states.size());
+     }
+ 
++    // fork: a replay of a very long game ends here rather than holding more states in memory
++    private static final int HISTORY_LIMIT = 1000;
++
++    /** Fork: adds a state to the replay record. */
++    public void record(GameState gameState) {
++        if (history.size() < HISTORY_LIMIT) {
++            history.add(gameState.copy());
++        }
++    }
++
++    /** Fork: drops the replay record once it is saved to disk; finished games stay in memory while saving is on. */
++    public void clearHistory() {
++        history = new ArrayList<>();
++    }
++
++    /** Fork: the replay record, empty for a game saved before it existed. */
++    public List<GameState> getHistory() {
++        return history == null ? new ArrayList<>() : history;
++    }
++
+     public int getSize() {
+         return states.size();
+     }
