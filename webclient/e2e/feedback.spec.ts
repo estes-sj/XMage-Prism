@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
@@ -38,7 +39,9 @@ test('feedback with a name and three pictures, a big one shrunk, and a fake pict
   })
   const largeFile = { name: 'large.png', mimeType: 'image/png', buffer: Buffer.from(large, 'base64') }
   expect(largeFile.buffer.length).toBeGreaterThan(3 * 1024 * 1024)
-  await page.getByTestId('feedback-file').setInputFiles([file('small.png'), largeFile, file('small.png')])
+  // Playwright cannot mix file paths and buffers in one call
+  const small = { name: 'small.png', mimeType: 'image/png', buffer: readFileSync(file('small.png')) }
+  await page.getByTestId('feedback-file').setInputFiles([small, largeFile, small])
   await expect(dialog.locator('.feedback-picture')).toHaveCount(3)
   await expect(page.getByTestId('feedback-file')).toHaveCount(0)
   await dialog.getByTestId('feedback-send').click()
