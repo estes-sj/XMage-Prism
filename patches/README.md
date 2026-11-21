@@ -12,7 +12,7 @@ patches/apply.sh
 ## Updating upstream
 
 ```bash
-cd mage && git fetch origin master && git checkout FETCH_HEAD && git checkout -- . && cd ..
+cd mage && git checkout -- . && git fetch origin master && git checkout FETCH_HEAD && cd ..   # drop the applied patches first
 patches/apply.sh          # a patch that fails needs to be redone against the new upstream file
 git add mage && git commit
 ```
