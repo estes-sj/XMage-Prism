@@ -20,7 +20,25 @@ test('feedback with a name and three pictures, a big one shrunk, and a fake pict
   await dialog.getByTestId('feedback-send').click()
   await expect(dialog.getByRole('alert')).toContainText('Only PNG, JPEG, GIF and WebP')
   await dialog.getByRole('button', { name: /Remove/ }).click()
-  await page.getByTestId('feedback-file').setInputFiles([file('small.png'), file('large.png'), file('small.png')])
+  // random noise does not compress, so a 2000 x 1600 PNG is about 9 MB, over the 3 MB limit that makes the client shrink it
+  const large = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2000
+    canvas.height = 1600
+    const context = canvas.getContext('2d')!
+    const pixels = context.createImageData(canvas.width, canvas.height)
+    for (let i = 0; i < pixels.data.length; i += 65536) crypto.getRandomValues(pixels.data.subarray(i, i + 65536))
+    for (let i = 3; i < pixels.data.length; i += 4) pixels.data[i] = 255
+    context.putImageData(pixels, 0, 0)
+    const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/png'))
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768))
+    return btoa(binary)
+  })
+  const largeFile = { name: 'large.png', mimeType: 'image/png', buffer: Buffer.from(large, 'base64') }
+  expect(largeFile.buffer.length).toBeGreaterThan(3 * 1024 * 1024)
+  await page.getByTestId('feedback-file').setInputFiles([file('small.png'), largeFile, file('small.png')])
   await expect(dialog.locator('.feedback-picture')).toHaveCount(3)
   await expect(page.getByTestId('feedback-file')).toHaveCount(0)
   await dialog.getByTestId('feedback-send').click()
