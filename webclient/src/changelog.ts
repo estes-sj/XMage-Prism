@@ -21,6 +21,12 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-21',
     items: [
+      fix('Convoke, delve and improvise can be used: a Special button appears while you pay, as in the original client. Before, the only way to pay was with lands and mana'),
+      fix('Hold priority in the Game menu stays on until you switch it off. Before, it held priority for one spell only while the menu still showed it ticked'),
+      fix('A game that ends in a draw says A draw. Before, the end window said You lost'),
+      fix('A board that gets hundreds of tokens at once no longer stops the page with an error'),
+      fix('A graveyard window you pick cards from stays on top of the exile windows that open meanwhile, so delve can pick card after card'),
+      fix('Games with Skyclave Apparition, Severance Priest, The Dominion Bracelet, Shaun, Father of Synths, Adagia, The Eleventh Hour or a villainous choice card can be replayed. Before, saving them failed'),
       feature('Card and engine updates from upstream XMage: 3 new cards, 11 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
       feature('The gallery shows this client in real games with 2, 3, 4 and 6 players, in 2D and 3D, beside the original client’s screenshots'),
       fix('A choice such as which alternative cost to pay shows its question in the prompt bar. Before, the bar showed GAME_CHOOSE_CHOICE'),
