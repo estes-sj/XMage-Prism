@@ -410,8 +410,6 @@ export const useStore = create<Store>((set, get) => {
     }
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
-    // the engine forgets a hold at every priority prompt: ask again while the menu's "Hold priority" stays ticked
-    if (env.type === 'GAME_SELECT' && useUi.getState().holdPriority && !get().game?.watching) void get().playerAction('HOLD_PRIORITY', null, true)
     updateGame((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
       if (g.state && state) {
@@ -798,7 +796,13 @@ export const useStore = create<Store>((set, get) => {
     },
 
     answerBoolean: (value) => send('playerBoolean', { value }, true),
-    answerUuid: (value) => send('playerUUID', { value }, true),
+    answerUuid: async (value) => {
+      // the engine forgets a hold at every priority prompt, and checks it right after a cast: while the menu's "Hold
+      // priority" stays ticked, ask for it just before the click that casts or activates, on the same ordered socket
+      const g = get().game
+      if (g?.prompt?.type === 'GAME_SELECT' && value && useUi.getState().holdPriority && !g.watching) await send('playerAction', { action: 'HOLD_PRIORITY', data: null }, false)
+      return send('playerUUID', { value }, true)
+    },
     answerInteger: (value) => send('playerInteger', { value }, true),
     answerString: (value) => send('playerString', { value }, true),
     playerAction: (action, data, keepPrompt = false) => send('playerAction', { action, data: data ?? null }, !keepPrompt),

@@ -1,0 +1,26 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
+index ae96117dfd..fadf1d3d4a 100644
+--- a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
++++ b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
+@@ -1265,7 +1265,10 @@ public class HumanPlayer extends PlayerImpl {
+         if (canRespond()) {
+             // TODO: check that all skips and stops used from real controlling player
+             //  like holdingPriority (is it a bug here?)
+-            if (getJustActivatedType() != null && !holdingPriority) {
++            // fork: a hold lasts until the next spell or ability uses it, then it is gone
++            if (getJustActivatedType() != null && holdingPriority) {
++                holdingPriority = false;
++            } else if (getJustActivatedType() != null) {
+                 if (controllingUserData.isPassPriorityCast()
+                         && getJustActivatedType() == AbilityType.SPELL) {
+                     setJustActivatedType(null);
+@@ -1420,7 +1423,8 @@ public class HumanPlayer extends PlayerImpl {
+             }
+ 
+             while (canRespond()) {
+-                holdingPriority = false;
++                // fork: the hold is not cleared here. A hold sent just before a click could land before this line
++                // and be wiped, so the cast passed priority anyway (test plan 3)
+ 
+                 prepareForResponse(game);
+                 if (!isExecutingMacro()) {
