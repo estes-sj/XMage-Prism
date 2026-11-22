@@ -104,11 +104,12 @@ export function Die({ toy, turn, floor }: { toy: Toy; turn: number; floor: numbe
   const roll = useRef<{ start: number; axis: Vector3; spin: number } | null>(null)
   const seen = useRef(toy.rolls)
   // upright for the seat, like the labels, with a little slant so it looks thrown
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const slant = useMemo(() => (Math.random() - 0.5) * 0.5, [toy.rolls])
   const target = useMemo(() => {
-    const t = turn + (Math.random() - 0.5) * 0.5
+    const t = turn + slant
     return landing(shape.faces.find((f) => f.value === toy.value) ?? shape.faces[0], new Vector3(-Math.sin(t), 0, -Math.cos(t)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shape, toy.value, toy.rolls, turn])
+  }, [shape, toy.value, turn, slant])
 
   useEffect(() => {
     if (toy.rolls === seen.current) return
