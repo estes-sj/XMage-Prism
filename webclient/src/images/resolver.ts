@@ -88,7 +88,7 @@ export function imageCandidates(card: Card, size: ImageSize = 'normal'): string[
 
 function directCandidates(card: Card, size: ImageSize): string[] {
   if (card.faceDown || card.ability || !card.setCode) return []
-  const back = !!card.permanent?.transformed
+  const back = !!card.permanent?.transformed || !!card.backFace
   const set = card.setCode
   const out: string[] = []
 

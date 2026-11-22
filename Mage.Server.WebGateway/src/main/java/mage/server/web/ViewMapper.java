@@ -1,6 +1,8 @@
 package mage.server.web;
 
 import mage.ObjectColor;
+import mage.cards.repository.CardInfo;
+import mage.cards.repository.CardRepository;
 import mage.constants.CardType;
 import mage.constants.SubType;
 import mage.constants.SuperType;
@@ -47,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -244,7 +247,7 @@ final class ViewMapper {
                     for (SimpleCardView c : v.getCards().values()) {
                         cards.add(new Dto.Card(str(c.getId()), "", c.getExpansionSetCode(), c.getCardNumber(), "", 0,
                                 List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null,
-                                false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null));
+                                false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null, false));
                     }
                 }
                 out.add(new Dto.CardGroup(v.getName(), cards));
@@ -278,7 +281,7 @@ final class ViewMapper {
                         List.of(), List.of(), List.of(), List.of(), obj.getRules() == null ? List.of() : new ArrayList<>(obj.getRules()),
                         "", "", "", "", false, false, false, false, null,
                         marks.playable() != null && marks.playable().containsObject(obj.getId()), false, false, "COMMAND",
-                        List.of(), null, List.of(), null, null, obj.getImageFileName(), obj.getImageNumber(), null));
+                        List.of(), null, List.of(), null, null, obj.getImageFileName(), obj.getImageNumber(), null, false));
             }
         }
         return new Dto.Player(
@@ -372,7 +375,8 @@ final class ViewMapper {
                 abilityRule(c),
                 c.getImageFileName(),
                 c.getImageNumber(),
-                withSource ? sourceOf(c, marks) : null);
+                withSource ? sourceOf(c, marks) : null,
+                backFace(c));
     }
 
     private static final Pattern CAST_COUNT = Pattern.compile("(\\d+) times? played from the command zone");
@@ -421,6 +425,25 @@ final class ViewMapper {
     }
 
     /** The name to show: the display name, or the source card's name for views (such as triggers) that have no display name. */
+    /** set|number|name of a card the database knows, whether it is the second face (cards are mapped on every update) */
+    private static final Map<String, Boolean> BACK_FACES = new ConcurrentHashMap<>();
+
+    /**
+     * A modal double-faced card played or cast as its second face keeps the front's set and number, so the name tells
+     * the faces apart. A transformed permanent says so itself (PermanentState.transformed).
+     */
+    private static boolean backFace(CardView c) {
+        String set = c.getExpansionSetCode();
+        if (c.isToken() || c.isAbility() || c.isFaceDown() || set == null || set.isEmpty() || c.getCardNumber() == null) {
+            return false;
+        }
+        return BACK_FACES.computeIfAbsent(set + "|" + c.getCardNumber() + "|" + c.getName(), k -> {
+            CardInfo front = CardRepository.instance.findCard(set, c.getCardNumber());
+            return front != null && !front.getName().equals(c.getName())
+                    && (c.getName().equals(front.getSecondSideName()) || c.getName().equals(front.getDoubleFacedSecondSideName()));
+        });
+    }
+
     private static String displayName(CardView c) {
         String name = c.getDisplayName();
         return name == null || name.isEmpty() ? c.getName() : name;

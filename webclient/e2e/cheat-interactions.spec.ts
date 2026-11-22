@@ -333,6 +333,8 @@ test('other zones: cascade casts the card it finds, flashback casts from the gra
     else return false
     return true
   })
+  // the land side keeps the front's set and number, but its picture is the back of the card
+  await expect(page.locator('.seat.mine .card-tile[data-name="Shatterskull, the Hammer Pass"] img').first()).toHaveAttribute('src', /face%3Dback/)
 })
 
 test('control and timing: Act of Treason borrows a creature until end of turn, phasing hides one, and Time Warp gives an extra turn', async ({ page }) => {

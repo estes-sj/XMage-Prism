@@ -38,6 +38,8 @@ export interface Card {
     imageFileName: string;
     imageNumber: number;
     source: Card;
+    /** a modal double-faced card played or cast as its second face */
+    backFace?: boolean;
 }
 
 export interface CardGroup {

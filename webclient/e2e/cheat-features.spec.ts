@@ -135,6 +135,7 @@ test('transform: Jace, Vryn\'s Prodigy turns into his planeswalker side', async 
   const back = (await info(page)).mine.battlefield.find((c) => c.transformed)!
   expect(back.name).toBe('Jace, Telepath Unbound')
   await expect(page.locator('.seat.mine .battlefield .card-tile[data-name="Jace, Telepath Unbound"]')).toHaveCount(1)
+  await expect(page.locator('.seat.mine .card-tile[data-name="Jace, Telepath Unbound"] img').first()).toHaveAttribute('src', /face%3Dback/)
 })
 
 test('day and night: casting a daybound card makes it day, and the panel says so', async ({ page }) => {

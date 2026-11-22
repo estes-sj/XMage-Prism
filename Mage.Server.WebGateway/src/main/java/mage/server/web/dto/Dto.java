@@ -76,7 +76,9 @@ public final class Dto {
             /** which of several images of the same token to use, 0 for the only one */
             int imageNumber,
             /** for an ability shown as a card (a trigger, a stack item): the card it comes from, which the original draws instead */
-            Card source) {
+            Card source,
+            /** the second face of a modal double-faced card, played or cast as that face: its picture is the back of the card */
+            boolean backFace) {
     }
 
     public record ManaPool(int white, int blue, int black, int red, int green, int colorless) {

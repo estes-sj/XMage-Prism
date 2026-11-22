@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-21',
     items: [
+      fix('A modal double-faced card played as its back face, like a Pathway or Shatterskull, the Hammer Pass, shows the picture of that face. Before, it showed the front'),
       feature('Dice on the 3D table look real: a d6 with pips, a numbered d20 and a gold coin. Clicking one tosses it, and it tumbles, bounces and lands on the rolled number for everyone at the table'),
       fix('A Room card held up with the zoom key is centred on the screen. Before, its bottom was cut off on short screens'),
       fix('Convoke, delve and improvise can be used: a Special button appears while you pay, as in the original client. Before, the only way to pay was with lands and mana'),
