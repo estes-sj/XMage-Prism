@@ -19,15 +19,10 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
-    day: '2026-11-22',
+    day: '2026-11-21',
     items: [
       feature('Dice on the 3D table look real: a d6 with pips, a numbered d20 and a gold coin. Clicking one tosses it, and it tumbles, bounces and lands on the rolled number for everyone at the table'),
       fix('A Room card held up with the zoom key is centred on the screen. Before, its bottom was cut off on short screens'),
-    ],
-  },
-  {
-    day: '2026-11-21',
-    items: [
       fix('Convoke, delve and improvise can be used: a Special button appears while you pay, as in the original client. Before, the only way to pay was with lands and mana'),
       fix('Hold priority in the Game menu stays on until you switch it off. Before, it held priority for one spell only while the menu still showed it ticked'),
       fix('A game that ends in a draw says A draw. Before, the end window said You lost'),
