@@ -103,7 +103,7 @@ export function PromptBar() {
         {shown.type === 'GAME_SELECT' && (
           <>
             {primary('Done', 'done', () => void answerBoolean(true))}
-            {e.specialButton ? secondary(e.specialButton, () => void answerString('special')) : null}
+            {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
           </>
         )}
 
@@ -131,6 +131,7 @@ export function PromptBar() {
         {shown.type === 'GAME_PLAY_MANA' && (
           <>
             {secondary('Cancel', () => void answerBoolean(false))}
+            {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}

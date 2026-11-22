@@ -6,7 +6,7 @@ import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer' }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string }) {
+export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer', raised = false }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string; raised?: boolean }) {
   const [pos, setPos] = useState(start)
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {
@@ -21,7 +21,7 @@ export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 8
     setPos({ x, y })
   }
   return (
-    <div className="float-win" style={{ left: pos.x, top: pos.y }} role="dialog" data-testid={testId}>
+    <div className={`float-win ${raised ? 'raised' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" data-testid={testId}>
       <header
         className="float-head"
         onPointerDown={(e) => {
@@ -87,7 +87,8 @@ export function ZoneViewer() {
   const pick = (card: (typeof cards)[number]) => cardInteraction(prompt, card, !!player?.you, state.step)
 
   return (
-    <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)}>
+    // a window whose cards the prompt asks to pick stays above the info windows that open meanwhile (delve exiles card after card)
+    <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)} raised={prompt?.type === 'GAME_TARGET' && cards.some((c) => pick(c))}>
       {cards.length === 0 ? (
         <p className="muted">Nothing here.</p>
       ) : (

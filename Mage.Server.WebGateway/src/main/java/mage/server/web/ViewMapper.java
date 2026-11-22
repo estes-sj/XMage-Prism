@@ -139,6 +139,11 @@ final class ViewMapper {
         Map<String, Serializable> opts = m.getOptions();
         Marks marks = new Marks(null, uuidSet(opts, "possibleAttackers"), uuidSet(opts, "possibleBlockers"));
         Object special = opts == null ? null : opts.get("specialButton");
+        // like the Swing client: a "Special" button whenever the engine has special actions for this player (convoke,
+        // delve and improvise while paying, turning a face-down creature up while holding priority)
+        if (special == null && m.getGameView() != null && m.getGameView().getSpecial()) {
+            special = "Special";
+        }
         return new Dto.GameEvent(
                 m.getGameView() == null ? null : game(m.getGameView(), marks),
                 m.getMessage(),

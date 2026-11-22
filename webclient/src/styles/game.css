@@ -1238,6 +1238,9 @@ button.chip.action:hover {
   border-radius: 6px;
   box-shadow: 0 10px 40px #000b, inset 0 0 0 1px #0008;
 }
+.float-win.raised {
+  z-index: 151;
+}
 .float-head {
   display: flex;
   align-items: center;
