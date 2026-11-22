@@ -1,0 +1,20 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/common/CreateXXTokenExiledEffectManaValueEffect.java b/Mage/src/main/java/mage/abilities/effects/common/CreateXXTokenExiledEffectManaValueEffect.java
+index 5166c9e6fb..3b68f79325 100644
+--- a/Mage/src/main/java/mage/abilities/effects/common/CreateXXTokenExiledEffectManaValueEffect.java
++++ b/Mage/src/main/java/mage/abilities/effects/common/CreateXXTokenExiledEffectManaValueEffect.java
+@@ -21,9 +21,13 @@ import java.util.function.Function;
+  */
+ public class CreateXXTokenExiledEffectManaValueEffect extends OneShotEffect {
+ 
+-    private final Function<Integer, Token> tokenMaker;
++    // fork: serializable, cards pass a token constructor that the game state keeps and a replay saves
++    public interface TokenMaker extends Function<Integer, Token>, java.io.Serializable {
++    }
++
++    private final TokenMaker tokenMaker;
+ 
+-    public CreateXXTokenExiledEffectManaValueEffect(Function<Integer, Token> tokenMaker, String description) {
++    public CreateXXTokenExiledEffectManaValueEffect(TokenMaker tokenMaker, String description) {
+         super(Outcome.Benefit);
+         this.tokenMaker = tokenMaker;
+         staticText = "the exiled card's owner creates an X/X " + description +

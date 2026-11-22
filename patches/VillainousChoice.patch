@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/choices/VillainousChoice.java b/Mage/src/main/java/mage/choices/VillainousChoice.java
+index 393088aaf8..223ce77779 100644
+--- a/Mage/src/main/java/mage/choices/VillainousChoice.java
++++ b/Mage/src/main/java/mage/choices/VillainousChoice.java
+@@ -10,7 +10,7 @@ import java.util.Optional;
+ /**
+  * @author TheElk801
+  */
+-public abstract class VillainousChoice {
++public abstract class VillainousChoice implements java.io.Serializable { // fork: kept in the game state, a replay saves it
+ 
+     private final String rule;
+     private final String message;

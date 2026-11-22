@@ -1,0 +1,14 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/common/CreateTokenCopyTargetEffect.java b/Mage/src/main/java/mage/abilities/effects/common/CreateTokenCopyTargetEffect.java
+index 572901b01f..7af756b98a 100644
+--- a/Mage/src/main/java/mage/abilities/effects/common/CreateTokenCopyTargetEffect.java
++++ b/Mage/src/main/java/mage/abilities/effects/common/CreateTokenCopyTargetEffect.java
+@@ -34,7 +34,8 @@ import java.util.stream.Collectors;
+ public class CreateTokenCopyTargetEffect extends OneShotEffect {
+ 
+     @FunctionalInterface
+-    public interface PermanentModifier {
++    // fork: serializable, cards keep these lambdas in the game state and a replay saves it
++    public interface PermanentModifier extends java.io.Serializable {
+         void apply(Token token);
+     }
+ 

@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/choices/FaceVillainousChoice.java b/Mage/src/main/java/mage/choices/FaceVillainousChoice.java
+index 91e70bde46..192731d926 100644
+--- a/Mage/src/main/java/mage/choices/FaceVillainousChoice.java
++++ b/Mage/src/main/java/mage/choices/FaceVillainousChoice.java
+@@ -9,7 +9,7 @@ import mage.players.Player;
+ /**
+  * @author TheElk801
+  */
+-public class FaceVillainousChoice {
++public class FaceVillainousChoice implements java.io.Serializable { // fork: kept in the game state, a replay saves it
+ 
+     private final Outcome outcome;
+     private final VillainousChoice firstChoice;
