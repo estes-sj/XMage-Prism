@@ -939,9 +939,13 @@ button.chip.action:hover {
   background: #05080acc;
   pointer-events: none;
 }
+/* centred by hand: the unturned card can be taller than the screen, and a grid row would then start at the top */
 .zoom-card.sideways {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   height: min(92vw, 128vh, 1000px);
-  transform: rotate(90deg);
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 .zoom-card {
   position: relative;

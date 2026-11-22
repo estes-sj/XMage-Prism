@@ -19,6 +19,12 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-22',
+    items: [
+      fix('A Room card held up with the zoom key is centred on the screen. Before, its bottom was cut off on short screens'),
+    ],
+  },
+  {
     day: '2026-11-21',
     items: [
       fix('Convoke, delve and improvise can be used: a Special button appears while you pay, as in the original client. Before, the only way to pay was with lands and mana'),
