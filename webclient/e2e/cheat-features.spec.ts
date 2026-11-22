@@ -285,6 +285,30 @@ test('saved board: the monarch, day, a copy and a transformed card come back aft
   for (const name of ['Thorn of the Black Rose', 'Jace, Telepath Unbound']) expect(kept.battlefield.map((c) => c.name)).toContain(name)
 })
 
+test('saved board: a board saved at night is still night after a load', async ({ page }) => {
+  test.setTimeout(600_000)
+  await seed(page, 'night')
+  await myCard(page, 'hand', 'Into the Night').click()
+  // discard nothing, draw one
+  await playUntil(page, async () => (await info(page)).dayNight === 'night' && (await info(page)).stack === 0)
+  const first = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
+  // the server saves the board at my first main phase; night turns back to day when a player casts two spells in one
+  // turn, which the computer sometimes does, so take the first of my turns that starts at night
+  let savedTurn = 0
+  for (let i = 0; i < 4 && !savedTurn; i++) {
+    await toMyMainAfter(page, (await info(page)).turn)
+    if ((await info(page)).dayNight === 'night') savedTurn = (await info(page)).turn
+  }
+  expect(savedTurn, 'one of my turns started at night').toBeGreaterThan(0)
+
+  await newCheatGame(page)
+  const second = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.gameId as string)
+  expect((await info(page)).dayNight).toBeNull()
+  await storeCall(page, 'rpc', 'boardRestore', { gameId: second, fromGameId: first, turn: savedTurn })
+  await expect.poll(async () => (await info(page)).dayNight, { timeout: 60_000 }).toBe('night')
+  await expect(page.getByTestId('day-night')).toHaveText('Night')
+})
+
 /** Breaks a saved board on the dev stack's disk: its first life total is no number, so a load stops part way. */
 function corruptSnapshot(gameId: string, turn: number) {
   const container = process.env.DEV_CONTAINER ?? 'xmagedev-server-1'

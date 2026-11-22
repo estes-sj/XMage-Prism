@@ -1,4 +1,5 @@
 import { expect, test } from './test'
+import { toMyMain } from './cheats'
 import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 test('lobby chat, watching, hand requests and rollback between two players', async ({ browser }) => {
@@ -97,7 +98,8 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(8_000) // the engine saves the game while it runs, an instant concede leaves nothing to replay
+  // the engine saves the game while it runs: answer who starts and the mulligan first, an instant concede leaves nothing to replay
+  await toMyMain(page)
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()

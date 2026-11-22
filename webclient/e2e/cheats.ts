@@ -127,14 +127,19 @@ export const myCard = (page: Page, where: 'hand' | 'battlefield', name: string) 
   (where === 'hand' ? page.locator('.hand') : page.locator('.seat.mine .battlefield')).locator(`.card-tile[data-name="${name}"]`).first()
 export const theirCard = (page: Page, name: string) => page.locator(`.seat.theirs .battlefield .card-tile[data-name="${name}"]`).first()
 
-/** Pays every mana prompt by clicking my highlighted lands, and passes priority while the stack resolves. */
-export async function payAndResolve(page: Page, until: () => Promise<boolean>, timeoutMs = 30_000) {
+/**
+ * Pays every mana prompt by clicking my highlighted lands, and passes priority while the stack resolves. `on` sees each
+ * prompt first and returns true when it answered it itself.
+ */
+export async function payAndResolve(page: Page, until: () => Promise<boolean>, timeoutMs = 30_000, on?: (s: Snapshot) => Promise<boolean>) {
   const deadline = Date.now() + timeoutMs
   const tried = new Set<string>()
   while (Date.now() < deadline) {
     if (await until()) return
     const s = await snapshot(page)
-    if (s.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) {
+    if (on && s.type && (await on(s))) {
+      // answered by the scenario
+    } else if (s.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) {
       // a card from a list (a library search): the next one that can be picked, then Done
       const list = page.getByTestId('card-list-dialog')
       const next = list.locator('.card-tile.hl-target').first()
@@ -172,6 +177,63 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
   const s = await snapshot(page)
   await page.screenshot({ path: test.info().outputPath('stalled.png') })
   throw new Error(`the spell never finished, the prompt is ${s.type}: ${s.message}`)
+}
+
+/** The whole game state as the store holds it. */
+export function gameState(page: Page): Promise<any> {
+  return page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game?.state ?? null)
+}
+
+/** My player, or the first opponent, from the game state. */
+export async function player(page: Page, mine: boolean): Promise<any> {
+  return (await gameState(page))?.players.find((p: { you: boolean }) => p.you === mine)
+}
+
+/** One of my permanents, or the opponent's, by name. */
+export async function permanent(page: Page, mine: boolean, name: string): Promise<any> {
+  return (await player(page, mine))?.battlefield.find((c: { name: string }) => c.name === name)
+}
+
+/** The number of counters of one kind on a card, 0 when it has none. */
+export const counters = (card: { counters?: { name: string; count: number }[] } | undefined, kind: string) =>
+  card?.counters?.find((c) => c.name.toLowerCase() === kind.toLowerCase())?.count ?? 0
+
+/**
+ * Answers the opening prompts and passes priority until `stop` says so: keeps the hand, answers who starts with
+ * `starter` (this player when not given), discards the first card offered, and clicks OK on a damage split.
+ */
+export async function passUntil(page: Page, stop: () => Promise<boolean>, timeoutMs = 120_000, starter?: () => Promise<string | null>) {
+  const deadline = Date.now() + timeoutMs
+  let last = 0
+  while (Date.now() < deadline) {
+    if (await stop()) return
+    const s = await snapshot(page)
+    if (s.type && Date.now() - last > 400) {
+      last = Date.now()
+      if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', false)
+      else if (s.type === 'GAME_TARGET' && /starting player/i.test(s.message)) await storeCall(page, 'answerUuid', starter ? await starter() : s.myId)
+      else if (s.type === 'GAME_TARGET') {
+        // discarding down to seven at the end of a turn: any card
+        const id = await page.evaluate(() => {
+          const e = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.prompt.event
+          return e.targets?.[0] ?? e.cards?.[0]?.id ?? null
+        })
+        await storeCall(page, 'answerUuid', id)
+      } else if (s.type === 'GAME_GET_MULTI_AMOUNT' || s.type === 'GAME_GET_AMOUNT') {
+        await page.getByTestId(s.type === 'GAME_GET_AMOUNT' ? 'amount-dialog' : 'multi-amount-dialog').getByRole('button', { name: 'OK' }).click().catch(() => undefined)
+      } else if (s.type === 'GAME_SELECT') await storeCall(page, 'answerBoolean', true)
+    }
+    await page.waitForTimeout(150)
+  }
+  const s = await snapshot(page)
+  await page.screenshot({ path: test.info().outputPath('passing.png') })
+  throw new Error(`timed out passing, at ${s.type} ${s.step} "${s.message}" mine=${s.mine}`)
+}
+
+/** True when this player is asked to declare attackers. */
+export const atMyAttack = async (page: Page) => {
+  const s = await snapshot(page)
+  return s.type === 'GAME_SELECT' && s.mine && s.step === 'DECLARE_ATTACKERS'
 }
 
 export async function prompt(page: Page, type: string, timeout = 15_000) {

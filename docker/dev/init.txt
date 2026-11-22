@@ -179,3 +179,170 @@ battlefield:Human:Island:4
 hand:Human:Clone:1
 battlefield:Human:Grizzly Bears:1
 battlefield:Opponent:Raging Goblin:1
+
+// Test plan 3: card interactions (webclient/e2e/cheat-interactions.spec.ts) and endings (cheat-endings.spec.ts)
+[keywords]
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Vampire Nighthawk:1
+battlefield:Human:Boros Swiftblade:1
+battlefield:Human:Serra Angel:1
+battlefield:Human:Boggart Brute:1
+battlefield:Human:Colossal Dreadmaw:1
+
+[blocks]
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Typhoid Rats:1
+battlefield:Human:Colossal Dreadmaw:1
+battlefield:Human:Serra Angel:1
+battlefield:Human:White Knight:1
+battlefield:Opponent:Craw Wurm:1
+battlefield:Opponent:Grizzly Bears:2
+battlefield:Opponent:Giant Spider:1
+
+[indestructible]
+battlefield:Human:Plains:4
+battlefield:Human:Darksteel Myr:1
+battlefield:Human:Grizzly Bears:1
+hand:Human:Wrath of God:1
+battlefield:Opponent:Grizzly Bears:1
+
+[counter-copy]
+battlefield:Human:Island:2
+battlefield:Human:Mountain:4
+hand:Human:Lightning Bolt:2
+hand:Human:Counterspell:1
+hand:Human:Fork:1
+battlefield:Opponent:Grizzly Bears:2
+
+[planeswalker]
+battlefield:Human:Garruk Wildspeaker:1
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Grizzly Bears:1
+battlefield:Opponent:Ajani Goldmane:1
+
+[attachments]
+battlefield:Human:Plains:4
+battlefield:Human:Swamp:3
+battlefield:Human:Grizzly Bears:1
+hand:Human:Holy Strength:1
+hand:Human:Bonesplitter:1
+hand:Human:Murder:1
+
+[counters-tokens]
+battlefield:Human:Forest:1
+battlefield:Human:Swamp:2
+battlefield:Human:Mountain:1
+token:Human:TreasureToken:1
+token:Human:SoldierToken:1
+battlefield:Human:Grizzly Bears:1
+hand:Human:Battlegrowth:1
+hand:Human:Grim Affliction:1
+hand:Human:Shock:1
+
+[other-zones]
+battlefield:Human:Mountain:8
+battlefield:Human:Forest:2
+graveyard:Human:Firebolt:1
+hand:Human:Bloodbraid Elf:1
+library:Human:Grizzly Bears:1
+hand:Human:Shatterskull Smashing:1
+battlefield:Opponent:Grizzly Bears:1
+
+[control]
+battlefield:Human:Mountain:3
+battlefield:Human:Island:6
+battlefield:Human:Llanowar Elves:1
+hand:Human:Act of Treason:1
+hand:Human:Time Warp:1
+hand:Human:Slip Out the Back:1
+battlefield:Opponent:Grizzly Bears:1
+
+[costs]
+battlefield:Human:Swamp:1
+battlefield:Human:Plains:2
+battlefield:Human:Forest:1
+battlefield:Human:Grizzly Bears:1
+battlefield:Human:Llanowar Elves:1
+hand:Human:Bone Splinters:1
+hand:Human:Gitaxian Probe:1
+hand:Human:Kitchen Finks:1
+battlefield:Opponent:Grizzly Bears:1
+
+[convoke-delve-ward]
+battlefield:Human:Mountain:3
+battlefield:Human:Island:1
+battlefield:Human:Raging Goblin:4
+hand:Human:Lightning Bolt:1
+hand:Human:Stoke the Flames:1
+hand:Human:Treasure Cruise:1
+graveyard:Human:Grizzly Bears:7
+battlefield:Opponent:Aegis Sculptor:1
+battlefield:Opponent:Craw Wurm:1
+
+[replacement]
+battlefield:Human:Rest in Peace:1
+battlefield:Human:Mountain:1
+hand:Human:Shock:1
+hand:Human:Mountain:3
+battlefield:Opponent:Grizzly Bears:1
+
+[saga]
+battlefield:Human:Plains:3
+hand:Human:History of Benalia:1
+
+[end-life]
+battlefield:Human:Mountain:21
+hand:Human:Fireball:1
+
+[end-poison]
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Blightsteel Colossus:1
+
+[end-mill]
+battlefield:Human:Altar of Dementia:1
+battlefield:Human:Worldspine Wurm:4
+
+[end-draw]
+battlefield:Human:Mountain:21
+hand:Human:Earthquake:1
+
+[end-commander]
+commander:Human:Ghalta, Primal Hunger:1
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Forest:20
+hand:Human:Giant Growth:1
+hand:Human:Become Immense:1
+
+// Test plan 3: multiplayer (webclient/e2e/cheat-multiplayer.spec.ts)
+[hidden]
+battlefield:Human:Plains:3
+battlefield:Human:Mountain:3
+hand:Human:Ainok Tracker:1
+hand:Human:Ancestral Recall:1
+library:Human:Sol Ring:1
+
+[multi]
+battlefield:Human:Concordant Crossroads:1
+battlefield:Human:Grizzly Bears:2
+battlefield:Human:Mountain:21
+hand:Human:Fireball:1
+battlefield:Opponent:Craw Wurm:1
+
+// Test plan 3: a board saved at night (cheat-features.spec.ts)
+[night]
+battlefield:Human:Mountain:4
+hand:Human:Into the Night:1
+
+// Test plan 3: plan 2 leftovers, timed by hand
+[big-board]
+token:Human:SoldierToken:150
+token:Opponent:ZombieToken:150
+battlefield:Human:Mountain:1
+hand:Human:Shock:1
+
+[slaughter]
+battlefield:Human:Plains:3
+hand:Human:Slaughter the Strong:1
+token:Human:SoldierToken:20
+battlefield:Human:Grizzly Bears:6
+battlefield:Opponent:Grizzly Bears:10

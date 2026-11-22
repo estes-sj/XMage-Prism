@@ -1,12 +1,13 @@
 // Plays many games against the computer and counts what goes wrong: error replies, GAME_ERROR, callbacks with no
 // mapping, and prompts that nobody answers. Each game gets a fresh random deck, so over many games the bot meets a
 // wide spread of cards and prompts.
-// usage: node soak.mjs [ws://localhost:8080/ws] [games=50] [turns=12]
+// usage: node soak.mjs [ws://localhost:8080/ws] [games=50] [turns=12] [players=2]
 import { Bot } from './bot.mjs';
 
 const url = process.argv[2] ?? 'ws://localhost:8080/ws';
 const games = Number(process.argv[3] ?? 50);
 const turns = Number(process.argv[4] ?? 12);
+const players = Number(process.argv[5] ?? 2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The bot from bot.mjs, but it casts whatever it can and answers every kind of prompt instead of cancelling. */
@@ -71,7 +72,9 @@ class SoakBot extends Bot {
         const possible = ev.options?.possibleTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
         const chosen = ev.options?.chosenTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
         const pick = (ev.targets?.length ? ev.targets : possible.length ? possible : (ev.cards ?? []).map((c) => c.id)).find((id) => !chosen.includes(id));
-        if (pick && !/selected [1-9]/.test(ev.message ?? '')) return this.send('playerUUID', { ...g, value: pick });
+        // "selected 1 of 2" with a minimum of 2 needs another pick, Done would be refused
+        const picked = Number((ev.message ?? '').match(/selected (\d+)/)?.[1] ?? 0);
+        if (pick && (picked === 0 || picked < (ev.min ?? 0))) return this.send('playerUUID', { ...g, value: pick });
         return this.send('playerBoolean', { ...g, value: true });
       }
       case 'GAME_CHOOSE_CHOICE': {
@@ -101,7 +104,7 @@ async function oneGame(n) {
   const colors = ['R', 'G', 'W', 'U', 'B'].sort(() => Math.random() - 0.5).slice(0, 2).join('');
   const { deck } = await bot.call('deckGenerate', { options: { colors, format: 'all', size: 60, singleton: false, artifacts: true, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } });
   const deckText = deck.main.map((e) => `${e.count} ${e.name}`).join('\n');
-  const created = await bot.call('createTable', { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, vsAi: true, aiRandom: true, name: bot.name });
+  const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill('COMPUTER_MAD'), aiRandom: true, name: bot.name });
   await bot.call('startMatch', { tableId: created.table.id });
   bot.concedeWhen = () => (bot.state?.turn ?? 0) >= turns;
   const started = Date.now();
