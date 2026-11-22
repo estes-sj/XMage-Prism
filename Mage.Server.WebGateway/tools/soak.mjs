@@ -71,10 +71,15 @@ class SoakBot extends Bot {
         // a card list sends no target set; the engine names the cards that may be picked in its options
         const possible = ev.options?.possibleTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
         const chosen = ev.options?.chosenTargets?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
-        const pick = (ev.targets?.length ? ev.targets : possible.length ? possible : (ev.cards ?? []).map((c) => c.id)).find((id) => !chosen.includes(id));
+        // a card list does not say which cards are picked already: remember this question's own picks
+        if (!/selected [1-9]/.test(ev.message ?? '')) this.ownPicks = [];
+        const pick = (ev.targets?.length ? ev.targets : possible.length ? possible : (ev.cards ?? []).map((c) => c.id)).find((id) => !chosen.includes(id) && !(this.ownPicks ?? []).includes(id));
+        if (pick) (this.ownPicks ??= []).push(pick);
         // "selected 1 of 2" with a minimum of 2 needs another pick, Done would be refused
         const picked = Number((ev.message ?? '').match(/selected (\d+)/)?.[1] ?? 0);
-        if (pick && (picked === 0 || picked < (ev.min ?? 0))) return this.send('playerUUID', { ...g, value: pick });
+        // the engine names the minimum in the message ("selected 1 of 2, min 2") more often than in the event
+        const min = Math.max(ev.min ?? 0, Number((ev.message ?? '').match(/min (\d+)/)?.[1] ?? 0));
+        if (pick && (picked === 0 || picked < min)) return this.send('playerUUID', { ...g, value: pick });
         return this.send('playerBoolean', { ...g, value: true });
       }
       case 'GAME_CHOOSE_CHOICE': {
