@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-21',
     items: [
+      feature('Card and engine updates from upstream XMage: 3 new cards, 11 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
       feature('The gallery shows this client in real games with 2, 3, 4 and 6 players, in 2D and 3D, beside the original client’s screenshots'),
       fix('A choice such as which alternative cost to pay shows its question in the prompt bar. Before, the bar showed GAME_CHOOSE_CHOICE'),
     ],
