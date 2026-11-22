@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-22',
     items: [
+      feature('Dice on the 3D table look real: a d6 with pips, a numbered d20 and a gold coin. Clicking one tosses it, and it tumbles, bounces and lands on the rolled number for everyone at the table'),
       fix('A Room card held up with the zoom key is centred on the screen. Before, its bottom was cut off on short screens'),
     ],
   },

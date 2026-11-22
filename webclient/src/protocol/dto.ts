@@ -400,6 +400,7 @@ export interface Toy {
     value: number;
     text: string;
     owner: string;
+    rolls: number;
 }
 
 export interface Toys {

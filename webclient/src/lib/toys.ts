@@ -31,7 +31,7 @@ export function applyToy(toys: Toy[], command: ToyCommand, p: ToyPayload, owner:
       const kind = p.kind ?? 'note'
       const sides = kind === 'die' ? (p.sides ?? 6) : 0
       const value = kind === 'die' ? roll(sides) : kind === 'counter' ? (p.value ?? 0) : 0
-      return [...toys, { id: `${Date.now()}-${toys.length}`, kind, on: p.on ?? '', x: p.x ?? 0, z: p.z ?? 0, sides, value, text: p.text ?? '', owner }]
+      return [...toys, { id: `${Date.now()}-${toys.length}`, kind, on: p.on ?? '', x: p.x ?? 0, z: p.z ?? 0, sides, value, text: p.text ?? '', owner, rolls: 0 }]
     }
     case 'toyMove':
       return change((t) => ({ ...t, on: p.on ?? t.on, x: p.x ?? t.x, z: p.z ?? t.z }))
@@ -40,7 +40,7 @@ export function applyToy(toys: Toy[], command: ToyCommand, p: ToyPayload, owner:
     case 'toyRemove':
       return toys.filter((t) => t.id !== p.id)
     case 'diceRoll':
-      return change((t) => (t.kind === 'die' ? { ...t, value: roll(t.sides) } : t))
+      return change((t) => (t.kind === 'die' ? { ...t, value: roll(t.sides), rolls: t.rolls + 1 } : t))
   }
 }
 

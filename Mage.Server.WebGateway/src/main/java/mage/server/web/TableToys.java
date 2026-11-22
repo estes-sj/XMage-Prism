@@ -50,14 +50,14 @@ final class TableToys {
             throw new IllegalArgumentException("A die has 2, 4, 6, 8, 10, 12 or 20 sides");
         }
         int start = "die".equals(kind) ? roll(sides) : "counter".equals(kind) ? value(value) : 0;
-        Dto.Toy toy = new Dto.Toy(UUID.randomUUID().toString(), kind, anchor(on), xz(x), xz(z), "die".equals(kind) ? sides : 0, start, text(kind, text), owner);
+        Dto.Toy toy = new Dto.Toy(UUID.randomUUID().toString(), kind, anchor(on), xz(x), xz(z), "die".equals(kind) ? sides : 0, start, text(kind, text), owner, 0);
         toys.put(toy.id(), toy);
         return toy;
     }
 
     static synchronized Dto.Toy move(UUID gameId, String id, String on, double x, double z) {
         Dto.Toy t = find(gameId, id);
-        return put(gameId, new Dto.Toy(t.id(), t.kind(), anchor(on), xz(x), xz(z), t.sides(), t.value(), t.text(), t.owner()));
+        return put(gameId, new Dto.Toy(t.id(), t.kind(), anchor(on), xz(x), xz(z), t.sides(), t.value(), t.text(), t.owner(), t.rolls()));
     }
 
     /** Changes a counter's number or label, or a note's text. A die only changes by rolling. */
@@ -68,7 +68,7 @@ final class TableToys {
         }
         int v = value == null || !"counter".equals(t.kind()) ? t.value() : value(value);
         String s = text == null ? t.text() : text(t.kind(), text);
-        return put(gameId, new Dto.Toy(t.id(), t.kind(), t.on(), t.x(), t.z(), t.sides(), v, s, t.owner()));
+        return put(gameId, new Dto.Toy(t.id(), t.kind(), t.on(), t.x(), t.z(), t.sides(), v, s, t.owner(), t.rolls()));
     }
 
     static synchronized Dto.Toy roll(UUID gameId, String id) {
@@ -76,7 +76,7 @@ final class TableToys {
         if (!"die".equals(t.kind())) {
             throw new IllegalArgumentException("Only a die can be rolled");
         }
-        return put(gameId, new Dto.Toy(t.id(), t.kind(), t.on(), t.x(), t.z(), t.sides(), roll(t.sides()), t.text(), t.owner()));
+        return put(gameId, new Dto.Toy(t.id(), t.kind(), t.on(), t.x(), t.z(), t.sides(), roll(t.sides()), t.text(), t.owner(), t.rolls() + 1));
     }
 
     static synchronized void remove(UUID gameId, String id) {

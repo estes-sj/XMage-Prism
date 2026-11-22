@@ -54,6 +54,8 @@ log('die', JSON.stringify(die));
 // B rolls it, the roll goes to the chat
 await b.call('diceRoll', { gameId: game1, id: die.id });
 await until('a roll in the chat', () => (a.chat ?? []).some((m) => m.includes('rolled a d20')));
+// the roll count goes up even when the number comes up the same, so every client can show the roll
+await until('the roll counted for C', () => c.toys.toys.some((t) => t.id === die.id && t.rolls === 1));
 
 // counters and notes change, and the spectator only watches
 const counter = await b.call('toyAdd', { gameId: game1, kind: 'counter', on: b.me().id, value: 3, text: 'poison' });

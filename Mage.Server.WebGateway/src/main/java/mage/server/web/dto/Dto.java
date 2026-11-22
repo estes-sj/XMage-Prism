@@ -342,7 +342,8 @@ public final class Dto {
      * ({@code on} is the card id) or in a player's seat ({@code on} is the player id, {@code x} and {@code z} in that
      * seat's frame). Toys are not part of the game: the engine never sees them, and its counters stay the real ones.
      */
-    public record Toy(String id, String kind, String on, double x, double z, int sides, int value, String text, String owner) {
+    /** {@code rolls} counts a die's rolls, so a client can show a roll that came up with the same number. */
+    public record Toy(String id, String kind, String on, double x, double z, int sides, int value, String text, String owner, int rolls) {
     }
 
     /** Pushed as "toys" whenever a game's toys change, and to a session when it joins or watches a game. */

@@ -640,6 +640,9 @@ export default function Table3D() {
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
       <Canvas frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
         <color attach="background" args={['#0b1210']} />
+        {/* only the dice have lit materials; everything else is flat */}
+        <ambientLight intensity={1.6} />
+        <directionalLight position={[6, 14, 9]} intensity={2.2} />
         <CameraRig n={n} />
         <ScreenProbe />
         <TableTop bounds={bounds} />

@@ -4,6 +4,8 @@ import { Plane, Raycaster, Vector3 } from 'three'
 import type { Player, Toy } from '../../../protocol/messages'
 import { useStore } from '../../../state/store'
 import { useToyActions, useToyEdit } from '../ToysUi'
+import { Die } from './Dice'
+import { shapeOf } from './diceShapes'
 import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
 import { areaD, areaW, toSeatFrame, type SeatPose } from './seats'
 
@@ -27,8 +29,13 @@ function lines(text: string, width = 22, max = 4): string[] {
   return out.length > max ? [...out.slice(0, max - 1), out[max - 1] + '…'] : out.length ? out : ['Note']
 }
 
-/** How a toy looks: a die is a cube, a coin a disc, a counter and a note are labels. */
-function Look({ toy, turn }: { toy: Toy; turn: number }) {
+/** How a toy looks: a d6, d20 or coin is a real one lying on the table, other dice, counters and notes are labels. */
+function Look({ toy, turn, floor }: { toy: Toy; turn: number; floor: number }) {
+  if (toy.kind === 'die' && shapeOf(toy.sides)) return <Die toy={toy} turn={turn} floor={floor} />
+  return <Label3D toy={toy} turn={turn} />
+}
+
+function Label3D({ toy, turn }: { toy: Toy; turn: number }) {
   const die = toy.kind === 'die'
   const coin = die && toy.sides === 2
   const text = toy.kind === 'note' ? lines(toy.text) : die ? [coin ? (toy.value === 1 ? 'H' : 'T') : String(toy.value)] : [toy.text || 'Counter', String(toy.value)]
@@ -108,10 +115,11 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
   }
 
   const at = drag ?? { x, z }
+  const scale = small ? 0.8 : 1.4
   return (
     <group
       name={`toy:${toy.id}`}
-      scale={small ? 0.8 : 1.4}
+      scale={scale}
       position={[at.x, FLOAT + (drag ? 0.3 : 0), at.z]}
       onPointerDown={down}
       onPointerMove={move}
@@ -127,7 +135,7 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
       }}
       onPointerOut={() => cursor(false)}
     >
-      <Look toy={toy} turn={turn} />
+      <Look toy={toy} turn={turn} floor={-FLOAT / scale} />
     </group>
   )
 })
