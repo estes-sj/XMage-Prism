@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { useSettings } from '../lib/useSettings'
+import { useUi } from '../lib/useUi'
 import { play } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
@@ -234,8 +235,27 @@ export const useStore = create<Store>((set, get) => {
   let loginPassword = ''
   let signedOut = true
 
+  // board updates and chat lines are applied together once the socket goes quiet for a moment: hundreds of tokens made
+  // at once send a chat line and an update each, rendered one by one React stopped them as an update loop. Anything
+  // else first applies the waiting ones, so the order never changes.
+  const BATCHED = new Set(['GAME_UPDATE', 'GAME_UPDATE_AND_INFORM', 'GAME_INFORM_PERSONAL', 'CHATMESSAGE'])
+  const updates: Envelope[] = []
+  let flushTimer = 0
+  const flushUpdates = () => {
+    window.clearTimeout(flushTimer)
+    flushTimer = 0
+    for (const e of updates.splice(0)) handleEnvelope(e)
+  }
   const client = new GatewayClient(
-    (envelope) => handleEnvelope(envelope),
+    (envelope) => {
+      if (BATCHED.has(envelope.type)) {
+        updates.push(envelope)
+        if (!flushTimer) flushTimer = window.setTimeout(flushUpdates, 0)
+        return
+      }
+      flushUpdates()
+      handleEnvelope(envelope)
+    },
     (status) => {
       set({ status })
       if (status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
@@ -390,6 +410,8 @@ export const useStore = create<Store>((set, get) => {
     }
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
+    // the engine forgets a hold at every priority prompt: ask again while the menu's "Hold priority" stays ticked
+    if (env.type === 'GAME_SELECT' && useUi.getState().holdPriority && !get().game?.watching) void get().playerAction('HOLD_PRIORITY', null, true)
     updateGame((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
       if (g.state && state) {

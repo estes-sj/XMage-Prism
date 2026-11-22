@@ -38,7 +38,7 @@ export function GameEndDialog() {
 
   return (
     <Modal
-      title={end ? (end.won ? 'You won' : 'You lost') : 'Game over'}
+      title={end ? (end.won ? 'You won' : /\bdraw\b/i.test(end.gameInfo ?? '') ? 'A draw' : 'You lost') : 'Game over'}
       testId="game-over"
       footer={
         demo ? (
