@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 
 export function uniqueName(prefix: string): string {
-  return `${prefix}${Math.floor(Math.random() * 9000 + 1000)}`
+  // the time in it keeps two tests apart: a name reused while its earlier game still runs joins that game
+  return `${prefix}${(Date.now() % 1679616).toString(36)}${Math.floor(Math.random() * 36).toString(36)}`
 }
 
 export async function login(page: Page, name: string) {

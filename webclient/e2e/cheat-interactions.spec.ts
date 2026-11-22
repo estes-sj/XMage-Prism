@@ -315,6 +315,11 @@ test('other zones: cascade casts the card it finds, flashback casts from the gra
   await page.locator('.seat.mine [data-testid=graveyard-chip]').click()
   await page.getByTestId('zone-viewer').locator('.card-tile[data-name="Firebolt"]').dispatchEvent('click')
   await payAndResolve(page, async () => (await count(page, false, 'battlefield', 'Grizzly Bears')) === 0 && (await stackSize(page)) === 0, 45_000, async (s) => {
+    if (s.type === 'GAME_TARGET') {
+      // the Bears, not a creature the computer has cast meanwhile
+      await theirCard(page, 'Grizzly Bears').dispatchEvent('click')
+      return true
+    }
     if (s.type !== 'GAME_CHOOSE_ABILITY') return false
     await ability(page, /Flashback/i).click()
     return true
@@ -531,7 +536,7 @@ test('a crowded board: 300 tokens arrive without an update loop, and a spell on 
   const started = Date.now()
   await cast(page, 'Shock', async () => (await zombies()) === before - 1 && (await stackSize(page)) === 0, async (s) => {
     if (s.type !== 'GAME_TARGET') return false
-    await page.locator('.seat.theirs .battlefield .card-tile.hl-target').first().dispatchEvent('click')
+    await page.locator('.seat.theirs .battlefield .card-tile.hl-target[data-name*="Zombie"]').first().dispatchEvent('click')
     return true
   })
   console.log(`Shock on a board of ${before} zombies took ${Date.now() - started} ms`)
