@@ -102,6 +102,23 @@ test.describe('reading cards', () => {
     await expect(page.getByTestId('zone-viewer').locator('.card-tile')).toHaveCount(3)
   })
 
+  test('a zone window opens again where it was dragged before it was closed', async ({ page }) => {
+    await open(page, 'swarm')
+    await page.keyboard.press('g')
+    const head = page.getByTestId('zone-viewer').locator('.float-head h2')
+    const from = (await head.boundingBox())!
+    await page.mouse.move(from.x + 10, from.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 210, from.y + 110, { steps: 5 })
+    await page.mouse.up()
+    const moved = (await page.getByTestId('zone-viewer').boundingBox())!
+    await page.keyboard.press('Escape')
+    await page.locator('.seat.mine [data-testid=exile-chip]').click()
+    const again = (await page.getByTestId('zone-viewer').boundingBox())!
+    expect(Math.round(again.x)).toBe(Math.round(moved.x))
+    expect(Math.round(again.y)).toBe(Math.round(moved.y))
+  })
+
   test('? shows the keyboard help', async ({ page }) => {
     await open(page, 'board')
     await page.keyboard.press('?')

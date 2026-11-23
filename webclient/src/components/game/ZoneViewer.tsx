@@ -5,9 +5,16 @@ import { CardTile } from '../CardTile'
 import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 
+// where each window was last dragged to, so a window opens again where it was closed (for this page load)
+const lastPlace = new Map<string, { x: number; y: number }>()
+const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(x, 0), window.innerWidth - 120), y: Math.min(Math.max(y, 0), window.innerHeight - 40) })
+
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer', raised = false }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string; raised?: boolean }) {
-  const [pos, setPos] = useState(start)
+export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
+  const [pos, setPos] = useState(() => {
+    const last = lastPlace.get(place)
+    return last ? clamp(last.x, last.y) : start
+  })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -16,9 +23,9 @@ export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 8
   }, [onClose])
   const move = (e: PointerEvent) => {
     if (!drag.current) return
-    const x = Math.min(Math.max(e.clientX - drag.current.dx, 0), window.innerWidth - 120)
-    const y = Math.min(Math.max(e.clientY - drag.current.dy, 0), window.innerHeight - 40)
-    setPos({ x, y })
+    const next = clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy)
+    lastPlace.set(place, next)
+    setPos(next)
   }
   return (
     <div className={`float-win ${raised ? 'raised' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" data-testid={testId}>
@@ -142,7 +149,7 @@ export function AutoWindows() {
         const signature = g.cards.map((c) => c.id).join(',')
         if (closed[key] === signature) return null
         return (
-          <FloatingWindow key={key} title={`${g.name} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" onClose={() => setClosed({ ...closed, [key]: signature })}>
+          <FloatingWindow key={key} title={`${g.name} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
             <div className="card-grid">
               {g.cards.map((card) => (
                 <div key={card.id} className="grid-card">

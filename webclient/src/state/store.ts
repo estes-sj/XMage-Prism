@@ -397,6 +397,8 @@ export const useStore = create<Store>((set, get) => {
       case 'SERVER_MESSAGE': {
         const message = env.payload as Chat
         if (env.objectId && env.objectId === get().roomChatId) set((s) => ({ roomChat: [...s.roomChat.slice(-299), message] }))
+        // what happens in the game (casts, draws, turns) is the game log, as in the original's game panel, not chat
+        else if (message.messageType === 'GAME' && get().game) updateGame((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
         return
       }

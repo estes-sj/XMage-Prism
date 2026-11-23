@@ -1,0 +1,17 @@
+diff --git a/Mage/src/main/java/mage/cards/RoomCard.java b/Mage/src/main/java/mage/cards/RoomCard.java
+index d918c8abff..a2bcbc941b 100644
+--- a/Mage/src/main/java/mage/cards/RoomCard.java
++++ b/Mage/src/main/java/mage/cards/RoomCard.java
+@@ -143,7 +143,11 @@ class RoomEnterUnlockEffect extends OneShotEffect {
+         // TODO: possible buggy with AI -- find spell mode by spell ability and do not store it in card's data due game states isolation?!
+         SpellAbilityType lastCastHalf = roomCardBlueprint.getLastCastHalf();
+         if (lastCastHalf == SpellAbilityType.SPLIT_LEFT || lastCastHalf == SpellAbilityType.SPLIT_RIGHT) {
+-            roomCardBlueprint.setLastCastHalf(null);
++            // fork fix: a copied spell's room half still points at the real card, so the computer simulating the spell
++            // resolving cleared the real card's cast half and the real Room then entered with no door unlocked
++            if (!game.isSimulation()) {
++                roomCardBlueprint.setLastCastHalf(null);
++            }
+             return permanent.unlockDoor(game, source, lastCastHalf == SpellAbilityType.SPLIT_LEFT);
+         }
+ 

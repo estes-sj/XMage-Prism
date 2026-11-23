@@ -1,0 +1,14 @@
+diff --git a/Mage/src/main/java/mage/cards/RoomCardHalfImpl.java b/Mage/src/main/java/mage/cards/RoomCardHalfImpl.java
+index eee08e22d7..4a6c553608 100644
+--- a/Mage/src/main/java/mage/cards/RoomCardHalfImpl.java
++++ b/Mage/src/main/java/mage/cards/RoomCardHalfImpl.java
+@@ -33,7 +33,8 @@ public class RoomCardHalfImpl extends SplitCardHalfImpl implements RoomCardHalf
+         SpellAbilityType abilityType = ability.getSpellAbilityType();
+         RoomCard parentCard = (RoomCard) this.getParentCard();
+ 
+-        if (parentCard != null) {
++        // fork fix: a simulated cast (the computer thinking ahead) shares the real parent card, see RoomEnterUnlockEffect
++        if (parentCard != null && !game.isSimulation()) {
+             if (abilityType == SpellAbilityType.SPLIT_LEFT) {
+                 parentCard.setLastCastHalf(SpellAbilityType.SPLIT_LEFT);
+             } else if (abilityType == SpellAbilityType.SPLIT_RIGHT) {

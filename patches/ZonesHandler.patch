@@ -1,0 +1,16 @@
+diff --git a/Mage/src/main/java/mage/game/ZonesHandler.java b/Mage/src/main/java/mage/game/ZonesHandler.java
+index e684ad3a93..13e2deabc3 100644
+--- a/Mage/src/main/java/mage/game/ZonesHandler.java
++++ b/Mage/src/main/java/mage/game/ZonesHandler.java
+@@ -220,7 +220,10 @@ public final class ZonesHandler {
+                         // If we aren't casting onto the stack or etb'ing, we need to clear this state
+                         // (countered, memory lapsed etc)
+                         // This prevents the state persisting for a put into play effect later
+-                        roomCard.setLastCastHalf(null);
++                        // fork fix: not in a simulation, which shares the real card (see RoomEnterUnlockEffect)
++                        if (!game.isSimulation()) {
++                            roomCard.setLastCastHalf(null);
++                        }
+                         break;
+                 }
+             } else {

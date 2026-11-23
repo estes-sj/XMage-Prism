@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-22',
     items: [
+      fix('A Room card cast as one of its doors enters with that door unlocked, with its name and its "when you unlock" ability. Before, against the computer it entered with no door unlocked'),
+      fix('The Log tab shows what happens in the game (casts, draws, turns). Before, those lines went to the Chat tab and the Log stayed empty'),
+      feature('Graveyard, exile and other card windows open again where you last dragged them, and an open window keeps its place while its cards change'),
       feature('The game can be played with the keyboard: Tab reaches the cards you can play and the player you can pick, Enter or Space uses them, and the one with the focus has a bright frame'),
       fix('Enter and Space on a button or card you reached with Tab now use it. Before, they always passed priority instead'),
       fix('The deck editor fits a phone screen: the cards and the deck sit one under the other instead of running off the side'),

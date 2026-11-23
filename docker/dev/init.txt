@@ -355,3 +355,13 @@ hand:Human:Augmenter Pugilist:1
 [room]
 battlefield:Human:Island:3
 hand:Human:Bottomless Pool // Locker Room:1
+
+[room-doors]
+battlefield:Human:Island:6
+hand:Human:Bottomless Pool // Locker Room:1
+
+[commander-copy]
+commander:Human:Niv-Mizzet, Visionary:1
+battlefield:Human:Island:9
+battlefield:Human:Mountain:2
+hand:Human:Quasiduplicate:1
