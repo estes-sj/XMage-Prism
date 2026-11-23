@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-22',
     items: [
+      feature('Card and engine updates from upstream XMage: 2 new cards, 5 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
       fix('A Room card cast as one of its doors enters with that door unlocked, with its name and its "when you unlock" ability. Before, against the computer it entered with no door unlocked'),
       fix('The Log tab shows what happens in the game (casts, draws, turns). Before, those lines went to the Chat tab and the Log stayed empty'),
       feature('Graveyard, exile and other card windows open again where you last dragged them, and an open window keeps its place while its cards change'),
