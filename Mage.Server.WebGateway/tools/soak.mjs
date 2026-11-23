@@ -2,7 +2,14 @@
 // mapping, and prompts that nobody answers. Each game gets a fresh random deck, so over many games the bot meets a
 // wide spread of cards and prompts.
 // usage: node soak.mjs [ws://localhost:8080/ws] [games=50] [turns=12] [players=2]
+// SOAK_DECK='24 Forest\n36 Nomadic Elf' plays every game with that deck instead of a generated one.
+// SOAK_PARALLEL=n plays n games at the same time. SOAK_DUMP=dir saves the deck and the last prompts of every game that
+// had a problem, so a game that went wrong can be played again from its deck.
 import { Bot } from './bot.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const parallel = Number(process.env.SOAK_PARALLEL ?? 1);
+const dump = process.env.SOAK_DUMP;
 
 const url = process.argv[2] ?? 'ws://localhost:8080/ws';
 const games = Number(process.argv[3] ?? 50);
@@ -108,7 +115,7 @@ async function oneGame(n) {
   if (!(await bot.call('connect', { username: bot.name })).connected) throw new Error('login refused');
   const colors = ['R', 'G', 'W', 'U', 'B'].sort(() => Math.random() - 0.5).slice(0, 2).join('');
   const { deck } = await bot.call('deckGenerate', { options: { colors, format: 'all', size: 60, singleton: false, artifacts: true, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } });
-  const deckText = deck.main.map((e) => `${e.count} ${e.name}`).join('\n');
+  const deckText = process.env.SOAK_DECK ?? deck.main.map((e) => `${e.count} ${e.name}`).join('\n');
   const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill('COMPUTER_MAD'), aiRandom: true, name: bot.name });
   await bot.call('startMatch', { tableId: created.table.id });
   bot.concedeWhen = () => (bot.state?.turn ?? 0) >= turns;
@@ -129,23 +136,32 @@ async function oneGame(n) {
   bot.ws.close();
   const casts = Object.values(bot.casts ?? {}).reduce((a, b) => a + b, 0);
   const prompts = Object.keys(bot.seen).filter((t) => t.startsWith('GAME_') && t !== 'GAME_UPDATE').length;
-  return { turns: bot.maxTurn, problems: bot.problems, seconds: Math.round((Date.now() - started) / 1000), colors, casts, prompts };
+  return { deckText, recent: bot.recent, turns: bot.maxTurn, problems: bot.problems, seconds: Math.round((Date.now() - started) / 1000), colors, casts, prompts };
 }
 
 let bad = 0;
 const all = {};
-for (let n = 1; n <= games; n++) {
-  let r;
-  try {
-    r = await oneGame(n);
-  } catch (e) {
-    r = { turns: 0, problems: [`crashed: ${e.message}`], seconds: 0 };
+let next = 0;
+async function worker() {
+  while (next < games) {
+    const n = ++next;
+    let r;
+    try {
+      r = await oneGame(n);
+    } catch (e) {
+      r = { turns: 0, problems: [`crashed: ${e.message}`], seconds: 0 };
+    }
+    for (const p of r.problems) all[p] = (all[p] ?? 0) + 1;
+    // "bot:" lines are the bot's own limits, not the server's
+    if (r.problems.some((p) => !p.startsWith('bot:'))) bad++;
+    if (dump && r.problems.length) {
+      mkdirSync(dump, { recursive: true });
+      writeFileSync(`${dump}/game-${Date.now()}-${n}.json`, JSON.stringify({ deckText: r.deckText, recent: r.recent, problems: r.problems }, null, 1));
+    }
+    console.log(`game ${n}: ${r.colors ?? ''} ${r.turns} turns, ${r.casts ?? 0} lands and spells, ${r.prompts ?? 0} kinds of prompt, ${r.seconds}s${r.problems.length ? ', ' + [...new Set(r.problems)].join('; ') : ''}`);
   }
-  for (const p of r.problems) all[p] = (all[p] ?? 0) + 1;
-  // "bot:" lines are the bot's own limits, not the server's
-  if (r.problems.some((p) => !p.startsWith('bot:'))) bad++;
-  console.log(`game ${n}: ${r.colors ?? ''} ${r.turns} turns, ${r.casts ?? 0} lands and spells, ${r.prompts ?? 0} kinds of prompt, ${r.seconds}s${r.problems.length ? ', ' + [...new Set(r.problems)].join('; ') : ''}`);
 }
+await Promise.all(Array.from({ length: parallel }, worker));
 console.log(`\n${games - bad} of ${games} games had no problems`);
 for (const [p, c] of Object.entries(all).sort((a, b) => b[1] - a[1])) console.log(`${c}x ${p}`);
 process.exit(bad ? 1 : 0);

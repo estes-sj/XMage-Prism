@@ -20,6 +20,9 @@ export function useGameKeys() {
 
     const onDown = (e: KeyboardEvent) => {
       if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      // a button or card reached with Tab does what Enter or Space says. The shortcut that passes priority is for when
+      // no such control has the keyboard focus, and a control clicked with the mouse does not count as having it
+      if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]')) return
       const store = useStore.getState()
       const game = store.game
       if (!game) return

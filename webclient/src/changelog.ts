@@ -19,6 +19,20 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-22',
+    items: [
+      feature('The game can be played with the keyboard: Tab reaches the cards you can play and the player you can pick, Enter or Space uses them, and the one with the focus has a bright frame'),
+      fix('Enter and Space on a button or card you reached with Tab now use it. Before, they always passed priority instead'),
+      fix('The deck editor fits a phone screen: the cards and the deck sit one under the other instead of running off the side'),
+      fix('Deck lists from Archidekt and Moxfield import: "4x Name", foil marks, [Category] tags and set codes in lower case are read'),
+      fix('A name that differs from a registered name only in capital letters can no longer be registered or used as a guest, so nobody can pose as a registered player'),
+      fix('The saved boards of a game are listed only to the players of that game'),
+      fix('A bad request to the server gets a plain answer. Before, some answers showed Java class names, and every refused request wrote a long error into the server log'),
+      fix('The picture proxy only fetches from Scryfall on its normal port'),
+      fix('The server has 4 GB of memory for games instead of 2 GB, and starts again by itself if it runs out, so many games at once cannot leave it half broken'),
+    ],
+  },
+  {
     day: '2026-11-21',
     items: [
       fix('A modal double-faced card played as its back face, like a Pathway or Shatterskull, the Hammer Pass, shows the picture of that face. Before, it showed the front'),

@@ -1,5 +1,6 @@
 package mage.server.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.javalin.websocket.WsContext;
@@ -91,7 +92,7 @@ final class WebSession {
         try {
             msg = Json.parse(text);
         } catch (Exception e) {
-            sendError(null, "bad json: " + e.getMessage());
+            sendError(null, "That is not valid JSON");
             return;
         }
         String id = msg.path("id").asText(null);
@@ -102,10 +103,33 @@ final class WebSession {
                 server.ping(sessionId, "web");
             }
             handle(id, type, msg.path("payload"));
+        } catch (IllegalArgumentException | JsonProcessingException e) {
+            // a refused request is the sender's mistake: one short line, not a stack trace, so a client cannot fill the log
+            logger.debug("command " + type + " refused for session " + sessionId + ": " + e.getMessage());
+            sendError(id, refusal(e));
         } catch (Exception e) {
             logger.warn("command " + type + " failed for session " + sessionId, e);
-            sendError(id, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            sendError(id, safeMessage(e.getMessage(), "The server could not do that"));
         }
+    }
+
+    private static String placeholderEmail(String user) {
+        return user.toLowerCase(java.util.Locale.ROOT) + "@web.invalid";
+    }
+
+    private static final java.util.regex.Pattern JAVA_TEXT = java.util.regex.Pattern.compile(
+            "\\b(java|javax|org|mage|com)\\.[a-z]+[.\\w]*|Exception|\\bat [\\w.$]+\\(|No enum constant|\\.java:\\d+");
+
+    /** The text of a refusal, unless it shows Java class names, which say nothing to a player and help an attacker. */
+    private static String refusal(Exception e) {
+        if (e instanceof JsonProcessingException) {
+            return "That request has a wrong type or a missing value";
+        }
+        return safeMessage(e.getMessage(), "That request has a value the server does not know");
+    }
+
+    private static String safeMessage(String message, String fallback) {
+        return message == null || message.isEmpty() || JAVA_TEXT.matcher(message).find() ? fallback : message;
     }
 
     private void handle(String id, String type, JsonNode payload) throws Exception {
@@ -122,6 +146,10 @@ final class WebSession {
                 // the server runs without authentication so anyone may join by name. A registered name is the
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
                 AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
+                if (account == null && AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null) {
+                    // Zed is registered, so zed would look like Zed to the other players
+                    throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
+                }
                 if (account != null) {
                     Attempts.PASSWORDS.guard(user);
                     if (!account.doCredentialsMatch(user, password)) {
@@ -160,11 +188,13 @@ final class WebSession {
                 }
                 checkNewPassword(password);
                 synchronized (AuthorizedUserRepository.getInstance()) {
+                    // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
+                            || AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null
                             || managers.userManager().getUserByName(user).isPresent()) {
                         throw new IllegalArgumentException("That name is taken.");
                     }
-                    AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
+                    AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
                 }
                 // shown once, it is the only way back in when the password is forgotten
                 String code = RecoveryStore.issue(user);
@@ -542,7 +572,11 @@ final class WebSession {
                 break;
             case "boardSnapshots": {
                 // saved boards of games a player of this game played in, see GameSnapshots
-                List<GameSnapshots.Saved> saved = GameSnapshots.list(humans(runningGame(uuid(payload, "gameId"))));
+                java.util.Set<String> players = humans(runningGame(uuid(payload, "gameId")));
+                if (!players.contains(userName)) {
+                    throw new IllegalArgumentException("Only a player of this game can list its saved boards");
+                }
+                List<GameSnapshots.Saved> saved = GameSnapshots.list(players);
                 reply(id, p -> p.set("games", Json.MAPPER.valueToTree(saved.stream().map(g -> java.util.Map.of(
                         "gameId", g.gameId, "players", g.players, "turns", g.turns, "active", g.active, "saved", g.saved)).collect(java.util.stream.Collectors.toList()))));
                 break;

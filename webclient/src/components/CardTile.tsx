@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type MouseEvent } from 'react'
+import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
@@ -27,6 +27,13 @@ export interface TileProps {
  * One card anywhere on the screen. It is memoized: the store keeps the same card object for a card that did not
  * change, so a board update re-renders only what changed.
  */
+/** Enter or Space on a focused element does what a click on it does. */
+export function pressWithKey(e: KeyboardEvent<HTMLElement>) {
+  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  e.currentTarget.click()
+}
+
 export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag }: TileProps) {
   const perm = card.permanent
   const creature = card.types.includes('Creature')
@@ -53,10 +60,16 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       data-types={card.types.join(' ')}
       style={{ width, height: Math.round(width * 1.4), ...style }}
       onClick={onClick}
+      // a card that can be clicked can be reached with Tab and used with Enter or Space
+      tabIndex={onClick ? 0 : undefined}
+      role={onClick ? 'button' : undefined}
+      onKeyDown={onClick ? pressWithKey : undefined}
       onContextMenu={onContextMenu}
       draggable={drag ? true : undefined}
       onDragStart={drag ? (e) => e.dataTransfer.setData(drag.type, drag.value) : undefined}
     >
+      {/* the name for a screen reader: it reads the tile's text, and the picture has none */}
+      {onClick && <span className="sr-only">{card.faceDown ? 'Face-down card' : card.name}</span>}
       <div className="card-art">
         <CardImage card={card} large={width > 200} />
       </div>

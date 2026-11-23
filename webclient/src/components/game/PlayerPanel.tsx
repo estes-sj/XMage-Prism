@@ -6,7 +6,7 @@ import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
-import { CardTile } from '../CardTile'
+import { CardTile, pressWithKey } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
@@ -132,7 +132,11 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
       data-player-id={player.id}
       data-testid="player-panel"
       onClick={targetable ? () => void answerUuid(player.id) : undefined}
+      tabIndex={targetable ? 0 : undefined}
+      role={targetable ? 'button' : undefined}
+      onKeyDown={targetable ? pressWithKey : undefined}
     >
+      {targetable && <span className="sr-only">Choose {player.you ? 'yourself' : player.name}</span>}
       <div className="pp-head">
         <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
         <span className="pp-name" title={player.name}>

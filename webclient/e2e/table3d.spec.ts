@@ -148,3 +148,27 @@ test('the camera button saves a picture of the screen, the 3D table included, an
     await page.getByTestId('view-toggle').click()
   }
 })
+
+test('dice: the face on top after every roll is the number rolled, for the d6, the d20 and the coin', async ({ page }) => {
+  await open(page)
+  const bar = page.getByTestId('toy-bar')
+  for (const name of ['d6', 'd20', 'Coin']) await bar.getByRole('button', { name, exact: true }).click()
+  const toys = () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.toys as { id: string; sides: number; value: number; rolls: number }[])
+  await expect.poll(async () => (await toys()).length).toBe(3)
+  const seen = new Set<string>()
+  for (const toy of await toys()) {
+    for (let i = 0; i < 20; i++) {
+      const before = (await toys()).find((t) => t.id === toy.id)!
+      await page.evaluate(([id]) => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().toy('diceRoll', { id }), [toy.id])
+      // the roll counts up even when the same number comes up, then the die settles
+      await expect.poll(async () => (await toys()).find((t) => t.id === toy.id)!.rolls).toBe(before.rolls + 1)
+      const now = (await toys()).find((t) => t.id === toy.id)!
+      await expect
+        .poll(() => page.evaluate((id) => window.__table3d?.dieFace(id) ?? null, toy.id), { message: `d${toy.sides} roll ${i + 1}` })
+        .toEqual({ value: now.value, rolling: false })
+      seen.add(`${toy.sides}:${now.value}`)
+    }
+  }
+  // 20 rolls of each show more than one face, so the check could tell a stuck die
+  for (const sides of [6, 20, 2]) expect([...seen].filter((s) => s.startsWith(`${sides}:`)).length, `faces seen on the ${sides}-sided die`).toBeGreaterThan(1)
+})

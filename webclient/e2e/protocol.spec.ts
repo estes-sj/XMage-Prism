@@ -113,6 +113,31 @@ test.describe('deck API', () => {
     ws.close()
   })
 
+  test('lists from Arena, Moxfield, Archidekt, MTGO and XMage files read with their sideboard, and unknown names are named', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    const read = async (text: string) => (await call('deckPreview', { text, deckType: '' })).payload.deck as { main: { name: string; count: number }[]; sideboard: { name: string; count: number }[]; errors: string[] }
+    const total = (list: { count: number }[]) => list.reduce((n, e) => n + e.count, 0)
+    const cases: Record<string, string> = {
+      arena: 'Deck\n4 Lightning Bolt (M11) 149\n20 Mountain\n\nSideboard\n2 Shock\n',
+      'arena with companion and commander': 'Deck\n4 Lightning Bolt\n20 Mountain\n\nCommander\n1 Shock\n\nCompanion\n1 Kinnan, Bonder Prodigy\n',
+      moxfield: '4 Lightning Bolt (M11) 149 *F*\n20 Mountain (M21) 271\n\nSideboard\n2 Shock (M21) 159\n',
+      archidekt: '4x Lightning Bolt (m11) 149 [Burn]\n20x Mountain (m21) 271 [Land] ^Have,#37d67a^\n\nSideboard\n2x Shock\n',
+      mtgo: '4 Lightning Bolt\n20 Mountain\nSB: 2 Shock\n',
+      xmage: '4 [M11:149] Lightning Bolt\n20 [M21:271] Mountain\nSB: 2 [M21:159] Shock\n',
+      'mtgo dek': '<?xml version="1.0" encoding="utf-8"?>\n<Deck>\n<Cards CatID="1" Quantity="4" Sideboard="false" Name="Lightning Bolt" />\n<Cards CatID="2" Quantity="20" Sideboard="false" Name="Mountain" />\n<Cards CatID="3" Quantity="2" Sideboard="true" Name="Shock" />\n</Deck>\n',
+    }
+    for (const [format, text] of Object.entries(cases)) {
+      const deck = await read(text)
+      expect(deck.main.find((e) => e.name === 'Lightning Bolt')?.count, `${format}: bolts`).toBe(4)
+      expect(total(deck.main), `${format}: deck size`).toBeGreaterThanOrEqual(24)
+      expect(deck.sideboard.length, `${format}: a sideboard`).toBeGreaterThan(0)
+      expect(deck.errors.filter((e) => !/outdated card number|replaced to/.test(e)), `${format}: errors`).toEqual([])
+    }
+    const unknown = await read('4 Lightning Bolt\n3 Not A Real Card\n')
+    expect(unknown.errors.join(' ')).toContain("'Not A Real Card'")
+    ws.close()
+  })
+
   test('a DOCTYPE is refused and an unknown format name is ignored', async ({ baseURL }) => {
     const { ws, call } = await connected(baseURL)
     const bad = await call('deckPreview', { text: '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><deck/>', format: 'cod' })

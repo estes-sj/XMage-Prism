@@ -47,7 +47,7 @@ export function GameMenu() {
     void act(next ? on : off, null, true)
   }
   const check = (label: string, on: boolean, change: () => void): ReactNode => (
-    <button className="menu-item" role="menuitemcheckbox" aria-checked={on} onClick={change}>
+    <button className="menu-item" role="checkbox" aria-checked={on} onClick={change}>
       <span className="menu-check">{on ? '✓' : ''}</span>
       {label}
     </button>
@@ -61,11 +61,11 @@ export function GameMenu() {
 
   return (
     <div className="game-menu" ref={ref}>
-      <button className="small" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="game-menu-button">
+      <button className="small" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="game-menu-button">
         Game ▾
       </button>
       {open && (
-        <div className="menu" role="menu" data-testid="game-menu">
+        <div className="menu" role="group" aria-label="Game menu" data-testid="game-menu">
           {!watching && (
             <>
               {check('Hold priority', holding, () => {

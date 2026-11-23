@@ -25,7 +25,7 @@ async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
 
 const turnOf = async (page: Page) => Number(((await page.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
 
-for (const total of [4, 5, 6]) {
+for (const total of [4, 5, 6, 8]) {
   test(`${total} players: every seat shows in 2D and on the 3D table without overlapping, and the game plays on`, async ({ page }) => {
     await freeForAll(page, total)
     await expect(page.locator('.seat.mine')).toHaveCount(1)

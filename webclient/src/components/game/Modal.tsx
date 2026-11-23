@@ -42,7 +42,9 @@ export function Modal({ title, children, onClose, wide, footer, testId }: Props)
             </button>
           )}
         </header>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body" tabIndex={0}>
+          {children}
+        </div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
     </div>,

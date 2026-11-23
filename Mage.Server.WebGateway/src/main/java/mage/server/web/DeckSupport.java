@@ -44,10 +44,10 @@ final class DeckSupport {
         if (text.toLowerCase(Locale.ENGLISH).contains("<!doctype")) {
             throw new IllegalArgumentException("Deck files with a DOCTYPE are not accepted");
         }
-        String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(text);
+        String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(trimAll(text));
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
-            Files.write(file, (extension.equals("txt") ? applySections(text) : text).getBytes(StandardCharsets.UTF_8));
+            Files.write(file, (extension.equals("txt") ? applySections(text) : extension.equals("mtga") ? trimAll(text) : text).getBytes(StandardCharsets.UTF_8));
             StringBuilder messages = new StringBuilder();
             DeckCardLists lists = DeckImporter.importDeckFromFile(file.toString(), messages, false);
             for (String line : messages.toString().split("\n")) {
@@ -72,12 +72,15 @@ final class DeckSupport {
      */
     static String applySections(String text) {
         String[] lines = text.split("\r?\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = trimSiteMarks(lines[i]);
+        }
         boolean any = false;
         for (String line : lines) {
             any |= SECTION.matcher(line.trim()).matches();
         }
         if (!any) {
-            return text;
+            return String.join("\n", lines);
         }
         StringBuilder out = new StringBuilder();
         String part = "main";
@@ -96,6 +99,27 @@ final class DeckSupport {
             }
         }
         return out.toString();
+    }
+
+    /** The Arena importer reads its own section headings, only the marks other sites add are removed. */
+    private static String trimAll(String text) {
+        String[] lines = text.split("\r?\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = trimSiteMarks(lines[i]);
+        }
+        return String.join("\n", lines);
+    }
+
+    private static final Pattern QUANTITY_X = Pattern.compile("^(\\d+)x\\s+");
+    private static final Pattern TRAILING_MARKS = Pattern.compile("(\\s+(\\*[A-Za-z]+\\*|\\[[^\\]]*\\]|\\^[^^]*\\^))+\\s*$");
+
+    /** Archidekt writes "1x Name", Moxfield and Archidekt add "*F*" for foils, "[Category]" and "^Tag^" after the card. */
+    static String trimSiteMarks(String line) {
+        String t = line.trim();
+        if (t.startsWith("//") || t.startsWith("#")) {
+            return line;
+        }
+        return TRAILING_MARKS.matcher(QUANTITY_X.matcher(t).replaceFirst("$1 ")).replaceFirst("");
     }
 
     /** The importer's wording is for the Swing client's log, say what is wrong and what to do about it. */

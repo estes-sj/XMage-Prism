@@ -65,6 +65,9 @@ final class CardSearch {
     }
 
     static Dto.CardSearchResult search(Dto.CardQuery q) {
+        if (q == null) {
+            throw new IllegalArgumentException("A card search needs a query");
+        }
         int limit = Math.max(1, Math.min(q.limit() <= 0 ? 60 : q.limit(), MAX_PAGE));
         int offset = Math.max(0, q.offset());
         String text = q.text() == null ? "" : q.text().trim();

@@ -346,3 +346,12 @@ hand:Human:Slaughter the Strong:1
 token:Human:SoldierToken:20
 battlefield:Human:Grizzly Bears:6
 battlefield:Opponent:Grizzly Bears:10
+
+[mdfc-spell]
+battlefield:Human:Island:5
+battlefield:Human:Grizzly Bears:2
+hand:Human:Augmenter Pugilist:1
+
+[room]
+battlefield:Human:Island:3
+hand:Human:Bottomless Pool // Locker Room:1

@@ -16,6 +16,7 @@ import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, sea
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
+import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture } from './textures'
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
@@ -531,7 +532,7 @@ function CameraBar({ opponents, arranged }: { opponents: Player[]; arranged: boo
 declare global {
   interface Window {
     /** for end-to-end tests: where a card (or a player's life plate, or a toy as toy:id) is on screen, and draw counts */
-    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number } }
+    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null }
   }
 }
 
@@ -566,6 +567,15 @@ function ScreenProbe() {
         const p = mesh.getWorldPosition(new Vector3()).project(camera)
         const box = gl.domElement.getBoundingClientRect()
         return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+      },
+      dieFace(id) {
+        const body = get().scene.getObjectByName(`toy:${id}`)?.getObjectByName('die-body')
+        const shape = body && shapeOf(body.userData.sides)
+        if (!body || !shape) return null
+        const q = body.getWorldQuaternion(new Quaternion())
+        const up = new Vector3(0, 1, 0)
+        const top = shape.faces.reduce((a, b) => (b.normal.clone().applyQuaternion(q).dot(up) > a.normal.clone().applyQuaternion(q).dot(up) ? b : a))
+        return { value: top.value, rolling: !!body.userData.rolling }
       },
       stats() {
         const { info } = get().gl

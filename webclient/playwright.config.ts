@@ -1,6 +1,11 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 // The tests drive a running server: BASE_URL=http://localhost:8080 npm run e2e
+//   BROWSERS=firefox,chromium npm run e2e     other engines (WebKit needs system libraries Playwright cannot install on Fedora)
+//   DEVICE="iPhone 13" npm run e2e            a phone or tablet shape, drawn by Chromium
+const engines = (process.env.BROWSERS ?? 'chromium').split(',') as ('chromium' | 'firefox' | 'webkit')[]
+const device = process.env.DEVICE
+
 export default defineConfig({
   testDir: 'e2e',
   timeout: 300_000,
@@ -10,5 +15,8 @@ export default defineConfig({
     viewport: { width: 1360, height: 860 },
     trace: 'off',
   },
+  projects: device
+    ? [{ name: device, use: { ...devices[device], browserName: 'chromium' } }]
+    : engines.map((browserName) => ({ name: browserName, use: { browserName } })),
   reporter: [['list']],
 })

@@ -1,0 +1,43 @@
+import { expect, test } from './test'
+import { login, uniqueName } from './helpers'
+
+// Phones and tablets (test plan 4), drawn by Chromium with a device's size, pixel ratio and touch. Taps, not clicks.
+//   for d in 'iPhone 13' 'Pixel 7' 'iPad (gen 7)'; do DEVICE="$d" BASE_URL=http://localhost:8080 npm run e2e -- phones; done
+test.skip(!process.env.DEVICE, 'set DEVICE to a Playwright device name')
+test.describe.configure({ timeout: 400_000 })
+test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
+
+
+test('lobby, deck editor, and a game against the computer to the end', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  const sideways = async (where: string) => {
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    expect(w[0], `${where}: the page is ${w[0]} wide in a ${w[1]} window`).toBeLessThanOrEqual(w[1] + 1)
+  }
+  await login(page, uniqueName('ph'))
+  await sideways('lobby')
+  await page.getByTestId('open-editor').tap()
+  await expect(page.getByTestId('deck-editor')).toBeVisible()
+  await sideways('deck editor')
+  await page.goto('/')
+  if (await page.getByPlaceholder(/letters, digits/).isVisible().catch(() => false)) await login(page, uniqueName('ph'))
+  await expect(page.getByTestId('create-table')).toBeVisible()
+  await page.getByRole('button', { name: /Load: Mono red/ }).tap()
+  await page.getByRole('button', { name: 'Duel', exact: true }).tap()
+  await page.getByTestId('create-table').tap()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+  await sideways('game')
+  // the 3D table is not offered where it cannot draw well, or it falls back to the flat board
+  // the opening question is on the screen and its button can be tapped (a whole game is played by the other specs)
+  await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
+  // who starts (when the coin gives it) and the mulligan question are answered with taps
+  for (let i = 0; i < 40 && (await page.locator('.prompt[data-prompt]').getAttribute('data-prompt').catch(() => null)) !== 'GAME_SELECT'; i++) {
+    if (await page.getByTestId('ask-right').isVisible().catch(() => false)) await page.getByTestId('ask-right').tap()
+    else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible().catch(() => false)) await page.locator('.seat.mine .player-panel.hl-target .pp-head').tap()
+    await page.waitForTimeout(500)
+  }
+  await expect(page.locator('.prompt[data-prompt=GAME_SELECT]')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('game-menu-button').tap()
+  await page.getByTestId('concede-match').tap()
+  await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
+})

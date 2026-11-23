@@ -379,3 +379,22 @@ ul.legality {
   background: none;
   box-shadow: 0 0 0 2px var(--c);
 }
+
+/* on a phone the two columns do not fit side by side: the cards, then the deck, one under the other */
+@media (max-width: 960px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    overflow-y: auto;
+  }
+  .editor-body > .left,
+  .editor-body > .right {
+    overflow-y: visible;
+  }
+  .deck-name {
+    width: min(220px, 100%);
+  }
+  .deck-stats {
+    overflow-x: auto;
+  }
+}

@@ -14,6 +14,13 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `DumpImageTables.java` | Dumps the original client's card and token image tables to `webclient/src/images/scryfall-tables.json` |
 | `RemotingCheck.java` | The classic remoting protocol (what the Swing client uses) still works next to the gateway |
 
+| `fuzz.mjs [url]` | A hostile client: every command gets broken JSON, wrong types, huge strings and unknown ids, before and after sign-in. No answer may show Java text, the socket and the server must stay up |
+| `abuse.mjs [url]` | Acting for another player, cheats on a normal server, replays, names and sign-in limits, the picture proxy, feedback limits, a flood of messages and of refused sign-ins. Run it on a throw-away stack with `FEEDBACK_WEBHOOK=` empty |
+| `soak.mjs url games turns players` | Many games against the computer. `SOAK_PARALLEL=n` plays n at once, `SOAK_DUMP=dir` saves the deck and last prompts of a game with a problem, `SOAK_DECK` uses one deck |
+| `lobby-load.mjs [url] [people]` | People in the lobby: joining, listing tables and chat, with timings |
+| `many-humans.mjs [url] [computers] [turns]` | Three people and five computers in one free for all, played to the end |
+| `persist.mjs before\|after [url]` | An account, a saved deck and a recovery code survive a restart: run `before`, restart the server, run `after` |
+
 `url` defaults to `ws://localhost:8080/ws`.
 
 Set `DEBUG=1` on `commander-duel.mjs` to see every message, and `PASS_ACTION=PASS_PRIORITY_UNTIL_TURN_END_STEP`

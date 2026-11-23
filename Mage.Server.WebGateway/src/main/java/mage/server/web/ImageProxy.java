@@ -62,7 +62,8 @@ final class ImageProxy {
     static boolean allowed(String address) {
         try {
             URI uri = URI.create(address);
-            return "https".equals(uri.getScheme()) && uri.getHost() != null && HOSTS.contains(uri.getHost().toLowerCase(Locale.ROOT)) && uri.getUserInfo() == null;
+            return "https".equals(uri.getScheme()) && uri.getHost() != null && HOSTS.contains(uri.getHost().toLowerCase(Locale.ROOT)) && uri.getUserInfo() == null
+                    && (uri.getPort() == -1 || uri.getPort() == 443);
         } catch (IllegalArgumentException e) {
             return false;
         }

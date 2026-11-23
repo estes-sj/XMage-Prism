@@ -960,3 +960,22 @@ kbd {
 .mini-menu {
   z-index: 20;
 }
+
+/* a card or player that can be used shows where the keyboard focus is */
+.card-tile:focus-visible,
+.player-panel:focus-visible {
+  outline: 3px solid var(--acc-hi);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

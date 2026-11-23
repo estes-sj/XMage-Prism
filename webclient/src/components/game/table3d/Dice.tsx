@@ -130,6 +130,7 @@ export function Die({ toy, turn, floor }: { toy: Toy; turn: number; floor: numbe
     g.quaternion.copy(r ? new Quaternion().setFromAxisAngle(r.axis, r.spin * left).multiply(target) : target)
     // a tumbling die stands on a corner, so it is lifted to keep it out of the table
     g.position.y = floor + shape.rest + hop + (shape.reach - shape.rest) * Math.min(1, left * 3)
+    g.userData.rolling = !!r && t < 1
     if (r && t < 1) invalidate()
     else roll.current = null
   })
@@ -138,7 +139,7 @@ export function Die({ toy, turn, floor }: { toy: Toy; turn: number; floor: numbe
   const faces = materialsOf(toy.sides, shape)
   return (
     <>
-      <group ref={ref}>
+      <group ref={ref} name="die-body" userData={{ sides: toy.sides }}>
         <mesh geometry={shape.geometry} material={faces.length === 1 ? faces[0] : faces} />
       </group>
       <mesh rotation-x={FLAT} position-y={floor + 0.02} raycast={() => null}>
