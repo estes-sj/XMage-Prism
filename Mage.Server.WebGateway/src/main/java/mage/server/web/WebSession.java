@@ -47,6 +47,12 @@ final class WebSession {
         return t;
     });
 
+    private static final java.util.concurrent.ExecutorService SUGGESTIONS = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "web-gateway-card-suggestions");
+        t.setDaemon(true);
+        return t;
+    });
+
     private final ManagerFactory managers;
     private final MageServer server;
     private final WsContext ws;
@@ -264,6 +270,23 @@ final class WebSession {
             case "deckPreview": {
                 Dto.DeckPreview preview = DeckSupport.preview(payload.path("text").asText(""), payload.path("deckType").asText(null), payload.path("format").asText(null));
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(preview)));
+                break;
+            }
+            case "cardSuggest": {
+                // Scryfall and the model can take seconds: answered off the socket thread, two at a time for the whole server
+                String name = payload.path("name").asText(""), colors = payload.path("colors").asText(""), deckType = payload.path("deckType").asText("");
+                String who = userName == null || userName.isEmpty() ? String.valueOf(sessionId) : userName;
+                SUGGESTIONS.execute(() -> {
+                    try {
+                        Dto.CardSuggestion found = CardSuggest.suggest(name, colors, deckType, who);
+                        reply(id, p -> p.set("suggestion", Json.MAPPER.valueToTree(found)));
+                    } catch (IllegalArgumentException e) {
+                        sendError(id, e.getMessage());
+                    } catch (Exception e) {
+                        logger.warn("card suggestion for " + name + " failed", e);
+                        sendError(id, "Suggestions are not available right now");
+                    }
+                });
                 break;
             }
             case "savedDecks":

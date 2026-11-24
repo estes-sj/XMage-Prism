@@ -175,7 +175,44 @@ final class DeckSupport {
         if (deckType != null && !deckType.isEmpty()) {
             valid = validate(lists, deckType, validation);
         }
-        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid);
+        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid, missing(text, errors));
+    }
+
+    private static final Pattern MISSING = Pattern.compile("^Line (\\d+): '(.*)' is not in this XMage version\\.");
+    private static final Pattern LINE_COUNT = Pattern.compile("^(?:SB:\\s*)?(\\d{1,4})");
+
+    /** the Arena importer quotes the whole line, "1 Name (SET) 123", and gives no line number */
+    private static final Pattern MISSING_MTGA = Pattern.compile("^Could not find card for '(\\d{1,4})\\s+(.+?)(?:\\s+\\([A-Za-z0-9]{2,6}\\)(?:\\s+\\S+)?)?'$");
+    private static final Pattern MISSING_DCK = Pattern.compile("^Line (\\d+): ERROR, can't find card \\[(.*)\\]$");
+
+    /** The cards the importers could not find (tokens left out), with the number written on their line (1 when it has none). */
+    static List<Dto.Missing> missing(String text, List<String> errors) {
+        String[] lines = text.split("\r?\n", -1);
+        List<Dto.Missing> out = new ArrayList<>();
+        for (String error : errors) {
+            java.util.regex.Matcher arena = MISSING_MTGA.matcher(error);
+            if (arena.matches()) {
+                out.add(new Dto.Missing(arena.group(2), 0, Math.max(1, Math.min(99, Integer.parseInt(arena.group(1))))));
+                continue;
+            }
+            java.util.regex.Matcher m = MISSING.matcher(error);
+            if (!m.find()) {
+                m = MISSING_DCK.matcher(error);
+                if (!m.matches()) {
+                    continue;
+                }
+            }
+            int line = Integer.parseInt(m.group(1));
+            int count = 1;
+            if (line >= 1 && line <= lines.length) {
+                java.util.regex.Matcher c = LINE_COUNT.matcher(lines[line - 1].trim());
+                if (c.find()) {
+                    count = Math.max(1, Math.min(99, Integer.parseInt(c.group(1))));
+                }
+            }
+            out.add(new Dto.Missing(m.group(2), line, count));
+        }
+        return out;
     }
 
     /**
@@ -298,8 +335,22 @@ final class DeckSupport {
         }
     }
 
+    private static final Map<String, String> TYPE_BY_NAME = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A table lists its validator's own name ("Commander"); the factory knows it by its deck type ("Variant Magic - Commander"). */
+    static String deckTypeKey(String deckType) {
+        if (DeckValidatorFactory.instance.getDeckTypes().contains(deckType)) {
+            return deckType;
+        }
+        return TYPE_BY_NAME.computeIfAbsent(deckType, name -> new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream()
+                .filter(type -> {
+                    DeckValidator v = DeckValidatorFactory.instance.createDeckValidator(type);
+                    return v != null && name.equals(v.getName());
+                }).findFirst().orElse(name));
+    }
+
     private static boolean validate(Deck deck, String deckType, List<String> out) {
-        DeckValidator validator = DeckValidatorFactory.instance.createDeckValidator(deckType);
+        DeckValidator validator = DeckValidatorFactory.instance.createDeckValidator(deckTypeKey(deckType));
         if (validator == null) {
             out.add("Unknown deck type: " + deckType);
             return false;

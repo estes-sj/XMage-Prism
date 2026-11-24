@@ -32,11 +32,21 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
         c.pages().forEach(watch)
         c.on('page', watch)
       }
+      // the "play with this deck?" question would stop every test that makes a table; its own tests turn it back on
+      const noDeckQuestion = (c: BrowserContext) => c.addInitScript(() => {
+        try {
+          localStorage.setItem('xmage.confirmDeck', '0')
+        } catch {
+          // storage blocked, the page asks
+        }
+      })
       watchContext(context)
+      await noDeckQuestion(context)
       const newContext = browser.newContext.bind(browser)
       browser.newContext = async (...args) => {
         const c = await newContext(...args)
         watchContext(c)
+        await noDeckQuestion(c)
         return c
       }
       await use()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_DECKS, putDeck, toDck } from './savedDecks'
+import { deckNameOf, MAX_DECKS, putDeck, toDck } from './savedDecks'
 import type { SavedDeck } from '../protocol/dto'
 
 const d = (name: string): SavedDeck => ({ name, text: '1 [M10:146] Lightning Bolt', cards: 1, updated: 0 })
@@ -23,5 +23,13 @@ describe('toDck', () => {
   it('keeps printings and marks the sideboard', () => {
     const e = (name: string, setCode: string, number: string, count: number) => ({ name, setCode, number, count }) as never
     expect(toDck({ name: '', main: [e('Lightning Bolt', 'M10', '146', 4)], side: [e('Sol Ring', '', '', 1)] })).toBe('4 [M10:146] Lightning Bolt\nSB: 1 Sol Ring')
+  })
+})
+
+describe('deckNameOf', () => {
+  it('names a saved deck whatever the line endings, and nothing for a pasted one', () => {
+    const decks = [d('Burn'), { ...d('Goblins'), text: '1 Krenko, Mob Boss\n59 Mountain' }]
+    expect(deckNameOf('1 Krenko, Mob Boss\r\n59 Mountain\n', decks)).toBe('Goblins')
+    expect(deckNameOf('4 Shock', decks)).toBeNull()
   })
 })

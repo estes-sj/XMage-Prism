@@ -19,6 +19,14 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-24',
+    items: [
+      feature('Cards XMage does not have yet get a See suggestions in deck editor button. The editor shows each one as Scryfall knows it, with up to three cards XMage has that do the same job, ready to swap in'),
+      feature('A misspelt card name in a decklist is offered under its right name in the deck editor'),
+      feature('Creating or joining a table asks Play with this deck? first. It shows the deck, its commander and whether it fits the table, and another saved or sample deck can be picked there. Tick Don’t ask again to skip it'),
+    ],
+  },
+  {
     day: '2026-11-23',
     items: [
       feature('The gallery has three more shots of this client on the 3D table: a main phase, declaring blockers and the winning attack'),

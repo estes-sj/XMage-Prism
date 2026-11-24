@@ -398,3 +398,64 @@ ul.legality {
     overflow-x: auto;
   }
 }
+
+/* cards the decklist named that XMage does not have, with stand-ins */
+.missing-cards {
+  background: #17140eb8;
+  backdrop-filter: blur(6px);
+  border: 2px solid #8a3a2a;
+  border-radius: 12px / 9px;
+  padding: 10px 12px;
+}
+.missing-cards .hint {
+  margin-left: 8px;
+}
+.missing-row {
+  display: grid;
+  grid-template-columns: 118px minmax(180px, 1fr) minmax(200px, 2fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff1a;
+}
+.missing-card img {
+  width: 118px;
+  border-radius: 6px;
+  display: block;
+}
+.missing-text h4 {
+  margin: 0 0 4px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.missing-text p {
+  margin: 0 0 6px;
+}
+.missing-text a {
+  display: block;
+  margin: 6px 0;
+}
+.missing-suggestions p {
+  margin: 0 0 6px;
+}
+.suggestion-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .missing-row {
+    grid-template-columns: 90px 1fr;
+  }
+  .missing-card img {
+    width: 90px;
+  }
+  .missing-suggestions {
+    grid-column: 1 / -1;
+  }
+}
+.suggestion-card .deck-card-buttons {
+  position: static;
+  display: flex;
+  margin-top: 4px;
+}

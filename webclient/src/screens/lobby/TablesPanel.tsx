@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useMemo, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
+import { useDeckConfirm } from './DeckConfirm'
 
 /** The original's format buttons, matched on the deck type the same way. */
 const FORMATS: [string, RegExp][] = [
@@ -48,6 +49,7 @@ function TableRow({ table }: { table: Table }) {
   const deckText = useStore((s) => s.deckText)
   const monteCarlo = useStore((s) => s.serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') ?? false)
   const joinTable = useStore((s) => s.joinTable)
+  const { confirm: confirmDeck, dialog: deckDialog } = useDeckConfirm()
   const addAi = useStore((s) => s.addAi)
   const startMatch = useStore((s) => s.startMatch)
   const watchTable = useStore((s) => s.watchTable)
@@ -64,7 +66,7 @@ function TableRow({ table }: { table: Table }) {
 
   const join = () => {
     const password = table.passworded ? (prompt('This table needs a password') ?? null) : ''
-    if (password !== null) void joinTable(table.id, deckText, password)
+    if (password !== null) void confirmDeck(table.deckType, () => void joinTable(table.id, useStore.getState().deckText, password))
   }
 
   return (
@@ -138,6 +140,7 @@ function TableRow({ table }: { table: Table }) {
             Watch
           </button>
         )}
+        {deckDialog}
       </td>
     </tr>
   )

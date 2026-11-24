@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CardResult, DeckEntry, GenOptions, GeneratedDeck, Legality, SetInfo } from '../../protocol/dto'
+import type { CardResult, DeckPreview, GenOptions, GeneratedDeck, Legality, Missing, SetInfo } from '../../protocol/dto'
 import { Modal } from '../../components/game/Modal'
 import { BASIC_LANDS, COLOR_NAMES, count, suggestLands, type Deck } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
@@ -22,12 +22,12 @@ export const IMPORT_FORMATS: { id: string; label: string }[] = [
   { id: 'json', label: 'MTGJSON (.json)' },
 ]
 
-export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side'>, add: boolean, name?: string) => void }) {
+export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side'>, add: boolean, name: string | undefined, missing: Missing[]) => void }) {
   const rpc = useStore((s) => s.rpc)
   const [text, setText] = useState('')
   const [format, setFormat] = useState('')
   const [name, setName] = useState<string | undefined>()
-  const [result, setResult] = useState<{ main: DeckEntry[]; sideboard: DeckEntry[]; errors: string[] } | null>(null)
+  const [result, setResult] = useState<DeckPreview | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
 
@@ -35,7 +35,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
     setBusy(true)
     setFailed(null)
     try {
-      const { deck } = await rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[]; errors: string[] } }>('deckPreview', { text, format, deckType: '' })
+      const { deck } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, format, deckType: '' })
       setResult(deck)
     } catch (e) {
       setResult(null)
@@ -56,7 +56,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
   }
 
   const found = result ? count(result.main) + count(result.sideboard) : 0
-  const unknown = result ? [...result.main, ...result.sideboard].filter((e) => !e.card).map((e) => e.name) : []
+  const unknown = result ? [...result.main, ...result.sideboard].filter((e) => !e.card).length + (result.missing?.length ?? 0) : 0
 
   return (
     <Modal
@@ -67,15 +67,15 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
       footer={
         <>
           <span className="muted hint">
-            {result ? `${count(result.main)} in the deck, ${count(result.sideboard)} in the sideboard${unknown.length ? `, ${unknown.length} not found` : ''}` : 'Paste a list or choose a file, then read it.'}
+            {result ? `${count(result.main)} in the deck, ${count(result.sideboard)} in the sideboard${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or choose a file, then read it.'}
           </span>
           <button onClick={() => void read()} disabled={!text.trim() || busy}>
             {busy ? 'Reading…' : 'Read it'}
           </button>
-          <button disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, true)}>
+          <button disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, true, undefined, result.missing ?? [])}>
             Add to deck
           </button>
-          <button className="primary" disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, false, name)}>
+          <button className="primary" disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, false, name, result.missing ?? [])}>
             Replace deck
           </button>
         </>

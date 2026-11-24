@@ -13,6 +13,7 @@ import { FinishedMatches, Players, RoomChat } from './lobby/RoomPanels'
 import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
+import { useDeckConfirm } from './lobby/DeckConfirm'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -113,6 +114,11 @@ function DeckBox({ deckType }: { deckType: string }) {
               {e}
             </div>
           ))}
+          {!!preview.missing?.length && (
+            <button className="small" onClick={() => setEditorOpen(true)} data-testid="see-suggestions">
+              See suggestions in deck editor
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -229,23 +235,24 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       setHumans(open ? Math.max(1, t.minPlayers - 1) : 0)
     }
   }
-  /** Checks the deck against the rules first, so a refusal is explained here rather than by the server afterwards. */
-  const create = async (over: Partial<Parameters<typeof createTable>[0]> = {}) => {
-    const rules = over.deckType ?? deckType
+  const { confirm: confirmDeck, dialog: deckDialog } = useDeckConfirm()
+  /** Asks which deck to play first (which also checks it against the rules), so a refusal is explained here rather than by the server afterwards. */
+  const create = (over: Partial<Parameters<typeof createTable>[0]> = {}) => {
+    if (creating) return
     setProblem(null)
+    // busy during the deck check too, so a second click cannot make a second table
+    setCreating(true)
+    void confirmDeck(over.deckType ?? deckType, () => void make(over)).finally(() => setCreating(false))
+  }
+  const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
     try {
-      const { deck } = await rpc<{ deck: { valid: boolean; errors: string[]; validationErrors: string[] } }>('deckPreview', { text: deckText, deckType: rules })
-      if (!deck.valid) {
-        const why = [...deck.errors, ...deck.validationErrors].slice(0, 4)
-        setProblem(`Your deck is not valid for ${rules}.${why.length ? ' ' + why.join(' ') : ''} Change the deck rules or fix the deck.`)
-        return
-      }
       await createTable({
         name: `${username}'s game`,
         gameType,
         deckType,
-        deckText,
+        // read now: the deck may have been swapped in the question
+        deckText: useStore.getState().deckText,
         seats: [...Array<string>(computers).fill(aiKind), ...Array<string>(humans).fill('HUMAN')],
         aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
         aiRandom: vsAi && aiDeck === 'random' && !aiText,
@@ -263,7 +270,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     const freeForAll = serverState?.gameTypes.find((g) => g.minPlayers <= seats && g.maxPlayers >= seats && /free for all/i.test(g.name))
     const name = seats === 2 ? 'Two Player Duel' : freeForAll?.name
     if (!name) return
-    void create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined, aiRandom: false })
+    create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined, aiRandom: false })
   }
 
   return (
@@ -461,7 +468,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         className="primary"
         disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
         title={!deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText ? 'Pick the computer’s deck first' : undefined}
-        onClick={() => void create()}
+        onClick={() => create()}
         data-testid="create-table"
       >
         {creating ? 'Creating…' : vsAi ? 'Create table and play' : 'Create table'}
@@ -471,6 +478,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           {problem}
         </div>
       )}
+      {deckDialog}
     </section>
   )
 }

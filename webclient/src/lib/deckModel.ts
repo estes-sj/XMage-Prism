@@ -44,7 +44,20 @@ export function toText(deck: Deck): string {
   return deck.side.length ? `${lines(deck.main)}\n\n${lines(deck.side)}` : lines(deck.main)
 }
 
-export type SortBy = 'type' | 'cost' | 'color' | 'rarity' | 'name'
+const lettersOf = (c: CardResult) => (c.colors + c.manaCost).replace(/[^WUBRG]/g, '')
+
+/**
+ * The deck's colours as WUBRG letters, what replacement cards must fit: the commander's colours when the sideboard holds
+ * only one or two legendary creatures, otherwise every colour in the main deck.
+ */
+export function deckColors(deck: Pick<Deck, 'main' | 'side'>): string {
+  const commanders = deck.side.filter((e) => e.card?.supertypes.includes('Legendary') && e.card.types.includes('Creature'))
+  const from = commanders.length >= 1 && commanders.length === deck.side.length && deck.side.length <= 2 ? commanders : deck.main
+  const found = new Set(from.flatMap((e) => (e.card ? [...lettersOf(e.card)] : [])))
+  return [...'WUBRG'].filter((ch) => found.has(ch)).join('')
+}
+
+export type SortBy ='type' | 'cost' | 'color' | 'rarity' | 'name'
 
 export const SORTS: { id: SortBy; label: string }[] = [
   { id: 'type', label: 'Card type' },

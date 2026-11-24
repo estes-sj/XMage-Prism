@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, entryKey, removeCard, statsOf } from './deckModel'
+import { addCard, deckColors, entryKey, removeCard, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -35,5 +35,21 @@ describe('two printings of one card', () => {
   it('adds to the same printing, and a new printing to the card already listed', () => {
     expect(addCard(list, b)[1].count).toBe(3)
     expect(addCard([entry(3, a)], b)).toEqual([entry(4, a)])
+  })
+})
+
+describe('deckColors', () => {
+  const bolt = entry(4, card({ name: 'Bolt', manaCost: '{R}', colors: 'R' }))
+  const growth = entry(4, card({ name: 'Growth', manaCost: '{G}', colors: 'G' }))
+  it('takes every colour of the main deck', () => {
+    expect(deckColors({ main: [growth, bolt], side: [] })).toBe('RG')
+  })
+  it('takes the commander colours, cost symbols included', () => {
+    const krenko = entry(1, card({ name: 'Krenko', supertypes: ['Legendary'], manaCost: '{2}{R}{R}', colors: 'R' }))
+    expect(deckColors({ main: [growth, bolt], side: [krenko] })).toBe('R')
+  })
+  it('ignores a sideboard that is not a commander', () => {
+    const side = [entry(1, card({ name: 'A', supertypes: ['Legendary'], colors: 'W' })), entry(3, card({ name: 'B', colors: 'U' })), entry(1, card({ name: 'C' }))]
+    expect(deckColors({ main: [bolt], side })).toBe('R')
   })
 })

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CardResult, DeckEntry, GeneratedDeck, SetInfo } from '../protocol/dto'
+import type { CardResult, DeckPreview, GeneratedDeck, Missing, SetInfo } from '../protocol/dto'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, count, EMPTY_DECK, entryKey, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
+import { addCard, count, deckColors, EMPTY_DECK, entryKey, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
 import { savedOf, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
@@ -10,6 +10,7 @@ import { CardBrowser } from './deck/CardBrowser'
 import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog } from './deck/DeckDialogs'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
+import { MissingCards } from './deck/MissingCards'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | null
 
@@ -29,6 +30,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
+  const [missing, setMissing] = useState<Missing[]>([])
 
   // the lobby's deck is where editing starts
   useEffect(() => {
@@ -36,8 +39,12 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => alive && setSets(r.sets))
     if (editing) void open(editing.name, editing.text)
     else if (deckText.trim()) {
-      void rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text: deckText, deckType: '' }).then(
-        (r) => alive && setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard }),
+      void rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then(
+        (r) => {
+          if (!alive) return
+          setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard })
+          setMissing(r.deck.missing ?? [])
+        },
       )
     }
     return () => {
@@ -73,6 +80,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
+  const colors = useMemo(() => deckColors(deck), [deck])
   const add = (card: CardResult, toSide: boolean) => change((d) => (toSide ? { ...d, side: addCard(d.side, card) } : { ...d, main: addCard(d.main, card) }))
 
   const move = (from: 'main' | 'side') => (key: string) =>
@@ -85,13 +93,15 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const take = (generated: GeneratedDeck) => {
     change((d) => ({ ...d, main: generated.main, side: generated.sideboard }))
+    setMissing([])
     setDialog(null)
     flash(generated.notes[0] ?? `Made a deck of ${count(generated.main)} cards`)
   }
 
   const open = async (name: string, text: string) => {
-    const { deck: d } = await rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text, deckType: '' })
+    const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType: '' })
     setDeck({ name, main: d.main, side: d.sideboard })
+    setMissing(d.missing ?? [])
     setLoadedName(name)
     setDirty(false)
   }
@@ -121,8 +131,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     } else {
       const sample = SAMPLE_DECKS.find((s) => s.name === value.slice(7))
       if (sample) {
-        const { deck: d } = await rpc<{ deck: { main: DeckEntry[]; sideboard: DeckEntry[] } }>('deckPreview', { text: sample.text, deckType: '' })
+        const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text: sample.text, deckType: '' })
         setDeck({ name: sample.name, main: d.main, side: d.sideboard })
+        setMissing(d.missing ?? [])
         setLoadedName('')
       }
     }
@@ -144,7 +155,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       <header className="topbar">
         <h1 className="wordmark">Deck editor</h1>
         <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
-        <button onClick={() => (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setLoadedName(''), setDirty(false))}>New</button>
+        <button onClick={() => (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false))}>New</button>
         <select value="" onChange={(e) => void load(e.target.value)} aria-label="Load a deck">
           <option value="">Load…</option>
           {saved.length > 0 && (
@@ -205,6 +216,18 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} />
         </aside>
         <main className="right">
+          <MissingCards
+            missing={missing}
+            colors={colors}
+            onPreview={setPreview}
+            onAdd={(c) => add(c, false)}
+            onDismiss={(m) => setMissing((list) => list.filter((x) => x !== m))}
+            onReplace={(m, c) => {
+              change((d) => ({ ...d, main: addCard(d.main, c, m.count) }))
+              setMissing((list) => list.filter((x) => x !== m))
+              flash(`${m.count} ${c.name} in place of ${m.name}`)
+            }}
+          />
           <DeckStats stats={stats} />
           <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} moveLabel="Move to the sideboard" onPreview={setPreview} />
           <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} moveLabel="Move to the deck" onPreview={setPreview} />
@@ -221,7 +244,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       {dialog === 'import' && (
         <ImportDialog
           onClose={() => setDialog(null)}
-          onImport={(incoming, addTo, name) => {
+          onImport={(incoming, addTo, name, lost) => {
+            setMissing((list) => (addTo ? [...list, ...lost] : lost))
             change((d) => {
               if (!addTo) return { name: name ?? d.name, main: incoming.main, side: incoming.side }
               let main = d.main

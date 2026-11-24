@@ -134,6 +134,30 @@ export interface DeckPreview {
     errors: string[];
     validationErrors: string[];
     valid: boolean;
+    /** lines whose card is not in this XMage version */
+    missing?: Missing[];
+}
+
+export interface Missing {
+    name: string;
+    line: number;
+    count: number;
+}
+
+export interface ScryfallCard {
+    name: string;
+    manaCost: string;
+    typeLine: string;
+    oracleText: string;
+    image: string;
+    uri: string;
+}
+
+export interface CardSuggestion {
+    card: ScryfallCard | null;
+    suggestions: CardResult[];
+    misspelled: boolean;
+    note: string;
 }
 
 export interface DeckRequest {

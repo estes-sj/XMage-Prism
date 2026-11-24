@@ -307,7 +307,24 @@ public final class Dto {
     public record GeneratedDeck(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> notes) {
     }
 
-    public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid) {
+    /** `missing` holds the lines the engine does not know (tokens left out), for the deck editor's suggestions. */
+    public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid,
+            List<Missing> missing) {
+    }
+
+    /** A deck line whose card is not in this XMage version; `count` is the number on that line. */
+    public record Missing(String name, int line, int count) {
+    }
+
+    /** What Scryfall knows about a card, `image` is a Scryfall image address. */
+    public record ScryfallCard(String name, String manaCost, String typeLine, String oracleText, String image, String uri) {
+    }
+
+    /**
+     * Stand-ins for a card XMage does not have. `card` is null when Scryfall does not know the name either; `misspelled`
+     * means the one suggestion is the same card under its right name; `note` says why there are no suggestions.
+     */
+    public record CardSuggestion(ScryfallCard card, List<CardResult> suggestions, boolean misspelled, String note) {
     }
 
     /** Which steps stop the player with a prompt, for one kind of turn. */

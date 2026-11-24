@@ -13,6 +13,13 @@ export function toDck(deck: Deck): string {
 
 export const savedOf = (deck: Deck, name: string): SavedDeck => ({ name, text: toDck(deck), cards: count(deck.main) + count(deck.side), updated: Date.now() })
 
+const sameText = (a: string, b: string) => a.replace(/\r/g, '').trim() === b.replace(/\r/g, '').trim()
+
+/** The name of the saved or sample deck the text came from, or null for a deck typed or pasted in. */
+export function deckNameOf(text: string, decks: { name: string; text: string }[]): string | null {
+  return decks.find((d) => sameText(d.text, text))?.name ?? null
+}
+
 /** The server's rule (DeckStore.put), for decks kept in the browser: same name replaces, a rename drops the old one. */
 export function putDeck(list: SavedDeck[], deck: SavedDeck, oldName = ''): SavedDeck[] {
   const name = deck.name.trim()
