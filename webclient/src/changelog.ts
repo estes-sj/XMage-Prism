@@ -19,6 +19,12 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-23',
+    items: [
+      feature('Splitting mana among colours (Crucible of the Spirit Dragon and others) shows each colour as its mana symbol instead of a line like "R - from 0 to 4 - default 0"'),
+    ],
+  },
+  {
     day: '2026-11-22',
     items: [
       feature('Card and engine updates from upstream XMage: 2 new cards, 5 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),

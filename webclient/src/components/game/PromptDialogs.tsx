@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Card, GameEvent } from '../../protocol/messages'
 import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
-import { plain, Rich } from '../../lib/richText'
+import { ManaSymbol, plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
 import { chosenTargets, possibleTargets } from './interaction'
@@ -321,7 +321,8 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
       {labels.map((l, i) => (
         <label key={i} className="row-field">
           <span>
-            <Rich html={l} />
+            {/* a mana split labels each colour "R - from 0 to 4 - default 0": show the symbol, the field keeps the limits */}
+            {/^[WUBRGC] - from/.test(plain(l)) ? <ManaSymbol symbol={plain(l)[0]} size={22} /> : <Rich html={l} />}
           </span>
           <input
             type="number"

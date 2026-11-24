@@ -87,3 +87,19 @@ test('rules text shows dashes and bullets, not their codes', async ({ page }) =>
   await expect(text).toContainText('• Return target creature card')
   await expect(text).not.toContainText('&')
 })
+
+test('a mana split labels each colour with its mana symbol', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_GET_MULTI_AMOUNT',
+    `event.message = 'Distribute mana among colors'
+     event.min = 4
+     event.max = 4
+     event.amountLabels = ['W', 'U', 'B', 'R', 'G'].map((c) => c + ' - from 0 to 4 - default 0')`,
+  )
+  const dialog = page.getByTestId('multi-amount-dialog')
+  await expect(dialog.locator('img.mana')).toHaveCount(5)
+  await expect(dialog.locator('img.mana').nth(3)).toHaveAttribute('alt', '{R}')
+  await expect(dialog).not.toContainText('from 0 to 4')
+})
