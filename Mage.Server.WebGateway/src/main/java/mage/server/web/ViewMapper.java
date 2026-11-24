@@ -596,9 +596,12 @@ final class ViewMapper {
 
     private static Dto.ManaPool mana(ManaPoolView m) {
         if (m == null) {
-            return new Dto.ManaPool(0, 0, 0, 0, 0, 0);
+            return new Dto.ManaPool(0, 0, 0, 0, 0, 0, List.of());
         }
-        return new Dto.ManaPool(m.getWhite(), m.getBlue(), m.getBlack(), m.getRed(), m.getGreen(), m.getColorless());
+        List<Dto.RestrictedMana> restricted = m.getRestricted().stream()
+                .map(r -> new Dto.RestrictedMana(r.getRestriction(), r.getWhite(), r.getBlue(), r.getBlack(), r.getRed(), r.getGreen(), r.getColorless()))
+                .collect(Collectors.toList());
+        return new Dto.ManaPool(m.getWhite(), m.getBlue(), m.getBlack(), m.getRed(), m.getGreen(), m.getColorless(), restricted);
     }
 
     private static List<Dto.Counter> counters(List<CounterView> counters) {

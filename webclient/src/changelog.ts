@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-23',
     items: [
+      feature('Mana that can only pay for some things, like the mana from Crucible of the Spirit Dragon, has a dashed frame in your mana pool, and a line under the pool says what it can pay for'),
+      feature('The result window at the end of a game has a Look at the table button. The table stays as it ended, and the bar at the bottom brings the result back or returns to the lobby'),
       feature('Splitting mana among colours (Crucible of the Spirit Dragon and others) shows each colour as its mana symbol instead of a line like "R - from 0 to 4 - default 0"'),
     ],
   },

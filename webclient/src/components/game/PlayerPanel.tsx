@@ -14,7 +14,7 @@ import { ToyChips } from './ToysUi'
 /** The original's picture for a zone or counter. */
 const Info = ({ n, size = 16 }: { n: string; size?: number }) => <img className="info-icon" src={`${import.meta.env.BASE_URL}info/${n}.png`} alt="" width={size} height={size} draggable={false} />
 
-const POOL: [keyof Player['mana'], string, string][] = [
+const POOL: [Exclude<keyof Player['mana'], 'restricted'>, string, string][] = [
   ['white', 'W', 'WHITE'],
   ['blue', 'U', 'BLUE'],
   ['black', 'B', 'BLACK'],
@@ -202,21 +202,38 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
       )}
 
       <div className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
-        {POOL.map(([key, symbol, type]) => (
-          <button
-            key={key}
-            className={`pool-btn ${player.mana[key] > 0 ? 'has' : ''}`}
-            disabled={!paying || player.mana[key] === 0}
-            onClick={(e) => {
-              e.stopPropagation()
-              void payMana(type)
-            }}
-          >
-            <ManaSymbol symbol={symbol} size={15} />
-            <b>{player.mana[key]}</b>
-          </button>
-        ))}
+        {POOL.map(([key, symbol, type]) => {
+          const restricted = (player.mana.restricted ?? []).filter((r) => r[key] > 0)
+          const only = restricted.reduce((n, r) => n + r[key], 0)
+          return (
+            <button
+              key={key}
+              className={`pool-btn ${player.mana[key] > 0 ? 'has' : ''} ${only > 0 ? 'restricted' : ''}`}
+              disabled={!paying || player.mana[key] === 0}
+              title={only > 0 ? `${only} of this can only be spent as it says: ${restricted.map((r) => r.text).join('; ')}` : undefined}
+              onClick={(e) => {
+                e.stopPropagation()
+                void payMana(type)
+              }}
+            >
+              <ManaSymbol symbol={symbol} size={15} />
+              <b>{player.mana[key]}</b>
+            </button>
+          )
+        })}
       </div>
+      {(player.mana.restricted ?? []).map((r, i) => (
+        // restricted mana looks like any other in the totals, so say what it can pay for
+        <p key={i} className="pool-note" data-testid="restricted-mana">
+          {POOL.filter(([key]) => r[key] > 0).map(([key, symbol]) => (
+            <span key={key} className="tracker-sym">
+              <ManaSymbol symbol={symbol} size={13} />
+              {r[key]}
+            </span>
+          ))}{' '}
+          only: {r.text}
+        </p>
+      ))}
 
       <div className="pp-tracker" title="Untapped permanents that can make mana, by colour">
         <span className="tracker-label">

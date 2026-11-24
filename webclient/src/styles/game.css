@@ -1665,3 +1665,19 @@ button.icon-btn.view-toggle {
 .toast.ok {
   border: 2px solid var(--green);
 }
+/* mana that can only pay for some things (Crucible of the Spirit Dragon): dashed, and a note under the pool says what for */
+.pool-btn.restricted,
+.pp-pool.paying .pool-btn.restricted {
+  border-style: dashed;
+  border-color: var(--muted);
+  box-shadow: none;
+}
+.pool-note {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.pool-note .tracker-sym {
+  margin-right: 3px;
+}

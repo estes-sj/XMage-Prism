@@ -1,0 +1,44 @@
+diff --git a/Mage.Common/src/main/java/mage/view/ManaPoolView.java b/Mage.Common/src/main/java/mage/view/ManaPoolView.java
+index 9ecd627048..f8e004d84f 100644
+--- a/Mage.Common/src/main/java/mage/view/ManaPoolView.java
++++ b/Mage.Common/src/main/java/mage/view/ManaPoolView.java
+@@ -19,6 +19,9 @@ public class ManaPoolView implements Serializable {
+     private int white;
+     private int black;
+     private int colorless;
++    // fork: the totals above include restricted mana, these are its parts with their rule ("Spend this mana only to ...")
++    private final java.util.List<ManaPoolView> restricted = new java.util.ArrayList<>();
++    private String restriction;
+ 
+     public ManaPoolView(ManaPool pool) {
+         this.red = pool.getRed();
+@@ -34,9 +37,29 @@ public class ManaPoolView implements Serializable {
+             this.white += mana.getWhite();
+             this.black += mana.getBlack();
+             this.colorless += mana.getColorless();
++            ManaPoolView part = new ManaPoolView(mana);
++            part.restriction = mana.getDescription();
++            restricted.add(part);
+         }
+     }
+ 
++    private ManaPoolView(ConditionalMana mana) {
++        this.red = mana.getRed();
++        this.green = mana.getGreen();
++        this.blue = mana.getBlue();
++        this.white = mana.getWhite();
++        this.black = mana.getBlack();
++        this.colorless = mana.getColorless();
++    }
++
++    public java.util.List<ManaPoolView> getRestricted() {
++        return restricted;
++    }
++
++    public String getRestriction() {
++        return restriction;
++    }
++
+     public int getRed() {
+         return red;
+     }

@@ -21,6 +21,8 @@ interface UiStore {
   aboutOpen: boolean
   feedbackOpen: boolean
   logTab: 'log' | 'chat'
+  /** the game whose result dialog was put away to look at the table */
+  resultHiddenFor: string | null
   openZone: (zone: ZoneView | null) => void
   setSettingsOpen: (open: boolean) => void
   setDeckEditorOpen: (open: boolean) => void
@@ -30,6 +32,7 @@ interface UiStore {
   setAboutOpen: (open: boolean) => void
   setFeedbackOpen: (open: boolean) => void
   setLogTab: (tab: 'log' | 'chat') => void
+  setResultHiddenFor: (gameId: string | null) => void
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -42,6 +45,8 @@ export const useUi = create<UiStore>((set) => ({
   aboutOpen: false,
   feedbackOpen: false,
   logTab: 'log',
+  resultHiddenFor: null,
+  setResultHiddenFor: (resultHiddenFor) => set({ resultHiddenFor }),
   openZone: (zone) => set({ zone }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setDeckEditorOpen: (deckEditorOpen) => set({ deckEditorOpen, editing: null }),

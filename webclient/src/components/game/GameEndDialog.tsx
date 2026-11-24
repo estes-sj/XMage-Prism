@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
+import { useUi } from '../../lib/useUi'
 import { Modal } from './Modal'
 
 /** The result and, on a second tab, how each player ended. */
@@ -11,6 +12,8 @@ export function GameEndDialog() {
   const restart = useStore((s) => s.restartDemo)
   const [tab, setTab] = useState<'result' | 'stats'>('result')
   const [watchOn, setWatchOn] = useState(false)
+  const hiddenFor = useUi((s) => s.resultHiddenFor)
+  const hide = useUi((s) => s.setResultHiddenFor)
   const me = game?.state?.players.find((p) => p.you)
   // with three or more players the game goes on after you lose; the end of the game comes only when the others finish
   if (game && !game.over && !game.watching && me?.left && !watchOn) {
@@ -33,8 +36,13 @@ export function GameEndDialog() {
       </Modal>
     )
   }
-  if (!game?.over) return null
+  if (!game?.over || hiddenFor === game.gameId) return null
   const end = game.end
+  const lookAtTable = (
+    <button onClick={() => hide(game.gameId)} data-testid="look-at-table">
+      Look at the table
+    </button>
+  )
 
   return (
     <Modal
@@ -42,13 +50,19 @@ export function GameEndDialog() {
       testId="game-over"
       footer={
         demo ? (
-          <button className="primary" onClick={restart} data-testid="restart-demo">
-            Play the demo again
-          </button>
+          <>
+            {lookAtTable}
+            <button className="primary" onClick={restart} data-testid="restart-demo">
+              Play the demo again
+            </button>
+          </>
         ) : (
-          <button className="primary" onClick={leave} data-testid="back-to-lobby">
-            Back to the lobby
-          </button>
+          <>
+            {lookAtTable}
+            <button className="primary" onClick={leave} data-testid="back-to-lobby">
+              Back to the lobby
+            </button>
+          </>
         )
       }
     >

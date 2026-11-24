@@ -245,6 +245,18 @@ export interface ManaPool {
     red: number;
     green: number;
     colorless: number;
+    /** the parts of the totals that can only pay for some things, with the rule saying what */
+    restricted?: RestrictedMana[];
+}
+
+export interface RestrictedMana {
+    text: string;
+    white: number;
+    blue: number;
+    black: number;
+    red: number;
+    green: number;
+    colorless: number;
 }
 
 export interface PermanentState {

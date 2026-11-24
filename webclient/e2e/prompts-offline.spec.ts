@@ -103,3 +103,30 @@ test('a mana split labels each colour with its mana symbol', async ({ page }) =>
   await expect(dialog.locator('img.mana').nth(3)).toHaveAttribute('alt', '{R}')
   await expect(dialog).not.toContainText('from 0 to 4')
 })
+
+test('the result dialog can be put away to look at the table, and brought back', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const store = (globalThis as unknown as { __xmageStore: { setState: (f: (s: any) => any) => void } }).__xmageStore
+    store.setState((s) => ({ game: { ...s.game, prompt: null, over: true, end: { won: true, gameInfo: 'You won the game on turn 9.', matchInfo: 'You won the match!', additionalInfo: '', players: [] } } }))
+  })
+  await expect(page.getByTestId('game-over')).toContainText('You won')
+  await page.getByTestId('look-at-table').click()
+  await expect(page.getByTestId('game-over')).toBeHidden()
+  await page.locator('.seat.mine [data-testid=graveyard-chip]').click()
+  await expect(page.getByTestId('zone-viewer')).toBeVisible()
+  await page.getByTestId('show-result').click()
+  await expect(page.getByTestId('game-over')).toContainText('You won')
+})
+
+test('mana that can only pay for some things is marked in the pool and says what for', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_SELECT',
+    `me.mana = { white: 0, blue: 1, black: 0, red: 1, green: 0, colorless: 0,
+       restricted: [{ text: 'Spend this mana only to cast Dragon spells or activate abilities of Dragons', white: 0, blue: 1, black: 0, red: 1, green: 0, colorless: 0 }] }`,
+  )
+  await expect(page.locator('.seat.mine .pool-btn.restricted')).toHaveCount(2)
+  await expect(page.locator('.seat.mine [data-testid=restricted-mana]')).toContainText('only: Spend this mana only to cast Dragon spells')
+})

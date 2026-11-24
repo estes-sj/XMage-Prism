@@ -81,7 +81,12 @@ public final class Dto {
             boolean backFace) {
     }
 
-    public record ManaPool(int white, int blue, int black, int red, int green, int colorless) {
+    /** The totals include {@code restricted} mana, the parts that can only pay for some things (Crucible of the Spirit Dragon). */
+    public record ManaPool(int white, int blue, int black, int red, int green, int colorless, List<RestrictedMana> restricted) {
+    }
+
+    /** Mana that can only be spent as {@code text} says ("Spend this mana only to cast Dragon spells ..."). */
+    public record RestrictedMana(String text, int white, int blue, int black, int red, int green, int colorless) {
     }
 
     public record Player(

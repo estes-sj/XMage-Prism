@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
+import { useUi } from '../../lib/useUi'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
 
@@ -41,6 +42,8 @@ export function PromptBar() {
   const answerBoolean = useStore((s) => s.answerBoolean)
   const answerString = useStore((s) => s.answerString)
   const playerAction = useStore((s) => s.playerAction)
+  const leave = useStore((s) => s.leaveGame)
+  const showResult = useUi((s) => s.setResultHiddenFor)
   const autoPass = useSettings((s) => s.ui.autoPass)
   const setUi = useSettings((s) => s.setUi)
   useAutoPass()
@@ -71,7 +74,19 @@ export function PromptBar() {
       <div className="prompt waiting" data-testid="prompt-waiting">
         <div className="prompt-title">{game.over ? 'The game is over' : game.info ? <Rich html={game.info} /> : 'Waiting…'}</div>
         <div className="prompt-sub">{!game.over && turn}</div>
-        <div className="prompt-buttons" />
+        <div className="prompt-buttons">
+          {/* the result dialog was put away to look at the table */}
+          {game.over && (
+            <>
+              <button onClick={() => showResult(null)} data-testid="show-result">
+                Show the result
+              </button>
+              <button className="primary" onClick={leave} data-testid="leave-game">
+                Back to the lobby
+              </button>
+            </>
+          )}
+        </div>
       </div>
     )
   }
