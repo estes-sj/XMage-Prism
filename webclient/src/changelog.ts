@@ -25,7 +25,7 @@ export const CHANGES: ChangeDay[] = [
       feature('Randomize prints in the deck editor gives every copy of each card a printing picked at random, so 13 Forest can become a mix of arts. Save to keep it'),
       fix('The printings chosen in the deck editor are used in games: Use this deck used to send only the card names, so every card came back in its default printing'),
       fix('A pasted list where some lines name a printing, like 4 [M10:146] Lightning Bolt, no longer drops the lines that do not, like 13 Forest'),
-      feature('The gallery has a game with different printings of Forest, Mountain, Llanowar Elves and Grizzly Bears on the battlefield and in the hand'),
+      feature('The gallery has a game with different printings of Forest, Mountain, Lightning Bolt and Llanowar Elves on the battlefield and in the hand'),
     ],
   },
   {
