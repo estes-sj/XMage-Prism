@@ -564,9 +564,33 @@ kbd {
 
 /* ---------- lobby: set up a game on the left, what is going on on the right ---------- */
 .lobby-grid {
-  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  max-width: 1500px;
+  max-width: 1880px;
+}
+/* New game and the deck side by side when there is room, else the deck under New game */
+.lobby-setup {
+  display: grid;
+  grid-template-columns: minmax(320px, 390px) minmax(320px, 400px);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  .lobby-setup {
+    grid-template-columns: minmax(340px, 400px);
+  }
+  .lobby-setup {
+    position: sticky;
+    top: 70px;
+    max-height: calc(100vh - 86px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .lobby-setup .lobby-col.side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }
 .lobby-col {
   display: grid;
@@ -591,6 +615,11 @@ kbd {
 @media (max-width: 960px) {
   .lobby-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lobby-setup {
+    grid-template-columns: minmax(0, 1fr);
+    position: static;
+    max-height: none;
   }
   .lobby-col.side {
     position: static;

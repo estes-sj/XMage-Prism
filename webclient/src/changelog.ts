@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-24',
     items: [
+      feature('On a wide screen the lobby puts Your deck beside New game instead of under it, and the tables, chat and players get the rest of the width'),
       feature('The card viewer marks abilities an effect gave a permanent (lifelink, say) with a green bar, and shows printed abilities it lost struck through in red'),
       feature('Holding Z to enlarge a card shows its text beside the picture: rules, power and toughness, counters and who controls it'),
       feature('The stack has Resolve and All buttons once it holds two or more items. Resolve passes priority until that many items have left the stack and still stops for any choice they ask for; the other players get priority as usual'),

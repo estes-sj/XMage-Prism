@@ -526,9 +526,13 @@ export function Lobby() {
       <WhatsChanged />
       <Motd />
       <div className="lobby-grid">
-        <div className="lobby-col side">
-          <NewGame deckType={deckType} setDeckType={setDeckType} />
-          <DeckBox deckType={deckType} />
+        <div className="lobby-setup">
+          <div className="lobby-col side">
+            <NewGame deckType={deckType} setDeckType={setDeckType} />
+          </div>
+          <div className="lobby-col side">
+            <DeckBox deckType={deckType} />
+          </div>
         </div>
         <div className="lobby-col main">
           <TablesPanel />
