@@ -27,7 +27,11 @@ public final class Dto {
             boolean transformed,
             String controller,
             List<String> attachments,
-            String attachedTo) {
+            String attachedTo,
+            /** indexes into the card's rules of abilities the printed card does not have (granted by an effect) */
+            List<Integer> gainedRules,
+            /** printed abilities the permanent has lost, as the card prints them */
+            List<String> lostRules) {
     }
 
     /**

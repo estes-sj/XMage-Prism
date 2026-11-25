@@ -294,6 +294,10 @@ export interface PermanentState {
     controller: string;
     attachments: string[];
     attachedTo: string;
+    /** indexes into the card's rules of abilities the printed card does not have */
+    gainedRules?: number[];
+    /** printed abilities the permanent has lost */
+    lostRules?: string[];
 }
 
 export interface Player {

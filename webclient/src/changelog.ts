@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-24',
     items: [
+      feature('The card viewer marks abilities an effect gave a permanent (lifelink, say) with a green bar, and shows printed abilities it lost struck through in red'),
+      feature('Holding Z to enlarge a card shows its text beside the picture: rules, power and toughness, counters and who controls it'),
+      feature('The stack has Resolve and All buttons once it holds two or more items. Resolve passes priority until that many items have left the stack and still stops for any choice they ask for; the other players get priority as usual'),
       feature('Cards XMage does not have yet get a See suggestions in deck editor button. The editor shows each one as Scryfall knows it, with up to three cards XMage has that do the same job, ready to swap in'),
       feature('A misspelt card name in a decklist is offered under its right name in the deck editor'),
       feature('Creating or joining a table asks Play with this deck? first. It shows the deck, its commander and whether it fits the table, and another saved or sample deck can be picked there. Tick Don’t ask again to skip it'),

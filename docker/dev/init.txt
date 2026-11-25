@@ -368,3 +368,16 @@ hand:Human:Quasiduplicate:1
 
 [restricted-mana]
 battlefield:Human:Mishra's Workshop:1
+
+[gained-ability]
+battlefield:Human:Grizzly Bears:1
+battlefield:Human:Archetype of Courage:1
+
+[lost-ability]
+battlefield:Human:Serra Angel:1
+battlefield:Opponent:Humility:1
+
+[stack-resolve]
+battlefield:Human:Plains:2
+battlefield:Human:Soul Warden:3
+hand:Human:Raise the Alarm:1

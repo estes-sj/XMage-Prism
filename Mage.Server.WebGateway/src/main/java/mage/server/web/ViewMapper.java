@@ -331,6 +331,7 @@ final class ViewMapper {
         Dto.PermanentState state = null;
         if (c instanceof PermanentView) {
             PermanentView p = (PermanentView) c;
+            List<String> printed = printedRules(p);
             state = new Dto.PermanentState(
                     p.isTapped(),
                     p.getDamage(),
@@ -341,7 +342,9 @@ final class ViewMapper {
                     p.isTransformed(),
                     p.getNameController(),
                     strings(p.getAttachments()),
-                    str(p.getAttachedTo()));
+                    str(p.getAttachedTo()),
+                    gainedRules(c.getRules(), printed),
+                    lostRules(c.getRules(), printed));
         }
         return new Dto.Card(
                 str(c.getId()),
@@ -422,6 +425,72 @@ final class ViewMapper {
             return ((StackAbilityView) c).getSourceCard();
         }
         return null;
+    }
+
+    /** set|number of a card the database knows: its printed rules, before any effect changes them */
+    private static final Map<String, List<String>> PRINTED_RULES = new ConcurrentHashMap<>();
+
+    /** The rules the permanent's card prints, null when there is nothing to compare against (tokens, copies, other faces). */
+    private static List<String> printedRules(PermanentView p) {
+        String set = p.getExpansionSetCode();
+        if (p.isToken() || p.isCopy() || p.isFaceDown() || p.isTransformed() || p.isFlipped() || set == null || set.isEmpty() || p.getCardNumber() == null) {
+            return null;
+        }
+        List<String> rules = PRINTED_RULES.computeIfAbsent(set + "|" + p.getCardNumber(), k -> {
+            CardInfo info = CardRepository.instance.findCard(set, p.getCardNumber());
+            mage.cards.Card card = info == null ? null : info.createCard();
+            // the card object, not CardInfo.getRules(): the database cuts long rules text short
+            return card == null ? List.of() : withName(card.getName(), abilityRules(card.getRules()));
+        });
+        return rules.isEmpty() || !rules.get(0).equals(p.getName()) ? null : rules.subList(1, rules.size());
+    }
+
+    private static List<String> withName(String name, List<String> rules) {
+        List<String> out = new ArrayList<>();
+        out.add(name);
+        out.addAll(rules);
+        return out;
+    }
+
+    /** The ability lines of a rules list: no hints, no "chosen color" notes, no commander bookkeeping. */
+    private static List<String> abilityRules(List<String> rules) {
+        List<String> out = new ArrayList<>();
+        for (String rule : rules == null ? List.<String>of() : rules) {
+            if (rule.startsWith(mage.abilities.hint.HintUtils.HINT_START_MARK)) {
+                break;
+            }
+            if (!rule.startsWith("<font") && !rule.startsWith("<span") && !stripTags(rule).startsWith("Commander")) {
+                out.add(rule);
+            }
+        }
+        return out;
+    }
+
+    private static String ruleKey(String rule) {
+        return stripTags(rule).replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static List<Integer> gainedRules(List<String> rules, List<String> printed) {
+        if (printed == null || rules == null) {
+            return List.of();
+        }
+        java.util.Set<String> keys = printed.stream().map(ViewMapper::ruleKey).collect(Collectors.toSet());
+        List<String> current = abilityRules(rules);
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < rules.size(); i++) {
+            if (current.contains(rules.get(i)) && !keys.contains(ruleKey(rules.get(i)))) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    private static List<String> lostRules(List<String> rules, List<String> printed) {
+        if (printed == null || rules == null) {
+            return List.of();
+        }
+        java.util.Set<String> keys = abilityRules(rules).stream().map(ViewMapper::ruleKey).collect(Collectors.toSet());
+        return printed.stream().filter(r -> !keys.contains(ruleKey(r))).collect(Collectors.toList());
     }
 
     /** The name to show: the display name, or the source card's name for views (such as triggers) that have no display name. */
