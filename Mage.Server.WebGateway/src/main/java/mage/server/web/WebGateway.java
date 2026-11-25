@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>{@code xmage.web.docsUrl} - the full address of the documentation, for when it sits behind a proxy and its port is not reachable; wins over docsPort</li>
  * <li>{@code xmage.web.docsPort} - the port the documentation is published on, so the page can link to it</li>
  * <li>{@code xmage.web.imageCache} - where fetched card images are kept, default {@code imagecache}</li>
+ * <li>{@code xmage.web.scryfallSync} - false stops the weekly read of Scryfall's bulk file, see ScryfallPrints</li>
  * </ul>
  */
 public final class WebGateway {
@@ -65,7 +66,8 @@ public final class WebGateway {
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
         app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsPort", Integer.getInteger("xmage.web.docsPort", 0), "docsUrl", System.getProperty("xmage.web.docsUrl", ""))));
         // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
-        ImageProxy images = ImageProxy.fromSettings();
+        ScryfallPrints prints = ScryfallPrints.fromSettings();
+        ImageProxy images = ImageProxy.fromSettings(prints);
         app.get("/img", images::handle);
         app.ws("/ws", ws -> {
             ws.onConnect(ctx -> {
@@ -100,6 +102,24 @@ public final class WebGateway {
                 logger.warn("could not watch games for snapshots", e);
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS);
+
+        // where each printing's picture lives, read again from Scryfall's bulk file once a week, see ScryfallPrints
+        if (!"false".equals(System.getProperty("xmage.web.scryfallSync"))) {
+            long week = ScryfallPrints.MAX_AGE.toMinutes();
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "web-gateway-scryfall");
+                t.setDaemon(true);
+                return t;
+            }).scheduleAtFixedRate(() -> {
+                try {
+                    prints.refresh();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    logger.warn("could not read Scryfall's bulk file, keeping the old print index", e);
+                }
+            }, Math.max(1, week - prints.age().toMinutes()), week, java.util.concurrent.TimeUnit.MINUTES);
+        }
 
         app.start(port);
         logger.info("Started web gateway on port " + port

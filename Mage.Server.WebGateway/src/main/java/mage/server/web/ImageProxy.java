@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -28,6 +29,10 @@ import java.util.concurrent.locks.ReentrantLock;
  * sixty cards would exceed that on its first view, so the gateway spaces its requests, identifies itself as Scryfall asks,
  * honours Retry-After, and never fetches the same image twice. Only Scryfall's own hosts are accepted, so this cannot be
  * used to reach anything else.
+ * <p>
+ * When {@link ScryfallPrints} knows the printing, the picture is fetched from {@code cards.scryfall.io} directly, which has
+ * no rate limit, a few at a time. Only printings it does not know go through the API. Either way the image is kept under
+ * the address the browser asked for.
  */
 final class ImageProxy {
 
@@ -35,18 +40,25 @@ final class ImageProxy {
 
     private static final Set<String> HOSTS = Set.of("api.scryfall.com", "cards.scryfall.io", "svgs.scryfall.io", "c1.scryfall.com", "img.scryfall.com");
     private static final long MIN_GAP_MS = 120;
+    private static final int DIRECT_AT_ONCE = 6;
     private static final long NOT_FOUND_MEMORY_MS = 10 * 60 * 1000;
     private static final long MAX_BYTES = 8L * 1024 * 1024;
     private static final String USER_AGENT = "XMageModern/1.0 (self-hosted game client; image cache)";
 
-    private final Path dir;
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(8)).build();
-    private final ReentrantLock upstream = new ReentrantLock(true);
-    private final ConcurrentHashMap<String, Long> notFound = new ConcurrentHashMap<>();
-    private long lastRequest;
+    // every request to Scryfall's API from this server, pictures and card names, takes turns here
+    private static final ReentrantLock API = new ReentrantLock(true);
+    private static long lastApiRequest;
 
-    ImageProxy(Path dir) {
+    private final Path dir;
+    private final ScryfallPrints prints;
+    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(8)).build();
+    private final Semaphore direct = new Semaphore(DIRECT_AT_ONCE, true);
+    private final ConcurrentHashMap<Path, Object> fetching = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> notFound = new ConcurrentHashMap<>();
+
+    ImageProxy(Path dir, ScryfallPrints prints) {
         this.dir = dir;
+        this.prints = prints;
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
@@ -54,8 +66,8 @@ final class ImageProxy {
         }
     }
 
-    static ImageProxy fromSettings() {
-        return new ImageProxy(Paths.get(System.getProperty("xmage.web.imageCache", "imagecache")));
+    static ImageProxy fromSettings(ScryfallPrints prints) {
+        return new ImageProxy(Paths.get(System.getProperty("xmage.web.imageCache", "imagecache")), prints);
     }
 
     /** Only https addresses on Scryfall's hosts. */
@@ -84,7 +96,8 @@ final class ImageProxy {
             Path file = dir.resolve(key(address));
             Path type = dir.resolve(key(address) + ".type");
             if (!Files.isRegularFile(file) || !Files.isRegularFile(type)) {
-                if (!fetch(address, file, type)) {
+                String upstream = prints.direct(URI.create(address));
+                if (ScryfallPrints.NOT_ENGLISH.equals(upstream) || !fetch(upstream == null ? address : upstream, file, type)) {
                     notFound.put(address, System.currentTimeMillis());
                     ctx.status(404);
                     return;
@@ -102,60 +115,99 @@ final class ImageProxy {
         }
     }
 
-    /** Downloads one image, one request at a time with a gap, and writes it atomically. Returns false for "not there". */
+    /** Downloads one image and writes it atomically. Returns false for "not there". */
     private boolean fetch(String address, Path file, Path type) throws IOException, InterruptedException {
-        upstream.lockInterruptibly();
+        boolean api = URI.create(address).getHost().equalsIgnoreCase("api.scryfall.com");
+        Object turn = fetching.computeIfAbsent(file, k -> new Object());
         try {
-            // another request for the same image may have finished while this one waited
-            if (Files.isRegularFile(file) && Files.isRegularFile(type)) {
-                return true;
+            synchronized (turn) {
+                // another request for the same image may have finished while this one waited
+                if (Files.isRegularFile(file) && Files.isRegularFile(type)) {
+                    return true;
+                }
+                if (api) {
+                    API.lockInterruptibly();
+                } else {
+                    direct.acquire();
+                }
+                try {
+                    return download(address, api, file, type);
+                } finally {
+                    if (api) {
+                        API.unlock();
+                    } else {
+                        direct.release();
+                    }
+                }
             }
+        } finally {
+            fetching.remove(file, turn);
+        }
+    }
+
+    private boolean download(String address, boolean api, Path file, Path type) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(address))
+                .header("User-Agent", USER_AGENT)
+                .header("Accept", "image/*,*/*;q=0.8")
+                .timeout(Duration.ofSeconds(20))
+                .build();
+        HttpResponse<InputStream> response = api ? apiSend(http, request, HttpResponse.BodyHandlers.ofInputStream())
+                : http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        int status = response.statusCode();
+        if (status == 404 || status == 400) {
+            response.body().close();
+            return false;
+        }
+        if (status != 200) {
+            response.body().close();
+            throw new IOException("Scryfall answered " + status);
+        }
+        String contentType = response.headers().firstValue("Content-Type").orElse("image/jpeg");
+        Path partial = Files.createTempFile(dir, "part-", ".tmp");
+        try (InputStream in = response.body()) {
+            long copied = copyLimited(in, partial);
+            if (copied == 0) {
+                throw new IOException("empty image");
+            }
+            Files.write(type, contentType.getBytes(StandardCharsets.UTF_8));
+            Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(partial);
+        }
+        return true;
+    }
+
+    /**
+     * One request to Scryfall's API, in turn with every other one from this server and spaced as Scryfall asks. On 429 it
+     * waits as long as Scryfall says (bounded) and tries again. The response is never a 429.
+     */
+    static <T> HttpResponse<T> apiSend(HttpClient http, HttpRequest request, HttpResponse.BodyHandler<T> body) throws IOException, InterruptedException {
+        API.lockInterruptibly();
+        try {
             for (int attempt = 0; attempt < 3; attempt++) {
-                long wait = lastRequest + MIN_GAP_MS - System.currentTimeMillis();
+                long wait = lastApiRequest + MIN_GAP_MS - System.currentTimeMillis();
                 if (wait > 0) {
                     Thread.sleep(wait);
                 }
-                lastRequest = System.currentTimeMillis();
-                HttpRequest request = HttpRequest.newBuilder(URI.create(address))
-                        .header("User-Agent", USER_AGENT)
-                        .header("Accept", "image/*,*/*;q=0.8")
-                        .timeout(Duration.ofSeconds(20))
-                        .build();
-                HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-                int status = response.statusCode();
-                if (status == 429) {
-                    // Scryfall asks to back off: wait as long as it says (bounded) and try again
-                    response.body().close();
-                    long seconds = response.headers().firstValue("Retry-After").map(ImageProxy::parseSeconds).orElse(2L);
-                    logger.warn("Scryfall asked to slow down, waiting " + seconds + "s");
-                    Thread.sleep(Math.min(seconds, 15) * 1000);
-                    continue;
+                lastApiRequest = System.currentTimeMillis();
+                HttpResponse<T> response = http.send(request, body);
+                if (response.statusCode() != 429) {
+                    return response;
                 }
-                if (status == 404 || status == 400) {
-                    response.body().close();
-                    return false;
-                }
-                if (status != 200) {
-                    response.body().close();
-                    throw new IOException("Scryfall answered " + status);
-                }
-                String contentType = response.headers().firstValue("Content-Type").orElse("image/jpeg");
-                Path partial = Files.createTempFile(dir, "part-", ".tmp");
-                try (InputStream in = response.body()) {
-                    long copied = copyLimited(in, partial);
-                    if (copied == 0) {
-                        throw new IOException("empty image");
+                if (response.body() instanceof AutoCloseable closeable) {
+                    try {
+                        closeable.close();
+                    } catch (Exception ignored) {
+                        // the answer is thrown away anyway
                     }
-                    Files.write(type, contentType.getBytes(StandardCharsets.UTF_8));
-                    Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-                } finally {
-                    Files.deleteIfExists(partial);
                 }
-                return true;
+                long seconds = response.headers().firstValue("Retry-After").map(ImageProxy::parseSeconds).orElse(2L);
+                logger.warn("Scryfall asked to slow down, waiting " + seconds + "s");
+                Thread.sleep(Math.min(seconds, 15) * 1000);
             }
             throw new IOException("Scryfall kept asking to slow down");
         } finally {
-            upstream.unlock();
+            API.unlock();
         }
     }
 

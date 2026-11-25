@@ -44,12 +44,10 @@ final class CardSuggest {
     private static final Logger logger = Logger.getLogger(CardSuggest.class);
     private static final String USER_AGENT = "XMageModern/1.0 (self-hosted game client; deck editor)";
     private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(8)).build();
-    private static final long SCRYFALL_GAP_MS = 120;
     static final int MAX_SUGGESTIONS = 3;
     private static final int PER_PLAYER_DAILY = 60;
     private static final String NOT_FOUND = "-";
 
-    private static long lastScryfall;
     private static LocalDate day = LocalDate.now();
     private static int usedToday;
     private static final Map<String, Integer> PLAYER_USE = new ConcurrentHashMap<>();
@@ -260,14 +258,9 @@ final class CardSuggest {
         return card;
     }
 
-    /** One request at a time with a gap, as Scryfall asks. */
-    private static synchronized HttpResponse<String> scryfallGet(String address) throws IOException, InterruptedException {
-        long wait = lastScryfall + SCRYFALL_GAP_MS - System.currentTimeMillis();
-        if (wait > 0) {
-            Thread.sleep(wait);
-        }
-        lastScryfall = System.currentTimeMillis();
-        return HTTP.send(HttpRequest.newBuilder(URI.create(address)).header("User-Agent", USER_AGENT).header("Accept", "application/json")
+    /** In turn with the picture proxy's requests, see ImageProxy.apiSend. */
+    private static HttpResponse<String> scryfallGet(String address) throws IOException, InterruptedException {
+        return ImageProxy.apiSend(HTTP, HttpRequest.newBuilder(URI.create(address)).header("User-Agent", USER_AGENT).header("Accept", "application/json")
                 .timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
     }
 

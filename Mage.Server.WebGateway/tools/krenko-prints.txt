@@ -1,0 +1,65 @@
+TRC:499 Sol Ring
+TRC:485 Arcane Signet
+TRC:497 Mind Stone
+TRC:509 Thought Vessel
+MBC:74 Fellwar Stone
+TRC:487 Commander's Sphere
+TRC:511 Wayfarer's Bauble
+TRC:492 Hedron Archive
+DMC:180 Coalition Relic
+MSC:806 Lightning Bolt
+DMR:113 Chain Lightning
+FDN:192 Burst Lightning
+E01:56 Searing Spear
+UMA:136 Lava Spike
+2X2:122 Rift Bolt
+RVR:124 Skewer the Critics
+JVC:51 Incinerate
+DMR:119 Fireblast
+RAV:117 Char
+CLB:175 Fireball
+MSC:163 Blasphemous Act
+2X2:102 Anger of the Gods
+DSK:149 Pyroclasm
+MSC:809 Shock
+MOM:166 Stoke the Flames
+FRF:118 Wild Slash
+JMP:346 Magma Jet
+KTK:97 Arc Lightning
+DDP:60 Forked Bolt
+TLE:165 Fiery Confluence
+2XM:127 Goblin Guide
+BRO:144 Monastery Swiftspear
+JMP:324 Goblin Chieftain
+ORI:151 Goblin Piledriver
+PLST:DMR-131 Mogg War Marshal
+PLST:DMR-136 Siege-Gang Commander
+A25:134 Hordeling Outburst
+J25:558 Goblin Rabblemaster
+TDC:220 Legion Warboss
+JMP:334 Hellrider
+ZEN:125 Goblin Bushwhacker
+DTK:169 Zurgo Bellstriker
+EMA:136 Keldon Marauders
+A25:128 Eidolon of the Great Revel
+GRN:99 Experimental Frenzy
+HOU:90 Earthshaker Khenra
+DSC:167 Rampaging Ferocidon
+FRA:244 Chandra, Torch of Defiance
+E01:44 Chandra's Phoenix
+DDK:46 Hellspark Elemental
+OANA:43 Raging Goblin
+DOM:130 Goblin Warchief
+10E:207 Goblin King
+VMA:167 Goblin Lackey
+M20:143 Goblin Ringleader
+JMP:323 Furnace Whelp
+FDN:763 Shivan Dragon
+HOC:198 Inferno Titan
+CMM:232 Hellkite Charger
+IMA:149 Thundermaw Hellkite
+TDC:215 Glorybringer
+INR:479 Balefire Dragon
+TRC:521 Command Tower
+MDD:298 Mountain
+FDN:204 Krenko, Mob Boss
