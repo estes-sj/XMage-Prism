@@ -27,6 +27,12 @@ test('an ability an effect gives a permanent is marked in the card viewer and th
   await page.keyboard.up('z')
 })
 
+test('a token marks an ability an effect gave it too', async ({ page }) => {
+  await seed(page, 'gained-token')
+  await myCard(page, 'battlefield', 'Soldier Token').hover()
+  await expect(page.getByTestId('inspector').locator('.rule-gained')).toHaveText(['First strike'])
+})
+
 test('printed abilities a permanent lost are shown struck through', async ({ page }) => {
   await seed(page, 'lost-ability')
   await myCard(page, 'battlefield', 'Serra Angel').hover()

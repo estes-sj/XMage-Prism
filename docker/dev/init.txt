@@ -381,3 +381,7 @@ battlefield:Opponent:Humility:1
 battlefield:Human:Plains:2
 battlefield:Human:Soul Warden:3
 hand:Human:Raise the Alarm:1
+
+[gained-token]
+battlefield:Human:Archetype of Courage:1
+token:Human:SoldierToken:1

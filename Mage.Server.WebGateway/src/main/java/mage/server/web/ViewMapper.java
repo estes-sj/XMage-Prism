@@ -427,29 +427,13 @@ final class ViewMapper {
         return null;
     }
 
-    /** set|number of a card the database knows: its printed rules, before any effect changes them */
-    private static final Map<String, List<String>> PRINTED_RULES = new ConcurrentHashMap<>();
-
-    /** The rules the permanent's card prints, null when there is nothing to compare against (tokens, copies, other faces). */
+    /** The rules the permanent has before any effect, null when there is nothing to compare against (face down, another face, a copy). */
     private static List<String> printedRules(PermanentView p) {
-        String set = p.getExpansionSetCode();
-        if (p.isToken() || p.isCopy() || p.isFaceDown() || p.isTransformed() || p.isFlipped() || set == null || set.isEmpty() || p.getCardNumber() == null) {
+        CardView original = p.getOriginal();
+        if (original == null || p.isFaceDown() || original.getName() == null || !original.getName().equals(p.getName())) {
             return null;
         }
-        List<String> rules = PRINTED_RULES.computeIfAbsent(set + "|" + p.getCardNumber(), k -> {
-            CardInfo info = CardRepository.instance.findCard(set, p.getCardNumber());
-            mage.cards.Card card = info == null ? null : info.createCard();
-            // the card object, not CardInfo.getRules(): the database cuts long rules text short
-            return card == null ? List.of() : withName(card.getName(), abilityRules(card.getRules()));
-        });
-        return rules.isEmpty() || !rules.get(0).equals(p.getName()) ? null : rules.subList(1, rules.size());
-    }
-
-    private static List<String> withName(String name, List<String> rules) {
-        List<String> out = new ArrayList<>();
-        out.add(name);
-        out.addAll(rules);
-        return out;
+        return abilityRules(original.getRules());
     }
 
     /** The ability lines of a rules list: no hints, no "chosen color" notes, no commander bookkeeping. */
