@@ -206,6 +206,30 @@ test.describe('deck editor', () => {
     await expect.poll(async () => Math.round((await cards.nth(0).boundingBox())!.x)).toBe(Math.round(card.x))
   })
 
+  test('Archidekt text exports import with their printings, categories and commander', async ({ page }) => {
+    await openEditor(page)
+    await page.getByRole('button', { name: 'Import' }).click()
+    const imp = page.getByTestId('import-dialog')
+    // set and number, set alone, categories, foil, colour tag, the commander and a maybeboard card, all mixed
+    await imp.getByLabel('Decklist').fill(
+      [
+        '1 Abandon Attachments (tla) 205',
+        '1 Arcane Signet (soc)',
+        '1x Blasphemous Act (soc) 238 *F* [Removal] ^Have,#37d67a^',
+        '1 Runescale Stormbrood // Chilling Screech (tdm) [Removal]',
+        '1 Krenko, Mob Boss (m13) 139 [Commander{top}]',
+        '1 Shock (m21) 159 [Maybeboard{noDeck}{noPrice}]',
+        '10 Mountain [Land]',
+      ].join('\n'),
+    )
+    await imp.getByRole('button', { name: 'Read it' }).click()
+    await expect(imp).toContainText('14 in the deck, 1 in the sideboard')
+    await expect(imp.locator('.bad')).toHaveCount(0)
+    await imp.getByRole('button', { name: 'Replace deck' }).click()
+    await expect(page.getByTestId('deck-stats')).toContainText('14 cards')
+    await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
+  })
+
   test('the computer can be given a generated deck', async ({ page }) => {
     await login(page, uniqueName('aigen'))
     await page.getByRole('button', { name: 'Load: Mono red burn (60)' }).click()

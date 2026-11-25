@@ -7,6 +7,7 @@ import mage.cards.decks.DeckValidator;
 import mage.cards.decks.DeckValidatorError;
 import mage.cards.decks.DeckValidatorFactory;
 import mage.cards.decks.importer.DeckImporter;
+import mage.cards.repository.CardRepository;
 import mage.cards.repository.TokenInfo;
 import mage.cards.repository.TokenRepository;
 import mage.cards.repository.TokenType;
@@ -51,6 +52,10 @@ final class DeckSupport {
             throw new IllegalArgumentException("Deck files with a DOCTYPE are not accepted");
         }
         String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(trimAll(text));
+        if ((extension.equals("txt") || extension.equals("mtga")) && looksLikeSite(text)) {
+            text = siteToDck(text);
+            extension = "dck";
+        }
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
             String body = extension.equals("txt") ? applySections(text)
@@ -60,7 +65,8 @@ final class DeckSupport {
             StringBuilder messages = new StringBuilder();
             DeckCardLists lists = DeckImporter.importDeckFromFile(file.toString(), messages, false);
             for (String line : messages.toString().split("\n")) {
-                if (!line.trim().isEmpty()) {
+                // a name we already know is unknown: only the "can't find card" line that follows matters
+                if (!line.trim().isEmpty() && !line.contains("[UNKNOWN:0]")) {
                     errors.add(explain(line.trim()));
                 }
             }
@@ -73,6 +79,8 @@ final class DeckSupport {
 
     private static final Pattern SECTION = Pattern.compile("(?i)^(deck|main|mainboard|main deck|sideboard|side|commanders?|companion|maybeboard|maybe|considering|tokens?)\\s*(\\(\\d+\\))?\\s*:?$");
     private static final Pattern NOT_FOUND = Pattern.compile("^Could not find card: '(.*)' at line (\\d+)$");
+    /** the same from the .dck reader */
+    private static final Pattern DCK_NOT_FOUND = Pattern.compile("^Line (\\d+): ERROR, can't find card \\[(.*)\\]$");
 
     /**
      * Lists from other sites name their parts on a line of their own ("Deck", "Sideboard", "Commander"), which the text
@@ -104,7 +112,7 @@ final class DeckSupport {
             } else if (t.isEmpty() || t.startsWith("//")) {
                 out.append("//\n");
             } else {
-                out.append(part.equals("main") ? t : part.equals("side") ? "SB: " + t : "// " + t).append('\n');
+                out.append(part.equals("main") ? t : part.equals("side") ? (t.startsWith("SB:") ? t : "SB: " + t) : "// " + t).append('\n');
             }
         }
         return out.toString();
@@ -134,8 +142,13 @@ final class DeckSupport {
     /** The importer's wording is for the Swing client's log, say what is wrong and what to do about it. */
     private static String explain(String message) {
         java.util.regex.Matcher m = NOT_FOUND.matcher(message);
-        if (!m.matches()) {
+        java.util.regex.Matcher dck = DCK_NOT_FOUND.matcher(message);
+        if (!m.matches() && !dck.matches()) {
             return message;
+        }
+        if (!m.matches()) {
+            m = NOT_FOUND.matcher("Could not find card: '" + dck.group(2) + "' at line " + dck.group(1));
+            m.matches();
         }
         String name = m.group(1);
         boolean token = mage.cards.repository.TokenRepository.instance.getAll().stream()
@@ -233,6 +246,69 @@ final class DeckSupport {
         out.sort(java.util.Comparator.comparing((Dto.TokenPrint t) -> CardSearch.releaseOf(t.setCode())).reversed()
                 .thenComparing(Dto.TokenPrint::imageNumber));
         return out;
+    }
+
+    /**
+     * A line of Archidekt's or Moxfield's text export, every part after the name optional:
+     * "1x Name (set) 123 *F* [Category{noDeck}] ^Tag,#color^"
+     */
+    private static final Pattern SITE_LINE = Pattern.compile(
+            "^(SB:\\s*)?(\\d+)x?\\s+(.+?)(?:\\s+\\(([A-Za-z0-9]{2,6})\\)(?:\\s+([^\\s\\[*^]+))?)?(?:\\s+\\*[A-Za-z]+\\*)?(?:\\s+\\[([^\\]]*)\\])?(?:\\s+\\^[^^]*\\^)?\\s*$");
+    /** what Arena never writes: a lower case set code, a set code with no number, or a category, foil or tag after the card */
+    private static final Pattern SITE_MARK = Pattern.compile(
+            "(?m)^(SB:\\s*)?\\d+x?\\s+[^\\[].*?(\\s\\([a-z0-9]{2,6}\\)|\\s\\([A-Za-z0-9]{2,6}\\)\\s*$|\\s\\[[^\\]:]*\\]\\s*(\\^[^^]*\\^)?\\s*$|\\s\\*[A-Za-z]+\\*|\\s\\^[^^]*\\^\\s*$)");
+
+    static boolean looksLikeSite(String text) {
+        return SITE_MARK.matcher(text).find();
+    }
+
+    /**
+     * Archidekt or Moxfield text as .dck lines, one line for one, so line numbers stay true. The printing named by set and
+     * number is used when XMage has it, else the card from that set, else the preferred printing; a name XMage lacks
+     * stays a plain line (reported missing). A Commander category goes to the sideboard (the commander) as does
+     * Sideboard; cards outside the deck ({noDeck}, Maybeboard, Considering) are left out. Headings are then read as in a
+     * plain list.
+     */
+    static String siteToDck(String text) {
+        String[] lines = text.split("\\r?\\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            java.util.regex.Matcher m = SITE_LINE.matcher(lines[i].trim());
+            if (!m.matches()) {
+                continue;
+            }
+            String category = m.group(6) == null ? "" : m.group(6).toLowerCase(Locale.ENGLISH);
+            if (category.contains("{nodeck}") || category.startsWith("maybe") || category.startsWith("considering")) {
+                lines[i] = "// " + lines[i].trim();
+                continue;
+            }
+            boolean side = m.group(1) != null || category.startsWith("commander") || category.startsWith("sideboard");
+            String name = m.group(3).trim();
+            mage.cards.repository.CardInfo card = sitePrinting(name, m.group(4), m.group(5));
+            lines[i] = (side ? "SB: " : "") + m.group(2) + " "
+                    + (card == null ? name : "[" + card.getSetCode() + ":" + card.getCardNumber() + "] " + card.getName());
+        }
+        return applySections(String.join("\n", lines));
+    }
+
+    private static mage.cards.repository.CardInfo sitePrinting(String name, String set, String number) {
+        CardRepository cards = CardRepository.instance;
+        // XMage names an adventure, omen or double-faced card by its front face
+        String front = name.contains(" // ") && cards.findCards(name, 1).isEmpty() ? name.split(" // ")[0].trim() : name;
+        String code = set == null ? null : set.toUpperCase(Locale.ENGLISH);
+        if (code != null && number != null) {
+            mage.cards.repository.CardInfo exact = cards.findCard(code, number);
+            if (exact != null && (exact.getName().equals(front) || exact.getName().equals(name))) {
+                return exact;
+            }
+        }
+        if (code != null) {
+            for (mage.cards.repository.CardInfo c : cards.findCards(front)) {
+                if (c.getSetCode().equals(code)) {
+                    return c;
+                }
+            }
+        }
+        return cards.findPreferredCoreExpansionCard(front);
     }
 
     /** Which importer a pasted text is for. Anything that does not look like a special format is plain text. */
