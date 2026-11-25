@@ -107,6 +107,18 @@ export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: 
             {visible.length} of {prints.length} shown
           </span>
         )}
+        <span className="spacer" />
+        <button
+          onClick={(e) => {
+            // from what the sort, search and filters show, never the printing already in use
+            const others = visible.filter((p) => !isCurrent(p))
+            onPick(others[Math.floor(Math.random() * others.length)], e.altKey)
+          }}
+          disabled={!visible.some((p) => !isCurrent(p))}
+          title="Pick one of the printings shown, at random"
+        >
+          Choose random
+        </button>
       </div>
       <PrintFilterControls sets={sets} />
       <p className="muted small-text">Click a printing to {action}.</p>

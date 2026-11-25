@@ -512,15 +512,19 @@ ul.legality {
   border-color: #f0c040;
 }
 
-/* the piles move with a drag, the panel clips them */
-.piles-viewport {
-  overflow: hidden;
+/* a card can be dragged out of its pile and stays where it is dropped, until Reset view */
+.dpile-card {
   cursor: grab;
-  user-select: none;
   touch-action: none;
+  user-select: none;
 }
-.piles-viewport:active {
+.dpile-card.moved {
+  z-index: 6;
+}
+.dpile-card.dragging {
+  z-index: 20;
   cursor: grabbing;
+  transition: none;
 }
 /* the card under the pointer shows whole and the next one half, the cards below make room instead of being covered */
 .dpile-card {

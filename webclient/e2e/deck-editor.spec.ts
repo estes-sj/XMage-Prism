@@ -137,16 +137,22 @@ test.describe('deck editor', () => {
     await picker.getByLabel('Find a set').fill('Zendikar Rising')
     await expect(picker.locator('.print:not(.current)').first()).toHaveAttribute('data-print', /^ZNR:/)
     await picker.getByLabel('Find a set').fill('')
-    await picker.locator('.print:not(.current)').nth(3).click()
+    // Choose random picks one of the printings shown and closes the picker
+    await picker.getByRole('button', { name: 'Choose random' }).click()
     await expect(picker).toBeHidden()
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
-    await expect(page.locator('[data-testid=deck-deck] .dpile-card')).toHaveCount(2)
+    await forest.getByRole('button', { name: 'Pick a printing of Forest' }).click()
+    await picker.getByLabel('Find a set').fill('Zendikar Rising')
+    await picker.locator('.print:not(.current)').first().click()
+    await expect(picker).toBeHidden()
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (3)')
+    await expect(page.locator('[data-testid=deck-deck] .dpile-card')).toHaveCount(3)
 
     // the badge in the deck swaps that entry's printing
     await page.locator('[data-testid=deck-deck] .dpile-card').first().getByRole('button', { name: 'Pick a printing of Forest' }).click()
     await picker.locator('.print.current').waitFor()
     await picker.locator('.print:not(.current)').nth(10).click()
-    await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (3)')
   })
 
   test('randomizing prints spreads the copies over several printings and survives a save', async ({ page }) => {
@@ -176,7 +182,7 @@ test.describe('deck editor', () => {
     await expect(page.locator('[data-testid=deck-deck] .dpile-card')).toHaveCount(piles)
   })
 
-  test('the piles open up under the pointer and can be dragged around and reset', async ({ page }) => {
+  test('the piles open up under the pointer, and a card can be dragged out and put back', async ({ page }) => {
     await openEditor(page)
     await page.getByLabel('Load a deck').selectOption({ label: 'Mono red burn (60)' })
     const cards = page.locator('[data-testid=deck-deck] .dpile', { has: page.locator('.dpile-card:nth-child(3)') }).first().locator('.dpile-card')
@@ -186,14 +192,18 @@ test.describe('deck editor', () => {
     // the card after the one under the pointer moves down instead of being covered
     await expect.poll(async () => (await cards.nth(2).boundingBox())!.y).toBeGreaterThan(before + 100)
 
-    const pile = (await page.locator('[data-testid=deck-deck] .dpile').first().boundingBox())!
-    await page.mouse.move(pile.x + pile.width + 6, pile.y + 4)
+    // one card dragged out of its pile stays where it is dropped, the others stay put
+    const card = (await cards.nth(0).boundingBox())!
+    const other = (await cards.nth(1).boundingBox())!
+    await page.mouse.move(card.x + 60, card.y + 10)
     await page.mouse.down()
-    await page.mouse.move(pile.x + pile.width + 106, pile.y + 64, { steps: 5 })
+    await page.mouse.move(card.x + 360, card.y + 110, { steps: 6 })
     await page.mouse.up()
-    await expect.poll(async () => (await page.locator('[data-testid=deck-deck] .dpile').first().boundingBox())!.x).toBeGreaterThan(pile.x + 90)
+    await page.mouse.move(5, 5)
+    await expect.poll(async () => Math.round((await cards.nth(0).boundingBox())!.x - card.x)).toBe(300)
+    expect(Math.round((await cards.nth(1).boundingBox())!.x)).toBe(Math.round(other.x))
     await page.getByTestId('deck-deck').getByRole('button', { name: 'Reset view' }).click()
-    await expect.poll(async () => Math.round((await page.locator('[data-testid=deck-deck] .dpile').first().boundingBox())!.x)).toBe(Math.round(pile.x))
+    await expect.poll(async () => Math.round((await cards.nth(0).boundingBox())!.x)).toBe(Math.round(card.x))
   })
 
   test('the computer can be given a generated deck', async ({ page }) => {

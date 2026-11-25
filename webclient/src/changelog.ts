@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-25',
     items: [
+      feature('Drag single cards out of the deck editor\'s piles and leave them anywhere on the panel; Reset view puts every card back. Before, a drag moved all the piles together'),
+      feature('Choose random in the print picker picks one of the printings it shows, after the sort, search and filters'),
       feature('The print picker sorts printings by newest, oldest or set name, finds a set by name, and shows how many printings are left after the filters'),
       feature('Randomize prints opens a dialog first: English only (on at first), no promos, digital or joke sets, and any sets you leave out. The print picker uses the same filters, and they are remembered'),
       feature('In the deck editor the card under the pointer opens its pile like the hand does: it shows whole and the cards below move down instead of being covered'),
