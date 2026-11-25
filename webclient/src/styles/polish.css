@@ -609,7 +609,7 @@ kbd {
   z-index: 1;
 }
 
-@media (min-width: 1440px) and (min-height: 700px) {
+@media (min-width: 1440px) and (min-height: 860px) {
   .lobby {
     display: flex;
     flex-direction: column;
@@ -664,6 +664,15 @@ kbd {
   }
   .lobby-new [data-testid='create-table'] {
     margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    /* covers the options scrolling underneath */
+    box-shadow: 0 8px 0 4px #15120c, 0 -10px 12px 2px #15120c;
+  }
+  .lobby-new [data-testid='create-table']:disabled {
+    opacity: 1;
+    filter: brightness(0.55) saturate(0.6);
   }
   /* the decklist takes the room the deck panel has */
   .lobby-deck > .card-panel {
@@ -700,7 +709,7 @@ kbd {
 }
 
 /* room for a rail: players and chat get a column of their own beside the tables */
-@media (min-width: 1800px) and (min-height: 700px) {
+@media (min-width: 1800px) and (min-height: 860px) {
   .lobby-grid {
     grid-template-columns: minmax(340px, 380px) minmax(340px, 400px) minmax(640px, 1fr) minmax(320px, 380px);
     grid-template-rows: minmax(0, 1fr);
