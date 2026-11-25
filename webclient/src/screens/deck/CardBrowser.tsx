@@ -4,6 +4,7 @@ import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
 import { toCard } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
+import { PrintPicker, PrintsChip } from './PrintPicker'
 
 const COLORS = ['W', 'U', 'B', 'R', 'G', 'C']
 const TYPES = ['Land', 'Creature', 'Artifact', 'Sorcery', 'Instant', 'Enchantment', 'Planeswalker']
@@ -11,7 +12,8 @@ const RARITIES = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Special']
 const PAGE = 60
 
 interface Props {
-  onAdd: (card: CardResult, toSide: boolean) => void
+  /** anyPrint false: a printing picked on purpose, kept apart from the card's other prints in the deck */
+  onAdd: (card: CardResult, toSide: boolean, anyPrint?: boolean) => void
   onPreview: (card: CardResult | null) => void
   sets: SetInfo[]
 }
@@ -44,6 +46,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
   const [rarities, setRarities] = useState<string[]>([])
   const [set, setSet] = useState('')
   const [unique, setUnique] = useState(true)
+  const [picking, setPicking] = useState<CardResult | null>(null)
   const [images, setImages] = useState(true)
   const [cards, setCards] = useState<CardResult[]>([])
   const [more, setMore] = useState(false)
@@ -164,6 +167,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
           ? cards.map((c) => (
               <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)} title="Double-click to add to the deck, alt + double-click for the sideboard">
                 <CardTile card={toCard(c)} width={118} />
+                <PrintsChip card={c} onOpen={() => setPicking(c)} />
                 <div className="result-buttons">
                   <button className="small" onClick={() => onAdd(c, false)}>
                     + Deck
@@ -180,6 +184,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
                 <ManaCost cost={c.manaCost} size={13} />
                 <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
                 <span className="muted">{c.setCode}</span>
+                <PrintsChip card={c} onOpen={() => setPicking(c)} />
                 <button className="small" onClick={() => onAdd(c, false)}>
                   +
                 </button>
@@ -195,6 +200,18 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
           </button>
         )}
       </div>
+      {picking && (
+        <PrintPicker
+          card={picking}
+          action="add it to the deck, alt-click for the sideboard"
+          onPreview={onPreview}
+          onClose={() => setPicking(null)}
+          onPick={(p, alt) => {
+            onAdd(p, alt, false)
+            setPicking(null)
+          }}
+        />
+      )}
     </section>
   )
 }

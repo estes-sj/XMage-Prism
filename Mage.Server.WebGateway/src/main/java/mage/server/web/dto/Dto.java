@@ -254,7 +254,9 @@ public final class Dto {
             String power,
             String toughness,
             String loyalty,
-            List<String> rules) {
+            List<String> rules,
+            /** how many printings of this name the card database holds, more than 1 shows the print picker */
+            int prints) {
     }
 
     /** `card` is null when the engine does not know the name. */

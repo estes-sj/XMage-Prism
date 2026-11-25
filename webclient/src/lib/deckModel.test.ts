@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, deckColors, entryKey, removeCard, statsOf } from './deckModel'
+import { addCard, deckColors, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -35,6 +35,24 @@ describe('two printings of one card', () => {
   it('adds to the same printing, and a new printing to the card already listed', () => {
     expect(addCard(list, b)[1].count).toBe(3)
     expect(addCard([entry(3, a)], b)).toEqual([entry(4, a)])
+  })
+
+  it('keeps a printing picked on purpose apart', () => {
+    expect(addCard([entry(3, a)], b, 1, false)).toEqual([entry(3, a), entry(1, b)])
+  })
+
+  it('moves every copy of one entry to another printing, merging with it', () => {
+    const c = card({ name: 'Mountain', setCode: 'TRK', number: '3' })
+    expect(setPrint(list, entryKey(a), c)).toEqual([entry(2, b), entry(3, c)])
+    expect(setPrint(list, entryKey(a), b)).toEqual([entry(5, b)])
+  })
+
+  it('spreads each copy over the prints and keeps the count', () => {
+    const bolt = card({ name: 'Lightning Bolt' })
+    const ghost = { name: 'Nope', setCode: '', number: '', count: 2, card: null } as unknown as DeckEntry
+    const rolls = [0, 0.9, 0.9, 0.1, 0.6]
+    const out = randomizePrints([entry(5, a), entry(1, bolt), ghost], (n) => (n === 'Mountain' ? [a, b] : undefined), () => rolls.shift() ?? 0)
+    expect(out).toEqual([entry(2, a), entry(3, b), entry(1, bolt), ghost])
   })
 })
 

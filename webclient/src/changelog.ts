@@ -19,6 +19,16 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-25',
+    items: [
+      feature('Cards with more than one printing show a "N prints" badge in the deck editor, in the search results and in the deck. Click it to see every printing, newest set first, and add one or switch the copies in the deck to it'),
+      feature('Randomize prints in the deck editor gives every copy of each card a printing picked at random, so 13 Forest can become a mix of arts. Save to keep it'),
+      fix('The printings chosen in the deck editor are used in games: Use this deck used to send only the card names, so every card came back in its default printing'),
+      fix('A pasted list where some lines name a printing, like 4 [M10:146] Lightning Bolt, no longer drops the lines that do not, like 13 Forest'),
+      feature('The gallery has a game with different printings of Forest, Mountain, Llanowar Elves and Grizzly Bears on the battlefield and in the hand'),
+    ],
+  },
+  {
     day: '2026-11-24',
     items: [
       feature('A big hand spreads around the card under the pointer so it shows whole. A bar above the hand sorts it (as drawn, mana value, type, name), greys out what a filter leaves out (playable now, card type, a search) and has Show all, a window with the whole hand at a readable size'),

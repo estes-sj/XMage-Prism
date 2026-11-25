@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardResult, DeckPreview, GeneratedDeck, Missing, SetInfo } from '../protocol/dto'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, count, deckColors, EMPTY_DECK, entryKey, removeCard, statsOf, toCard, toText, type Deck } from '../lib/deckModel'
-import { savedOf, useDecks } from '../lib/savedDecks'
+import { addCard, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, type Deck } from '../lib/deckModel'
+import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
 import { CardBrowser } from './deck/CardBrowser'
@@ -81,14 +81,36 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
   const colors = useMemo(() => deckColors(deck), [deck])
-  const add = (card: CardResult, toSide: boolean) => change((d) => (toSide ? { ...d, side: addCard(d.side, card) } : { ...d, main: addCard(d.main, card) }))
+  const add = (card: CardResult, toSide: boolean, anyPrint = true) =>
+    change((d) => (toSide ? { ...d, side: addCard(d.side, card, 1, anyPrint) } : { ...d, main: addCard(d.main, card, 1, anyPrint) }))
+  const reprint = (part: 'main' | 'side') => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part], key, card) }))
+
+  /** each card's printings, fetched once per name while the editor is open */
+  const printsCache = useRef(new Map<string, CardResult[]>())
+  const [shuffling, setShuffling] = useState(false)
+  const randomize = async () => {
+    const names = [...new Set([...deck.main, ...deck.side].filter((e) => (e.card?.prints ?? 0) > 1).map((e) => e.name))]
+    setShuffling(true)
+    try {
+      for (const name of names.filter((n) => !printsCache.current.has(n))) {
+        printsCache.current.set(name, (await rpc<{ cards: CardResult[] }>('cardPrints', { name })).cards)
+      }
+      const printsOf = (name: string) => printsCache.current.get(name)
+      change((d) => ({ ...d, main: randomizePrints(d.main, printsOf), side: randomizePrints(d.side, printsOf) }))
+      flash(names.length ? `New printings for ${names.length} cards, save to keep them` : 'No card here has other printings')
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e))
+    } finally {
+      setShuffling(false)
+    }
+  }
 
   const move = (from: 'main' | 'side') => (key: string) =>
     change((d) => {
       const entry = d[from].find((e) => entryKey(e) === key)
       if (!entry?.card) return d
       const to = from === 'main' ? 'side' : 'main'
-      return { ...d, [from]: removeCard(d[from], key), [to]: addCard(d[to], entry.card) }
+      return { ...d, [from]: removeCard(d[from], key), [to]: addCard(d[to], entry.card, 1, false) }
     })
 
   const take = (generated: GeneratedDeck) => {
@@ -146,7 +168,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
 
   const done = () => {
-    if (deck.main.length) setDeckText(toText(deck))
+    // .dck text keeps the printings the deck was built with
+    if (deck.main.length) setDeckText(toDck(deck))
     onClose()
   }
 
@@ -187,6 +210,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
         <button onClick={() => setDialog('generate')}>Generate</button>
         <button onClick={() => setDialog('lands')}>Lands</button>
+        <button onClick={() => void randomize()} disabled={shuffling || !deck.main.length} title="Give every copy of each card a printing picked at random">
+          Randomize prints
+        </button>
         <button onClick={() => setDialog('legality')} disabled={!deck.main.length}>
           Validate
         </button>
@@ -229,8 +255,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             }}
           />
           <DeckStats stats={stats} />
-          <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} moveLabel="Move to the sideboard" onPreview={setPreview} />
-          <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} moveLabel="Move to the deck" onPreview={setPreview} />
+          <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" onPreview={setPreview} />
+          <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" onPreview={setPreview} />
         </main>
       </div>
 

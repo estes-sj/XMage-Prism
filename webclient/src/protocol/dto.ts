@@ -78,6 +78,8 @@ export interface CardResult {
     toughness: string;
     loyalty: string;
     rules: string[];
+    /** how many printings of this name the card database holds, more than 1 shows the print picker */
+    prints?: number;
 }
 
 export interface CardSearchResult {

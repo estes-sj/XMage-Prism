@@ -18,10 +18,13 @@ export const count = (list: DeckEntry[]) => list.reduce((n, e) => n + e.count, 0
 /** Tells two printings of a card apart: a list can hold the same name from two sets. */
 export const entryKey = (e: { name: string; setCode: string; number: string }) => `${e.name}|${e.setCode}|${e.number}`
 
-/** One more copy, merging with the same printing, else with the card already in the list whatever its printing. */
-export function addCard(list: DeckEntry[], card: CardResult, n = 1): DeckEntry[] {
+/**
+ * One more copy, merging with the same printing, else (anyPrint) with the card already in the list whatever its printing.
+ * A print picked on purpose passes anyPrint false and gets its own entry.
+ */
+export function addCard(list: DeckEntry[], card: CardResult, n = 1, anyPrint = true): DeckEntry[] {
   const exact = list.findIndex((e) => entryKey(e) === entryKey(card))
-  const at = exact >= 0 ? exact : list.findIndex((e) => e.name === card.name)
+  const at = exact >= 0 || !anyPrint ? exact : list.findIndex((e) => e.name === card.name)
   if (at >= 0) return list.map((e, i) => (i === at ? { ...e, count: e.count + n } : e))
   return [...list, { name: card.name, setCode: card.setCode, number: card.number, count: n, card }]
 }
@@ -29,6 +32,23 @@ export function addCard(list: DeckEntry[], card: CardResult, n = 1): DeckEntry[]
 /** n copies fewer of one printing (see entryKey), the card leaves the list at zero. */
 export function removeCard(list: DeckEntry[], key: string, n = 1): DeckEntry[] {
   return list.flatMap((e) => (entryKey(e) !== key ? [e] : e.count - n > 0 ? [{ ...e, count: e.count - n }] : []))
+}
+
+/** Every copy of one entry (see entryKey) in another printing, merged with that printing if the list holds it already. */
+export function setPrint(list: DeckEntry[], key: string, card: CardResult): DeckEntry[] {
+  const e = list.find((x) => entryKey(x) === key)
+  return e ? addCard(list.filter((x) => x !== e), card, e.count, false) : list
+}
+
+/** Each copy in a printing picked at random from the card's prints; cards without known prints stay as they are. */
+export function randomizePrints(list: DeckEntry[], printsOf: (name: string) => CardResult[] | undefined, random = Math.random): DeckEntry[] {
+  let out: DeckEntry[] = []
+  for (const e of list) {
+    const prints = printsOf(e.name)
+    if (!e.card || !prints?.length) out = [...out, e]
+    else for (let i = 0; i < e.count; i++) out = addCard(out, prints[Math.floor(random() * prints.length)], 1, false)
+  }
+  return out
 }
 
 export function setCount(list: DeckEntry[], name: string, n: number): DeckEntry[] {

@@ -326,6 +326,12 @@ final class WebSession {
                 reply(id, p -> p.set("result", Json.MAPPER.valueToTree(found)));
                 break;
             }
+            case "cardPrints": {
+                List<Dto.CardResult> prints = CardSearch.prints(payload.path("name").asText("")).stream()
+                        .map(CardSearch::toResult).collect(java.util.stream.Collectors.toList());
+                reply(id, p -> p.set("cards", Json.MAPPER.valueToTree(prints)));
+                break;
+            }
             case "cardSets": {
                 List<Dto.SetInfo> sets = CardSearch.sets();
                 reply(id, p -> p.set("sets", Json.MAPPER.valueToTree(sets)));

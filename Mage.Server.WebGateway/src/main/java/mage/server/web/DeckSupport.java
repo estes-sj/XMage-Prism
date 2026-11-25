@@ -47,7 +47,10 @@ final class DeckSupport {
         String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(trimAll(text));
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
-            Files.write(file, (extension.equals("txt") ? applySections(text) : extension.equals("mtga") ? trimAll(text) : text).getBytes(StandardCharsets.UTF_8));
+            String body = extension.equals("txt") ? applySections(text)
+                    : extension.equals("mtga") ? trimAll(text)
+                    : extension.equals("dck") ? mixedToDck(text) : text;
+            Files.write(file, body.getBytes(StandardCharsets.UTF_8));
             StringBuilder messages = new StringBuilder();
             DeckCardLists lists = DeckImporter.importDeckFromFile(file.toString(), messages, false);
             for (String line : messages.toString().split("\n")) {
@@ -145,6 +148,47 @@ final class DeckSupport {
     private static final Pattern ARENA_LINE = Pattern.compile("(?m)^\\d+\\s+.+\\s\\([A-Za-z0-9]{2,6}\\)\\s+\\S+\\s*$");
 
     private static final Pattern DCK_LINE = Pattern.compile("(?m)^(SB:)?\\s*\\d+\\s*\\[[^\\]:]+:[^\\]:]+\\]");
+
+    private static final Pattern PLAIN_LINE = Pattern.compile("^(SB:\\s*)?(\\d+)x?\\s+([^\\[].*)$");
+
+    /**
+     * A pasted list where some lines name a printing ("4 [M10:146] Lightning Bolt") and some do not ("13 Forest") is read
+     * by the dck importer, which skips plain lines. Plain lines get the engine's preferred printing, and as in a plain
+     * list without headings, card lines after the first blank line are the sideboard. Pure dck text is returned as is.
+     */
+    static String mixedToDck(String text) {
+        String[] lines = applySections(text).split("\r?\n", -1);
+        boolean mixed = false;
+        boolean headings = false;
+        for (String line : text.split("\r?\n")) {
+            mixed |= PLAIN_LINE.matcher(trimSiteMarks(line)).matches();
+            headings |= SECTION.matcher(line.trim()).matches();
+        }
+        if (!mixed) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder();
+        boolean sawCard = false;
+        boolean side = false;
+        for (String line : lines) {
+            String t = line.trim();
+            java.util.regex.Matcher plain = PLAIN_LINE.matcher(t);
+            if (t.isEmpty()) {
+                side |= sawCard && !headings;
+            } else if (plain.matches()) {
+                mage.cards.repository.CardInfo card = mage.cards.repository.CardRepository.instance.findPreferredCoreExpansionCard(plain.group(3).trim());
+                // an unknown set makes the importer report the name as not found instead of skipping the line
+                String print = card == null ? "[UNKNOWN:0] " + plain.group(3).trim() : "[" + card.getSetCode() + ":" + card.getCardNumber() + "] " + card.getName();
+                t = (side || plain.group(1) != null ? "SB: " : "") + plain.group(2) + " " + print;
+                sawCard = true;
+            } else if (DCK_LINE.matcher(t).find()) {
+                t = side && !t.startsWith("SB:") ? "SB: " + t : t;
+                sawCard = true;
+            }
+            out.append(t).append('\n');
+        }
+        return out.toString();
+    }
 
     /** Which importer a pasted text is for. Anything that does not look like a special format is plain text. */
     static String sniff(String text) {

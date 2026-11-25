@@ -3,6 +3,7 @@ import type { CardResult, DeckEntry } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
 import { count, entryKey, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
+import { PrintPicker, PrintsChip } from './PrintPicker'
 
 interface Props {
   title: string
@@ -10,14 +11,17 @@ interface Props {
   onAdd: (card: CardResult) => void
   onRemove: (key: string) => void
   onMove: (key: string) => void
+  /** every copy of the entry (see entryKey) in the picked printing */
+  onPrint: (key: string, card: CardResult) => void
   moveLabel: string
   onPreview: (card: CardResult | null) => void
 }
 
 /** A deck list as the original shows it: columns of overlapping cards, or a plain list, sorted by type, cost, colour or rarity. */
-export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, onPreview }: Props) {
+export function DeckView({ title, entries, onAdd, onRemove, onMove, onPrint, moveLabel, onPreview }: Props) {
   const [sort, setSort] = useState<SortBy>('type')
   const [images, setImages] = useState(true)
+  const [picking, setPicking] = useState<DeckEntry | null>(null)
   const groups = groupDeck(entries, sort)
 
   const controls = (e: DeckEntry) => (
@@ -67,6 +71,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
                 {g.entries.map((e) => (
                   <div key={entryKey(e)} className="dpile-card" onMouseEnter={() => e.card && onPreview(e.card)}>
                     {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
+                    {e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} compact />}
                     {controls(e)}
                   </div>
                 ))}
@@ -86,12 +91,26 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, moveLabel, o
                   <b className="qty">{e.count}</b>
                   <span className="n">{e.name}</span>
                   {e.card && <ManaCost cost={e.card.manaCost} size={13} />}
+                  {e.card && <span className="muted">{e.setCode}</span>}
+                  {e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} />}
                   {controls(e)}
                 </div>
               ))}
             </div>
           ))}
         </div>
+      )}
+      {picking?.card && (
+        <PrintPicker
+          card={picking.card}
+          action={`use it for ${picking.count === 1 ? 'this copy' : `these ${picking.count} copies`}`}
+          onPreview={onPreview}
+          onClose={() => setPicking(null)}
+          onPick={(p) => {
+            onPrint(entryKey(picking), p)
+            setPicking(null)
+          }}
+        />
       )}
     </section>
   )

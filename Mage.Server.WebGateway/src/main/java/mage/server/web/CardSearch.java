@@ -14,10 +14,14 @@ import mage.server.web.dto.Dto;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -42,7 +46,32 @@ final class CardSearch {
         String cost = String.join("", c.getManaCosts(CardInfo.ManaCostSide.LEFT));
         return new Dto.CardResult(c.getName(), c.getSetCode(), c.getCardNumber(), cost, c.getManaValue(), types, subtypes, supertypes,
                 colorLetters(c.getColor()), c.getRarity() == null ? "" : c.getRarity().toString(),
-                c.getPower(), c.getToughness(), c.getStartingLoyalty(), c.getRules());
+                c.getPower(), c.getToughness(), c.getStartingLoyalty(), c.getRules(), printCount(c.getName()));
+    }
+
+    /** printings per card name, the card database only changes with a server update */
+    private static final Map<String, Integer> PRINT_COUNTS = new ConcurrentHashMap<>();
+
+    private static int printCount(String name) {
+        return PRINT_COUNTS.computeIfAbsent(name, n -> prints(n).size());
+    }
+
+    /** Every printing of a card, newest set first, as the deck editor's print picker shows them. */
+    static List<CardInfo> prints(String name) {
+        Map<String, CardInfo> byPrint = new LinkedHashMap<>();
+        for (CardInfo c : CardRepository.instance.findCards(name)) {
+            byPrint.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c);
+        }
+        Map<String, Date> released = new HashMap<>();
+        List<CardInfo> out = new ArrayList<>(byPrint.values());
+        out.sort(Comparator.comparing((CardInfo c) -> released.computeIfAbsent(c.getSetCode(), CardSearch::releaseOf)).reversed()
+                .thenComparing(CardInfo::getCardNumber));
+        return out;
+    }
+
+    private static Date releaseOf(String setCode) {
+        ExpansionInfo set = ExpansionRepository.instance.getSetByCode(setCode);
+        return set == null || set.getReleaseDate() == null ? new Date(0) : set.getReleaseDate();
     }
 
     static String colorLetters(ObjectColor color) {
@@ -61,7 +90,7 @@ final class CardSearch {
         if (setCode != null && !setCode.isEmpty() && number != null && !number.isEmpty()) {
             card = CardRepository.instance.findCard(setCode, number);
         }
-        return card != null && card.getName().equals(name) ? card : CardRepository.instance.findCard(name);
+        return card != null && card.getName().equals(name) ? card : CardRepository.instance.findPreferredCoreExpansionCard(name);
     }
 
     static Dto.CardSearchResult search(Dto.CardQuery q) {

@@ -459,3 +459,55 @@ ul.legality {
   display: flex;
   margin-top: 4px;
 }
+
+/* the number of printings in a card's corner, a click opens the print picker */
+.prints-chip {
+  position: absolute;
+  /* below the name and mana cost, on the art */
+  top: 20px;
+  right: 4px;
+  z-index: 2;
+  padding: 1px 6px;
+  border: 1px solid #f0c040;
+  border-radius: 9px;
+  background: #17140ee6;
+  color: #f6e3a6;
+  font-size: 11px;
+  line-height: 15px;
+  cursor: pointer;
+}
+.row-line .prints-chip {
+  position: static;
+}
+/* a pile shows only the top of each card, and its own count sits top right */
+.dpile-card .prints-chip {
+  right: auto;
+  left: 4px;
+}
+.prints-chip:hover,
+.prints-chip:focus-visible {
+  background-color: #3a2f12;
+}
+.print-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+}
+.print-grid .print {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.print-grid .print:hover,
+.print-grid .print:focus-visible {
+  border-color: #8a6f33;
+}
+.print-grid .print.current {
+  border-color: #f0c040;
+}
