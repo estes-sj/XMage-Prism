@@ -32,7 +32,7 @@ test('three people play a free for all: every seat shows, the game goes on after
   }
 
   // play a round so every player has had a turn
-  await playUntil(pages, async () => Number(((await a.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0) >= 4, 240_000)
+  await playUntil(pages, async () => Number(((await a.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0) >= 4, 240_000)
 
   // A concedes: B and C play on
   await a.getByTestId('concede').click()

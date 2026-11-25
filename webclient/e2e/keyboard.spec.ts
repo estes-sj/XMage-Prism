@@ -50,7 +50,7 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
 
   // answer the opening questions and play a land, then pass for a few turns, all from the keyboard
   let landPlayed = false
-  const turnOf = async () => Number((await page.locator('.turn').textContent())?.match(/Turn (\d+)/)?.[1] ?? 0)
+  const turnOf = async () => Number((await page.getByTestId('turn').textContent())?.match(/Turn (\d+)/)?.[1] ?? 0)
   const deadline = Date.now() + 120_000
   while (Date.now() < deadline && (await turnOf()) < 3) {
     const kind = await page.locator('.prompt[data-prompt]').getAttribute('data-prompt').catch(() => null)

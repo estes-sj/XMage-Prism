@@ -52,7 +52,7 @@ function readView(page: Page): Promise<View> {
       land: has('.hand .card-tile.hl-playable[data-types~="Land"]'),
       payLand: has('.seat.mine .battlefield .card-tile.hl-pay[data-types~="Land"]'),
       step: document.querySelector('.phases li.on .phase-name')?.textContent ?? null,
-      turn: document.querySelector('.turn')?.textContent?.match(/Turn (\d+)/)?.[1] ?? null,
+      turn: document.querySelector('[data-testid=turn]')?.textContent?.match(/Turn (\d+)/)?.[1] ?? null,
       attacker: has('.seat.mine .battlefield .card-tile.hl-playable[data-types~="Creature"]'),
     }
   })
@@ -127,7 +127,7 @@ export async function playUntil(pages: Page[], done: () => Promise<boolean>, tim
     if (process.env.E2E_VERBOSE && Date.now() - lastLog > 10_000) {
       lastLog = Date.now()
       const views = await Promise.all(pages.map((p) => readView(p).catch(() => null)))
-      const turn = await pages[0].locator('.turn').textContent().catch(() => '?')
+      const turn = await pages[0].getByTestId('turn').textContent().catch(() => '?')
       console.log(`[${Math.round((Date.now() - start) / 1000)}s] rounds=${rounds} ${turn} ${JSON.stringify(views.map((v) => v?.kind))}`)
     }
     // the DOM changes under us as prompts resolve, a missed click is simply retried on the next round

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { viaGateway } from '../images/resolver'
 
 /**
@@ -8,14 +8,29 @@ import { viaGateway } from '../images/resolver'
 
 const SYMBOL = /\{([^}]+)\}/g
 /** W, U, B, R, G, C, S, X, T, Q, E, numbers, hybrids like W/U or 2/W, and Phyrexian like W/P */
-const REAL_SYMBOL = /^(?:[WUBRGCSXYZTQE]|\d{1,2}|[WUBRGC2]\/[WUBRGP]|[WUBRG]\/[WUBRG]\/P|CHAOS|PW|A)$/i
+const REAL_SYMBOL = /^(?:[WUBRGCSXYZTQE]|\d+|[WUBRGC2]\/[WUBRGP]|[WUBRG]\/[WUBRG]\/P|CHAOS|PW|A)$/i
 
 /** Scryfall's symbol file name for the engine's symbol text: {W/P} -> WP, {2/W} -> 2W, {T} -> T */
 export function symbolFile(symbol: string): string {
   return symbol.replace(/\//g, '').toUpperCase()
 }
 
+/** Generic mana Scryfall draws: 0 to 20, 100 and 1000000. Other numbers ({70} after X = 70) are drawn here. */
+export function hasSymbolFile(symbol: string): boolean {
+  if (!/^\d+$/.test(symbol)) return true
+  const n = Number(symbol)
+  return n <= 20 || n === 100 || n === 1000000
+}
+
 export function ManaSymbol({ symbol, size = 14 }: { symbol: string; size?: number }) {
+  const [missing, setMissing] = useState(false)
+  if (missing || !hasSymbolFile(symbol)) {
+    return (
+      <span className="mana mana-generic" title={`{${symbol}}`} style={{ height: size, minWidth: size, fontSize: Math.round(size * (symbol.length > 2 ? 0.55 : 0.68)) }}>
+        {symbol}
+      </span>
+    )
+  }
   return (
     <img
       className="mana"
@@ -25,6 +40,7 @@ export function ManaSymbol({ symbol, size = 14 }: { symbol: string; size?: numbe
       width={size}
       height={size}
       draggable={false}
+      onError={() => setMissing(true)}
     />
   )
 }

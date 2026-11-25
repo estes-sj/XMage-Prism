@@ -261,10 +261,23 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
   )
 }
 
+/** a maximum this large means "no limit" (the engine asks X with Integer.MAX_VALUE) */
+const OPEN_ENDED = 1_000_000
+const QUICK = [1, 2, 3, 5, 10]
+
 function AmountDialog({ event, min, max, label }: { event: GameEvent; min: number; max: number; label: string }) {
   const answerInteger = useStore((s) => s.answerInteger)
+  // the mana you could pay with: untapped lands and the pool, for an X with no limit
+  const mana = useStore((s) => {
+    const me = s.game?.state?.players.find((p) => p.you)
+    if (!me) return 0
+    const pool = me.mana ? me.mana.white + me.mana.blue + me.mana.black + me.mana.red + me.mana.green + me.mana.colorless : 0
+    return pool + me.battlefield.filter((c) => c.types.includes('Land') && !c.permanent?.tapped).length
+  })
   const [value, setValue] = useState(min)
   const ok = Number.isInteger(value) && value >= min && value <= max
+  const open = max >= OPEN_ENDED
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.floor(v) || 0))
   return (
     <Modal
       title={<Rich html={event.message ?? label} />}
@@ -276,25 +289,38 @@ function AmountDialog({ event, min, max, label }: { event: GameEvent; min: numbe
       }
     >
       <div className="stepper">
-        <button onClick={() => setValue(Math.max(min, value - 1))} aria-label="Less">
+        <button onClick={() => setValue(clamp(value - 1))} aria-label="Less">
           −
         </button>
         <input
           type="number"
           autoFocus
           min={min}
-          max={max}
+          max={open ? undefined : max}
           value={value}
-          onChange={(e) => setValue(Number(e.target.value))}
+          style={{ width: `${Math.max(4, String(value).length + 2)}ch` }}
+          onChange={(e) => setValue(e.target.value === '' ? min : clamp(Number(e.target.value)))}
           onKeyDown={(e) => e.key === 'Enter' && ok && void answerInteger(value)}
         />
-        <button onClick={() => setValue(Math.min(max, value + 1))} aria-label="More">
+        <button onClick={() => setValue(clamp(value + 1))} aria-label="More">
           +
         </button>
       </div>
-      <p className="muted">
-        {label}, from {min} to {max}
-      </p>
+      {open && (
+        <div className="amount-quick" data-testid="amount-quick">
+          {QUICK.filter((q) => q >= min).map((q) => (
+            <button key={q} className={`small ${value === q ? 'on' : ''}`} onClick={() => setValue(q)}>
+              {q}
+            </button>
+          ))}
+          {mana > 0 && (
+            <button className={`small ${value === mana ? 'on' : ''}`} title="Your untapped lands and the mana in your pool. A land that makes more than one mana counts once." onClick={() => setValue(clamp(mana))} data-testid="amount-mana">
+              Your mana: {mana}
+            </button>
+          )}
+        </div>
+      )}
+      <p className="muted">{open ? `${label}, ${min.toLocaleString()} or more` : `${label}, from ${min.toLocaleString()} to ${max.toLocaleString()}`}</p>
     </Modal>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decode } from './richText'
+import { decode, hasSymbolFile } from './richText'
 
 describe('decode', () => {
   it('turns the entities of rules text into characters, also when escaped twice', () => {
@@ -9,5 +9,12 @@ describe('decode', () => {
     expect(decode('&bull Return target creature')).toBe('• Return target creature')
     expect(decode('Salt & pepper')).toBe('Salt & pepper')
     expect(decode('ICON_BAD You are The Monarch')).toBe('✖ You are The Monarch')
+  })
+})
+
+describe('hasSymbolFile', () => {
+  it('knows which generic numbers Scryfall draws', () => {
+    expect(['0', '7', '20', '100', '1000000', 'W', 'W/P', 'X'].every(hasSymbolFile)).toBe(true)
+    expect(['21', '70', '99', '2147483647'].some(hasSymbolFile)).toBe(false)
   })
 })

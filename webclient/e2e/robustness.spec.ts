@@ -82,7 +82,7 @@ test('the game stays playable on a slow connection', async ({ page }) => {
     await page.waitForTimeout(700)
   }
   await expect(page.locator('.hand .card-tile').first()).toBeVisible()
-  const turn = Number(((await page.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
+  const turn = Number(((await page.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
   expect(turn).toBeGreaterThan(0)
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })

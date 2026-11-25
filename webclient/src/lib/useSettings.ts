@@ -25,9 +25,13 @@ export interface UiSettings {
   autoPass: boolean
   /** draw the game as the flat 2D board or as a 3D table */
   view: '2d' | '3d'
+  /** the order of the cards in the hand: as drawn, or sorted */
+  handSort: HandSort
 }
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false, view: '2d' }
+export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
+
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false, view: '2d', handSort: 'dealt' }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

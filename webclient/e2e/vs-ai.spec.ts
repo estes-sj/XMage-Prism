@@ -14,7 +14,7 @@ test('play a duel against the computer and concede', async ({ page }) => {
   await playUntil(
     [page],
     async () => {
-      const turn = Number(((await page.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
+      const turn = Number(((await page.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
       return turn >= 2 && (await page.locator('.seat.mine .battlefield .card-tile[data-types~="Land"]').count()) > 0
     },
     90_000,

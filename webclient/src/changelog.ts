@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-24',
     items: [
+      feature('A big hand spreads around the card under the pointer so it shows whole. A bar above the hand sorts it (as drawn, mana value, type, name), greys out what a filter leaves out (playable now, card type, a search) and has Show all, a window with the whole hand at a readable size'),
+      fix('Generic mana above 20, like {70} after choosing X = 70, shows as a mana symbol instead of a broken picture'),
+      feature('Choosing X with no limit says 0 or more instead of a number up to 2147483647, and offers 1, 2, 3, 5, 10 and Your mana, your untapped lands plus your mana pool'),
       fix('The count and the Resolve and All buttons on the stack are readable: they had dark text on a dark background'),
       fix('Tokens now get the green mark for abilities an effect gave them too, like flying on a Human token'),
       feature('The gallery has the lobby and the deck editor of this client, and three more shots of the original: declaring attackers, the end of a game with the mulligan question, and ordering triggered abilities'),

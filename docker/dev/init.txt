@@ -385,3 +385,23 @@ hand:Human:Raise the Alarm:1
 [gained-token]
 battlefield:Human:Archetype of Courage:1
 token:Human:SoldierToken:1
+
+[big-hand]
+battlefield:Human:Mountain:3
+battlefield:Human:Forest:3
+battlefield:Human:Plains:3
+hand:Human:Forest:5
+hand:Human:Grizzly Bears:4
+hand:Human:Lightning Bolt:4
+hand:Human:Serra Angel:3
+hand:Human:Counterspell:3
+hand:Human:Sol Ring:3
+hand:Human:Divination:3
+hand:Human:Llanowar Elves:3
+hand:Human:Wrath of God:2
+hand:Human:Pacifism:2
+
+[x-amount]
+battlefield:Human:Mirror Entity:1
+battlefield:Human:Forest:5
+battlefield:Human:Plains:1

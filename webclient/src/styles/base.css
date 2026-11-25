@@ -220,6 +220,21 @@ kbd {
   vertical-align: -3px;
   margin: 0 1px;
 }
+/* a generic mana number Scryfall has no picture for, drawn like its grey disc */
+.mana-generic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: #cac5c0;
+  color: #0d0f0f;
+  font-weight: 700;
+  line-height: 1;
+  font-family: system-ui, sans-serif;
+  vertical-align: -2px;
+}
 .mana-cost {
   display: inline-flex;
   align-items: center;

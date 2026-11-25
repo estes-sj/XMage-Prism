@@ -18,7 +18,7 @@ import { GameMenu } from './GameMenu'
 import { RequestDialogs } from './RequestDialogs'
 import { SideboardDialog } from './SideboardDialog'
 import { GameEndDialog } from './GameEndDialog'
-import { Hand } from './Hand'
+import { Hand, HandWindow } from './Hand'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
 import { PhaseRail } from './PhaseRail'
@@ -45,6 +45,7 @@ export function GameScreen() {
   const helpOpen = useUi((s) => s.helpOpen)
   const setSettingsOpen = useUi((s) => s.setSettingsOpen)
   const setHelpOpen = useUi((s) => s.setHelpOpen)
+  const handWindow = useUi((s) => s.handWindow)
   const demo = useStore((s) => s.demo)
   const docs = useDocsUrl()
   const restartDemo = useStore((s) => s.restartDemo)
@@ -248,6 +249,7 @@ export function GameScreen() {
       <ZoomOverlay />
       <PromptDialogs />
       <ZoneViewer />
+      {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
       <AutoWindows />
       <GameEndDialog />
       <RequestDialogs />

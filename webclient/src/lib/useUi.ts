@@ -9,7 +9,18 @@ export interface ZoneView {
   name?: string
 }
 
+/** What the hand's filters keep bright; the other cards are greyed out. */
+export interface HandFilter {
+  playable: boolean
+  types: string[]
+  text: string
+}
+
 interface UiStore {
+  handFilter: HandFilter
+  handWindow: boolean
+  setHandFilter: (patch: Partial<HandFilter>) => void
+  setHandWindow: (open: boolean) => void
   zone: ZoneView | null
   settingsOpen: boolean
   deckEditorOpen: boolean
@@ -36,6 +47,10 @@ interface UiStore {
 }
 
 export const useUi = create<UiStore>((set) => ({
+  handFilter: { playable: false, types: [], text: '' },
+  handWindow: false,
+  setHandFilter: (patch) => set((s) => ({ handFilter: { ...s.handFilter, ...patch } })),
+  setHandWindow: (handWindow) => set({ handWindow }),
   zone: null,
   settingsOpen: false,
   deckEditorOpen: false,
