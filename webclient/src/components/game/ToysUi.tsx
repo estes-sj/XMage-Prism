@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react'
 import { create } from 'zustand'
 import type { Card, Player, Toy } from '../../protocol/messages'
 import { rollText, toysOf } from '../../lib/toys'
+import { isCardRoll } from '../../lib/cardRolls'
 import { useStore } from '../../state/store'
 import { Modal } from './Modal'
 
@@ -69,14 +70,14 @@ export function useToyActions() {
   const canEdit = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
   const open = useToyEdit((s) => s.open)
   const click = (t: Toy, shift: boolean) => {
-    if (!canEdit) return
+    if (!canEdit || isCardRoll(t)) return
     if (shift) return void toy('toyRemove', { id: t.id })
     if (t.kind === 'die') return void toy('diceRoll', { id: t.id })
     if (t.kind === 'counter') return void toy('toyUpdate', { id: t.id, value: t.value + 1 })
     open({ title: 'Edit the note', initial: t.text, max: 200, multiline: true, save: (text) => void toy('toyUpdate', { id: t.id, text }) })
   }
   const secondary = (t: Toy) => {
-    if (canEdit && t.kind === 'counter') void toy('toyUpdate', { id: t.id, value: t.value - 1 })
+    if (canEdit && !isCardRoll(t) && t.kind === 'counter') void toy('toyUpdate', { id: t.id, value: t.value - 1 })
   }
   return { canEdit, click, secondary }
 }
@@ -112,6 +113,27 @@ export function ToyChips({ player }: { player: Player }) {
         >
           {toyText(t)}
         </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * On the flat board the dice and coins a card rolled show large in the middle of the table for a few seconds; the 3D
+ * table lays them on the table instead. The engine decided each result, see lib/cardRolls.
+ */
+export function CardRolls() {
+  const rolls = useStore((s) => s.game?.cardRolls)
+  if (!rolls?.length) return null
+  return (
+    <div className="card-rolls" data-testid="card-rolls" aria-live="polite">
+      {rolls.map((t) => (
+        <div key={t.id} className={`card-roll-toy ${t.sides === 2 ? 'coin' : 'die'}`} data-testid="card-roll" title={`${t.owner}'s card rolled this`}>
+          <b>{t.sides === 2 ? rollText(t) : t.value}</b>
+          <small>
+            {t.owner} · {t.sides === 2 ? 'coin' : `d${t.sides}`}
+          </small>
+        </div>
       ))}
     </div>
   )

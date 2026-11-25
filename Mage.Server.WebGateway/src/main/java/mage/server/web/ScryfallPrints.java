@@ -33,7 +33,7 @@ import java.util.zip.GZIPOutputStream;
  * Where each card printing's picture lives, from Scryfall's Default Cards bulk file, so the picture proxy can fetch
  * {@code cards.scryfall.io} (no rate limit) instead of asking the rate limited API, which only redirects there.
  * <p>
- * The bulk file is read again once a week ({@link WebGateway} schedules {@link #refresh()}) and only the picture addresses
+ * The bulk file is read again once a week ({@link WebGateway} checks the age daily and calls {@link #refresh()}) and only the picture addresses
  * are kept, in {@code <imageCache>/scryfall/prints.tsv.gz}. A printing the index does not know (a set newer than the last
  * read) still goes to the API, so a stale index only costs speed. See ADR-002 in the docs.
  */

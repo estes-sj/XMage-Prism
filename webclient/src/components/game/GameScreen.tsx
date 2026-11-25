@@ -31,7 +31,7 @@ import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
-import { ToyEditor } from './ToysUi'
+import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 
@@ -192,6 +192,7 @@ export function GameScreen() {
               <PlayerPanel player={me} everyone={state.players} />
               <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
             </section>
+            <CardRolls />
           </main>
         )}
         <PhaseRail />

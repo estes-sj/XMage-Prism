@@ -103,22 +103,24 @@ public final class WebGateway {
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS);
 
-        // where each printing's picture lives, read again from Scryfall's bulk file once a week, see ScryfallPrints
+        // where each printing's picture lives, read again from Scryfall's bulk file once a week, see ScryfallPrints.
+        // Checked daily, so a failed read is tried again the next day instead of a week later
         if (!"false".equals(System.getProperty("xmage.web.scryfallSync"))) {
-            long week = ScryfallPrints.MAX_AGE.toMinutes();
             java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "web-gateway-scryfall");
                 t.setDaemon(true);
                 return t;
-            }).scheduleAtFixedRate(() -> {
+            }).scheduleWithFixedDelay(() -> {
                 try {
-                    prints.refresh();
+                    if (prints.size() == 0 || prints.age().compareTo(ScryfallPrints.MAX_AGE) >= 0) {
+                        prints.refresh();
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } catch (Exception e) {
                     logger.warn("could not read Scryfall's bulk file, keeping the old print index", e);
                 }
-            }, Math.max(1, week - prints.age().toMinutes()), week, java.util.concurrent.TimeUnit.MINUTES);
+            }, 1, 24 * 60, java.util.concurrent.TimeUnit.MINUTES);
         }
 
         app.start(port);

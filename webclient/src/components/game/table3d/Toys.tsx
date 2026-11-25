@@ -4,6 +4,7 @@ import { Plane, Raycaster, Vector3 } from 'three'
 import type { Player, Toy } from '../../../protocol/messages'
 import { useStore } from '../../../state/store'
 import { useToyActions, useToyEdit } from '../ToysUi'
+import { isCardRoll } from '../../../lib/cardRolls'
 import { Die } from './Dice'
 import { shapeOf } from './diceShapes'
 import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
@@ -83,7 +84,7 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
   }
 
   const down = (e: ThreeEvent<PointerEvent>) => {
-    if (!canEdit || e.button !== 0) return
+    if (!canEdit || isCardRoll(toy) || e.button !== 0) return
     e.stopPropagation()
     start.current = { x: e.clientX, y: e.clientY }
     moved.current = false
@@ -131,7 +132,7 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
-        cursor(canEdit)
+        cursor(canEdit && !isCardRoll(toy))
       }}
       onPointerOut={() => cursor(false)}
     >

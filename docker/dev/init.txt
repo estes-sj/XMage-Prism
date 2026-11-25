@@ -405,3 +405,12 @@ hand:Human:Pacifism:2
 battlefield:Human:Mirror Entity:1
 battlefield:Human:Forest:5
 battlefield:Human:Plains:1
+
+// Card dice and coins (webclient/e2e/cheat-dice.spec.ts)
+[dice]
+battlefield:Human:Island:10
+battlefield:Human:Mountain:6
+hand:Human:Contact Other Plane:2
+hand:Human:Pixie Guide:1
+hand:Human:Fiery Gambit:1
+battlefield:Computer:Grizzly Bears:1

@@ -5,6 +5,7 @@ import { useUi } from '../lib/useUi'
 import { play } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
+import { CARD_ROLL_MS, MAX_CARD_ROLLS, cardRollToys, parseCardRoll } from '../lib/cardRolls'
 import {
   isPromptType,
   PROTOCOL_VERSION,
@@ -49,6 +50,8 @@ export interface GameSession {
   replay: boolean
   /** dice, counters and notes on the 3D table, shared with everyone in the game */
   toys?: Toy[]
+  /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
+  cardRolls?: Toy[]
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
@@ -313,6 +316,22 @@ export const useStore = create<Store>((set, get) => {
   const updateGame = (patch: (g: GameSession) => Partial<GameSession>) =>
     set((s) => (s.game ? { game: { ...s.game, ...patch(s.game) } } : {}))
 
+  /** A die or coin a card rolled, shown as toys when the player asked for it in the settings. */
+  function showCardRoll(line: string) {
+    const game = get().game
+    if (!game?.state || game.replay || !useSettings.getState().ui.cardRollToys) return
+    const roll = parseCardRoll(line)
+    if (!roll) return
+    const added = cardRollToys(roll, game.state.players, Date.now())
+    if (!added.length) return
+    const ids = new Set(added.map((t) => t.id))
+    const mine = (g: GameSession) => g.gameId === game.gameId
+    updateGame((g) => (mine(g) ? { cardRolls: [...(g.cardRolls ?? []), ...added].slice(-MAX_CARD_ROLLS) } : {}))
+    // drawn first at rolls 0, then raised so the 3D die tumbles to the engine's result
+    setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.map((t) => (ids.has(t.id) ? { ...t, rolls: 1 } : t)) } : {})), 60)
+    setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.filter((t) => !ids.has(t.id)) } : {})), CARD_ROLL_MS)
+  }
+
   function handleEnvelope(env: Envelope) {
     if (env.unmapped) {
       // the e2e guards fail a test when the server sent something the client cannot show
@@ -398,7 +417,10 @@ export const useStore = create<Store>((set, get) => {
         const message = env.payload as Chat
         if (env.objectId && env.objectId === get().roomChatId) set((s) => ({ roomChat: [...s.roomChat.slice(-299), message] }))
         // what happens in the game (casts, draws, turns) is the game log, as in the original's game panel, not chat
-        else if (message.messageType === 'GAME' && get().game) updateGame((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
+        else if (message.messageType === 'GAME' && get().game) {
+          updateGame((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
+          showCardRoll(message.message ?? '')
+        }
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
         return
       }

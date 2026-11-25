@@ -634,6 +634,9 @@ export default function Table3D() {
   const gameId = useStore((s) => s.game?.gameId ?? '')
   const arranged = useArrange((s) => (s.gameId === gameId ? s.cards : NONE))
   const toys = useStore((s) => s.game?.toys ?? NO_TOYS)
+  const cardRolls = useStore((s) => s.game?.cardRolls ?? NO_TOYS)
+  // a card's dice lie in the middle of the roller's near edge, away from the toy bar's toys at the left
+  const shown = useMemo(() => [...toys, ...cardRolls.map((t, i) => ({ ...t, x: (i - (cardRolls.length - 1) / 2) * 1.5, z: areaD / 2 - 0.6 }))], [toys, cardRolls])
   const canAddToys = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
@@ -662,7 +665,7 @@ export default function Table3D() {
             key={player.id}
             face={face}
             gameId={gameId}
-            toys={toysOf(toys, player, seats)}
+            toys={toysOf(shown, player, seats)}
             arranged={player.you ? arranged : NONE}
             player={player}
             pose={poses[i]}

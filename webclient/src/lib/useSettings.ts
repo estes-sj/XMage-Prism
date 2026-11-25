@@ -21,6 +21,8 @@ export interface UiSettings {
   theme: string
   /** draw a token that copies a card with that card's picture, when it has no token art */
   copyArt: boolean
+  /** show the dice and coins cards roll as toys on the table for a few seconds */
+  cardRollToys: boolean
   /** answer Done for you on an opponent's turn, except where a choice is needed */
   autoPass: boolean
   /** draw the game as the flat 2D board or as a 3D table */
@@ -31,7 +33,7 @@ export interface UiSettings {
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, autoPass: false, view: '2d', handSort: 'dealt' }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt' }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

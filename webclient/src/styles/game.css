@@ -60,6 +60,7 @@
   background-color: #111b18;
 }
 .table {
+  position: relative;
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
@@ -1729,6 +1730,58 @@ button.icon-btn.view-toggle {
 .toy-chip.note {
   background: #f6e27a;
   color: #2a2205;
+}
+/* the dice and coins a card rolled, at the top of the flat board for a few seconds; above dialogs, since a result
+   often opens one (scry, a choice), and they sit in the middle */
+.card-rolls {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  z-index: 210;
+  pointer-events: none;
+}
+.card-roll-toy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: card-roll 0.7s ease-out;
+}
+.card-roll-toy b {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+  background: #f2efe6;
+  color: #1d1a12;
+  border: 2px solid #b9b2a0;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px #0009;
+}
+.card-roll-toy.coin b {
+  font-size: 15px;
+  background: #d8a63f;
+  color: #2a1d07;
+  border-color: #8a6f33;
+  border-radius: 50%;
+}
+.card-roll-toy small {
+  padding: 1px 6px;
+  font-size: 11px;
+  background: var(--panel-2);
+  border-radius: 4px;
+}
+@keyframes card-roll {
+  0% { transform: rotate(-540deg) scale(0.3); opacity: 0; }
+  70% { transform: rotate(20deg) scale(1.25); opacity: 1; }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-roll-toy { animation: none; }
 }
 .slow-notice {
   position: absolute;
