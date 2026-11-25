@@ -1708,15 +1708,21 @@ button.icon-btn.view-toggle {
   text-transform: none;
   letter-spacing: 0;
 }
+/* the title banner is light with dark text: the controls on it keep the usual light text on dark */
+.stack-resolve input,
+.stack-resolve button {
+  font: 11px/18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+}
 .stack-resolve input {
   width: 3.2em;
   padding: 0 2px;
-  font-size: 11px;
+  background: #1d1608;
+  border: 1px solid #5a4a24;
+  border-radius: 3px;
 }
 .stack-resolve button {
   padding: 0 7px;
-  font-size: 11px;
-  line-height: 18px;
 }
 
 /* the card's text beside the zoomed picture */

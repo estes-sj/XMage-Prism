@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-24',
     items: [
+      fix('The count and the Resolve and All buttons on the stack are readable: they had dark text on a dark background'),
       fix('Tokens now get the green mark for abilities an effect gave them too, like flying on a Human token'),
       feature('The gallery has the lobby and the deck editor of this client, and three more shots of the original: declaring attackers, the end of a game with the mulligan question, and ordering triggered abilities'),
       feature('On a wide screen the lobby puts Your deck beside New game instead of under it, and the tables, chat and players get the rest of the width'),
