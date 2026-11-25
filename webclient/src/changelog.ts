@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-25',
     items: [
+      feature('The gallery shows importing a deck with cards XMage does not have yet, and the stand-ins the deck editor offers for them'),
       fix('Archidekt and Moxfield text exports import with every option: a set code with or without the collector number, 1x, foil, categories and tags. The printing is kept, a Commander category makes the commander, Sideboard goes to the sideboard and maybeboard cards are left out'),
       feature('The deck editor has a Tokens panel with the tokens your cards make. Pick the art for each one (or Choose random), and in games every player sees your tokens with that art. Randomize prints picks token art too'),
       feature('Drag single cards out of the deck editor\'s piles and leave them anywhere on the panel; Reset view puts every card back. Before, a drag moved all the piles together'),
