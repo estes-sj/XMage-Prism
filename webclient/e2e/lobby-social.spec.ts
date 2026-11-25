@@ -43,7 +43,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await b.getByTestId('user-request').getByRole('button', { name: 'Accept' }).click()
 
   // A asks to roll back the current turn when A has priority, B is asked and denies it
-  const turnOf = async () => Number(((await a.locator('.turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
+  const turnOf = async () => Number(((await a.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
   await playUntil([a, b], async () => (await turnOf()) >= 2 && (await a.locator('.prompt[data-prompt=GAME_SELECT]').count()) > 0, 120_000)
   await a.getByTestId('game-menu-button').click()
   await a.getByRole('button', { name: 'To the start of the previous turn' }).click()

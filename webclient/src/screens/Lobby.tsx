@@ -527,20 +527,22 @@ export function Lobby() {
       <Motd />
       <div className="lobby-grid">
         <div className="lobby-setup">
-          <div className="lobby-col side">
+          <div className="lobby-col lobby-new">
             <NewGame deckType={deckType} setDeckType={setDeckType} />
           </div>
-          <div className="lobby-col side">
+          <div className="lobby-col lobby-deck">
             <DeckBox deckType={deckType} />
           </div>
         </div>
-        <div className="lobby-col main">
-          <TablesPanel />
-          <div className="lobby-pair">
-            <RoomChat />
-            <Players />
+        <div className="lobby-main">
+          <div className="lobby-col lobby-tables">
+            <TablesPanel />
+            <FinishedMatches />
           </div>
-          <FinishedMatches />
+          <div className="lobby-col lobby-social">
+            <Players />
+            <RoomChat />
+          </div>
         </div>
       </div>
       {account && <AccountDialog onClose={() => setAccount(false)} />}

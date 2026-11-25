@@ -64,6 +64,7 @@ export function Players() {
   return (
     <section className="card-panel" data-testid="room-users">
       <h2>Players online ({users.length})</h2>
+      <div className="table-scroll">
       <table className="tables">
         <thead>
           <tr>
@@ -87,6 +88,7 @@ export function Players() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }
@@ -98,6 +100,7 @@ export function FinishedMatches() {
   return (
     <section className="card-panel wide" data-testid="finished-matches">
       <h2>Finished matches</h2>
+      <div className="table-scroll">
       <table className="tables">
         <thead>
           <tr>
@@ -138,6 +141,7 @@ export function FinishedMatches() {
           )}
         </tbody>
       </table>
+      </div>
     </section>
   )
 }

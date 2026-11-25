@@ -562,68 +562,189 @@ kbd {
   background: #0006;
 }
 
-/* ---------- lobby: set up a game on the left, what is going on on the right ---------- */
+/* ---------- lobby ----------
+ * Two groups: setting up a game (New game, Your deck) and what is going on (tables, finished matches, players, chat).
+ * Wide screens show every group as columns that fill the window, the long lists scrolling inside their panels:
+ *   >= 1800px  New game | Your deck | Tables, Finished | Players, Chat
+ *   >= 1440px  New game | Your deck | Tables, Finished, with Players and Chat side by side underneath
+ * Narrower screens put each group in one column and scroll the page; phones get a single column.
+ */
 .lobby-grid {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
   align-items: start;
-  max-width: 1880px;
+  max-width: 2200px;
 }
-/* New game and the deck side by side when there is room, else the deck under New game */
-.lobby-setup {
-  display: grid;
-  grid-template-columns: minmax(320px, 390px) minmax(320px, 400px);
-  gap: 16px;
-  align-items: start;
-}
-@media (max-width: 1200px) {
-  .lobby-setup {
-    grid-template-columns: minmax(340px, 400px);
-  }
-  .lobby-setup {
-    position: sticky;
-    top: 70px;
-    max-height: calc(100vh - 86px);
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-  .lobby-setup .lobby-col.side {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
-}
+.lobby-setup,
+.lobby-main,
 .lobby-col {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
-.lobby-col.side {
-  position: sticky;
-  top: 70px;
-  max-height: calc(100vh - 86px);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.lobby-pair {
+.lobby-social {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
 }
 .lobby-col .card-panel.wide {
   grid-column: auto;
 }
+/* a panel is as wide as its column: a decklist or a long table name does not push it wider */
+.lobby-col > .card-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lobby-deck textarea {
+  resize: vertical;
+}
+.saved-decks > .row > strong,
+.saved-deck .muted {
+  white-space: nowrap;
+}
+.saved-deck .name {
+  flex: 0 1 auto;
+}
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+@media (min-width: 1440px) and (min-height: 700px) {
+  .lobby {
+    display: flex;
+    flex-direction: column;
+  }
+  .lobby > :not(.lobby-grid) {
+    flex-shrink: 0;
+  }
+  .lobby-grid {
+    flex: 1 1 0;
+    min-height: 600px;
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: minmax(340px, 380px) minmax(340px, 400px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 270px;
+    grid-template-areas: 'new deck tables' 'new deck social';
+    align-items: stretch;
+  }
+  .lobby-setup,
+  .lobby-main {
+    display: contents;
+  }
+  .lobby-new {
+    grid-area: new;
+  }
+  .lobby-deck {
+    grid-area: deck;
+  }
+  .lobby-tables {
+    grid-area: tables;
+  }
+  .lobby-social {
+    grid-area: social;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* a column scrolls when its panels are taller than the window, with a scrollbar so nothing hides below it */
+  .lobby-col {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .lobby-col > .card-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .lobby-col > .card-panel > * {
+    flex-shrink: 0;
+  }
+  /* New game fills its column, Create stays at the bottom of the panel */
+  .lobby-new > .card-panel {
+    flex: 1 0 auto;
+  }
+  .lobby-new [data-testid='create-table'] {
+    margin-top: auto;
+  }
+  /* the decklist takes the room the deck panel has */
+  .lobby-deck > .card-panel {
+    flex: 1 0 auto;
+  }
+  .lobby-deck > .card-panel > textarea {
+    flex: 1 1 220px;
+    min-height: 180px;
+    resize: none;
+  }
+  /* the tables fill what finished matches leave, and the column scrolls when both need more */
+  .lobby-tables > .card-panel {
+    flex: 1 0 auto;
+  }
+  .lobby-tables > [data-testid='finished-matches'] {
+    flex: 0 0 auto;
+  }
+  .lobby-social > .card-panel > .table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .lobby-social {
+    overflow: hidden;
+  }
+  .lobby-social > .card-panel {
+    min-height: 0;
+  }
+  [data-testid='room-chat'] .chat-log {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 60px;
+  }
+}
+
+/* room for a rail: players and chat get a column of their own beside the tables */
+@media (min-width: 1800px) and (min-height: 700px) {
+  .lobby-grid {
+    grid-template-columns: minmax(340px, 380px) minmax(340px, 400px) minmax(640px, 1fr) minmax(320px, 380px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'new deck tables social';
+  }
+  .lobby-social {
+    display: flex;
+    flex-direction: column;
+  }
+  .lobby-social > [data-testid='room-users'] {
+    flex: 0 1 auto;
+    max-height: 45%;
+  }
+  .lobby-social .tables th,
+  .lobby-social .tables td {
+    white-space: nowrap;
+  }
+  /* with the column to themselves, the tables scroll inside their panel and finished matches take at most two fifths */
+  .lobby-tables {
+    overflow: hidden;
+  }
+  .lobby-tables > .card-panel {
+    flex: 1 1 0;
+    min-height: 260px;
+  }
+  .lobby-tables > [data-testid='finished-matches'] {
+    flex: 0 1 auto;
+    max-height: 40%;
+    min-height: 150px;
+  }
+  .lobby-tables > .card-panel > .table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .lobby-social > [data-testid='room-chat'] {
+    flex: 1 1 0;
+    min-height: 220px;
+  }
+}
+
 @media (max-width: 960px) {
   .lobby-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .lobby-setup {
-    grid-template-columns: minmax(0, 1fr);
-    position: static;
-    max-height: none;
-  }
-  .lobby-col.side {
-    position: static;
-    max-height: none;
   }
 }
 .problem {
