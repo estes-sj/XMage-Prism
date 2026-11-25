@@ -511,3 +511,38 @@ ul.legality {
 .print-grid .print.current {
   border-color: #f0c040;
 }
+
+/* the piles move with a drag, the panel clips them */
+.piles-viewport {
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.piles-viewport:active {
+  cursor: grabbing;
+}
+/* the card under the pointer shows whole and the next one half, the cards below make room instead of being covered */
+.dpile-card {
+  transition: margin-top 0.12s ease-out;
+}
+.dpile-card:hover + .dpile-card {
+  margin-top: 0;
+}
+.dpile-card:hover + .dpile-card + .dpile-card {
+  margin-top: -82px;
+}
+.print-tools,
+.print-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.print-tools select,
+.print-filter select {
+  width: auto;
+}
+.print-tools input[type='search'] {
+  width: 220px;
+}

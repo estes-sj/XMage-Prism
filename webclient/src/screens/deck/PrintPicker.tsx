@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import type { CardResult } from '../../protocol/dto'
+import { useEffect, useMemo, useState } from 'react'
+import type { CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { Modal } from '../../components/game/Modal'
 import { toCard } from '../../lib/deckModel'
+import { keepPrint, sortPrints, usePrintFilter, type PrintSort } from '../../lib/printFilter'
 import { useStore } from '../../state/store'
 
 const PAGE = 48
@@ -27,38 +28,95 @@ export function PrintsChip({ card, onOpen, compact }: { card: CardResult; onOpen
   )
 }
 
-/** Every printing of a card, the one in use first and marked, then newest set first. */
-export function PrintPicker({ card, action, onPick, onClose, onPreview }: { card: CardResult; action: string; onPick: (print: CardResult, altKey: boolean) => void; onClose: () => void; onPreview: (card: CardResult | null) => void }) {
+/** English only, no promos, and sets left out by hand: shared by the print picker and Randomize prints. */
+export function PrintFilterControls({ sets }: { sets: SetInfo[] }) {
+  const { filter, set } = usePrintFilter()
+  const byName = useMemo(() => [...sets].sort((a, b) => a.name.localeCompare(b.name)), [sets])
+  const nameOf = (code: string) => sets.find((s) => s.code === code)?.name ?? code
+  return (
+    <div className="print-filter">
+      <label className="check">
+        <input type="checkbox" checked={filter.englishOnly} onChange={() => set({ englishOnly: !filter.englishOnly })} /> English only
+      </label>
+      <label className="check" title="Promotional, MTG Arena, Magic Online, joke and unofficial sets">
+        <input type="checkbox" checked={filter.noSpecial} onChange={() => set({ noSpecial: !filter.noSpecial })} /> No promos, digital or joke sets
+      </label>
+      <select value="" aria-label="Leave out a set" onChange={(e) => e.target.value && set({ skipSets: [...filter.skipSets, e.target.value] })}>
+        <option value="">Leave out a set…</option>
+        {byName
+          .filter((s) => !filter.skipSets.includes(s.code))
+          .map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name} ({s.code})
+            </option>
+          ))}
+      </select>
+      {filter.skipSets.map((code) => (
+        <button key={code} className="small skip-set" title="Use this set again" onClick={() => set({ skipSets: filter.skipSets.filter((c) => c !== code) })}>
+          {nameOf(code)} ✕
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Every printing of a card, the one in use first and marked, then sorted and filtered as chosen. */
+export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: { card: CardResult; sets: SetInfo[]; action: string; onPick: (print: CardResult, altKey: boolean) => void; onClose: () => void; onPreview: (card: CardResult | null) => void }) {
   const rpc = useStore((s) => s.rpc)
+  const filter = usePrintFilter((s) => s.filter)
   const [prints, setPrints] = useState<CardResult[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [sort, setSort] = useState<PrintSort>('newest')
+  const [find, setFind] = useState('')
   // basics have hundreds of prints, every tile loads an image
   const [shown, setShown] = useState(PAGE)
-
+  const setMap = useMemo(() => new Map(sets.map((s) => [s.code, s])), [sets])
   const isCurrent = (p: CardResult) => p.setCode === card.setCode && p.number === card.number
 
   useEffect(() => {
     let alive = true
     rpc<{ cards: CardResult[] }>('cardPrints', { name: card.name })
-      // the printing in use first, it may be far down a basic land's hundreds
-      .then((r) => alive && setPrints([...r.cards].sort((a, b) => Number(isCurrent(b)) - Number(isCurrent(a)))))
+      .then((r) => alive && setPrints(r.cards))
       .catch((e: unknown) => alive && setFailed(e instanceof Error ? e.message : String(e)))
     return () => {
       alive = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rpc, card.name])
+
+  const words = find.trim().toLowerCase()
+  const visible = useMemo(() => {
+    if (!prints) return []
+    const kept = prints.filter((p) => keepPrint(p, filter, setMap) && (!words || `${p.setCode} ${setMap.get(p.setCode)?.name ?? ''}`.toLowerCase().includes(words)))
+    // the printing in use first, it may be far down a basic land's hundreds, and it stays when the filter leaves it out
+    const current = prints.find(isCurrent)
+    return [...(current ? [current] : []), ...sortPrints(kept, sort, setMap).filter((p) => !isCurrent(p))]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prints, filter, setMap, words, sort])
 
   return (
     <Modal title={`${card.name}: ${prints ? `${prints.length} printings` : 'printings'}`} wide onClose={onClose} testId="print-picker">
+      <div className="print-tools">
+        <select value={sort} onChange={(e) => setSort(e.target.value as PrintSort)} aria-label="Sort printings">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="set">By set name</option>
+        </select>
+        <input type="search" value={find} onChange={(e) => (setFind(e.target.value), setShown(PAGE))} placeholder="Find a set" aria-label="Find a set" />
+        {prints && (
+          <span className="muted small-text">
+            {visible.length} of {prints.length} shown
+          </span>
+        )}
+      </div>
+      <PrintFilterControls sets={sets} />
       <p className="muted small-text">Click a printing to {action}.</p>
       {failed && <p className="bad small-text">{failed}</p>}
       {!prints && !failed && <p className="muted">Loading…</p>}
       <div className="print-grid" onMouseLeave={() => onPreview(null)}>
-        {prints?.slice(0, shown).map((p) => {
+        {visible.slice(0, shown).map((p) => {
           const current = isCurrent(p)
           return (
-            <button key={`${p.setCode}|${p.number}`} className={`print ${current ? 'current' : ''}`} data-print={`${p.setCode}:${p.number}`} onMouseEnter={() => onPreview(p)} onClick={(e) => onPick(p, e.altKey)} title={current ? 'The printing in use' : `${p.setCode} ${p.number}`}>
+            <button key={`${p.setCode}|${p.number}`} className={`print ${current ? 'current' : ''}`} data-print={`${p.setCode}:${p.number}`} onMouseEnter={() => onPreview(p)} onClick={(e) => onPick(p, e.altKey)} title={current ? 'The printing in use' : `${setMap.get(p.setCode)?.name ?? p.setCode} ${p.number}`}>
               <CardTile card={toCard(p)} width={118} />
               <span className="small-text">
                 {p.setCode} · {p.number}
@@ -67,9 +125,9 @@ export function PrintPicker({ card, action, onPick, onClose, onPreview }: { card
           )
         })}
       </div>
-      {prints && prints.length > shown && (
+      {visible.length > shown && (
         <button className="load-more" onClick={() => setShown(shown + PAGE)}>
-          Show more ({prints.length - shown} left)
+          Show more ({visible.length - shown} left)
         </button>
       )}
     </Modal>

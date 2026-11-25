@@ -4,6 +4,7 @@ import { Modal } from '../../components/game/Modal'
 import { BASIC_LANDS, COLOR_NAMES, count, suggestLands, type Deck } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
 import { ManaSymbol } from '../../lib/richText'
+import { PrintFilterControls } from './PrintPicker'
 
 const asError = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -462,3 +463,23 @@ export function LegalityDialog({ deck, onClose }: { deck: Deck; onClose: () => v
 }
 
 
+
+// ---------- randomize prints ----------
+
+export function RandomizeDialog({ sets, busy, onClose, onRandomize }: { sets: SetInfo[]; busy: boolean; onClose: () => void; onRandomize: () => void }) {
+  return (
+    <Modal
+      title="Randomize prints"
+      onClose={onClose}
+      testId="randomize-dialog"
+      footer={
+        <button className="primary" onClick={onRandomize} disabled={busy}>
+          {busy ? 'Picking…' : 'Randomize'}
+        </button>
+      }
+    >
+      <p className="small-text">Every copy of each card gets a printing picked at random from these. A card with no printing left keeps the one it has. Save to keep the result.</p>
+      <PrintFilterControls sets={sets} />
+    </Modal>
+  )
+}

@@ -21,6 +21,11 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-25',
     items: [
+      feature('The print picker sorts printings by newest, oldest or set name, finds a set by name, and shows how many printings are left after the filters'),
+      feature('Randomize prints opens a dialog first: English only (on at first), no promos, digital or joke sets, and any sets you leave out. The print picker uses the same filters, and they are remembered'),
+      feature('In the deck editor the card under the pointer opens its pile like the hand does: it shows whole and the cards below move down instead of being covered'),
+      feature('Drag the deck editor\'s piles around like the 3D table; Reset view puts them back'),
+      feature('The gallery\'s deck editor shot shows a deck after Randomize prints, with a pile opened under the pointer'),
       feature('Cards with more than one printing show a "N prints" badge in the deck editor, in the search results and in the deck. Click it to see every printing, newest set first, and add one or switch the copies in the deck to it'),
       feature('Randomize prints in the deck editor gives every copy of each card a printing picked at random, so 13 Forest can become a mix of arts. Save to keep it'),
       fix('The printings chosen in the deck editor are used in games: Use this deck used to send only the card names, so every card came back in its default printing'),

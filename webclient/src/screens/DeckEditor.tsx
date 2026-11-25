@@ -7,12 +7,13 @@ import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
 import { CardBrowser } from './deck/CardBrowser'
-import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog } from './deck/DeckDialogs'
+import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog, RandomizeDialog } from './deck/DeckDialogs'
+import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
 import { MissingCards } from './deck/MissingCards'
 
-type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | null
+type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | null
 
 /** The original's deck editor: a card selector on the left, the deck and its sideboard on the right. */
 export function DeckEditor({ onClose }: { onClose: () => void }) {
@@ -95,8 +96,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       for (const name of names.filter((n) => !printsCache.current.has(n))) {
         printsCache.current.set(name, (await rpc<{ cards: CardResult[] }>('cardPrints', { name })).cards)
       }
-      const printsOf = (name: string) => printsCache.current.get(name)
+      const filter = usePrintFilter.getState().filter
+      const setMap = new Map(sets.map((s) => [s.code, s]))
+      const printsOf = (name: string) => printsCache.current.get(name)?.filter((p) => keepPrint(p, filter, setMap))
       change((d) => ({ ...d, main: randomizePrints(d.main, printsOf), side: randomizePrints(d.side, printsOf) }))
+      setDialog(null)
       flash(names.length ? `New printings for ${names.length} cards, save to keep them` : 'No card here has other printings')
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e))
@@ -210,7 +214,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
         <button onClick={() => setDialog('generate')}>Generate</button>
         <button onClick={() => setDialog('lands')}>Lands</button>
-        <button onClick={() => void randomize()} disabled={shuffling || !deck.main.length} title="Give every copy of each card a printing picked at random">
+        <button onClick={() => setDialog('randomize')} disabled={!deck.main.length} title="Give every copy of each card a printing picked at random">
           Randomize prints
         </button>
         <button onClick={() => setDialog('legality')} disabled={!deck.main.length}>
@@ -255,8 +259,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             }}
           />
           <DeckStats stats={stats} />
-          <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" onPreview={setPreview} />
-          <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" onPreview={setPreview} />
+          <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
+          <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
         </main>
       </div>
 
@@ -297,6 +301,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
+      {dialog === 'randomize' && <RandomizeDialog sets={sets} busy={shuffling} onClose={() => setDialog(null)} onRandomize={() => void randomize()} />}
       {dialog === 'legality' && <LegalityDialog deck={deck} onClose={() => setDialog(null)} />}
     </div>
   )

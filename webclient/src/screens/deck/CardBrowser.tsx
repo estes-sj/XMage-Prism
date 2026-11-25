@@ -203,6 +203,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
       {picking && (
         <PrintPicker
           card={picking}
+          sets={sets}
           action="add it to the deck, alt-click for the sideboard"
           onPreview={onPreview}
           onClose={() => setPicking(null)}
