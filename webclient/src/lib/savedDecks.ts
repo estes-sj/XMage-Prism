@@ -5,10 +5,14 @@ import { count, type Deck } from './deckModel'
 
 export const MAX_DECKS = 10
 
-/** The deck in the .dck format, which keeps each card's printing; the server's deck parser reads it back. */
+/**
+ * The deck in the .dck format, which keeps each card's printing; the server's deck parser reads it back. Chosen token art
+ * goes on TOKEN: lines, which XMage's own .dck reader skips.
+ */
 export function toDck(deck: Deck): string {
   const line = (e: DeckEntry) => (e.setCode && e.number ? `${e.count} [${e.setCode}:${e.number}] ${e.name}` : `${e.count} ${e.name}`)
-  return [...deck.main.map(line), ...deck.side.map((e) => `SB: ${line(e)}`)].join('\n')
+  const tokens = (deck.tokens ?? []).map((t) => `TOKEN: [${t.setCode}:${t.imageNumber}] ${t.name}`)
+  return [...deck.main.map(line), ...deck.side.map((e) => `SB: ${line(e)}`), ...tokens].join('\n')
 }
 
 export const savedOf = (deck: Deck, name: string): SavedDeck => ({ name, text: toDck(deck), cards: count(deck.main) + count(deck.side), updated: Date.now() })

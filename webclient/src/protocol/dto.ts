@@ -138,6 +138,15 @@ export interface DeckPreview {
     valid: boolean;
     /** lines whose card is not in this XMage version */
     missing?: Missing[];
+    /** the token art chosen in the deck editor, from the deck's TOKEN: lines */
+    tokens?: TokenPrint[];
+}
+
+/** One printing of a token, as XMage's token list has it: the image is the set's `imageNumber`th token of that name. */
+export interface TokenPrint {
+    name: string;
+    setCode: string;
+    imageNumber: number;
 }
 
 export interface Missing {

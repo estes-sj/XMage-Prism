@@ -24,6 +24,12 @@ describe('toDck', () => {
     const e = (name: string, setCode: string, number: string, count: number) => ({ name, setCode, number, count }) as never
     expect(toDck({ name: '', main: [e('Lightning Bolt', 'M10', '146', 4)], side: [e('Sol Ring', '', '', 1)] })).toBe('4 [M10:146] Lightning Bolt\nSB: 1 Sol Ring')
   })
+
+  it('writes the chosen token art on TOKEN: lines after the cards', () => {
+    const e = (name: string, setCode: string, number: string, count: number) => ({ name, setCode, number, count }) as never
+    const deck = { name: '', main: [e('Krenko, Mob Boss', 'M13', '139', 1)], side: [], tokens: [{ name: 'Goblin', setCode: 'M13', imageNumber: 2 }] }
+    expect(toDck(deck)).toBe('1 [M13:139] Krenko, Mob Boss\nTOKEN: [M13:2] Goblin')
+  })
 })
 
 describe('deckNameOf', () => {

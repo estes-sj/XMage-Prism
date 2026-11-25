@@ -69,7 +69,7 @@ final class CardSearch {
         return out;
     }
 
-    private static Date releaseOf(String setCode) {
+    static Date releaseOf(String setCode) {
         ExpansionInfo set = ExpansionRepository.instance.getSetByCode(setCode);
         return set == null || set.getReleaseDate() == null ? new Date(0) : set.getReleaseDate();
     }

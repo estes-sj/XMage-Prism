@@ -332,6 +332,11 @@ final class WebSession {
                 reply(id, p -> p.set("cards", Json.MAPPER.valueToTree(prints)));
                 break;
             }
+            case "tokenPrints": {
+                List<Dto.TokenPrint> prints = DeckSupport.tokenPrints(payload.path("name").asText(""));
+                reply(id, p -> p.set("prints", Json.MAPPER.valueToTree(prints)));
+                break;
+            }
             case "cardSets": {
                 List<Dto.SetInfo> sets = CardSearch.sets();
                 reply(id, p -> p.set("sets", Json.MAPPER.valueToTree(sets)));
@@ -463,6 +468,7 @@ final class WebSession {
             case "joinTable": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+                DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -669,6 +675,7 @@ final class WebSession {
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
+        DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
 
         List<PlayerType> others = new ArrayList<>();
         if (payload.has("seats")) {

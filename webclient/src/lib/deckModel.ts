@@ -1,10 +1,12 @@
-import type { CardResult, DeckEntry } from '../protocol/dto'
+import type { CardResult, DeckEntry, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 
 export interface Deck {
   name: string
   main: DeckEntry[]
   side: DeckEntry[]
+  /** token art chosen for what the deck's cards make, one printing per token name */
+  tokens?: TokenPrint[]
 }
 
 export const EMPTY_DECK: Deck = { name: '', main: [], side: [] }
@@ -219,5 +221,14 @@ export function toCard(r: CardResult): Card {
     imageNumber: 0,
   } as unknown as Card
 }
+
+/** A token printing drawn like a card: the image comes from the token table, by set, name and image number. */
+export function tokenCard(t: TokenPrint): Card {
+  const blank = { name: t.name, setCode: t.setCode, number: '', manaCost: '', manaValue: 0, types: ['Token'], subtypes: [], supertypes: [], colors: '', rarity: '', power: '', toughness: '', loyalty: '', rules: [] }
+  return { ...toCard(blank), id: `token|${t.setCode}|${t.imageNumber}|${t.name}`, token: true, imageNumber: t.imageNumber }
+}
+
+/** The deck's choice for each token name, replacing an earlier one for the same name. */
+export const chooseToken = (tokens: TokenPrint[] | undefined, t: TokenPrint): TokenPrint[] => [...(tokens ?? []).filter((x) => x.name !== t.name), t]
 
 export const BASIC_LANDS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }

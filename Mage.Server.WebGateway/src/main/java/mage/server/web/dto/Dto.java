@@ -315,7 +315,11 @@ public final class Dto {
 
     /** `missing` holds the lines the engine does not know (tokens left out), for the deck editor's suggestions. */
     public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid,
-            List<Missing> missing) {
+            List<Missing> missing, List<TokenPrint> tokens) {
+    }
+
+    /** One printing of a token, as XMage's token list has it: the image is the set's `imageNumber`th token of that name. */
+    public record TokenPrint(String name, String setCode, int imageNumber) {
     }
 
     /** A deck line whose card is not in this XMage version; `count` is the number on that line. */

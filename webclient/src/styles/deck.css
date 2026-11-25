@@ -550,3 +550,27 @@ ul.legality {
 .print-tools input[type='search'] {
   width: 220px;
 }
+
+/* the tokens the deck makes, each with its chosen art or a note that the game picks it */
+.token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.token-slot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 118px;
+}
+.token-default {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  width: 118px;
+  height: 164px;
+  padding: 8px;
+  border: 1px dashed #8a6f33;
+  border-radius: 6px;
+  text-align: center;
+}

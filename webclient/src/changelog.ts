@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-25',
     items: [
+      feature('The deck editor has a Tokens panel with the tokens your cards make. Pick the art for each one (or Choose random), and in games every player sees your tokens with that art. Randomize prints picks token art too'),
       feature('Drag single cards out of the deck editor\'s piles and leave them anywhere on the panel; Reset view puts every card back. Before, a drag moved all the piles together'),
       feature('Choose random in the print picker picks one of the printings it shows, after the sort, search and filters'),
       feature('The print picker sorts printings by newest, oldest or set name, finds a set by name, and shows how many printings are left after the filters'),

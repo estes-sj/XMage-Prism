@@ -5,7 +5,7 @@ import { scryfallNumber } from '../images/resolver'
 
 /** Which printings the print picker shows and Randomize prints picks from. Kept in this browser. */
 export interface PrintFilter {
-  /** leave out printings Scryfall has in no English version (listed by Mage.Server.WebGateway/tools/foreign-prints.mjs) */
+  /** leave out printings Scryfall has in no English version (listed by Mage.Server.WebGateway/tools/scryfall-bulk.mjs) */
   englishOnly: boolean
   /** leave out promos, digital-only and joke sets */
   noSpecial: boolean

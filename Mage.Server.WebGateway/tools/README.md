@@ -5,6 +5,7 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | Script | What it checks |
 |---|---|
 | `smoke.mjs [url] [name]` | Login, server state, game types |
+| `scryfall-bulk.mjs` | Reads Scryfall's Default Cards bulk file and writes the deck editor's tables: `webclient/src/images/foreign-prints.json` (printings with no English version) and `card-tokens.json` (the tokens each card makes). Rerun after a set update |
 | `play-vs-ai.mjs [url] [name]` | A full game against the AI over the gateway: table, start, prompts, concede |
 | `commander-duel.mjs url deck.txt` | Two humans play a Commander duel; both cast their commander, one concedes |
 | `restore-board.mjs url deck.txt` | Plays a Commander duel, then loads one of its saved boards into a new game that already has permanents, checks every player is told it loaded, and compares the board |

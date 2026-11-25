@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardResult, DeckPreview, GeneratedDeck, Missing, SetInfo } from '../protocol/dto'
+import type { CardResult, DeckPreview, GeneratedDeck, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, type Deck } from '../lib/deckModel'
+import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, type Deck } from '../lib/deckModel'
+import { loadCardTokens, tokenNames } from '../lib/cardTokens'
 import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
@@ -12,6 +13,7 @@ import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
 import { MissingCards } from './deck/MissingCards'
+import { TokensPanel } from './deck/TokensPanel'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | null
 
@@ -43,7 +45,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       void rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then(
         (r) => {
           if (!alive) return
-          setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard })
+          setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
           setMissing(r.deck.missing ?? [])
         },
       )
@@ -88,6 +90,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   /** each card's printings, fetched once per name while the editor is open */
   const printsCache = useRef(new Map<string, CardResult[]>())
+  const tokenCache = useRef(new Map<string, TokenPrint[]>())
   const [shuffling, setShuffling] = useState(false)
   const randomize = async () => {
     const names = [...new Set([...deck.main, ...deck.side].filter((e) => (e.card?.prints ?? 0) > 1).map((e) => e.name))]
@@ -99,9 +102,16 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       const filter = usePrintFilter.getState().filter
       const setMap = new Map(sets.map((s) => [s.code, s]))
       const printsOf = (name: string) => printsCache.current.get(name)?.filter((p) => keepPrint(p, filter, setMap))
-      change((d) => ({ ...d, main: randomizePrints(d.main, printsOf), side: randomizePrints(d.side, printsOf) }))
+      // one random art for each token the deck makes, from the sets not left out
+      const tokens: TokenPrint[] = []
+      for (const name of tokenNames(deck, await loadCardTokens())) {
+        if (!tokenCache.current.has(name)) tokenCache.current.set(name, (await rpc<{ prints: TokenPrint[] }>('tokenPrints', { name })).prints)
+        const prints = tokenCache.current.get(name)!.filter((t) => !filter.skipSets.includes(t.setCode))
+        if (prints.length) tokens.push(prints[Math.floor(Math.random() * prints.length)])
+      }
+      change((d) => ({ ...d, main: randomizePrints(d.main, printsOf), side: randomizePrints(d.side, printsOf), tokens: tokens.reduce(chooseToken, d.tokens) }))
       setDialog(null)
-      flash(names.length ? `New printings for ${names.length} cards, save to keep them` : 'No card here has other printings')
+      flash(names.length || tokens.length ? `New printings for ${names.length} cards and ${tokens.length} tokens, save to keep them` : 'No card here has other printings')
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e))
     } finally {
@@ -126,7 +136,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const open = async (name: string, text: string) => {
     const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType: '' })
-    setDeck({ name, main: d.main, side: d.sideboard })
+    setDeck({ name, main: d.main, side: d.sideboard, tokens: d.tokens })
     setMissing(d.missing ?? [])
     setLoadedName(name)
     setDirty(false)
@@ -158,7 +168,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       const sample = SAMPLE_DECKS.find((s) => s.name === value.slice(7))
       if (sample) {
         const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text: sample.text, deckType: '' })
-        setDeck({ name: sample.name, main: d.main, side: d.sideboard })
+        setDeck({ name: sample.name, main: d.main, side: d.sideboard, tokens: d.tokens })
         setMissing(d.missing ?? [])
         setLoadedName('')
       }
@@ -261,6 +271,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           <DeckStats stats={stats} />
           <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
           <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
+          <TokensPanel deck={deck} onChoose={(name, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== name) }))} />
         </main>
       </div>
 

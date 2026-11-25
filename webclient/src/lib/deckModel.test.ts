@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, deckColors, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
+import { addCard, chooseToken, deckColors, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -69,5 +69,14 @@ describe('deckColors', () => {
   it('ignores a sideboard that is not a commander', () => {
     const side = [entry(1, card({ name: 'A', supertypes: ['Legendary'], colors: 'W' })), entry(3, card({ name: 'B', colors: 'U' })), entry(1, card({ name: 'C' }))]
     expect(deckColors({ main: [bolt], side })).toBe('R')
+  })
+})
+
+describe('chooseToken', () => {
+  it('keeps one printing per token name', () => {
+    const goblin = { name: 'Goblin', setCode: 'M13', imageNumber: 1 }
+    const treasure = { name: 'Treasure', setCode: 'XLN', imageNumber: 3 }
+    const other = { name: 'Goblin', setCode: 'DOM', imageNumber: 1 }
+    expect(chooseToken(chooseToken(chooseToken(undefined, goblin), treasure), other)).toEqual([treasure, other])
   })
 })

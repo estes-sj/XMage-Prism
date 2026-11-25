@@ -7,6 +7,10 @@ import mage.cards.decks.DeckValidator;
 import mage.cards.decks.DeckValidatorError;
 import mage.cards.decks.DeckValidatorFactory;
 import mage.cards.decks.importer.DeckImporter;
+import mage.cards.repository.TokenInfo;
+import mage.cards.repository.TokenRepository;
+import mage.cards.repository.TokenType;
+import mage.game.permanent.token.TokenImpl;
 import mage.server.web.dto.Dto;
 
 import java.io.IOException;
@@ -41,6 +45,8 @@ final class DeckSupport {
         if (text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("The decklist is too long (over " + MAX_TEXT / 1000 + " KB)");
         }
+        // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
+        text = TOKEN_LINE.matcher(text).replaceAll("// token");
         if (text.toLowerCase(Locale.ENGLISH).contains("<!doctype")) {
             throw new IllegalArgumentException("Deck files with a DOCTYPE are not accepted");
         }
@@ -190,6 +196,45 @@ final class DeckSupport {
         return out.toString();
     }
 
+    /** "TOKEN: [M21:2] Goblin": the token art chosen in the deck editor, the second Goblin token of Core Set 2021 */
+    private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^TOKEN:\\s*\\[([^\\]:]+):(\\d+)\\]\\s*(.+?)\\s*$");
+
+    static List<Dto.TokenPrint> tokens(String text) {
+        List<Dto.TokenPrint> out = new ArrayList<>();
+        java.util.regex.Matcher m = TOKEN_LINE.matcher(text);
+        while (m.find()) {
+            out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2))));
+        }
+        return out;
+    }
+
+    /** The engine uses these token printings for what this player's cards make, until they join with another deck. */
+    static void useTokenPrints(String player, String text) {
+        Map<String, TokenInfo> chosen = new LinkedHashMap<>();
+        for (Dto.TokenPrint t : tokens(text)) {
+            chosen.put(t.name(), new TokenInfo(TokenType.TOKEN, t.name(), t.setCode(), t.imageNumber()));
+        }
+        if (chosen.isEmpty()) {
+            TokenImpl.CHOSEN_PRINTS.remove(player);
+        } else {
+            TokenImpl.CHOSEN_PRINTS.put(player, chosen);
+        }
+    }
+
+    /** Every printing of a token name XMage has art for, newest set first. */
+    static List<Dto.TokenPrint> tokenPrints(String name) {
+        Map<String, Dto.TokenPrint> byPrint = new LinkedHashMap<>();
+        for (TokenInfo t : TokenRepository.instance.getByType(TokenType.TOKEN)) {
+            if (t.getName().equals(name)) {
+                byPrint.putIfAbsent(t.getSetCode() + "|" + t.getImageNumber(), new Dto.TokenPrint(t.getName(), t.getSetCode(), t.getImageNumber()));
+            }
+        }
+        List<Dto.TokenPrint> out = new ArrayList<>(byPrint.values());
+        out.sort(java.util.Comparator.comparing((Dto.TokenPrint t) -> CardSearch.releaseOf(t.setCode())).reversed()
+                .thenComparing(Dto.TokenPrint::imageNumber));
+        return out;
+    }
+
     /** Which importer a pasted text is for. Anything that does not look like a special format is plain text. */
     static String sniff(String text) {
         String head = text.stripLeading();
@@ -219,7 +264,7 @@ final class DeckSupport {
         if (deckType != null && !deckType.isEmpty()) {
             valid = validate(lists, deckType, validation);
         }
-        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid, missing(text, errors));
+        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid, missing(text, errors), tokens(text));
     }
 
     private static final Pattern MISSING = Pattern.compile("^Line (\\d+): '(.*)' is not in this XMage version\\.");
