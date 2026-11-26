@@ -414,3 +414,10 @@ hand:Human:Contact Other Plane:2
 hand:Human:Pixie Guide:1
 hand:Human:Fiery Gambit:1
 battlefield:Computer:Grizzly Bears:1
+
+// Two triggers with long rules to order (webclient/e2e/cheat-cards.spec.ts)
+[long-triggers]
+battlefield:Human:Hraesvelgr of the First Brood:1
+battlefield:Human:Eris, Roar of the Storm:1
+battlefield:Human:Island:4
+hand:Human:Opt:1

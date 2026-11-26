@@ -240,3 +240,16 @@ test('morph: a creature can be cast face down and shows as a face-down card', as
   // a face-down card has no name to show, the tile says what it is instead
   await expect(page.locator('.seat.mine .battlefield .card-tile:not([data-name])')).toHaveCount(1)
 })
+
+test('two triggers with long rules show their whole text when choosing which goes first', async ({ page }) => {
+  await seed(page, 'long-triggers')
+  await myCard(page, 'hand', 'Opt').click()
+  const dialog = page.getByTestId('card-list-dialog')
+  await payAndResolve(page, async () => (await dialog.isVisible()) && /triggered ability/i.test((await dialog.textContent()) ?? ''))
+  await expect(dialog).toContainText('Hraesvelgr of the First Brood')
+  await expect(dialog).toContainText('Eris, Roar of the Storm')
+  await page.waitForTimeout(500)
+  const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
+  expect(cut).toBe(0)
+  await dialog.screenshot({ path: test.info().outputPath('long-triggers.png') })
+})

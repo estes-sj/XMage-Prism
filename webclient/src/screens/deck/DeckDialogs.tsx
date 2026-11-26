@@ -496,7 +496,7 @@ function RandomTypes() {
       <legend className="small-text">Change the printings of</legend>
       {RANDOM_KINDS.map((t) => (
         <label key={t} className="check">
-          <input type="checkbox" checked={types.includes(t)} onChange={() => toggle(t)} /> {t === 'Token' ? 'Tokens' : `${t}s`}
+          <input type="checkbox" checked={types.includes(t)} onChange={() => toggle(t)} /> {t === 'Token' ? 'Tokens' : t === 'Sorcery' ? 'Sorceries' : `${t}s`}
         </label>
       ))}
       <button className="small" onClick={() => set({ randomTypes: [...RANDOM_KINDS] })}>
