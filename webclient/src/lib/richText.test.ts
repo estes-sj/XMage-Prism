@@ -9,6 +9,8 @@ describe('decode', () => {
     expect(decode('&bull Return target creature')).toBe('• Return target creature')
     expect(decode('Salt & pepper')).toBe('Salt & pepper')
     expect(decode('ICON_BAD You are The Monarch')).toBe('✖ You are The Monarch')
+    expect(decode('ICON_REQUIREMust attack (Goblin Rabblemaster [5e8])')).toBe('❗ Must attack (Goblin Rabblemaster [5e8])')
+    expect(decode('ICON_UNKNOWN Something')).toBe('Something')
   })
 })
 

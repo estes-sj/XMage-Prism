@@ -87,9 +87,14 @@ const entities = (text: string) =>
 /** The engine's hint lines start with a marker that the Swing client swaps for a picture. */
 const HINT_ICONS: Record<string, string> = { ICON_GOOD: '✔', ICON_BAD: '✖', ICON_RESTRICT: '⛔', ICON_REQUIRE: '❗', ICON_DUNGEON_ROOM_CURRENT: '▶', ICON_DUNGEON_ROOM_NEXT: '▷' }
 
+// some markers are glued to the text ("ICON_REQUIREMust attack"), so the names are matched exactly, longest first
+const KNOWN_ICON = new RegExp(`\\b(${Object.keys(HINT_ICONS).sort((a, b) => b.length - a.length).join('|')}) ?`, 'g')
+
 export function decode(text: string): string {
   // twice: some rules text arrives escaped twice ("&amp;mdash;")
-  return entities(entities(text.replace(/<[^>]*>/g, ''))).replace(/\bICON_[A-Z_]+\b/g, (m) => HINT_ICONS[m] ?? '')
+  return entities(entities(text.replace(/<[^>]*>/g, '')))
+    .replace(KNOWN_ICON, (_, m: string) => `${HINT_ICONS[m]} `)
+    .replace(/\bICON_[A-Z_]+\b ?/g, '')
 }
 
 /** A rules line: hint markers dropped, breaks kept as line breaks, symbols as images. */
