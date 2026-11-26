@@ -29,6 +29,11 @@ class SoakBot extends Bot {
     if (m.type === 'error') this.problems.push(`error reply: ${m.payload?.message}`);
     if (m.type === 'GAME_ERROR') this.problems.push(`GAME_ERROR: ${(m.payload?.message ?? '').replace(/<[^>]*>/g, '')}`);
     if (m.unmapped) this.problems.push(`unmapped: ${m.type}`);
+    // everything but board updates, with the engine's own words: what it said when it refused an answer
+    if (m.type !== 'GAME_UPDATE' && m.type !== 'reply') {
+      const text = m.payload?.message ?? m.payload?.text ?? m.payload?.chat?.message ?? '';
+      this.trail = [...(this.trail ?? []).slice(-60), `${m.type} ${String(text).replace(/<[^>]*>/g, '').slice(0, 160)}`];
+    }
     if (m.type.startsWith('GAME_') && m.type !== 'GAME_UPDATE' && m.type !== 'GAME_UPDATE_AND_INFORM' && m.type !== 'GAME_INFORM_PERSONAL') {
       this.lastPromptAt = Date.now();
       this.pendingPrompt = m.type;
@@ -40,7 +45,10 @@ class SoakBot extends Bot {
     const g = { gameId: this.gameId };
     const me = this.me();
     // the same question again and again means the bot's answer is refused (a cost it cannot pay this way): back out
-    const key = `${type}:${ev.message ?? ''}`;
+    // the card count is part of the question: ordering cards to the bottom asks the same words once per card, from a list
+    // that shrinks each time (PlayerImpl.putCardsOnBottomOfLibrary), and that is not a refusal
+    const offered = ev.cards?.length ?? ev.options?.possibleTargets?.match(/[0-9a-f]{8}-/g)?.length ?? 0;
+    const key = `${type}:${ev.message ?? ''}:${offered}`;
     this.repeats = key === this.lastKey ? (this.repeats ?? 0) + 1 : 0;
     this.lastKey = key;
     if (this.repeats >= 6 && type !== 'GAME_SELECT') {
@@ -52,6 +60,14 @@ class SoakBot extends Bot {
         if (this.concedeWhen()) return this.send('playerAction', { ...g, action: 'CONCEDE' });
         const mine = this.state.activePlayerId === this.state.myPlayerId;
         if (mine && this.state.step === 'DECLARE_ATTACKERS') {
+          // the attackers question repeated within one turn: keep what the engine offered and said, then concede
+          const turnKey = `atk:${this.state.turn}`;
+          this.atkAsks = { ...(this.atkAsks ?? {}), [turnKey]: (this.atkAsks?.[turnKey] ?? 0) + 1 };
+          if (this.atkAsks[turnKey] === 40) {
+            this.problems.push(`attackers question asked 40 times on turn ${this.state.turn}`);
+            this.atkLoop = { options: ev.options, message: ev.message, attackers: me?.battlefield.map((c) => `${c.name}${c.canAttack ? ' (can attack)' : ''}${c.permanent?.attacking ? ' (attacking)' : ''}`), combat: this.state.combat, trail: this.trail };
+            return this.send('playerAction', { ...g, action: 'CONCEDE' });
+          }
           const attacker = me?.battlefield.find((c) => c.canAttack && !this.attacked.has(`${this.state.turn}:${c.id}`));
           if (attacker) {
             this.attacked.add(`${this.state.turn}:${attacker.id}`);
@@ -136,7 +152,7 @@ async function oneGame(n) {
   bot.ws.close();
   const casts = Object.values(bot.casts ?? {}).reduce((a, b) => a + b, 0);
   const prompts = Object.keys(bot.seen).filter((t) => t.startsWith('GAME_') && t !== 'GAME_UPDATE').length;
-  return { deckText, recent: bot.recent, turns: bot.maxTurn, problems: bot.problems, seconds: Math.round((Date.now() - started) / 1000), colors, casts, prompts };
+  return { deckText, recent: bot.recent, trail: bot.trail, atkLoop: bot.atkLoop, turns: bot.maxTurn, problems: bot.problems, seconds: Math.round((Date.now() - started) / 1000), colors, casts, prompts };
 }
 
 let bad = 0;
@@ -156,7 +172,7 @@ async function worker() {
     if (r.problems.some((p) => !p.startsWith('bot:'))) bad++;
     if (dump && r.problems.length) {
       mkdirSync(dump, { recursive: true });
-      writeFileSync(`${dump}/game-${Date.now()}-${n}.json`, JSON.stringify({ deckText: r.deckText, recent: r.recent, problems: r.problems }, null, 1));
+      writeFileSync(`${dump}/game-${Date.now()}-${n}.json`, JSON.stringify({ deckText: r.deckText, recent: r.recent, trail: r.trail, atkLoop: r.atkLoop, problems: r.problems }, null, 1));
     }
     console.log(`game ${n}: ${r.colors ?? ''} ${r.turns} turns, ${r.casts ?? 0} lands and spells, ${r.prompts ?? 0} kinds of prompt, ${r.seconds}s${r.problems.length ? ', ' + [...new Set(r.problems)].join('; ') : ''}`);
   }

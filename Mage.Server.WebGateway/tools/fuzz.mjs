@@ -11,7 +11,7 @@ createTable roomUsers finishedMatches chatFindByRoom chatLeave watchTable gameWa
 replayStart replayNext replayPrevious replaySkip replayStop swapSeats deckSubmit deckSave feedback joinTable addAi
 startMatch leaveTable removeTable gameJoin toyAdd toyMove toyUpdate toyRemove diceRoll playerUUID playerBoolean
 playerInteger playerString playerMana playerAction cheat boardSnapshots boardRestore matchQuit chatFindByGame
-chatFindByTable chatJoin chatSend`.split(/\s+/);
+chatFindByTable chatJoin chatSend cardPrints cardSuggest tokenPrints tokenArts tokenArtPut tokenArtDelete`.split(/\s+/);
 const FIELDS = ['tableId', 'gameId', 'playerId', 'chatId', 'roomId', 'deckText', 'text', 'message', 'name', 'username',
   'password', 'action', 'data', 'aiType', 'skill', 'manaType', 'value', 'id', 'kind', 'x', 'y', 'query', 'format', 'snapshot',
   'images', 'code', 'newPassword', 'oldPassword', 'settings', 'seat', 'count', 'sides', 'toyId'];

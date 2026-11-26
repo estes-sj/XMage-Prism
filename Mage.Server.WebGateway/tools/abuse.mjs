@@ -124,6 +124,9 @@ const stamp = String(Date.now() % 1e6);
   // a replay needs the game's saved record, which a bot's default settings do not always keep: the lobby-social e2e spec
   // checks that a person can replay their own game, here it is only reported
   console.log(`INFO the player of the game got: ${[...new Set(own)].join(',')}`);
+  // a game with no replay record: the engine used to throw on a server thread while the client was told it was sent
+  const none = await tryCall(victim, 'replayInit', { gameId: crypto.randomUUID() });
+  check('a replay of a game with no record answers a plain error', !none.ok && !LEAK.test(none.message), none.ok ? 'accepted' : none.message);
   victim.ws.close(); attacker.ws.close();
 }
 
@@ -245,6 +248,71 @@ const stamp = String(Date.now() % 1e6);
   check('300 refused sign ins at once do not stall the server', health === 'ok' && stalled < 3000, `healthz ${health}, ping ${stalled} ms`);
   sockets.forEach((w) => w.close());
   probe.ws.close();
+}
+
+// ---- 6. uploaded token art ----
+{
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const b64 = (b) => Buffer.from(b).toString('base64');
+  const owner = await client('artowner' + stamp);
+  const other = await client('artother' + stamp);
+  const put = (bot, name, data) => tryCall(bot, 'tokenArtPut', { name, data });
+  const refused = async (label, name, data, expect) => {
+    const r = await put(owner, name, data);
+    check(label, !r.ok && !LEAK.test(r.message) && (!expect || expect.test(r.message)), r.ok ? 'accepted' : r.message);
+  };
+  await refused('token art: text named as a picture is refused', 'Goblin', b64('hello, not a picture'), /Only PNG/);
+  await refused('token art: SVG is refused', 'Goblin', b64('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'), /Only PNG/);
+  await refused('token art: empty data is refused', 'Goblin', '', /Only PNG|could not be read/);
+  await refused('token art: broken base64 is refused', 'Goblin', '%%%not base64%%%', /could not be read/);
+  await refused('token art: a picture over 2 MB is refused', 'Goblin', Buffer.concat([png, Buffer.alloc(2_200_000)]).toString('base64'), /larger than/);
+  await refused('token art: a name over 60 characters is refused', 'G'.repeat(61), png.toString('base64'), /token name/);
+  await refused('token art: an empty name is refused', '   ', png.toString('base64'), /token name/);
+  const none = await tryCall(owner, 'tokenArtPut', {});
+  check('token art: a put without fields is refused without Java text', !none.ok && !LEAK.test(none.message), none.message);
+
+  // HTML behind a PNG signature passes the check by design, so it must be served as a picture that never runs
+  const poly = Buffer.concat([png.subarray(0, 8), Buffer.from('<html><script>alert(document.cookie)</script></html>')]);
+  const polyPut = await put(owner, '<b>Goblin</b>', poly.toString('base64'));
+  check('token art: markup in the name is kept as text', polyPut.ok && polyPut.value.arts.some((a) => a.name === '<b>Goblin</b>'), polyPut.message);
+  const polyId = polyPut.ok ? polyPut.value.arts.at(-1).id : 0;
+  const served = await fetch(`${http}/token-art/${polyId}`);
+  check('token art: a polyglot is served as image/png with nosniff',
+    served.status === 200 && served.headers.get('content-type') === 'image/png' && served.headers.get('x-content-type-options') === 'nosniff',
+    `${served.status} ${served.headers.get('content-type')} ${served.headers.get('x-content-type-options')}`);
+
+  for (const path of ['-1', '0', 'abc', '..%2Findex.json', '../index.json', '%2e%2e%2findex.json', '99999999999999999999', '1.png', `${polyId}/x`, `${polyId}.json`]) {
+    const r = await fetch(`${http}/token-art/${path}`, { redirect: 'manual' });
+    const body = await r.text();
+    check(`token art: /token-art/${path} reads nothing outside`, r.status !== 200 || r.headers.get('content-type')?.startsWith('text/html') && !body.includes('"owner"'), `${r.status} ${body.slice(0, 60)}`);
+  }
+
+  // someone else's picture: listed only for its owner, not deletable by another name
+  const theirs = await tryCall(other, 'tokenArts', {});
+  check('token art: another name does not see the pictures', theirs.ok && theirs.value.arts.length === 0, JSON.stringify(theirs.value ?? theirs.message));
+  await tryCall(other, 'tokenArtDelete', { id: polyId });
+  check('token art: another name cannot delete a picture', (await fetch(`${http}/token-art/${polyId}`)).status === 200);
+
+  // twenty at once from one name never pass the cap or break the index
+  const burst = await Promise.all(Array.from({ length: 30 }, () => put(owner, 'Goblin', png.toString('base64'))));
+  const list = await tryCall(owner, 'tokenArts', {});
+  check('token art: 30 uploads at once stop at 20', list.ok && list.value.arts.length === 20 && burst.filter((r) => !r.ok).length === 11,
+    `${list.value?.arts.length} kept, ${burst.filter((r) => !r.ok).length} refused`);
+  const ids = list.value.arts.map((a) => a.id);
+  check('token art: ids are unique', new Set(ids).size === ids.length);
+  await tryCall(owner, 'tokenArtDelete', { id: polyId });
+  check('token art: the owner deletes, the address answers 404', (await fetch(`${http}/token-art/${polyId}`)).status === 404);
+  const again = await put(owner, 'Goblin', png.toString('base64'));
+  check('token art: a new upload never reuses an id', again.ok && !ids.includes(again.value.arts.at(-1).id) && again.value.arts.at(-1).id > Math.max(...ids));
+  for (const a of again.value?.arts ?? []) await tryCall(owner, 'tokenArtDelete', { id: a.id });
+  check('token art: deleting all leaves an empty list', (await tryCall(owner, 'tokenArts', {})).value?.arts.length === 0);
+  const anon = new Bot('anon' + stamp, url);
+  await anon.open();
+  const before = await tryCall(anon, 'tokenArtPut', { name: 'Goblin', data: png.toString('base64') });
+  check('token art: refused before signing in', !before.ok && !LEAK.test(before.message), before.message);
+  anon.ws.close();
+  owner.ws.close();
+  other.ws.close();
 }
 
 console.log(failed ? `\n${failed} checks failed` : '\nAll checks passed');
