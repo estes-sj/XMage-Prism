@@ -419,10 +419,16 @@ final class WebSession {
                 reply(id, p -> p.put("stopped", true));
                 break;
             // ---- replay of a saved game, the engine answers with REPLAY_GAME, then REPLAY_INIT and REPLAY_UPDATE ----
-            case "replayInit":
-                server.replayInit(uuid(payload, "gameId"), sessionId);
+            case "replayInit": {
+                UUID game = uuid(payload, "gameId");
+                // the engine reads saved/<game>.game on a server thread and throws there when it is missing
+                if (!java.nio.file.Files.isRegularFile(java.nio.file.Paths.get("saved", game + ".game"))) {
+                    throw new IllegalArgumentException("This game has no replay.");
+                }
+                server.replayInit(game, sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
+            }
             case "replayStart":
                 server.replayStart(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("sent", true));
