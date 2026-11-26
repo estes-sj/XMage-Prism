@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      feature('Upload your own token art: open a token in the deck editor\'s Tokens panel and choose Upload your own art. Pick it like any printing, and every player in the game sees your tokens with it. Up to 20 pictures per player, big ones are shrunk first'),
+      feature('Token art in the deck editor lists the token pictures you uploaded, with a Delete button for each'),
+      feature('The gallery shows uploaded token art in the token picker and on the board of a real game'),
       feature('Randomize prints can be limited to some card types and the tokens, with Only lands for just the lands. The choice is remembered'),
       fix('Tokens in the deck editor show in the card viewer when you point at them, and Z enlarges them, also in the token art picker'),
       fix('A triggered ability with a long rule showed only part of its text when choosing which goes on the stack first. The text now shrinks to fit, and pointing at it shows all of it'),

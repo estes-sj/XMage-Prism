@@ -14,9 +14,9 @@ import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
 import { MissingCards } from './deck/MissingCards'
-import { TokensPanel } from './deck/TokensPanel'
+import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 
-type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | null
+type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
 /** The original's deck editor: a card selector on the left, the deck and its sideboard on the right. */
 export function DeckEditor({ onClose }: { onClose: () => void }) {
@@ -237,6 +237,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <button onClick={() => setDialog('legality')} disabled={!deck.main.length}>
           Validate
         </button>
+        <button onClick={() => setDialog('tokenArt')} title="The token art you uploaded">
+          Token art
+        </button>
         <span className="spacer" />
         {note && <span className="muted">{note}</span>}
         <button className="primary" onClick={done} title="Use this deck in the lobby">
@@ -321,6 +324,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       )}
       {dialog === 'randomize' && <RandomizeDialog sets={sets} busy={shuffling} onClose={() => setDialog(null)} onRandomize={() => void randomize()} />}
       {dialog === 'legality' && <LegalityDialog deck={deck} onClose={() => setDialog(null)} />}
+      {dialog === 'tokenArt' && <MyTokenArt onClose={() => setDialog(null)} />}
     </div>
   )
 }

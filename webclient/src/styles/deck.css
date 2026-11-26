@@ -551,6 +551,23 @@ ul.legality {
   width: 220px;
 }
 
+/* token art the player uploaded, in the token picker and Your token art */
+.token-art {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.token-art-head {
+  margin: 12px 0 6px;
+}
+.token-upload {
+  justify-self: start;
+  cursor: pointer;
+  padding: 4px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius);
+}
+
 /* the tokens the deck makes, each with its chosen art or a note that the game picks it */
 .token-row {
   display: flex;

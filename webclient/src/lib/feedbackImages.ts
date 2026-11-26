@@ -21,7 +21,7 @@ const toBase64 = (blob: Blob) =>
   })
 
 /** Shrinks a picture until it fits: the long side to 2560 pixels, then lower JPEG quality, then smaller again. */
-async function shrink(file: File): Promise<Blob> {
+async function shrink(file: File, maxBytes: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   let side = Math.min(MAX_SIDE, Math.max(bitmap.width, bitmap.height))
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -32,15 +32,16 @@ async function shrink(file: File): Promise<Blob> {
     canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     for (const quality of [0.85, 0.7]) {
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality))
-      if (blob && blob.size <= MAX_IMAGE_BYTES) return blob
+      if (blob && blob.size <= maxBytes) return blob
     }
     side = Math.round(side * 0.75)
   }
   throw new Error(`${file.name} is too large even after shrinking`)
 }
 
-export async function toPicture(file: File): Promise<Picture> {
+/** `maxBytes` is lower for uploaded token art */
+export async function toPicture(file: File, maxBytes = MAX_IMAGE_BYTES): Promise<Picture> {
   if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) throw new Error(`${file.name} is not a PNG, JPEG, GIF or WebP picture`)
-  const blob = file.size <= MAX_IMAGE_BYTES ? file : await shrink(file)
+  const blob = file.size <= maxBytes ? file : await shrink(file, maxBytes)
   return { name: file.name, data: await toBase64(blob), url: URL.createObjectURL(blob), bytes: blob.size }
 }

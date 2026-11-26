@@ -322,6 +322,10 @@ public final class Dto {
     public record TokenPrint(String name, String setCode, int imageNumber) {
     }
 
+    /** A token picture a player uploaded; decks pick it as the set CUSTOM with `id` as the image number. */
+    public record TokenArt(int id, String name, long created) {
+    }
+
     /** A deck line whose card is not in this XMage version; `count` is the number on that line. */
     public record Missing(String name, int line, int count) {
     }

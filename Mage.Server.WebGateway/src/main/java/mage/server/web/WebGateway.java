@@ -69,6 +69,24 @@ public final class WebGateway {
         ScryfallPrints prints = ScryfallPrints.fromSettings();
         ImageProxy images = ImageProxy.fromSettings(prints);
         app.get("/img", images::handle);
+        // token pictures players uploaded, see TokenArtStore
+        app.get("/token-art/{id}", ctx -> {
+            TokenArtStore.Art art;
+            try {
+                art = TokenArtStore.art(Integer.parseInt(ctx.pathParam("id")));
+            } catch (NumberFormatException e) {
+                art = null;
+            }
+            if (art == null || !java.nio.file.Files.isRegularFile(TokenArtStore.file(art))) {
+                ctx.status(404);
+                return;
+            }
+            ctx.header("Cache-Control", "public, max-age=31536000, immutable");
+            // uploaded bytes on our own origin: never let a browser read them as anything but the checked picture type
+            ctx.header("X-Content-Type-Options", "nosniff");
+            ctx.contentType("image/" + art.type());
+            ctx.result(java.nio.file.Files.newInputStream(TokenArtStore.file(art)));
+        });
         app.ws("/ws", ws -> {
             ws.onConnect(ctx -> {
                 WebSession session = new WebSession(managers, server, ctx);

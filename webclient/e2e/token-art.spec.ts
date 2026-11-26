@@ -77,3 +77,44 @@ test('the token art picked in the deck editor is the art the game gives your tok
   expect(goblins).toContain(chosen)
   await page.getByTestId('concede').click()
 })
+
+/** a 1×1 red PNG */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64')
+
+test('uploaded token art can be picked for a token, shows in Token art, and can be deleted', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('ownart'))
+  await page.getByTestId('open-editor').click()
+  await page.getByRole('button', { name: 'Import' }).click()
+  const imp = page.getByTestId('import-dialog')
+  await imp.getByLabel('Decklist').fill(DECK)
+  await imp.getByRole('button', { name: 'Read it' }).click()
+  await imp.getByRole('button', { name: 'Replace deck' }).click()
+
+  await page.getByTestId('deck-tokens').getByRole('button', { name: 'Pick the art of the Goblin token' }).click()
+  const picker = page.getByTestId('token-picker')
+  await expect(picker.getByText('Upload your own art (0/20)')).toBeVisible()
+  await picker.getByTestId('token-art-file').setInputFiles({ name: 'goblin.png', mimeType: 'image/png', buffer: PNG })
+  const mine = picker.getByTestId('token-art-mine').locator('.print')
+  await expect(mine).toHaveCount(1)
+  await expect(picker.getByText('Upload your own art (1/20)')).toBeVisible()
+  const chosen = (await mine.getAttribute('data-print'))!
+  expect(chosen).toMatch(/^CUSTOM:\d+$/)
+  const id = chosen.split(':')[1]
+  await expect(mine.locator(`img[src="/token-art/${id}"]`)).toBeVisible()
+  await mine.click()
+  await expect(picker).toBeHidden()
+  // the deck's token tile shows the upload, and the gateway serves it to anyone
+  await expect(page.getByTestId('deck-tokens').locator(`img[src="/token-art/${id}"]`)).toBeVisible()
+  expect((await page.request.get(`/token-art/${id}`)).headers()['content-type']).toBe('image/png')
+  await page.getByRole('button', { name: 'Use this deck' }).click()
+  expect(await page.locator('textarea').first().inputValue()).toContain(`TOKEN: [${chosen}] Goblin`)
+
+  await page.getByTestId('open-editor').click()
+  await page.getByRole('button', { name: 'Token art' }).click()
+  const all = page.getByTestId('my-token-art')
+  await expect(all).toContainText('Your token art (1/20)')
+  await all.locator(`[data-art="${id}"]`).getByRole('button', { name: 'Delete' }).click()
+  await expect(all).toContainText('Your token art (0/20)')
+  expect((await page.request.get(`/token-art/${id}`)).status()).toBe(404)
+})

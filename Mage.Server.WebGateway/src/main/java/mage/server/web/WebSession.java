@@ -303,6 +303,19 @@ final class WebSession {
                 reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
                 break;
             }
+            case "tokenArts":
+                reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(TokenArtStore.list(player()))));
+                break;
+            case "tokenArtPut": {
+                List<Dto.TokenArt> arts = TokenArtStore.put(player(), payload.path("name").asText(""), payload.path("data").asText(""));
+                reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(arts)));
+                break;
+            }
+            case "tokenArtDelete": {
+                List<Dto.TokenArt> arts = TokenArtStore.delete(player(), payload.path("id").asInt());
+                reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(arts)));
+                break;
+            }
             case "deckLegality": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 List<Dto.Legality> legality = DeckSupport.legality(lists);
@@ -1019,6 +1032,14 @@ final class WebSession {
             AuthorizedUserRepository.getInstance().remove(user);
             AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
         }
+    }
+
+    /** Token pictures belong to the name, registered or not. */
+    private String player() {
+        if (userName == null || userName.isEmpty()) {
+            throw new IllegalArgumentException("Log in first.");
+        }
+        return userName;
     }
 
     private String account() {

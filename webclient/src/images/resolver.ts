@@ -44,6 +44,9 @@ export function loadImageTables(): Promise<void> {
 
 export type ImageSize = 'small' | 'normal' | 'large'
 
+/** the set code of uploaded token art, its image number is the upload's id (gateway TokenArtStore) */
+export const CUSTOM_SET = 'CUSTOM'
+
 /**
  * Images are fetched through the gateway, which spaces its requests to Scryfall and keeps every image on disk. Loading
  * them from Scryfall directly gets a crowded board rate limited on its first view.
@@ -81,6 +84,8 @@ function fromLink(link: string, size: ImageSize, back: boolean): string {
 
 /** Addresses to try in order, the card face is drawn when none of them loads. */
 export function imageCandidates(card: Card, size: ImageSize = 'normal'): string[] {
+  // token art a player uploaded, the gateway serves it itself
+  if (card.token && card.setCode === CUSTOM_SET && !card.faceDown) return [`/token-art/${card.imageNumber}`]
   // the gateway's copy of each address first, the plain address as a last resort when no gateway answers
   const direct = directCandidates(card, size)
   return [...direct.map(viaGateway), ...direct]

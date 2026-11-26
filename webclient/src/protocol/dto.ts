@@ -149,6 +149,13 @@ export interface TokenPrint {
     imageNumber: number;
 }
 
+/** A token picture a player uploaded; decks pick it as the set CUSTOM with `id` as the image number. */
+export interface TokenArt {
+    id: number;
+    name: string;
+    created: number;
+}
+
 export interface Missing {
     name: string;
     line: number;
