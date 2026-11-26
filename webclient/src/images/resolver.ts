@@ -86,9 +86,9 @@ function fromLink(link: string, size: ImageSize, back: boolean): string {
 export function imageCandidates(card: Card, size: ImageSize = 'normal'): string[] {
   // token art a player uploaded, the gateway serves it itself
   if (card.token && card.setCode === CUSTOM_SET && !card.faceDown) return [`/token-art/${card.imageNumber}`]
-  // the gateway's copy of each address first, the plain address as a last resort when no gateway answers
-  const direct = directCandidates(card, size)
-  return [...direct.map(viaGateway), ...direct]
+  // only the gateway's copy: the page comes from the gateway, so it always answers, and its 404 means Scryfall has no
+  // picture. Asking Scryfall again from every browser would only get them rate limited
+  return directCandidates(card, size).map(viaGateway)
 }
 
 function directCandidates(card: Card, size: ImageSize): string[] {

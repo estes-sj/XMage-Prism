@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('A card Scryfall has no picture for is no longer asked for again from your browser, it shows its text face straight away'),
       fix('With five or more cards in hand, the sort and filter tools made every card smaller. They now stand in a column beside the cards, so the hand is as big as before'),
       fix('Screen readers now read the number of printings on a card\'s printings badge in the deck editor'),
       fix('Asking to replay a game that has no replay now says so, instead of doing nothing'),
