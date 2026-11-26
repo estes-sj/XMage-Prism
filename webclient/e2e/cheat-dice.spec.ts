@@ -98,6 +98,13 @@ test('on the 3D table a coin flip is a real coin that lands on the engine result
             return me.battlefield.find((c: any) => c.name === 'Mountain' && !c.permanent?.tapped)?.id ?? null
           })
           if (island) await storeCall(page, 'answerUuid', island)
+        } else if (s.type === 'GAME_TARGET') {
+          // the computer may have played a creature of its own beside the bears, then the engine asks which
+          const bears = await page.evaluate(() => {
+            const g = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game
+            return g.state.players.find((p: any) => !p.you).battlefield.find((c: any) => c.name === 'Grizzly Bears')?.id ?? null
+          })
+          await storeCall(page, 'answerUuid', bears)
         } else if (s.type === 'GAME_SELECT' && s.mine) await storeCall(page, 'answerBoolean', true)
         // "Heads or tails?" before the first flip
         else if (s.type === 'GAME_ASK' && !(await rollLines(page)).length) await storeCall(page, 'answerBoolean', true)
