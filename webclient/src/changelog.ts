@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('With five or more cards in hand, the sort and filter tools made every card smaller. They now stand in a column beside the cards, so the hand is as big as before'),
+      fix('Screen readers now read the number of printings on a card\'s printings badge in the deck editor'),
       fix('Asking to replay a game that has no replay now says so, instead of doing nothing'),
       fix('Card hints like "Must attack" showed a code in front (ICON_REQUIREMust attack). They now start with a mark: ❗ Must attack'),
       feature('Upload your own token art: open a token in the deck editor\'s Tokens panel and choose Upload your own art. Pick it like any printing, and every player in the game sees your tokens with it. Up to 20 pictures per player, big ones are shrunk first'),

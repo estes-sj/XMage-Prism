@@ -550,15 +550,34 @@ button.chip.action:hover {
     transform 0.12s ease-out,
     left 0.12s ease-out;
 }
+/* the sort and filter tools stand in a column left of the cards (150px plus the 8px gap, TOOLS_WIDTH in Hand.tsx) */
 .hand.with-tools {
-  flex-direction: column;
   align-items: stretch;
-  gap: 4px;
-  padding-top: 4px;
+  gap: 8px;
 }
 .hand.with-tools .hand-row {
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+}
+.hand.with-tools .hand-tools {
+  flex: none;
+  width: 150px;
+  height: auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 3px 4px;
+  overflow: hidden auto;
+}
+.hand.with-tools .hand-tools select {
+  flex: 1 1 64px;
+  min-width: 64px;
+}
+.hand.with-tools .hand-tools input {
+  flex: 1 0 64px;
+  min-width: 64px;
+}
+.hand.with-tools .hand-chip {
+  padding: 0 6px;
 }
 /* a card the hand's filter leaves out: greyed, still there to click */
 .hand-dim {

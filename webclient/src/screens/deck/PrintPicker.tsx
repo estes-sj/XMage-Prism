@@ -15,7 +15,7 @@ export function PrintsChip({ card, onOpen, compact }: { card: CardResult; onOpen
     <button
       className="prints-chip"
       title={`${card.prints} printings, click to pick one`}
-      aria-label={`Pick a printing of ${card.name}`}
+      aria-label={`${card.prints} prints: pick a printing of ${card.name}`}
       onClick={(e) => {
         e.stopPropagation()
         onOpen()

@@ -13,11 +13,11 @@ import { FloatingWindow } from './ZoneViewer'
 type Interaction = (card: Card) => { highlight: Highlight; uuid: string } | null
 
 /** The type chips of the hand's filter: a card matches a chip when it has one of its types. */
-const TYPE_GROUPS: { key: string; label: string; types: string[] }[] = [
+const TYPE_GROUPS: { key: string; label: string; title?: string; types: string[] }[] = [
   { key: 'Land', label: 'Land', types: ['Land'] },
   { key: 'Creature', label: 'Creature', types: ['Creature'] },
-  { key: 'Spell', label: 'Instant/sorcery', types: ['Instant', 'Sorcery'] },
-  { key: 'Artifact', label: 'Artifact/enchantment', types: ['Artifact', 'Enchantment'] },
+  { key: 'Spell', label: 'Inst/sorc', title: 'Instants and sorceries', types: ['Instant', 'Sorcery'] },
+  { key: 'Artifact', label: 'Art/ench', title: 'Artifacts and enchantments', types: ['Artifact', 'Enchantment'] },
   { key: 'Other', label: 'Other', types: [] },
 ]
 const GROUPED = TYPE_GROUPS.flatMap((g) => g.types)
@@ -85,7 +85,7 @@ function HandTools({ count, showAll }: { count?: number; showAll: boolean }) {
         Playable
       </button>
       {TYPE_GROUPS.map((g) => (
-        <button key={g.key} className={`hand-chip ${filter.types.includes(g.key) ? 'on' : ''}`} aria-pressed={filter.types.includes(g.key)} onClick={() => toggle(g.key)} data-testid={`hand-filter-${g.key}`}>
+        <button key={g.key} title={g.title} className={`hand-chip ${filter.types.includes(g.key) ? 'on' : ''}`} aria-pressed={filter.types.includes(g.key)} onClick={() => toggle(g.key)} data-testid={`hand-filter-${g.key}`}>
           {g.label}
         </button>
       ))}
@@ -125,9 +125,10 @@ interface Props {
   interaction: Interaction
 }
 
-/** cards in hand from which the sort and filter bar shows */
+/** cards in hand from which the sort and filter column shows */
 const TOOLS_FROM = 5
-const TOOLS_HEIGHT = 26
+/** the column left of the cards, with the gap after it: beside the cards, so they keep the whole height */
+const TOOLS_WIDTH = 158
 
 /**
  * Your hand along the bottom. When it is too wide for the screen the cards overlap, and the row spreads around the card
@@ -143,9 +144,9 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
   const n = sorted.length
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
-  const byHeight = Math.floor((size.h - 14 - (tools ? TOOLS_HEIGHT : 0)) / 1.4)
+  const byHeight = Math.floor((size.h - 14) / 1.4)
   const width = Math.max(64, Math.min(maxWidth, byHeight))
-  const row = size.w - 16
+  const row = size.w - 16 - (tools ? TOOLS_WIDTH : 0)
   const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 

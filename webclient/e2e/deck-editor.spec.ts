@@ -127,7 +127,7 @@ test.describe('deck editor', () => {
     const forest = page.locator('.result', { has: page.locator('[data-name="Forest"]') }).first()
     await forest.dblclick()
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (1)')
-    await forest.getByRole('button', { name: 'Pick a printing of Forest' }).click()
+    await forest.getByRole('button', { name: /prints: pick a printing of Forest$/ }).click()
     const picker = page.getByTestId('print-picker')
     await expect(picker.locator('.print').nth(5)).toBeVisible()
     // sorting and finding a set
@@ -141,7 +141,7 @@ test.describe('deck editor', () => {
     await picker.getByRole('button', { name: 'Choose random' }).click()
     await expect(picker).toBeHidden()
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
-    await forest.getByRole('button', { name: 'Pick a printing of Forest' }).click()
+    await forest.getByRole('button', { name: /prints: pick a printing of Forest$/ }).click()
     await picker.getByLabel('Find a set').fill('Zendikar Rising')
     await picker.locator('.print:not(.current)').first().click()
     await expect(picker).toBeHidden()
@@ -149,7 +149,7 @@ test.describe('deck editor', () => {
     await expect(page.locator('[data-testid=deck-deck] .dpile-card')).toHaveCount(3)
 
     // the badge in the deck swaps that entry's printing
-    await page.locator('[data-testid=deck-deck] .dpile-card').first().getByRole('button', { name: 'Pick a printing of Forest' }).click()
+    await page.locator('[data-testid=deck-deck] .dpile-card').first().getByRole('button', { name: /prints: pick a printing of Forest$/ }).click()
     await picker.locator('.print.current').waitFor()
     await picker.locator('.print:not(.current)').nth(10).click()
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (3)')
