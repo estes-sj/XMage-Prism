@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardResult, DeckPreview, GeneratedDeck, Missing, SetInfo, TokenPrint } from '../protocol/dto'
+import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Missing, SetInfo, TokenPrint } from '../protocol/dto'
+import type { Card } from '../protocol/messages'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, type Deck } from '../lib/deckModel'
@@ -25,6 +26,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [deck, setDeck] = useState<Deck>(EMPTY_DECK)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [preview, setPreview] = useState<CardResult | null>(null)
+  // a token under the pointer in the Tokens panel or its picker, shown and zoomed like a card
+  const [tokenPreview, setTokenPreview] = useState<Card | null>(null)
+  const shown = tokenPreview ?? (preview ? toCard(preview) : null)
   const [sets, setSets] = useState<SetInfo[]>([])
   const { decks: saved, save: saveDeck, remove: removeDeck } = useDecks()
   const editing = useUi((s) => s.editing)
@@ -93,18 +97,21 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const tokenCache = useRef(new Map<string, TokenPrint[]>())
   const [shuffling, setShuffling] = useState(false)
   const randomize = async () => {
-    const names = [...new Set([...deck.main, ...deck.side].filter((e) => (e.card?.prints ?? 0) > 1).map((e) => e.name))]
+    const filter = usePrintFilter.getState().filter
+    // only the card types chosen in the dialog, e.g. only lands
+    const chosen = (e: DeckEntry) => !!e.card?.types.some((t) => filter.randomTypes.includes(t))
+    const names = [...new Set([...deck.main, ...deck.side].filter((e) => (e.card?.prints ?? 0) > 1 && chosen(e)).map((e) => e.name))]
     setShuffling(true)
     try {
       for (const name of names.filter((n) => !printsCache.current.has(n))) {
         printsCache.current.set(name, (await rpc<{ cards: CardResult[] }>('cardPrints', { name })).cards)
       }
-      const filter = usePrintFilter.getState().filter
       const setMap = new Map(sets.map((s) => [s.code, s]))
-      const printsOf = (name: string) => printsCache.current.get(name)?.filter((p) => keepPrint(p, filter, setMap))
+      // a name left out answers no printings, so randomizePrints keeps its entries as they are
+      const printsOf = (name: string) => (names.includes(name) ? printsCache.current.get(name)?.filter((p) => keepPrint(p, filter, setMap)) : undefined)
       // one random art for each token the deck makes, from the sets not left out
       const tokens: TokenPrint[] = []
-      for (const name of tokenNames(deck, await loadCardTokens())) {
+      for (const name of filter.randomTypes.includes('Token') ? tokenNames(deck, await loadCardTokens()) : []) {
         if (!tokenCache.current.has(name)) tokenCache.current.set(name, (await rpc<{ prints: TokenPrint[] }>('tokenPrints', { name })).prints)
         const prints = tokenCache.current.get(name)!.filter((t) => !filter.skipSets.includes(t.setCode))
         if (prints.length) tokens.push(prints[Math.floor(Math.random() * prints.length)])
@@ -241,9 +248,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       <div className="editor-body">
         <aside className="left">
           <div className="card-preview" aria-hidden="true">
-            {preview ? (
+            {shown ? (
               <div className="preview-card">
-                <CardImage card={toCard(preview)} size="large" large />
+                <CardImage card={shown} size="large" large />
               </div>
             ) : (
               <p className="muted">
@@ -271,14 +278,14 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           <DeckStats stats={stats} />
           <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
           <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
-          <TokensPanel deck={deck} onChoose={(name, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== name) }))} />
+          <TokensPanel deck={deck} onPreview={setTokenPreview} onChoose={(name, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== name) }))} />
         </main>
       </div>
 
-      {zoomed && preview && (
+      {zoomed && shown && (
         <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
           <div className="zoom-card">
-            <CardImage card={toCard(preview)} size="large" large />
+            <CardImage card={shown} size="large" large />
           </div>
         </div>
       )}

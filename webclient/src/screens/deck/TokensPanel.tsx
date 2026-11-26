@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { TokenPrint } from '../../protocol/dto'
+import type { Card } from '../../protocol/messages'
 import { CardTile } from '../../components/CardTile'
 import { Modal } from '../../components/game/Modal'
 import { tokenNames, useCardTokens } from '../../lib/cardTokens'
@@ -13,7 +14,7 @@ const label = (t: TokenPrint) => (t.imageNumber ? `${t.setCode} · ${t.imageNumb
  * The tokens the deck's cards make, with the art the game will use for them. Without a choice the game picks a token from
  * the set of the card that makes it, as XMage always did.
  */
-export function TokensPanel({ deck, onChoose }: { deck: Deck; onChoose: (name: string, print: TokenPrint | null) => void }) {
+export function TokensPanel({ deck, onChoose, onPreview }: { deck: Deck; onChoose: (name: string, print: TokenPrint | null) => void; onPreview: (card: Card | null) => void }) {
   const map = useCardTokens()
   const [picking, setPicking] = useState<string | null>(null)
   const names = map ? tokenNames(deck, map) : []
@@ -27,13 +28,15 @@ export function TokensPanel({ deck, onChoose }: { deck: Deck; onChoose: (name: s
         <span className="spacer" />
         <span className="muted small-text">The art the game uses for the tokens your cards make</span>
       </header>
-      <div className="token-row">
+      <div className="token-row" onMouseLeave={() => onPreview(null)}>
         {names.map((name) => {
           const chosen = deck.tokens?.find((t) => t.name === name)
           return (
             <div key={name} className="token-slot" data-token={name}>
               {chosen ? (
-                <CardTile card={tokenCard(chosen)} width={118} />
+                <div onMouseEnter={() => onPreview(tokenCard(chosen))}>
+                  <CardTile card={tokenCard(chosen)} width={118} />
+                </div>
               ) : (
                 <div className="token-default">
                   <b>{name}</b>
@@ -51,8 +54,13 @@ export function TokensPanel({ deck, onChoose }: { deck: Deck; onChoose: (name: s
         <TokenPicker
           name={picking}
           chosen={deck.tokens?.find((t) => t.name === picking) ?? null}
-          onClose={() => setPicking(null)}
+          onPreview={onPreview}
+          onClose={() => {
+            onPreview(null)
+            setPicking(null)
+          }}
           onPick={(p) => {
+            onPreview(null)
             onChoose(picking, p)
             setPicking(null)
           }}
@@ -63,7 +71,7 @@ export function TokensPanel({ deck, onChoose }: { deck: Deck; onChoose: (name: s
 }
 
 /** Every printing of a token XMage has art for, newest set first, the one in use marked. */
-function TokenPicker({ name, chosen, onPick, onClose }: { name: string; chosen: TokenPrint | null; onPick: (print: TokenPrint | null) => void; onClose: () => void }) {
+function TokenPicker({ name, chosen, onPick, onClose, onPreview }: { name: string; chosen: TokenPrint | null; onPick: (print: TokenPrint | null) => void; onClose: () => void; onPreview: (card: Card | null) => void }) {
   const rpc = useStore((s) => s.rpc)
   const [prints, setPrints] = useState<TokenPrint[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -93,9 +101,9 @@ function TokenPicker({ name, chosen, onPick, onClose }: { name: string; chosen: 
       </div>
       {failed && <p className="bad small-text">{failed}</p>}
       {!prints && !failed && <p className="muted">Loading…</p>}
-      <div className="print-grid">
+      <div className="print-grid" onMouseLeave={() => onPreview(null)}>
         {prints?.map((p) => (
-          <button key={`${p.setCode}|${p.imageNumber}`} className={`print ${isChosen(p) ? 'current' : ''}`} data-print={`${p.setCode}:${p.imageNumber}`} onClick={() => onPick(p)}>
+          <button key={`${p.setCode}|${p.imageNumber}`} className={`print ${isChosen(p) ? 'current' : ''}`} data-print={`${p.setCode}:${p.imageNumber}`} onMouseEnter={() => onPreview(tokenCard(p))} onClick={() => onPick(p)}>
             <CardTile card={tokenCard(p)} width={118} />
             <span className="small-text">
               {label(p)}

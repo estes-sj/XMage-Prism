@@ -5,6 +5,7 @@ import { BASIC_LANDS, COLOR_NAMES, count, suggestLands, type Deck } from '../../
 import { useStore } from '../../state/store'
 import { ManaSymbol } from '../../lib/richText'
 import { PrintFilterControls } from './PrintPicker'
+import { RANDOM_KINDS, usePrintFilter } from '../../lib/printFilter'
 
 const asError = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -479,7 +480,31 @@ export function RandomizeDialog({ sets, busy, onClose, onRandomize }: { sets: Se
       }
     >
       <p className="small-text">Every copy of each card gets a printing picked at random from these. A card with no printing left keeps the one it has. Save to keep the result.</p>
+      <RandomTypes />
       <PrintFilterControls sets={sets} />
     </Modal>
+  )
+}
+
+/** Which cards Randomize prints changes, by type, e.g. only the lands. Kept with the print filters. */
+function RandomTypes() {
+  const { filter, set } = usePrintFilter()
+  const types = filter.randomTypes
+  const toggle = (t: string) => set({ randomTypes: types.includes(t) ? types.filter((x) => x !== t) : [...types, t] })
+  return (
+    <fieldset className="print-filter random-types" data-testid="random-types">
+      <legend className="small-text">Change the printings of</legend>
+      {RANDOM_KINDS.map((t) => (
+        <label key={t} className="check">
+          <input type="checkbox" checked={types.includes(t)} onChange={() => toggle(t)} /> {t === 'Token' ? 'Tokens' : `${t}s`}
+        </label>
+      ))}
+      <button className="small" onClick={() => set({ randomTypes: [...RANDOM_KINDS] })}>
+        All
+      </button>
+      <button className="small" onClick={() => set({ randomTypes: ['Land'] })}>
+        Only lands
+      </button>
+    </fieldset>
   )
 }

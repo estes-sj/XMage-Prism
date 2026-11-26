@@ -148,6 +148,9 @@ test.describe('trigger ordering', () => {
     await expect(dialog.locator('.stack-count').first()).toHaveText('×40')
     // each shows the card it comes from
     await expect(dialog).toContainText('Ayara, First of Locthwain')
+    // a long rule shrinks until the whole of it fits on the tile
+    const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
+    expect(cut).toBe(0)
     await dialog.locator('.card-tile').first().click({ button: 'right' })
     await expect(page.locator('.context-menu li')).toHaveText([
       'Always put this ability first',

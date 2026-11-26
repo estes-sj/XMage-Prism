@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card } from '../protocol/messages'
 import { imageCandidates, loadImageTables, onTablesLoaded, tablesReady, type ImageSize } from '../images/resolver'
 import { ManaCost, RulesLine } from '../lib/richText'
@@ -36,6 +36,28 @@ export function isAbilityCard(card: Card): boolean {
   return card.ability || !!card.source || (!card.setCode && card.types.length === 0 && card.rules.length > 0)
 }
 
+/** Shrinks the text of a box until it fits, down to 60%, again whenever the box changes size: a long rule on a small tile. */
+function useFitText(text: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      let scale = 1
+      el.style.fontSize = ''
+      while (el.scrollHeight > el.clientHeight + 1 && scale > 0.6) {
+        scale -= 0.05
+        el.style.fontSize = `${scale}em`
+      }
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [text])
+  return ref
+}
+
 /** An ability drawn like the original does: the source card's picture, its name, and the rule text. */
 function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
   // the engine names the source card; failing that, look for a card of the same name on the table
@@ -43,6 +65,7 @@ function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
   const source = card.source ?? found
   const sourceName = source?.name || card.name
   const text = (card.rules[0] ?? '').replace(/\{this\}/g, sourceName || 'this permanent')
+  const box = useFitText(text)
   return (
     <div className={`ability-face ${large ? 'large' : ''}`}>
       <div className="ability-art">
@@ -54,7 +77,7 @@ function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
       </div>
       <div className="ability-head">{sourceName && sourceName !== 'Ability' ? sourceName : 'Ability'}</div>
       <div className="ability-type">{card.ability ? 'Ability' : 'Triggered ability'}</div>
-      <div className="ability-text">
+      <div className="ability-text" ref={box} title={text.replace(/<[^>]*>/g, '')}>
         <RulesLine text={text} size={large ? 14 : 10} />
       </div>
     </div>

@@ -14,7 +14,7 @@ const sets = new Map<string, SetInfo>([
 
 describe('print filter', () => {
   it('leaves out foreign, special and hand-picked sets only when asked', () => {
-    const all = { englishOnly: false, noSpecial: false, skipSets: [] }
+    const all = { englishOnly: false, noSpecial: false, skipSets: [], randomTypes: [] }
     expect(['ZEN', 'PMPS', 'ANA'].map((c) => print(c)).filter((p) => keepPrint(p, all, sets))).toHaveLength(3)
     // Scryfall has Premiere Shop 287 only in Japanese, 1 is not in the list
     expect(keepPrint(print('PMPS', '287'), { ...all, englishOnly: true }, sets)).toBe(false)

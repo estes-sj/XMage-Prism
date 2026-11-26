@@ -19,6 +19,14 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-26',
+    items: [
+      feature('Randomize prints can be limited to some card types and the tokens, with Only lands for just the lands. The choice is remembered'),
+      fix('Tokens in the deck editor show in the card viewer when you point at them, and Z enlarges them, also in the token art picker'),
+      fix('A triggered ability with a long rule showed only part of its text when choosing which goes on the stack first. The text now shrinks to fit, and pointing at it shows all of it'),
+    ],
+  },
+  {
     day: '2026-11-25',
     items: [
       feature('New setting: Show the dice and coins cards roll as table toys. A card that rolls a d20 or flips a coin also shows it as a die or coin for a few seconds, on the 3D table and the flat board. The engine still decides the result'),

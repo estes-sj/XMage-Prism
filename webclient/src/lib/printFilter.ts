@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { CardResult, SetInfo } from '../protocol/dto'
 import FOREIGN from '../images/foreign-prints.json'
 import { scryfallNumber } from '../images/resolver'
+import { TYPE_ORDER } from './deckModel'
 
 /** Which printings the print picker shows and Randomize prints picks from. Kept in this browser. */
 export interface PrintFilter {
@@ -11,7 +12,12 @@ export interface PrintFilter {
   noSpecial: boolean
   /** set codes left out by hand */
   skipSets: string[]
+  /** the card types Randomize prints changes, RANDOM_KINDS; a card counts when it has any of them */
+  randomTypes: string[]
 }
+
+/** What Randomize prints can be limited to: the deck's card types, and the tokens the deck makes. */
+export const RANDOM_KINDS = [...TYPE_ORDER, 'Token'] as const
 
 export type PrintSort = 'newest' | 'oldest' | 'set'
 
@@ -33,7 +39,7 @@ export function sortPrints(list: CardResult[], sort: PrintSort, sets: Map<string
 }
 
 const KEY = 'xmage.printFilter.v1'
-const DEFAULT: PrintFilter = { englishOnly: true, noSpecial: false, skipSets: [] }
+const DEFAULT: PrintFilter = { englishOnly: true, noSpecial: false, skipSets: [], randomTypes: [...RANDOM_KINDS] }
 
 function read(): PrintFilter {
   try {
