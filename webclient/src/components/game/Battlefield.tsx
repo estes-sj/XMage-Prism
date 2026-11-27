@@ -74,7 +74,15 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const scrolls = !!layout && layout.contentHeight > size.h + 1
 
   return (
-    <div ref={ref} className={`battlefield ${player.you ? 'mine' : 'theirs'} ${scrolls ? 'scrolls' : ''}`} data-testid="battlefield" data-card-width={layout?.cardWidth}>
+    <div
+      ref={ref}
+      className={`battlefield ${player.you ? 'mine' : 'theirs'} ${scrolls ? 'scrolls' : ''}`}
+      data-testid="battlefield"
+      data-card-width={layout?.cardWidth}
+      // a battlefield taller than its place scrolls, and the keyboard can only scroll what it can focus
+      tabIndex={scrolls ? 0 : undefined}
+      aria-label={scrolls ? `${player.name}'s battlefield` : undefined}
+    >
       {layout && (
         <div className="bf-canvas" style={{ height: Math.max(layout.contentHeight, size.h), width: size.w }}>
           {player.battlefield.map((card) => {

@@ -103,7 +103,8 @@ export function TokensPanel({ deck, onChoose, onPreview }: { deck: Deck; onChoos
                   <small>Art from the set of the card that makes it</small>
                 </div>
               )}
-              <button className="small" onClick={() => setPicking(name)} aria-label={`Pick the art of the ${name} token`}>
+              {/* the name read out starts with the text on the button, so voice control finds it by what it shows */}
+              <button className="small" onClick={() => setPicking(name)} aria-label={chosen ? `${label(chosen)}: pick the art of the ${name} token` : `Pick art for the ${name} token`}>
                 {chosen ? label(chosen) : 'Pick art'}
               </button>
             </div>

@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('A battlefield too full for its place can now be scrolled with the keyboard, and screen readers read the art button of each token in the deck editor as it is shown'),
       fix('Extraordinary Journey cast for X = 0 no longer stops the game with an error'),
       fix('Watching a game that was already under way showed turn 1 and an empty board until something happened. You now see the board as it is'),
       fix('A card Scryfall has no picture for is no longer asked for again from your browser, it shows its text face straight away'),

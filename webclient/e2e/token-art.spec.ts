@@ -43,7 +43,7 @@ test('the token art picked in the deck editor is the art the game gives your tok
   // the Tokens panel lists what the cards make
   const tokens = page.getByTestId('deck-tokens')
   await expect(tokens.locator('[data-token="Goblin"]')).toBeVisible()
-  await tokens.getByRole('button', { name: 'Pick the art of the Goblin token' }).click()
+  await tokens.getByRole('button', { name: /art (of|for) the Goblin token$/ }).click()
   const picker = page.getByTestId('token-picker')
   const print = picker.locator('.print').nth(6)
   const chosen = (await print.getAttribute('data-print'))!
@@ -91,7 +91,7 @@ test('uploaded token art can be picked for a token, shows in Token art, and can 
   await imp.getByRole('button', { name: 'Read it' }).click()
   await imp.getByRole('button', { name: 'Replace deck' }).click()
 
-  await page.getByTestId('deck-tokens').getByRole('button', { name: 'Pick the art of the Goblin token' }).click()
+  await page.getByTestId('deck-tokens').getByRole('button', { name: /art (of|for) the Goblin token$/ }).click()
   const picker = page.getByTestId('token-picker')
   await expect(picker.getByText('Upload your own art (0/20)')).toBeVisible()
   await picker.getByTestId('token-art-file').setInputFiles({ name: 'goblin.png', mimeType: 'image/png', buffer: PNG })

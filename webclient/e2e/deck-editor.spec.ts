@@ -209,7 +209,7 @@ test.describe('deck editor', () => {
     await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
     await imp.getByRole('button', { name: 'Read it' }).click()
     await imp.getByRole('button', { name: 'Replace deck' }).click()
-    await page.getByTestId('deck-tokens').getByRole('button', { name: 'Pick the art of the Goblin token' }).click()
+    await page.getByTestId('deck-tokens').getByRole('button', { name: /art (of|for) the Goblin token$/ }).click()
     const picker = page.getByTestId('token-picker')
     await picker.locator('.print').nth(2).hover()
     await expect(page.locator('.card-preview img')).toHaveAttribute('alt', /Goblin/)
