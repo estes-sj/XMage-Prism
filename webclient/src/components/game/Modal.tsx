@@ -12,6 +12,8 @@ interface Props {
   testId?: string
 }
 
+const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
 export function Modal({ title, children, onClose, wide, footer, testId }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -22,9 +24,20 @@ export function Modal({ title, children, onClose, wide, footer, testId }: Props)
     return () => before?.focus?.()
   }, [])
   useEffect(() => {
-    if (!onClose) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && onClose) onClose()
+      if (e.key !== 'Tab' || !box.current) return
+      // Tab stays in the dialog, as aria-modal promises: it wraps at either end, and a focus that fell out (the element
+      // that had it was redrawn) comes back
+      const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const inside = box.current.contains(document.activeElement)
+      if (!inside || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

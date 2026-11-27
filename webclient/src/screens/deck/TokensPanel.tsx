@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TokenArt, TokenPrint } from '../../protocol/dto'
 import type { Card } from '../../protocol/messages'
 import { CardTile } from '../../components/CardTile'
@@ -38,12 +38,16 @@ function useTokenArts() {
 }
 
 function UploadButton({ count, onFile }: { count: number; onFile: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null)
   if (count >= MAX_ARTS) return <span className="muted small-text">You have {MAX_ARTS} pictures, delete one to upload another</span>
+  // a button, not a label around the hidden input: a label cannot take the keyboard focus
   return (
-    <label className="small token-upload">
-      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => (e.target.files?.[0] && onFile(e.target.files[0]), (e.target.value = ''))} data-testid="token-art-file" />
-      Upload your own art ({count}/{MAX_ARTS})
-    </label>
+    <>
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => (e.target.files?.[0] && onFile(e.target.files[0]), (e.target.value = ''))} data-testid="token-art-file" />
+      <button className="small token-upload" onClick={() => input.current?.click()}>
+        Upload your own art ({count}/{MAX_ARTS})
+      </button>
+    </>
   )
 }
 

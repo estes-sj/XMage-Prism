@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { uniqueName } from './helpers'
+import { login, uniqueName } from './helpers'
 
 // Keyboard only (test plan 4): sign in, start a game against the computer, play a land, pass priority and leave the game
 // without the mouse. Every step must be reachable with Tab, and the focus must be visible where it lands.
@@ -86,4 +86,64 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
   await tabTo(page, '[data-testid=concede-match], [data-testid=concede]', 'Concede in the Game menu', 200)
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
+})
+
+/** a 1×1 red PNG */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64')
+
+test('pick a printing, pick token art, upload a picture and delete it with the keyboard only', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  // the deck is set up with the mouse, the steps under test use Tab and Enter only
+  await login(page, uniqueName('keyart'))
+  await page.getByTestId('open-editor').click()
+  await page.getByRole('button', { name: 'Import' }).click()
+  const imp = page.getByTestId('import-dialog')
+  await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
+  await imp.getByRole('button', { name: 'Read it' }).click()
+  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await expect(page.getByTestId('deck-tokens')).toBeVisible()
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+
+  // a printing of a card in the deck
+  await tabTo(page, '[data-testid=deck-deck] .prints-chip', 'a printings badge in the deck', 300)
+  await focusShows(page, 'the printings badge')
+  await page.keyboard.press('Enter')
+  const picker = page.getByTestId('print-picker')
+  await expect(picker).toBeVisible()
+  await tabTo(page, '[data-testid=print-picker] .print:not(.current)', 'another printing')
+  await focusShows(page, 'a printing')
+  const chosen = await page.evaluate(() => document.activeElement?.getAttribute('data-print'))
+  await page.keyboard.press('Enter')
+  await expect(picker).toBeHidden()
+  await expect(page.locator(`[data-testid=deck-deck] [data-print="${chosen}"], [data-testid=deck-deck] .dpile-card`).first()).toBeVisible()
+
+  // token art: upload one, pick it, then delete it in the Token art window
+  await tabTo(page, '[data-testid=deck-tokens] button', "the Goblin token's art button", 300, /^Pick art$/)
+  await page.keyboard.press('Enter')
+  const tokens = page.getByTestId('token-picker')
+  await expect(tokens).toBeVisible()
+  await tabTo(page, '[data-testid=token-picker] .token-upload', 'the upload button')
+  await focusShows(page, 'the upload button')
+  // Playwright turns on its file chooser catch as the wait starts, and a key pressed at once can beat it: press again
+  let chooser = null
+  for (let i = 0; i < 3 && !chooser; i++) {
+    const waiting = page.waitForEvent('filechooser', { timeout: 4_000 }).catch(() => null)
+    await page.keyboard.press('Enter')
+    chooser = await waiting
+  }
+  await chooser!.setFiles({ name: 'goblin.png', mimeType: 'image/png', buffer: PNG })
+  await expect(tokens.getByTestId('token-art-mine').locator('.print')).toHaveCount(1)
+  await tabTo(page, '[data-testid=token-art-mine] .print', 'the uploaded picture')
+  await page.keyboard.press('Enter')
+  await expect(tokens).toBeHidden()
+  await expect(page.getByTestId('deck-tokens').locator('img[src^="/token-art/"]')).toBeVisible()
+
+  await tabTo(page, 'button', 'the Token art button', 300, /^Token art$/)
+  await page.keyboard.press('Enter')
+  const all = page.getByTestId('my-token-art')
+  await expect(all).toContainText('Your token art (1/20)')
+  await tabTo(page, '[data-testid=my-token-art] button', 'Delete', 60, /Delete/)
+  await focusShows(page, 'Delete')
+  await page.keyboard.press('Enter')
+  await expect(all).toContainText('Your token art (0/20)')
 })
