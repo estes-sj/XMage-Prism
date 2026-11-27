@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('In a crowded hand every card shows more than half of itself, so you can point at the middle of any card'),
       fix('On a phone, windows such as the whole hand open fully on the screen'),
       fix('When the game turns down your answer, for example Done while a creature must block, the prompt now says why instead of only asking again'),
       fix('A replay opened right as the game ends no longer fails to load'),

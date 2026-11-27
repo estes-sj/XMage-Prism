@@ -145,8 +145,11 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
   const byHeight = Math.floor((size.h - 14) / 1.4)
-  const width = Math.max(64, Math.min(maxWidth, byHeight))
   const row = size.w - 16 - (tools ? TOOLS_WIDTH : 0)
+  // overlapping cards still show more than half of each, so the middle of every card can be pointed at without the
+  // spread; past the smallest size a big hand overlaps further and the spread shows the card under the pointer
+  const halfShown = Math.floor(row / (0.55 * n + 0.45))
+  const width = Math.max(64, Math.min(maxWidth, byHeight, halfShown))
   const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
