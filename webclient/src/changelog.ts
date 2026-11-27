@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('The server no longer stops with a false out of memory error when many games run at once, 50 games at once now run on the standard setup'),
       fix('The server keeps much less memory for finished games, so it holds more games at once'),
       fix('Carom no longer stops the game with a server error when the computer works out its blocks'),
       fix('A card picture whose download Scryfall cuts off is fetched again at once, instead of showing the text face until a reload'),

@@ -16,7 +16,7 @@ services:
       - xmage-saved:/opt/xmage/saved
       - xmage-images:/opt/xmage/imagecache
     environment:
-      # 2 GB held about 25 games at once and ran out at 50. A server out of memory exits, so Docker starts it again and the saved boards bring the games back
+      # 4 GB holds 50 games at once (with JAVA_GC from the Dockerfile). A server out of memory exits, so Docker starts it again and the saved boards bring the games back
       JAVA_OPTS: "-Xmx${XMAGE_HEAP:-4g} -XX:+ExitOnOutOfMemoryError"
       WEB_ENABLED: "true"
       DOCS_URL: "${DOCS_URL:-}"   # full address of the docs when they are behind a proxy, e.g. https://docs.example.com
