@@ -52,6 +52,8 @@ export function releaseCardTexture(key: string) {
 
 /** How many textures are held, for tests. */
 export const cachedTextures = () => cache.size
+/** the addresses behind each card texture, for the tests */
+export const textureKeys = () => [...cache.keys()]
 
 /** Tries each address in order, like CardImage does, and keeps the text face when none loads. */
 function load(entry: Entry, candidates: string[], index = 0) {

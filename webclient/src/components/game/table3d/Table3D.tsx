@@ -18,7 +18,7 @@ import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
-import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture } from './textures'
+import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
@@ -532,7 +532,7 @@ function CameraBar({ opponents, arranged }: { opponents: Player[]; arranged: boo
 declare global {
   interface Window {
     /** for end-to-end tests: where a card (or a player's life plate, or a toy as toy:id) is on screen, and draw counts */
-    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null }
+    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null; textures: () => string[] }
   }
 }
 
@@ -577,6 +577,7 @@ function ScreenProbe() {
         const top = shape.faces.reduce((a, b) => (b.normal.clone().applyQuaternion(q).dot(up) > a.normal.clone().applyQuaternion(q).dot(up) ? b : a))
         return { value: top.value, rolling: !!body.userData.rolling }
       },
+      textures: textureKeys,
       stats() {
         const { info } = get().gl
         return { frames: info.render.frame, textures: info.memory.textures, geometries: info.memory.geometries }

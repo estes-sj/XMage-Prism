@@ -421,3 +421,9 @@ battlefield:Human:Hraesvelgr of the First Brood:1
 battlefield:Human:Eris, Roar of the Storm:1
 battlefield:Human:Island:4
 hand:Human:Opt:1
+
+// Uploaded token art seen from every seat (webclient/e2e/cheat-token-art.spec.ts)
+[custom-token]
+battlefield:Human:Mountain:4
+hand:Human:Mogg War Marshal:2
+token:Opponent:GoblinToken:1
