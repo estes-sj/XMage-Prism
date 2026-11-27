@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 94dfd0afa4..775a3a9b62 100644
+index 94dfd0afa4..110ef87fa2 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -860,8 +860,11 @@ public abstract class GameImpl implements Game {
@@ -71,3 +71,17 @@ index 94dfd0afa4..775a3a9b62 100644
              }
          }
      }
+@@ -1104,6 +1130,13 @@ public abstract class GameImpl implements Game {
+     public void cleanUp() {
+         gameCards.clear();
+         meldCards.clear();
++        // fork fix: a finished game stays in memory while it is one of the room's last 25 finished tables, and its saved
++        // states (undo bookmarks, turn rollbacks) were most of its size: about 1 GB for 25 games in a long soak run. The
++        // game is over, so nothing can go back to them, and the replay was written to its file already
++        gameStates.clear();
++        gameStates.clearHistory();
++        savedStates.clear();
++        gameStatesRollBack.clear();
+     }
+ 
+     @Override
