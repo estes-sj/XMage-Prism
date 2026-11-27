@@ -246,8 +246,15 @@ final class CardSuggest {
             return text.equals(NOT_FOUND) ? null : Json.MAPPER.readValue(text, Dto.ScryfallCard.class);
         }
         HttpResponse<String> response = scryfallGet("https://api.scryfall.com/cards/named?fuzzy=" + URLEncoder.encode(name, StandardCharsets.UTF_8));
-        if (response.statusCode() == 404) {
+        // a 404, or a 400 or 403 for a name it will not read (markup, quotes, SQL-looking text): no such card for this
+        // player. Only the answers about the name are kept, a 403 can also be Scryfall turning the server away for a
+        // while. 429 is a rate limit, not an answer
+        int status = response.statusCode();
+        if (status == 404 || status == 400 || status == 422) {
             write(cached, NOT_FOUND);
+            return null;
+        }
+        if (status >= 400 && status < 500 && status != 429) {
             return null;
         }
         if (response.statusCode() != 200) {
