@@ -135,7 +135,12 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
   const deadline = Date.now() + timeoutMs
   const tried = new Set<string>()
   while (Date.now() < deadline) {
-    if (await until()) return
+    if (await until()) {
+      // the hand stays spread around the card that was clicked until the pointer moves; a person moves it to the next
+      // card, a test clicks straight at it and can hit the neighbour lying over it
+      await page.mouse.move(1, 1)
+      return
+    }
     const s = await snapshot(page)
     if (on && s.type && (await on(s))) {
       // answered by the scenario
@@ -152,8 +157,13 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
       // a target in a graveyard or exile: the zone opens by itself
       await page.getByTestId('zone-viewer').locator('.card-tile.hl-target').first().click().catch(() => undefined)
     } else if (s.type === 'GAME_TARGET' && (await page.locator('.seat.theirs .battlefield .card-tile.hl-target').count())) {
-      // a target the scenario did not name: the opponent's first creature
-      await page.locator('.seat.theirs .battlefield .card-tile.hl-target').first().click().catch(() => undefined)
+      // a target the scenario did not name: its Grizzly Bears, else the opponent's first creature. The computer may have
+      // cast a creature of its own, and a slow server can ask for the target after the spec's own click
+      const bears = page.locator('.seat.theirs .battlefield .card-tile.hl-target[data-name="Grizzly Bears"]')
+      await ((await bears.count()) ? bears : page.locator('.seat.theirs .battlefield .card-tile.hl-target')).first().click().catch(() => undefined)
+    } else if (s.type === 'GAME_TARGET' && /up to/i.test(s.message) && !(await page.locator('.card-tile.hl-target').count())) {
+      // "up to one" with nothing to pick (Bottomless Pool on an empty board): Done
+      await page.getByTestId('done').click().catch(() => undefined)
     } else if (s.type === 'GAME_PLAY_MANA') {
       // the engine offers every untapped land, also those of the wrong colour: take a basic of a colour still owed first
       const lands = await page
