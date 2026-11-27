@@ -38,6 +38,9 @@ export interface GameSession {
   answered?: Prompt | null
   /** the last status line from the engine, e.g. "Precombat Main - Waiting for Bob" */
   info: string | null
+  /** what the engine told this player when it refused their last answer ("Crovax should block this turn"), shown with
+   *  the prompt it asks again until the next answer */
+  hint?: string | null
   /** public game events, engine markup kept (colours, bold) */
   log: string[]
   /** true once the engine reports GAME_OVER */
@@ -460,6 +463,10 @@ export const useStore = create<Store>((set, get) => {
       } else if (env.type === 'GAME_INFORM_PERSONAL') {
         // status for this player only ("Waiting for ..."), not part of the game record
         next.info = event.message ?? g.info
+        // anything else is the engine explaining why it asks again: the prompt bar shows it, or the same question
+        // comes back with no reason given
+        const text = event.message ?? ''
+        if (text && !WAITING.test(text.replace(/<[^>]*>/g, ''))) next.hint = text
       }
       return next
     })
@@ -512,7 +519,7 @@ export const useStore = create<Store>((set, get) => {
       if (demoEngine) applyDemo(demoEngine.dispatch(type, extra))
       return
     }
-    if (clearPrompt) updateGame((g) => ({ prompt: null, answered: g.prompt ?? g.answered }))
+    if (clearPrompt) updateGame((g) => ({ prompt: null, answered: g.prompt ?? g.answered, hint: null }))
     try {
       await client.call(type, { gameId: game.gameId, ...extra })
     } catch (e) {

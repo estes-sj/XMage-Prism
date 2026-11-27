@@ -427,3 +427,8 @@ hand:Human:Opt:1
 battlefield:Human:Mountain:4
 hand:Human:Mogg War Marshal:2
 token:Opponent:GoblinToken:1
+
+// A creature that must block, and Done without its block (webclient/e2e/cheat-combat.spec.ts)
+[must-block]
+battlefield:Human:Lightning Elemental:1
+battlefield:Opponent:Watchdog:1

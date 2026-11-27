@@ -131,3 +131,58 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
   expect(await b.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"]').count()).toBeLessThan(2)
   console.log('combat damage prompts:', ordered)
 })
+
+test('a creature that must block: Done without its block is refused, and the prompt says why', async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage()
+  const b = await (await browser.newContext()).newPage()
+  starter = a
+  for (const page of [a, b]) {
+    page.on('dialog', (d) => void d.accept())
+    page.setDefaultTimeout(20_000)
+  }
+  await login(a, uniqueName('mbA'))
+  await login(b, uniqueName('mbB'))
+  for (const page of [a, b]) await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await a.getByRole('button', { name: 'Duel', exact: true }).click()
+  await a.getByLabel('Play against the computer').uncheck()
+  await a.getByRole('button', { name: 'Create table' }).click()
+  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+
+  // a hasty Lightning Elemental for A, a Watchdog (blocks each combat if able) for B
+  const aMain = async () => {
+    const s = await snapshot(a)
+    return s.type === 'GAME_SELECT' && s.mine && s.step === 'PRECOMBAT_MAIN'
+  }
+  await Promise.all([passUntil(a, aMain), passUntil(b, aMain)])
+  await cheat(a, 'must-block')
+  await expect(b.locator('.seat.mine .battlefield .card-tile[data-name="Watchdog"]')).toHaveCount(1, { timeout: 30_000 })
+  const aAttacks = async () => {
+    const s = await snapshot(a)
+    return s.type === 'GAME_SELECT' && s.mine && s.step === 'DECLARE_ATTACKERS'
+  }
+  await Promise.all([passUntil(a, aAttacks), passUntil(b, aAttacks)])
+  await a.locator('.seat.mine .battlefield .card-tile[data-name="Lightning Elemental"]').click()
+  await a.getByTestId('done').click()
+  await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(1)
+  const bBlocks = async () => {
+    const s = await snapshot(b)
+    return s.type === 'GAME_SELECT' && s.step === 'DECLARE_BLOCKERS'
+  }
+  await Promise.all([passUntil(a, bBlocks), passUntil(b, bBlocks)])
+
+  // Done without the Watchdog's block: the engine asks again, and the bar says why instead of the turn
+  await b.getByTestId('done').click()
+  await expect(b.getByTestId('prompt-hint')).toContainText(/should block/i, { timeout: 15_000 })
+  await expect(b.getByTestId('prompt')).toContainText(/blockers/i)
+
+  // the block, then Done goes through and the hint is gone
+  await b.locator('.seat.mine .battlefield .card-tile[data-name="Watchdog"]').click()
+  await b.waitForTimeout(800)
+  if ((await snapshot(b)).type === 'GAME_TARGET') await b.locator('.seat.theirs .card-tile.hl-target[data-name="Lightning Elemental"]').click()
+  await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(1)
+  await b.getByTestId('done').click()
+  await expect(b.getByTestId('prompt-hint')).toHaveCount(0)
+  await storeCall(a, 'playerAction', 'CONCEDE')
+})

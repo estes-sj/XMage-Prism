@@ -663,6 +663,17 @@ button.chip.action:hover {
   font-size: 11px;
   color: #ffffffa8;
 }
+/* why the engine asked the same question again, on one line like the turn it replaces */
+.prompt-hint {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: #ffd27a;
+  font-weight: 600;
+}
 .prompt-buttons {
   display: flex;
   align-items: center;

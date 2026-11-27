@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('When the game turns down your answer, for example Done while a creature must block, the prompt now says why instead of only asking again'),
+      fix('A replay opened right as the game ends no longer fails to load'),
+      fix('Windows such as the token art picker keep the keyboard inside them, and Upload your own art can be reached and used with the keyboard'),
       fix('A card name Scryfall will not read, such as one with markup or quotes, now gets "Scryfall does not know this card" instead of "Suggestions are not available right now"'),
       fix('A battlefield too full for its place can now be scrolled with the keyboard, and screen readers read the art button of each token in the deck editor as it is shown'),
       fix('Extraordinary Journey cast for X = 0 no longer stops the game with an error'),
