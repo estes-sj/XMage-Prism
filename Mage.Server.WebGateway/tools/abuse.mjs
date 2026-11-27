@@ -127,6 +127,9 @@ const stamp = String(Date.now() % 1e6);
   // a game with no replay record: the engine used to throw on a server thread while the client was told it was sent
   const none = await tryCall(victim, 'replayInit', { gameId: crypto.randomUUID() });
   check('a replay of a game with no record answers a plain error', !none.ok && !LEAK.test(none.message), none.ok ? 'accepted' : none.message);
+  // the other replay commands without an open replay: the engine threw a null pointer on its own thread for each
+  const stray = await Promise.all(['replayStart', 'replayNext', 'replayPrevious', 'replaySkip', 'replayStop'].map((t) => tryCall(victim, t, { gameId: crypto.randomUUID() })));
+  check('replay commands without an open replay answer a plain error', stray.every((r) => !r.ok && !LEAK.test(r.message)), stray.map((r) => (r.ok ? 'accepted' : r.message)).join(' | '));
   victim.ws.close(); attacker.ws.close();
 }
 

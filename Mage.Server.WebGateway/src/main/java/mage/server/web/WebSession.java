@@ -66,6 +66,8 @@ final class WebSession {
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
     private volatile UUID inGame;
     private volatile boolean toyPlayer;
+    /** replays this session opened and the engine has not ended: the engine throws on its own thread for any other */
+    private final java.util.Set<UUID> replays = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
         this.managers = managers;
@@ -117,6 +119,14 @@ final class WebSession {
             logger.warn("command " + type + " failed for session " + sessionId, e);
             sendError(id, safeMessage(e.getMessage(), "The server could not do that"));
         }
+    }
+
+    private UUID openReplay(JsonNode payload) {
+        UUID game = uuid(payload, "gameId");
+        if (!replays.contains(game)) {
+            throw new IllegalArgumentException("No replay of this game is open.");
+        }
+        return game;
     }
 
     private static String placeholderEmail(String user) {
@@ -425,30 +435,35 @@ final class WebSession {
                 if (!java.nio.file.Files.isRegularFile(java.nio.file.Paths.get("saved", game + ".game"))) {
                     throw new IllegalArgumentException("This game has no replay.");
                 }
+                // open before the engine answers: the page asks replayStart as soon as REPLAY_GAME reaches it
+                replays.add(game);
                 server.replayInit(game, sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
             }
             case "replayStart":
-                server.replayStart(uuid(payload, "gameId"), sessionId);
+                server.replayStart(openReplay(payload), sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
             case "replayNext":
-                server.replayNext(uuid(payload, "gameId"), sessionId);
+                server.replayNext(openReplay(payload), sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
             case "replayPrevious":
-                server.replayPrevious(uuid(payload, "gameId"), sessionId);
+                server.replayPrevious(openReplay(payload), sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
             case "replaySkip":
-                server.replaySkipForward(uuid(payload, "gameId"), sessionId, payload.path("moves").asInt(10));
+                server.replaySkipForward(openReplay(payload), sessionId, payload.path("moves").asInt(10));
                 reply(id, p -> p.put("sent", true));
                 break;
-            case "replayStop":
-                server.replayStop(uuid(payload, "gameId"), sessionId);
+            case "replayStop": {
+                UUID game = openReplay(payload);
+                replays.remove(game);
+                server.replayStop(game, sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
+            }
             case "swapSeats":
                 server.tableSwapSeats(sessionId, mainRoom(), uuid(payload, "tableId"), payload.path("seat1").asInt(), payload.path("seat2").asInt());
                 reply(id, p -> p.put("swapped", true));
@@ -993,6 +1008,9 @@ final class WebSession {
     }
 
     private void sendCallback(ClientCallback call) {
+        if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_DONE && call.getObjectId() != null) {
+            replays.remove(call.getObjectId());
+        }
         ObjectNode node = Json.envelope(call.getMethod().name());
         node.put("messageId", call.getMessageId());
         if (call.getObjectId() != null) {
