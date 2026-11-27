@@ -66,7 +66,7 @@ final class WebSession {
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
     private volatile UUID inGame;
     private volatile boolean toyPlayer;
-    /** replays this session opened and the engine has not ended: the engine throws on its own thread for any other */
+    /** replays the engine opened for this session and has not ended: it throws on its own thread for any other */
     private final java.util.Set<UUID> replays = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     WebSession(ManagerFactory managers, MageServer server, WsContext ws) {
@@ -435,8 +435,8 @@ final class WebSession {
                 if (!java.nio.file.Files.isRegularFile(java.nio.file.Paths.get("saved", game + ".game"))) {
                     throw new IllegalArgumentException("This game has no replay.");
                 }
-                // open before the engine answers: the page asks replayStart as soon as REPLAY_GAME reaches it
-                replays.add(game);
+                // the replay counts as open once the engine answers with REPLAY_GAME (see sendCallback): it refuses a game
+                // this player may not see without a word
                 server.replayInit(game, sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
@@ -1008,6 +1008,10 @@ final class WebSession {
     }
 
     private void sendCallback(ClientCallback call) {
+        // REPLAY_GAME opens a replay, before the page hears of it and asks replayStart; REPLAY_DONE ends it
+        if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_GAME && call.getObjectId() != null) {
+            replays.add(call.getObjectId());
+        }
         if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_DONE && call.getObjectId() != null) {
             replays.remove(call.getObjectId());
         }
