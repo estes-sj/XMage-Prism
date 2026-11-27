@@ -4,8 +4,10 @@ import { expect, test } from './test'
 // These run on games captured from a real server (src/fixtures), so they need no game to be played.
 
 async function open(page: Page, fixture: string, query = '?noprompt') {
+  // a fresh load: a hash change alone does not remount the page, and a reload right after it aborts the fixture's
+  // import, which Firefox reports as a page error
+  await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}${query}`)
-  await page.reload() // the hash change alone does not remount the page
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.waitForTimeout(600) // cards glide into place
