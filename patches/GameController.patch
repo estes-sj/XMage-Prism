@@ -1,8 +1,26 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index f8cf1c42fb..4e3930aff8 100644
+index f8cf1c42fb..cfe790f691 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
-@@ -557,6 +557,8 @@ public class GameController implements GameCallback {
+@@ -500,7 +500,16 @@ public class GameController implements GameCallback {
+         }
+         managerFactory.userManager().getUser(userId).ifPresent(user -> {
+             GameSessionWatcher gameWatcher = new GameSessionWatcher(managerFactory.userManager(), userId, game, false);
+-            gameWatcher.startWithGameView(this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID));
++            // fork fix: the default view was built when the game started, so a watcher who came later saw turn 1 and an
++            // empty board until the next update. Build the view now, as sendFreshGameViews does, and fall back to the
++            // default one if the game thread changed the state under us
++            GameView now;
++            try {
++                now = GameSessionWatcher.generateDefaultGameViewForWatcher(game);
++            } catch (RuntimeException e) {
++                now = this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID);
++            }
++            gameWatcher.startWithGameView(now);
+             final Lock w = gameWatchersLock.writeLock();
+             w.lock();
+             try {
+@@ -557,6 +566,8 @@ public class GameController implements GameCallback {
          switch (playerAction) {
              case UNDO:
                  game.undo(getPlayerId(userId));
@@ -11,7 +29,7 @@ index f8cf1c42fb..4e3930aff8 100644
                  break;
              case ROLLBACK_TURNS: // basic request of a player to rollback
                  if (data instanceof Integer) {
-@@ -857,6 +859,13 @@ public class GameController implements GameCallback {
+@@ -857,6 +868,13 @@ public class GameController implements GameCallback {
          }
      }
  
@@ -25,7 +43,7 @@ index f8cf1c42fb..4e3930aff8 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1062,13 +1071,17 @@ public class GameController implements GameCallback {
+@@ -1062,13 +1080,17 @@ public class GameController implements GameCallback {
              output.writeObject(game);
              output.writeObject(game.getGameStates());
              logger.debug("Saved game:" + game.getId());
