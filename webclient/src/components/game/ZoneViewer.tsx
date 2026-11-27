@@ -13,7 +13,9 @@ const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(x, 0), window.in
 export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
-    return last ? clamp(last.x, last.y) : start
+    // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
+    // dragged before keeps its place, even partly off the screen
+    return last ? clamp(last.x, last.y) : { x: Math.max(0, Math.min(start.x, window.innerWidth - Math.min(760, window.innerWidth * 0.7) - 8)), y: start.y }
   })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {

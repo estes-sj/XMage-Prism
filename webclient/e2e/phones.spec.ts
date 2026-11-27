@@ -41,3 +41,51 @@ test('lobby, deck editor, and a game against the computer to the end', async ({ 
   await page.getByTestId('concede-match').tap()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
 })
+
+test('the printing, token art and whole-hand windows fit the screen and can be tapped', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  const fits = async (where: string, testId: string) => {
+    const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    expect(w[0], `${where}: the page is ${w[0]} wide in a ${w[1]} window`).toBeLessThanOrEqual(w[1] + 1)
+    const box = (await page.getByTestId(testId).boundingBox())!
+    const view = page.viewportSize()!
+    expect(box.x, `${where} starts on the screen`).toBeGreaterThanOrEqual(-1)
+    expect(box.x + box.width, `${where} ends on the screen`).toBeLessThanOrEqual(view.width + 1)
+  }
+  await login(page, uniqueName('ph'))
+  await page.getByTestId('open-editor').tap()
+  await page.getByRole('button', { name: 'Import' }).tap()
+  const imp = page.getByTestId('import-dialog')
+  await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
+  await imp.getByRole('button', { name: 'Read it' }).tap()
+  await imp.getByRole('button', { name: 'Replace deck' }).tap()
+  await expect(page.getByTestId('deck-tokens')).toBeAttached()
+
+  await page.locator('[data-testid=deck-deck] .prints-chip').first().tap()
+  await expect(page.getByTestId('print-picker').locator('.print').first()).toBeVisible()
+  await fits('the print picker', 'print-picker')
+  await page.getByTestId('print-picker').locator('.print:not(.current)').first().tap()
+  await expect(page.getByTestId('print-picker')).toBeHidden()
+
+  await page.getByTestId('deck-tokens').getByRole('button', { name: /art (of|for) the Goblin token$/ }).tap()
+  await expect(page.getByTestId('token-picker')).toBeVisible()
+  await fits('the token picker', 'token-picker')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Randomize prints' }).tap()
+  await expect(page.getByTestId('randomize-dialog')).toBeVisible()
+  await fits('the Randomize prints window', 'randomize-dialog')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Token art' }).tap()
+  await expect(page.getByTestId('my-token-art')).toBeVisible()
+  await fits('the Token art window', 'my-token-art')
+
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  const showAll = page.getByTestId('hand-show-all')
+  if (await showAll.isVisible()) {
+    await showAll.tap()
+    await expect(page.getByTestId('hand-window')).toBeVisible()
+    await fits('the whole-hand window', 'hand-window')
+  }
+})
