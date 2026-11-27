@@ -97,7 +97,7 @@ final class ImageProxy {
             Path type = dir.resolve(key(address) + ".type");
             if (!Files.isRegularFile(file) || !Files.isRegularFile(type)) {
                 String upstream = prints.direct(URI.create(address));
-                if (ScryfallPrints.NOT_ENGLISH.equals(upstream) || !fetch(upstream == null ? address : upstream, file, type)) {
+                if (ScryfallPrints.NOT_ENGLISH.equals(upstream) || !fetchOrRetry(upstream == null ? address : upstream, file, type)) {
                     notFound.put(address, System.currentTimeMillis());
                     ctx.status(404);
                     return;
@@ -112,6 +112,16 @@ final class ImageProxy {
         } catch (Exception e) {
             logger.warn("image " + address + " failed: " + e);
             ctx.status(502);
+        }
+    }
+
+    /** A connection Scryfall drops in the middle ("EOF reached while reading") is tried once more before the page is told. */
+    private boolean fetchOrRetry(String address, Path file, Path type) throws IOException, InterruptedException {
+        try {
+            return fetch(address, file, type);
+        } catch (IOException e) {
+            Thread.sleep(300);
+            return fetch(address, file, type);
         }
     }
 
