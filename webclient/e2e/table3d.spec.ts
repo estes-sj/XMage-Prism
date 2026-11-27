@@ -83,8 +83,16 @@ test('toys: roll a die, count, and see them in the flat board too', async ({ pag
 
 test('the table draws nothing while nothing changes, and the camera presets move it', async ({ page }) => {
   await open(page)
-  await page.waitForTimeout(1500)
   const stats = () => page.evaluate(() => window.__table3d!.stats())
+  // a card picture that arrives draws a frame, as it should: on a busy machine they come late, so first wait until the
+  // table has been still for a second, then it must stay still
+  await expect
+    .poll(async () => {
+      const before = (await stats()).frames
+      await page.waitForTimeout(1000)
+      return (await stats()).frames === before
+    }, { timeout: 30_000, intervals: [0] })
+    .toBe(true)
   const a = await stats()
   await page.waitForTimeout(1500)
   expect((await stats()).frames).toBe(a.frames)
