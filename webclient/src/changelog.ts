@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('Extraordinary Journey cast for X = 0 no longer stops the game with an error'),
       fix('Watching a game that was already under way showed turn 1 and an empty board until something happened. You now see the board as it is'),
       fix('A card Scryfall has no picture for is no longer asked for again from your browser, it shows its text face straight away'),
       fix('With five or more cards in hand, the sort and filter tools made every card smaller. They now stand in a column beside the cards, so the hand is as big as before'),

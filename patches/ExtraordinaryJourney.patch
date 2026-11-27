@@ -1,0 +1,15 @@
+diff --git a/Mage.Sets/src/mage/cards/e/ExtraordinaryJourney.java b/Mage.Sets/src/mage/cards/e/ExtraordinaryJourney.java
+index a737d745df..1efd668fde 100644
+--- a/Mage.Sets/src/mage/cards/e/ExtraordinaryJourney.java
++++ b/Mage.Sets/src/mage/cards/e/ExtraordinaryJourney.java
+@@ -80,6 +80,10 @@ class ExtraordinaryJourneyEffect extends OneShotEffect {
+ 
+     @Override
+     public boolean apply(Game game, Ability source) {
++        // fork fix: with X = 0 the target adjuster leaves no target at all, and get(0) threw
++        if (source.getTargets().isEmpty()) {
++            return true;
++        }
+         List<Permanent> permanents = source
+                 .getTargets().get(0).getTargets()
+                 .stream()
