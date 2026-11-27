@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index f8cf1c42fb..cfe790f691 100644
+index f8cf1c42fb..8cab04f156 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
 @@ -500,7 +500,16 @@ public class GameController implements GameCallback {
@@ -43,22 +43,46 @@ index f8cf1c42fb..cfe790f691 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1062,13 +1080,17 @@ public class GameController implements GameCallback {
+@@ -1052,25 +1070,28 @@ public class GameController implements GameCallback {
+     }
+ 
+     public boolean saveGame() {
+-        OutputStream file = null;
+-        ObjectOutput output = null;
+-        OutputStream buffer = null;
+-        try {
+-            file = new FileOutputStream("saved/" + game.getId().toString() + ".game");
+-            buffer = new BufferedOutputStream(file);
+-            output = new ObjectOutputStream(new GZIPOutputStream(buffer));
++        // fork fix: written beside its place and moved there once complete, so a replay asked for as the game ends never
++        // reads half a file. Closing the outer stream closes the gzip stream before the file under it, which writes the
++        // gzip trailer (upstream closed the file first and wrote truncated saved games)
++        java.nio.file.Path target = java.nio.file.Paths.get("saved", game.getId().toString() + ".game");
++        java.nio.file.Path partial = java.nio.file.Paths.get("saved", game.getId().toString() + ".game.part");
++        try (ObjectOutputStream output = new ObjectOutputStream(new GZIPOutputStream(new BufferedOutputStream(new FileOutputStream(partial.toFile()))))) {
              output.writeObject(game);
              output.writeObject(game.getGameStates());
-             logger.debug("Saved game:" + game.getId());
-+            // fork fix: the match keeps finished games in memory while saving is on, replay reads the file instead
-+            game.getGameStates().clearHistory();
-             return true;
+-            logger.debug("Saved game:" + game.getId());
+-            return true;
          } catch (IOException ex) {
              logger.fatal("Cannot save game.", ex);
-         } finally {
+-        } finally {
 -            StreamUtils.closeQuietly(file);
-+            // the gzip stream writes its trailer on close, so it must close before the file under it,
-+            // otherwise the saved game is cut short and a replay cannot read it
-             StreamUtils.closeQuietly(output);
-             StreamUtils.closeQuietly(buffer);
-+            StreamUtils.closeQuietly(file);
+-            StreamUtils.closeQuietly(output);
+-            StreamUtils.closeQuietly(buffer);
++            return false;
          }
-         return false;
+-        return false;
++        try {
++            java.nio.file.Files.move(partial, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
++        } catch (IOException ex) {
++            logger.fatal("Cannot save game.", ex);
++            return false;
++        }
++        logger.debug("Saved game:" + game.getId());
++        // fork fix: the match keeps finished games in memory while saving is on, replay reads the file instead
++        game.getGameStates().clearHistory();
++        return true;
      }
+ 
+     /**
