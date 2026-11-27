@@ -41,6 +41,7 @@ The `upstream drift` workflow checks every week that the patches still apply to 
 | `Mage/src/main/java/mage/game/permanent/token/TokenImpl.java` | `CHOSEN_PRINTS`: player name to token name to a token printing. `generateTokenInfo` uses the controller's choice before the random pick from the source card's set. The gateway fills it from the `TOKEN:` lines of the deck a player joins with, so the token art chosen in the deck editor is the art every player sees. A choice is used for every token of that name, also a token class whose own list lacks that printing |
 | `Mage.Server/src/main/java/mage/server/Main.java` | `MageServerImpl` is kept in a local variable, and an opt-in `startWebGateway` hook loads the gateway by name when `-Dxmage.web.enabled=true` |
 | `Mage.Sets/src/mage/cards/e/ExtraordinaryJourney.java` | Cast for X = 0, the target adjuster leaves the enters trigger with no target, and the effect's `getTargets().get(0)` threw, ending the game with an error (found by the soak run of test plan 5, still in upstream master on 2026-11-28). The effect now does nothing when there is no target. Drop this if upstream fixes it |
+| `Mage.Sets/src/mage/cards/c/Carom.java` | The effect's copy constructor dropped `redirectToObject`, so any copy of the game (the computer's combat simulation) threw a null pointer in `applies` and stopped the game for good (found by the soak run of test plan 5, still in upstream master on 2026-11-28). The copy keeps it, and `applies` checks for null. Drop this if upstream fixes it |
 
 ## Server internals the gateway depends on
 

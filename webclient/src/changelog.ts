@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-11-26',
     items: [
+      fix('Carom no longer stops the game with a server error when the computer works out its blocks'),
       fix('A card picture whose download Scryfall cuts off is fetched again at once, instead of showing the text face until a reload'),
       fix('In a crowded hand every card shows more than half of itself, so you can point at the middle of any card'),
       fix('On a phone, windows such as the whole hand open fully on the screen'),

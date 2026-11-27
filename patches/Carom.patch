@@ -1,0 +1,22 @@
+diff --git a/Mage.Sets/src/mage/cards/c/Carom.java b/Mage.Sets/src/mage/cards/c/Carom.java
+index 9cebd97866..ba02a21ab6 100644
+--- a/Mage.Sets/src/mage/cards/c/Carom.java
++++ b/Mage.Sets/src/mage/cards/c/Carom.java
+@@ -54,6 +54,8 @@ class CaromEffect extends RedirectionEffect {
+ 
+     private CaromEffect(final CaromEffect effect) {
+         super(effect);
++        // fork fix: the copy lost the creature to redirect to, and the computer's combat simulation works on copies
++        this.redirectToObject = effect.redirectToObject;
+     }
+ 
+     @Override
+@@ -70,7 +72,7 @@ class CaromEffect extends RedirectionEffect {
+     @Override
+     public boolean applies(GameEvent event, Ability source, Game game) {
+         if (event.getTargetId().equals(getTargetPointer().getFirst(game, source))) {
+-            if (game.getControllerId(redirectToObject.getSourceId()) != null) {
++            if (redirectToObject != null && game.getControllerId(redirectToObject.getSourceId()) != null) {
+                 if (redirectToObject.equals(new MageObjectReference(source.getTargets().get(1).getFirstTarget(), game))) {
+                     redirectTarget = source.getTargets().get(1);
+                     return true;
