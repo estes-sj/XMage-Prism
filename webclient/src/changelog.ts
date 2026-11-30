@@ -19,6 +19,12 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-29',
+    items: [
+      feature('Card and engine updates from upstream XMage: 13 new cards, 45 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
+    ],
+  },
+  {
     day: '2026-11-26',
     items: [
       fix('The server no longer stops with a false out of memory error when many games run at once, 50 games at once now run on the standard setup'),
