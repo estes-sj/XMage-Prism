@@ -1,0 +1,30 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/ComputerPlayerMCTS.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/ComputerPlayerMCTS.java
+index 4d65b8bc61..a68c018b4a 100644
+--- a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/ComputerPlayerMCTS.java
++++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/ComputerPlayerMCTS.java
+@@ -36,7 +36,8 @@ public class ComputerPlayerMCTS extends ComputerPlayer {
+     private static final Logger logger = Logger.getLogger(ComputerPlayerMCTS.class);
+     private int poolSize;
+ 
+-    private ExecutorService threadPoolSimulations = null;
++    // fork: transient, a saved game (replay) cannot hold a thread pool
++    private transient ExecutorService threadPoolSimulations = null;
+ 
+     public ComputerPlayerMCTS(String name, RangeOfInfluence range, int skill) {
+         super(name, range);
+@@ -170,11 +171,13 @@ public class ComputerPlayerMCTS extends ComputerPlayer {
+                     this.threadPoolSimulations = new ThreadPoolExecutor(
+                             poolSize,
+                             poolSize,
+-                            0L,
+-                            TimeUnit.MILLISECONDS,
++                            60L,
++                            TimeUnit.SECONDS,
+                             new LinkedBlockingQueue<>(),
+                             new XmageThreadFactory(ThreadUtils.THREAD_PREFIX_AI_SIMULATION_MCTS) // TODO: add player/game to thread name?
+                     );
++                    // fork: nothing shuts this pool down when the game ends, so idle threads must end by themselves
++                    ((ThreadPoolExecutor) this.threadPoolSimulations).allowCoreThreadTimeOut(true);
+                 }
+ 
+                 List<MCTSExecutor> tasks = new ArrayList<>();

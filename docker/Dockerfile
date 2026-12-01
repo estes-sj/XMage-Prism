@@ -15,6 +15,7 @@ RUN --mount=type=cache,target=/root/.m2 \
  && mkdir /out \
  && (cd /out && jar xf /src/mage/Mage.Server/target/mage-server.zip) \
  && sed -i 's/secondaryBindPort="-1"/secondaryBindPort="17172"/; s/saveGameActivated="false"/saveGameActivated="true"/; s/maxGameThreads="10"/maxGameThreads="40"/' /out/config/config.xml \
+ && sed -i '/name="Computer - mad"/{p;s/Computer - mad/Computer - monte carlo/;s/ai-mad/ai-mcts/;s/ComputerPlayerControllableProxy/ComputerPlayerMCTS/}' /out/config/config.xml \
  && (cd /src/Mage.Server.WebGateway \
      && mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DexcludeGroupIds=org.mage,org.slf4j -DoutputDirectory=/out/lib \
      && cp target/mage-server-webgateway-*.jar /out/lib/)

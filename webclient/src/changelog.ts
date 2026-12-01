@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-12-01',
     items: [
+      feature('Computer (monte carlo) is back as a second kind of computer opponent, its skill sets how long it thinks'),
       fix('The match clock now counts down every second while a player thinks, not only when the turn moves on'),
       fix('Pointing at the stack no longer makes the side column jump and flicker: the card viewer above it keeps one height'),
       fix('Spoken lines such as "a player has joined" and "the game has started" now play one after the other instead of over each other'),

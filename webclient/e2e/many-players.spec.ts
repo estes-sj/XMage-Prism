@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, playUntil, uniqueName } from './helpers'
+import { login, newDuel, playUntil, uniqueName } from './helpers'
 
 // A free for all with computers: the seats, the panels on the 3D table, a few turns, and a concession.
 test.describe.configure({ timeout: 400_000 })
@@ -54,9 +54,18 @@ for (const total of [4, 5, 6, 8]) {
   })
 }
 
-test('the lobby offers only the kinds of computer the server has, which is not Monte Carlo in this image', async ({ page }) => {
+test('the lobby offers both kinds of computer, and a duel against Monte Carlo plays on', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('kind'))
   const kinds = page.getByLabel('Kind of computer player')
   await expect(kinds).toBeVisible()
-  expect(await kinds.locator('option').allTextContents()).toEqual(['Computer (mad)'])
+  expect(await kinds.locator('option').allTextContents()).toEqual(['Computer (mad)', 'Computer (monte carlo)'])
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await kinds.selectOption('COMPUTER_MONTE_CARLO')
+  await page.getByRole('button', { name: 'Create table' }).click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+  await playUntil([page], async () => (await turnOf(page)) >= 4, 240_000)
+  await page.getByTestId('concede').click()
+  await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
 })

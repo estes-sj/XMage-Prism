@@ -1,0 +1,14 @@
+diff --git a/Mage/src/main/java/mage/util/ThreadUtils.java b/Mage/src/main/java/mage/util/ThreadUtils.java
+index 9dcd6cb8b6..c0da1d96b1 100644
+--- a/Mage/src/main/java/mage/util/ThreadUtils.java
++++ b/Mage/src/main/java/mage/util/ThreadUtils.java
+@@ -117,6 +117,9 @@ public final class ThreadUtils {
+         } else if (name.startsWith(THREAD_PREFIX_AI_SIMULATION_MAD)) {
+             // ai simulation
+             return true;
++        } else if (name.startsWith(THREAD_PREFIX_AI_SIMULATION_MCTS)) {
++            // fork: monte carlo ai simulation, each thread plays its own game copy
++            return true;
+         } else if (name.equals("main")) {
+             // unit test
+             return true;
