@@ -778,7 +778,8 @@ button.chip.action:hover {
 .sidebar {
   grid-area: side;
   display: grid;
-  grid-template-rows: auto minmax(90px, 0.75fr) minmax(120px, 1fr);
+  /* a fixed height for the card viewer: sized by its card, it moved the stack under the pointer and the hover flickered */
+  grid-template-rows: min(62vh, calc(100% - 230px)) minmax(90px, 0.75fr) minmax(120px, 1fr);
   min-height: 0;
   background: var(--panel);
   border-left: 1px solid var(--line);
@@ -810,7 +811,6 @@ button.chip.action:hover {
   display: grid;
   grid-template-rows: auto auto;
   align-content: start;
-  max-height: 62vh;
   overflow: auto;
   border-bottom: 1px solid var(--line);
   padding: 8px 10px 10px;

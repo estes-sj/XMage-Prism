@@ -21,6 +21,9 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-12-01',
     items: [
+      fix('The match clock now counts down every second while a player thinks, not only when the turn moves on'),
+      fix('Pointing at the stack no longer makes the side column jump and flicker: the card viewer above it keeps one height'),
+      fix('Spoken lines such as "a player has joined" and "the game has started" now play one after the other instead of over each other'),
       feature('New game has a computer skill choice from 1 to 10, like the original client: higher plays stronger but thinks longer. Computers used to always play at 1, now 2 by default, also when added to an open table'),
     ],
   },

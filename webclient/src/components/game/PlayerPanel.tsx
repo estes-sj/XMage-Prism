@@ -1,5 +1,5 @@
 import { useFlash } from '../../lib/useFlash'
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -29,6 +29,23 @@ function clock(seconds: number): string {
   const s = seconds % 60
   const two = (n: number) => String(n).padStart(2, '0')
   return `${two(h)}:${two(m)}:${two(s)}`
+}
+
+/** The match clock: the server only sends its time with a game update, so a running clock counts down here between them. */
+function MatchClock({ seconds, running }: { seconds: number; running: boolean }) {
+  const [left, setLeft] = useState(seconds)
+  useEffect(() => {
+    setLeft(seconds)
+    if (!running) return
+    const from = Date.now()
+    const timer = setInterval(() => setLeft(Math.max(0, seconds - Math.floor((Date.now() - from) / 1000))), 1000)
+    return () => clearInterval(timer)
+  }, [seconds, running])
+  return (
+    <span className={`pp-timer ${running ? 'running' : ''}`} title="Match time left">
+      <ClockIcon size={13} /> {clock(left)}
+    </span>
+  )
 }
 
 /** Icon and label for the player counters the original shows, any other counter is shown by name. */
@@ -164,11 +181,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
             {player.life}
           </b>
         </span>
-        {player.timeLeftSeconds > 0 && (
-          <span className={`pp-timer ${player.timerActive ? 'running' : ''}`} title="Match time left">
-            <ClockIcon size={13} /> {clock(player.timeLeftSeconds)}
-          </span>
-        )}
+        {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive} />}
       </div>
 
       <div className="pp-zones">

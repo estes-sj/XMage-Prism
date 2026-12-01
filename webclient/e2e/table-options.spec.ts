@@ -27,6 +27,9 @@ test('time limit: both players get a clock, and it runs for the one who holds pr
   // my prompt is open, so the clock of my panel runs and the computer's does not
   await expect(page.locator('.seat.mine .pp-timer.running')).toHaveCount(1, { timeout: 60_000 })
   await expect(page.locator('.seat.theirs .pp-timer.running')).toHaveCount(0)
+  // it counts down while I think, not only when the next game update comes
+  const before = await page.locator('.seat.mine .pp-timer.running').textContent()
+  await expect(page.locator('.seat.mine .pp-timer.running')).not.toHaveText(before ?? '', { timeout: 3_000 })
 })
 
 test('time limit: a player who lets the clock run out loses the game', async ({ page }) => {
