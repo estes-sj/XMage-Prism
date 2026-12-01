@@ -510,8 +510,8 @@ final class WebSession {
             case "addAi": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", aiType(payload.path("aiType").asText("")),
-                        aiSkill(payload), deck, "");
+                PlayerType kind = aiType(payload.path("aiType").asText(""));
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -694,9 +694,13 @@ final class WebSession {
         return "COMPUTER_MONTE_CARLO".equals(name) ? PlayerType.COMPUTER_MONTE_CARLO : PlayerType.COMPUTER_MAD;
     }
 
+    /** Monte Carlo plays badly on short think times (skill x 2 seconds), the lobby offers it from this skill up too. */
+    private static final int MONTE_CARLO_MIN_SKILL = 4;
+
     /** The original client's 1 to 10 skill, 2 by default: the mad computer thinks up to skill x 3 seconds a decision. */
-    private static int aiSkill(JsonNode payload) {
-        return Math.min(10, Math.max(1, payload.path("skill").asInt(2)));
+    private static int aiSkill(JsonNode payload, PlayerType type) {
+        int min = type == PlayerType.COMPUTER_MONTE_CARLO ? MONTE_CARLO_MIN_SKILL : 1;
+        return Math.min(10, Math.max(min, payload.path("skill").asInt(2)));
     }
 
     private static <E extends Enum<E>> E option(JsonNode payload, String field, Class<E> type, E fallback) {
@@ -767,7 +771,7 @@ final class WebSession {
             if (!aiText.isEmpty()) {
                 requireValid(aiDeck, deckType, "The computer's deck");
             }
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, aiSkill(payload), aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, aiSkill(payload, type), aiDeck, "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());

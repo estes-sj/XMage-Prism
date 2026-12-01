@@ -167,6 +167,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const [aiKind, setAiKind] = useState('COMPUTER_MAD')
   const [options, setOptions] = useState(DEFAULT_OPTIONS)
   const vsAi = computers > 0
+  // the gateway's MONTE_CARLO_MIN_SKILL: Monte Carlo plays badly on short think times
+  const minSkill = aiKind === 'COMPUTER_MONTE_CARLO' ? 4 : 1
   const rpc = useStore((s) => s.rpc)
   const [aiDeck, setAiDeck] = useState<'random' | 'same' | 'generated' | 'saved'>('random')
   const [problem, setProblem] = useState<string | null>(null)
@@ -258,6 +260,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
         aiRandom: vsAi && aiDeck === 'random' && !aiText,
         ...options,
+        skill: Math.max(options.skill, minSkill),
         ...over,
       })
     } catch (e) {
@@ -328,9 +331,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         {vsAi && (
           <label className="inline" title="Higher thinks deeper and longer: up to 3 seconds a decision per level">
             Computer skill
-            <select value={options.skill} onChange={(e) => setOpt('skill', Number(e.target.value))}>
-              {Array.from({ length: 10 }, (_, i) => (
-                <option key={i + 1} value={i + 1}>{i + 1}</option>
+            <select value={Math.max(options.skill, minSkill)} onChange={(e) => setOpt('skill', Number(e.target.value))}>
+              {Array.from({ length: 11 - minSkill }, (_, i) => (
+                <option key={i + minSkill} value={i + minSkill}>{i + minSkill}</option>
               ))}
             </select>
           </label>

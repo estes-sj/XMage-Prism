@@ -63,6 +63,10 @@ test('the lobby offers both kinds of computer, and a duel against Monte Carlo pl
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
   await kinds.selectOption('COMPUTER_MONTE_CARLO')
+  // Monte Carlo plays badly on short think times, so its skill starts at 4
+  const skill = page.getByTestId('seats').getByLabel('Computer skill')
+  await expect(skill).toHaveValue('4')
+  expect(await skill.locator('option').first().textContent()).toBe('4')
   await page.getByRole('button', { name: 'Create table' }).click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
   await playUntil([page], async () => (await turnOf(page)) >= 4, 240_000)
