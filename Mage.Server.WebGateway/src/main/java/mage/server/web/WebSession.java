@@ -511,7 +511,7 @@ final class WebSession {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", aiType(payload.path("aiType").asText("")),
-                        payload.path("skill").asInt(1), deck, "");
+                        aiSkill(payload), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -694,6 +694,11 @@ final class WebSession {
         return "COMPUTER_MONTE_CARLO".equals(name) ? PlayerType.COMPUTER_MONTE_CARLO : PlayerType.COMPUTER_MAD;
     }
 
+    /** The original client's 1 to 10 skill, 2 by default: the mad computer thinks up to skill x 3 seconds a decision. */
+    private static int aiSkill(JsonNode payload) {
+        return Math.min(10, Math.max(1, payload.path("skill").asInt(2)));
+    }
+
     private static <E extends Enum<E>> E option(JsonNode payload, String field, Class<E> type, E fallback) {
         String value = payload.path(field).asText("");
         return value.isEmpty() ? fallback : Enum.valueOf(type, value);
@@ -762,7 +767,7 @@ final class WebSession {
             if (!aiText.isEmpty()) {
                 requireValid(aiDeck, deckType, "The computer's deck");
             }
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, payload.path("skill").asInt(1), aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, aiSkill(payload), aiDeck, "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());

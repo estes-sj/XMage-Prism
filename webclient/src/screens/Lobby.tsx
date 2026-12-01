@@ -153,6 +153,7 @@ const DEFAULT_OPTIONS = {
   quitRatio: 100,
   minRating: 0,
   edhPowerLevel: 100,
+  skill: 2,
 }
 
 function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t: string) => void }) {
@@ -323,6 +324,16 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <option value="COMPUTER_MAD">Computer (mad)</option>
             {serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') && <option value="COMPUTER_MONTE_CARLO">Computer (monte carlo)</option>}
           </select>
+        )}
+        {vsAi && (
+          <label className="inline" title="Higher thinks deeper and longer: up to 3 seconds a decision per level">
+            Computer skill
+            <select value={options.skill} onChange={(e) => setOpt('skill', Number(e.target.value))}>
+              {Array.from({ length: 10 }, (_, i) => (
+                <option key={i + 1} value={i + 1}>{i + 1}</option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
       {kindMismatch && (
