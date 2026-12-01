@@ -19,6 +19,12 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: ChangeDay[] = [
   {
+    day: '2026-11-30',
+    items: [
+      feature('Card and engine updates from upstream XMage: 2 new cards, 4 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
+    ],
+  },
+  {
     day: '2026-11-29',
     items: [
       feature('Card and engine updates from upstream XMage: 13 new cards, 45 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
