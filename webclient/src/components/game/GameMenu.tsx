@@ -24,6 +24,8 @@ export function GameMenu() {
   const holding = useUi((s) => s.holdPriority)
   const setHolding = useUi((s) => s.setHoldPriority)
   const openZone = useUi((s) => s.openZone)
+  const hiddenHands = useUi((s) => s.hiddenHands)
+  const setHandHidden = useUi((s) => s.setHandHidden)
 
   useEffect(() => {
     if (!open) return
@@ -100,11 +102,17 @@ export function GameMenu() {
               Take back everyone’s permission to see my hand
             </button>
           )}
-          {others.map((p) => (
-            <button key={p.id} className="menu-item" onClick={() => send('REQUEST_PERMISSION_TO_SEE_HAND_CARDS', p.id)}>
-              Ask to see {p.name}’s hand
-            </button>
-          ))}
+          {others.map((p) =>
+            hiddenHands.includes(p.name) ? (
+              <button key={p.id} className="menu-item" onClick={() => (setOpen(false), setHandHidden(p.name, false))}>
+                Look at {p.name}’s hand again
+              </button>
+            ) : (
+              <button key={p.id} className="menu-item" onClick={() => send('REQUEST_PERMISSION_TO_SEE_HAND_CARDS', p.id)}>
+                Ask to see {p.name}’s hand
+              </button>
+            ),
+          )}
           {state.players
             .filter((p) => (p.sideboard?.length ?? 0) > 0)
             .map((p) => (

@@ -1967,3 +1967,18 @@ button.icon-btn.view-toggle {
     animation: none;
   }
 }
+
+/* an opponent's hand tab with its close button beside it */
+.hand-tab {
+  display: inline-flex;
+}
+.hand-tab > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.hand-tab-close {
+  padding: 0 7px;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}

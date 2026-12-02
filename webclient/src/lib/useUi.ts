@@ -44,6 +44,9 @@ interface UiStore {
   setFeedbackOpen: (open: boolean) => void
   setLogTab: (tab: 'log' | 'chat') => void
   setResultHiddenFor: (gameId: string | null) => void
+  /** names of players whose shared hand this player stopped looking at */
+  hiddenHands: string[]
+  setHandHidden: (name: string, hidden: boolean) => void
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -71,4 +74,6 @@ export const useUi = create<UiStore>((set) => ({
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   setFeedbackOpen: (feedbackOpen) => set({ feedbackOpen }),
   setLogTab: (logTab) => set({ logTab }),
+  hiddenHands: [],
+  setHandHidden: (name, hidden) => set((s) => ({ hiddenHands: hidden ? [...new Set([...s.hiddenHands, name])] : s.hiddenHands.filter((n) => n !== name) })),
 }))

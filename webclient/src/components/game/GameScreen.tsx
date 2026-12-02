@@ -51,6 +51,11 @@ export function GameScreen() {
   const restartDemo = useStore((s) => s.restartDemo)
   const stopWatching = useStore((s) => s.stopWatching)
   const [handKey, setHandKey] = useState('')
+  const hiddenHands = useUi((s) => s.hiddenHands)
+  const setHandHidden = useUi((s) => s.setHandHidden)
+  // a hand put away belongs to this game, the next game may have a player of the same name
+  const gameId = game?.gameId
+  useEffect(() => useUi.setState({ hiddenHands: [] }), [gameId])
   const [shooting, setShooting] = useState(false)
   const shoot = async () => {
     setShooting(true)
@@ -106,7 +111,7 @@ export function GameScreen() {
     return <div className="center muted">Starting the game…</div>
   }
 
-  const otherHands = state.otherHands ?? []
+  const otherHands = (state.otherHands ?? []).filter((h) => !hiddenHands.includes(h.name))
   // a spectator sees whichever hand was shared first; a player sees their own unless they pick an opponent's
   const shownHand = otherHands.find((h) => h.name === handKey) ?? (game.watching ? (otherHands[0] ?? null) : null)
   const me = state.players.find((p) => p.you) ?? state.players[0]
@@ -213,9 +218,22 @@ export function GameScreen() {
               </button>
             )}
             {otherHands.map((h) => (
-              <button key={h.name} role="tab" aria-selected={shownHand === h} className={shownHand === h ? 'on' : ''} onClick={() => setHandKey(h.name)}>
-                {h.name}’s hand
-              </button>
+              <span key={h.name} className="hand-tab">
+                <button role="tab" aria-selected={shownHand === h} className={shownHand === h ? 'on' : ''} onClick={() => setHandKey(h.name)}>
+                  {h.name}’s hand
+                </button>
+                <button
+                  className="hand-tab-close"
+                  title={`Stop looking at ${h.name}’s hand (the game menu shows it again)`}
+                  aria-label={`Stop looking at ${h.name}’s hand`}
+                  onClick={() => {
+                    setHandHidden(h.name, true)
+                    if (handKey === h.name) setHandKey('')
+                  }}
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
         )}
