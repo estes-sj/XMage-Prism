@@ -13,7 +13,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
 
   // both load a 100-card Commander deck and the server accepts it
   for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Commander duel' }).click()
+    await page.getByRole('button', { name: 'Commander Duel' }).click()
     await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
     await page.getByRole('button', { name: 'Check deck' }).click()
     await expect(page.locator('.preview')).toContainText(`valid for ${COMMANDER_DECK}`)

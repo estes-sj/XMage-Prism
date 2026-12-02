@@ -64,7 +64,7 @@ export async function newCheatGame(page: Page, deck = 'Mono red', commander = fa
   }
   await page.getByRole('button', { name: new RegExp(`Load: ${deck}`) }).click()
   if (commander) {
-    await page.getByRole('button', { name: 'Commander duel', exact: true }).click()
+    await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
     await page.getByLabel('The computer plays').selectOption('same')
   } else await newDuel(page)
   await page.getByRole('button', { name: 'Create table' }).click()

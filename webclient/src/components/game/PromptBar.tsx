@@ -5,6 +5,7 @@ import { useUi } from '../../lib/useUi'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
 import { play } from '../../lib/sounds'
+import { avatarFor, avatarUrl } from '../../lib/looks'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
 function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
@@ -36,19 +37,34 @@ function useAutoPass() {
 
 /**
  * The engine waits for you on someone else's turn, past what auto-pass answers: something on the stack to respond to,
- * or blockers to declare. Easy to miss while watching the computers play, so the bar pulses and, if nobody answers, a sound plays.
+ * or blockers to declare. Easy to miss while watching the computers play, so the bar pulses and, once you have been
+ * idle a while (no mouse or keys, or the tab in the background), a sound plays, again every 20 s you stay idle.
  */
 function useRespondAlert(respond: boolean, promptKey: unknown) {
   useEffect(() => {
     if (!respond) return
     const title = document.title
     document.title = `● Your move · ${title}`
-    // a moment first, auto-pass and quick hands answer most prompts before it
-    const first = setTimeout(() => play('FeedbackNeeded'), 1500)
-    const again = setInterval(() => play('FeedbackNeeded'), 20000)
+    const start = Date.now()
+    let lastActive = start
+    let lastPlayed = 0
+    const onActive = () => {
+      lastActive = Date.now()
+    }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const
+    for (const ev of events) window.addEventListener(ev, onActive, { passive: true })
+    const tick = setInterval(() => {
+      const now = Date.now()
+      // a background tab waits a moment only (auto-pass and quick hands answer most prompts), a watched one longer
+      const idle = document.hidden ? now - Math.max(start, lastActive) >= 1500 : now - lastActive >= 8000
+      if (idle && now - lastPlayed >= 20000) {
+        lastPlayed = now
+        play('FeedbackNeeded')
+      }
+    }, 500)
     return () => {
-      clearTimeout(first)
-      clearInterval(again)
+      clearInterval(tick)
+      for (const ev of events) window.removeEventListener(ev, onActive)
       document.title = title
     }
   }, [respond, promptKey])
@@ -66,6 +82,7 @@ export function PromptBar() {
   const leave = useStore((s) => s.leaveGame)
   const showResult = useUi((s) => s.setResultHiddenFor)
   const autoPass = useSettings((s) => s.ui.autoPass)
+  const myAvatar = useSettings((s) => s.ui.avatar)
   const setUi = useSettings((s) => s.setUi)
   useAutoPass()
   const g = game
@@ -90,9 +107,11 @@ export function PromptBar() {
       </span>
     ) : null
   const tint = phaseTint(state?.step)
+  // no active player yet while the opening hands are kept or sent back
   const turnChip = state ? (
-    <span className={`turn-chip ${active?.you ? 'mine' : 'theirs'}`} data-testid="turn-chip">
-      {active?.you ? 'Your turn' : `${active?.name ?? ''}'s turn`}
+    <span className={`turn-chip ${active ? (active.you ? 'mine' : 'theirs') : 'start'}`} data-testid="turn-chip">
+      {active && <img className="chip-avatar" src={avatarUrl(avatarFor(active.name, active.you ? myAvatar : null))} alt="" draggable={false} />}
+      {active ? (active.you ? 'Your turn' : `${active.name}'s turn`) : 'Opening hands'}
     </span>
   ) : null
 
@@ -144,8 +163,13 @@ export function PromptBar() {
       <div className="prompt-title">
         {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
         {turnChip}
-        {respond && <span className="respond-chip">Your priority</span>}{' '}
-        {idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}
+        <span className="prompt-text">{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
+        {respond && (
+          <span className="respond-chip" data-testid="respond-chip">
+            <span className="dot" />
+            Your priority
+          </span>
+        )}
       </div>
       <div className="prompt-sub">
         {/* in place of the turn, so the bar keeps its height and its buttons stay put */}

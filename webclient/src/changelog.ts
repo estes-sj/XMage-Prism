@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      feature('New games start as a Commander Duel with one free mulligan, and the quick fill buttons are Duel, Commander Duel, Free For All and Commander Free For All'),
+      fix('The prompt bar no longer shows a blank "\'s turn" while the opening hands are kept: it says Opening hands'),
+      feature('Cleaner turn and priority chips in the prompt bar, with the player\'s picture, and Your priority sits at the right end'),
+      feature('The your-move sound only plays when you are idle: no mouse or keys for 8 s, or the tab in the background'),
       feature('XMage Tabletop is open source: the code, a wiki with guides for running your own server, and the issue tracker are at [github.com/estes-sj/xmage-tabletop](https://github.com/estes-sj/xmage-tabletop)'),
       feature('What\'s changed lists versions instead of days'),
       feature('The Documentation links open the project wiki, or the address the server sets'),

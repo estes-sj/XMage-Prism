@@ -1914,34 +1914,80 @@ button.icon-btn.view-toggle {
   opacity: 0.92;
 }
 
-/* whose turn it is, at the start of the prompt's title: gold for you, a cool grey-blue for anyone else */
+/* whose turn it is, at the start of the prompt's title: gold for you, steel blue for anyone else; your priority on
+   someone else's turn sits at the far right */
+.prompt .prompt-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prompt-title .prompt-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .turn-chip,
 .respond-chip {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 8px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 9px 0 3px;
   border-radius: 999px;
-  font-size: 11px;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 16px;
-  letter-spacing: 0.04em;
+  line-height: 1;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  vertical-align: 1px;
+  white-space: nowrap;
+}
+.chip-avatar {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px #0008;
 }
 .turn-chip.mine {
-  background: #f0c040;
-  color: #1d1608;
-  box-shadow: 0 0 10px #f0c04099;
+  background: linear-gradient(180deg, #ffe08a, #e0a92e);
+  color: #2a1c04;
+  box-shadow: inset 0 1px 0 #fff8, 0 0 0 1px #7a5a14, 0 0 10px #f0c04066;
 }
 .turn-chip.theirs {
-  background: #2a3442;
-  color: #cfe0ff;
-  border: 1px solid #6f8bb8;
+  background: linear-gradient(180deg, #3a4a62, #222c3b);
+  color: #dbe8ff;
+  box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 1px #6f8bb8aa;
+}
+.turn-chip.start {
+  padding-left: 9px;
+  background: linear-gradient(180deg, #34503f, #1d3127);
+  color: #cdeedb;
+  box-shadow: inset 0 1px 0 #ffffff22, 0 0 0 1px #4f8a68aa;
+}
+.prompt-sub .turn-chip {
+  height: 15px;
+  font-size: 9.5px;
+}
+.prompt-sub .chip-avatar {
+  width: 11px;
+  height: 11px;
 }
 .respond-chip {
-  background: #e8503a;
+  margin-left: auto;
+  padding-left: 7px;
+  background: linear-gradient(180deg, #ff7a52, #c9361f);
   color: #fff;
-  animation: respond-blink 1s ease-in-out infinite alternate;
+  box-shadow: inset 0 1px 0 #fff6, 0 0 0 1px #7a1f10, 0 0 12px #ff5a3a88;
+}
+.respond-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: respond-blink 0.9s ease-in-out infinite alternate;
 }
 /* the engine waits for you on someone else's turn: the bar pulses until you answer */
 .prompt.active.respond {
@@ -1958,12 +2004,12 @@ button.icon-btn.view-toggle {
 }
 @keyframes respond-blink {
   to {
-    opacity: 0.65;
+    opacity: 0.25;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .prompt.active.respond,
-  .respond-chip {
+  .respond-chip .dot {
     animation: none;
   }
 }

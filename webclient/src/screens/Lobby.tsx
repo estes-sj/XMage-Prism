@@ -147,7 +147,7 @@ const DEFAULT_OPTIONS = {
   attackOption: 'MULTIPLE',
   range: 'ALL',
   mulligan: 'GAME_DEFAULT',
-  freeMulligans: 0,
+  freeMulligans: 1,
   rollbacks: true,
   spectators: true,
   rated: false,
@@ -162,8 +162,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const deckText = useStore((s) => s.deckText)
   const createTable = useStore((s) => s.createTable)
   const username = useStore((s) => s.username)
-  const [gameType, setGameType] = useState(COMMANDER_FFA)
-  const [computers, setComputers] = useState(2)
+  const [gameType, setGameType] = useState(COMMANDER_GAME)
+  const [computers, setComputers] = useState(1)
   const [humans, setHumans] = useState(0)
   const [aiKind, setAiKind] = useState('COMPUTER_MAD')
   const [options, setOptions] = useState(DEFAULT_OPTIONS)
@@ -186,15 +186,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const players = 1 + computers + humans
   const kindMismatch = isCommander(gameType) !== isCommander(deckType)
   const [seeded, setSeeded] = useState(false)
-  // the server's own list decides whether the commander free for all type exists and how many seats it needs
+  // the server's own list decides whether the commander duel type exists
   useEffect(() => {
     if (seeded || !serverState) return
     setSeeded(true)
-    const found = serverState.gameTypes.find((g) => g.name === COMMANDER_FFA)
-    if (found) {
-      setGameType(found.name)
-      setComputers(Math.max(1, found.minPlayers - 1))
-    } else setGameType('Two Player Duel')
+    if (!serverState.gameTypes.some((g) => g.name === COMMANDER_GAME)) setGameType('Two Player Duel')
   }, [serverState, seeded])
   const sizeOk = !type || (players >= type.minPlayers && players <= type.maxPlayers)
   const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
@@ -270,29 +266,30 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       setCreating(false)
     }
   }
-  /** The original's quick start buttons: a table with computers only, started by the owner in the lobby. */
-  const quick = (seats: number) => {
-    const freeForAll = serverState?.gameTypes.find((g) => g.minPlayers <= seats && g.maxPlayers >= seats && /free for all/i.test(g.name))
-    const name = seats === 2 ? 'Two Player Duel' : freeForAll?.name
-    if (!name) return
-    create({ gameType: name, deckType: 'Constructed - Freeform', seats: Array<string>(seats - 1).fill('COMPUTER_MAD'), aiDeckText: undefined, aiRandom: false })
+  /** Fills the form for a common game: a free for all seats a pod of four, a commander game gets its free mulligan. */
+  const fill = (name: string, deck: string, seats: number) => {
+    setGameType(name)
+    setDeckType(deck)
+    setOpt('freeMulligans', isCommander(name) ? 1 : 0)
+    if (computers > 0) setComputers(seats - 1)
+    else setHumans(seats - 1)
   }
 
   return (
     <section className="card-panel">
       <h2>New game</h2>
       <div className="row wrap">
-        <button className="small" onClick={() => { chooseType('Two Player Duel'); setDeckType('Constructed - Freeform') }}>
+        <button className={`small${gameType === 'Two Player Duel' ? ' on' : ''}`} onClick={() => fill('Two Player Duel', 'Constructed - Freeform', 2)}>
           Duel
         </button>
-        <button className="small" onClick={() => { chooseType(COMMANDER_GAME); setDeckType(COMMANDER_DECK) }}>
-          Commander duel
+        <button className={`small${gameType === COMMANDER_GAME ? ' on' : ''}`} onClick={() => fill(COMMANDER_GAME, COMMANDER_DECK, 2)}>
+          Commander Duel
         </button>
-        <button className="small" disabled={!deckText.trim()} onClick={() => quick(2)} data-testid="quick-2">
-          Quick 2 player
+        <button className={`small${gameType === 'Free For All' ? ' on' : ''}`} onClick={() => fill('Free For All', 'Constructed - Freeform', 4)}>
+          Free For All
         </button>
-        <button className="small" disabled={!deckText.trim()} onClick={() => quick(4)} data-testid="quick-4">
-          Quick 4 player
+        <button className={`small${gameType === COMMANDER_FFA ? ' on' : ''}`} onClick={() => fill(COMMANDER_FFA, COMMANDER_DECK, 4)}>
+          Commander Free For All
         </button>
       </div>
       <label>

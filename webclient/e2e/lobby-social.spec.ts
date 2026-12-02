@@ -58,11 +58,12 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })
 
-test('quick 4 player start seats three computers', async ({ page }) => {
+test('the Free For All fill seats three computers', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('quad'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
-  await page.getByTestId('quick-4').click()
+  await page.getByRole('button', { name: 'Free For All', exact: true }).click()
+  await page.getByRole('button', { name: 'Create table' }).click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.seat.theirs')).toHaveCount(3)
   await page.getByTestId('concede').click()
