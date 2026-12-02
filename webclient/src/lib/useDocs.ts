@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 
-let loaded: Promise<string | null> | null = null
+let loaded: Promise<string> | null = null
 
-/**
- * Where the documentation is: the same host as this page, on the port the server says. Null when the server does not
- * publish any, or when it cannot be asked (the page is then probably served by something else, like the dev server).
- */
-function loadDocsUrl(): Promise<string | null> {
+const WIKI = 'https://github.com/estes-sj/xmage-tabletop/wiki'
+
+/** Where the documentation is: the server's DOCS_URL, else the project wiki (also when the server cannot be asked). */
+function loadDocsUrl(): Promise<string> {
   if (!loaded) {
     loaded = fetch('/config.json')
-      .then((r) => (r.ok ? (r.json() as Promise<{ docsPort?: number; docsUrl?: string }>) : { docsPort: 0 }))
-      .then(({ docsPort, docsUrl }) => docsUrl || (docsPort ? `${location.protocol}//${location.hostname}:${docsPort}` : null))
-      .catch(() => null)
+      .then((r) => ((r.ok ? r.json() : {}) as Promise<{ docsUrl?: string }> | { docsUrl?: string }))
+      .then(({ docsUrl }) => docsUrl || WIKI)
+      .catch(() => WIKI)
   }
   return loaded
 }

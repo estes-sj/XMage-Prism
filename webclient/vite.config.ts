@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-// The dev server proxies the socket to a running gateway, e.g. GATEWAY=localhost:18080 npm run dev
+// The dev server proxies the socket to a running gateway, e.g. GATEWAY=localhost:8080 npm run dev
 const gateway = process.env.GATEWAY ?? 'localhost:8080'
 
 const proxy = {

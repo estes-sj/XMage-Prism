@@ -60,7 +60,7 @@ export function WhatsChanged() {
       </div>
       <p className="wc-intro">
         This project aims to modernize the XMage Java client while preserving its general layout and design. XMage is backed by one of the most extensively tested open-source rules enforcement engines.{' '}
-        <a href="https://mage.example.invalid/?#/gallery" onClick={openGallery}>
+        <a href="#/gallery" onClick={openGallery}>
           Click here
         </a>{' '}
         to explore a gallery of this client and the original.

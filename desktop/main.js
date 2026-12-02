@@ -10,7 +10,7 @@ app.whenReady().then(() => {
   win.webContents.on('did-fail-load', () => setTimeout(() => win.loadURL(url), 3000))
   // links to the docs or card pages open in the real browser, not inside the game window
   win.webContents.setWindowOpenHandler(({ url: u }) => {
-    shell.openExternal(u)
+    if (/^https?:\/\//.test(u)) shell.openExternal(u)
     return { action: 'deny' }
   })
 })

@@ -7,3 +7,7 @@ docs-site/build
 mage/Mage.Client/plugins/images
 *.log
 webclient/dist
+.env
+**/.env*
+**/test-results
+**/playwright-report

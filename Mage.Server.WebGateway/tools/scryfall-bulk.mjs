@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { createGunzip } from 'node:zlib'
 
-const headers = { 'User-Agent': 'xmage-web/1', Accept: 'application/json' }
+const headers = { 'User-Agent': 'XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop)', Accept: 'application/json' }
 const bulk = await (await fetch('https://api.scryfall.com/bulk-data/default-cards', { headers })).json()
 const file = await fetch(bulk.jsonl_download_uri, { headers })
 if (!file.ok) throw new Error(`bulk file: ${file.status}`)

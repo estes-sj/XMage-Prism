@@ -5,13 +5,17 @@ services:
   server:
     image: xmage-modern/server:dev
     ports: !override
-      - "18081:8080"
+      - "127.0.0.1:18081:8080"   # test mode: never reachable from other machines
     volumes: !override
       - xmage-dev-db:/opt/xmage/db
       - xmage-dev-images:/opt/xmage/imagecache
       - ./docker/dev/init.txt:/opt/xmage/config/init.txt:ro
     environment:
       JAVA_OPTS: "-Xmx2g -Dxmage.testMode=true"
+      # never the real ones from .env
+      SNAPSHOT_KEY: ""
+      FEEDBACK_WEBHOOK: ""
+      OPENAI_API_KEY: ""
 
 volumes:
   xmage-dev-db:

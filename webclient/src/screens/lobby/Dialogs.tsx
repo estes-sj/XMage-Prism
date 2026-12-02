@@ -26,7 +26,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
 
 const TYPES = ['Bug or "something doesn\'t work"', 'Feature or "I need that function"', 'Thank you or "Devs, you are so cool!"', 'Question or "I\'m so curious about"']
 
-/** Sends feedback to the server's list and to the developers' Discord channel, with up to three pictures. */
+/** Sends feedback to the server's list and to the Discord channel of the people who run this server, with up to three pictures. */
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
   const [type, setType] = useState(TYPES[0])
@@ -80,7 +80,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       }
     >
       {done ? (
-        <p data-testid="feedback-done">Thank you. Your feedback was sent to the developers.</p>
+        <p data-testid="feedback-done">Thank you. Your feedback was sent to the people who run this server.</p>
       ) : (
         <div className="settings-col">
           <label className="row-field">

@@ -48,5 +48,7 @@ ENV JAVA_OPTS="-Xmx1024m" \
     JAVA_OPENS="--add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED" \
     JAVA_GC="-XX:+UnlockDiagnosticVMOptions -XX:GCLockerRetryAllocationCount=100" \
     WEB_ENABLED="true"
+# The original client's admin console logs in with ADMIN_PASSWORD; an empty one lets anyone in, so the server refuses to
+# start with the original client's ports open to other machines (SWING_BIND) and no password.
 # the jar manifest only lists the server's own dependencies, so use a wildcard classpath to pick up the gateway too
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS $JAVA_OPENS $JAVA_GC -Dxmage.web.enabled=$WEB_ENABLED -Dxmage.web.static=/opt/xmage/web -Dxmage.web.docsPort=${DOCS_PORT:-0} -Dxmage.web.docsUrl=${DOCS_URL:-} -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp 'lib/*' mage.server.Main"]
+ENTRYPOINT ["sh", "-c", "if [ \"${SWING_BIND:-127.0.0.1}\" != 127.0.0.1 ] && [ -z \"$ADMIN_PASSWORD\" ]; then echo 'Set ADMIN_PASSWORD before opening the original client ports with SWING_BIND' >&2; exit 1; fi; exec java $JAVA_OPTS $JAVA_OPENS $JAVA_GC -Dxmage.web.enabled=$WEB_ENABLED -Dxmage.web.static=/opt/xmage/web \"-Dxmage.adminPassword=$ADMIN_PASSWORD\" \"-Dxmage.web.docsUrl=${DOCS_URL:-}\" -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -cp 'lib/*' mage.server.Main"]

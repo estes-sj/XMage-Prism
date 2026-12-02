@@ -32,6 +32,7 @@ final class FeedbackSender {
     static final int MAX_MESSAGE = 3500;
     static final int MAX_CONTACT = 100;
     static final long MIN_INTERVAL_MS = 30_000;
+    static final long SERVER_MIN_INTERVAL_MS = 5_000;
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private static final Map<String, Long> LAST_SENT = new ConcurrentHashMap<>();
@@ -106,11 +107,16 @@ final class FeedbackSender {
         return t;
     }
 
-    /** One message every 30 seconds per player, so a stuck button or a script cannot flood the channel. */
-    static void throttle(String who) {
+    /**
+     * One message every 30 seconds per player and one every 5 seconds for the whole server, so a stuck button or a script
+     * reconnecting under new names cannot flood the channel.
+     */
+    static synchronized void throttle(String who) {
         long now = System.currentTimeMillis();
+        LAST_SENT.values().removeIf(t -> now - t >= MIN_INTERVAL_MS);
         Long last = LAST_SENT.get(who);
-        if (last != null && now - last < MIN_INTERVAL_MS) {
+        Long anyone = LAST_SENT.values().stream().max(Long::compare).orElse(null);
+        if (last != null || anyone != null && now - anyone < SERVER_MIN_INTERVAL_MS) {
             throw new IllegalArgumentException("Wait a few seconds before sending more feedback");
         }
         LAST_SENT.put(who, now);

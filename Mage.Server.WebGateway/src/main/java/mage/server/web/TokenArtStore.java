@@ -22,7 +22,8 @@ final class TokenArtStore {
 
     static final String SET = "CUSTOM";
     static final int MAX_PER_USER = 20;
-    static final int MAX_TOTAL = 2000;
+    /** guests can upload too, so this bounds the disk used: up to MAX_BYTES each (2,000 is about 4 GB) */
+    static final int MAX_TOTAL = Integer.parseInt(System.getenv().getOrDefault("TOKEN_ART_LIMIT", "2000").trim());
     static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final int MAX_NAME = 60;
     /** the tests point this at a temporary folder */

@@ -2,6 +2,7 @@
   "name": "xmage-desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Desktop window for the XMage web client",
   "main": "main.js",
   "scripts": {
@@ -9,8 +10,8 @@
     "dist": "electron-builder"
   },
   "build": {
-    "appId": "org.xmage.desktop",
-    "productName": "XMage",
+    "appId": "io.github.estes-sj.xmage-tabletop",
+    "productName": "XMage Tabletop",
     "files": ["main.js"],
     "linux": { "target": "AppImage" },
     "win": { "target": "portable" },

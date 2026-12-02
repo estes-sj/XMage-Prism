@@ -43,7 +43,7 @@ final class ImageProxy {
     private static final int DIRECT_AT_ONCE = 6;
     private static final long NOT_FOUND_MEMORY_MS = 10 * 60 * 1000;
     private static final long MAX_BYTES = 8L * 1024 * 1024;
-    private static final String USER_AGENT = "XMageModern/1.0 (self-hosted game client; image cache)";
+    private static final String USER_AGENT = "XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop; image cache)";
 
     // every request to Scryfall's API from this server, pictures and card names, takes turns here
     private static final ReentrantLock API = new ReentrantLock(true);
@@ -104,6 +104,9 @@ final class ImageProxy {
                 }
             }
             ctx.header("Cache-Control", "public, max-age=31536000, immutable");
+            // mana symbols are SVG: opened directly, they must not run script on this origin
+            ctx.header("X-Content-Type-Options", "nosniff");
+            ctx.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
             ctx.contentType(new String(Files.readAllBytes(type), StandardCharsets.UTF_8));
             ctx.result(Files.newInputStream(file));
         } catch (InterruptedException e) {
@@ -173,6 +176,10 @@ final class ImageProxy {
             throw new IOException("Scryfall answered " + status);
         }
         String contentType = response.headers().firstValue("Content-Type").orElse("image/jpeg");
+        if (!contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+            response.body().close();
+            return false;
+        }
         Path partial = Files.createTempFile(dir, "part-", ".tmp");
         try (InputStream in = response.body()) {
             long copied = copyLimited(in, partial);

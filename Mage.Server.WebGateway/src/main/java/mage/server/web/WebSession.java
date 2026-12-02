@@ -490,7 +490,7 @@ final class WebSession {
                     throw new IllegalArgumentException("Write a title and a message");
                 }
                 List<FeedbackSender.Image> images = FeedbackSender.images(payload.get("images"));
-                FeedbackSender.throttle(userName.isEmpty() ? sessionId : userName);
+                FeedbackSender.throttle(player());
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
                 if (FeedbackSender.configured()) {
