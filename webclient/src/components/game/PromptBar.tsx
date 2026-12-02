@@ -28,7 +28,7 @@ function useAutoPass() {
     if (prompt.type !== 'GAME_SELECT' || prompt.event.specialButton) return
     if (state.activePlayerId === state.myPlayerId || state.stack.length > 0) return
     const me = state.players.find((p) => p.you)
-    if (state.step === 'DECLARE_BLOCKERS' && me?.battlefield.some((c) => c.canBlock)) return
+    if (state.step === 'DECLARE_BLOCKERS' && (me?.battlefield.some((c) => c.canBlock) || /[0-9a-f]{8}-/.test(prompt.event.options?.possibleBlockers ?? ''))) return
     const timer = setTimeout(() => void answerBoolean(true), 250)
     return () => clearTimeout(timer)
   }, [on, game, state, prompt, answerBoolean])
@@ -202,7 +202,12 @@ export function PromptBar() {
           data-testid="undo"
           title="Take back your last action"
           disabled={idle || shown.type !== 'GAME_SELECT' || !canUndo}
-          onClick={() => void playerAction('UNDO', null, true)}
+          onClick={async () => {
+            await playerAction('UNDO', null, true)
+            // the engine keeps waiting on the attack or block prompt it sent before the undo, whose list of creatures no
+            // longer fits the board; an empty answer makes it ask again with a fresh one
+            if (state?.step === 'DECLARE_ATTACKERS' || state?.step === 'DECLARE_BLOCKERS') await useStore.getState().answerUuid(null)
+          }}
         >
           Undo
         </button>

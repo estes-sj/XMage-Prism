@@ -16,8 +16,9 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
   switch (prompt.type) {
     case 'GAME_SELECT': {
       if (card.playable) return { highlight: 'playable', uuid: card.id }
-      if (mine && step === 'DECLARE_ATTACKERS' && card.canAttack) return { highlight: 'playable', uuid: card.id }
-      if (mine && step === 'DECLARE_BLOCKERS' && card.canBlock) {
+      // the prompt's own list as well: a board update while it waits (after Undo) carries no attack or block marks
+      if (mine && step === 'DECLARE_ATTACKERS' && (card.canAttack || optionIds(prompt, 'possibleAttackers').includes(card.id))) return { highlight: 'playable', uuid: card.id }
+      if (mine && step === 'DECLARE_BLOCKERS' && (card.canBlock || optionIds(prompt, 'possibleBlockers').includes(card.id))) {
         return { highlight: canBlockAny(card, prompt.event.game) ? 'playable' : 'weak', uuid: card.id }
       }
       return null

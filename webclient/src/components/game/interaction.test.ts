@@ -37,3 +37,13 @@ describe('a multi-target prompt', () => {
     expect(possibleTargets({ event: { options: { possibleTargets: `[${a}, ${b}]` } } } as never)).toEqual([a, b])
   })
 })
+
+describe('declaring attackers after Undo', () => {
+  const a = '33333333-3333-3333-3333-333333333333'
+  const prompt = { type: 'GAME_SELECT', event: { options: { possibleAttackers: `[${a}]` } } } as never
+  it("still offers the creatures the prompt names, when the board update after Undo carries no marks", () => {
+    const bear = { ...card(a, 'Bear'), canAttack: false } as Card
+    expect(cardInteraction(prompt, bear, true, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'playable', uuid: a })
+    expect(cardInteraction(prompt, bear, false, 'DECLARE_ATTACKERS')).toBeNull()
+  })
+})

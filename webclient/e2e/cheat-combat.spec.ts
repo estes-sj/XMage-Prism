@@ -73,7 +73,15 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
     return s.type === 'GAME_SELECT' && s.mine && s.step === 'DECLARE_ATTACKERS'
   }
   await Promise.all([passUntil(a, aAttacks), passUntil(b, aAttacks)])
-  await a.locator('.seat.mine .battlefield .card-tile[data-name="Lightning Elemental"]').click()
+  const elemental = a.locator('.seat.mine .battlefield .card-tile[data-name="Lightning Elemental"]')
+  await elemental.click()
+  await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(1)
+  // Undo takes the attack back and the engine waits on the same prompt: the creature can be declared again
+  await a.getByTestId('undo').click()
+  await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(0)
+  await expect(elemental).toHaveClass(/hl-playable/)
+  await elemental.click()
+  await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(1)
   await a.getByTestId('done').click()
   await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(1)
   // then A passes priority in the attackers step
