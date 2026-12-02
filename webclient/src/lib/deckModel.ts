@@ -86,7 +86,7 @@ export const SORTS: { id: SortBy; label: string }[] = [
   { id: 'cost', label: 'Casting cost' },
   { id: 'color', label: 'Color' },
   { id: 'rarity', label: 'Rarity' },
-  { id: 'name', label: 'Name' },
+  { id: 'name', label: 'Name (A to Z)' },
 ]
 
 /** The entries in columns, like the original's piles: each column a heading and its cards in name order. */
@@ -120,7 +120,7 @@ export function groupDeck(list: DeckEntry[], by: SortBy): { title: string; entri
   }
   return [...groups.entries()]
     .sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]))
-    .map(([title, entries]) => ({ title, entries: entries.sort((a, b) => (a.card?.manaValue ?? 0) - (b.card?.manaValue ?? 0) || a.name.localeCompare(b.name)) }))
+    .map(([title, entries]) => ({ title, entries: entries.sort((a, b) => (by === 'name' ? 0 : (a.card?.manaValue ?? 0) - (b.card?.manaValue ?? 0)) || a.name.localeCompare(b.name)) }))
 }
 
 export interface Stats {

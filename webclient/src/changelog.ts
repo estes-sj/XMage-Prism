@@ -35,6 +35,7 @@ export const CHANGES: Version[] = [
       feature('Computer opponents get made-up names, such as Vorrik or Ilsabet, instead of all being called Computer'),
       feature('The window that asks which spell or ability of a card to play has a Cancel button'),
       fix("The lobby's table list keeps a table's Start, Leave and Remove buttons inside its row, and its state on one line"),
+      feature("The deck editor's Name (A to Z) sort lists every card alphabetically; before, each letter was sorted by mana value"),
     ],
   },
   {

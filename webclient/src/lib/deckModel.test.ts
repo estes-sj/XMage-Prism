@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, chooseToken, deckColors, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
+import { addCard, chooseToken, deckColors, groupDeck, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -78,5 +78,12 @@ describe('chooseToken', () => {
     const treasure = { name: 'Treasure', setCode: 'XLN', imageNumber: 3 }
     const other = { name: 'Goblin', setCode: 'DOM', imageNumber: 1 }
     expect(chooseToken(chooseToken(chooseToken(undefined, goblin), treasure), other)).toEqual([treasure, other])
+  })
+})
+
+describe('groupDeck by name', () => {
+  it('keeps each letter in alphabetical order, whatever the cost', () => {
+    const groups = groupDeck([entry(1, card({ name: 'Ancient Tomb', manaValue: 0 })), entry(1, card({ name: 'Aatchik', manaValue: 5 })), entry(1, card({ name: 'Abrade', manaValue: 2 }))], 'name')
+    expect(groups.map((g) => g.entries.map((e) => e.name))).toEqual([['Aatchik', 'Abrade', 'Ancient Tomb']])
   })
 })
