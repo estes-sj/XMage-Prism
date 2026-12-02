@@ -98,7 +98,10 @@ final class DeckSupport {
                 continue;
             }
             String front = m.group(2).trim();
-            if (cards.findCards(front + " // " + m.group(3).trim(), 1).isEmpty() && !cards.findCards(front, 1).isEmpty()) {
+            String both = front + " // " + m.group(3).trim();
+            // the repository answers a two-name lookup with the front face's card when no card has both names
+            List<mage.cards.repository.CardInfo> found = cards.findCards(both, 1);
+            if (!found.isEmpty() && !found.get(0).getName().equals(both)) {
                 lines[i] = m.group(1) + front + (m.group(4) == null ? "" : m.group(4));
             }
         }
