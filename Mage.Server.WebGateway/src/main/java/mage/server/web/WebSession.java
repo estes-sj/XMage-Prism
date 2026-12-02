@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.javalin.websocket.WsContext;
+import mage.MageException;
 import mage.interfaces.MageServer;
 import mage.interfaces.callback.ClientCallback;
 import mage.server.AuthorizedUser;
@@ -26,6 +27,9 @@ import mage.server.WebGatewayAccess;
 import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -511,7 +515,7 @@ final class WebSession {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, "Computer", kind, aiSkill(payload, kind), deck, "");
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -690,6 +694,23 @@ final class WebSession {
         return settings;
     }
 
+    private static final List<String> AI_NAMES = List.of("Vorrik", "Ilsabet", "Grundle", "Maelis", "Tobbin", "Quenra", "Ostrik",
+            "Zaradine", "Hollin", "Brakka", "Seraphel", "Dunmore", "Ysolde", "Korvath", "Nimbra", "Thadeus", "Wrenna", "Galdor");
+
+    /** A made-up name for a computer, not taken by anyone seated at the table yet, picked at random. */
+    private String aiName(UUID room, UUID tableId) throws MageException {
+        TableView table = server.roomGetTableById(room, tableId);
+        Set<String> taken = new HashSet<>();
+        taken.add(userName);
+        if (table != null) {
+            table.getSeats().forEach(seat -> taken.add(seat.getPlayerName()));
+        }
+        List<String> free = new ArrayList<>(AI_NAMES);
+        free.removeAll(taken);
+        Collections.shuffle(free);
+        return free.isEmpty() ? "Computer " + (taken.size() + 1) : free.get(0);
+    }
+
     private static PlayerType aiType(String name) {
         return "COMPUTER_MONTE_CARLO".equals(name) ? PlayerType.COMPUTER_MONTE_CARLO : PlayerType.COMPUTER_MAD;
     }
@@ -771,7 +792,7 @@ final class WebSession {
             if (!aiText.isEmpty()) {
                 requireValid(aiDeck, deckType, "The computer's deck");
             }
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), "Computer", type, aiSkill(payload, type), aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, aiSkill(payload, type), aiDeck, "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());

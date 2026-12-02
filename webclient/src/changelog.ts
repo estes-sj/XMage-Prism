@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       fix('A decklist line that names both faces of a card, such as Witch Enchanter // Witch-Blessed Meadow, now finds the card instead of listing it under Not in XMage'),
       fix('Sagas, enchantments and other permanents with counters no longer show a stray yellow 0 badge'),
       feature('Holding Z on a double-faced card shows both faces side by side, so you can read the back without transforming it'),
+      feature('Computer opponents get made-up names, such as Vorrik or Ilsabet, instead of all being called Computer'),
     ],
   },
   {

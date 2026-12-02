@@ -282,6 +282,6 @@ test.describe('deck editor', () => {
     await gen.getByRole('button', { name: 'Use this deck' }).click()
     await expect(page.getByTestId('ai-deck')).toContainText('60 cards', { timeout: 30_000 })
     await page.getByRole('button', { name: 'Create table' }).click()
-    await expect(page.getByTestId('board')).toContainText('Computer', { timeout: 30_000 })
+    await expect(page.getByTestId('seat-theirs')).toBeVisible({ timeout: 30_000 })
   })
 })
