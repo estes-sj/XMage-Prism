@@ -21,6 +21,7 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-12-01',
     items: [
+      feature('Pointing at a lobby chat message shows when it was sent'),
       fix('The match clock stops counting down once the game is over'),
       feature('Saved boards now keep the match timer and each player\'s time left. Loading one into a game with other timer rules turns the timer on or off to match, and the load dialog warns about it first'),
       feature('Computer (monte carlo) now starts at skill 4: it plays badly with very short think times'),

@@ -18,7 +18,7 @@ export function RoomChat() {
       <h2>Lobby chat</h2>
       <div className="chat-log">
         {chat.map((m, i) => (
-          <div key={i} className={`chat-line ${m.messageType ?? ''}`}>
+          <div key={i} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
             {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
             <Rich html={m.message} />
           </div>
