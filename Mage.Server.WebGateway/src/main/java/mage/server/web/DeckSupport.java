@@ -48,6 +48,7 @@ final class DeckSupport {
         }
         // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
+        text = frontFaces(text);
         if (text.toLowerCase(Locale.ENGLISH).contains("<!doctype")) {
             throw new IllegalArgumentException("Deck files with a DOCTYPE are not accepted");
         }
@@ -75,6 +76,33 @@ final class DeckSupport {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    /** a card line naming both faces: count (and printing), the front, the back, then set, number or marks */
+    private static final Pattern TWO_FACES = Pattern.compile("^(\\s*(?:SB:\\s*)?\\d+x?\\s+(?:\\[[^\\]]*\\]\\s*)?)(.+?)\\s+//\\s+(.+?)(\\s+[(\\[*^].*)?$");
+
+    /**
+     * XMage names an adventure, omen or double-faced card by its front face, other sites write both ("Witch Enchanter //
+     * Witch-Blessed Meadow"), which every importer reported missing. A line keeps both names when XMage has the card
+     * under them (split cards such as "Fire // Ice").
+     */
+    static String frontFaces(String text) {
+        if (!text.contains(" // ")) {
+            return text;
+        }
+        String[] lines = text.split("\\r?\\n", -1);
+        CardRepository cards = CardRepository.instance;
+        for (int i = 0; i < lines.length; i++) {
+            java.util.regex.Matcher m = TWO_FACES.matcher(lines[i]);
+            if (!m.matches()) {
+                continue;
+            }
+            String front = m.group(2).trim();
+            if (cards.findCards(front + " // " + m.group(3).trim(), 1).isEmpty() && !cards.findCards(front, 1).isEmpty()) {
+                lines[i] = m.group(1) + front + (m.group(4) == null ? "" : m.group(4));
+            }
+        }
+        return String.join("\n", lines);
     }
 
     private static final Pattern SECTION = Pattern.compile("(?i)^(deck|main|mainboard|main deck|sideboard|side|commanders?|companion|maybeboard|maybe|considering|tokens?)\\s*(\\(\\d+\\))?\\s*:?$");

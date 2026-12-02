@@ -23,12 +23,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-01',
+    date: '2026-12-03',
     items: [
       feature('XMage Tabletop is open source: the code, a wiki with guides for running your own server, and the issue tracker are at [github.com/estes-sj/xmage-tabletop](https://github.com/estes-sj/xmage-tabletop)'),
       feature('What\'s changed lists versions instead of days'),
       feature('The Documentation links open the project wiki, or the address the server sets'),
       fix('The gallery link in What\'s changed opens this server\'s gallery instead of another site'),
+      fix('A decklist line that names both faces of a card, such as Witch Enchanter // Witch-Blessed Meadow, now finds the card instead of listing it under Not in XMage'),
     ],
   },
   {
