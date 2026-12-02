@@ -88,59 +88,62 @@ function TableRow({ table }: { table: Table }) {
           {table.state.toLowerCase().replace(/_/g, ' ')}
         </span>
       </td>
-      <td className="row">
-        {waiting && !mine && !full && (
-          <button className="small primary" disabled={!deckText.trim()} onClick={join}>
-            Join
-          </button>
-        )}
-        {waiting && table.owned && !full && (
-          <span className="menu-anchor">
-            <button
-              className="small"
-              disabled={!deckText.trim()}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect()
-                setAiMenu(aiMenu ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })
-              }}
-            >
-              Add AI ▾
+      {/* a flex td stops being a table cell, its buttons fell out of the table */}
+      <td className="actions">
+        <div className="row">
+          {waiting && !mine && !full && (
+            <button className="small primary" disabled={!deckText.trim()} onClick={join}>
+              Join
             </button>
-            {aiMenu &&
-              // portalled: a panel with backdrop-filter is the containing block of fixed children
-              createPortal(
-                <>
-                  <span className="menu-shield" onClick={() => setAiMenu(null)} />
-                  <span className="mini-menu" style={{ position: 'fixed', top: aiMenu.top, right: aiMenu.right, left: 'auto' }}>
-                    <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
-                    {monteCarlo && <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>}
-                  </span>
-                </>,
-                document.body,
-              )}
-          </span>
-        )}
-        {ready && table.owned && (
-          <button className="small primary" onClick={() => void startMatch(table.id)}>
-            Start
-          </button>
-        )}
-        {(waiting || ready) && mine && (
-          <button className="small" onClick={() => void rpc('leaveTable', { tableId: table.id })} title="Leave this table">
-            Leave
-          </button>
-        )}
-        {table.owned && (waiting || ready) && (
-          <button className="small" onClick={() => confirm('Remove this table?') && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
-            Remove
-          </button>
-        )}
-        {active && !mine && table.spectatorsAllowed && (
-          <button className="small" data-testid="watch" onClick={() => void watchTable(table.id)}>
-            Watch
-          </button>
-        )}
-        {deckDialog}
+          )}
+          {waiting && table.owned && !full && (
+            <span className="menu-anchor">
+              <button
+                className="small"
+                disabled={!deckText.trim()}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect()
+                  setAiMenu(aiMenu ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })
+                }}
+              >
+                Add AI ▾
+              </button>
+              {aiMenu &&
+                // portalled: a panel with backdrop-filter is the containing block of fixed children
+                createPortal(
+                  <>
+                    <span className="menu-shield" onClick={() => setAiMenu(null)} />
+                    <span className="mini-menu" style={{ position: 'fixed', top: aiMenu.top, right: aiMenu.right, left: 'auto' }}>
+                      <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
+                      {monteCarlo && <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>}
+                    </span>
+                  </>,
+                  document.body,
+                )}
+            </span>
+          )}
+          {ready && table.owned && (
+            <button className="small primary" onClick={() => void startMatch(table.id)}>
+              Start
+            </button>
+          )}
+          {(waiting || ready) && mine && (
+            <button className="small" onClick={() => void rpc('leaveTable', { tableId: table.id })} title="Leave this table">
+              Leave
+            </button>
+          )}
+          {table.owned && (waiting || ready) && (
+            <button className="small" onClick={() => confirm('Remove this table?') && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
+              Remove
+            </button>
+          )}
+          {active && !mine && table.spectatorsAllowed && (
+            <button className="small" data-testid="watch" onClick={() => void watchTable(table.id)}>
+              Watch
+            </button>
+          )}
+          {deckDialog}
+        </div>
       </td>
     </tr>
   )

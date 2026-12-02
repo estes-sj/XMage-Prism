@@ -1138,3 +1138,12 @@ kbd {
   white-space: nowrap;
   border: 0;
 }
+
+/* the state badge and the row's buttons stay on one line */
+.state,
+.tables td.actions {
+  white-space: nowrap;
+}
+.tables td.actions .row {
+  flex-wrap: nowrap;
+}
