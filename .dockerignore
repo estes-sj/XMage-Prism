@@ -3,7 +3,6 @@
 !**/src/**/target
 **/node_modules
 **/.git
-docs-site/build
 mage/Mage.Client/plugins/images
 *.log
 webclient/dist

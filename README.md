@@ -1,4 +1,4 @@
-# XMage Modern
+# XMage Tabletop
 
 A browser client for [XMage](https://github.com/magefree/mage), the open-source Magic rules engine, plus the server
 side it needs and a Docker setup to run both. Play 2 to 6 player games, Commander included, against people or the
@@ -24,18 +24,19 @@ More pictures are in [`webclient/src/gallery`](webclient/src/gallery).
 You need Docker with the compose plugin and git.
 
 ```bash
-git clone --recurse-submodules <this repository>
-cd <its folder>
+git clone --recurse-submodules https://github.com/estes-sj/xmage-tabletop.git
+cd xmage-tabletop
 docker compose up --build
 ```
 
-Then open <http://localhost:8080>. The documentation runs at <http://localhost:8081>.
+Then open <http://localhost:8080>.
 
 - The first build compiles the whole engine and takes several minutes.
 - The first start indexes every card into the database, so it is slow too. Later starts are quick.
-- If port 8080 is taken, start with `WEB_PORT=18080 docker compose up --build`.
+- If port 8080 is taken, start with `WEB_PORT=9090 docker compose up --build`.
 - The Swing client can still connect on port 17171.
-- Optional settings go in a `.env` file next to `docker-compose.yml`, see the comments in that file.
+- Optional settings (ports, heap, feedback webhook, admin password, deck suggestions) go in `.env`: copy
+  [`.env.example`](.env.example) and see [Running with Docker](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Running-with-Docker).
 
 The login page also links to an offline demo that needs no server.
 
@@ -45,13 +46,12 @@ The login page also links to an offline demo that needs no server.
 |---|---|
 | `webclient/` | The browser client: Vite, React and TypeScript, with Vitest unit tests and Playwright browser tests |
 | `Mage.Server.WebGateway/` | A WebSocket and JSON gateway that runs inside the XMage server and drives it. Test tools are in `tools/` |
-| `docker/`, `docker-compose.yml` | The server image (engine, gateway and client) and the documentation image |
+| `docker/`, `docker-compose.yml` | The server image (engine, gateway and client), and a test-mode stack for development |
 | `desktop/` | An optional Electron window around the client |
-| `docs-site/` | The documentation, built with Docusaurus |
 | `patches/` | The few small changes to upstream XMage the gateway needs, with the reason for each |
 | `mage/` | Upstream [magefree/mage](https://github.com/magefree/mage) as a git submodule, pinned to one commit |
 
-Only the first six folders are code written for this project. `mage/` is upstream's code, unchanged in git. The
+Only the first five folders are code written for this project. `mage/` is upstream's code, unchanged in git. The
 build applies `patches/` to it. See [`patches/README.md`](patches/README.md) for how to update to a newer upstream.
 
 ## Develop
@@ -63,10 +63,17 @@ GATEWAY=localhost:8080 npm run dev     # the client with hot reload, against a s
 npm test                               # unit tests
 ```
 
-The guides in `docs-site/docs/guides` cover client development, the browser tests, the test mode stack with seeded
-boards, and building the gateway with Maven.
+The [wiki](https://github.com/estes-sj/xmage-tabletop/wiki) covers client development, the browser tests, the test mode stack with seeded boards, building the
+gateway with Maven, and how it all fits together. See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
 
 ## Credits and license
 
 The rules engine, the card implementations and the original client are [XMage](https://github.com/magefree/mage)
-by the magefree community, under the MIT license. This project is also MIT licensed, see [LICENSE](LICENSE).
+by the magefree community, under the MIT license. The sounds, avatars and backgrounds in `webclient/public` come from the
+original client. This project is also MIT licensed, see [LICENSE](LICENSE).
+
+Card images, symbols and card data come from [Scryfall](https://scryfall.com), fetched by each server and cached.
+
+XMage Tabletop is unofficial Fan Content permitted under the
+[Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not approved/endorsed by Wizards. Portions
+of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

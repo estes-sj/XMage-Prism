@@ -44,6 +44,10 @@ export function Gallery() {
           </div>
         </section>
       ))}
+      <p className="muted small-text">
+        Card images from Scryfall. Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used
+        are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+      </p>
       {open !== null && all[open] && (
         <div className="gallery-lightbox" onClick={() => setOpen(null)} role="dialog" aria-label={all[open].caption}>
           <img src={all[open].url} alt={all[open].caption} />

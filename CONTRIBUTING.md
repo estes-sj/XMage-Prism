@@ -1,0 +1,37 @@
+# Contributing
+
+Issues and pull requests are welcome. For a bigger change, open an issue first so we can agree on the approach.
+
+## Set up
+
+```bash
+git clone --recurse-submodules https://github.com/estes-sj/xmage-tabletop.git
+cd xmage-tabletop
+docker compose up --build          # the whole server on http://localhost:8080
+cd webclient && npm install
+GATEWAY=localhost:8080 npm run dev # the client with hot reload against that server
+```
+
+## Before you send a change
+
+```bash
+cd webclient
+npm test        # unit tests
+npm run lint
+npx tsc --noEmit
+BASE_URL=http://localhost:8080 npm run e2e   # browser tests against a running server
+```
+
+The gateway's unit tests run inside the image build (`docker compose build`). The wiki pages
+[Developing the client](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Developing-the-Client) and
+[Testing](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Testing) cover the test-mode stack and the gateway tools.
+
+## Upstream XMage
+
+`mage/` is upstream XMage, unchanged in git. Engine changes go in `patches/` as one patch per file, with the reason in
+[`patches/README.md`](patches/README.md). Keep them few and small; a fix that upstream would take belongs upstream too.
+
+## Style
+
+- Match the surrounding code: its naming, comment density and idioms.
+- A change players can notice gets a line in `webclient/src/changelog.ts`, as `fix()` or `feature()`.

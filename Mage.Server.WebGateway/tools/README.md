@@ -15,13 +15,18 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `capture-combat.mjs url dir` | Plays a real game on the dev stack and saves a targeted spell on the stack, an attack, and a blocked attack |
 | `DumpImageTables.java` | Dumps the original client's card and token image tables to `webclient/src/images/scryfall-tables.json` |
 | `RemotingCheck.java` | The classic remoting protocol (what the Swing client uses) still works next to the gateway |
-
 | `fuzz.mjs [url]` | A hostile client: every command gets broken JSON, wrong types, huge strings and unknown ids, before and after sign-in. No answer may show Java text, the socket and the server must stay up |
 | `abuse.mjs [url]` | Acting for another player, cheats on a normal server, replays, names and sign-in limits, the picture proxy, feedback limits, a flood of messages and of refused sign-ins. Run it on a throw-away stack with `FEEDBACK_WEBHOOK=` empty |
 | `soak.mjs url games turns players` | Many games against the computer. `SOAK_PARALLEL=n` plays n at once, `SOAK_DUMP=dir` saves the deck and last prompts of a game with a problem, `SOAK_DECK` uses one deck |
 | `lobby-load.mjs [url] [people]` | People in the lobby: joining, listing tables and chat, with timings |
 | `many-humans.mjs [url] [computers] [turns]` | Three people and five computers in one free for all, played to the end |
 | `persist.mjs before\|after [url]` | An account, a saved deck and a recovery code survive a restart: run `before`, restart the server, run `after` |
+| `restore-timer.mjs url deck.txt [on\|off]` | A saved board brings its match timer: loading it turns the timer on (or off) in a game made the other way |
+| `saved-board-extras.mjs url` | Saved boards keep an emblem, tokens, an exiled card and a planeswalker's loyalty. Needs the dev stack |
+| `saved-decks.mjs [url]` | Saved decks: save, list, rename, the ten deck cap, delete, and that an unregistered name is refused |
+| `token-art.mjs [url] [container]` | Uploaded token art: kinds, sizes, the per-name and server caps; with a container name also a restart and a kill during uploads. Fills the store, so use a throw-away stack |
+| `bot.mjs` | Not a check: the scripted player that `commander-duel.mjs` and `restore-board.mjs` use |
+| `CardViewSweep.java out.jsonl` | Maps every printing in the card database the way a card in a game is mapped and reports the ones that fail; its output feeds `webclient/scripts/check-card-images.mjs` |
 
 `url` defaults to `ws://localhost:8080/ws`.
 

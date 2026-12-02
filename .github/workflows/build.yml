@@ -1,35 +1,20 @@
 name: build
 
-# Builds the docs, the web client and the server image, then plays real games against the running container.
+# Builds the server image (which runs the gateway unit tests), checks the web client, then plays real games against the running container.
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
     paths:
       - 'Mage.Server.WebGateway/**'
       - 'patches/**'
       - 'mage'
       - 'webclient/**'
-      - 'docs-site/**'
       - 'docker/**'
       - 'docker-compose.yml'
       - '.github/workflows/build.yml'
 
 jobs:
-  docs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: docs-site/package-lock.json
-      - run: npm ci
-        working-directory: docs-site
-      - run: npm run build
-        working-directory: docs-site
-
   stack:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -50,18 +35,13 @@ jobs:
           context: .
           file: docker/Dockerfile
           load: true
-          tags: xmage-modern/server:ci
+          tags: xmage-tabletop/server:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Start the documentation
-        run: |
-          docker build -f docker/Dockerfile.docs -t xmage-modern/docs:ci .
-          docker run -d --name docs -p 8081:80 xmage-modern/docs:ci
-
       - name: Start the server
         run: |
-          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g xmage-modern/server:ci
+          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g xmage-tabletop/server:ci
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
           curl -fs localhost:8080/healthz
 
@@ -70,12 +50,18 @@ jobs:
           node Mage.Server.WebGateway/tools/smoke.mjs ws://localhost:8080/ws
           node Mage.Server.WebGateway/tools/play-vs-ai.mjs ws://localhost:8080/ws
 
-      - name: Browser tests
+      - name: Client unit tests and lint
         working-directory: webclient
         run: |
           npm ci
+          npm test
+          npm run lint
+
+      - name: Browser tests
+        working-directory: webclient
+        run: |
           npx playwright install --with-deps chromium
-          DOCS_URL=http://localhost:8081 BASE_URL=http://localhost:8080 npm run e2e
+          BASE_URL=http://localhost:8080 npm run e2e
 
       - name: Server log
         if: failure()

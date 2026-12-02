@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: xmage-modern/server:dev
+    image: xmage-tabletop/server:dev
     restart: unless-stopped
     ports:
       # the original desktop client speaks Java serialization, so its ports listen on this machine only;
