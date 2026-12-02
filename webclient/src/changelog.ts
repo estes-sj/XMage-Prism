@@ -21,6 +21,8 @@ export const CHANGES: ChangeDay[] = [
   {
     day: '2026-12-01',
     items: [
+      fix('The match clock stops counting down once the game is over'),
+      feature('Saved boards now keep the match timer and each player\'s time left. Loading one into a game with other timer rules turns the timer on or off to match, and the load dialog warns about it first'),
       feature('Computer (monte carlo) now starts at skill 4: it plays badly with very short think times'),
       feature('Computer (monte carlo) is back as a second kind of computer opponent, its skill sets how long it thinks'),
       fix('The match clock now counts down every second while a player thinks, not only when the turn moves on'),

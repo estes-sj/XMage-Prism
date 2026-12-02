@@ -16,6 +16,8 @@ import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
 import mage.constants.CommanderCardType;
 import mage.constants.Duration;
+import mage.constants.MatchBufferTime;
+import mage.constants.MatchTimeLimit;
 import mage.constants.PhaseStep;
 import mage.constants.Zone;
 import mage.counters.Counter;
@@ -38,6 +40,7 @@ import mage.game.permanent.PermanentToken;
 import mage.game.permanent.token.Token;
 import mage.players.Player;
 import mage.util.CardUtil;
+import mage.utils.timer.PriorityTimer;
 import mage.util.functions.CopyTokenFunction;
 import mage.util.functions.EmptyCopyApplier;
 import mage.server.game.GameController;
@@ -73,7 +76,9 @@ import java.util.stream.Stream;
  * <pre>
  * turn 7 / active alice / saved 2026-11-19T15:00:00Z
  * monarch alice / initiative bob / daynight day|night      (only when the game has them)
+ * timer  matchSeconds  bufferSeconds                    (0 0 without a match timer)
  * player alice / life 33 / counter poison 2 / speed 2 / citysblessing
+ * timeleft  seconds                                      (only with a match timer)
  * hand|library|graveyard  SET  NUMBER  Name               (library top first)
  * exile  SET  NUMBER  Name  time=3  facedown|up
  * battlefield  SET  NUMBER  Name  tapped|untapped  +1/+1=2,charge=1  controller  face  index  attachedTo  copyOf
@@ -135,7 +140,7 @@ final class GameSnapshots {
                     }
                 });
             }
-            applyAgreed(game, controller);
+            applyAgreed(game, table, controller);
         }
         watched.keySet().retainAll(live);
         loads.keySet().retainAll(live);
@@ -147,7 +152,7 @@ final class GameSnapshots {
      * While this holds the player's response lock the game thread cannot come out of its wait, so the board is safe
      * to change from here.
      */
-    private static void applyAgreed(Game game, GameController controller) {
+    private static void applyAgreed(Game game, Table table, GameController controller) {
         Load load = loads.get(game.getId());
         Player p = game.getPlayer(game.getPriorityPlayerId());
         Object response = load == null || !load.waiting.isEmpty() || p == null ? null : field(p, "response");
@@ -161,7 +166,12 @@ final class GameSnapshots {
                 return;
             }
             try {
+                // before restore, which saves the loaded board again
+                String rules = restoreTimer(game, table, controller, load.lines);
                 List<String> problems = restore(game, load.lines);
+                if (rules != null) {
+                    game.informPlayers(rules);
+                }
                 String done = "Loaded the saved board of " + describe(load.lines)
                         + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
                 game.informPlayers(done);
@@ -277,6 +287,7 @@ final class GameSnapshots {
         if (game.hasDayNight()) {
             out.add("daynight\t" + (game.checkDayNight(true) ? "day" : "night"));
         }
+        out.add("timer\t" + game.getPriorityTime() + "\t" + game.getBufferTime());
         Map<UUID, Integer> index = new HashMap<>();
         for (Permanent perm : game.getBattlefield().getAllPermanents()) {
             index.put(perm.getId(), index.size());
@@ -288,6 +299,9 @@ final class GameSnapshots {
             }
             out.add("player\t" + p.getName());
             out.add("life\t" + p.getLife());
+            if (game.getPriorityTime() > 0) {
+                out.add("timeleft\t" + p.getPriorityTimeLeft());
+            }
             for (Counter c : p.getCountersAsCopy().values()) {
                 out.add("counter\t" + c.getName() + "\t" + c.getCount());
             }
@@ -368,13 +382,16 @@ final class GameSnapshots {
         /** whose turn each saved turn was */
         final List<String> active;
         final long saved;
+        /** the match timer in seconds, 0 for none, -1 for files from before it was saved */
+        final int timer;
 
-        Saved(String gameId, List<String> players, List<Integer> turns, List<String> active, long saved) {
+        Saved(String gameId, List<String> players, List<Integer> turns, List<String> active, long saved, int timer) {
             this.gameId = gameId;
             this.players = players;
             this.turns = turns;
             this.active = active;
             this.saved = saved;
+            this.timer = timer;
         }
     }
 
@@ -405,9 +422,12 @@ final class GameSnapshots {
                 List<String> players = new ArrayList<>();
                 List<Integer> turns = new ArrayList<>();
                 List<String> active = new ArrayList<>();
+                int timer;
                 try {
-                    players = open(files.get(0)).stream()
+                    List<String> first = open(files.get(0));
+                    players = first.stream()
                             .filter(l -> l.startsWith("player\t")).map(l -> l.substring(7)).collect(Collectors.toList());
+                    timer = first.stream().filter(l -> l.startsWith("timer\t")).map(l -> Integer.parseInt(l.split("\t")[1].trim())).findFirst().orElse(-1);
                     if (Collections.disjoint(players, playerNames)) {
                         continue;
                     }
@@ -420,7 +440,7 @@ final class GameSnapshots {
                     logger.warn("could not read the saved boards in " + dir, e);
                     continue;
                 }
-                result.add(new Saved(dir.getFileName().toString(), players, turns, active, saved));
+                result.add(new Saved(dir.getFileName().toString(), players, turns, active, saved, timer));
             }
         }
         result.sort(Comparator.comparingLong((Saved s) -> s.saved).reversed());
@@ -493,6 +513,68 @@ final class GameSnapshots {
         watched.put(game.getId(), -1);
         maybeSave(game);
         return problems;
+    }
+
+    /**
+     * Gives the game the saved board's match timer, turning it on or off when the new game was made with other rules,
+     * and each player's saved time left. Files from before the timer was saved leave the timer as it is.
+     *
+     * @return a line for the chat when the rules changed, else null
+     */
+    @SuppressWarnings("unchecked")
+    static String restoreTimer(Game game, Table table, GameController controller, List<String> lines) {
+        String[] t = lines.stream().filter(l -> l.startsWith("timer\t")).map(l -> l.split("\t", -1)).findFirst().orElse(null);
+        if (t == null) {
+            return null;
+        }
+        int limit = Integer.parseInt(t[1].trim());
+        int buffer = t.length > 2 ? Integer.parseInt(t[2].trim()) : 0;
+        Map<String, Integer> left = new HashMap<>();
+        String name = null;
+        for (String line : lines) {
+            String[] f = line.split("\t", -1);
+            if (f[0].equals("player")) {
+                name = f[1];
+            } else if (f[0].equals("timeleft") && name != null) {
+                left.put(name, Integer.parseInt(f[1].trim()));
+            }
+        }
+        boolean changed = (limit > 0) != (game.getPriorityTime() > 0);
+        game.setPriorityTime(limit);
+        game.setBufferTime(buffer);
+        // the next game of the match takes its timer from the options
+        if (table != null && table.getMatch() != null) {
+            Arrays.stream(MatchTimeLimit.values()).filter(m -> m.getPrioritySecs() == limit).findFirst()
+                    .ifPresent(table.getMatch().getOptions()::setMatchTimeLimit);
+            Arrays.stream(MatchBufferTime.values()).filter(m -> m.getBufferSecs() == buffer).findFirst()
+                    .ifPresent(table.getMatch().getOptions()::setMatchBufferTime);
+        }
+        // shortcut: reads GameController's private timer map by name, replace it if upstream exposes it
+        Map<UUID, PriorityTimer> timers = (Map<UUID, PriorityTimer>) field(controller, "timers");
+        if (limit == 0) {
+            if (timers != null) {
+                // a running timer would still make its player lose on time
+                timers.values().forEach(PriorityTimer::cancel);
+                timers.clear();
+            }
+            game.getPlayers().values().forEach(p -> p.setPriorityTimeLeft(0));
+            return changed ? "The saved game had no match timer, so this game's timer is now off" : null;
+        }
+        for (Player p : game.getPlayers().values()) {
+            p.setPriorityTimeLeft(left.getOrDefault(p.getName(), limit));
+            p.setBufferTimeLeft(buffer);
+            PriorityTimer timer = timers == null ? null : timers.get(p.getId());
+            if (timer != null) {
+                timer.setCount(p.getPriorityTimeLeft());
+            }
+        }
+        // the player being waited for already passed resumeTimer while the game had no timer; this makes the timer,
+        // the other players get theirs the next time they are waited for
+        Player waited = game.getPlayer(game.getPriorityPlayerId());
+        if (waited != null && timers != null && !timers.containsKey(waited.getTurnControlledBy())) {
+            game.resumeTimer(waited.getTurnControlledBy());
+        }
+        return changed ? "The saved game had a match timer of " + (limit / 60) + " minutes, so this game's timer is now on" : null;
     }
 
     private static void restorePlayer(Game game, Player p, List<String[]> lines, Map<String, Player> byName,

@@ -411,3 +411,8 @@ button.link {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.saved-board-rules {
+  color: var(--gold);
+  margin: 2px 0 4px;
+}

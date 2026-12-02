@@ -110,6 +110,7 @@ interface Props {
 export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props) {
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const step = useStore((s) => s.game?.state?.step ?? null)
+  const over = useStore((s) => s.game?.over ?? false)
   const answerUuid = useStore((s) => s.answerUuid)
   const payMana = useStore((s) => s.payMana)
   const openZone = useUi((s) => s.openZone)
@@ -181,7 +182,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
             {player.life}
           </b>
         </span>
-        {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive} />}
+        {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive && !over} />}
       </div>
 
       <div className="pp-zones">

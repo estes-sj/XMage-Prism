@@ -647,7 +647,7 @@ final class WebSession {
                 }
                 List<GameSnapshots.Saved> saved = GameSnapshots.list(players);
                 reply(id, p -> p.set("games", Json.MAPPER.valueToTree(saved.stream().map(g -> java.util.Map.of(
-                        "gameId", g.gameId, "players", g.players, "turns", g.turns, "active", g.active, "saved", g.saved)).collect(java.util.stream.Collectors.toList()))));
+                        "gameId", g.gameId, "players", g.players, "turns", g.turns, "active", g.active, "saved", g.saved, "timer", g.timer)).collect(java.util.stream.Collectors.toList()))));
                 break;
             }
             case "boardRestore": {
