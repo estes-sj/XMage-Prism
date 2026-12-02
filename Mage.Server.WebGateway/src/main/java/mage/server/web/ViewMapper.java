@@ -360,8 +360,9 @@ final class ViewMapper {
                 c.getRules() == null ? List.of() : new ArrayList<>(c.getRules()),
                 c.getPower(),
                 c.getToughness(),
-                c.getLoyalty(),
-                c.getDefense(),
+                // the engine writes "0" for both on every permanent with counters (a Saga with lore counters)
+                c.getCardTypes().contains(CardType.PLANESWALKER) ? c.getLoyalty() : "",
+                c.getCardTypes().contains(CardType.BATTLE) ? c.getDefense() : "",
                 c.isFaceDown(),
                 c.isToken(),
                 c.isAbility(),

@@ -30,6 +30,7 @@ export const CHANGES: Version[] = [
       feature('The Documentation links open the project wiki, or the address the server sets'),
       fix('The gallery link in What\'s changed opens this server\'s gallery instead of another site'),
       fix('A decklist line that names both faces of a card, such as Witch Enchanter // Witch-Blessed Meadow, now finds the card instead of listing it under Not in XMage'),
+      fix('Sagas, enchantments and other permanents with counters no longer show a stray yellow 0 badge'),
     ],
   },
   {
