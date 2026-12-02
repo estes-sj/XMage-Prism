@@ -47,6 +47,9 @@ interface UiStore {
   /** names of players whose shared hand this player stopped looking at */
   hiddenHands: string[]
   setHandHidden: (name: string, hidden: boolean) => void
+  /** the log and chat take the whole side column, the card viewer and the stack put away */
+  logExpanded: boolean
+  setLogExpanded: (open: boolean) => void
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -74,6 +77,8 @@ export const useUi = create<UiStore>((set) => ({
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   setFeedbackOpen: (feedbackOpen) => set({ feedbackOpen }),
   setLogTab: (logTab) => set({ logTab }),
+  logExpanded: false,
+  setLogExpanded: (logExpanded) => set({ logExpanded }),
   hiddenHands: [],
   setHandHidden: (name, hidden) => set((s) => ({ hiddenHands: hidden ? [...new Set([...s.hiddenHands, name])] : s.hiddenHands.filter((n) => n !== name) })),
 }))

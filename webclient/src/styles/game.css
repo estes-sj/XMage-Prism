@@ -1998,3 +1998,16 @@ button.icon-btn.view-toggle {
     animation: none;
   }
 }
+
+/* the log expanded: it alone fills the side column */
+.sidebar.log-full {
+  grid-template-rows: minmax(0, 1fr);
+}
+.sidebar.log-full > :not(.log-panel) {
+  display: none;
+}
+.tabs .log-expand {
+  margin-left: auto;
+  align-self: center;
+  margin-right: 4px;
+}

@@ -52,6 +52,7 @@ export function GameScreen() {
   const stopWatching = useStore((s) => s.stopWatching)
   const [handKey, setHandKey] = useState('')
   const hiddenHands = useUi((s) => s.hiddenHands)
+  const logExpanded = useUi((s) => s.logExpanded)
   const setHandHidden = useUi((s) => s.setHandHidden)
   // a hand put away belongs to this game, the next game may have a player of the same name
   const gameId = game?.gameId
@@ -203,7 +204,7 @@ export function GameScreen() {
         <PhaseRail />
       </div>
 
-      <aside className="sidebar">
+      <aside className={logExpanded ? 'sidebar log-full' : 'sidebar'}>
         <Inspector />
         <StackPanel />
         <LogPanel />

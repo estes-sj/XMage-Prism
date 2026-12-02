@@ -44,6 +44,7 @@ export const CHANGES: Version[] = [
       fix('Attackers scrolled out of sight on a crowded battlefield draw their attack arrows too, from the edge of that battlefield'),
       fix("With three or more players on the flat board, each opponent's cards shrink to fit their space instead of being cut off at its edge"),
       feature('Computer turns play out more smoothly: a burst of their moves is drawn in steady steps instead of flickering, and new permanents fade in'),
+      feature('The game log has an expand button: the log and chat take the whole right column, and the same button gives the card viewer and the stack their place back'),
     ],
   },
   {

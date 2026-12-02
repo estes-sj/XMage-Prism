@@ -85,6 +85,16 @@ export const ZoomIcon = (p: P) => (
     <path d="M15 15l5 5M10.500 8v5M8 10.500h5" />
   </Icon>
 )
+export const ExpandIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+  </Icon>
+)
+export const CollapseIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M19 11h-6V5M5 13h6v6M13 11l7-7M11 13l-7 7" />
+  </Icon>
+)
 export const CloseIcon = (p: P) => (
   <Icon {...p}>
     <path d="M6 6l12 12M18 6L6 18" />

@@ -3,6 +3,7 @@ import { Rich } from '../../lib/richText'
 import { nameColor } from '../../lib/looks'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
+import { CollapseIcon, ExpandIcon } from '../icons'
 
 /** The game log and the chat, in tabs, newest at the bottom. */
 export function LogPanel() {
@@ -12,6 +13,8 @@ export function LogPanel() {
   const sendChat = useStore((s) => s.sendChat)
   const tab = useUi((s) => s.logTab)
   const setTab = useUi((s) => s.setLogTab)
+  const expanded = useUi((s) => s.logExpanded)
+  const setExpanded = useUi((s) => s.setLogExpanded)
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
   const lastChat = useRef(chat.length)
@@ -40,6 +43,16 @@ export function LogPanel() {
           }}
         >
           Chat{unread > 0 && <span className="count">{unread}</span>}
+        </button>
+        <button
+          className="icon-btn log-expand"
+          onClick={() => setExpanded(!expanded)}
+          aria-pressed={expanded}
+          title={expanded ? 'Give the card viewer and the stack their place back' : 'Let the log take the whole column'}
+          aria-label={expanded ? 'Shrink the log' : 'Expand the log'}
+          data-testid="log-expand"
+        >
+          {expanded ? <CollapseIcon size={15} /> : <ExpandIcon size={15} />}
         </button>
       </header>
       <div className="log-lines" data-testid={tab === 'log' ? 'log' : 'chat'}>
