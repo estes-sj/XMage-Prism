@@ -38,6 +38,7 @@ export const CHANGES: Version[] = [
       feature("The deck editor's Name (A to Z) sort lists every card alphabetically; before, each letter was sorted by mana value"),
       feature('The prompt bar shows whose turn it is as a badge at the start of its title, gold for Your turn, and it stays in sight when the bar shows a hint'),
       feature("When the game waits for you on someone else's turn (something on the stack, blockers, a choice), the prompt bar pulses orange with Your priority, the tab title says Your move, and a sound plays if you have not answered after a moment"),
+      feature("Choosing among cards (such as which card to put into your hand) opens in a window like the graveyard's: drag it aside to look at the table, your hand and the other zones while you choose"),
     ],
   },
   {

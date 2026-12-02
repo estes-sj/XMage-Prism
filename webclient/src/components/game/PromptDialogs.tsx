@@ -6,6 +6,7 @@ import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
 import { chosenTargets, possibleTargets } from './interaction'
 import { Modal } from './Modal'
+import { FloatingWindow } from './ZoneViewer'
 
 /** The prompts that need more room than the bar: lists of cards, choices, numbers and piles. */
 export function PromptDialogs() {
@@ -126,10 +127,13 @@ function CardListDialog({ event }: { event: GameEvent }) {
     }
   }
 
+  // a window like the graveyard's, not a dialog: the table, the hand and the zones stay in sight and can be looked at
   return (
-    <Modal
+    <FloatingWindow
       title={<Rich html={event.message ?? 'Choose'} />}
-      wide
+      raised
+      start={{ x: Math.max(16, (window.innerWidth - 760) / 2 - 120), y: 90 }}
+      place="card-list-dialog"
       testId="card-list-dialog"
       footer={
         <>
@@ -211,7 +215,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
           </li>
         </ul>
       )}
-    </Modal>
+    </FloatingWindow>
   )
 }
 

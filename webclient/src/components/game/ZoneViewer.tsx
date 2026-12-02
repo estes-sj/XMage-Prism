@@ -10,7 +10,7 @@ const lastPlace = new Map<string, { x: number; y: number }>()
 const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(x, 0), window.innerWidth - 120), y: Math.min(Math.max(y, 0), window.innerHeight - 40) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: string; onClose: () => void; children: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
@@ -19,6 +19,7 @@ export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 8
   })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   useEffect(() => {
+    if (!onClose) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -42,11 +43,14 @@ export function FloatingWindow({ title, onClose, children, start = { x: 80, y: 8
         onPointerUp={() => (drag.current = null)}
       >
         <h2>{title}</h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Close">
-          <CloseIcon size={16} />
-        </button>
+        {onClose && (
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <CloseIcon size={16} />
+          </button>
+        )}
       </header>
       <div className="float-body">{children}</div>
+      {footer && <footer className="modal-foot">{footer}</footer>}
     </div>
   )
 }
