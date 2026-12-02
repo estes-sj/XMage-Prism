@@ -509,12 +509,8 @@ final class ViewMapper {
         }
         return TWO_FACED.computeIfAbsent(set + "|" + c.getCardNumber(), k -> {
             CardInfo front = CardRepository.instance.findCard(set, c.getCardNumber());
-            return front != null && (notEmpty(front.getSecondSideName()) || notEmpty(front.getDoubleFacedSecondSideName()));
+            return front != null && !front.isMeldCard() && (front.isDoubleFaced() || front.isDoubleFacedCard());
         });
-    }
-
-    private static boolean notEmpty(String s) {
-        return s != null && !s.isEmpty();
     }
 
     private static String displayName(CardView c) {
