@@ -42,6 +42,7 @@ export const CHANGES: Version[] = [
       feature("Stop looking at an opponent's hand: the × beside its tab puts it away, and the game menu's Look at their hand again brings it back"),
       fix('In a game of three or more, You lost now shows as soon as you lose, not only once the engine gets round to removing you'),
       fix('Attackers scrolled out of sight on a crowded battlefield draw their attack arrows too, from the edge of that battlefield'),
+      fix("With three or more players on the flat board, each opponent's cards shrink to fit their space instead of being cut off at its edge"),
     ],
   },
   {

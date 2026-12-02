@@ -189,7 +189,7 @@ export function GameScreen() {
               {opponents.map((o) => (
                 <section key={o.id} className="seat theirs" data-testid="seat-theirs">
                   <PlayerPanel player={o} everyone={state.players} />
-                  <Battlefield player={o} top attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+                  <Battlefield player={o} top compact={opponents.length > 1} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
                 </section>
               ))}
             </div>

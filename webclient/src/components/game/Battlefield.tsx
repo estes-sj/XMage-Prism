@@ -48,15 +48,17 @@ interface Props {
   attackers: Set<string>
   blockers: Set<string>
   interaction: (card: Card) => { highlight: Highlight; uuid: string } | null
+  /** a narrow seat beside other opponents: its cards may shrink further before the rows scroll, so lands are not cut off */
+  compact?: boolean
 }
 
-export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction }: Props) {
+export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const maxWidth = Math.round(BASE_MAX_WIDTH * scale)
-  const minWidth = Math.max(40, Math.round(maxWidth * 0.4))
+  const minWidth = compact ? Math.max(32, Math.round(maxWidth * 0.25)) : Math.max(40, Math.round(maxWidth * 0.4))
 
   const layout: Layout | null = useMemo(
     () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows }) : null),
