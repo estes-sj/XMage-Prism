@@ -34,7 +34,7 @@ export const CHANGES: Version[] = [
       feature('Holding Z on a double-faced card shows both faces side by side, so you can read the back without transforming it'),
       feature('Computer opponents get made-up names, such as Vorrik or Ilsabet, instead of all being called Computer, and an AI tag beside their name'),
       feature('The window that asks which spell or ability of a card to play has a Cancel button'),
-      fix("The lobby's table list keeps a table's Start, Leave and Remove buttons inside its row, and its state on one line"),
+      fix("The lobby's table list keeps a table's Start, Leave and Remove buttons inside its row, and a long state such as Ready to start no longer turns into a squashed circle"),
       feature("The deck editor's Name (A to Z) sort lists every card alphabetically; before, each letter was sorted by mana value"),
       feature('The prompt bar shows whose turn it is as a badge at the start of its title, gold for Your turn, and it stays in sight when the bar shows a hint'),
       feature("When the game waits for you on someone else's turn (something on the stack to respond to, or blockers to declare), the prompt bar pulses orange with Your priority, the tab title says Your move, and a sound plays if you have not answered after a moment"),
