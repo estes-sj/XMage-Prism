@@ -40,6 +40,8 @@ export interface Card {
     source: Card;
     /** a modal double-faced card played or cast as its second face */
     backFace?: boolean;
+    /** a transforming or modal double-faced card: it has a picture of each face */
+    twoFaced?: boolean;
 }
 
 export interface CardGroup {

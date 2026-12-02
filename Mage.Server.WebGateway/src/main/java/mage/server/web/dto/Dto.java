@@ -82,7 +82,9 @@ public final class Dto {
             /** for an ability shown as a card (a trigger, a stack item): the card it comes from, which the original draws instead */
             Card source,
             /** the second face of a modal double-faced card, played or cast as that face: its picture is the back of the card */
-            boolean backFace) {
+            boolean backFace,
+            /** a transforming or modal double-faced card: it has a picture of each face */
+            boolean twoFaced) {
     }
 
     /** The totals include {@code restricted} mana, the parts that can only pay for some things (Crucible of the Spirit Dragon). */

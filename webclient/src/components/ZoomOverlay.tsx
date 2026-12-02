@@ -18,10 +18,18 @@ export function ZoomOverlay() {
   const image = !shown.ability && !shown.faceDown && !!shown.setCode
   // the picture of a Room is a portrait file with the card lying on its side
   const sideways = image && shown.subtypes.includes('Room')
+  // the other face of a double-faced card beside it: the picture shows the back when either flag is set
+  const back = !!shown.permanent?.transformed || !!shown.backFace
+  const other = image && shown.twoFaced ? (back ? { ...shown, backFace: false, permanent: shown.permanent && { ...shown.permanent, transformed: false } } : { ...shown, backFace: true }) : null
   return (
     <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
-      <div className="zoom-row">
+      <div className={other ? 'zoom-row two' : 'zoom-row'}>
         <div className={sideways ? 'zoom-card sideways' : 'zoom-card'}>{image ? <CardImage card={shown} size="large" large /> : <CardFace card={card} large />}</div>
+        {other && (
+          <div className="zoom-card other-face" data-testid="zoom-other-face">
+            <CardImage card={other} size="large" large />
+          </div>
+        )}
         {!sideways && (
           <div className="zoom-text">
             <CardDetails card={card} />

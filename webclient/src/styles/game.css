@@ -1904,3 +1904,12 @@ button.icon-btn.view-toggle {
 .zoom-text .inspector-rules {
   font-size: 15px;
 }
+
+/* a double-faced card shows both faces side by side while zoomed, the other face a little smaller */
+.zoom-row.two .zoom-card {
+  height: min(86vh, 900px, calc((100vw - 480px) / 2 * 1.4));
+}
+.zoom-row.two .zoom-card.other-face {
+  height: min(70vh, 760px, calc((100vw - 480px) / 2 * 1.2));
+  opacity: 0.92;
+}

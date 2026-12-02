@@ -247,7 +247,7 @@ final class ViewMapper {
                     for (SimpleCardView c : v.getCards().values()) {
                         cards.add(new Dto.Card(str(c.getId()), "", c.getExpansionSetCode(), c.getCardNumber(), "", 0,
                                 List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null,
-                                false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null, false));
+                                false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null, false, false));
                     }
                 }
                 out.add(new Dto.CardGroup(v.getName(), cards));
@@ -281,7 +281,7 @@ final class ViewMapper {
                         List.of(), List.of(), List.of(), List.of(), obj.getRules() == null ? List.of() : new ArrayList<>(obj.getRules()),
                         "", "", "", "", false, false, false, false, null,
                         marks.playable() != null && marks.playable().containsObject(obj.getId()), false, false, "COMMAND",
-                        List.of(), null, List.of(), null, null, obj.getImageFileName(), obj.getImageNumber(), null, false));
+                        List.of(), null, List.of(), null, null, obj.getImageFileName(), obj.getImageNumber(), null, false, false));
             }
         }
         return new Dto.Player(
@@ -380,7 +380,8 @@ final class ViewMapper {
                 c.getImageFileName(),
                 c.getImageNumber(),
                 withSource ? sourceOf(c, marks) : null,
-                backFace(c));
+                backFace(c),
+                twoFaced(c));
     }
 
     private static final Pattern CAST_COUNT = Pattern.compile("(\\d+) times? played from the command zone");
@@ -496,6 +497,24 @@ final class ViewMapper {
             return front != null && !front.getName().equals(c.getName())
                     && (c.getName().equals(front.getSecondSideName()) || c.getName().equals(front.getDoubleFacedSecondSideName()));
         });
+    }
+
+    private static final Map<String, Boolean> TWO_FACED = new ConcurrentHashMap<>();
+
+    /** A transforming or modal double-faced card, from the card database: its printing has a picture of each face. */
+    private static boolean twoFaced(CardView c) {
+        String set = c.getExpansionSetCode();
+        if (c.isToken() || c.isAbility() || c.isFaceDown() || set == null || set.isEmpty() || c.getCardNumber() == null || c.getCardNumber().isEmpty()) {
+            return false;
+        }
+        return TWO_FACED.computeIfAbsent(set + "|" + c.getCardNumber(), k -> {
+            CardInfo front = CardRepository.instance.findCard(set, c.getCardNumber());
+            return front != null && (notEmpty(front.getSecondSideName()) || notEmpty(front.getDoubleFacedSecondSideName()));
+        });
+    }
+
+    private static boolean notEmpty(String s) {
+        return s != null && !s.isEmpty();
     }
 
     private static String displayName(CardView c) {
