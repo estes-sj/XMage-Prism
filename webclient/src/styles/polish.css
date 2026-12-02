@@ -1139,10 +1139,12 @@ kbd {
   border: 0;
 }
 
-/* the state badge and the row's buttons stay on one line */
-.state,
+/* the row's buttons stay on one line; a state that wraps ("Ready to start") is a rounded box, not a pill */
 .tables td.actions {
   white-space: nowrap;
+}
+.tables .state {
+  border-radius: 8px;
 }
 .tables td.actions .row {
   flex-wrap: nowrap;
