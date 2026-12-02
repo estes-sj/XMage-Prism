@@ -41,6 +41,7 @@ export const CHANGES: Version[] = [
       feature("Choosing among cards (such as which card to put into your hand) opens in a window like the graveyard's: drag it aside to look at the table, your hand and the other zones while you choose"),
       feature("Stop looking at an opponent's hand: the × beside its tab puts it away, and the game menu's Look at their hand again brings it back"),
       fix('In a game of three or more, You lost now shows as soon as you lose, not only once the engine gets round to removing you'),
+      fix('Attackers scrolled out of sight on a crowded battlefield draw their attack arrows too, from the edge of that battlefield'),
     ],
   },
   {

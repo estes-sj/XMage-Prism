@@ -11,22 +11,22 @@ interface Arrow {
   y2: number
 }
 
-function center(el: Element, root: DOMRect) {
+/**
+ * Where an arrow starts or ends on an element, relative to the host. A card a scrolling or clipping ancestor (a crowded
+ * battlefield, the stack list, a player panel) has scrolled out of view is pinned to that ancestor's nearest edge, so an
+ * attacker below the fold still draws its arrow.
+ */
+function anchor(el: Element, host: Element, root: DOMRect) {
   const r = el.getBoundingClientRect()
-  return { x: r.left + r.width / 2 - root.left, y: r.top + r.height / 2 - root.top }
-}
-
-/** False when a scrolling or clipping ancestor (the stack list, a player panel) has scrolled the element out of view. */
-function inView(el: Element, host: Element): boolean {
-  const r = el.getBoundingClientRect()
-  const cx = r.left + r.width / 2
-  const cy = r.top + r.height / 2
+  let x = r.left + r.width / 2
+  let y = r.top + r.height / 2
   for (let p = el.parentElement; p && p !== host; p = p.parentElement) {
     if (getComputedStyle(p).overflowY === 'visible') continue
     const b = p.getBoundingClientRect()
-    if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) return false
+    x = Math.min(Math.max(x, b.left + 6), b.right - 6)
+    y = Math.min(Math.max(y, b.top + 6), b.bottom - 6)
   }
-  return true
+  return { x: x - root.left, y: y - root.top }
 }
 
 /**
@@ -56,9 +56,9 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       const add = (id: string, kind: Arrow['kind'], from: string, to: string) => {
         const a = find(from)
         const b = find(to)
-        if (!a || !b || a === b || !inView(a, host) || !inView(b, host)) return
-        const p = center(a, box)
-        const q = center(b, box)
+        if (!a || !b || a === b) return
+        const p = anchor(a, host, box)
+        const q = anchor(b, host, box)
         out.push({ id, kind, x1: p.x, y1: p.y, x2: q.x, y2: q.y })
       }
       for (const group of game.combat) {
@@ -71,9 +71,9 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         // a modal spell can name the same target once per mode
         for (const target of new Set(item.targets)) {
           const dest = find(target)
-          if (!dest || !inView(source, host) || !inView(dest, host)) continue
-          const p = center(source, box)
-          const q = center(dest, box)
+          if (!dest) continue
+          const p = anchor(source, host, box)
+          const q = anchor(dest, host, box)
           out.push({ id: `t-${item.id}-${target}`, kind: 'target', x1: p.x, y1: p.y, x2: q.x, y2: q.y })
         }
       }
