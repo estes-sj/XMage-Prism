@@ -35,8 +35,8 @@ function useAutoPass() {
 }
 
 /**
- * The engine waits for you on someone else's turn, past what auto-pass answers: something on the stack, blockers, a
- * choice. Easy to miss while watching the computers play, so the bar pulses and, if nobody answers, a sound plays.
+ * The engine waits for you on someone else's turn, past what auto-pass answers: something on the stack to respond to,
+ * or blockers to declare. Easy to miss while watching the computers play, so the bar pulses and, if nobody answers, a sound plays.
  */
 function useRespondAlert(respond: boolean, promptKey: unknown) {
   useEffect(() => {
@@ -71,7 +71,8 @@ export function PromptBar() {
   const g = game
   const respond =
     !!g?.prompt && !!g.state && !g.over && !g.watching && !g.replay && g.state.activePlayerId !== g.state.myPlayerId &&
-    (g.state.stack.length > 0 || g.prompt.type !== 'GAME_SELECT' || g.state.step === 'DECLARE_BLOCKERS')
+    // only the plain "Done" prompt: paying for or targeting your own spell is something you are already doing
+    g.prompt.type === 'GAME_SELECT' && (g.state.stack.length > 0 || g.state.step === 'DECLARE_BLOCKERS')
   useRespondAlert(respond, g?.prompt)
   if (!game) return null
   const state = game.state
