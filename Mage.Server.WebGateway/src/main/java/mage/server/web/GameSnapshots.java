@@ -427,7 +427,7 @@ final class GameSnapshots {
                     List<String> first = open(files.get(0));
                     players = first.stream()
                             .filter(l -> l.startsWith("player\t")).map(l -> l.substring(7)).collect(Collectors.toList());
-                    timer = first.stream().filter(l -> l.startsWith("timer\t")).map(l -> Integer.parseInt(l.split("\t")[1].trim())).findFirst().orElse(-1);
+                    timer = timer(first);
                     if (Collections.disjoint(players, playerNames)) {
                         continue;
                     }
@@ -513,6 +513,20 @@ final class GameSnapshots {
         watched.put(game.getId(), -1);
         maybeSave(game);
         return problems;
+    }
+
+    /** The saved match timer in seconds, 0 for none, -1 for files from before it was saved. */
+    static int timer(List<String> lines) {
+        return lines.stream().filter(l -> l.startsWith("timer\t")).map(l -> Integer.parseInt(l.split("\t")[1].trim())).findFirst().orElse(-1);
+    }
+
+    /** Says how a load would change the game's timer rules, or "" when it would not. */
+    static String timerNote(Game game, List<String> lines) {
+        int saved = timer(lines);
+        if (saved > 0 && game.getPriorityTime() == 0) {
+            return " That game had a " + (saved / 60) + " minute match timer, loading it turns this game's timer on.";
+        }
+        return saved == 0 && game.getPriorityTime() > 0 ? " That game had no match timer, loading it turns this game's timer off." : "";
     }
 
     /**

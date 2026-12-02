@@ -937,7 +937,8 @@ final class WebSession {
         game.informPlayers(userName + " asks to load " + what
                 + (waiting.isEmpty() ? "" : ". Waiting for " + String.join(", ", waiting) + " to agree"));
         Dto.UserRequest question = new Dto.UserRequest("Load a saved board",
-                userName + " wants to replace this game's board with " + what + ". It loads only if every player agrees.",
+                userName + " wants to replace this game's board with " + what + ". It loads only if every player agrees."
+                        + GameSnapshots.timerNote(game, lines),
                 load.nonce, userName, gameId.toString(), "", "",
                 List.of(new Dto.RequestButton("Load it", "BOARD_LOAD_YES"), new Dto.RequestButton("No", "BOARD_LOAD_NO")));
         for (WebSession s : askees) {
