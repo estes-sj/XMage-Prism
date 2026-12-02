@@ -10,6 +10,7 @@ import {
   isPromptType,
   PROTOCOL_VERSION,
   type Card,
+  type CardGroup,
   type Chat,
   type DeckPreview,
   type DeckRequest,
@@ -51,6 +52,9 @@ export interface GameSession {
   watching: boolean
   /** a saved game played back from the server, the controls step through it */
   replay: boolean
+  /** revealed and looked-at cards kept from the update that showed them: the engine clears them with its next update,
+   *  the original keeps their windows open until closed */
+  shown?: { revealed: CardGroup[]; lookedAt: CardGroup[] }
   /** dice, counters and notes on the 3D table, shared with everyone in the game */
   toys?: Toy[]
   /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
@@ -186,6 +190,13 @@ function readDeck(): string {
 
 function same<T>(a: T, b: T): boolean {
   return a === b || JSON.stringify(a) === JSON.stringify(b)
+}
+
+/** Groups by name: a new one replaces the old of that name, the others stay until their window is closed. */
+export function keepGroups(prev: CardGroup[], next: CardGroup[]): CardGroup[] {
+  const fresh = next.filter((g) => g.cards.length > 0)
+  if (!fresh.length) return prev
+  return [...prev.filter((g) => !fresh.some((f) => f.name === g.name)), ...fresh]
 }
 
 function internCards(prev: Card[] | undefined, next: Card[]): Card[] {
@@ -479,6 +490,10 @@ export const useStore = create<Store>((set, get) => {
         else if (state.hand.length > g.state.hand.length) play('OnDraw')
       }
       const next: Partial<GameSession> = { state }
+      if (state && (state.revealed.length || state.lookedAt.length)) {
+        const prev = g.shown ?? { revealed: [], lookedAt: [] }
+        next.shown = { revealed: keepGroups(prev.revealed, state.revealed), lookedAt: keepGroups(prev.lookedAt, state.lookedAt) }
+      }
       if (isPromptType(env.type)) {
         next.prompt = { type: env.type, event: { ...event, game: state as Game } }
       } else if (env.type === 'GAME_OVER') {

@@ -136,13 +136,15 @@ export function ZoneViewer() {
  */
 export function AutoWindows() {
   const state = useStore((s) => s.game?.state)
+  // kept past the update that showed them, the engine clears them with its next one
+  const shown = useStore((s) => s.game?.shown)
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const answerUuid = useStore((s) => s.answerUuid)
   const [closed, setClosed] = useState<Record<string, string>>({})
   if (!state) return null
   const groups = [
-    ...(state.revealed ?? []).map((g) => ({ kind: 'Revealed', g })),
-    ...(state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
+    ...(shown?.revealed ?? state.revealed ?? []).map((g) => ({ kind: 'Revealed', g })),
+    ...(shown?.lookedAt ?? state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
     ...(state.exileZones ?? []).map((g) => ({ kind: 'Exile', g })),
     ...(state.companions ?? []).map((g) => ({ kind: 'Companion', g })),
   ].filter(({ g }) => g.cards.length > 0)

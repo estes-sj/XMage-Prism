@@ -1962,10 +1962,17 @@ button.icon-btn.view-toggle {
   box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 1px #6f8bb8aa;
 }
 .turn-chip.start {
-  padding-left: 9px;
-  background: linear-gradient(180deg, #34503f, #1d3127);
-  color: #cdeedb;
-  box-shadow: inset 0 1px 0 #ffffff22, 0 0 0 1px #4f8a68aa;
+  background: linear-gradient(180deg, #4b8a66, #24533a);
+  color: #e6fff0;
+  box-shadow: inset 0 1px 0 #ffffff40, 0 0 0 1px #173a27, 0 0 10px #4be07c55;
+}
+.chip-icon {
+  background: radial-gradient(circle at 50% 35%, #2f6e4b, #12301f);
+}
+.chip-icon rect {
+  fill: #f4fff8;
+  stroke: #12301f;
+  stroke-width: 0.8;
 }
 .prompt-sub .turn-chip {
   height: 15px;

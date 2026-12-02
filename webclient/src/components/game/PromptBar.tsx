@@ -110,7 +110,15 @@ export function PromptBar() {
   // no active player yet while the opening hands are kept or sent back
   const turnChip = state ? (
     <span className={`turn-chip ${active ? (active.you ? 'mine' : 'theirs') : 'start'}`} data-testid="turn-chip">
-      {active && <img className="chip-avatar" src={avatarUrl(avatarFor(active.name, active.you ? myAvatar : null))} alt="" draggable={false} />}
+      {active ? (
+        <img className="chip-avatar" src={avatarUrl(avatarFor(active.name, active.you ? myAvatar : null))} alt="" draggable={false} />
+      ) : (
+        // two fanned cards in the avatar's place
+        <svg className="chip-avatar chip-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="3.2" y="3.6" width="6" height="8.4" rx="1" transform="rotate(-14 6.2 7.8)" />
+          <rect x="6.6" y="3.6" width="6" height="8.4" rx="1" transform="rotate(12 9.6 7.8)" />
+        </svg>
+      )}
       {active ? (active.you ? 'Your turn' : `${active.name}'s turn`) : 'Opening hands'}
     </span>
   ) : null

@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      fix('Cards you look at or that get revealed, like the top seven from Orb of Dragonkind, stay in their window until you close it, instead of vanishing with the next update'),
+      feature('The Opening hands chip gets the same look as the turn chips, with a card icon'),
       feature('New games start as a Commander Duel with one free mulligan, and the quick fill buttons are Duel, Commander Duel, Free For All and Commander Free For All'),
       fix('The prompt bar no longer shows a blank "\'s turn" while the opening hands are kept: it says Opening hands'),
       feature('Cleaner turn and priority chips in the prompt bar, with the player\'s picture, and Your priority sits at the right end'),
