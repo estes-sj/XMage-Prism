@@ -1,4 +1,5 @@
 import { WhatsChanged } from './lobby/WhatsChanged'
+import { useLobbyNotice } from '../lib/useDocs'
 import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
@@ -508,6 +509,7 @@ export function Lobby() {
   const setFeedback = useUi((s) => s.setFeedbackOpen)
   const registered = useStore((s) => s.registered)
   const [account, setAccount] = useState(false)
+  const notice = useLobbyNotice()
 
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
@@ -516,7 +518,7 @@ export function Lobby() {
 
   return (
     <div className="lobby">
-      <div className="ip-note">IP whitelist is enabled</div>
+      {notice && <div className="ip-note">{notice}</div>}
       <header className="topbar">
         <h1 className="wordmark">XMage</h1>
         <Pips />

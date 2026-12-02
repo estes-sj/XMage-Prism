@@ -1,18 +1,38 @@
 import { useEffect, useState } from 'react'
 
-let loaded: Promise<string> | null = null
+interface ServerConfig {
+  docsUrl?: string
+  notice?: string
+}
+
+let loaded: Promise<ServerConfig> | null = null
 
 const WIKI = 'https://github.com/estes-sj/xmage-tabletop/wiki'
 
-/** Where the documentation is: the server's DOCS_URL, else the project wiki (also when the server cannot be asked). */
-function loadDocsUrl(): Promise<string> {
+/** The server's /config.json, empty when it cannot be asked (the page is then probably served by the dev server). */
+function loadConfig(): Promise<ServerConfig> {
   if (!loaded) {
     loaded = fetch('/config.json')
-      .then((r) => ((r.ok ? r.json() : {}) as Promise<{ docsUrl?: string }> | { docsUrl?: string }))
-      .then(({ docsUrl }) => docsUrl || WIKI)
-      .catch(() => WIKI)
+      .then((r) => (r.ok ? (r.json() as Promise<ServerConfig>) : {}))
+      .catch(() => ({}))
   }
   return loaded
+}
+
+/** Where the documentation is: the server's DOCS_URL, else the project wiki. */
+const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || WIKI)
+
+/** The server's LOBBY_NOTICE, a line shown above the lobby; empty for none. */
+export function useLobbyNotice(): string {
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    let live = true
+    void loadConfig().then((c) => live && setNotice(c.notice ?? ''))
+    return () => {
+      live = false
+    }
+  }, [])
+  return notice
 }
 
 export function useDocsUrl(): string | null {

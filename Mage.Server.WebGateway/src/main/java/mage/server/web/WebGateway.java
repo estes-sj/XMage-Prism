@@ -63,7 +63,8 @@ public final class WebGateway {
 
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
-        app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""))));
+        app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""),
+                "notice", java.util.Objects.requireNonNullElse(System.getenv("LOBBY_NOTICE"), ""))));
         // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
         ScryfallPrints prints = ScryfallPrints.fromSettings();
         ImageProxy images = ImageProxy.fromSettings(prints);
