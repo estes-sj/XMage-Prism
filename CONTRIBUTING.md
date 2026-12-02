@@ -34,4 +34,6 @@ The gateway's unit tests run inside the image build (`docker compose build`). Th
 ## Style
 
 - Match the surrounding code: its naming, comment density and idioms.
-- A change players can notice gets a line in `webclient/src/changelog.ts`, as `fix()` or `feature()`.
+- A change players can notice gets a line in `webclient/src/changelog.ts`, as `fix()` or `feature()`. It goes into the top version
+  while that version has no git tag; after a release, start a new version (patch for fixes only, minor for features)
+  and set the same version in `webclient/package.json`.
