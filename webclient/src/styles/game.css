@@ -1982,3 +1982,19 @@ button.icon-btn.view-toggle {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
+
+/* a permanent that arrives fades in with a short glint, so a burst of computer plays reads as a flow, not a flicker */
+.bf-canvas > .card-tile {
+  animation: card-arrive 0.3s ease-out backwards;
+}
+@keyframes card-arrive {
+  from {
+    opacity: 0;
+    filter: brightness(1.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-canvas > .card-tile {
+    animation: none;
+  }
+}

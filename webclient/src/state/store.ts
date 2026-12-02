@@ -319,6 +319,40 @@ export const useStore = create<Store>((set, get) => {
   const updateGame = (patch: (g: GameSession) => Partial<GameSession>) =>
     set((s) => (s.game ? { game: { ...s.game, ...patch(s.game) } } : {}))
 
+  // a computer's turn arrives as a burst of updates a few milliseconds apart, and drawn one by one the board flickers:
+  // updates that ask nothing of the player are drawn at most every PACE_MS, all of them in order, and any other message
+  // first draws what waits, so a prompt is never late
+  const PACE_MS = 140
+  let paced: ((g: GameSession) => Partial<GameSession>)[] = []
+  let pacedTimer: ReturnType<typeof setTimeout> | null = null
+  let lastDrawn = 0
+  function flushPaced() {
+    if (pacedTimer) clearTimeout(pacedTimer)
+    pacedTimer = null
+    if (!paced.length) return
+    const patches = paced
+    paced = []
+    lastDrawn = Date.now()
+    updateGame((g) => {
+      let now = g
+      let out: Partial<GameSession> = {}
+      for (const patch of patches) {
+        const next = patch(now)
+        now = { ...now, ...next }
+        out = { ...out, ...next }
+      }
+      return out
+    })
+  }
+  function pace(patch: (g: GameSession) => Partial<GameSession>) {
+    paced.push(patch)
+    if (pacedTimer) return
+    const wait = lastDrawn + PACE_MS - Date.now()
+    if (wait <= 0) flushPaced()
+    else pacedTimer = setTimeout(flushPaced, wait)
+  }
+  const PACED = new Set(['GAME_UPDATE', 'GAME_UPDATE_AND_INFORM', 'GAME_INFORM_PERSONAL', 'CHATMESSAGE'])
+
   /** A die or coin a card rolled, shown as toys when the player asked for it in the settings. */
   function showCardRoll(line: string) {
     const game = get().game
@@ -336,6 +370,7 @@ export const useStore = create<Store>((set, get) => {
   }
 
   function handleEnvelope(env: Envelope) {
+    if (!PACED.has(env.type)) flushPaced()
     if (env.unmapped) {
       // the e2e guards fail a test when the server sent something the client cannot show
       dropped.push(env.type)
@@ -421,7 +456,7 @@ export const useStore = create<Store>((set, get) => {
         if (env.objectId && env.objectId === get().roomChatId) set((s) => ({ roomChat: [...s.roomChat.slice(-299), message] }))
         // what happens in the game (casts, draws, turns) is the game log, as in the original's game panel, not chat
         else if (message.messageType === 'GAME' && get().game) {
-          updateGame((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
+          pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
           showCardRoll(message.message ?? '')
         }
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
@@ -437,7 +472,7 @@ export const useStore = create<Store>((set, get) => {
     }
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
-    updateGame((g) => {
+    ;(PACED.has(env.type) ? pace : updateGame)((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
       if (g.state && state) {
         if (state.stack.length > g.state.stack.length) play('OnStackNew')
