@@ -215,12 +215,22 @@ function CardListDialog({ event }: { event: GameEvent }) {
   )
 }
 
+/** the engine's own Cancel entry in a list of modes */
+const CANCEL_ID = '0125bd0c-5610-4eba-bc80-fc6d0a7b9de6'
+
 function AbilityDialog({ event }: { event: GameEvent }) {
   const answerUuid = useStore((s) => s.answerUuid)
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const abilities = event.abilities ?? []
   return (
-    <Modal title={<Rich html={event.message ?? 'Choose an ability'} />} testId="ability-dialog">
+    <Modal
+      title={<Rich html={event.message ?? 'Choose an ability'} />}
+      testId="ability-dialog"
+      // as the original: false backs out of playing the card (a spell cast for free falls back to its main half)
+      footer={abilities.some((a) => a.id === CANCEL_ID) ? undefined : <button onClick={() => void answerBoolean(false)} data-testid="ability-cancel">Cancel</button>}
+    >
       <ul className="choice-list">
-        {(event.abilities ?? []).map((a) => (
+        {abilities.map((a) => (
           <li key={a.id}>
             <button onClick={() => void answerUuid(a.id)}>
               <Rich html={a.text} />

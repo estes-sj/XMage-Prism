@@ -33,6 +33,7 @@ export const CHANGES: Version[] = [
       fix('Sagas, enchantments and other permanents with counters no longer show a stray yellow 0 badge'),
       feature('Holding Z on a double-faced card shows both faces side by side, so you can read the back without transforming it'),
       feature('Computer opponents get made-up names, such as Vorrik or Ilsabet, instead of all being called Computer'),
+      feature('The window that asks which spell or ability of a card to play has a Cancel button'),
     ],
   },
   {
