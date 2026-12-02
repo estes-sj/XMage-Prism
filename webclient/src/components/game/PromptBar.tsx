@@ -4,6 +4,7 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
+import { play } from '../../lib/sounds'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
 function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
@@ -34,6 +35,26 @@ function useAutoPass() {
 }
 
 /**
+ * The engine waits for you on someone else's turn, past what auto-pass answers: something on the stack, blockers, a
+ * choice. Easy to miss while watching the computers play, so the bar pulses and, if nobody answers, a sound plays.
+ */
+function useRespondAlert(respond: boolean, promptKey: unknown) {
+  useEffect(() => {
+    if (!respond) return
+    const title = document.title
+    document.title = `● Your move · ${title}`
+    // a moment first, auto-pass and quick hands answer most prompts before it
+    const first = setTimeout(() => play('FeedbackNeeded'), 1500)
+    const again = setInterval(() => play('FeedbackNeeded'), 20000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(again)
+      document.title = title
+    }
+  }, [respond, promptKey])
+}
+
+/**
  * The bar above the hand, like the original's feedback panel: blue when the engine waits for you, green when it waits
  * for someone else. The buttons carry the engine's own labels ("Mulligan" and "Keep", not "Yes" and "No").
  */
@@ -47,6 +68,11 @@ export function PromptBar() {
   const autoPass = useSettings((s) => s.ui.autoPass)
   const setUi = useSettings((s) => s.setUi)
   useAutoPass()
+  const g = game
+  const respond =
+    !!g?.prompt && !!g.state && !g.over && !g.watching && !g.replay && g.state.activePlayerId !== g.state.myPlayerId &&
+    (g.state.stack.length > 0 || g.prompt.type !== 'GAME_SELECT' || g.state.step === 'DECLARE_BLOCKERS')
+  useRespondAlert(respond, g?.prompt)
   if (!game) return null
   const state = game.state
   const prompt = game.prompt
@@ -63,7 +89,11 @@ export function PromptBar() {
       </span>
     ) : null
   const tint = phaseTint(state?.step)
-  const turn = state ? `${active?.you ? 'Your turn' : `${active?.name ?? ''}'s turn`} / ${stepLabel(state.step)}` : ''
+  const turnChip = state ? (
+    <span className={`turn-chip ${active?.you ? 'mine' : 'theirs'}`} data-testid="turn-chip">
+      {active?.you ? 'Your turn' : `${active?.name ?? ''}'s turn`}
+    </span>
+  ) : null
 
   // after an answer the bar keeps the shape of the prompt it answered, buttons disabled, until the next prompt arrives:
   // swapping to a button-less layout in between made the buttons jump on every step
@@ -73,7 +103,7 @@ export function PromptBar() {
     return (
       <div className="prompt waiting" data-testid="prompt-waiting">
         <div className="prompt-title">{game.over ? 'The game is over' : game.info ? <Rich html={game.info} /> : 'Waiting…'}</div>
-        <div className="prompt-sub">{!game.over && turn}</div>
+        <div className="prompt-sub">{!game.over && state && <>{turnChip} {stepLabel(state.step)}</>}</div>
         <div className="prompt-buttons">
           {/* the result dialog was put away to look at the table */}
           {game.over && (
@@ -109,8 +139,13 @@ export function PromptBar() {
   const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
 
   return (
-    <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}${active?.you ? ' mine' : ''}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
-      <div className="prompt-title">{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</div>
+    <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}${active?.you ? ' mine' : ''}${respond ? ' respond' : ''}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
+      <div className="prompt-title">
+        {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
+        {turnChip}
+        {respond && <span className="respond-chip">Your priority</span>}{' '}
+        {idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}
+      </div>
       <div className="prompt-sub">
         {/* in place of the turn, so the bar keeps its height and its buttons stay put */}
         {!idle && game.hint ? (
@@ -118,7 +153,7 @@ export function PromptBar() {
             <Rich html={game.hint} />
           </span>
         ) : (
-          turn
+          state && stepLabel(state.step)
         )}{' '}
         {stackChip}
       </div>

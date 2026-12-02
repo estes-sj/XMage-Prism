@@ -36,6 +36,8 @@ export const CHANGES: Version[] = [
       feature('The window that asks which spell or ability of a card to play has a Cancel button'),
       fix("The lobby's table list keeps a table's Start, Leave and Remove buttons inside its row, and its state on one line"),
       feature("The deck editor's Name (A to Z) sort lists every card alphabetically; before, each letter was sorted by mana value"),
+      feature('The prompt bar shows whose turn it is as a badge at the start of its title, gold for Your turn, and it stays in sight when the bar shows a hint'),
+      feature("When the game waits for you on someone else's turn (something on the stack, blockers, a choice), the prompt bar pulses orange with Your priority, the tab title says Your move, and a sound plays if you have not answered after a moment"),
     ],
   },
   {
