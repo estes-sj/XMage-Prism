@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { CHANGES } from '../../changelog'
 
-const DAYS_PER_PAGE = 3
+const VERSIONS_PER_PAGE = 2
 
 /** Opens the gallery in this window: the lobby keeps its state across the hash change, and an installed app or the desktop app would send a new window to the browser. */
 function openGallery(e: MouseEvent) {
@@ -27,22 +27,21 @@ function Bullet({ text }: { text: string }) {
   )
 }
 
-const when = (day: string, long = false) =>
-  new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { weekday: long ? 'long' : undefined, month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+const when = (day: string) => new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 
-/** The changes players can notice: a closed bar with the date of the last update, newest day first when opened, a few days to a page. */
+/** The changes players can notice: a closed bar with the current version, newest version first when opened, a few to a page. */
 export function WhatsChanged() {
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(0)
-  const pages = Math.max(1, Math.ceil(CHANGES.length / DAYS_PER_PAGE))
-  const days = CHANGES.slice(page * DAYS_PER_PAGE, (page + 1) * DAYS_PER_PAGE)
+  const pages = Math.max(1, Math.ceil(CHANGES.length / VERSIONS_PER_PAGE))
+  const versions = CHANGES.slice(page * VERSIONS_PER_PAGE, (page + 1) * VERSIONS_PER_PAGE)
   return (
     <section className={open ? 'whats-changed open' : 'whats-changed'} data-testid="whats-changed" aria-label="What's changed">
       <div className="wc-head">
         <button className="wc-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="wc-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>
           <strong>What’s changed</strong>
-          {CHANGES[0] && <span className="muted">(last update {when(CHANGES[0].day)})</span>}
+          {CHANGES[0] && <span className="muted">(v{CHANGES[0].version}, {when(CHANGES[0].date)})</span>}
         </button>
         {open && pages > 1 && (
           <span className="wc-pager">
@@ -67,9 +66,11 @@ export function WhatsChanged() {
       </p>
       {open && (
         <div className="wc-body">
-          {days.map((d) => (
-            <div key={d.day} className="wc-day">
-              <h3>{when(d.day, true)}</h3>
+          {versions.map((d) => (
+            <div key={d.version} className="wc-day">
+              <h3>
+                v{d.version} · {when(d.date)}
+              </h3>
               <ul>
                 {d.items.map((c) => (
                   <li key={c.text} className={`wc-${c.kind}`}>

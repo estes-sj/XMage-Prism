@@ -1,14 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { CHANGES } from './changelog'
+import pkg from '../package.json'
+
+const parts = (v: string) => v.split('.').map(Number)
+const newer = (a: string, b: string) => {
+  const [x, y] = [parts(a), parts(b)]
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+}
 
 describe('changelog', () => {
-  it('lists days newest first, one entry per day', () => {
-    const days = CHANGES.map((d) => d.day)
-    expect(days).toEqual([...days].sort().reverse())
-    expect(new Set(days).size).toBe(days.length)
+  it('lists versions newest first, each once, all below 1.0.0', () => {
+    for (const v of CHANGES) expect(v.version).toMatch(/^0\.\d+\.\d+$/)
+    for (let i = 1; i < CHANGES.length; i++) expect(newer(CHANGES[i - 1].version, CHANGES[i].version), CHANGES[i].version).toBeGreaterThan(0)
+  })
+
+  it('dates never go up from one version to the next older one', () => {
+    for (const v of CHANGES) expect(v.date).toMatch(/^\d{4}-\d\d-\d\d$/)
+    for (let i = 1; i < CHANGES.length; i++) expect(CHANGES[i - 1].date >= CHANGES[i].date, CHANGES[i].version).toBe(true)
+  })
+
+  it('the top version is the client package version', () => {
+    expect(CHANGES[0].version).toBe(pkg.version)
   })
 
   it('marks every change as a bug fix or a new feature', () => {
-    for (const d of CHANGES) for (const c of d.items) expect(['fix', 'feature'], c.text).toContain(c.kind)
+    for (const v of CHANGES) for (const c of v.items) expect(['fix', 'feature'], c.text).toContain(c.kind)
   })
 })
