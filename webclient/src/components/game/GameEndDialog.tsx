@@ -21,7 +21,9 @@ export function GameEndDialog() {
   const hide = useUi((s) => s.setResultHiddenFor)
   const me = game?.state?.players.find((p) => p.you)
   // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
-  const lostLine = !!me && !!game && game.log.some((line) => lostPattern(me.name).test(plain(line)))
+  // only while two others play on: in a duel the same line comes just before the end of the game
+  const playingOn = (game?.state?.players ?? []).filter((p) => !p.you && !p.left).length >= 2
+  const lostLine = !!me && !!game && playingOn && game.log.some((line) => lostPattern(me.name).test(plain(line)))
   // with three or more players the game goes on after you lose; the end of the game comes only when the others finish
   if (game && !game.over && !game.watching && !game.replay && (me?.left || lostLine) && !watchOn) {
     return (
