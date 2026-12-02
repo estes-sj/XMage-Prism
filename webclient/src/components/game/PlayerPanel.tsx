@@ -160,6 +160,12 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
         <span className="pp-name" title={player.name}>
           {player.name}
         </span>
+        {/* computers have made-up names, the tag tells them apart from people */}
+        {!player.human && (
+          <span className="tag" title="A computer player">
+            AI
+          </span>
+        )}
         {player.hasPriority && <span className="tag priority">priority</span>}
         {player.monarch && (
           <span className="tag" title="The monarch">
