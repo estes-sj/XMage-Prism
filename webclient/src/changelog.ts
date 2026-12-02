@@ -23,7 +23,7 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-03',
+    date: '2026-12-02',
     items: [
       feature('XMage Tabletop is open source: the code, a wiki with guides for running your own server, and the issue tracker are at [github.com/estes-sj/xmage-tabletop](https://github.com/estes-sj/xmage-tabletop)'),
       feature('What\'s changed lists versions instead of days'),
