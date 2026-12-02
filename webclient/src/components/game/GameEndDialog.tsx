@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { useStore } from '../../state/store'
-import { Rich } from '../../lib/richText'
+import { plain, Rich } from '../../lib/richText'
 import { useUi } from '../../lib/useUi'
 import { Modal } from './Modal'
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** "Bob has lost the game" and "Bob lost the game due to having 0 or less life", as the engine logs them. */
+export const lostPattern = (name: string) => new RegExp(`^${escape(name)} (has )?lost the game\\b`)
 
 /** The result and, on a second tab, how each player ended. */
 export function GameEndDialog() {
@@ -15,8 +20,10 @@ export function GameEndDialog() {
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
   const me = game?.state?.players.find((p) => p.you)
+  // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
+  const lostLine = !!me && !!game && game.log.some((line) => lostPattern(me.name).test(plain(line)))
   // with three or more players the game goes on after you lose; the end of the game comes only when the others finish
-  if (game && !game.over && !game.watching && me?.left && !watchOn) {
+  if (game && !game.over && !game.watching && !game.replay && (me?.left || lostLine) && !watchOn) {
     return (
       <Modal
         title="You lost"

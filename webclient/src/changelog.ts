@@ -40,6 +40,7 @@ export const CHANGES: Version[] = [
       feature("When the game waits for you on someone else's turn (something on the stack, blockers, a choice), the prompt bar pulses orange with Your priority, the tab title says Your move, and a sound plays if you have not answered after a moment"),
       feature("Choosing among cards (such as which card to put into your hand) opens in a window like the graveyard's: drag it aside to look at the table, your hand and the other zones while you choose"),
       feature("Stop looking at an opponent's hand: the × beside its tab puts it away, and the game menu's Look at their hand again brings it back"),
+      fix('In a game of three or more, You lost now shows as soon as you lose, not only once the engine gets round to removing you'),
     ],
   },
   {
