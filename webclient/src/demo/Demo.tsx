@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { GameScreen } from '../components/game/GameScreen'
 import type { Game, Prompt } from '../protocol/messages'
 import { useStore } from '../state/store'
@@ -9,6 +9,10 @@ interface Fixture {
   prompt: Prompt | null
 }
 
+// proposed screens drawn over the board, see demo/mock/Mock.tsx
+const Mock = lazy(() => import('./mock/Mock').then((m) => ({ default: m.Mock })))
+const dressGame = () => import('./mock/cards').then((m) => m.dressGame)
+
 const loaders = import.meta.glob<Fixture>('../fixtures/*.json', { import: 'default' })
 
 export function fixtureNames(): string[] {
@@ -18,7 +22,7 @@ export function fixtureNames(): string[] {
 /**
  * The game screen on a saved game from a real server, no connection needed:  /#/demo/swarm
  * `?noprompt` hides the pending prompt, `?hand=n` keeps only n cards in hand, `?players=3` or `4` copies the opponent into
- * more seats, to see how a bigger table is laid out (the copies take no turns).
+ * more seats, to see how a bigger table is laid out (the copies take no turns). `?mock=<name>` draws a proposed screen over it.
  */
 export function Demo({ name }: { name: string }) {
   const loadFixture = useStore((s) => s.loadFixture)
@@ -38,12 +42,23 @@ export function Demo({ name }: { name: string }) {
       const players = Math.min(4, Number(params.get('players')))
       if (players > game.players.length) game = { ...game, players: [...game.players, ...copiesOfOpponent(game, players - game.players.length)] }
       const prompt = params.has('noprompt') ? null : fixture.prompt
-      loadFixture(game, prompt && prompt.type === 'GAME_SELECT' ? prompt : prompt)
+      if (params.has('mock')) void dressGame().then((dress) => loadFixture(dress(game), prompt))
+      else loadFixture(game, prompt)
     })
   }, [name, loadFixture])
 
   if (error) return <div className="center bad">{error}</div>
-  return <GameScreen />
+  const mock = new URLSearchParams(location.hash.split('?')[1] ?? '').get('mock')
+  return (
+    <>
+      <GameScreen />
+      {mock && (
+        <Suspense fallback={null}>
+          <Mock name={mock} />
+        </Suspense>
+      )}
+    </>
+  )
 }
 
 /** Copies of the first opponent with new ids, for `?players=`. */
