@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom'
 import { CardImage } from '../../components/CardImage'
 import { imageCandidates } from '../../images/resolver'
 import { ARENAS, THEMES, arenaUrl, avatarFor, avatarUrl, nameColor } from '../../lib/looks'
+import { EnergyIcon, LandIcon, LibraryIcon, LifeIcon, StarIcon, SwordIcon } from '../../components/icons'
+import { Modal } from '../../components/game/Modal'
 import type { Card, Player } from '../../protocol/messages'
-import { useHover } from '../../lib/hover'
 import { useStore } from '../../state/store'
 import { printCard } from './cards'
 import './mock.css'
@@ -20,16 +21,11 @@ export function Mock({ name }: { name: string }) {
     return () => document.documentElement.classList.remove('mock', `mock-${name}`)
   }, [name])
   const players = useStore((s) => s.game?.state?.players ?? [])
-  // the card viewer shows a card, as it would mid-game
-  const shown = find(players, name === 'preview' ? 'Ratadrabik' : 'Atraxa')?.id
-  useEffect(() => {
-    if (shown) useHover.setState({ lastId: shown })
-  }, [shown])
   if (!players.length) return null
   return (
     <>
       <TurnOrder players={players} />
-      {name !== 'layouts' && name !== 'wizard' && <SideRail log hover={name === 'log'} />}
+      <SidePanel hover={name === 'log'} />
       {name === 'board' && <Focus players={players} />}
       {name === 'preview' && <Preview players={players} />}
       {name === 'compact' && <Compact players={players} />}
@@ -90,7 +86,7 @@ function TurnOrder({ players }: { players: Player[] }) {
   )
 }
 
-/* ---------- side rail and the visual log ---------- */
+/* ---------- the log under the stack, no docked card viewer ---------- */
 
 type Kind = 'turn' | 'cast' | 'enter' | 'attack' | 'damage' | 'gain' | 'draw' | 'trigger' | 'counter'
 interface Entry {
@@ -102,94 +98,86 @@ interface Entry {
   at: string
 }
 
-const ICONS: Record<Kind, ReactNode> = {
-  turn: <path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />,
-  cast: <path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" />,
-  enter: <path d="M12 4v12M6 10l6 6 6-6M5 20h14" />,
-  attack: <path d="M14 4l6 0 0 6M20 4L9 15M5 13l6 6M4 20l3-3" />,
-  damage: <path d="M13 2L5 14h6l-1 8 8-12h-6z" />,
-  gain: <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" />,
-  draw: <path d="M7 3h10v18H7zM10 7h4" />,
-  trigger: <path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3" />,
-  counter: <path d="M12 5v14M5 12h14" />,
+/** the client's own icons, so the log reads like the player panels */
+const GLYPHS: Record<Kind, ReactNode> = {
+  turn: null,
+  cast: <StarIcon size={13} />,
+  enter: <LandIcon size={13} />,
+  attack: <SwordIcon size={13} />,
+  damage: <SwordIcon size={13} />,
+  gain: <LifeIcon size={13} />,
+  draw: <LibraryIcon size={13} />,
+  trigger: <EnergyIcon size={13} />,
+  counter: <StarIcon size={13} />,
 }
 
 function entries(players: Player[]): Entry[] {
   const [me, a, b] = [players.find((p) => p.you) ?? players[0], ...players.filter((p) => !p.you)]
   const them = a?.name ?? 'Computer'
   return [
-    { kind: 'turn', text: <>Turn 2 · {me.name}</>, at: '10:41' },
+    { kind: 'turn', text: <>Turn 2, {me.name}</>, at: '10:41' },
     { kind: 'draw', who: me.name, text: <>draws a card</>, at: '10:41' },
     { kind: 'enter', who: me.name, text: <>plays <Ref>Mountain</Ref></>, card: 'Mountain', at: '10:42' },
-    { kind: 'cast', who: me.name, text: <>casts <Ref>Atraxa, Praetors' Voice</Ref></>, card: 'atraxa', at: '10:42' },
-    { kind: 'enter', who: me.name, text: <><Ref>Atraxa, Praetors' Voice</Ref> enters the battlefield</>, card: 'atraxa', at: '10:42' },
-    { kind: 'trigger', who: b?.name ?? them, text: <><Ref>Rhystic Study</Ref> triggers</>, card: 'study', at: '10:43' },
-    { kind: 'counter', who: them, text: <><Ref>Ratadrabik of Urborg</Ref> gets two +1/+1 counters</>, card: 'ratadrabik', chip: '+2', at: '10:43' },
+    { kind: 'cast', who: me.name, text: <>casts <Ref>Atraxa, Praetors’ Voice</Ref></>, card: 'atraxa', at: '10:42' },
+    { kind: 'enter', text: <><Ref>Atraxa, Praetors’ Voice</Ref> enters the battlefield</>, card: 'atraxa', at: '10:42' },
+    { kind: 'trigger', who: b?.name ?? them, text: <>triggers <Ref>Rhystic Study</Ref></>, card: 'study', at: '10:43' },
+    { kind: 'counter', text: <><Ref>Ratadrabik of Urborg</Ref> gets two +1/+1 counters</>, card: 'ratadrabik', chip: '+2', at: '10:43' },
     { kind: 'attack', who: me.name, text: <>attacks {them} with <Ref>Baneslayer Angel</Ref></>, card: 'baneslayer', at: '10:44' },
-    { kind: 'damage', who: me.name, text: <><Ref>Baneslayer Angel</Ref> deals 5 damage to {them}</>, card: 'baneslayer', chip: '−5', at: '10:44' },
+    { kind: 'damage', text: <><Ref>Baneslayer Angel</Ref> deals 5 damage to {them}</>, card: 'baneslayer', chip: '−5', at: '10:44' },
     { kind: 'gain', who: me.name, text: <>gains 5 life</>, chip: '+5', at: '10:44' },
-    { kind: 'cast', who: me.name, text: <>casts <Ref>Lightning Bolt</Ref> targeting {them}</>, card: 'bolt', at: '10:45' },
+    { kind: 'cast', who: me.name, text: <>casts <Ref>Lightning Bolt</Ref> at {them}</>, card: 'bolt', at: '10:45' },
   ]
 }
 
 const Ref = ({ children }: { children: ReactNode }) => <span className="mk-ref">{children}</span>
 
-function SideRail({ log, hover }: { log: boolean; hover: boolean }) {
-  const side = useNode('.sidebar')
+function SidePanel({ hover }: { hover: boolean }) {
+  const panel = useNode('.sidebar > .log-panel')
   const players = useStore((s) => s.game?.state?.players ?? [])
-  const stack = useStore((s) => s.game?.state?.stack.length ?? 0)
+  const [tab, setTab] = useState('log')
   const [visual, setVisual] = useState(true)
-  if (!side) return null
+  if (!panel?.parentElement) return null
   const list = entries(players)
-  const tabs: [string, string, ReactNode][] = [
-    ['log', 'Log', <path key="l" d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" />],
-    ['chat', 'Chat', <path key="c" d="M4 5h16v11H9l-5 4z" />],
-    ['stack', 'Stack', <path key="s" d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />],
-    ['cmdr', 'Commander damage', <path key="d" d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z" />],
-    ['rules', 'Mechanics', <path key="r" d="M5 4h9l5 5v11H5zM14 4v5h5" />],
-  ]
   return createPortal(
-    <div className="mk-side">
-      <nav className="mk-rail" aria-label="Side panels">
-        {tabs.map(([id, label, icon]) => (
-          <button key={id} className={id === (log ? 'log' : 'stack') ? 'on' : ''} title={label} aria-label={label}>
-            <svg viewBox="0 0 24 24" width="18" height="18">{icon}</svg>
-            {id === 'stack' && stack > 0 && <span className="mk-badge">{stack}</span>}
-            {id === 'chat' && <span className="mk-dot" />}
+    <section className="log-panel mk-logp">
+      <header className="tabs">
+        {[['log', 'Log'], ['chat', 'Chat'], ['cmdr', 'Commander'], ['rules', 'Rules']].map(([id, label]) => (
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+            {label}
+            {id === 'chat' && <span className="count">2</span>}
           </button>
         ))}
-      </nav>
-      <section className="mk-panel">
-        <header>
-          <b>{log ? 'Log' : 'Stack'}</b>
-          {log && (
-            <span className="mk-toggle">
-              <button className={visual ? 'on' : ''} onClick={() => setVisual(true)}>Visual</button>
-              <button className={visual ? '' : 'on'} onClick={() => setVisual(false)}>Text</button>
-            </span>
-          )}
-        </header>
-        <ol className={`mk-log ${visual ? '' : 'text'}`}>
-          {list.map((e, i) => (
-            <li key={i} className={`mk-entry ${e.kind} ${hover && e.card === 'ratadrabik' ? 'hover' : ''}`}>
-              <span className="mk-icon"><svg viewBox="0 0 24 24" width="14" height="14">{ICONS[e.kind]}</svg></span>
-              <span className="mk-text">
+        <button className="mk-mode" onClick={() => setVisual(!visual)} title="Show the log as plain text" aria-pressed={!visual}>
+          {visual ? 'Text' : 'Icons'}
+        </button>
+      </header>
+      <div className={`log-lines mk-lines ${visual ? '' : 'plain'}`}>
+        {list.map((e, i) =>
+          e.kind === 'turn' ? (
+            <div key={i} className="log-line turn mk-line">
+              <span className="mk-txt">{e.text}</span>
+              <time>{e.at}</time>
+            </div>
+          ) : (
+            <div key={i} className={`log-line mk-line ${e.kind} ${hover && e.card === 'ratadrabik' ? 'hover' : ''}`}>
+              <span className="mk-glyph">{GLYPHS[e.kind]}</span>
+              <span className="mk-txt">
                 {e.who && <b style={{ color: nameColor(e.who) }}>{e.who} </b>}
                 {e.text}
+                {e.chip && <em className={e.chip.startsWith('+') ? 'up' : 'down'}> {e.chip}</em>}
               </span>
-              {e.chip && <span className={`mk-chip ${e.chip.startsWith('+') ? 'up' : 'down'}`}>{e.chip}</span>}
               <time>{e.at}</time>
-            </li>
-          ))}
-        </ol>
-      </section>
+            </div>
+          ),
+        )}
+      </div>
       {hover && (
         <div className="mk-log-peek">
           <div className="mk-peek-card"><CardImage card={printCard('ratadrabik')} size="normal" large /></div>
         </div>
       )}
-    </div>,
-    side,
+    </section>,
+    panel.parentElement,
   )
 }
 
@@ -318,13 +306,13 @@ function Tile({ card, count = 1 }: { card: Card; count?: number }) {
   )
 }
 
-/* ---------- the layout picker ---------- */
+/* ---------- board settings: a fourth tab in the Settings window ---------- */
 
 const LAYOUTS = [
-  { id: 'focus', name: 'Focus', hint: 'One opponent large, the others as small panels you can switch to' },
-  { id: 'grid', name: 'Pod grid', hint: 'Every board at once in a 2×2 grid, for four-player Commander' },
-  { id: 'arena', name: 'Arena', hint: 'Your board wide across the bottom, opponents in a strip above' },
-  { id: 'table', name: 'Round table', hint: 'Seats around a table with a turn dial in the middle' },
+  { id: 'focus', name: 'Focus', hint: 'One opponent large, the others as small panels' },
+  { id: 'grid', name: 'Pod grid', hint: 'Every board at once, two by two' },
+  { id: 'arena', name: 'Arena', hint: 'Your board wide, opponents in a strip above' },
+  { id: 'table', name: 'Round table', hint: 'Seats around a turn dial, also in 3D' },
 ] as const
 
 function Schematic({ id }: { id: (typeof LAYOUTS)[number]['id'] }) {
@@ -338,11 +326,11 @@ function Schematic({ id }: { id: (typeof LAYOUTS)[number]['id'] }) {
   )
 }
 
-function LayoutTiles({ chosen = 'focus' }: { chosen?: string }) {
+function LayoutPick({ chosen = 'focus' }: { chosen?: string }) {
   return (
     <div className="mk-layouts">
       {LAYOUTS.map((l) => (
-        <button key={l.id} className={`mk-layout ${l.id === chosen ? 'on' : ''}`}>
+        <button key={l.id} className={`arena-opt mk-layout ${l.id === chosen ? 'on' : ''}`} aria-pressed={l.id === chosen}>
           <Schematic id={l.id} />
           <b>{l.name}</b>
           <small>{l.hint}</small>
@@ -352,19 +340,19 @@ function LayoutTiles({ chosen = 'focus' }: { chosen?: string }) {
   )
 }
 
-function CardStyles({ chosen = 'full' }: { chosen?: string }) {
+function CardStylePick({ chosen = 'full' }: { chosen?: string }) {
   const atraxa = printCard('atraxa')
   return (
-    <div className="mk-styles">
-      <button className={`mk-style ${chosen === 'full' ? 'on' : ''}`}>
+    <div className="mk-layouts two">
+      <button className={`arena-opt mk-layout ${chosen === 'full' ? 'on' : ''}`}>
         <div className="mk-style-pic full"><div><CardImage card={atraxa} size="normal" /></div></div>
         <b>Full cards</b>
         <small>The whole card, as printed</small>
       </button>
-      <button className={`mk-style ${chosen === 'compact' ? 'on' : ''}`}>
+      <button className={`arena-opt mk-layout ${chosen === 'compact' ? 'on' : ''}`}>
         <div className="mk-style-pic"><Tile card={{ ...atraxa, counters: [{ name: '+1/+1', count: 2 }] as Card['counters'] }} /></div>
         <b>Compact</b>
-        <small>Art crops, more cards fit on a crowded board</small>
+        <small>Art crops, lands grouped, more fits</small>
       </button>
     </div>
   )
@@ -372,70 +360,113 @@ function CardStyles({ chosen = 'full' }: { chosen?: string }) {
 
 function Layouts() {
   return (
-    <div className="mk-dim">
-      <div className="mk-sheet" role="dialog" aria-label="Board">
-        <header><h2>Board</h2><span className="muted">How the table is laid out. Switch any time from the top bar.</span></header>
-        <h3>Layout</h3>
-        <LayoutTiles />
-        <h3>Cards</h3>
-        <CardStyles />
+    <Modal title="Settings" wide onClose={() => {}}>
+      <div className="tabs inline">
+        {['Game', 'Steps', 'Display', 'Board', 'Sound'].map((t) => (
+          <button key={t} className={t === 'Board' ? 'on' : ''}>{t}</button>
+        ))}
       </div>
-    </div>
+      <div className="settings-col">
+        <div className="pick-field">
+          <span>Board layout</span>
+          <LayoutPick />
+        </div>
+        <div className="pick-field">
+          <span>Cards</span>
+          <CardStylePick />
+        </div>
+        <label className="check-row">
+          <input type="checkbox" defaultChecked />
+          <span>
+            Follow the attacking player
+            <small>During combat the attacker's board comes to the front. Clicking a board keeps it there for the rest of the turn.</small>
+          </span>
+        </label>
+        <label className="slider">
+          <span>Animation speed</span>
+          <input type="range" min={0.5} max={1.5} step={0.5} defaultValue={1} />
+          <output>1×</output>
+        </label>
+        <label className="check-row">
+          <input type="checkbox" defaultChecked />
+          <span>
+            Animate casts, arrivals and combat
+            <small>Off shows every change at once. The game never waits for an animation.</small>
+          </span>
+        </label>
+      </div>
+    </Modal>
   )
 }
 
-/* ---------- first-time setup ---------- */
+/* ---------- first-time setup, in the client's own dialog ---------- */
 
-const STEPS = ['Welcome', 'You', 'Look', 'Sound & motion', 'Helpers', 'Ready']
+const STEPS = ['You', 'Look', 'Board', 'Sound', 'Helpers']
 
 function Wizard() {
-  const step = 2
+  const step = 1
+  const name = useStore((s) => s.game?.state?.players.find((p) => p.you)?.name ?? 'You')
   return (
-    <div className="mk-dim solid">
-      <div className="mk-wizard" role="dialog" aria-label="First-time setup">
-        <nav className="mk-steps" aria-label="Setup steps">
-          <div className="mk-brand">Set up your table</div>
-          <ol>
-            {STEPS.map((s, i) => (
-              <li key={s} className={i < step ? 'done' : i === step ? 'on' : ''}>
-                <span className="mk-step-dot">{i < step ? '✓' : i + 1}</span>
-                {s}
-              </li>
-            ))}
-          </ol>
-          <button className="mk-skip">Skip, use the defaults</button>
-        </nav>
-        <section className="mk-step">
-          <h2>How should the table look?</h2>
-          <p className="muted">Everything here is in Settings later, nothing is final.</p>
-          <h3>Theme</h3>
-          <div className="mk-themes">
-            {THEMES.map((t, i) => (
-              <button key={t.id} className={`mk-theme ${t.id} ${i === 0 ? 'on' : ''}`}>
-                <span className="mk-swatch" />
-                {t.name}
-              </button>
-            ))}
+    <Modal
+      title={<>Welcome to XMage Tabletop</>}
+      wide
+      footer={
+        <>
+          <button className="small">Skip, use the defaults</button>
+          <span className="hint">Everything here is in Settings later.</span>
+          <span className="spacer" />
+          <button>Back</button>
+          <button className="primary">Next: Board</button>
+        </>
+      }
+    >
+      <ol className="mk-crumbs" aria-label="Setup steps">
+        {STEPS.map((s, i) => (
+          <li key={s} className={i < step ? 'done' : i === step ? 'on' : ''}>
+            <b>{i + 1}</b>
+            {s}
+          </li>
+        ))}
+      </ol>
+      <div className="settings-col">
+        <p className="mk-lede">Pick how the table looks, {name}. The preview on the right follows every choice.</p>
+        <div className="mk-look">
+          <div className="settings-col">
+            <div className="pick-field">
+              <span>Theme</span>
+              <div className="row wrap">
+                {THEMES.map((t, i) => (
+                  <button key={t.id} className={`small ${i === 0 ? 'on' : ''}`}>{t.name}</button>
+                ))}
+              </div>
+            </div>
+            <div className="pick-field">
+              <span>Arena</span>
+              <div className="arena-grid">
+                {ARENAS.map((a, i) => (
+                  <button key={a.id} className={`arena-opt ${i === 5 ? 'on' : ''}`} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                    <small>{a.name}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="pick-field">
+              <span>Cards</span>
+              <CardStylePick />
+            </div>
           </div>
-          <h3>Battlefield</h3>
-          <div className="mk-arenas">
-            {ARENAS.slice(0, 6).map((a, i) => (
-              <button key={a.id} className={`mk-arena ${i === 5 ? 'on' : ''}`} style={{ backgroundImage: a.id === 'felt' ? undefined : `url(${arenaUrl(a.id)})` }}>
-                <span>{a.name}</span>
-              </button>
-            ))}
-          </div>
-          <h3>Layout</h3>
-          <LayoutTiles />
-          <footer className="mk-wiz-foot">
-            <button className="mk-link">Save and finish later</button>
-            <span className="spacer" />
-            <button>Back</button>
-            <button className="primary">Next: Sound & motion</button>
-          </footer>
-        </section>
+          <figure className="mk-mini-table" style={{ backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl('nebula')})` }}>
+            <div className="mk-mini-row">
+              {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="mk-mini-card"><CardImage card={printCard(k)} size="small" /></div>)}
+            </div>
+            <div className="mk-mini-row">
+              {(['atraxa', 'baneslayer', 'study'] as const).map((k) => <div key={k} className="mk-mini-card"><CardImage card={printCard(k)} size="small" /></div>)}
+            </div>
+            <figcaption>Preview</figcaption>
+          </figure>
+        </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 
