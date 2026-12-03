@@ -1193,12 +1193,12 @@ button.chip.action:hover {
 .row-field select {
   width: 160px;
 }
-.piles {
+.pile-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
-.piles section {
+.pile-choice section {
   display: grid;
   gap: 8px;
   align-content: start;

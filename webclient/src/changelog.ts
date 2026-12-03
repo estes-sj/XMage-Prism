@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      fix('The deck editor shows every card type pile side by side again, not two to a row'),
       fix('Cards you look at or that get revealed, like the top seven from Orb of Dragonkind, stay in their window until you close it, instead of vanishing with the next update'),
       feature('The Opening hands chip gets the same look as the turn chips, with a card icon'),
       feature('New games start as a Commander Duel with one free mulligan, and the quick fill buttons are Duel, Commander Duel, Free For All and Commander Free For All'),

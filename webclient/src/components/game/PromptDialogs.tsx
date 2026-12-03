@@ -393,7 +393,7 @@ function PileDialog({ event }: { event: GameEvent }) {
   )
   return (
     <Modal title={<Rich html={event.message ?? 'Choose a pile'} />} wide testId="pile-dialog">
-      <div className="piles">
+      <div className="pile-choice">
         <section>
           <h3>Pile 1</h3>
           {pile(event.cards)}
