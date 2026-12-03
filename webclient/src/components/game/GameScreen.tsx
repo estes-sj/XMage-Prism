@@ -13,7 +13,7 @@ import { CameraIcon, GearIcon, HelpIcon } from '../icons'
 import { saveScreenshot, screenshotName } from '../../lib/screenshot'
 import { ArrowsOverlay } from './ArrowsOverlay'
 import { FxOverlay } from './FxOverlay'
-import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
+import { Battlefield, BASE_MAX_WIDTH, ROWS_GROWTH } from './Battlefield'
 import { ReplayBar } from './ReplayBar'
 import { GameMenu } from './GameMenu'
 import { RequestDialogs } from './RequestDialogs'
@@ -74,6 +74,7 @@ export function GameScreen() {
   const tableSize = useElementSize(tableRef)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
+  const boardRows = useSettings((s) => s.ui.boardRows)
   const arena = useSettings((s) => s.ui.arena)
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
@@ -95,18 +96,19 @@ export function GameScreen() {
   // into half the screen while the other half is empty
   const seatWeights = useMemo(() => {
     if (!state || tableSize.w === 0) return null
-    const max = Math.round(BASE_MAX_WIDTH * scale)
-    const min = Math.max(40, Math.round(max * 0.4))
+    const classicMax = Math.round(BASE_MAX_WIDTH * scale)
+    const max = Math.round(classicMax * (boardRows ? ROWS_GROWTH : 1))
+    const min = Math.max(40, Math.round(classicMax * 0.4))
     const me = state.players.find((p) => p.you) ?? state.players[0]
     const opponents = state.players.filter((p) => p !== me)
     // with several opponents they sit side by side in one row, each with a share of the width
     const side = opponents.length > 1
     const needOf = (p: typeof me, width: number) =>
-      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows }).contentHeight, 180)
+      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows }).contentHeight, 180)
     const mine = needOf(me, tableSize.w - 200)
     if (side) return [Math.max(...opponents.map((o) => needOf(o, (tableSize.w - 58) / opponents.length - 8))), mine]
     return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
-  }, [state, tableSize.w, scale, shareRows])
+  }, [state, tableSize.w, scale, shareRows, boardRows])
 
   const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])

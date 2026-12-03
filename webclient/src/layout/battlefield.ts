@@ -8,6 +8,9 @@
  * - the card size starts at its maximum and shrinks until everything fits, below the minimum the rows scroll
  * - beyond the original: with `shareRows`, lands and other permanents first try to sit in the free space of the creature
  *   rows (right-aligned), which fits larger cards when the screen is wide and not tall
+ * - with `rows`, a simpler board instead: every land of a name in one pile at the back, all other permanents in one row
+ *   in front, both centred, the cards as large as the two rows allow and only tapped cards given room to turn; when one
+ *   line fits larger cards (a wide board), the piles sit at the end of the permanents' line instead
  *
  * It is a pure function of the permanents and the available size, so it is tested without a browser.
  */
@@ -18,11 +21,15 @@ const EXTRA_CARD_SPACING_X = 0.04
 const CARD_SPACING_Y = 0.03
 const STACK_SPACING_X = 0.07
 const STACK_SPACING_Y = 0.1
+// rows fan a pile mostly sideways, to keep the two rows low
+const PILE_SPACING_Y = 0.04
 const ATTACHMENT_SPACING_Y = 0.13
 const ATTACHMENT_OFFSET_X = 12
 const ATTACHMENT_OFFSET_Y = 12
 const ATTACHMENTS_MAX_COLUMNS = 10
 const STACK_MAX = 5
+// in rows, a pile of lands shows this many cards fanned, the rest lie hidden under the top one
+const PILE_SHOWN = 4
 const WIDTH_STEP = 6
 export const CARD_ASPECT = 3.5 / 2.5
 
@@ -35,6 +42,8 @@ export interface LayoutOptions {
   maxCardWidth: number
   /** let lands and other permanents share the creature rows, default true */
   shareRows?: boolean
+  /** lands grouped by name in a row behind the other permanents, see the top of the file */
+  rows?: boolean
 }
 
 export interface Placed {
@@ -185,15 +194,40 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     return { cards: [card], attachments: 0, columns: 0 }
   }
 
-  const allLands = createStacks('land')
+  const allLands = options.rows ? landPiles() : createStacks('land')
   const allCreatures = createStacks('creature')
   const allOthers = createStacks('other')
+
+  /** rows: every land of a name in one pile, tapped and untapped apart, and apart from lands that carry attachments */
+  function landPiles(): Stack[] {
+    const piles = new Map<string, Stack>()
+    const out: Stack[] = []
+    for (const card of cards) {
+      if (!isLand(card) || attachedToHere(card)) continue
+      if (hasAttachments(card) || isCreature(card)) {
+        out.push(newStack(card))
+        continue
+      }
+      const key = `${card.name}|${card.permanent?.tapped ? 't' : ''}|${countersKey(card)}`
+      const pile = piles.get(key)
+      if (pile) pile.cards.unshift(card)
+      else {
+        const stack = newStack(card)
+        piles.set(key, stack)
+        out.push(stack)
+      }
+    }
+    return out
+  }
 
   // ---- fit ----
   let dims = dimsFor(options.maxCardWidth)
   let rows: Stack[][] = []
-  const stackWidth = (s: Stack) => dims.cardWidth + (s.cards.length - 1) * dims.stackX + dims.spacingX + ATTACHMENT_OFFSET_X * s.columns
-  const stackHeight = (s: Stack) => dims.cardHeight + (s.cards.length - 1) * dims.stackY + dims.spacingY + dims.attachmentY * s.attachments
+  const fanned = (s: Stack) => (options.rows ? Math.min(s.cards.length, PILE_SHOWN) : s.cards.length) - 1
+  // rows keep room to turn only beside a tapped card, the original beside every stack
+  const turnRoom = (s: Stack) => (!options.rows || s.cards.some((c) => c.permanent?.tapped) ? dims.spacingX : dims.extraSpacingX)
+  const stackWidth = (s: Stack) => dims.cardWidth + fanned(s) * dims.stackX + turnRoom(s) + ATTACHMENT_OFFSET_X * s.columns
+  const stackHeight = (s: Stack) => dims.cardHeight + fanned(s) * dims.stackY + dims.spacingY + dims.attachmentY * s.attachments
   const rowWidth = (r: Stack[]) => (r.length === 0 ? 0 : r.reduce((w, s) => w + stackWidth(s), 0) + GUTTER * 2 - dims.extraSpacingX)
   const rowHeight = (r: Stack[]) => r.reduce((h, s) => Math.max(h, stackHeight(s)), 0)
   const rowsHeight = (rs: Stack[][]) => rs.reduce((h, r) => h + rowHeight(r), 0) - dims.spacingY + GUTTER * 2
@@ -209,7 +243,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
       spacingX: cardHeight - cardWidth + extraSpacingX,
       spacingY: Math.round(cardHeight * CARD_SPACING_Y),
       stackX: Math.round(cardWidth * STACK_SPACING_X),
-      stackY: Math.round(cardHeight * STACK_SPACING_Y),
+      stackY: Math.round(cardHeight * (options.rows ? PILE_SPACING_Y : STACK_SPACING_Y)),
       attachmentY: Math.round(cardHeight * ATTACHMENT_SPACING_Y),
     }
   }
@@ -280,9 +314,42 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     return creatures.length === 0 && lands.length === 0 && others.length === 0
   }
 
+  /** rows: the permanents in front and the land piles behind, each wrapped onto more lines only when they must */
+  function attemptRows(): boolean {
+    rows = []
+    const front = [...allCreatures, ...allOthers]
+    const back = [...allLands]
+    const lines = (source: Stack[]) => {
+      const out: Stack[][] = []
+      let line: Stack[] = []
+      for (const stack of source) {
+        if (line.length && rowWidth([...line, stack]) > options.width) {
+          out.push(line)
+          line = []
+        }
+        line.push(stack)
+      }
+      if (line.length) out.push(line)
+      return out
+    }
+    const fits = () => rows.every((r) => rowWidth(r) <= options.width || r.length === 1) && rowsHeight(rows) <= options.height
+    // everything on one line when that fits (a wide board), the land piles at its right end
+    rows = [[...front, ...back]]
+    if (front.length && back.length && fits()) return true
+    const frontLines = lines(front)
+    const backLines = lines(back)
+    rows = options.top ? [...backLines, ...frontLines] : [...frontLines, ...backLines]
+    return fits()
+  }
+
   let cardWidth = options.maxCardWidth
   for (;;) {
     dims = dimsFor(cardWidth)
+    if (options.rows) {
+      if (attemptRows() || cardWidth <= options.minCardWidth) break
+      cardWidth = Math.max(options.minCardWidth, cardWidth - WIDTH_STEP)
+      continue
+    }
     if (options.shareRows !== false && attemptShared()) break
     rows = []
     const lands = [...allLands]
@@ -321,26 +388,30 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
   const placed = new Map<string, Placed>()
   const placedStacks: PlacedStack[] = []
   let z = 1
-  let y = GUTTER
+  // rows sit in the middle of a board taller than they need
+  let y = options.rows && rows.length ? GUTTER + Math.max(0, Math.floor((options.height - rowsHeight(rows)) / 2)) : GUTTER
   for (const row of rows) {
     let rowBottom = 0
     let x = GUTTER
     const hasCreatures = row.some((st) => rowTypeOf(st.cards[0]) === 'creature')
     const tailStart = row.findIndex((st) => (hasCreatures ? rowTypeOf(st.cards[0]) !== 'creature' : rowTypeOf(st.cards[0]) === 'other'))
+    // rows are centred
+    if (options.rows) x = Math.max(GUTTER, Math.round((options.width - rowWidth(row)) / 2) + GUTTER)
     for (let si = 0; si < row.length; si++) {
       const stack = row[si]
       // lands and other permanents that share a row with creatures, and other permanents on their own, sit at the right edge
-      if (si === tailStart) {
+      if (si === tailStart && !options.rows) {
         x = options.width - GUTTER + dims.extraSpacingX
         for (let i = si; i < row.length; i++) x -= stackWidth(row[i])
       }
       const n = stack.cards.length
       stack.cards.forEach((card, index) => {
-        const position = n - index - 1
+        // a pile in rows fans its top cards, the others lie under the first of them
+        const position = options.rows ? Math.min(n - index - 1, fanned(stack)) : n - index - 1
         const px = x + position * dims.stackX
         const py = y + position * dims.stackY
         // the card furthest down and to the right is on top, so it is the one that is fully visible
-        placed.set(card.id, { x: px, y: py, z: z + position, attachment: false })
+        placed.set(card.id, { x: px, y: py, z: z + (options.rows ? n - index - 1 : position), attachment: false })
       })
       z += n
       placedStacks.push({ ids: [...stack.cards].reverse().map((c) => c.id), x, y })
@@ -382,5 +453,5 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     }
   }
 
-  return { cardWidth: dims.cardWidth, cardHeight: dims.cardHeight, placed, stacks: placedStacks, contentHeight: Math.max(y, rows.length ? rowsHeight(rows) : 0) }
+  return { cardWidth: dims.cardWidth, cardHeight: dims.cardHeight, placed, stacks: placedStacks, contentHeight: options.rows ? (rows.length ? rowsHeight(rows) : 0) : Math.max(y, rows.length ? rowsHeight(rows) : 0) }
 }

@@ -266,3 +266,49 @@ describe('sharing rows', () => {
     expect(l.placed.get(lands[0].id)!.y).toBeLessThan(l.placed.get(bears[0].id)!.y)
   })
 })
+
+describe('rows: lands grouped behind the other permanents', () => {
+  const land = (name: string, tapped = false) => card({ name, types: ['Land'], permanent: { ...card().permanent, tapped } })
+  const bear = () => card({ name: 'Grizzly Bears', types: ['Creature'], power: '2', toughness: '2' })
+  const opts = (over: Partial<LayoutOptions> = {}): LayoutOptions => ({ width: 500, height: 400, top: false, minCardWidth: 40, maxCardWidth: 200, rows: true, ...over })
+
+  it('puts every land of a name in one pile, tapped and untapped apart, with no limit of five', () => {
+    const forests = Array.from({ length: 7 }, () => land('Forest'))
+    const tapped = land('Forest', true)
+    const out = layoutBattlefield([...forests, tapped, land('Island')], opts())
+    const piles = out.stacks.map((s) => s.ids.length).sort()
+    expect(piles).toEqual([1, 1, 7])
+  })
+
+  it('draws the lands behind the permanents: below them for me, above them for the player at the top', () => {
+    const cards = [bear(), bear(), bear(), bear(), land('Forest'), land('Island'), land('Plains'), land('Swamp'), land('Mountain')]
+    const narrow = opts({ width: 420 })
+    const mine = layoutBattlefield(cards, narrow)
+    const y = (l: typeof mine, c: Card) => l.placed.get(c.id)!.y
+    expect(y(mine, cards[4])).toBeGreaterThan(y(mine, cards[0]))
+    const theirs = layoutBattlefield(cards, { ...narrow, top: true })
+    expect(y(theirs, cards[4])).toBeLessThan(y(theirs, cards[0]))
+  })
+
+  it('uses one line, lands at its end, when that fits larger cards', () => {
+    const cards = [bear(), land('Forest'), land('Forest')]
+    const out = layoutBattlefield(cards, opts({ width: 1200, height: 300 }))
+    const [b, f] = [out.placed.get(cards[0].id)!, out.placed.get(cards[1].id)!]
+    expect(f.x).toBeGreaterThan(b.x)
+    expect(Math.abs(f.y - b.y)).toBeLessThan(out.cardHeight * 0.2)
+  })
+
+  it('fans only the top four cards of a large pile and keeps the cards inside the board', () => {
+    const forests = Array.from({ length: 9 }, () => land('Forest'))
+    const out = layoutBattlefield(forests, opts())
+    const xs = new Set(forests.map((c) => out.placed.get(c.id)!.x))
+    expect(xs.size).toBe(4)
+    expect(out.contentHeight).toBeLessThanOrEqual(400)
+  })
+
+  it('makes cards larger than the classic layout on a crowded small board', () => {
+    const cards = [bear(), bear(), bear(), ...['Forest', 'Island', 'Plains', 'Swamp', 'Mountain'].flatMap((n) => [land(n), land(n), land(n)])]
+    const small = { width: 600, height: 260, top: false, minCardWidth: 30, maxCardWidth: 200 }
+    expect(layoutBattlefield(cards, { ...small, rows: true }).cardWidth).toBeGreaterThan(layoutBattlefield(cards, small).cardWidth)
+  })
+})

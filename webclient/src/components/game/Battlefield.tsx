@@ -7,6 +7,8 @@ import { useStore } from '../../state/store'
 import { CardTile, type Highlight } from '../CardTile'
 
 export const BASE_MAX_WIDTH = 150
+/** with lands grouped behind, the cards may grow this much larger than the largest size of the classic layout */
+export const ROWS_GROWTH = 1.4
 
 interface CellProps {
   card: Card
@@ -57,12 +59,14 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
-  const maxWidth = Math.round(BASE_MAX_WIDTH * scale)
-  const minWidth = compact ? Math.max(32, Math.round(maxWidth * 0.25)) : Math.max(40, Math.round(maxWidth * 0.4))
+  const rows = useSettings((s) => s.ui.boardRows)
+  const classicMax = Math.round(BASE_MAX_WIDTH * scale)
+  const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
+  const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
 
   const layout: Layout | null = useMemo(
-    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows }) : null),
-    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows],
+    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows }) : null),
+    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows],
   )
 
   const stackSize = useMemo(() => {

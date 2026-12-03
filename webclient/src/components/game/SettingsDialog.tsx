@@ -169,7 +169,14 @@ export function SettingsDialog() {
             <output>{Math.round(ui.handScale * 100)}%</output>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={ui.shareRows} onChange={() => setUi({ shareRows: !ui.shareRows })} />
+            <input type="checkbox" checked={ui.boardRows} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
+            <span>
+              Group lands behind the other permanents
+              <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.shareRows} disabled={ui.boardRows} onChange={() => setUi({ shareRows: !ui.shareRows })} />
             <span>
               Let lands and other permanents share the creature rows
               <small>Fits larger cards when the window is wide. Off gives the original client’s rows.</small>
