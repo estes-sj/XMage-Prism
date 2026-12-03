@@ -9,7 +9,8 @@ export async function login(page: Page, name: string) {
   await page.goto('/')
   await page.getByPlaceholder(/letters, digits/).fill(name)
   await page.getByRole('button', { name: 'Connect' }).click()
-  await expect(page.getByText(`Signed in as ${name}`)).toBeVisible()
+  // the lobby hides this line in a narrow window
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
   // the server's game and deck type lists are loaded right after login, and the room chat is joined
   await page.waitForFunction(() => {
     const s = (globalThis as unknown as { __xmageStore?: { getState: () => { serverState: { gameTypes: unknown[] } | null; roomChatId: string | null } } }).__xmageStore?.getState()

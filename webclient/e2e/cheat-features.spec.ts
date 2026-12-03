@@ -316,9 +316,14 @@ function corruptSnapshot(gameId: string, turn: number) {
   const file = `/opt/xmage/saved/snapshots/${gameId}/turn-${String(turn).padStart(3, '0')}.snap`
   const docker = (args: string[], input?: Buffer) => execFileSync('docker', ['exec', ...(input ? ['-i'] : []), container, ...args], { input })
   const secret = docker(['printenv', 'SNAPSHOT_KEY']).toString().trim()
+  const data = docker(['cat', file])
+  // the dev stack has no key, so its saved boards are plain text
+  if (!secret) {
+    docker(['sh', '-c', `cat > ${file}`], Buffer.from(data.toString().replace(/^life\t\d+/m, 'life\tnot a number')))
+    return
+  }
   const key = createHash('sha256').update(secret).digest()
   const magic = Buffer.from('XMSNAP1\n')
-  const data = docker(['cat', file])
   const iv = data.subarray(magic.length, magic.length + 12)
   const body = data.subarray(magic.length + 12)
   const decipher = createDecipheriv('aes-256-gcm', key, iv)
