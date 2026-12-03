@@ -27,7 +27,7 @@ test('switch to the 3D table, play a land from the scene hand, read a card, swit
   const land = (await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().getAttribute('data-card-id'))!
   const p = await at(page, land)
   await page.mouse.move(p.x, p.y)
-  await expect(page.locator('.inspector')).toContainText('Basic Land')
+  await expect(page.getByTestId('inspector')).toContainText('Basic Land')
   await page.mouse.click(p.x, p.y)
   await expect(hand).toHaveCount(before - 1)
   await expect(page.getByTestId('log')).toContainText('You play')
