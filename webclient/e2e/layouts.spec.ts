@@ -42,7 +42,7 @@ test('Pod grid and Round table show every board, the table with its turn dial; t
 test('Settings offers the same layouts with pictures', async ({ page }) => {
   await open(page)
   await page.getByTestId('settings-button').click()
-  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('button', { name: 'Board', exact: true }).click()
   await page.getByTestId('layout-focus').click()
   await expect(page.getByTestId('layout-focus')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')

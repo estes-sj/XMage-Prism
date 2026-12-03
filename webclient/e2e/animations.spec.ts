@@ -28,7 +28,7 @@ test('with animations off, events are still worked out but nothing flies', async
 test('a cast flies to the stack, and the prompt can be answered while it flies', async ({ page }) => {
   await open(page)
   await page.getByTestId('settings-button').click()
-  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByRole('button', { name: 'Sound & motion' }).click()
   await page.getByTestId('animations').check()
   await page.getByRole('button', { name: 'Slow' }).click()
   await page.keyboard.press('Escape')
@@ -46,7 +46,7 @@ test('a cast flies to the stack, and the prompt can be answered while it flies',
 test('Settings, Sound: the modern sounds by default, the classic recordings as a choice, and a your-move setting', async ({ page }) => {
   await open(page)
   await page.getByTestId('settings-button').click()
-  await page.getByRole('button', { name: 'Sound', exact: true }).click()
+  await page.getByRole('button', { name: 'Sound & motion' }).click()
   await expect(page.getByTestId('sound-pack-modern')).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Try it' }).click()
   await page.getByTestId('sound-pack-classic').click()

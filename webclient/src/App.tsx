@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FirstSetup, setupDone } from './components/setup/FirstSetup'
 import { Demo } from './demo/Demo'
 import { GameScreen } from './components/game/GameScreen'
 import { Gallery } from './screens/Gallery'
@@ -29,6 +30,12 @@ export default function App() {
   const inGame = useStore((s) => s.game !== null)
   const editing = useUi((s) => s.deckEditorOpen)
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
+  const setupOpen = useUi((s) => s.setupOpen)
+  const signedInNow = (status === 'open' || reconnecting) && username !== ''
+  useEffect(() => {
+    // after sign-in, once; never on #/demo or #/gallery (those return before this matters, the flag is only read here)
+    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && !setupDone()) useUi.getState().setSetupOpen(true)
+  }, [signedInNow, inGame, demo, hash])
   const error = useStore((s) => s.error)
   const recoveryCode = useStore((s) => s.recoveryCode)
   const clearError = useStore((s) => s.clearError)
@@ -58,6 +65,7 @@ export default function App() {
   return (
     <>
       {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
+      {signedIn && !inGame && setupOpen && <FirstSetup />}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
       {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
       {notice && (

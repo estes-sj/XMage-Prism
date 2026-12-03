@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      feature('Dialogs and Settings share the lobby\'s look, and Settings is split into Game, Steps, Board, Look and Sound & motion tabs'),
+      feature('A first-time setup after your first sign-in walks through your look, board, sound and helpers (or Skip to keep the defaults), and Settings can open it again'),
       fix('The board splits its height by how full each battlefield is again (it always split it evenly in real games), while every player panel keeps the room it needs'),
       feature('Bigger cards on every board: lands of the same name share one pile (no limit of five) behind your other permanents, or at the end of their line when the board is wide, and cards grow up to 40% larger than before. Settings, Display, Group lands behind the other permanents turns it off'),
       feature('With three or more opponents, each opponent\'s panel is one line (picture, name, life, zones), so their boards get almost the whole height'),

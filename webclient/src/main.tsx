@@ -8,6 +8,7 @@ import './styles/deck.css'
 import './styles/game.css'
 import './styles/polish.css'
 import './styles/fx.css'
+import './styles/dialogs.css'
 import { useSettings } from './lib/useSettings'
 
 void loadImageTables()

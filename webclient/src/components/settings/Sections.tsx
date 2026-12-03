@@ -1,0 +1,365 @@
+import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardStyle } from '../../lib/useSettings'
+import { BOARD_LAYOUTS } from '../../lib/boardFocus'
+import { useStore } from '../../state/store'
+import type { Settings, StepStops } from '../../protocol/messages'
+import { play, playKey } from '../../lib/sounds'
+import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
+import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+
+/*
+ * The parts of Settings, each a column of choices that saves as it changes. The Settings dialog shows them as tabs
+ * and the first-time setup reuses them as its steps.
+ */
+
+const ROWS: { key: keyof StepStops; label: string }[] = [
+  { key: 'upkeep', label: 'Upkeep' },
+  { key: 'draw', label: 'Draw' },
+  { key: 'main1', label: 'Precombat main' },
+  { key: 'beforeCombat', label: 'Beginning of combat' },
+  { key: 'endOfCombat', label: 'End of combat' },
+  { key: 'main2', label: 'Postcombat main' },
+  { key: 'endOfTurn', label: 'End step' },
+]
+
+function LayoutSchematic({ id }: { id: BoardLayout }) {
+  return (
+    <div className={`schem ${id}`} aria-hidden>
+      {id === 'focus' && (<><i /><i className="big" /><i /><i className="me" /></>)}
+      {id === 'grid' && (<><i /><i /><i /><i className="me" /></>)}
+      {id === 'arena' && (<><i /><i /><i /><i className="me" /></>)}
+      {id === 'table' && (<><i className="seat-n" /><i className="seat-w" /><i className="seat-e" /><i className="dial" /><i className="me" /></>)}
+    </div>
+  )
+}
+
+const CARD_STYLES: { id: CardStyle; name: string }[] = [
+  { id: 'full', name: 'Whole cards' },
+  { id: 'compact', name: 'Art tiles' },
+]
+
+const ANIM_SPEEDS = [
+  { speed: 0.5, name: 'Slow' },
+  { speed: 1, name: 'Normal' },
+  { speed: 1.5, name: 'Fast' },
+]
+
+export const ALL_ON: StepStops = { upkeep: true, draw: true, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: true }
+export const MAINS: StepStops = { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false }
+export const NONE: StepStops = { upkeep: false, draw: false, main1: false, beforeCombat: false, endOfCombat: false, main2: false, endOfTurn: false }
+
+/** the engine's settings, saved on the server, and the helpers that change them */
+function useEngine() {
+  const engine = useSettings((s) => s.engine)
+  const apply = useStore((s) => s.applyEngineSettings)
+  const set = (patch: Partial<Settings>) => void apply({ ...engine, ...patch })
+  const toggle = (key: keyof Settings) => set({ [key]: !engine[key] } as Partial<Settings>)
+  const check = (key: keyof Settings, label: string, hint?: string) => (
+    <label className="check-row">
+      <input type="checkbox" checked={engine[key] as boolean} onChange={() => toggle(key)} />
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+    </label>
+  )
+  const preset = (yours: StepStops, theirs: StepStops, flags: boolean) =>
+    void apply({
+      ...engine,
+      stops: { ...engine.stops, yourTurn: yours, opponentTurn: theirs, declareAttackers: flags, blockersWithAnyPermanents: flags, allMainPhases: flags, allEndPhases: flags, newStackObjects: flags },
+    })
+  return { engine, apply, set, check, preset }
+}
+
+/** Helpers for playing: paying mana, passing priority, triggers, targets. */
+export function GameSection() {
+  const { engine, set, check } = useEngine()
+  return (
+    <div className="settings-col">
+          {check('autoPayMana', 'Pay mana automatically', 'Taps lands for you when the cost is clear')}
+          {check('autoPayOnlyWhenOneChoice', 'Only pay automatically when there is one way to pay')}
+          {check('useFirstManaAbility', 'Use the first mana ability of a land that has several')}
+          {check('passAfterCast', 'Pass priority after casting a spell', 'So your opponent can respond without you clicking Done')}
+          {check('passAfterActivation', 'Pass priority after activating an ability')}
+          {check('autoOrderTriggers', 'Order simultaneous triggers automatically when they are identical')}
+          {check('confirmEmptyManaPool', 'Ask before passing with mana in your pool')}
+          {check('allowRequestShowHand', 'Let opponents ask to see my hand')}
+          <label className="row-field">
+            <span>Choose targets automatically</span>
+            <select value={engine.autoTargetLevel} onChange={(e) => set({ autoTargetLevel: Number(e.target.value) })}>
+              <option value={0}>Never</option>
+              <option value={1}>When there is no real choice</option>
+              <option value={2}>Whenever possible</option>
+            </select>
+          </label>
+          <p className="muted">These are sent to the server and used for every game you play, on any device that signs in with your name.</p>
+    </div>
+  )
+}
+
+/** Where the game stops and waits. */
+export function StepsSection() {
+  const { engine, apply, preset } = useEngine()
+  type Flag = 'declareAttackers' | 'blockersWithAnyPermanents' | 'blockersWithZeroPermanents' | 'allMainPhases' | 'allEndPhases' | 'newStackObjects'
+  const flag = (key: Flag, label: string) => (
+    <label className="check-row">
+      <input type="checkbox" checked={engine.stops[key]} onChange={() => void apply({ ...engine, stops: { ...engine.stops, [key]: !engine.stops[key] } })} />
+      <span>{label}</span>
+    </label>
+  )
+  const stop = (turn: 'yourTurn' | 'opponentTurn', key: keyof StepStops) => (
+    <input
+      type="checkbox"
+      aria-label={`${turn === 'yourTurn' ? 'Your turn' : 'Opponents’ turn'}, ${key}`}
+      checked={engine.stops[turn][key]}
+      onChange={() => void apply({ ...engine, stops: { ...engine.stops, [turn]: { ...engine.stops[turn], [key]: !engine.stops[turn][key] } } })}
+    />
+  )
+  return (
+    <div className="settings-col">
+          <p className="muted">Steps where the game stops and waits for you, even if you have nothing to do. Skip buttons still pass through them.</p>
+          <div className="row">
+            <button onClick={() => preset(ALL_ON, ALL_ON, true)}>Every step</button>
+            <button onClick={() => preset(MAINS, MAINS, true)}>Relevant steps (default)</button>
+            <button onClick={() => preset(NONE, NONE, false)}>Only when needed</button>
+          </div>
+          <table className="stops">
+            <thead>
+              <tr>
+                <th />
+                <th>Your turn</th>
+                <th>Opponents’ turns</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r.key}>
+                  <td>{r.label}</td>
+                  <td>{stop('yourTurn', r.key)}</td>
+                  <td>{stop('opponentTurn', r.key)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {flag('declareAttackers', 'Stop to declare attackers when skipping')}
+          {flag('blockersWithAnyPermanents', 'Stop to declare blockers when I have creatures')}
+          {flag('blockersWithZeroPermanents', 'Stop to declare blockers even when I have none')}
+          {flag('allMainPhases', 'Stop at every main phase, whoever’s turn')}
+          {flag('allEndPhases', 'Stop at every end step, whoever’s turn')}
+          {flag('newStackObjects', 'Stop when something new goes on the stack')}
+          <button className="small" onClick={() => void apply(DEFAULT_ENGINE)}>
+            Restore defaults
+          </button>
+    </div>
+  )
+}
+
+/** How the board is drawn: flat or 3D, card size, layout, card style, rows, arrows. */
+export function BoardSection() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  const no3d = why3dUnavailable()
+  return (
+    <div className="settings-col">
+          <div className="pick-field">
+            <span>Game view</span>
+            <div className="row wrap">
+              {(['2d', '3d'] as const).map((v) => (
+                <button key={v} className={`small ${ui.view === v ? 'on' : ''}`} aria-pressed={ui.view === v} disabled={v === '3d' && !!no3d} onClick={() => setUi({ view: v })} data-testid={`view-${v}`}>
+                  {v === '2d' ? 'Flat board (2D)' : 'Table (3D)'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {no3d && <p className="muted">{NO_3D_TEXT[no3d]}.</p>}
+          <label className="slider">
+            <span>Battlefield card size</span>
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+            <output>{Math.round(ui.battlefieldScale * 100)}%</output>
+          </label>
+          <p className="muted">Cards shrink on their own until everything fits, this sets the largest they grow.</p>
+          <div className="pick-field">
+            <span>Board layout</span>
+            <div className="layout-picks">
+              {BOARD_LAYOUTS.map((l) => (
+                <button key={l.id} className={`arena-opt layout-pick ${ui.boardLayout === l.id ? 'on' : ''}`} aria-pressed={ui.boardLayout === l.id} onClick={() => setUi({ boardLayout: l.id })} data-testid={`layout-${l.id}`}>
+                  <LayoutSchematic id={l.id} />
+                  <b>{l.name}</b>
+                  <small>{l.hint}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus'} onChange={() => setUi({ followActive: !ui.followActive })} />
+            <span>
+              Follow the active player
+              <small>In Focus, the board of the opponent whose turn it is, or whom you attack, comes to the front. Clicking a board keeps it there for the rest of the turn.</small>
+            </span>
+          </label>
+          <div className="pick-field">
+            <span>Battlefield cards</span>
+            <div className="row wrap">
+              {CARD_STYLES.map((c) => (
+                <button key={c.id} className={`small ${ui.cardStyle === c.id ? 'on' : ''}`} aria-pressed={ui.cardStyle === c.id} onClick={() => setUi({ cardStyle: c.id })} data-testid={`card-style-${c.id}`}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.boardRows} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
+            <span>
+              Group lands behind the other permanents
+              <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.shareRows} disabled={ui.boardRows} onChange={() => setUi({ shareRows: !ui.shareRows })} />
+            <span>
+              Let lands and other permanents share the creature rows
+              <small>Fits larger cards when the window is wide. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.copyArt} onChange={() => setUi({ copyArt: !ui.copyArt })} />
+            <span>
+              Show copies with the art of the card they copy
+              <small>For a token that has no token art of its own. Off shows its text.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.cardRollToys} onChange={() => setUi({ cardRollToys: !ui.cardRollToys })} data-testid="card-roll-toys" />
+            <span>
+              Show the dice and coins cards roll as table toys
+              <small>A card that rolls a d6 or d20 or flips a coin also shows it as a toy for a few seconds. The engine still decides the result, the log has it too.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
+            <span>Draw arrows for attackers, blockers and targets</span>
+          </label>
+    </div>
+  )
+}
+
+/** The colours, the picture behind the table, your avatar and the hand's size. */
+export function LookSection() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <div className="settings-col">
+          <div className="pick-field">
+            <span>Theme</span>
+            <div className="row wrap">
+              {THEMES.map((t) => (
+                <button key={t.id} className={`small ${ui.theme === t.id ? 'on' : ''}`} aria-pressed={ui.theme === t.id} onClick={() => setUi({ theme: t.id })}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pick-field">
+            <span>Arena</span>
+            <div className="arena-grid">
+              {ARENAS.map((a) => (
+                <button key={a.id} className={`arena-opt ${ui.arena === a.id ? 'on' : ''}`} title={a.name} aria-label={a.name} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                  <small>{a.name}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pick-field">
+            <span>Your avatar</span>
+            <div className="avatar-grid">
+              <button className={`avatar-opt auto ${ui.avatar === '' ? 'on' : ''}`} title="Chosen from your name" onClick={() => setUi({ avatar: '' })}>
+                auto
+              </button>
+              {AVATAR_IDS.map((id) => (
+                <button key={id} className={`avatar-opt ${ui.avatar === id ? 'on' : ''}`} aria-label={`Avatar ${id}`} onClick={() => setUi({ avatar: id })}>
+                  <img src={avatarUrl(id)} alt="" width={44} height={44} draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="slider">
+            <span>Hand card size</span>
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
+            <output>{Math.round(ui.handScale * 100)}%</output>
+          </label>
+    </div>
+  )
+}
+
+/** Animations and sounds. */
+export function MotionSoundSection() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <div className="settings-col">
+          <label className="check-row">
+            <input type="checkbox" checked={ui.animations} onChange={() => setUi({ animations: !ui.animations })} data-testid="animations" />
+            <span>
+              Animate casts, arrivals, counters and combat
+              <small>Your system's reduced motion setting turns them off too. They never hold up a question.</small>
+            </span>
+          </label>
+          <div className="pick-field">
+            <span>Animation speed</span>
+            <div className="row wrap">
+              {ANIM_SPEEDS.map((a) => (
+                <button key={a.speed} className={`small ${ui.animSpeed === a.speed ? 'on' : ''}`} aria-pressed={ui.animSpeed === a.speed} disabled={!ui.animations} onClick={() => setUi({ animSpeed: a.speed })}>
+                  {a.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} data-testid="sound-on" />
+            <span>Play sounds</span>
+          </label>
+          <div className="pick-field">
+            <span>Sounds</span>
+            <div className="row wrap">
+              {(
+                [
+                  ['modern', 'Modern', 'Made in the browser: casts, arrivals, combat, life, counters and buttons'],
+                  ['classic', 'Classic', 'The original client’s recordings, spoken lines included'],
+                ] as const
+              ).map(([id, name, hint]) => (
+                <button key={id} className={`small ${ui.soundPack === id ? 'on' : ''}`} aria-pressed={ui.soundPack === id} title={hint} disabled={!ui.sound} onClick={() => setUi({ soundPack: id })} data-testid={`sound-pack-${id}`}>
+                  {name}
+                </button>
+              ))}
+              <button className="small" disabled={!ui.sound} onClick={() => (ui.soundPack === 'modern' ? playKey('impact_epic') : play('OnStackNew'))}>
+                Try it
+              </button>
+            </div>
+          </div>
+          {(
+            [
+              ['volume', 'Volume'],
+              ['sfxVolume', 'Table'],
+              ['uiVolume', 'Buttons and questions'],
+              ['voiceVolume', 'Spoken lines (classic)'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="row-field volume-field">
+              <span>{label}</span>
+              <input type="range" min={0} max={1} step={0.05} value={ui[key]} disabled={!ui.sound} onChange={(e) => setUi({ [key]: Number(e.target.value) })} aria-label={label} />
+              <output>{Math.round(ui[key] * 100)}%</output>
+            </label>
+          ))}
+          <label className="row-field">
+            <span>Your-move sound</span>
+            <select value={ui.priorityCue} disabled={!ui.sound} onChange={(e) => setUi({ priorityCue: e.target.value as typeof ui.priorityCue })} data-testid="priority-cue">
+              <option value="idle">When you are idle and it is your move</option>
+              <option value="every">At every question</option>
+              <option value="priority">When you get priority</option>
+              <option value="never">Never</option>
+            </select>
+          </label>
+    </div>
+  )
+}
+
+export { DEFAULT_ENGINE }

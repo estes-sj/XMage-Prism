@@ -1,0 +1,119 @@
+/* ---------- dialogs and windows in the lobby's look: one dark panel with an accent edge, the title as a tab in its frame ---------- */
+.modal-backdrop {
+  background: #07050399;
+  backdrop-filter: blur(2px);
+}
+.modal {
+  position: relative;
+  background: #15120df5;
+  border: 1px solid color-mix(in srgb, var(--acc) 70%, transparent);
+  outline: none;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px #000d;
+  padding-top: 14px;
+}
+.modal-head {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.modal-head h2 {
+  padding: 3px 14px 4px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  color: #f1dfae;
+  font: 700 15px/1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.modal-head .icon-btn {
+  pointer-events: auto;
+  width: 28px;
+  height: 28px;
+  margin-top: 14px;
+  background: #15120d;
+  border: 1px solid #ffffff1c;
+  color: #c8bca2;
+  border-radius: 6px;
+}
+.modal .tabs.inline {
+  margin: 8px 0 14px;
+  align-self: start;
+  width: max-content;
+  background: none;
+  border: 1px solid #ffffff1c;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.modal .tabs.inline button {
+  padding: 5px 16px;
+  border: 0;
+  border-right: 1px solid #ffffff14;
+  color: #c8bca2;
+  font: 600 13px system-ui, sans-serif;
+}
+.modal .tabs.inline button.on {
+  background: var(--acc-hi);
+  color: #221804;
+}
+.modal .pick-field > span,
+.modal .slider > span {
+  color: #f1dfae;
+  font: 700 13px var(--display);
+  letter-spacing: 0.04em;
+}
+.modal button.small,
+.modal-foot button:not(.primary) {
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  color: #d8ccb2;
+  box-shadow: none;
+}
+.modal button.small.on {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+}
+.modal-foot {
+  border-top-color: #ffffff12;
+}
+.float-win {
+  background: #15120df5;
+  border: 1px solid color-mix(in srgb, var(--acc) 70%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 20px 60px #000d;
+  overflow: visible;
+}
+.float-head {
+  margin: -14px 12px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.float-head h2 {
+  padding: 3px 14px 4px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  font: 700 14px/1.3 var(--display);
+}
+.float-head .icon-btn {
+  margin-top: 14px;
+  background: #15120d;
+  border: 1px solid #ffffff1c;
+  border-radius: 6px;
+}
+.float-body {
+  padding: 14px 14px 12px;
+}
+
+.setup-rail { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }

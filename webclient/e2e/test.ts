@@ -36,6 +36,7 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
       const noDeckQuestion = (c: BrowserContext) => c.addInitScript(() => {
         try {
           localStorage.setItem('xmage.confirmDeck', '0')
+          localStorage.setItem('xmage.setupDone', '1')
           // the lobby's full table form and decklist open, as most specs fill them in
           localStorage.setItem('xmage.allOptions', '1')
           localStorage.setItem('xmage.editList', '1')

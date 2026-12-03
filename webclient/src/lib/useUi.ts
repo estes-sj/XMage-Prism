@@ -56,6 +56,9 @@ interface UiStore {
   /** the board the Focus layout showed last, where it stays when nothing says otherwise */
   focusLast: string | null
   setFocusPick: (pick: FocusPick | null) => void
+  /** the first-time setup is open: after the first sign-in, or from Settings */
+  setupOpen: boolean
+  setSetupOpen: (open: boolean) => void
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -87,6 +90,8 @@ export const useUi = create<UiStore>((set) => ({
   focusPick: null,
   focusLast: null,
   setFocusPick: (focusPick) => set({ focusPick }),
+  setupOpen: false,
+  setSetupOpen: (setupOpen) => set({ setupOpen }),
   setLogExpanded: (logExpanded) => set({ logExpanded }),
   hiddenHands: [],
   setHandHidden: (name, hidden) => set((s) => ({ hiddenHands: hidden ? [...new Set([...s.hiddenHands, name])] : s.hiddenHands.filter((n) => n !== name) })),
