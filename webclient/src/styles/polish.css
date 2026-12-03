@@ -1919,3 +1919,58 @@ kbd {
     display: none;
   }
 }
+
+/* opponents side by side: each panel is one line (picture, name, life, zones), so their boards get the height */
+.opponents.side .player-panel {
+  flex-wrap: nowrap;
+  gap: 10px;
+  max-height: 50px;
+  padding: 5px 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.opponents.side .player-panel > * {
+  flex: none;
+}
+.opponents.side .pp-head {
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.opponents.side .pp-name {
+  min-width: 4.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.opponents.side .pp-avatar {
+  width: 32px;
+  height: 32px;
+}
+.opponents.side .pp-life b {
+  font-size: 24px;
+}
+.opponents.side .pp-life svg,
+.opponents.side .pp-life img {
+  width: 22px;
+  height: 22px;
+}
+.opponents.side .pp-zones,
+.opponents.side .pp-counters {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.opponents.side .pp-zones .chip {
+  padding: 1px 5px;
+  font-size: 12px;
+}
+.opponents.side .pp-tracker,
+.opponents.side .pp-stats,
+.opponents.side .command-zone,
+.opponents.side .pool-note,
+.opponents.side .pool-btn:not(.has),
+.opponents.side .pp-pool:not(:has(.has)) {
+  display: none;
+}
