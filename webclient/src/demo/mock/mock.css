@@ -475,59 +475,9 @@
 .mk-style-pic .mk-tile {
   width: 104px;
 }
-.mk-crumbs {
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0 0 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 22px;
-  border-bottom: 1px solid var(--line);
-  font-family: var(--display);
-}
-.mk-crumbs li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-}
-.mk-crumbs b {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line-2);
-  font-family: var(--body, inherit);
-  font-size: 12px;
-}
-.mk-crumbs li.done {
-  color: var(--text);
-}
-.mk-crumbs li.done b {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-.mk-crumbs li.on {
-  color: #ffe2a0;
-}
-.mk-crumbs li.on b {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: #1a1408;
-}
-.mk-lede {
-  margin: 0;
-  color: var(--muted);
-}
-.mk-look {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 18px;
-  align-items: start;
-}
 .mk-mini-table {
   margin: 0;
-  padding: 14px 12px 28px;
+  padding: 16px 12px;
   display: grid;
   gap: 18px;
   position: relative;
@@ -740,4 +690,374 @@
 }
 .mock-combat .seat.mine {
   z-index: 5;
+}
+
+/* ---------- folding the log away ---------- */
+.mk-fold {
+  padding: 0 8px;
+  color: var(--muted);
+}
+.mk-mode + .mk-fold {
+  margin-left: 0;
+}
+.mk-fold:not(.mk-mode + .mk-fold) {
+  margin-left: auto;
+}
+.mk-fold svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.mk-fold.shut svg {
+  transform: rotate(180deg);
+}
+.mock-stack .sidebar {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.mock-stack .sidebar > .stack-panel {
+  overflow: auto;
+}
+.mk-logp.collapsed {
+  grid-template-rows: auto auto;
+}
+.mk-folded {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mk-folded time {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- first-time setup in the lobby's look ---------- */
+.mk-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.mk-welcome .topbar .spacer,
+.mk-welcome-foot .spacer {
+  flex: 1;
+}
+.mk-steps .chip {
+  white-space: nowrap;
+}
+.lobby .mk-steps .chip.done {
+  color: var(--acc-hi);
+}
+.mk-welcome-body {
+  width: min(1180px, 100%);
+  margin: auto;
+  padding: 26px 20px 10px;
+}
+.mk-hello {
+  margin: 0 0 28px;
+  color: #c8bca2;
+  font-size: 15px;
+}
+.mk-hello b {
+  color: #f1dfae;
+  font-family: var(--display);
+}
+.mk-welcome-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 18px;
+}
+.mk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.mk-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mk-two .art {
+  height: 70px;
+}
+.mk-swatch {
+  border-radius: 50%;
+}
+.mk-swatch.gold { background: radial-gradient(circle at 35% 30%, #f6dc8f, #8a6f33 70%); }
+.mk-swatch.island { background: radial-gradient(circle at 35% 30%, #bfe6ff, #2f6f9f 70%); }
+.mk-swatch.coffee { background: radial-gradient(circle at 35% 30%, #f0c999, #7a5230 70%); }
+.mk-swatch.carbon { background: radial-gradient(circle at 35% 30%, #e1e4e8, #3a3f46 70%); }
+.mk-arena-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.lobby .mk-arena {
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  background: #173426 center / cover;
+  border: 1px solid #ffffff1f;
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: none;
+}
+.lobby .mk-arena.on {
+  border-color: var(--acc-hi);
+  box-shadow: inset 0 0 0 1px var(--acc-hi);
+}
+.mk-arena span {
+  width: 100%;
+  padding: 10px 6px 3px;
+  font-size: 11px;
+  text-align: left;
+  color: #e8dcc0;
+  background: linear-gradient(transparent, #0b0907);
+}
+.mk-preview-panel .mk-mini-table {
+  border: 0;
+  border-radius: 6px;
+}
+.mk-welcome-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(1180px, 100%);
+  margin: 0 auto auto;
+  padding: 14px 20px 22px;
+}
+.lobby .mk-welcome-foot button.link {
+  background: none;
+  border: 0;
+  color: #a39780;
+  padding: 0;
+  text-decoration: underline;
+  box-shadow: none;
+}
+.lobby .mk-welcome-foot button.small {
+  padding: 8px 18px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  color: #d8ccb2;
+}
+.mk-next {
+  padding: 9px 26px;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+  border: 1px solid var(--acc);
+  color: #221804;
+  font: 700 15px var(--display);
+  letter-spacing: 0.03em;
+  border-radius: 8px;
+}
+
+.mock-stack .float-win {
+  display: none;
+}
+
+/* ---------- round 4: dialogs and windows in the lobby's look ---------- */
+.mock .modal-backdrop {
+  background: #07050399;
+  backdrop-filter: blur(2px);
+}
+.mock .modal {
+  position: relative;
+  background: #15120df5;
+  border: 1px solid color-mix(in srgb, var(--acc) 70%, transparent);
+  outline: none;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px #000d;
+  padding-top: 14px;
+}
+.mock .modal-head {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.mock .modal-head h2 {
+  padding: 3px 14px 4px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  color: #f1dfae;
+  font: 700 15px/1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.mock .modal-head .icon-btn {
+  pointer-events: auto;
+  width: 28px;
+  height: 28px;
+  margin-top: 14px;
+  background: #15120d;
+  border: 1px solid #ffffff1c;
+  color: #c8bca2;
+  border-radius: 6px;
+}
+.mock .modal .tabs.inline {
+  margin: 8px 0 14px;
+  align-self: start;
+  width: max-content;
+  background: none;
+  border: 1px solid #ffffff1c;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.mock .modal .tabs.inline button {
+  padding: 5px 16px;
+  border: 0;
+  border-right: 1px solid #ffffff14;
+  color: #c8bca2;
+  font: 600 13px system-ui, sans-serif;
+}
+.mock .modal .tabs.inline button.on {
+  background: var(--acc-hi);
+  color: #221804;
+}
+.mock .modal .pick-field > span,
+.mock .modal .slider > span {
+  color: #f1dfae;
+  font: 700 13px var(--display);
+  letter-spacing: 0.04em;
+}
+.mock .modal button.small,
+.mock .modal-foot button:not(.primary) {
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  color: #d8ccb2;
+  box-shadow: none;
+}
+.mock .modal button.small.on {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+}
+.mock .modal-foot {
+  border-top-color: #ffffff12;
+}
+.mock .float-win {
+  background: #15120df5;
+  border: 1px solid color-mix(in srgb, var(--acc) 70%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 20px 60px #000d;
+  overflow: visible;
+}
+.mock .float-head {
+  margin: -14px 12px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.mock .float-head h2 {
+  padding: 3px 14px 4px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  font: 700 14px/1.3 var(--display);
+}
+.mock .float-head .icon-btn {
+  margin-top: 14px;
+  background: #15120d;
+  border: 1px solid #ffffff1c;
+  border-radius: 6px;
+}
+.mock .float-body {
+  padding: 14px 14px 12px;
+}
+.mock-zones .float-win {
+  left: 300px !important;
+  top: 140px !important;
+}
+
+/* ---------- round 4: four players, bigger cards ---------- */
+/* opponents get almost half the height, their panels shrink to one line */
+.mock-pod .table,
+.mock-board .table {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr) !important;
+}
+.mock-pod .opponents.side .player-panel {
+  max-height: 46px;
+  overflow: hidden;
+  padding: 4px 8px;
+  justify-content: center;
+}
+.mock-pod .opponents.side .player-panel > :not(.pp-head):not(.pp-life-row) {
+  display: none;
+}
+.mock-pod .seat.mine {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+/* focus: the chosen board in the middle, the others as panels on either side */
+.mock-board .opponents.side {
+  grid-template-columns: 190px minmax(0, 1fr) 190px;
+}
+.mock-board .seat.mk-mini {
+  order: 0;
+}
+.mock-board .seat.mk-focused {
+  order: 1;
+}
+.mock-board .seat.mk-mini:last-of-type,
+.mock-board .seat.mk-mini + .seat.mk-mini {
+  order: 2;
+}
+
+/* pod rows: whole cards as tall as their row allows */
+.mk-compact.full {
+  inset: 6px 10px;
+  gap: 8px;
+}
+.mk-compact.full .mk-row {
+  flex: 1 1 0;
+  min-height: 0;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+.mk-compact.full.mine .mk-row {
+  flex: 1 1 0;
+}
+.mk-full {
+  position: relative;
+  height: 100%;
+  max-height: 150px;
+  aspect-ratio: 5 / 7;
+  flex: none;
+}
+.mk-full.stacked {
+  margin-left: calc((var(--n) - 1) * 5px);
+}
+.mk-full.stacked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate(calc((var(--n) - 1) * -5px), 0);
+  border-radius: 6px;
+  background: #2b2412;
+  box-shadow: 4px 0 0 #3a3018, 8px 0 0 #2b2412;
+  border: 1px solid #ffffff22;
+}
+.mk-full-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 3px 10px #000a, 0 0 0 1px #ffffff22;
+}
+.mk-full .mk-tile-pt {
+  bottom: 3px;
+  right: 3px;
+  font-size: 11px;
 }
