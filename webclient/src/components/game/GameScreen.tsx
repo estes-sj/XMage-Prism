@@ -188,7 +188,7 @@ export function GameScreen() {
             </Suspense>
           </div>
         ) : (
-          <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w) => `minmax(0, ${Math.round(w)}fr)`).join(" ") } : undefined}>
+          <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined}>
             <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
               {opponents.map((o) => (
                 <section key={o.id} className="seat theirs" data-testid="seat-theirs">
@@ -283,6 +283,11 @@ export function GameScreen() {
       {helpOpen && <ShortcutsHelp />}
     </div>
   )
+}
+
+/** the least height of a seat: its player panel must fit (side by side opponents have a short one), unless the screen is short */
+function seatFloor(mine: boolean, side: boolean): string {
+  return mine || !side ? 'min(275px, 50%)' : 'min(140px, 30%)'
 }
 
 /**

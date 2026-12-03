@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      fix('The board splits its height by how full each battlefield is again (it always split it evenly in real games), while every player panel keeps the room it needs'),
       feature('Animations: a spell you or an opponent casts lifts to the middle of the table and flies onto the stack, permanents lift and drop into place (legendary ones with a ring of light), equipment flies to its new creature, and permanents that leave fade out'),
       feature('Combat strikes: attackers lunge one after another at what they hit, and a player\'s life drops as each attacker lands'),
       feature('Counters and life changes float up as +N or −N over the card or the player'),
