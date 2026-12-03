@@ -66,7 +66,7 @@ export function CardPreview() {
   const keywords = card.faceDown ? [] : keywordsOf(card.rules)
 
   return (
-    <div ref={ref} className={`card-preview ${pos.flip ? 'flip' : ''}`} style={{ left: pos.left, top: pos.top }} aria-hidden data-testid="inspector">
+    <div ref={ref} className={`hover-preview ${pos.flip ? 'flip' : ''}`} style={{ left: pos.left, top: pos.top }} aria-hidden data-testid="inspector">
       <div className="preview-tilt" style={{ width: WIDTH }}>
         {hasImage ? <CardImage card={picture} size="normal" large /> : <CardFace card={card} large />}
         <span className="preview-glare" />

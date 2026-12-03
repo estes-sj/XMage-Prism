@@ -129,7 +129,7 @@
 }
 
 /* ---------- the floating card preview ---------- */
-.card-preview {
+.hover-preview {
   position: fixed;
   z-index: 250;
   display: flex;
@@ -138,7 +138,7 @@
   pointer-events: none;
   animation: preview-in 0.12s ease-out;
 }
-.card-preview.flip {
+.hover-preview.flip {
   flex-direction: row-reverse;
 }
 @keyframes preview-in {
@@ -215,7 +215,7 @@
   box-shadow: 0 8px 22px #000a;
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-preview {
+  .hover-preview {
     animation: none;
   }
   .preview-tilt {

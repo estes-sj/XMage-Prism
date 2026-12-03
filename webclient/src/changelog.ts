@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      fix('The floating card preview no longer sits in a brown and gold box'),
       feature('Dialogs and Settings share the lobby\'s look, and Settings is split into Game, Steps, Board, Look and Sound & motion tabs'),
       feature('A first-time setup after your first sign-in walks through your look, board, sound and helpers (or Skip to keep the defaults), and Settings can open it again'),
       fix('The board splits its height by how full each battlefield is again (it always split it evenly in real games), while every player panel keeps the room it needs'),
