@@ -2048,3 +2048,38 @@ button.icon-btn.view-toggle {
   align-self: center;
   margin-right: 4px;
 }
+
+/* compact card style: a landscape tile of the card's art, its name along the bottom */
+.card-tile.compact .card-img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.card-tile.compact.legendary .card-art {
+  box-shadow: inset 0 0 0 2px var(--acc-hi, var(--gold));
+}
+.card-tile.compact.tapped .card-art {
+  filter: brightness(0.6) saturate(0.7);
+}
+.tile-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10cqw 5cqw 3cqw;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+  background: linear-gradient(transparent, #000d);
+  font: 600 max(9px, 9cqw) / 1.2 system-ui, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.card-tile.compact:has(.pt-box) .tile-name {
+  padding-right: 34cqw;
+}
+.card-tile.compact .sick-glass svg {
+  width: 30cqw;
+  height: 30cqw;
+}

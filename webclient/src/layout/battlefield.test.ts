@@ -312,3 +312,13 @@ describe('rows: lands grouped behind the other permanents', () => {
     expect(layoutBattlefield(cards, { ...small, rows: true }).cardWidth).toBeGreaterThan(layoutBattlefield(cards, small).cardWidth)
   })
 })
+
+describe('compact tiles', () => {
+  it('lays out landscape tiles, larger than whole cards in the same space', () => {
+    const cards = Array.from({ length: 6 }, (_, i) => card({ name: `Bear ${i}`, types: ['Creature'], power: '2', toughness: '2' }))
+    const box = { width: 900, height: 200, top: false, minCardWidth: 30, maxCardWidth: 300, rows: true }
+    const tiles = layoutBattlefield(cards, { ...box, aspect: 0.75 })
+    expect(tiles.cardHeight).toBeLessThan(tiles.cardWidth)
+    expect(tiles.cardWidth).toBeGreaterThan(layoutBattlefield(cards, box).cardWidth)
+  })
+})

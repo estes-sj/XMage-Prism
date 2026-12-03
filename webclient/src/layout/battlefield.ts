@@ -44,6 +44,8 @@ export interface LayoutOptions {
   shareRows?: boolean
   /** lands grouped by name in a row behind the other permanents, see the top of the file */
   rows?: boolean
+  /** height over width of a card, default CARD_ASPECT; a compact landscape tile is turned only a little when tapped */
+  aspect?: number
 }
 
 export interface Placed {
@@ -233,14 +235,14 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
   const rowsHeight = (rs: Stack[][]) => rs.reduce((h, r) => h + rowHeight(r), 0) - dims.spacingY + GUTTER * 2
 
   function dimsFor(cardWidth: number): Dims {
-    const cardHeight = Math.round(cardWidth * CARD_ASPECT)
+    const cardHeight = Math.round(cardWidth * (options.aspect ?? CARD_ASPECT))
     const extraSpacingX = Math.round(cardWidth * EXTRA_CARD_SPACING_X)
     return {
       cardWidth,
       cardHeight,
       extraSpacingX,
-      // room for the tapped (rotated) card beside it
-      spacingX: cardHeight - cardWidth + extraSpacingX,
+      // room for the tapped (rotated) card beside it; a landscape tile needs none
+      spacingX: Math.max(0, cardHeight - cardWidth) + extraSpacingX,
       spacingY: Math.round(cardHeight * CARD_SPACING_Y),
       stackX: Math.round(cardWidth * STACK_SPACING_X),
       stackY: Math.round(cardHeight * (options.rows ? PILE_SPACING_Y : STACK_SPACING_Y)),

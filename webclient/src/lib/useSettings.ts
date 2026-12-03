@@ -13,6 +13,8 @@ export interface UiSettings {
   shareRows: boolean
   /** every board as two rows: lands grouped by name at the back, the other permanents in front, cards as large as they fit */
   boardRows: boolean
+  /** battlefield cards as whole cards, or as compact landscape tiles of their art with the name, P/T and counters on it */
+  cardStyle: CardStyle
   /** an id from ARENAS, the picture behind the battlefield */
   arena: string
   /** an id from AVATAR_IDS, or '' to be given one from the name */
@@ -37,9 +39,11 @@ export interface UiSettings {
   animSpeed: number
 }
 
+export type CardStyle = 'full' | 'compact'
+
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

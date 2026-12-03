@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DEFAULT_ENGINE, useSettings } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, useSettings, type CardStyle } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
@@ -17,6 +17,11 @@ const ROWS: { key: keyof StepStops; label: string }[] = [
   { key: 'endOfCombat', label: 'End of combat' },
   { key: 'main2', label: 'Postcombat main' },
   { key: 'endOfTurn', label: 'End step' },
+]
+
+const CARD_STYLES: { id: CardStyle; name: string }[] = [
+  { id: 'full', name: 'Whole cards' },
+  { id: 'compact', name: 'Art tiles' },
 ]
 
 const ANIM_SPEEDS = [
@@ -168,6 +173,16 @@ export function SettingsDialog() {
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
           </label>
+          <div className="pick-field">
+            <span>Battlefield cards</span>
+            <div className="row wrap">
+              {CARD_STYLES.map((c) => (
+                <button key={c.id} className={`small ${ui.cardStyle === c.id ? 'on' : ''}`} aria-pressed={ui.cardStyle === c.id} onClick={() => setUi({ cardStyle: c.id })} data-testid={`card-style-${c.id}`}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="check-row">
             <input type="checkbox" checked={ui.boardRows} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
             <span>

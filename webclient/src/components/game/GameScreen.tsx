@@ -9,6 +9,7 @@ import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
 import { Inspector } from '../Inspector'
 import { ZoomOverlay } from '../ZoomOverlay'
+import { COMPACT_ASPECT } from '../CardTile'
 import { CameraIcon, GearIcon, HelpIcon } from '../icons'
 import { saveScreenshot, screenshotName } from '../../lib/screenshot'
 import { ArrowsOverlay } from './ArrowsOverlay'
@@ -75,6 +76,7 @@ export function GameScreen() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const boardRows = useSettings((s) => s.ui.boardRows)
+  const compactCards = useSettings((s) => s.ui.cardStyle === 'compact')
   const arena = useSettings((s) => s.ui.arena)
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
@@ -104,11 +106,11 @@ export function GameScreen() {
     // with several opponents they sit side by side in one row, each with a share of the width
     const side = opponents.length > 1
     const needOf = (p: typeof me, width: number) =>
-      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows }).contentHeight, 180)
+      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows, aspect: compactCards ? COMPACT_ASPECT : undefined }).contentHeight, 180)
     const mine = needOf(me, tableSize.w - 200)
     if (side) return [Math.max(...opponents.map((o) => needOf(o, (tableSize.w - 58) / opponents.length - 8))), mine]
     return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
-  }, [state, tableSize.w, scale, shareRows, boardRows])
+  }, [state, tableSize.w, scale, shareRows, boardRows, compactCards])
 
   const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])

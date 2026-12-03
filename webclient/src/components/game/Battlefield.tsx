@@ -4,7 +4,7 @@ import { layoutBattlefield, type Layout } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { CardTile, type Highlight } from '../CardTile'
+import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
 
 export const BASE_MAX_WIDTH = 150
 /** with lands grouped behind, the cards may grow this much larger than the largest size of the classic layout */
@@ -22,13 +22,16 @@ interface CellProps {
   attacking: boolean
   blocking: boolean
   stacked: number
+  compact: boolean
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact }: CellProps) {
   const tapped = !!card.permanent?.tapped
-  // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in
-  const shift = tapped ? Math.round((Math.round(width * 1.4) - width) / 2) : 0
+  // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
+  // a compact tile is only tilted, and dimmed by its class
+  const shift = tapped && !compact ? Math.round((Math.round(width * 1.4) - width) / 2) : 0
+  const turn = tapped ? (compact ? ' rotate(8deg)' : ' rotate(90deg)') : ''
   return (
     <CardTile
       card={card}
@@ -37,8 +40,9 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       attacking={attacking}
       blocking={blocking}
       stacked={stacked}
+      compact={compact}
       // a card that can be clicked is raised above the rest of its stack, so the part of a pile you see is the part you can use
-      style={{ transform: `translate(${x + shift}px, ${y}px)${tapped ? ' rotate(90deg)' : ''}`, zIndex: z + (uuid ? 10000 : 0) }}
+      style={{ transform: `translate(${x + shift}px, ${y}px)${turn}`, zIndex: z + (uuid ? 10000 : 0) }}
       onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
     />
   )
@@ -60,13 +64,14 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const rows = useSettings((s) => s.ui.boardRows)
+  const tiles = useSettings((s) => s.ui.cardStyle === 'compact')
   const classicMax = Math.round(BASE_MAX_WIDTH * scale)
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
 
   const layout: Layout | null = useMemo(
-    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows }) : null),
-    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows],
+    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, aspect: tiles ? COMPACT_ASPECT : undefined }) : null),
+    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, tiles],
   )
 
   const stackSize = useMemo(() => {
@@ -108,6 +113,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 attacking={attackers.has(card.id)}
                 blocking={blockers.has(card.id)}
                 stacked={stackSize.get(card.id) ?? 1}
+                compact={tiles}
               />
             )
           })}

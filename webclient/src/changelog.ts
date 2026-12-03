@@ -27,6 +27,8 @@ export const CHANGES: Version[] = [
     items: [
       fix('The board splits its height by how full each battlefield is again (it always split it evenly in real games), while every player panel keeps the room it needs'),
       feature('Bigger cards on every board: lands of the same name share one pile (no limit of five) behind your other permanents, or at the end of their line when the board is wide, and cards grow up to 40% larger than before. Settings, Display, Group lands behind the other permanents turns it off'),
+      feature('With three or more opponents, each opponent\'s panel is one line (picture, name, life, zones), so their boards get almost the whole height'),
+      feature('Art tiles: Settings, Display, Battlefield cards can show permanents as landscape tiles of their art with the name, power and toughness and counters on them, so more fits on a crowded board'),
       feature('Animations: a spell you or an opponent casts lifts to the middle of the table and flies onto the stack, permanents lift and drop into place (legendary ones with a ring of light), equipment flies to its new creature, and permanents that leave fade out'),
       feature('Combat strikes: attackers lunge one after another at what they hit, and a player\'s life drops as each attacker lands'),
       feature('Counters and life changes float up as +N or −N over the card or the player'),

@@ -22,6 +22,8 @@ export interface TileProps {
   onContextMenu?: (e: MouseEvent) => void
   /** makes the tile draggable, carrying this answer, for dropping on the 3D table */
   drag?: { type: string; value: string } | null
+  /** a landscape tile of the card's art with its name on it, for the battlefield's compact card style */
+  compact?: boolean
 }
 
 /**
@@ -35,7 +37,10 @@ export function pressWithKey(e: KeyboardEvent<HTMLElement>) {
   e.currentTarget.click()
 }
 
-export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag }: TileProps) {
+/** height over width of a compact tile */
+export const COMPACT_ASPECT = 0.75
+
+export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag, compact }: TileProps) {
   const perm = card.permanent
   const creature = card.types.includes('Creature')
   const showPt = creature && card.power !== '' && card.power !== null
@@ -48,6 +53,8 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
     attacking ? 'attacking' : '',
     blocking ? 'blocking' : '',
     onClick ? 'clickable' : '',
+    compact ? 'compact' : '',
+    card.supertypes.includes('Legendary') ? 'legendary' : '',
     className ?? '',
   ]
     .filter(Boolean)
@@ -59,7 +66,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       data-card-id={card.id}
       data-name={card.faceDown ? undefined : card.name}
       data-types={card.types.join(' ')}
-      style={{ width, height: Math.round(width * 1.4), ...style }}
+      style={{ width, height: Math.round(width * (compact ? COMPACT_ASPECT : 1.4)), ...style }}
       onClick={onClick}
       // a card that can be clicked can be reached with Tab and used with Enter or Space
       tabIndex={onClick ? 0 : undefined}
@@ -72,8 +79,9 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       {/* the name for a screen reader: it reads the tile's text, and the picture has none */}
       {onClick && <span className="sr-only">{card.faceDown ? 'Face-down card' : card.name}</span>}
       <div className="card-art">
-        <CardImage card={card} large={width > 200} />
+        <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />
       </div>
+      {compact && !card.faceDown && <span className="tile-name">{card.name}</span>}
       {perm?.summoningSick && creature && (
         <span className="sick-glass" title="Summoning sick: can't attack or use {T} abilities yet">
           <HourglassIcon size={Math.max(18, Math.round(width * 0.42))} />
