@@ -79,6 +79,8 @@ export function GameScreen() {
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
   const setUi = useSettings((s) => s.setUi)
+  // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
+  const animate = useSettings((s) => s.ui.animations)
 
   useGameKeys()
   useHoverTracking()
@@ -121,7 +123,7 @@ export function GameScreen() {
   const active = state.players.find((p) => p.id === state.activePlayerId)
 
   return (
-    <div className="game board" ref={root} data-testid="board">
+    <div className={`game board ${animate ? 'fx-on' : ''}`} ref={root} data-testid="board">
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}

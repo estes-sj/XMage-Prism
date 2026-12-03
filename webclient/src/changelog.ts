@@ -28,6 +28,7 @@ export const CHANGES: Version[] = [
       feature('Animations: a spell you or an opponent casts lifts to the middle of the table and flies onto the stack, permanents lift and drop into place (legendary ones with a ring of light), equipment flies to its new creature, and permanents that leave fade out'),
       feature('Combat strikes: attackers lunge one after another at what they hit, and a player\'s life drops as each attacker lands'),
       feature('Counters and life changes float up as +N or −N over the card or the player'),
+      feature('A counter on a card pulses when its number changes, attack and block arrows draw themselves in, and target arrows flow towards their target'),
       feature('Settings, Display: turn the animations off, or make them slow, normal or fast. They are also off when your system asks for reduced motion, and no question ever waits for them'),
       feature('New lobby: a Play strip with the four common games as tiles, quick settings for opponents and computer skill, your deck at a glance (commander, colours, card types, mana curve, checked against the rules as you change it) and one Play button that says what it starts. All options keeps the full table form'),
       feature('The lobby fills the window: tables beside players and chat, the chat reaching the bottom, and the rarely used table filters folded under More filters'),

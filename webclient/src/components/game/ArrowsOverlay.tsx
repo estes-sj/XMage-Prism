@@ -114,7 +114,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       {arrows.map((a) => {
         const mx = (a.x1 + a.x2) / 2
         const my = (a.y1 + a.y2) / 2 - Math.min(80, Math.hypot(a.x2 - a.x1, a.y2 - a.y1) / 5)
-        return <path key={a.id} className={`arrow ${a.kind}`} d={`M${a.x1} ${a.y1} Q${mx} ${my} ${a.x2} ${a.y2}`} markerEnd={`url(#head-${a.kind})`} />
+        return <path key={a.id} className={`arrow ${a.kind}`} d={`M${a.x1} ${a.y1} Q${mx} ${my} ${a.x2} ${a.y2}`} markerEnd={`url(#head-${a.kind})`} pathLength={a.kind === 'target' ? undefined : 100} />
       })}
     </svg>
   )

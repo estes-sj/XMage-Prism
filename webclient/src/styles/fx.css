@@ -83,3 +83,47 @@
   background: radial-gradient(circle, #fff 0 8%, #ffd27a 14%, #ee646488 34%, transparent 62%);
   box-shadow: 0 0 40px #ffb04a;
 }
+
+/* counters pulse when their number changes */
+.fx-on .counter-chip.pulse {
+  animation: fx-chip 0.7s ease-out;
+}
+.fx-on .counter-chip.pulse.gain {
+  --pulse: var(--green);
+}
+.fx-on .counter-chip.pulse.loss {
+  --pulse: var(--red);
+}
+@keyframes fx-chip {
+  25% {
+    transform: scale(1.45);
+    box-shadow: 0 0 0 3px var(--pulse), 0 0 14px var(--pulse);
+  }
+}
+
+/* combat arrows draw themselves in, target arrows flow towards their target */
+.fx-on .arrow.attack,
+.fx-on .arrow.block {
+  stroke-dasharray: 100;
+  animation: fx-draw 0.35s ease-out backwards;
+}
+@keyframes fx-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.fx-on .arrow.target {
+  animation: fx-flow 0.8s linear infinite;
+}
+@keyframes fx-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-on .counter-chip.pulse,
+  .fx-on .arrow {
+    animation: none;
+  }
+}

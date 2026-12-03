@@ -1,6 +1,7 @@
 import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
+import { useFlash } from '../lib/useFlash'
 import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
 
 /** weak: the engine allows the click, but the card looks unable to do it (a blocker that cannot block any attacker) */
@@ -88,10 +89,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       {card.counters.length > 0 && (
         <span className="counter-stack">
           {card.counters.slice(0, 4).map((c) => (
-            <span key={c.name} className="counter-chip" title={`${c.count} ${c.name} counter${c.count === 1 ? '' : 's'}`}>
-              {c.count}
-              <small>{c.name.length > 7 ? c.name.slice(0, 6) + '…' : c.name}</small>
-            </span>
+            <CounterChip key={c.name} name={c.name} count={c.count} />
           ))}
         </span>
       )}
@@ -121,3 +119,14 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
     </div>
   )
 })
+
+/** a counter on a card, which pulses for a moment when its number changes */
+function CounterChip({ name, count }: { name: string; count: number }) {
+  const flash = useFlash(count, 700)
+  return (
+    <span className={`counter-chip ${flash ? `pulse ${flash}` : ''}`} title={`${count} ${name} counter${count === 1 ? '' : 's'}`}>
+      {count}
+      <small>{name.length > 7 ? name.slice(0, 6) + '…' : name}</small>
+    </span>
+  )
+}
