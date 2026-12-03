@@ -46,6 +46,8 @@ export interface GameSession {
   hint?: string | null
   /** public game events, engine markup kept (colours, bold) */
   log: string[]
+  /** when each log line arrived (ms since the epoch), the same length as `log` */
+  logAt?: number[]
   /** true once the engine reports GAME_OVER */
   over: boolean
   end: GameEnd | null
@@ -469,7 +471,8 @@ export const useStore = create<Store>((set, get) => {
         if (env.objectId && env.objectId === get().roomChatId) set((s) => ({ roomChat: [...s.roomChat.slice(-299), message] }))
         // what happens in the game (casts, draws, turns) is the game log, as in the original's game panel, not chat
         else if (message.messageType === 'GAME' && get().game) {
-          pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''] }))
+          const at = Date.now()
+          pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''], logAt: [...(g.logAt ?? []).slice(-299), at] }))
           showCardRoll(message.message ?? '')
         }
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
@@ -512,6 +515,7 @@ export const useStore = create<Store>((set, get) => {
         } else if (text) {
           next.info = text
           next.log = [...g.log.slice(-299), text]
+          next.logAt = [...(g.logAt ?? []).slice(-299), Date.now()]
         }
       } else if (env.type === 'GAME_INFORM_PERSONAL') {
         // status for this player only ("Waiting for ..."), not part of the game record
@@ -559,6 +563,7 @@ export const useStore = create<Store>((set, get) => {
         prompt: u.prompt ? { ...u.prompt, event: { ...u.prompt.event, game: state } } : null,
         info: u.info,
         log: [...g.log.slice(-299), ...u.log],
+        logAt: [...(g.logAt ?? []).slice(-299), ...u.log.map(() => Date.now())],
         over: u.over,
         end: u.end,
       }

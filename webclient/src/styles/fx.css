@@ -127,3 +127,98 @@
     animation: none;
   }
 }
+
+/* ---------- the floating card preview ---------- */
+.card-preview {
+  position: fixed;
+  z-index: 250;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  pointer-events: none;
+  animation: preview-in 0.12s ease-out;
+}
+.card-preview.flip {
+  flex-direction: row-reverse;
+}
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.preview-tilt {
+  position: relative;
+  flex: none;
+  aspect-ratio: 5 / 7;
+  border-radius: 14px;
+  overflow: hidden;
+  transform: perspective(900px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  transition: transform 0.08s linear;
+  box-shadow: 18px 26px 40px #000c, 0 0 0 1px #ffffff1a;
+}
+.preview-tilt > *:not(.preview-glare) {
+  position: absolute;
+  inset: 0;
+}
+.preview-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), #ffffff38, transparent 48%);
+  mix-blend-mode: screen;
+}
+.preview-aside {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  max-height: 80vh;
+  overflow: hidden;
+}
+.keyword-card {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--acc-hi, var(--gold));
+  box-shadow: 0 8px 22px #000a;
+}
+.keyword-card svg {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  background: color-mix(in srgb, var(--acc-hi, var(--gold)) 16%, transparent);
+  color: var(--acc-hi, var(--gold));
+}
+.keyword-card b {
+  font-family: var(--display);
+  font-size: 14px;
+}
+.keyword-card p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.preview-text {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 8px 22px #000a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-preview {
+    animation: none;
+  }
+  .preview-tilt {
+    transform: none;
+  }
+}

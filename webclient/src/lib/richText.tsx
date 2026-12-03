@@ -119,18 +119,30 @@ interface Style {
 }
 
 /** Engine messages and log lines: <font color>, <b>, <i> and <br> are kept, everything else is text. */
-export function Rich({ html }: { html: string }) {
+export function Rich({ html, cards }: { html: string; cards?: (ref: string) => string | null }) {
   const nodes: ReactNode[] = []
   const stack: Style[] = [{}]
   let key = 0
   let last = 0
   const tag = /<\s*(\/?)\s*(font|b|i|br)\b([^>]*)>/gi
   const push = (text: string) => {
-    const decoded = decode(text)
+    let decoded = decode(text)
     if (!decoded) return
     const style = stack[stack.length - 1]
+    // with `cards`, a card named with the engine's short id ("Grizzly Bears [eb8]") loses the id and points at the card
+    let cardId: string | null = null
+    if (cards) {
+      const named = /^(.*\S)\s*\[([0-9a-f]{3,})\]\s*$/i.exec(decoded)
+      if (named) cardId = cards(named[2])
+      decoded = decoded.replace(/\s*\[[0-9a-f]{3,}\]/gi, '')
+    }
     nodes.push(
-      <span key={key++} style={{ color: style.color, fontWeight: style.bold ? 600 : undefined, fontStyle: style.italic ? 'italic' : undefined }}>
+      <span
+        key={key++}
+        className={cardId ? 'log-card' : undefined}
+        data-card-id={cardId ?? undefined}
+        style={{ color: style.color, fontWeight: style.bold ? 600 : undefined, fontStyle: style.italic ? 'italic' : undefined }}
+      >
         <WithSymbols text={decoded} size={12} />
       </span>,
     )

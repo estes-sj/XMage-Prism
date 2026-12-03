@@ -7,7 +7,7 @@ import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
 import { useDocsUrl } from '../../lib/useDocs'
 import { useUi } from '../../lib/useUi'
-import { Inspector } from '../Inspector'
+import { CardPreview } from '../CardPreview'
 import { ZoomOverlay } from '../ZoomOverlay'
 import { COMPACT_ASPECT } from '../CardTile'
 import { CameraIcon, GearIcon, HelpIcon } from '../icons'
@@ -275,7 +275,6 @@ export function GameScreen() {
       </div>
 
       <aside className={logExpanded ? 'sidebar log-full' : 'sidebar'}>
-        <Inspector />
         <StackPanel />
         <LogPanel />
       </aside>
@@ -338,6 +337,7 @@ export function GameScreen() {
       {view !== '3d' && <ArrowsOverlay root={root} />}
       {view !== '3d' && <FxOverlay />}
       <ZoomOverlay />
+      <CardPreview />
       <PromptDialogs />
       <ZoneViewer />
       {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}

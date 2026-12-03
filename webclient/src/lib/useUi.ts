@@ -32,7 +32,7 @@ interface UiStore {
   holdPriority: boolean
   aboutOpen: boolean
   feedbackOpen: boolean
-  logTab: 'log' | 'chat'
+  logTab: 'log' | 'chat' | 'commander' | 'rules'
   /** the game whose result dialog was put away to look at the table */
   resultHiddenFor: string | null
   openZone: (zone: ZoneView | null) => void
@@ -43,7 +43,7 @@ interface UiStore {
   setHoldPriority: (hold: boolean) => void
   setAboutOpen: (open: boolean) => void
   setFeedbackOpen: (open: boolean) => void
-  setLogTab: (tab: 'log' | 'chat') => void
+  setLogTab: (tab: 'log' | 'chat' | 'commander' | 'rules') => void
   setResultHiddenFor: (gameId: string | null) => void
   /** names of players whose shared hand this player stopped looking at */
   hiddenHands: string[]

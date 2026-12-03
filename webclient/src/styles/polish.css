@@ -2278,3 +2278,151 @@ kbd {
 .table.layout-table:not(.sides) .round-seats .battlefield {
   margin-right: 118px;
 }
+
+/* ---------- the visual log, the side column's other tabs, folding ---------- */
+.log-line.visual {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: start;
+  padding: 3px 2px 3px 6px;
+  border-left: 0;
+}
+.log-line.visual.turn {
+  padding: 3px 8px;
+}
+.log-glyph {
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.k-cast .log-glyph,
+.k-turn .log-glyph,
+.k-result .log-glyph {
+  stroke: var(--gold);
+}
+.k-attack .log-glyph,
+.k-damage .log-glyph,
+.k-death .log-glyph,
+.k-loss .log-glyph {
+  stroke: var(--red);
+}
+.k-gain .log-glyph,
+.k-land .log-glyph,
+.k-enter .log-glyph {
+  stroke: var(--green);
+}
+.k-block .log-glyph,
+.k-draw .log-glyph {
+  stroke: var(--blue);
+}
+.log-time {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.log-card {
+  text-decoration: underline dotted #ffffff55;
+  text-underline-offset: 2px;
+  cursor: help;
+}
+.life-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.life-chip.gain {
+  background: color-mix(in srgb, var(--green) 25%, transparent);
+  color: var(--green);
+}
+.life-chip.loss {
+  background: color-mix(in srgb, var(--red) 25%, transparent);
+  color: var(--red);
+}
+.tabs .log-style {
+  margin-left: auto;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tabs .log-style + .log-expand {
+  margin-left: 0;
+}
+.tabs .log-fold svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.log-panel.folded {
+  grid-template-rows: auto auto;
+}
+.log-panel.folded .log-lines {
+  overflow: hidden;
+  max-height: 2.6em;
+}
+.sidebar:has(.log-panel.folded) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.glossary-find {
+  width: 100%;
+  margin: 2px 0 8px;
+}
+.glossary-entry {
+  padding: 4px 0 6px;
+  border-bottom: 1px solid #ffffff0d;
+}
+.glossary-entry b {
+  color: var(--gold);
+}
+.glossary-entry p {
+  margin: 2px 0 0;
+  color: #bcc5cf;
+  line-height: 1.35;
+}
+.cmdr-row {
+  display: grid;
+  gap: 3px;
+  padding: 5px 0 7px;
+  border-bottom: 1px solid #ffffff0d;
+}
+.cmdr-taken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cmdr-taken .chip.danger {
+  color: var(--red);
+  border-color: var(--red);
+}
+.log-panel .tabs {
+  min-width: 0;
+  overflow: hidden;
+}
+.side-tabs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.log-panel .side-tabs button {
+  flex: none;
+  padding: 5px 10px;
+}
+.log-panel .tabs > button {
+  flex: none;
+}
+.sidebar {
+  min-width: 0;
+}

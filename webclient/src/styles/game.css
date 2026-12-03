@@ -778,8 +778,8 @@ button.chip.action:hover {
 .sidebar {
   grid-area: side;
   display: grid;
-  /* a fixed height for the card viewer: sized by its card, it moved the stack under the pointer and the hover flickered */
-  grid-template-rows: min(62vh, calc(100% - 230px)) minmax(90px, 0.75fr) minmax(120px, 1fr);
+  /* the stack on top, as tall as its items up to a little over half, the log and chat below */
+  grid-template-rows: fit-content(55%) minmax(160px, 1fr);
   min-height: 0;
   background: var(--panel);
   border-left: 1px solid var(--line);

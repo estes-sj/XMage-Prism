@@ -1,7 +1,7 @@
 import { useCardIndex } from '../lib/useCardIndex'
 import { useHover } from '../lib/hover'
 import { CardFace, CardImage } from './CardImage'
-import { CardDetails } from './Inspector'
+import { CardDetails } from './CardDetails'
 
 /**
  * While the zoom key is held, the card under the pointer fills the middle of the screen, like picking a card up on a

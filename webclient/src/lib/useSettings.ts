@@ -17,6 +17,10 @@ export interface UiSettings {
   boardLayout: BoardLayout
   /** in the Focus layout, bring the board of the opponent whose turn it is (or whom you attack) to the front */
   followActive: boolean
+  /** the game log with icons, card links and times, or as the engine writes it */
+  logStyle: 'visual' | 'text'
+  /** the log and chat folded to one line, so the stack has the side column */
+  logFolded: boolean
   /** battlefield cards as whole cards, or as compact landscape tiles of their art with the name, P/T and counters on it */
   cardStyle: CardStyle
   /** an id from ARENAS, the picture behind the battlefield */
@@ -49,7 +53,7 @@ export type CardStyle = 'full' | 'compact'
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', boardLayout: 'arena', followActive: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
