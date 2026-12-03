@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { SavedDeck } from '../protocol/dto'
+import type { FocusPick } from './boardFocus'
 
 /** Which player's zone is open in a viewer. */
 export interface ZoneView {
@@ -50,6 +51,11 @@ interface UiStore {
   /** the log and chat take the whole side column, the card viewer and the stack put away */
   logExpanded: boolean
   setLogExpanded: (open: boolean) => void
+  /** the board picked for the Focus layout, for the rest of its turn */
+  focusPick: FocusPick | null
+  /** the board the Focus layout showed last, where it stays when nothing says otherwise */
+  focusLast: string | null
+  setFocusPick: (pick: FocusPick | null) => void
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -78,6 +84,9 @@ export const useUi = create<UiStore>((set) => ({
   setFeedbackOpen: (feedbackOpen) => set({ feedbackOpen }),
   setLogTab: (logTab) => set({ logTab }),
   logExpanded: false,
+  focusPick: null,
+  focusLast: null,
+  setFocusPick: (focusPick) => set({ focusPick }),
   setLogExpanded: (logExpanded) => set({ logExpanded }),
   hiddenHands: [],
   setHandHidden: (name, hidden) => set((s) => ({ hiddenHands: hidden ? [...new Set([...s.hiddenHands, name])] : s.hiddenHands.filter((n) => n !== name) })),

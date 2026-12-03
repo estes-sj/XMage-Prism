@@ -105,10 +105,12 @@ interface Props {
   player: Player
   /** the other players' commander cards and permanents carry the damage dealt to this one */
   everyone: Player[]
+  /** in the Focus layout: whether this board is in front, and what the focus button does */
+  focus?: { on: boolean; toggle: () => void }
 }
 
 /** The original's player panel, with the same counters, and a few more that help while playing. */
-export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props) {
+export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }: Props) {
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const step = useStore((s) => s.game?.state?.step ?? null)
   const over = useStore((s) => s.game?.over ?? false)
@@ -183,6 +185,23 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
           </span>
         ))}
         {player.left && <span className="tag muted">left</span>}
+        {focus && (
+          <button
+            className={`focus-btn ${focus.on ? 'on' : ''}`}
+            title={focus.on ? 'Show every board' : `Bring ${player.name}’s board to the front`}
+            aria-label={focus.on ? 'Show every board' : `Focus ${player.name}’s board`}
+            aria-pressed={focus.on}
+            onClick={(e) => {
+              e.stopPropagation()
+              focus.toggle()
+            }}
+            data-testid="focus-board"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden>
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <div className="pp-life-row">

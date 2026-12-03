@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { DEFAULT_ENGINE, useSettings, type CardStyle } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardStyle } from '../../lib/useSettings'
+import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
@@ -18,6 +19,17 @@ const ROWS: { key: keyof StepStops; label: string }[] = [
   { key: 'main2', label: 'Postcombat main' },
   { key: 'endOfTurn', label: 'End step' },
 ]
+
+function LayoutSchematic({ id }: { id: BoardLayout }) {
+  return (
+    <div className={`schem ${id}`} aria-hidden>
+      {id === 'focus' && (<><i /><i className="big" /><i /><i className="me" /></>)}
+      {id === 'grid' && (<><i /><i /><i /><i className="me" /></>)}
+      {id === 'arena' && (<><i /><i /><i /><i className="me" /></>)}
+      {id === 'table' && (<><i className="seat-n" /><i className="seat-w" /><i className="seat-e" /><i className="dial" /><i className="me" /></>)}
+    </div>
+  )
+}
 
 const CARD_STYLES: { id: CardStyle; name: string }[] = [
   { id: 'full', name: 'Whole cards' },
@@ -172,6 +184,25 @@ export function SettingsDialog() {
             <span>Hand card size</span>
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
+          </label>
+          <div className="pick-field">
+            <span>Board layout</span>
+            <div className="layout-picks">
+              {BOARD_LAYOUTS.map((l) => (
+                <button key={l.id} className={`arena-opt layout-pick ${ui.boardLayout === l.id ? 'on' : ''}`} aria-pressed={ui.boardLayout === l.id} onClick={() => setUi({ boardLayout: l.id })} data-testid={`layout-${l.id}`}>
+                  <LayoutSchematic id={l.id} />
+                  <b>{l.name}</b>
+                  <small>{l.hint}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus'} onChange={() => setUi({ followActive: !ui.followActive })} />
+            <span>
+              Follow the active player
+              <small>In Focus, the board of the opponent whose turn it is, or whom you attack, comes to the front. Clicking a board keeps it there for the rest of the turn.</small>
+            </span>
           </label>
           <div className="pick-field">
             <span>Battlefield cards</span>

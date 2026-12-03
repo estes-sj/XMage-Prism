@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
-import { useSettings } from '../../lib/useSettings'
+import { useSettings, type BoardLayout } from '../../lib/useSettings'
 import { arenaUrl } from '../../lib/looks'
 import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
@@ -35,6 +35,9 @@ import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
+import { TableSeats } from './TableSeats'
+import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
+import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 
 // three.js is only downloaded by players who pick the 3D table
@@ -77,6 +80,11 @@ export function GameScreen() {
   const shareRows = useSettings((s) => s.ui.shareRows)
   const boardRows = useSettings((s) => s.ui.boardRows)
   const compactCards = useSettings((s) => s.ui.cardStyle === 'compact')
+  const boardLayout = useSettings((s) => s.ui.boardLayout)
+  const followActive = useSettings((s) => s.ui.followActive)
+  const focusPick = useUi((s) => s.focusPick)
+  const focusLast = useUi((s) => s.focusLast)
+  const setFocusPick = useUi((s) => s.setFocusPick)
   const arena = useSettings((s) => s.ui.arena)
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
@@ -84,6 +92,15 @@ export function GameScreen() {
   const setUi = useSettings((s) => s.setUi)
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
+
+  // the Focus layout remembers the board it showed, to stay there when nothing says otherwise
+  const liveState = game?.state ?? null
+  useEffect(() => {
+    if (!liveState || boardLayout !== 'focus') return
+    const shown = focusedBoard(liveState, focusPick, followActive, focusLast)
+    if (shown && shown !== 'all' && shown !== focusLast) useUi.setState({ focusLast: shown })
+  }, [liveState, boardLayout, focusPick, followActive, focusLast])
+  useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
   useGameKeys()
   useHoverTracking()
@@ -126,6 +143,32 @@ export function GameScreen() {
   const opponents = state.players.filter((p) => p !== me)
   const active = state.players.find((p) => p.id === state.activePlayerId)
 
+  // the board layout: with one opponent, Focus and Arena are the same board
+  const layout = opponents.length <= 1 && boardLayout === 'focus' ? 'arena' : boardLayout
+  const focusId = layout === 'focus' ? focusedBoard(state, focusPick, followActive, focusLast) : null
+  const inFront = focusId && focusId !== 'all' ? (opponents.find((o) => o.id === focusId) ?? null) : null
+  // a question that asks for a card on a board folded into a panel shows every board until it is answered
+  const targets = prompt?.event.targets ?? []
+  const asksHidden = !!inFront && targets.length > 0 && opponents.some((o) => o !== inFront && o.battlefield.some((c) => targets.includes(c.id)))
+  const focusedOpp = asksHidden ? null : inFront
+  // the board in front sits in the middle, the others as panels on either side, in turn order
+  const others = focusedOpp ? opponents.filter((o) => o !== focusedOpp) : []
+  const allBoards = layout === 'focus' && !focusedOpp
+  const focusSides = { left: others.slice(0, Math.ceil(others.length / 2)), right: others.slice(Math.ceil(others.length / 2)) }
+  const pick = (id: string) => setFocusPick({ id, turn: state.turn })
+  const theirSeat = (o: Player, side: boolean) => (
+    <section key={o.id} className="seat theirs" data-testid="seat-theirs">
+      <PlayerPanel player={o} everyone={state.players} focus={layout !== 'focus' ? undefined : allBoards ? { on: false, toggle: () => pick(o.id) } : { on: true, toggle: () => pick('all') }} />
+      <Battlefield player={o} top compact={side} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+    </section>
+  )
+  const miniSeat = (o: Player) => (
+    <section key={o.id} className="seat theirs mini" data-testid="seat-mini">
+      <PlayerPanel player={o} everyone={state.players} focus={{ on: false, toggle: () => pick(o.id) }} />
+    </section>
+  )
+  const rowsStyle = seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
+
   return (
     <div className={`game board ${animate ? 'fx-on' : ''}`} ref={root} data-testid="board">
       <header className="topbar">
@@ -157,6 +200,15 @@ export function GameScreen() {
           </a>
         )}
         <GameMenu />
+        {view === '2d' && opponents.length > 0 && (
+          <select className="layout-select" value={boardLayout} onChange={(e) => setUi({ boardLayout: e.target.value as BoardLayout })} title="Board layout" aria-label="Board layout" data-testid="layout-select">
+            {BOARD_LAYOUTS.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        )}
         {no3d !== 'phone' && (
         <button
           className="icon-btn view-toggle"
@@ -192,15 +244,26 @@ export function GameScreen() {
             </Suspense>
           </div>
         ) : (
-          <main className="table" ref={tableRef} style={seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined}>
-            <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
-              {opponents.map((o) => (
-                <section key={o.id} className="seat theirs" data-testid="seat-theirs">
-                  <PlayerPanel player={o} everyone={state.players} />
-                  <Battlefield player={o} top compact={opponents.length > 1} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
-                </section>
-              ))}
-            </div>
+          <main
+            className={`table layout-${layout} ${layout === 'table' && opponents.length > 1 ? 'sides' : ''}`}
+            ref={tableRef}
+            style={layout === 'grid' ? { gridTemplateColumns: `repeat(${opponents.length < 2 ? 1 : 2}, minmax(0, 1fr))` } : layout === 'table' ? undefined : rowsStyle}
+          >
+            {layout === 'grid' ? (
+              <div className="opponents side grid-seats">{opponents.map((o) => theirSeat(o, true))}</div>
+            ) : layout === 'table' ? (
+              <TableSeats opponents={opponents} seat={(o) => theirSeat(o, true)} state={state} />
+            ) : layout === 'focus' && focusedOpp ? (
+              <div className="opponents focus-seats">
+                <div className="focus-side">{focusSides.left.map((o) => miniSeat(o))}</div>
+                {theirSeat(focusedOpp, false)}
+                <div className="focus-side">{focusSides.right.map((o) => miniSeat(o))}</div>
+              </div>
+            ) : (
+              <div className={opponents.length > 1 ? 'opponents side' : 'opponents'} style={{ '--n': opponents.length } as CSSProperties}>
+                {opponents.map((o) => theirSeat(o, opponents.length > 1))}
+              </div>
+            )}
             <section className="seat mine" data-testid="seat-mine">
               <PlayerPanel player={me} everyone={state.players} />
               <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
