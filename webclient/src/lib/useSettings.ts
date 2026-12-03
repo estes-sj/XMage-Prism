@@ -29,11 +29,15 @@ export interface UiSettings {
   view: '2d' | '3d'
   /** the order of the cards in the hand: as drawn, or sorted */
   handSort: HandSort
+  /** animate casts, arrivals, counters and combat (the system's reduced motion setting turns them off too) */
+  animations: boolean
+  /** how fast the animations play: 0.5, 1 or 1.5 */
+  animSpeed: number
 }
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt' }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

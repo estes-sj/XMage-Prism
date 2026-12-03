@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
+import { diffGame } from '../lib/fx/diff'
+import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { play } from '../lib/sounds'
@@ -485,6 +487,7 @@ export const useStore = create<Store>((set, get) => {
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
+      if (!g.replay) useFx.getState().push(diffGame(g.state, state))
       if (g.state && state) {
         if (state.stack.length > g.state.stack.length) play('OnStackNew')
         else if (state.hand.length > g.state.hand.length) play('OnDraw')
