@@ -4,7 +4,7 @@ import { diffGame } from '../lib/fx/diff'
 import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
-import { play } from '../lib/sounds'
+import { play, playKey } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
 import { CARD_ROLL_MS, MAX_CARD_ROLLS, cardRollToys, parseCardRoll } from '../lib/cardRolls'
@@ -371,9 +371,11 @@ export const useStore = create<Store>((set, get) => {
   /** A die or coin a card rolled, shown as toys when the player asked for it in the settings. */
   function showCardRoll(line: string) {
     const game = get().game
-    if (!game?.state || game.replay || !useSettings.getState().ui.cardRollToys) return
+    if (!game?.state || game.replay) return
     const roll = parseCardRoll(line)
     if (!roll) return
+    playKey(roll.sides === 2 ? 'coin_flip' : 'dice_roll')
+    if (!useSettings.getState().ui.cardRollToys) return
     const added = cardRollToys(roll, game.state.players, Date.now())
     if (!added.length) return
     const ids = new Set(added.map((t) => t.id))

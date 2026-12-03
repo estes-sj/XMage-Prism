@@ -4,6 +4,7 @@ import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { CardImage } from '../CardImage'
+import { playKey } from '../../lib/sounds'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -247,6 +248,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: 0 })
       return true
     }
+    case 'tap':
+      return true
     case 'strike': {
       const gap = 240 * k
       const lunge = 420 * k
@@ -269,6 +272,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
         })
         if (!el) out.lunged[hit.attacker] = i * gap + lunge
         const impact = i * gap + lunge * 0.45
+        playKey('combat_hit', impact)
         out.sparks.push({ key: key(), x: hitBox.cx + (t.cx - hitBox.cx) * 0.5, y: hitBox.cy + (t.cy - hitBox.cy) * 0.5, delay: impact })
         const held = useFx.getState().held[hit.target]
         if (held !== undefined) {

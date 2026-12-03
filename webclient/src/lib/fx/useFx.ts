@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
 import { useSettings } from '../useSettings'
+import { playFx } from './fxSounds'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
 export interface Fx {
@@ -41,6 +42,7 @@ export const useFx = create<FxStore>((set, get) => ({
     const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined }))
     const recent = [...get().recent, ...events.map(describe)].slice(-30)
     const nextHeld = holdLife(events, held)
+    playFx(events, animationsOn())
     set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, recent, held: nextHeld })
     // whatever happens to the strike (dropped from a full queue, a hidden tab), the true totals show soon
     if (nextHeld !== held) setTimeout(() => get().release(), HOLD_MAX_MS)
@@ -77,6 +79,8 @@ function describe(e: FxEvent): string {
       return `life ${e.delta > 0 ? '+' : ''}${e.delta}`
     case 'strike':
       return `strike ${e.hits.length}`
+    case 'tap':
+      return 'tap'
   }
 }
 
@@ -114,7 +118,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null

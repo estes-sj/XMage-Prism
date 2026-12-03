@@ -42,3 +42,15 @@ test('a cast flies to the stack, and the prompt can be answered while it flies',
   await expect(page.locator('.seat.theirs [data-testid=life]')).toHaveText('17')
   await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
 })
+
+test('Settings, Sound: the modern sounds by default, the classic recordings as a choice, and a your-move setting', async ({ page }) => {
+  await open(page)
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Sound', exact: true }).click()
+  await expect(page.getByTestId('sound-pack-modern')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await page.getByTestId('sound-pack-classic').click()
+  await expect(page.getByTestId('sound-pack-classic')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('priority-cue').selectOption('priority')
+  await expect(page.getByTestId('priority-cue')).toHaveValue('priority')
+})

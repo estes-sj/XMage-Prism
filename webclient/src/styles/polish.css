@@ -2426,3 +2426,12 @@ kbd {
 .sidebar {
   min-width: 0;
 }
+.volume-field input {
+  flex: 0 1 220px;
+}
+.volume-field output {
+  width: 3em;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

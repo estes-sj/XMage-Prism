@@ -18,6 +18,8 @@ export type FxEvent =
   /** an aura or equipment moved to another permanent, or was attached for the first time */
   | { kind: 'attach'; id: string; card: Card; from: string | null; to: string }
   | { kind: 'life'; playerId: string; delta: number; life: number }
+  /** a permanent became tapped */
+  | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
   | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card> }
 
@@ -54,6 +56,7 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
       continue
     }
     counterChanges(id, before.card.counters, card.counters, out)
+    if (card.permanent?.tapped && !before.card.permanent?.tapped) out.push({ kind: 'tap', id, playerId: player.id })
     const was = before.card.permanent?.attachedTo || null
     const now = card.permanent?.attachedTo || null
     if (now && now !== was) out.push({ kind: 'attach', id, card, from: was, to: now })

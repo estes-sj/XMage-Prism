@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 describe('play', () => {
-  it('plays spoken lines one after the other and effects right away', async () => {
+  it('plays the classic pack\'s spoken lines one after the other and effects right away', async () => {
     const started: string[] = []
     const playing: { src: string; onended: (() => void) | null }[] = []
     vi.stubGlobal('Audio', class {
@@ -17,6 +17,8 @@ describe('play', () => {
         return Promise.resolve()
       }
     })
+    const { useSettings } = await import('./useSettings')
+    useSettings.getState().setUi({ soundPack: 'classic' })
     const { play } = await import('./sounds')
     const tick = () => new Promise((r) => setTimeout(r, 0))
     play('OnPlayerJoined')

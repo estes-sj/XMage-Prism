@@ -4,7 +4,7 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
-import { play } from '../../lib/sounds'
+import { play, playKey } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
@@ -57,7 +57,7 @@ function useRespondAlert(respond: boolean, promptKey: unknown) {
       const now = Date.now()
       // a background tab waits a moment only (auto-pass and quick hands answer most prompts), a watched one longer
       const idle = document.hidden ? now - Math.max(start, lastActive) >= 1500 : now - lastActive >= 8000
-      if (idle && now - lastPlayed >= 20000) {
+      if (idle && now - lastPlayed >= 20000 && useSettings.getState().ui.priorityCue === 'idle') {
         lastPlayed = now
         play('FeedbackNeeded')
       }
@@ -68,6 +68,25 @@ function useRespondAlert(respond: boolean, promptKey: unknown) {
       document.title = title
     }
   }, [respond, promptKey])
+}
+
+/**
+ * The sounds of questions: a chime when a question other than a plain pass opens, and the your-move cue at every
+ * question or when you gain priority, as Settings says (the idle cue is above).
+ */
+function usePromptSounds() {
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const watching = useStore((s) => !!s.game?.watching || !!s.game?.replay)
+  const mine = useStore((s) => s.game?.state?.players.find((p) => p.you)?.hasPriority ?? false)
+  const cue = useSettings((s) => s.ui.priorityCue)
+  useEffect(() => {
+    if (!prompt || watching) return
+    if (prompt.type !== 'GAME_SELECT') playKey('prompt_open')
+    else if (cue === 'every') play('FeedbackNeeded')
+  }, [prompt, watching, cue])
+  useEffect(() => {
+    if (mine && cue === 'priority' && !watching) play('FeedbackNeeded')
+  }, [mine, cue, watching])
 }
 
 /**
@@ -91,6 +110,7 @@ export function PromptBar() {
     // only the plain "Done" prompt: paying for or targeting your own spell is something you are already doing
     g.prompt.type === 'GAME_SELECT' && (g.state.stack.length > 0 || g.state.step === 'DECLARE_BLOCKERS')
   useRespondAlert(respond, g?.prompt)
+  usePromptSounds()
   if (!game) return null
   const state = game.state
   const prompt = game.prompt

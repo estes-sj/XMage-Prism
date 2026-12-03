@@ -5,10 +5,11 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { Modal } from './Modal'
+import { play, playKey } from '../../lib/sounds'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
 
-type Tab = 'game' | 'steps' | 'display'
+type Tab = 'game' | 'steps' | 'display' | 'sound'
 
 const ROWS: { key: keyof StepStops; label: string }[] = [
   { key: 'upkeep', label: 'Upkeep' },
@@ -94,9 +95,9 @@ export function SettingsDialog() {
   return (
     <Modal title="Settings" wide onClose={close} testId="settings">
       <div className="tabs inline">
-        {(['game', 'steps', 'display'] as Tab[]).map((t) => (
+        {(['game', 'steps', 'display', 'sound'] as Tab[]).map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-            {{ game: 'Game', steps: 'Steps', display: 'Display' }[t]}
+            {{ game: 'Game', steps: 'Steps', display: 'Display', sound: 'Sound' }[t]}
           </button>
         ))}
       </div>
@@ -263,11 +264,7 @@ export function SettingsDialog() {
               ))}
             </div>
           </div>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} />
-            <span>Play sounds for new cards on the stack, drawing, winning and losing</span>
-          </label>
-          <div className="pick-field">
+                    <div className="pick-field">
             <span>Theme</span>
             <div className="row wrap">
               {THEMES.map((t) => (
@@ -300,6 +297,55 @@ export function SettingsDialog() {
               ))}
             </div>
           </div>
+        </div>
+      )}
+      {tab === 'sound' && (
+        <div className="settings-col">
+          <label className="check-row">
+            <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} data-testid="sound-on" />
+            <span>Play sounds</span>
+          </label>
+          <div className="pick-field">
+            <span>Sounds</span>
+            <div className="row wrap">
+              {(
+                [
+                  ['modern', 'Modern', 'Made in the browser: casts, arrivals, combat, life, counters and buttons'],
+                  ['classic', 'Classic', 'The original client’s recordings, spoken lines included'],
+                ] as const
+              ).map(([id, name, hint]) => (
+                <button key={id} className={`small ${ui.soundPack === id ? 'on' : ''}`} aria-pressed={ui.soundPack === id} title={hint} disabled={!ui.sound} onClick={() => setUi({ soundPack: id })} data-testid={`sound-pack-${id}`}>
+                  {name}
+                </button>
+              ))}
+              <button className="small" disabled={!ui.sound} onClick={() => (ui.soundPack === 'modern' ? playKey('impact_epic') : play('OnStackNew'))}>
+                Try it
+              </button>
+            </div>
+          </div>
+          {(
+            [
+              ['volume', 'Volume'],
+              ['sfxVolume', 'Table'],
+              ['uiVolume', 'Buttons and questions'],
+              ['voiceVolume', 'Spoken lines (classic)'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="row-field volume-field">
+              <span>{label}</span>
+              <input type="range" min={0} max={1} step={0.05} value={ui[key]} disabled={!ui.sound} onChange={(e) => setUi({ [key]: Number(e.target.value) })} aria-label={label} />
+              <output>{Math.round(ui[key] * 100)}%</output>
+            </label>
+          ))}
+          <label className="row-field">
+            <span>Your-move sound</span>
+            <select value={ui.priorityCue} disabled={!ui.sound} onChange={(e) => setUi({ priorityCue: e.target.value as typeof ui.priorityCue })} data-testid="priority-cue">
+              <option value="idle">When you are idle and it is your move</option>
+              <option value="every">At every question</option>
+              <option value="priority">When you get priority</option>
+              <option value="never">Never</option>
+            </select>
+          </label>
         </div>
       )}
     </Modal>

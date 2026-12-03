@@ -27,8 +27,17 @@ export interface UiSettings {
   arena: string
   /** an id from AVATAR_IDS, or '' to be given one from the name */
   avatar: string
-  /** play the original client's sounds */
+  /** play sounds at all */
   sound: boolean
+  /** modern sounds made in the browser, or the original client's recordings */
+  soundPack: 'modern' | 'classic'
+  /** 0 to 1: everything, then the table's sounds, the buttons, and the spoken lines */
+  volume: number
+  sfxVolume: number
+  uiVolume: number
+  voiceVolume: number
+  /** when a sound says it is your move: once you are idle, at every question, when you gain priority, or never */
+  priorityCue: 'idle' | 'every' | 'priority' | 'never'
   /** an id from THEMES, the colours of the frames and the menu backgrounds */
   theme: string
   /** draw a token that copies a card with that card's picture, when it has no token art */
@@ -53,7 +62,7 @@ export type CardStyle = 'full' | 'compact'
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
