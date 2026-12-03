@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { AVATAR_IDS } from '../../lib/looks'
-import { Modal } from '../game/Modal'
-import { BoardSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../settings/Sections'
+import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+import { CardImage } from '../CardImage'
+import { printCard } from '../../demo/mock/cards'
+import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 
 export const SETUP_DONE_KEY = 'xmage.setupDone'
 
@@ -25,50 +26,148 @@ const markDone = () => {
   useUi.getState().setSetupOpen(false)
 }
 
+const THEME_ART: Record<string, string> = { gold: 'nebula', island: 'island', coffee: 'coffee', carbon: 'carbon' }
+const THEME_NOTE: Record<string, string> = { gold: 'Gold on night sky', island: 'Blue on deep water', coffee: 'Copper on wood', carbon: 'Silver on carbon' }
+const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+function Panel({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <section className={`card-panel ${wide ? 'setup-wide' : ''}`}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function AvatarStep() {
+  const avatar = useSettings((s) => s.ui.avatar)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <Panel title="Your avatar" wide>
+      <div className="avatar-grid">
+        <button className={`avatar-opt auto ${avatar === '' ? 'on' : ''}`} aria-pressed={avatar === ''} title="Chosen from your name" onClick={() => setUi({ avatar: '' })}>
+          auto
+        </button>
+        {AVATAR_IDS.map((id) => (
+          <button key={id} className={`avatar-opt ${avatar === id ? 'on' : ''}`} aria-pressed={avatar === id} aria-label={`Avatar ${id}`} onClick={() => setUi({ avatar: id })}>
+            <img src={avatarUrl(id)} alt="" width={44} height={44} draggable={false} />
+          </button>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+function LookStep() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <div className="setup-grid">
+      <div className="setup-col">
+        <Panel title="Theme" wide>
+          <div className="mode-tiles">
+            {THEMES.map((t) => (
+              <button key={t.id} className={ui.theme === t.id ? 'on' : ''} aria-pressed={ui.theme === t.id} onClick={() => setUi({ theme: t.id })}>
+                <span className="art" style={{ backgroundImage: `url(${arenaUrl(THEME_ART[t.id])})` }} />
+                <span className={`glyph setup-swatch ${t.id}`} aria-hidden="true" />
+                <b>{t.name}</b>
+                <small>{THEME_NOTE[t.id]}</small>
+              </button>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="Battlefield" wide>
+          <div className="setup-arenas">
+            {ARENAS.map((a) => (
+              <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                <span>{a.name}</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+      </div>
+      <Panel title="Your table">
+        <div className="setup-table" style={{ backgroundImage: `linear-gradient(#0b121066, #0b1210aa)${ui.arena === 'felt' ? '' : `, url(${arenaUrl(ui.arena)})`}` }}>
+          <div className="setup-row">
+            {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
+          </div>
+          <div className="setup-row">
+            {(['atraxa', 'baneslayer', 'study'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
+          </div>
+        </div>
+      </Panel>
+    </div>
+  )
+}
+
 const STEPS: { name: string; body: (name: string) => ReactNode }[] = [
-  { name: 'Welcome', body: (name) => <p>Welcome, <b>{name}</b>. A few choices make the table yours. Every one of them is in Settings later.</p> },
-  { name: 'Look', body: () => <LookSection /> },
-  { name: 'Board', body: () => <BoardSection /> },
-  { name: 'Sound & motion', body: () => <MotionSoundSection /> },
-  { name: 'Helpers', body: () => <><GameSection /><StepsSection /></> },
-  { name: 'Done', body: () => <p>That is all. Open Settings from the top bar to change anything, or review this setup from there.</p> },
+  { name: 'You', body: (name) => <><p className="setup-hello">Welcome, <b>{name}</b>. Pick how your table looks and plays; every choice is in Settings later.</p><AvatarStep /></> },
+  { name: 'Look', body: () => <LookStep /> },
+  { name: 'Board', body: () => <Panel title="Board" wide><BoardSection /></Panel> },
+  { name: 'Sound & motion', body: () => <Panel title="Sound and motion" wide><MotionSoundSection /></Panel> },
+  { name: 'Helpers', body: () => <><Panel title="Helpers" wide><GameSection /></Panel><Panel title="Stops" wide><StepsSection /></Panel></> },
+  { name: 'Done', body: () => <Panel title="All set" wide><p>That is all. Open Settings in a game to change anything, or review this setup from there.</p></Panel> },
 ]
 
-/** The first-time setup: the Settings parts as steps. Skip keeps the defaults and picks a random avatar. */
+/** The first-time setup: a full window in the lobby's look, one step at a time. Skip keeps the defaults and picks a random avatar. */
 export function FirstSetup() {
   const [step, setStep] = useState(0)
   const name = useStore((s) => s.username)
+  const box = useRef<HTMLDivElement>(null)
   const last = step === STEPS.length - 1
+  // the keyboard stays in the setup, as aria-modal promises
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    box.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !box.current) return
+      const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hasAttribute('disabled') && el.offsetParent !== null)
+      if (!items.length) return
+      const first = items[0]
+      const end = items[items.length - 1]
+      if (!box.current.contains(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === end)) {
+        e.preventDefault()
+        ;(e.shiftKey ? end : first).focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      before?.focus?.()
+    }
+  }, [])
+  useEffect(() => {
+    box.current?.querySelector('.setup-body')?.scrollTo(0, 0)
+  }, [step])
   const skip = () => {
-    const ui = useSettings.getState()
-    if (ui.ui.avatar === '') ui.setUi({ avatar: AVATAR_IDS[Math.floor(Math.random() * AVATAR_IDS.length)] })
+    const { ui, setUi } = useSettings.getState()
+    if (ui.avatar === '') setUi({ avatar: AVATAR_IDS[Math.floor(Math.random() * AVATAR_IDS.length)] })
     markDone()
   }
   return (
-    <Modal
-      title="First-time setup"
-      wide
-      testId="first-setup"
-      footer={
-        <>
-          <button onClick={skip} data-testid="setup-skip">Skip</button>
-          <span className="spacer" />
-          {step > 0 && <button onClick={() => setStep(step - 1)}>Back</button>}
-          {!last && <button onClick={markDone}>Save &amp; exit</button>}
-          <button className="primary" onClick={last ? markDone : () => setStep(step + 1)} data-testid="setup-next">
-            {last ? 'Finish' : 'Next'}
-          </button>
-        </>
-      }
-    >
-      <ol className="chips setup-rail" aria-label="Setup steps">
-        {STEPS.map((s, i) => (
-          <li key={s.name} className={`chip ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} aria-current={i === step ? 'step' : undefined}>
-            {i + 1}. {s.name}
-          </li>
-        ))}
-      </ol>
-      {STEPS[step].body(name)}
-    </Modal>
+    <div ref={box} tabIndex={-1} className="lobby setup" role="dialog" aria-modal="true" aria-label="First-time setup" data-testid="first-setup">
+      <header className="topbar">
+        <h1 className="wordmark">XMage</h1>
+        <span className="ip-note">First-time setup</span>
+        <span className="spacer" />
+        <ol className="chips setup-rail" aria-label="Setup steps">
+          {STEPS.map((s, i) => (
+            <li key={s.name} className={`chip ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} aria-current={i === step ? 'step' : undefined}>
+              {i + 1}. {s.name}
+            </li>
+          ))}
+        </ol>
+      </header>
+      <main className="setup-body">{STEPS[step].body(name)}</main>
+      <footer className="setup-foot">
+        <button className="link" onClick={skip} data-testid="setup-skip">Skip, use the defaults</button>
+        <span className="spacer" />
+        {step > 0 && <button className="small" onClick={() => setStep(step - 1)}>Back</button>}
+        {!last && <button className="small" onClick={markDone}>Save &amp; exit</button>}
+        <button className="primary" onClick={last ? markDone : () => setStep(step + 1)} data-testid="setup-next">
+          {last ? 'Finish' : `Next: ${STEPS[step + 1].name}`}
+        </button>
+      </footer>
+    </div>
   )
 }
