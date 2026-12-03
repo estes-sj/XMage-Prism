@@ -28,6 +28,25 @@ describe('diffGame', () => {
     expect(diffGame(cast, resolved)).toEqual([expect.objectContaining({ kind: 'enter', id: card.id, from: 'stack', playerId: me.id, legendary: true })])
   })
 
+  it('matches a card that changed ids between zones by its name, as the engine gives a new id in each zone', () => {
+    const card = base.hand.find((c) => c.types.includes('Creature')) ?? base.hand[0]
+    const cast = clone(base)
+    cast.hand = cast.hand.filter((c) => c.id !== card.id)
+    cast.stack = [{ ...card, id: 'on-stack', zone: 'STACK' }]
+    expect(diffGame(base, cast)).toEqual([expect.objectContaining({ kind: 'cast', id: 'on-stack', fromHand: true, was: card.id })])
+
+    const resolved = clone(cast)
+    resolved.stack = []
+    resolved.players.find((p) => p.you)!.battlefield.push({ ...card, id: 'permanent', zone: 'BATTLEFIELD' })
+    expect(diffGame(cast, resolved)).toEqual([expect.objectContaining({ kind: 'enter', id: 'permanent', from: 'stack', was: 'on-stack' })])
+
+    // a land played from the hand
+    const land = clone(base)
+    land.hand = land.hand.filter((c) => c.id !== card.id)
+    land.players.find((p) => p.you)!.battlefield.push({ ...card, id: 'land', zone: 'BATTLEFIELD' })
+    expect(diffGame(base, land)).toEqual([expect.objectContaining({ kind: 'enter', from: 'hand', was: card.id })])
+  })
+
   it('names the opponent whose hand shrank as the caster', () => {
     const next = clone(base)
     const them = next.players.find((p) => !p.you)!

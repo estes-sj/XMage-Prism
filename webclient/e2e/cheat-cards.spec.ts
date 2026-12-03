@@ -29,7 +29,7 @@ test('X spell: Fireball asks for X, then a target, and deals X damage', async ({
   }
   await payAndResolve(page, async () => (await count(page, false, 'battlefield', 'Grizzly Bears')) === 1)
   expect(await count(page, true, 'graveyard', 'Fireball')).toBe(1)
-  // the cast, the bears leaving and the card going to the graveyard were seen as table events for the animations
+  // the cast and the bears leaving the battlefield were seen as table events for the animations
   expect(await fx()).toBeGreaterThan(fxBefore + 1)
 })
 

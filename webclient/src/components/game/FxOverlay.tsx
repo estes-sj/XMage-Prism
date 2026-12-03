@@ -113,8 +113,17 @@ export function FxOverlay() {
       const p = s.game?.prompt
       if (p && p !== before.game?.prompt && p.type !== 'GAME_SELECT') useFx.getState().release()
     })
+    // a hidden tab draws no frames: drop what waits rather than play it all on return
+    const hidden = () => {
+      if (!document.hidden) return
+      pending = []
+      useFx.getState().take()
+      useFx.getState().release()
+    }
+    document.addEventListener('visibilitychange', hidden)
     tick()
     return () => {
+      document.removeEventListener('visibilitychange', hidden)
       unsubscribe()
       unprompt()
       if (frame) cancelAnimationFrame(frame)

@@ -5,10 +5,13 @@ import type { Card, Game, Player } from '../../protocol/messages'
  * the store, before the 140 ms pacing folds several updates into one draw, so nothing is lost on a computer's busy turn.
  */
 export type FxEvent =
-  /** a spell or ability went on the stack; `fromHand` when it was in this player's hand, else who cast it if known */
-  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean }
-  /** a permanent arrived; `from` is the zone it was seen in last */
-  | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean }
+  /**
+   * a spell or ability went on the stack; `fromHand` when it was in this player's hand, else who cast it if known.
+   * `was` is the id the card had where it came from: the engine gives a card a new id in each zone
+   */
+  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null }
+  /** a permanent arrived; `from` is the zone it was seen in last, `was` its id there */
+  | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null }
   | { kind: 'leave'; id: string; card: Card; playerId: string; to: 'graveyard' | 'exile' | 'hand' | 'command' | 'other' }
   /** a counter on a permanent (loyalty included) or a player went up or down */
   | { kind: 'counter'; target: string; name: string; delta: number; count: number }
@@ -25,22 +28,29 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
   const out: FxEvent[] = []
   const prevField = battlefieldIndex(prev.players)
   const nextField = battlefieldIndex(next.players)
-  const prevHand = new Set(prev.hand.map((c) => c.id))
   const prevStack = new Set(prev.stack.map((c) => c.id))
+  // the engine gives a card a new id when it changes zones, so a card that left the hand or the stack in this update is
+  // matched by name (each one once): the same id where it kept it, else the first of that name
+  const leftHand = gone(prev.hand, next.hand)
+  const leftStack = gone(prev.stack, next.stack)
 
   for (const card of next.stack) {
     if (prevStack.has(card.id)) continue
-    const fromHand = prevHand.has(card.id)
+    const ability = card.ability || !!card.source
+    const was = ability ? null : take(leftHand, card)
+    const fromHand = was !== null
     // an opponent's spell: the player whose hand shrank cast it
     const by = fromHand ? (next.players.find((p) => p.you)?.id ?? null) : (next.players.find((p) => handShrank(prev, p))?.id ?? null)
-    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability: card.ability || !!card.source })
+    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was })
   }
 
   for (const [id, { card, player }] of nextField) {
     const before = prevField.get(id)
     if (!before) {
-      const from = prevStack.has(id) ? 'stack' : prevHand.has(id) ? 'hand' : 'other'
-      out.push({ kind: 'enter', id, card, playerId: player.id, from, legendary: card.supertypes.includes('Legendary') })
+      const onStack = take(leftStack, card)
+      const inHand = onStack === null ? take(leftHand, card) : null
+      const from = onStack !== null ? 'stack' : inHand !== null ? 'hand' : 'other'
+      out.push({ kind: 'enter', id, card, playerId: player.id, from, legendary: card.supertypes.includes('Legendary'), was: onStack ?? inHand })
       continue
     }
     counterChanges(id, before.card.counters, card.counters, out)
@@ -81,6 +91,22 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
     if (hits.length) out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits, cards })
   }
   return out
+}
+
+/** the cards of `before` that are not in `after`, by name */
+function gone(before: Card[], after: Card[]): Map<string, string[]> {
+  const ids = new Set(after.map((c) => c.id))
+  const out = new Map<string, string[]>()
+  for (const c of before) if (!ids.has(c.id)) out.set(c.name, [...(out.get(c.name) ?? []), c.id])
+  return out
+}
+
+/** the id a card had in the zone it left, used up so two cards of the same name each find their own */
+function take(left: Map<string, string[]>, card: Card): string | null {
+  const ids = left.get(card.name)
+  if (!ids?.length) return null
+  const at = ids.indexOf(card.id)
+  return ids.splice(at >= 0 ? at : 0, 1)[0]
 }
 
 function battlefieldIndex(players: Player[]): Map<string, { card: Card; player: Player }> {

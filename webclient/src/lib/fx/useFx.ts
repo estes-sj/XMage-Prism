@@ -13,8 +13,9 @@ export interface Fx {
 
 interface FxStore {
   queue: Fx[]
-  /** every event so far, for the tests (window.__fx) */
+  /** every event so far, and the latest ones in short, for the tests (window.__fx) */
   count: number
+  recent: string[]
   /** life totals shown as they were until the combat strike that changes them lands, by player id */
   held: Record<string, number>
   push: (events: FxEvent[]) => void
@@ -25,17 +26,24 @@ interface FxStore {
 
 // a computer's turn or a rollback can pile up hundreds of changes: past this many waiting, the oldest are dropped
 const MAX_QUEUED = 40
+// the longest a life total is shown as it was before a strike
+const HOLD_MAX_MS = 3000
 
 export const useFx = create<FxStore>((set, get) => ({
   queue: [],
   count: 0,
+  recent: [],
   held: {},
   push(events) {
     if (!events.length) return
     const { count, queue, held } = get()
     // the page still shows the board before this update, so this is where the cards were
     const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined }))
-    set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, held: holdLife(events, held) })
+    const recent = [...get().recent, ...events.map(describe)].slice(-30)
+    const nextHeld = holdLife(events, held)
+    set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, recent, held: nextHeld })
+    // whatever happens to the strike (dropped from a full queue, a hidden tab), the true totals show soon
+    if (nextHeld !== held) setTimeout(() => get().release(), HOLD_MAX_MS)
   },
   release(playerId) {
     const held = get().held
@@ -52,6 +60,25 @@ export const useFx = create<FxStore>((set, get) => ({
     return queue
   },
 }))
+
+function describe(e: FxEvent): string {
+  switch (e.kind) {
+    case 'cast':
+      return `cast ${e.card.name}${e.fromHand ? ' from hand' : ''}${e.ability ? ' ability' : ''}`
+    case 'enter':
+      return `enter ${e.card.name} from ${e.from}`
+    case 'leave':
+      return `leave ${e.card.name} to ${e.to}`
+    case 'counter':
+      return `counter ${e.name} ${e.delta > 0 ? '+' : ''}${e.delta}`
+    case 'attach':
+      return `attach ${e.card.name}`
+    case 'life':
+      return `life ${e.delta > 0 ? '+' : ''}${e.delta}`
+    case 'strike':
+      return `strike ${e.hits.length}`
+  }
+}
 
 /** True when the animations play: the setting is on, the system does not ask for reduced motion, and the board is flat. */
 export function animationsOn(): boolean {
@@ -87,8 +114,10 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  const id = 'id' in event ? event.id : null
-  if (!id || event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike') return null
+  // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
+  const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
+  if (!id) return null
   const sel = CSS.escape(id)
   // a stack item is a row, the card picture in it is where a resolving spell starts
   const stack = document.querySelector(`[data-stack-id="${sel}"]`)
@@ -98,7 +127,7 @@ function startRect(event: FxEvent): DOMRect | null {
 
 declare global {
   interface Window {
-    __fx?: () => { count: number; queued: string[] }
+    __fx?: () => { count: number; queued: string[]; recent: string[] }
   }
 }
-if (typeof window !== 'undefined') window.__fx = () => ({ count: useFx.getState().count, queued: useFx.getState().queue.map((f) => f.event.kind) })
+if (typeof window !== 'undefined') window.__fx = () => ({ count: useFx.getState().count, queued: useFx.getState().queue.map((f) => f.event.kind), recent: useFx.getState().recent })
