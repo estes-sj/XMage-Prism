@@ -1,0 +1,451 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Card, Game } from '../../protocol/messages'
+import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
+import { useSettings } from '../../lib/useSettings'
+import { useStore } from '../../state/store'
+import { CardImage } from '../CardImage'
+
+/** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
+interface Box {
+  cx: number
+  cy: number
+  w: number
+  h: number
+  rot: number
+}
+
+interface Flight {
+  key: number
+  card: Card
+  /** the size the picture is drawn at; the keyframes scale it */
+  w: number
+  h: number
+  frames: Keyframe[]
+  ms: number
+  delay: number
+  easing: string
+  /** the real card, made invisible (still clickable) until the flight lands */
+  hide: HTMLElement | null
+  ring?: boolean
+  ghost?: boolean
+  /** not drawn before its delay is over */
+  late?: boolean
+}
+
+interface Float {
+  key: number
+  x: number
+  y: number
+  text: string
+  tone: 'gain' | 'loss' | 'note'
+  ms: number
+  delay: number
+}
+
+interface Spark {
+  key: number
+  x: number
+  y: number
+  delay: number
+}
+
+// an event whose card is not drawn yet is tried again on the next frames, then dropped
+const WAIT_MS = 500
+// more than this many events waiting at once (a computer's turn): flights play quicker, and past the second number not at all
+const BUSY = 6
+const FLOOD = 18
+
+/**
+ * Plays the queue of table events as animations over the board: a cast lifts to the middle and flies to the stack, a
+ * permanent lifts and drops onto its place, counters and life float up, attackers lunge at what they hit. It only
+ * draws: the real cards stay where they are and can be clicked all the time, so no prompt ever waits on it.
+ */
+export function FxOverlay() {
+  const [flights, setFlights] = useState<Flight[]>([])
+  const [floats, setFloats] = useState<Float[]>([])
+  const [sparks, setSparks] = useState<Spark[]>([])
+  const [dim, setDim] = useState<{ key: number; ms: number } | null>(null)
+  const keyRef = useRef(0)
+
+  useEffect(() => {
+    let pending: { fx: Fx; at: number }[] = []
+    let frame = 0
+    const key = () => ++keyRef.current
+    const tick = () => {
+      frame = 0
+      const now = performance.now()
+      for (const fx of useFx.getState().take()) pending.push({ fx, at: now })
+      if (!pending.length) return
+      if (!animationsOn() || useSettings.getState().ui.view === '3d') {
+        pending = []
+        useFx.getState().release()
+        return
+      }
+      const speed = useSettings.getState().ui.animSpeed || 1
+      const busy = pending.length > BUSY
+      const flood = pending.length > FLOOD
+      const k = (busy ? 2.5 : 1) / speed
+      const game = useStore.getState().game?.state ?? null
+      // cards that die to combat damage stay until the strikes are over
+      const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
+      const play: Played = { flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {} }
+      const waiting: typeof pending = []
+      // the strike first, so the cards dying to it know when it is over
+      pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
+      for (const item of pending) {
+        if (flood) continue
+        const done = playOne(item.fx, k, game, play, key)
+        if (!done && now - item.at < WAIT_MS) waiting.push(item)
+      }
+      if (flood) useFx.getState().release()
+      pending = waiting
+      if (play.flights.length) setFlights((f) => [...f, ...play.flights])
+      if (play.floats.length) setFloats((f) => [...f, ...play.floats])
+      if (play.sparks.length) setSparks((f) => [...f, ...play.sparks])
+      if (play.dim) setDim({ key: key(), ms: play.dim })
+      if (pending.length) frame = requestAnimationFrame(tick)
+    }
+    const unsubscribe = useFx.subscribe((s, before) => {
+      if (s.queue.length && s.queue !== before.queue && !frame) frame = requestAnimationFrame(tick)
+    })
+    // a question that is not a plain priority pass shows the true life totals at once
+    const unprompt = useStore.subscribe((s, before) => {
+      const p = s.game?.prompt
+      if (p && p !== before.game?.prompt && p.type !== 'GAME_SELECT') useFx.getState().release()
+    })
+    tick()
+    return () => {
+      unsubscribe()
+      unprompt()
+      if (frame) cancelAnimationFrame(frame)
+      useFx.getState().release()
+    }
+  }, [])
+
+  const drop = <T extends { key: number }>(set: (f: (list: T[]) => T[]) => void, key: number) => set((list) => list.filter((x) => x.key !== key))
+
+  return (
+    <div className="fx-layer" aria-hidden data-testid="fx-layer">
+      {dim && <Dim key={dim.key} ms={dim.ms} onDone={() => setDim(null)} />}
+      {flights.map((f) => (
+        <FlightView key={f.key} flight={f} onDone={() => drop(setFlights, f.key)} />
+      ))}
+      {sparks.map((s) => (
+        <SparkView key={s.key} spark={s} onDone={() => drop(setSparks, s.key)} />
+      ))}
+      {floats.map((f) => (
+        <FloatView key={f.key} float={f} onDone={() => drop(setFloats, f.key)} />
+      ))}
+    </div>
+  )
+}
+
+interface Played {
+  flights: Flight[]
+  floats: Float[]
+  sparks: Spark[]
+  dim: number
+  strikeMs: number
+  /** an attacker that died: when its lunge is back, for its ghost to take over */
+  lunged: Record<string, number>
+}
+
+const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
+
+/** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
+function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number): boolean {
+  const e = fx.event
+  switch (e.kind) {
+    case 'cast': {
+      const row = stackEl(e.id)
+      if (!row) return false
+      const to = cardBox(row)
+      const el = row.querySelector<HTMLElement>('.card-tile') ?? row
+      if (e.ability) {
+        const src = e.card.source?.id ? boardEl(e.card.source.id) : null
+        if (!src) return true
+        const from = boxOf(src)
+        const w = to.w
+        out.flights.push(flight(key(), e.card, w, (w * 7) / 5, [at(from, w), at(to, w, 0)], 380 * k, 'ease-in-out', el))
+        return true
+      }
+      const from = fx.from ? rectBox(fx.from) : e.by ? panelBox(e.by) : null
+      const big = centre()
+      const w = big.w
+      const start = from ? at(from, w, 0.6) : { ...at(big, w, 0), transform: `${at(big, w).transform} scale(0.8)` }
+      const ms = 900 * k
+      out.flights.push(
+        flight(key(), e.card, w, big.h, [start, { ...at(big, w), offset: 0.3 }, { ...at(big, w), offset: 0.66 }, { ...at(to, w), opacity: 0.9 }, at(to, w, 0)], ms, 'cubic-bezier(.3,.7,.3,1)', el),
+      )
+      if (k < 2) out.dim = Math.max(out.dim, ms)
+      return true
+    }
+    case 'enter': {
+      const el = boardEl(e.id)
+      if (!el) return false
+      const to = boxOf(el)
+      const land = e.card.types.includes('Land')
+      const w = to.w
+      const lifted: Box = { ...to, cy: to.cy - to.h * 0.25, rot: 0 }
+      const from = fx.from ? rectBox(fx.from) : null
+      const start = from ? at(from, w) : { ...at(lifted, w, 0), transform: `${at(lifted, w).transform} scale(1.35)` }
+      const hold = e.legendary ? 0.55 : 0.45
+      const frames: Keyframe[] = land
+        ? [start, at(to, w)]
+        : [start, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: 0.35 }, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: hold }, at(to, w)]
+      const ms = (land ? 360 : e.legendary ? 900 : 650) * k
+      out.flights.push({ ...flight(key(), e.card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', el), ring: e.legendary })
+      return true
+    }
+    case 'leave': {
+      if (!fx.from || k > 2) return true
+      const from = rectBox(fx.from)
+      const w = from.w
+      const sunk = { ...from, cy: from.cy + 20 }
+      const fade = 420 * k
+      const lunged = out.lunged[e.id]
+      // a blocker that dies stands still until the strikes are over; an attacker that dies fades after its lunge
+      const wait = lunged === undefined ? out.strikeMs : 0
+      const ms = fade + wait
+      const still = wait / ms
+      const frames: Keyframe[] = [at(from, w, 1), ...(still ? [{ ...at(from, w, 1), offset: still }] : []), { ...at(sunk, w, 0), transform: `${at(sunk, w).transform} scale(0.85)` }]
+      out.flights.push({ ...flight(key(), e.card, w, from.h, frames, ms, 'ease-in', null), delay: lunged ?? 0, late: lunged !== undefined, ghost: !out.strikeMs })
+      return true
+    }
+    case 'attach': {
+      const el = boardEl(e.id)
+      if (!el || !fx.from) return true
+      const from = rectBox(fx.from)
+      const to = boxOf(el)
+      if (Math.hypot(from.cx - to.cx, from.cy - to.cy) < 8) return true
+      out.flights.push(flight(key(), e.card, to.w, to.h, [at(from, to.w), at(to, to.w)], 480 * k, 'cubic-bezier(.4,0,.2,1)', el))
+      return true
+    }
+    case 'counter': {
+      const el = boardEl(e.target) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(e.target)}"] [data-testid=life]`)
+      if (!el) return true
+      const r = el.getBoundingClientRect()
+      const name = e.name.toLowerCase() === 'loyalty' ? '' : ` ${e.name}`
+      out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top + r.height * 0.3, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}${name}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1100 * k, delay: 0 })
+      return true
+    }
+    case 'life': {
+      // a combat loss floats from the strike instead, at its impact
+      if (useFx.getState().held[e.playerId] !== undefined) return true
+      const el = lifeEl(e.playerId)
+      if (!el) return true
+      const r = el.getBoundingClientRect()
+      out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: 0 })
+      return true
+    }
+    case 'strike': {
+      const gap = 240 * k
+      const lunge = 420 * k
+      e.hits.forEach((hit, i) => {
+        const el = boardEl(hit.attacker)
+        const card = findCard(game, hit.attacker) ?? e.cards[hit.attacker]
+        const fromRect = el ? null : fx.rects?.[hit.attacker]
+        const target = boardEl(hit.target) ?? panelEl(hit.target)
+        const targetRect = target?.getBoundingClientRect() ?? fx.rects?.[hit.target]
+        if (!card || (!el && !fromRect) || !targetRect) return
+        const from = el ? boxOf(el) : rectBox(fromRect!)
+        const t = rectBox(targetRect)
+        // most of the way there, then back
+        const hitBox: Box = { ...from, cx: from.cx + (t.cx - from.cx) * 0.7, cy: from.cy + (t.cy - from.cy) * 0.7 }
+        const w = from.w
+        const lift = `${at(hitBox, w).transform} scale(1.12)`
+        out.flights.push({
+          ...flight(key(), card, w, from.h, [at(from, w), { ...at(hitBox, w), transform: lift, offset: 0.45 }, { ...at(hitBox, w), transform: lift, offset: 0.55 }, at(from, w)], lunge, 'cubic-bezier(.5,0,.5,1)', el),
+          delay: i * gap,
+        })
+        if (!el) out.lunged[hit.attacker] = i * gap + lunge
+        const impact = i * gap + lunge * 0.45
+        out.sparks.push({ key: key(), x: hitBox.cx + (t.cx - hitBox.cx) * 0.5, y: hitBox.cy + (t.cy - hitBox.cy) * 0.5, delay: impact })
+        const held = useFx.getState().held[hit.target]
+        if (held !== undefined) {
+          const life = findLife(game, hit.target)
+          const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
+          // the last attacker on a player shows the whole loss
+          const last = e.hits.findLastIndex((h) => h.target === hit.target) === i
+          if (last) {
+            setTimeout(() => useFx.getState().release(hit.target), impact)
+            if (lifeBox && life !== null && life !== held)
+              out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+          }
+        }
+      })
+      // anything still held (an attacker that is not drawn) shows when the strikes are over
+      setTimeout(() => useFx.getState().release(), e.hits.length * gap + lunge)
+      return true
+    }
+  }
+}
+
+/** the easing is per step, so a hold in the middle keeps its share of the time */
+function flight(key: number, card: Card, w: number, h: number, frames: Keyframe[], ms: number, easing: string, hide: HTMLElement | null): Flight {
+  return { key, card, w, h, frames: frames.map((f) => ({ easing, ...f })), ms, delay: 0, easing: 'linear', hide }
+}
+
+/** a keyframe that puts a picture `w` wide on this box */
+function at(b: Box, w: number, opacity = 1): Keyframe {
+  const s = b.w / w
+  return { transform: `translate(${b.cx}px, ${b.cy}px) rotate(${b.rot}deg) scale(${s})`, opacity }
+}
+
+function boxOf(el: Element): Box {
+  const r = el.getBoundingClientRect()
+  const html = el as HTMLElement
+  const w = html.offsetWidth || r.width
+  const h = html.offsetHeight || r.height
+  // a tapped card is turned: its bounding box is wider than it is tall, unlike its own size
+  const rot = w < h && r.width > r.height * 1.05 ? 90 : 0
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w, h, rot }
+}
+
+function rectBox(r: DOMRect): Box {
+  const rot = r.width > r.height * 1.05 ? 90 : 0
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: rot ? r.height : r.width, h: rot ? r.width : r.height, rot }
+}
+
+/** a stack item is a row: its picture is the card shape that fits its height */
+function cardBox(el: Element): Box {
+  const pic = el.querySelector('.card-tile, .card-image, img') ?? el
+  const r = pic.getBoundingClientRect()
+  const w = Math.min(r.width, (r.height * 5) / 7)
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w, h: (w * 7) / 5, rot: 0 }
+}
+
+function centre(): Box {
+  const w = Math.min(250, window.innerWidth * 0.28, ((window.innerHeight * 0.5) * 5) / 7)
+  return { cx: window.innerWidth / 2, cy: window.innerHeight * 0.42, w, h: (w * 7) / 5, rot: 0 }
+}
+
+function panelBox(playerId: string): Box | null {
+  const el = panelEl(playerId)
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: 60, h: 84, rot: 0 }
+}
+
+const stackEl = (id: string) => document.querySelector<HTMLElement>(`[data-stack-id="${CSS.escape(id)}"]`)
+const boardEl = (id: string) => document.querySelector<HTMLElement>(`.bf-canvas [data-card-id="${CSS.escape(id)}"]`)
+const panelEl = (id: string) => document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(id)}"]`)
+const lifeEl = (id: string) => document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(id)}"] [data-testid=life]`)
+
+function findCard(game: Game | null, id: string): Card | null {
+  for (const p of game?.players ?? []) for (const c of p.battlefield) if (c.id === id) return c
+  return null
+}
+
+function findLife(game: Game | null, id: string): number | null {
+  return game?.players.find((p) => p.id === id)?.life ?? null
+}
+
+function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const hide = flight.hide
+    // hidden from when the flight starts, not from when it is planned
+    const show = setTimeout(() => hide && (hide.style.opacity = '0'), flight.delay)
+    const anim = el.animate(flight.frames, { duration: flight.ms, delay: flight.delay, easing: flight.easing, fill: flight.late ? 'forwards' : 'both' })
+    const finish = () => {
+      clearTimeout(show)
+      if (hide) hide.style.opacity = ''
+      onDone()
+    }
+    anim.onfinish = finish
+    anim.oncancel = finish
+    return () => {
+      clearTimeout(show)
+      anim.onfinish = null
+      anim.oncancel = null
+      anim.cancel()
+      if (hide) hide.style.opacity = ''
+    }
+    // a flight is planned once and never changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div ref={ref} className={`fx-card ${flight.ghost ? 'ghost' : ''}`} style={{ opacity: flight.late ? 0 : undefined,  width: flight.w, height: flight.h, marginLeft: -flight.w / 2, marginTop: -flight.h / 2 }}>
+      <CardImage card={flight.card} large={flight.w > 160} />
+      {flight.ring && <Ring delay={flight.delay + flight.ms * 0.8} />}
+    </div>
+  )
+}
+
+function Ring({ delay }: { delay: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const anim = ref.current?.animate(
+      [
+        { transform: 'scale(0.6)', opacity: 0 },
+        { transform: 'scale(1)', opacity: 0.9, offset: 0.25 },
+        { transform: 'scale(1.9)', opacity: 0 },
+      ],
+      { duration: 700, delay, easing: 'ease-out', fill: 'both' },
+    )
+    return () => anim?.cancel()
+  }, [delay])
+  return (
+    <>
+      <div ref={ref} className="fx-ring" />
+      <div className="fx-sheen" style={{ animationDelay: `${delay}ms` }} />
+    </>
+  )
+}
+
+function FloatView({ float, onDone }: { float: Float; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const anim = ref.current?.animate(
+      [
+        { transform: 'translate(-50%, 0) scale(0.8)', opacity: 0 },
+        { transform: 'translate(-50%, -14px) scale(1.15)', opacity: 1, offset: 0.2 },
+        { transform: 'translate(-50%, -40px) scale(1)', opacity: 0 },
+      ],
+      { duration: float.ms, delay: float.delay, easing: 'ease-out', fill: 'both' },
+    )
+    if (!anim) return
+    anim.onfinish = onDone
+    return () => anim.cancel()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div ref={ref} className={`fx-float ${float.tone}`} style={{ left: float.x, top: float.y }}>
+      {float.text}
+    </div>
+  )
+}
+
+function SparkView({ spark, onDone }: { spark: Spark; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const anim = ref.current?.animate(
+      [
+        { transform: 'scale(0.2)', opacity: 0 },
+        { transform: 'scale(1)', opacity: 1, offset: 0.3 },
+        { transform: 'scale(1.4)', opacity: 0 },
+      ],
+      { duration: 360, delay: spark.delay, easing: 'ease-out', fill: 'both' },
+    )
+    if (!anim) return
+    anim.onfinish = onDone
+    return () => anim.cancel()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return <div ref={ref} className="fx-spark" style={{ left: spark.x, top: spark.y }} />
+}
+
+function Dim({ ms, onDone }: { ms: number; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const anim = ref.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.66 }, { opacity: 0 }], { duration: ms, fill: 'both' })
+    if (!anim) return
+    anim.onfinish = onDone
+    return () => anim.cancel()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return <div ref={ref} className="fx-dim" />
+}

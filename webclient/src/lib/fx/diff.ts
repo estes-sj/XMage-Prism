@@ -16,7 +16,7 @@ export type FxEvent =
   | { kind: 'attach'; id: string; card: Card; from: string | null; to: string }
   | { kind: 'life'; playerId: string; delta: number; life: number }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
-  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[] }
+  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card> }
 
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
 
@@ -76,7 +76,9 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
     const groups = prev.combat.length ? prev.combat : next.combat
     // a blocked attacker hits its first blocker; one whose blockers are all gone deals no damage (barring trample)
     const hits = groups.flatMap((g) => (g.blocked && !g.blockers.length ? [] : g.attackers.map((attacker) => ({ attacker, target: g.blocked ? g.blockers[0] : g.defenderId }))))
-    if (hits.length) out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits })
+    // the attackers as they were, for one that dies to the damage
+    const cards = Object.fromEntries(hits.flatMap((h) => (prevField.get(h.attacker) ? [[h.attacker, prevField.get(h.attacker)!.card]] : [])))
+    if (hits.length) out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits, cards })
   }
   return out
 }

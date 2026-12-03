@@ -1,19 +1,26 @@
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
+import { useSettings } from '../useSettings'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
 export interface Fx {
   seq: number
   event: FxEvent
   from: DOMRect | null
+  /** for a strike: where each attacker and what it hits were, as a creature that dies to the damage is gone from the new board */
+  rects?: Record<string, DOMRect>
 }
 
 interface FxStore {
   queue: Fx[]
   /** every event so far, for the tests (window.__fx) */
   count: number
+  /** life totals shown as they were until the combat strike that changes them lands, by player id */
+  held: Record<string, number>
   push: (events: FxEvent[]) => void
   take: () => Fx[]
+  /** shows the true life of this player, or of every player */
+  release: (playerId?: string) => void
 }
 
 // a computer's turn or a rollback can pile up hundreds of changes: past this many waiting, the oldest are dropped
@@ -22,12 +29,22 @@ const MAX_QUEUED = 40
 export const useFx = create<FxStore>((set, get) => ({
   queue: [],
   count: 0,
+  held: {},
   push(events) {
     if (!events.length) return
-    const { count, queue } = get()
+    const { count, queue, held } = get()
     // the page still shows the board before this update, so this is where the cards were
-    const added = events.map((event, i) => ({ seq: count + i + 1, event, from: startRect(event) }))
-    set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length })
+    const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined }))
+    set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, held: holdLife(events, held) })
+  },
+  release(playerId) {
+    const held = get().held
+    if (playerId === undefined) {
+      if (Object.keys(held).length) set({ held: {} })
+    } else if (playerId in held) {
+      const { [playerId]: _, ...rest } = held
+      set({ held: rest })
+    }
   },
   take() {
     const queue = get().queue
@@ -36,11 +53,46 @@ export const useFx = create<FxStore>((set, get) => ({
   },
 }))
 
+/** True when the animations play: the setting is on, the system does not ask for reduced motion, and the board is flat. */
+export function animationsOn(): boolean {
+  if (typeof window === 'undefined') return false
+  const ui = useSettings.getState().ui
+  if (!ui.animations || ui.view === '3d') return false
+  return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+/** a player losing life to a combat strike keeps showing the old total until the attacker lands */
+function holdLife(events: FxEvent[], held: Record<string, number>): Record<string, number> {
+  const strike = events.find((e) => e.kind === 'strike')
+  if (!strike || !animationsOn()) return held
+  const targets = new Set(strike.hits.map((h) => h.target))
+  let out = held
+  for (const e of events) {
+    if (e.kind !== 'life' || e.delta >= 0 || !targets.has(e.playerId) || e.playerId in out) continue
+    out = { ...out, [e.playerId]: e.life - e.delta }
+  }
+  return out
+}
+
+function strikeRects(hits: { attacker: string; target: string }[]): Record<string, DOMRect> {
+  const out: Record<string, DOMRect> = {}
+  if (typeof document === 'undefined') return out
+  for (const id of hits.flatMap((h) => [h.attacker, h.target])) {
+    const sel = CSS.escape(id)
+    const el = document.querySelector(`.bf-canvas [data-card-id="${sel}"]`) ?? document.querySelector(`[data-player-id="${sel}"]`)
+    if (el) out[id] = el.getBoundingClientRect()
+  }
+  return out
+}
+
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
   const id = 'id' in event ? event.id : null
   if (!id || event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike') return null
-  const el = document.querySelector(`[data-stack-id="${id}"]`) ?? document.querySelector(`[data-card-id="${id}"]`)
+  const sel = CSS.escape(id)
+  // a stack item is a row, the card picture in it is where a resolving spell starts
+  const stack = document.querySelector(`[data-stack-id="${sel}"]`)
+  const el = stack ? (stack.querySelector('.card-tile, .card-image, img') ?? stack) : document.querySelector(`[data-card-id="${sel}"]`)
   return el?.getBoundingClientRect() ?? null
 }
 

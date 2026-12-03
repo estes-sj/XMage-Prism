@@ -75,7 +75,7 @@ describe('diffGame', () => {
     next.step = 'COMBAT_DAMAGE'
     next.combat = []
     const group = before.combat[0]
-    expect(diffGame(before, next)).toContainEqual({ kind: 'strike', first: false, hits: [{ attacker: group.attackers[0], target: group.blockers[0] }] })
+    expect(diffGame(before, next)).toContainEqual(expect.objectContaining({ kind: 'strike', first: false, hits: [{ attacker: group.attackers[0], target: group.blockers[0] }] }))
     expect(kinds(diffGame(next, clone(next)))).not.toContain('strike')
   })
 })

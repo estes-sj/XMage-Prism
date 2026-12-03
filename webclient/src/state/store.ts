@@ -553,6 +553,7 @@ export const useStore = create<Store>((set, get) => {
   function applyDemo(u: Update) {
     updateGame((g) => {
       const state = internGame(g.state, u.state)
+      useFx.getState().push(diffGame(g.state, state))
       return {
         state,
         prompt: u.prompt ? { ...u.prompt, event: { ...u.prompt.event, game: state } } : null,

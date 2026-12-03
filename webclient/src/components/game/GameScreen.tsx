@@ -12,6 +12,7 @@ import { ZoomOverlay } from '../ZoomOverlay'
 import { CameraIcon, GearIcon, HelpIcon } from '../icons'
 import { saveScreenshot, screenshotName } from '../../lib/screenshot'
 import { ArrowsOverlay } from './ArrowsOverlay'
+import { FxOverlay } from './FxOverlay'
 import { Battlefield, BASE_MAX_WIDTH } from './Battlefield'
 import { ReplayBar } from './ReplayBar'
 import { GameMenu } from './GameMenu'
@@ -266,6 +267,7 @@ export function GameScreen() {
 
       {/* the 3D table draws its own arrows in the scene */}
       {view !== '3d' && <ArrowsOverlay root={root} />}
+      {view !== '3d' && <FxOverlay />}
       <ZoomOverlay />
       <PromptDialogs />
       <ZoneViewer />

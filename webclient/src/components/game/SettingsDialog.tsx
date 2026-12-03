@@ -19,6 +19,12 @@ const ROWS: { key: keyof StepStops; label: string }[] = [
   { key: 'endOfTurn', label: 'End step' },
 ]
 
+const ANIM_SPEEDS = [
+  { speed: 0.5, name: 'Slow' },
+  { speed: 1, name: 'Normal' },
+  { speed: 1.5, name: 'Fast' },
+]
+
 const ALL_ON: StepStops = { upkeep: true, draw: true, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: true }
 const MAINS: StepStops = { upkeep: false, draw: false, main1: true, beforeCombat: false, endOfCombat: false, main2: true, endOfTurn: false }
 const NONE: StepStops = { upkeep: false, draw: false, main1: false, beforeCombat: false, endOfCombat: false, main2: false, endOfTurn: false }
@@ -187,6 +193,23 @@ export function SettingsDialog() {
             <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
             <span>Draw arrows for attackers, blockers and targets</span>
           </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.animations} onChange={() => setUi({ animations: !ui.animations })} data-testid="animations" />
+            <span>
+              Animate casts, arrivals, counters and combat
+              <small>Your system's reduced motion setting turns them off too. They never hold up a question.</small>
+            </span>
+          </label>
+          <div className="pick-field">
+            <span>Animation speed</span>
+            <div className="row wrap">
+              {ANIM_SPEEDS.map((a) => (
+                <button key={a.speed} className={`small ${ui.animSpeed === a.speed ? 'on' : ''}`} aria-pressed={ui.animSpeed === a.speed} disabled={!ui.animations} onClick={() => setUi({ animSpeed: a.speed })}>
+                  {a.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="check-row">
             <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} />
             <span>Play sounds for new cards on the stack, drawing, winning and losing</span>

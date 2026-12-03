@@ -1,0 +1,44 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+
+// The table animations: a cast flies to the stack, and nothing waits on it. The other specs turn animations off.
+
+const fxCount = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { count: number } }).__fx().count)
+
+async function open(page: Page) {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+}
+
+async function castBolt(page: Page) {
+  await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().click()
+  await page.locator('.seat.theirs .player-panel.hl-target .pp-head').click()
+}
+
+test('with animations off, events are still worked out but nothing flies', async ({ page }) => {
+  await open(page)
+  const before = await fxCount(page)
+  await castBolt(page)
+  await expect(page.getByTestId('stack-item')).toHaveCount(1)
+  await expect.poll(() => fxCount(page)).toBeGreaterThan(before)
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0)
+})
+
+test('a cast flies to the stack, and the prompt can be answered while it flies', async ({ page }) => {
+  await open(page)
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Display' }).click()
+  await page.getByTestId('animations').check()
+  await page.getByRole('button', { name: 'Slow' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('settings')).toHaveCount(0)
+
+  await castBolt(page)
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(1)
+  // the real stack item is there and clickable under the flight
+  await page.getByTestId('done').click()
+  await expect(page.getByTestId('stack-item')).toHaveCount(0)
+  await expect(page.locator('.seat.theirs [data-testid=life]')).toHaveText('17')
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
+})

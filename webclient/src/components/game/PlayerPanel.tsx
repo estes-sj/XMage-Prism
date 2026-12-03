@@ -1,4 +1,5 @@
 import { useFlash } from '../../lib/useFlash'
+import { useFx } from '../../lib/fx/useFx'
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
@@ -124,7 +125,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
   const creatures = player.battlefield.filter((c) => c.types.includes('Creature') && !c.token).length
   const tokens = player.battlefield.filter((c) => c.token).length
 
-  const lifeFlash = useFlash(player.life)
+  // during a combat strike the old total shows until the attacker lands
+  const held = useFx((s) => s.held[player.id])
+  const life = held ?? player.life
+  const lifeFlash = useFlash(life)
 
   const damage = useMemo(() => {
     const out: { commander: string; damage: number }[] = []
@@ -185,7 +189,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone }: Props
         <span className="pp-life" aria-label="life" title="Life">
           <Info n="life" size={30} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
-            {player.life}
+            {life}
           </b>
         </span>
         {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive && !over} />}

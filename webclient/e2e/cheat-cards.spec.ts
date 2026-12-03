@@ -12,6 +12,8 @@ test.beforeEach(({ page }) => page.setDefaultTimeout(20_000))
 
 test('X spell: Fireball asks for X, then a target, and deals X damage', async ({ page }) => {
   await seed(page, 'x-spell')
+  const fx = () => page.evaluate(() => (window as unknown as { __fx: () => { count: number } }).__fx().count)
+  const fxBefore = await fx()
   await myCard(page, 'hand', 'Fireball').click()
   // the engine may ask for the target first or for X first
   for (let i = 0; i < 4; i++) {
@@ -27,6 +29,8 @@ test('X spell: Fireball asks for X, then a target, and deals X damage', async ({
   }
   await payAndResolve(page, async () => (await count(page, false, 'battlefield', 'Grizzly Bears')) === 1)
   expect(await count(page, true, 'graveyard', 'Fireball')).toBe(1)
+  // the cast, the bears leaving and the card going to the graveyard were seen as table events for the animations
+  expect(await fx()).toBeGreaterThan(fxBefore + 1)
 })
 
 test("modal spell: Kolaghan's Command lets me choose two modes", async ({ page }) => {
