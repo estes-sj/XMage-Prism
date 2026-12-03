@@ -175,7 +175,7 @@ test('mulligan: after taking one, a card goes to the bottom of the library and t
   await login(page, uniqueName('mull'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   const seen: string[] = []
   let mulligans = 0

@@ -14,7 +14,7 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   await login(page, uniqueName('recon'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByTestId('prompt')).toBeVisible({ timeout: 30_000 })
 

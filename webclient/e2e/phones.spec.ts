@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, editorMenu } from './helpers'
 
 // Phones and tablets (test plan 4), drawn by Chromium with a device's size, pixel ratio and touch. Taps, not clicks.
 //   for d in 'iPhone 13' 'Pixel 7' 'iPad (gen 7)'; do DEVICE="$d" BASE_URL=http://localhost:8080 npm run e2e -- phones; done
@@ -54,7 +54,7 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   }
   await login(page, uniqueName('ph'))
   await page.getByTestId('open-editor').tap()
-  await page.getByRole('button', { name: 'Import' }).tap()
+  await editorMenu(page, 'Import', true)
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).tap()
@@ -71,11 +71,11 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   await expect(page.getByTestId('token-picker')).toBeVisible()
   await fits('the token picker', 'token-picker')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Randomize prints' }).tap()
+  await editorMenu(page, 'Randomize prints', true)
   await expect(page.getByTestId('randomize-dialog')).toBeVisible()
   await fits('the Randomize prints window', 'randomize-dialog')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Token art' }).tap()
+  await editorMenu(page, 'Token art', true)
   await expect(page.getByTestId('my-token-art')).toBeVisible()
   await fits('the Token art window', 'my-token-art')
 

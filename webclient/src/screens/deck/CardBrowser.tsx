@@ -105,6 +105,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
 
   return (
     <section className="browser" data-testid="card-browser">
+      <h2 className="panel-tab">Find cards</h2>
       <div className="search-row">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search cards, or mana symbols like {W}" aria-label="Search cards" />
         <button className="small" onClick={clear}>

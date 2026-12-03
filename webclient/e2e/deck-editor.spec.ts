@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, editorMenu, editorLoad } from './helpers'
 
 async function openEditor(page: import('@playwright/test').Page) {
   await login(page, uniqueName('deckr'))
@@ -26,6 +26,29 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
   })
 
+  test('a card dragged onto the sideboard moves there with every copy, and back again', async ({ page }) => {
+    await openEditor(page)
+    await editorLoad(page, { label: 'Mono red burn (60)' })
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
+    const drag = async (from: import('@playwright/test').Locator, to: import('@playwright/test').Locator) => {
+      const a = (await from.boundingBox())!
+      const b = (await to.boundingBox())!
+      await page.mouse.move(a.x + a.width / 2, a.y + 12)
+      await page.mouse.down()
+      await page.mouse.move(a.x + a.width / 2 + 20, a.y + 30, { steps: 4 })
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 })
+      await page.mouse.up()
+    }
+    const bolt = page.locator('[data-testid=deck-deck] .dpile-card', { has: page.locator('[data-name="Lightning Bolt"]') })
+    await drag(bolt, page.getByTestId('deck-sideboard'))
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (56)')
+    await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (4)')
+    const back = page.locator('[data-testid=deck-sideboard] .dpile-card', { has: page.locator('[data-name="Lightning Bolt"]') })
+    await drag(back, page.getByTestId('deck-deck'))
+    await expect(page.getByTestId('deck-deck')).toContainText('Deck (60)')
+    await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (0)')
+  })
+
   test('holding Z enlarges the card under the pointer, and typing a z in the search does not', async ({ page }) => {
     await openEditor(page)
     await page.locator('[data-testid=card-browser] .result').first().hover()
@@ -40,6 +63,7 @@ test.describe('deck editor', () => {
 
   test('the stats tabs switch between the curve, colours, types and rarity', async ({ page }) => {
     await openEditor(page)
+    await page.getByRole('button', { name: 'More stats' }).click()
     for (const tab of ['Colours', 'Types', 'Rarity', 'Curve']) {
       await page.getByRole('tab', { name: tab }).click()
       await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
@@ -61,13 +85,13 @@ test.describe('deck editor', () => {
 
   test('a deck is generated, exported in every format and imported back', async ({ page }) => {
     await openEditor(page)
-    await page.getByRole('button', { name: 'Generate' }).click()
+    await editorMenu(page, 'Generate')
     const gen = page.getByTestId('generate-dialog')
     await gen.getByRole('button', { name: '{R}', exact: true }).click()
     await gen.getByRole('button', { name: 'Generate' }).click()
     await expect(page.getByTestId('deck-stats')).toContainText('60 cards', { timeout: 30_000 })
 
-    await page.getByRole('button', { name: 'Export' }).click()
+    await editorMenu(page, 'Export')
     const exp = page.getByTestId('export-dialog')
     for (const format of ['xmage', 'xmage-info', 'mtgo', 'arena']) {
       await exp.getByRole('combobox').selectOption(format)
@@ -77,8 +101,8 @@ test.describe('deck editor', () => {
     const text = await exp.getByLabel('Exported deck').inputValue()
     await exp.getByRole('button', { name: 'Close' }).click()
 
-    await page.getByRole('button', { name: 'New' }).click()
-    await page.getByRole('button', { name: 'Import' }).click()
+    await editorMenu(page, 'New')
+    await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     await imp.getByLabel('Decklist').fill(text)
     await imp.getByRole('button', { name: 'Read it' }).click()
@@ -91,7 +115,7 @@ test.describe('deck editor', () => {
     await openEditor(page)
     await page.getByLabel('Search cards').fill('Lightning Bolt')
     await page.locator('.result', { has: page.locator('[data-name="Lightning Bolt"]') }).first().dblclick()
-    await page.getByRole('button', { name: 'Lands' }).click()
+    await editorMenu(page, 'Lands')
     const lands = page.getByTestId('lands-dialog')
     await lands.getByRole('button', { name: 'Suggest lands' }).click()
     await expect(lands.getByLabel('Mountain')).toHaveValue('59')
@@ -102,11 +126,11 @@ test.describe('deck editor', () => {
   test('the deck is saved in the browser, validated, and used in the lobby', async ({ page }) => {
     await openEditor(page)
     await page.getByRole('button', { name: 'Load…' }).first().isVisible().catch(() => undefined)
-    await page.getByLabel('Load a deck').selectOption({ label: 'Mono red burn (60)' })
+    await editorLoad(page, { label: 'Mono red burn (60)' })
     await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
     await page.getByLabel('Deck name').fill('Burn test')
     await page.getByRole('button', { name: 'Save' }).click()
-    await page.getByRole('button', { name: 'Validate' }).click()
+    await editorMenu(page, 'Validate')
     // the server checks about fifty deck types, which takes a few seconds
     await expect(page.getByTestId('legality-dialog')).toContainText('Legal', { timeout: 20_000 })
     await page.getByTestId('legality-dialog').getByRole('button', { name: 'Close' }).click()
@@ -157,14 +181,14 @@ test.describe('deck editor', () => {
 
   test('randomizing prints spreads the copies over several printings and survives a save', async ({ page }) => {
     await openEditor(page)
-    await page.getByRole('button', { name: 'Import' }).click()
+    await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     // a printing on one line must not make the plain lines disappear
     await imp.getByLabel('Decklist').fill('13 Forest\n4 [M10:146] Lightning Bolt')
     await imp.getByRole('button', { name: 'Read it' }).click()
     await imp.getByRole('button', { name: 'Replace deck' }).click()
     await expect(page.getByTestId('deck-stats')).toContainText('17 cards')
-    await page.getByRole('button', { name: 'Randomize prints' }).click()
+    await editorMenu(page, 'Randomize prints')
     const dialog = page.getByTestId('randomize-dialog')
     await expect(dialog.getByLabel('English only')).toBeChecked()
     await dialog.getByRole('button', { name: 'Randomize' }).click()
@@ -184,12 +208,12 @@ test.describe('deck editor', () => {
 
   test('Randomize prints can be limited to some card types, such as only the lands', async ({ page }) => {
     await openEditor(page)
-    await page.getByRole('button', { name: 'Import' }).click()
+    await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     await imp.getByLabel('Decklist').fill('13 Forest\n4 [M10:146] Lightning Bolt')
     await imp.getByRole('button', { name: 'Read it' }).click()
     await imp.getByRole('button', { name: 'Replace deck' }).click()
-    await page.getByRole('button', { name: 'Randomize prints' }).click()
+    await editorMenu(page, 'Randomize prints')
     const dialog = page.getByTestId('randomize-dialog')
     await dialog.getByRole('button', { name: 'Only lands' }).click()
     await expect(dialog.getByLabel('Lands')).toBeChecked()
@@ -204,7 +228,7 @@ test.describe('deck editor', () => {
 
   test('a token under the pointer in the token picker shows in the viewer and Z enlarges it', async ({ page }) => {
     await openEditor(page)
-    await page.getByRole('button', { name: 'Import' }).click()
+    await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
     await imp.getByRole('button', { name: 'Read it' }).click()
@@ -225,7 +249,7 @@ test.describe('deck editor', () => {
 
   test('the piles open up under the pointer, and a card can be dragged out and put back', async ({ page }) => {
     await openEditor(page)
-    await page.getByLabel('Load a deck').selectOption({ label: 'Mono red burn (60)' })
+    await editorLoad(page, { label: 'Mono red burn (60)' })
     const cards = page.locator('[data-testid=deck-deck] .dpile', { has: page.locator('.dpile-card:nth-child(3)') }).first().locator('.dpile-card')
     await expect(cards.nth(2)).toBeVisible()
     const before = (await cards.nth(2).boundingBox())!.y
@@ -249,7 +273,7 @@ test.describe('deck editor', () => {
 
   test('Archidekt text exports import with their printings, categories and commander', async ({ page }) => {
     await openEditor(page)
-    await page.getByRole('button', { name: 'Import' }).click()
+    await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     // set and number, set alone, categories, foil, colour tag, the commander and a maybeboard card, all mixed
     await imp.getByLabel('Decklist').fill(
@@ -281,7 +305,7 @@ test.describe('deck editor', () => {
     await gen.getByRole('button', { name: '{G}', exact: true }).click()
     await gen.getByRole('button', { name: 'Use this deck' }).click()
     await expect(page.getByTestId('ai-deck')).toContainText('60 cards', { timeout: 30_000 })
-    await page.getByRole('button', { name: 'Create table' }).click()
+    await page.getByTestId('create-table').click()
     await expect(page.getByTestId('seat-theirs')).toBeVisible({ timeout: 30_000 })
   })
 })

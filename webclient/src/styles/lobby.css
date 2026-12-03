@@ -234,21 +234,6 @@ table.keys {
   position: relative;
   z-index: 1;
 }
-/* a pale ring of the five colours behind the lobby title */
-.lobby-grid::before {
-  content: '';
-  position: fixed;
-  right: -120px;
-  bottom: -120px;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  background: conic-gradient(#f8f3d6, #5aa6dc, #4a403f, #e3573b, #3f9a5a, #f8f3d6);
-  opacity: 0.1;
-  filter: blur(2px);
-  pointer-events: none;
-}
-
 /* ---------- lobby filters, chat, options ---------- */
 .filters {
   display: flex;

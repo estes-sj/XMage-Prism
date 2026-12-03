@@ -7,7 +7,7 @@ test('play a duel against the computer and concede', async ({ page }) => {
 
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // play until the game has gone a couple of turns and we hold a land on the battlefield
@@ -33,7 +33,7 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   await login(page, uniqueName('undo'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()

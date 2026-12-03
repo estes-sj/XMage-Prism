@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, editorMenu } from './helpers'
 
 // Keyboard only (test plan 4): sign in, start a game against the computer, play a land, pass priority and leave the game
 // without the mouse. Every step must be reachable with Tab, and the focus must be visible where it lands.
@@ -38,13 +38,13 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
   await expect(page.getByText(`Signed in as ${name}`)).toBeVisible()
 
   // a deck, then the table: the deck button, Duel, Create table
-  await expect(page.locator('select').first().locator('option')).not.toHaveCount(0)
+  await expect(page.getByLabel('Game type').locator('option')).not.toHaveCount(0)
+  await tabTo(page, 'button', 'the Duel tile', 120, /^Duel/)
+  await page.keyboard.press('Enter')
   await tabTo(page, 'button', 'the Mono red deck button', 120, /Load: Mono red/)
   await page.keyboard.press('Enter')
-  await tabTo(page, 'button', 'the Duel button', 120, /^Duel$/)
-  await page.keyboard.press('Enter')
-  await tabTo(page, 'button', 'the Create table button', 120, /Create table/)
-  await focusShows(page, 'Create table')
+  await tabTo(page, '[data-testid=create-table]', 'the Play button', 120)
+  await focusShows(page, 'the Play button')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
 
@@ -96,7 +96,7 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   // the deck is set up with the mouse, the steps under test use Tab and Enter only
   await login(page, uniqueName('keyart'))
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).click()
@@ -138,7 +138,9 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   await expect(tokens).toBeHidden()
   await expect(page.getByTestId('deck-tokens').locator('img[src^="/token-art/"]')).toBeVisible()
 
-  await tabTo(page, 'button', 'the Token art button', 300, /^Token art$/)
+  await tabTo(page, 'button.ed-menu', 'the Tools menu', 300, /^Tools/)
+  await page.keyboard.press('Enter')
+  await tabTo(page, '[role=menuitem]', 'Token art in the Tools menu', 20, /^Token art$/)
   await page.keyboard.press('Enter')
   const all = page.getByTestId('my-token-art')
   await expect(all).toContainText('Your token art (1/20)')

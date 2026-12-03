@@ -11,7 +11,7 @@ async function duel(page: Page, options: (page: Page) => Promise<void>) {
   await newDuel(page)
   await page.getByTestId('table-options').locator('summary').click()
   await options(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 }
 
@@ -51,7 +51,7 @@ test('a rated table against the computer starts and ends like any other', async 
 test('computer skill: the chosen level goes to the server and the game plays', async ({ page }) => {
   const sent: string[] = []
   page.on('websocket', (ws) => ws.on('framesent', (f) => typeof f.payload === 'string' && f.payload.includes('createTable') && sent.push(f.payload)))
-  await duel(page, (p) => p.getByTestId('seats').getByLabel('Computer skill').selectOption('5'))
+  await duel(page, (p) => p.getByLabel('Computer skill').selectOption('5'))
   expect(sent.join()).toContain('"skill":5')
   await page.getByTestId('concede').click()
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })

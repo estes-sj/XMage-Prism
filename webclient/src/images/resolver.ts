@@ -42,7 +42,7 @@ export function loadImageTables(): Promise<void> {
   return loading
 }
 
-export type ImageSize = 'small' | 'normal' | 'large'
+export type ImageSize = 'small' | 'normal' | 'large' | 'art_crop'
 
 /** the set code of uploaded token art, its image number is the upload's id (gateway TokenArtStore) */
 export const CUSTOM_SET = 'CUSTOM'

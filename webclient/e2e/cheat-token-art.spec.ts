@@ -48,7 +48,7 @@ test('uploaded token art shows to its owner, the opponent and a watcher, and a d
   await deck.fill(`${await deck.inputValue()}\nTOKEN: [CUSTOM:${id}] Goblin`)
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
-  await a.getByRole('button', { name: 'Create table' }).click()
+  await a.getByTestId('create-table').click()
   await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 15_000 })
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })

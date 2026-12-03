@@ -8,7 +8,7 @@ async function startDuel(page: Page, name = uniqueName('rob')) {
   await login(page, name)
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   return name
 }

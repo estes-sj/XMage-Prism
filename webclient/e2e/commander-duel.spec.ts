@@ -13,7 +13,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
 
   // both load a 100-card Commander deck and the server accepts it
   for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Commander Duel' }).click()
+    await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
     await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
     await page.getByRole('button', { name: 'Check deck' }).click()
     await expect(page.locator('.preview')).toContainText(`valid for ${COMMANDER_DECK}`)
@@ -22,7 +22,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
 
   // A opens a table for a second human, B finds it and joins, A starts
   await a.getByLabel('Play against the computer').uncheck()
-  await a.getByRole('button', { name: 'Create table' }).click()
+  await a.getByTestId('create-table').click()
   await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })

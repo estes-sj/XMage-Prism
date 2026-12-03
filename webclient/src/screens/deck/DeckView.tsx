@@ -7,10 +7,13 @@ import { PrintPicker, PrintsChip } from './PrintPicker'
 
 interface Props {
   title: string
+  /** which list this is: a card dropped on the other list moves there */
+  zone: 'main' | 'side'
   entries: DeckEntry[]
   onAdd: (card: CardResult) => void
   onRemove: (key: string) => void
-  onMove: (key: string) => void
+  /** one copy to the other list, or every copy (a card dragged there) */
+  onMove: (key: string, all?: boolean) => void
   /** every copy of the entry (see entryKey) in the picked printing */
   onPrint: (key: string, card: CardResult) => void
   moveLabel: string
@@ -19,7 +22,7 @@ interface Props {
 }
 
 /** A deck list as the original shows it: columns of overlapping cards, or a plain list, sorted by type, cost, colour or rarity. */
-export function DeckView({ title, entries, onAdd, onRemove, onMove, onPrint, moveLabel, sets, onPreview }: Props) {
+export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrint, moveLabel, sets, onPreview }: Props) {
   const [sort, setSort] = useState<SortBy>('type')
   const [images, setImages] = useState(true)
   const [picking, setPicking] = useState<DeckEntry | null>(null)
@@ -43,10 +46,34 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, onPrint, mov
       setDragging(d.key)
     }
     setMoved((m) => ({ ...m, [d.key]: { x: d.from.x + dx, y: d.from.y + dy } }))
+    light(dropTarget(e.clientX, e.clientY))
   }
-  const endDrag = () => {
+  /** The other list under the pointer, where a dragged card would go. */
+  const dropTarget = (x: number, y: number) => {
+    // the dragged card itself is on top, look through it
+    for (const el of document.elementsFromPoint(x, y)) {
+      const view = el.closest<HTMLElement>('.deck-view')
+      if (view && view.dataset.zone !== zone) return view
+    }
+    return null
+  }
+  const lit = useRef<HTMLElement | null>(null)
+  const light = (el: HTMLElement | null) => {
+    if (lit.current === el) return
+    lit.current?.classList.remove('drop-target')
+    el?.classList.add('drop-target')
+    lit.current = el
+  }
+  const endDrag = (e: PointerEvent) => {
+    const d = drag.current
     drag.current = null
     setDragging(null)
+    light(null)
+    if (d?.started && e.type === 'pointerup' && dropTarget(e.clientX, e.clientY)) {
+      // the card left this list: it has no place here to remember
+      setMoved(({ [d.key]: _gone, ...rest }) => rest)
+      onMove(d.key, true)
+    }
   }
   const groups = groupDeck(entries, sort)
 
@@ -65,7 +92,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, onPrint, mov
   )
 
   return (
-    <section className="deck-view" data-testid={`deck-${title.toLowerCase()}`}>
+    <section className="deck-view" data-zone={zone} data-testid={`deck-${title.toLowerCase()}`}>
       <header className="deck-view-head">
         <h3>
           {title} <span className="muted">({count(entries)})</span>
@@ -104,7 +131,7 @@ export function DeckView({ title, entries, onAdd, onRemove, onMove, onPrint, mov
                     key={entryKey(e)}
                     className={`dpile-card ${moved[entryKey(e)] ? 'moved' : ''} ${dragging === entryKey(e) ? 'dragging' : ''}`}
                     style={moved[entryKey(e)] && { transform: `translate(${moved[entryKey(e)].x}px, ${moved[entryKey(e)].y}px)` }}
-                    title="Drag to move this card around"
+                    title={`Drag to move this card around, or onto the ${zone === 'main' ? 'sideboard' : 'deck'} to move every copy there`}
                     onMouseEnter={() => e.card && onPreview(e.card)}
                     onPointerDown={startDrag(entryKey(e))}
                     onPointerMove={moveDrag}

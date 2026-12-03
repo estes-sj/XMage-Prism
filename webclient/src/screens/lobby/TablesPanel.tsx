@@ -177,10 +177,16 @@ export function TablesPanel() {
       <h2>Tables</h2>
       <div className="filters">
         <Chips label="State" all={STATES} on={states} toggle={toggleState} />
-        <Chips label="Format" all={FORMATS.map(([n]) => n) as readonly string[]} on={formats} toggle={toggleFormat} />
-        <Chips label="Skill" all={SKILLS} on={skills} toggle={toggleSkill} />
-        <Chips label="Rating" all={['Rated', 'Unrated'] as const} on={rating} toggle={toggleRating} />
-        <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
+        {/* the rest is rarely needed: behind a disclosure that says how many are on */}
+        <details className="more-filters">
+          <summary>
+            More filters{formats.size + skills.size + rating.size + access.size ? ` (${formats.size + skills.size + rating.size + access.size} on)` : ''}
+          </summary>
+          <Chips label="Format" all={FORMATS.map(([n]) => n) as readonly string[]} on={formats} toggle={toggleFormat} />
+          <Chips label="Skill" all={SKILLS} on={skills} toggle={toggleSkill} />
+          <Chips label="Rating" all={['Rated', 'Unrated'] as const} on={rating} toggle={toggleRating} />
+          <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
+        </details>
       </div>
       <div className="table-scroll">
       <table className="tables">

@@ -10,8 +10,11 @@ export async function login(page: Page, name: string) {
   await page.getByPlaceholder(/letters, digits/).fill(name)
   await page.getByRole('button', { name: 'Connect' }).click()
   await expect(page.getByText(`Signed in as ${name}`)).toBeVisible()
-  // the server's game and deck type lists are loaded right after login
-  await expect(page.locator('select').first().locator('option')).not.toHaveCount(0)
+  // the server's game and deck type lists are loaded right after login, and the room chat is joined
+  await page.waitForFunction(() => {
+    const s = (globalThis as unknown as { __xmageStore?: { getState: () => { serverState: { gameTypes: unknown[] } | null; roomChatId: string | null } } }).__xmageStore?.getState()
+    return !!s?.serverState?.gameTypes.length && !!s.roomChatId
+  })
 }
 
 export interface PlayOptions {
@@ -141,4 +144,24 @@ export async function playUntil(pages: Page[], done: () => Promise<boolean>, tim
 export async function newDuel(page: Page) {
   await page.getByRole('button', { name: 'Duel', exact: true }).click()
   await page.getByLabel('The computer plays').selectOption('same')
+}
+
+/** The deck editor keeps its actions in two menus: opens the right one and picks the item. */
+const EDITOR_MENU: Record<string, string> = { New: 'Deck', Import: 'Deck', Export: 'Deck', Delete: 'Deck', Generate: 'Tools', Lands: 'Tools', 'Randomize prints': 'Tools', Validate: 'Tools', 'Token art': 'Tools' }
+export async function editorMenu(page: Page, item: string, tap = false) {
+  const menu = page.locator('.deck-editor .topbar').getByRole('button', { name: EDITOR_MENU[item], exact: true })
+  const entry = page.getByRole('menuitem', { name: item, exact: true })
+  if (tap) {
+    await menu.tap()
+    await entry.tap()
+  } else {
+    await menu.click()
+    await entry.click()
+  }
+}
+
+/** Loads a saved or sample deck from the editor's Deck menu. */
+export async function editorLoad(page: Page, option: { label: string }) {
+  await page.locator('.deck-editor .topbar').getByRole('button', { name: 'Deck', exact: true }).click()
+  await page.getByLabel('Load a deck').selectOption(option)
 }

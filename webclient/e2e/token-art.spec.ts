@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, newDuel, playStep, uniqueName } from './helpers'
+import { login, newDuel, playStep, uniqueName, editorMenu } from './helpers'
 
 const DECK = `4 Goblin Instigator
 4 Mogg War Marshal
@@ -34,7 +34,7 @@ test('the token art picked in the deck editor is the art the game gives your tok
   page.on('websocket', (ws) => ws.on('framereceived', (f) => frames.push(String(f.payload))))
   await login(page, uniqueName('tokart'))
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill(DECK)
   await imp.getByRole('button', { name: 'Read it' }).click()
@@ -54,7 +54,7 @@ test('the token art picked in the deck editor is the art the game gives your tok
   expect(text).toContain(`TOKEN: [${chosen}] Goblin`)
 
   await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   // the engine names it "Goblin Token", its token list "Goblin"
   const mine = page.locator('.seat.mine .battlefield .card-tile[data-name^="Goblin Token"], .seat.mine .battlefield .card-tile[data-name="Goblin"]')
@@ -85,7 +85,7 @@ test('uploaded token art can be picked for a token, shows in Token art, and can 
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('ownart'))
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill(DECK)
   await imp.getByRole('button', { name: 'Read it' }).click()
@@ -111,7 +111,7 @@ test('uploaded token art can be picked for a token, shows in Token art, and can 
   expect(await page.locator('textarea').first().inputValue()).toContain(`TOKEN: [${chosen}] Goblin`)
 
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Token art' }).click()
+  await editorMenu(page, 'Token art')
   const all = page.getByTestId('my-token-art')
   await expect(all).toContainText('Your token art (1/20)')
   await all.locator(`[data-art="${id}"]`).getByRole('button', { name: 'Delete' }).click()

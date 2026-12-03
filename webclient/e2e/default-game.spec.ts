@@ -1,16 +1,18 @@
 import { expect, test } from './test'
 import { login, newDuel, playStep, uniqueName } from './helpers'
 
-test('the default table is a commander free for all against random decks, and it starts by itself', async ({ page }) => {
+test('the default table is a commander duel with a free mulligan against a random deck, and it starts by itself', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
-  await login(page, uniqueName('ffa'))
-  await expect(page.getByLabel('Game type')).toHaveValue('Commander Free For All')
+  await login(page, uniqueName('cmdr'))
+  await expect(page.getByLabel('Game type')).toHaveValue('Commander Two Player Duel')
   await expect(page.getByLabel('Deck rules')).toHaveValue('Variant Magic - Commander')
   await expect(page.getByLabel('The computer plays')).toHaveValue('random')
+  await expect(page.getByTestId('table-options').getByLabel('Free mulligans')).toHaveValue('1')
+  await expect(page.getByRole('button', { name: 'Commander Duel', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
-  await expect(page.locator('.seat.theirs')).toHaveCount(2)
+  await expect(page.locator('.seat.theirs')).toHaveCount(1)
 })
 
 test('a deck that breaks the rules is explained before the table is made, even with the question turned off', async ({ page }) => {
@@ -60,6 +62,8 @@ test('the prompt bar and its first button stay put from prompt to prompt, and op
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('shape'))
   await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByRole('button', { name: 'Commander Free For All', exact: true }).click()
+  await page.getByLabel('Opponents', { exact: true }).selectOption('c2')
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
   await expect(page.locator('.seat.theirs')).toHaveCount(2)

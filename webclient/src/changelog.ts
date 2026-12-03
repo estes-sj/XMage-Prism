@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-02',
     items: [
+      feature('New lobby: a Play strip with the four common games as tiles, quick settings for opponents and computer skill, your deck at a glance (commander, colours, card types, mana curve, checked against the rules as you change it) and one Play button that says what it starts. All options keeps the full table form'),
+      feature('The lobby fills the window: tables beside players and chat, the chat reaching the bottom, and the rarely used table filters folded under More filters'),
+      feature('Deck editor redesign: Deck and Tools menus, an overview with the commander, card types and curve, a badge that says whether the deck is valid, the sideboard as a column beside the deck, and the card under the pointer floating beside it'),
+      feature('Drag a card from the deck onto the sideboard, or back, to move every copy of it'),
       fix('The deck editor shows every card type pile side by side again, not two to a row'),
       fix('Cards you look at or that get revealed, like the top seven from Orb of Dragonkind, stay in their window until you close it, instead of vanishing with the next update'),
       feature('The Opening hands chip gets the same look as the turn chips, with a card icon'),

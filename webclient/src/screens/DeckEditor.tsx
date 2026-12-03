@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Missing, SetInfo, TokenPrint } from '../protocol/dto'
+import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 import { CardImage } from '../components/CardImage'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, type Deck } from '../lib/deckModel'
+import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
 import { loadCardTokens, tokenNames } from '../lib/cardTokens'
 import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
@@ -17,6 +17,35 @@ import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
+
+const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker: '#d06fa0', Instant: '#6f9bd1', Sorcery: '#8f7fd0', Enchantment: '#c9a24a', Artifact: '#b7a98f', Battle: '#c77d5a', Land: '#5d8a5f' }
+const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
+
+/** A button that opens a short list of actions below it; Escape or a click elsewhere closes it. */
+function Menu({ label, children }: { label: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [open])
+  return (
+    <span className="menu-anchor">
+      <button className="ed-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {label} <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <>
+          <span className="menu-shield" onClick={() => setOpen(false)} />
+          <span className="mini-menu" role="menu">
+            {children(() => setOpen(false))}
+          </span>
+        </>
+      )}
+    </span>
+  )
+}
 
 /** The original's deck editor: a card selector on the left, the deck and its sideboard on the right. */
 export function DeckEditor({ onClose }: { onClose: () => void }) {
@@ -37,6 +66,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [zoomed, setZoomed] = useState(false)
+  const [moreStats, setMoreStats] = useState(false)
   /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
   const [missing, setMissing] = useState<Missing[]>([])
 
@@ -88,6 +118,45 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
   const colors = useMemo(() => deckColors(deck), [deck])
+  const commanders = deck.side.filter((e) => e.card?.supertypes.includes('Legendary') && e.card.types.includes('Creature'))
+  const commanderShaped = commanders.length >= 1 && commanders.length === deck.side.length && deck.side.length <= 2
+  const face = commanders[0] ?? [...deck.main].filter((e) => e.card && !e.card.types.includes('Land')).sort((a, b) => b.count - a.count || (b.card?.manaValue ?? 0) - (a.card?.manaValue ?? 0))[0]
+  const [legality, setLegality] = useState<Legality[] | null>(null)
+  // every deck type checked a moment after each change, for the badge in the top bar
+  useEffect(() => {
+    setLegality(null)
+    if (!deck.main.length) return
+    let alive = true
+    const timer = setTimeout(() => {
+      void rpc<{ legality: Legality[] }>('deckLegality', { main: deck.main, sideboard: deck.side }).then(
+        (r) => alive && setLegality(r.legality),
+        () => undefined,
+      )
+    }, 1000)
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [deck.main, deck.side, rpc])
+  const commanderRow = legality?.find((l) => l.deckType === 'Variant Magic - Commander')
+  const badge = !legality
+    ? null
+    : commanderShaped && commanderRow
+      ? { ok: commanderRow.valid, text: commanderRow.valid ? '✓ Valid for Commander' : '✗ Not valid for Commander' }
+      : { ok: legality.some((l) => l.valid), text: `Legal in ${legality.filter((l) => l.valid).length} of ${legality.length} deck types` }
+  // the preview floats beside the pointer
+  const pointer = useRef({ x: 0, y: 0 })
+  useEffect(() => {
+    const track = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
+    window.addEventListener('pointermove', track, { passive: true })
+    return () => window.removeEventListener('pointermove', track)
+  }, [])
+  const previewAt = () => {
+    const [w, h] = [250, 350]
+    const { x, y } = pointer.current
+    const left = x + 24 + w < window.innerWidth ? x + 24 : Math.max(8, x - 24 - w)
+    return { left, top: Math.min(Math.max(8, y - h / 2), window.innerHeight - h - 8) }
+  }
   const add = (card: CardResult, toSide: boolean, anyPrint = true) =>
     change((d) => (toSide ? { ...d, side: addCard(d.side, card, 1, anyPrint) } : { ...d, main: addCard(d.main, card, 1, anyPrint) }))
   const reprint = (part: 'main' | 'side') => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part], key, card) }))
@@ -126,12 +195,14 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const move = (from: 'main' | 'side') => (key: string) =>
+  /** One copy across, or every copy when `all` (a card dragged onto the other list). */
+  const move = (from: 'main' | 'side') => (key: string, all = false) =>
     change((d) => {
       const entry = d[from].find((e) => entryKey(e) === key)
       if (!entry?.card) return d
       const to = from === 'main' ? 'side' : 'main'
-      return { ...d, [from]: removeCard(d[from], key), [to]: addCard(d[to], entry.card, 1, false) }
+      const n = all ? entry.count : 1
+      return { ...d, [from]: removeCard(d[from], key, n), [to]: addCard(d[to], entry.card, n, false) }
     })
 
   const take = (generated: GeneratedDeck) => {
@@ -199,70 +270,79 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       <header className="topbar">
         <h1 className="wordmark">Deck editor</h1>
         <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
-        <button onClick={() => (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false))}>New</button>
-        <select value="" onChange={(e) => void load(e.target.value)} aria-label="Load a deck">
-          <option value="">Load…</option>
-          {saved.length > 0 && (
-            <optgroup label="Saved decks">
-              {saved.map((d) => (
-                <option key={d.name} value={`saved:${d.name}`}>
-                  {d.name}
-                </option>
-              ))}
-            </optgroup>
+        <span className="muted ed-state">{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
+        <Menu label="Deck">
+          {(close) => (
+            <>
+              <button role="menuitem" onClick={() => (close(), (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
+              <label className="menu-load">
+                <span>Load</span>
+                <select value="" onChange={(e) => (close(), void load(e.target.value))} aria-label="Load a deck">
+                  <option value="">Pick a deck…</option>
+                  {saved.length > 0 && (
+                    <optgroup label="Saved decks">
+                      {saved.map((d) => (
+                        <option key={d.name} value={`saved:${d.name}`}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="Samples">
+                    {SAMPLE_DECKS.map((s) => (
+                      <option key={s.name} value={`sample:${s.name}`}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
+              <button role="menuitem" onClick={() => (close(), setDialog('import'))}>Import</button>
+              <button role="menuitem" onClick={() => (close(), setDialog('export'))} disabled={!deck.main.length}>
+                Export
+              </button>
+              {saved.some((d) => d.name === deck.name) && (
+                <button role="menuitem" className="danger" onClick={() => (close(), remove())} title="Delete this saved deck">
+                  Delete
+                </button>
+              )}
+            </>
           )}
-          <optgroup label="Samples">
-            {SAMPLE_DECKS.map((s) => (
-              <option key={s.name} value={`sample:${s.name}`}>
-                {s.name}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        <button onClick={() => void save()}>Save</button>
-        {saved.some((d) => d.name === deck.name) && (
-          <button className="danger" onClick={remove} title="Delete this saved deck">
-            Delete
+        </Menu>
+        <Menu label="Tools">
+          {(close) => (
+            <>
+              <button role="menuitem" onClick={() => (close(), setDialog('generate'))}>Generate</button>
+              <button role="menuitem" onClick={() => (close(), setDialog('lands'))}>Lands</button>
+              <button role="menuitem" onClick={() => (close(), setDialog('randomize'))} disabled={!deck.main.length} title="Give every copy of each card a printing picked at random">
+                Randomize prints
+              </button>
+              <button role="menuitem" onClick={() => (close(), setDialog('legality'))} disabled={!deck.main.length}>
+                Validate
+              </button>
+              <button role="menuitem" onClick={() => (close(), setDialog('tokenArt'))} title="The token art you uploaded">
+                Token art
+              </button>
+            </>
+          )}
+        </Menu>
+        <span className="spacer" />
+        {badge && (
+          <button className={`ed-badge ${badge.ok ? 'ok' : 'bad'}`} onClick={() => setDialog('legality')} title="See every deck type">
+            {badge.text}
           </button>
         )}
-        <button onClick={() => setDialog('import')}>Import</button>
-        <button onClick={() => setDialog('export')} disabled={!deck.main.length}>
-          Export
-        </button>
-        <button onClick={() => setDialog('generate')}>Generate</button>
-        <button onClick={() => setDialog('lands')}>Lands</button>
-        <button onClick={() => setDialog('randomize')} disabled={!deck.main.length} title="Give every copy of each card a printing picked at random">
-          Randomize prints
-        </button>
-        <button onClick={() => setDialog('legality')} disabled={!deck.main.length}>
-          Validate
-        </button>
-        <button onClick={() => setDialog('tokenArt')} title="The token art you uploaded">
-          Token art
-        </button>
-        <span className="spacer" />
-        {note && <span className="muted">{note}</span>}
+        <button onClick={() => void save()}>Save</button>
         <button className="primary" onClick={done} title="Use this deck in the lobby">
           Use this deck
         </button>
-        <button onClick={onClose}>Back</button>
+        <button className="ed-back" onClick={onClose}>
+          Back
+        </button>
       </header>
 
       <div className="editor-body">
         <aside className="left">
-          <div className="card-preview" aria-hidden="true">
-            {shown ? (
-              <div className="preview-card">
-                <CardImage card={shown} size="large" large />
-              </div>
-            ) : (
-              <p className="muted">
-                Point at a card to read it here.
-                <br />
-                Hold <kbd>Z</kbd> to enlarge it.
-              </p>
-            )}
-          </div>
           <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} />
         </aside>
         <main className="right">
@@ -278,13 +358,73 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
               flash(`${m.count} ${c.name} in place of ${m.name}`)
             }}
           />
-          <DeckStats stats={stats} />
-          <DeckView title="Deck" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
-          <DeckView title="Sideboard" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
+          <section className="ed-overview" data-testid="deck-stats">
+            <h2>Overview</h2>
+            <div className="ed-face">{face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}</div>
+            <div className="ed-sum">
+              <div className="ed-title">
+                {commanders.length ? commanders.map((c) => c.name).join(' & ') : deck.name || 'New deck'}
+                <span className="pips">
+                  {[...colors].map((c) => (
+                    <i key={c} style={{ background: PIP_COLORS[c] }} />
+                  ))}
+                </span>
+              </div>
+              <div className="stat-totals">
+                {commanders.length ? 'Commander · ' : ''}
+                <b>{stats.total}</b> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
+              </div>
+              {stats.total > 0 && (
+                <>
+                  <div className="type-bar" aria-hidden="true">
+                    {TYPE_ORDER.filter((t) => stats.types[t]).map((t) => (
+                      <span key={t} style={{ flex: stats.types[t], background: TYPE_COLORS[t] }} />
+                    ))}
+                  </div>
+                  <div className="type-legend">
+                    {TYPE_ORDER.filter((t) => stats.types[t]).map((t) => (
+                      <span key={t}>
+                        <i style={{ background: TYPE_COLORS[t] }} />
+                        {t} {stats.types[t]}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+              <button className="link" aria-expanded={moreStats} onClick={() => setMoreStats(!moreStats)}>
+                {moreStats ? 'Fewer stats' : 'More stats'}
+              </button>
+            </div>
+            <div className="ed-curve" title="Spells by mana value">
+              {stats.curve.map((n, i) => (
+                <div key={i}>
+                  <b>{n || ''}</b>
+                  <span style={{ height: `${(n / Math.max(1, ...stats.curve)) * 64}px` }} />
+                  {i === 7 ? '7+' : i}
+                </div>
+              ))}
+            </div>
+            {moreStats && (
+              <div className="ed-more">
+                <DeckStats stats={stats} />
+              </div>
+            )}
+          </section>
+          <div className="deck-columns">
+            <DeckView title="Deck" zone="main" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
+            <DeckView title="Sideboard" zone="side" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
+          </div>
           <TokensPanel deck={deck} onPreview={setTokenPreview} onChoose={(name, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== name) }))} />
         </main>
       </div>
 
+      {shown && !zoomed && (
+        <div className="card-preview" aria-hidden="true" style={previewAt()}>
+          <div className="preview-card">
+            <CardImage card={shown} size="large" large />
+          </div>
+        </div>
+      )}
       {zoomed && shown && (
         <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
           <div className="zoom-card">

@@ -531,6 +531,7 @@ textarea:focus-visible {
   font-family: var(--display);
   letter-spacing: 0.04em;
 }
+textarea.mono,
 textarea[aria-label='Decklist'],
 textarea[aria-label='Exported deck'] {
   font: 12px/1.5 ui-monospace, Menlo, monospace;
@@ -538,21 +539,6 @@ textarea[aria-label='Exported deck'] {
   border-color: #5a4a24;
 }
 
-/* ---------- deck editor card preview: a slot as tall as the card, so it is never clipped ---------- */
-.card-preview {
-  flex: none;
-  height: 296px;
-  min-height: 296px;
-  padding: 8px;
-}
-.card-preview .preview-card {
-  height: 100%;
-  width: auto;
-  box-shadow: 0 6px 20px #000c;
-}
-.card-preview > p {
-  text-align: center;
-}
 kbd {
   padding: 0 5px;
   border: 1px solid var(--line-2);
@@ -562,200 +548,6 @@ kbd {
   background: #0006;
 }
 
-/* ---------- lobby ----------
- * Two groups: setting up a game (New game, Your deck) and what is going on (tables, finished matches, players, chat).
- * Wide screens show every group as columns that fill the window, the long lists scrolling inside their panels:
- *   >= 1800px  New game | Your deck | Tables, Finished | Players, Chat
- *   >= 1440px  New game | Your deck | Tables, Finished, with Players and Chat side by side underneath
- * Narrower screens put each group in one column and scroll the page; phones get a single column.
- */
-.lobby-grid {
-  grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
-  align-items: start;
-  max-width: 2200px;
-}
-.lobby-setup,
-.lobby-main,
-.lobby-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.lobby-social {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-}
-.lobby-col .card-panel.wide {
-  grid-column: auto;
-}
-/* a panel is as wide as its column: a decklist or a long table name does not push it wider */
-.lobby-col > .card-panel {
-  grid-template-columns: minmax(0, 1fr);
-}
-.lobby-deck textarea {
-  resize: vertical;
-}
-.saved-decks > .row > strong,
-.saved-deck .muted {
-  white-space: nowrap;
-}
-.saved-deck .name {
-  flex: 0 1 auto;
-}
-.table-scroll thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-@media (min-width: 1440px) and (min-height: 860px) {
-  .lobby {
-    display: flex;
-    flex-direction: column;
-  }
-  .lobby > :not(.lobby-grid) {
-    flex-shrink: 0;
-  }
-  .lobby-grid {
-    flex: 1 1 0;
-    min-height: 600px;
-    width: 100%;
-    box-sizing: border-box;
-    grid-template-columns: minmax(340px, 380px) minmax(340px, 400px) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 270px;
-    grid-template-areas: 'new deck tables' 'new deck social';
-    align-items: stretch;
-  }
-  .lobby-setup,
-  .lobby-main {
-    display: contents;
-  }
-  .lobby-new {
-    grid-area: new;
-  }
-  .lobby-deck {
-    grid-area: deck;
-  }
-  .lobby-tables {
-    grid-area: tables;
-  }
-  .lobby-social {
-    grid-area: social;
-    grid-template-rows: minmax(0, 1fr);
-  }
-  /* a column scrolls when its panels are taller than the window, with a scrollbar so nothing hides below it */
-  .lobby-col {
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .lobby-col > .card-panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  .lobby-col > .card-panel > * {
-    flex-shrink: 0;
-  }
-  /* New game fills its column, Create stays at the bottom of the panel */
-  .lobby-new > .card-panel {
-    flex: 1 0 auto;
-  }
-  .lobby-new [data-testid='create-table'] {
-    margin-top: auto;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    /* covers the options scrolling underneath */
-    box-shadow: 0 8px 0 4px #15120c, 0 -10px 12px 2px #15120c;
-  }
-  .lobby-new [data-testid='create-table']:disabled {
-    opacity: 1;
-    filter: brightness(0.55) saturate(0.6);
-  }
-  /* the decklist takes the room the deck panel has */
-  .lobby-deck > .card-panel {
-    flex: 1 0 auto;
-  }
-  .lobby-deck > .card-panel > textarea {
-    flex: 1 1 220px;
-    min-height: 180px;
-    resize: none;
-  }
-  /* the tables fill what finished matches leave, and the column scrolls when both need more */
-  .lobby-tables > .card-panel {
-    flex: 1 0 auto;
-  }
-  .lobby-tables > [data-testid='finished-matches'] {
-    flex: 0 0 auto;
-  }
-  .lobby-social > .card-panel > .table-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-  }
-  .lobby-social {
-    overflow: hidden;
-  }
-  .lobby-social > .card-panel {
-    min-height: 0;
-  }
-  [data-testid='room-chat'] .chat-log {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 60px;
-  }
-}
-
-/* room for a rail: players and chat get a column of their own beside the tables */
-@media (min-width: 1800px) and (min-height: 860px) {
-  .lobby-grid {
-    grid-template-columns: minmax(340px, 380px) minmax(340px, 400px) minmax(640px, 1fr) minmax(320px, 380px);
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-areas: 'new deck tables social';
-  }
-  .lobby-social {
-    display: flex;
-    flex-direction: column;
-  }
-  .lobby-social > [data-testid='room-users'] {
-    flex: 0 1 auto;
-    max-height: 45%;
-  }
-  .lobby-social .tables th,
-  .lobby-social .tables td {
-    white-space: nowrap;
-  }
-  /* with the column to themselves, the tables scroll inside their panel and finished matches take at most two fifths */
-  .lobby-tables {
-    overflow: hidden;
-  }
-  .lobby-tables > .card-panel {
-    flex: 1 1 0;
-    min-height: 260px;
-  }
-  .lobby-tables > [data-testid='finished-matches'] {
-    flex: 0 1 auto;
-    max-height: 40%;
-    min-height: 150px;
-  }
-  .lobby-tables > .card-panel > .table-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-  }
-  .lobby-social > [data-testid='room-chat'] {
-    flex: 1 1 0;
-    min-height: 220px;
-  }
-}
-
-@media (max-width: 960px) {
-  .lobby-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .problem {
   padding: 6px 10px;
   border: 1px solid #7a3434;
@@ -1148,4 +940,982 @@ kbd {
 }
 .tables td.actions .row {
   flex-wrap: nowrap;
+}
+
+/* ---------- lobby ----------
+ * A Play strip across the top (the four common games, quick settings, your deck, the Play button), then the tables
+ * beside players and chat, filling the window. Panels carry their title as a tab set into the frame.
+ */
+.lobby {
+  display: flex;
+  flex-direction: column;
+}
+.lobby > * {
+  flex-shrink: 0;
+}
+.lobby .topbar {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: 1px solid #ffffff14;
+  padding: 8px 20px;
+}
+.lobby .topbar .wordmark {
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+.lobby .topbar button.small {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #c8bca2;
+}
+.lobby .topbar button.small:hover {
+  color: var(--acc-hi);
+}
+.ip-note {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9a8f78;
+}
+.lobby .whats-changed {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #ffffff0d;
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 14px;
+}
+.lobby .whats-changed:not(.open) .wc-intro {
+  display: none;
+}
+
+.lobby-grid {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-rows: auto minmax(360px, 1fr);
+  grid-template-areas: 'play play' 'tables social';
+  gap: 24px 18px;
+  padding: 18px 20px 20px;
+  max-width: none;
+  margin: 0;
+  align-items: stretch;
+}
+.lobby-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  min-height: 0;
+}
+.lobby-tables {
+  grid-area: tables;
+}
+.lobby-social {
+  grid-area: social;
+}
+.lobby-tables > .card-panel:first-child,
+.lobby-social > [data-testid='room-chat'] {
+  flex: 1 1 auto;
+}
+.lobby-col > .card-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lobby-social [data-testid='room-chat'] .chat-log {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 140px;
+}
+
+/* panels: one flat surface, the title a tab in the frame */
+.lobby .card-panel {
+  background: #15120dd9;
+  backdrop-filter: none;
+  border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
+  outline: none;
+  border-radius: 8px;
+  padding: 24px 16px 14px;
+  box-shadow: 0 10px 30px #0006;
+  overflow: visible;
+  gap: 10px;
+}
+.lobby .card-panel > h2 {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  right: auto;
+  padding: 2px 12px 3px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  color: #f1dfae;
+  font: 700 14px/1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.lobby button.small,
+.lobby .card-panel button {
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  color: #d8ccb2;
+  box-shadow: none;
+}
+.lobby .card-panel button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  color: #fff;
+}
+.lobby .card-panel button.primary {
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+  color: #221804;
+  border-color: var(--acc);
+  font-weight: 700;
+}
+.lobby .card-panel input,
+.lobby .card-panel select,
+.play-strip select,
+.play-strip input,
+.play-strip textarea {
+  background: #0b0907;
+  border: 1px solid #ffffff1a;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+/* tables: a state switch, the other filters folded away, plain rows */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+.filters > .chips:first-child {
+  gap: 0;
+  border: 1px solid #ffffff1c;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.lobby .filters > .chips:first-child .chip {
+  border: 0;
+  border-right: 1px solid #ffffff14;
+  border-radius: 0;
+  padding: 4px 14px;
+  font-size: 13px;
+}
+.lobby .filters > .chips:first-child .chip.on {
+  background: var(--acc-hi);
+  color: #221804;
+}
+.more-filters > summary {
+  cursor: pointer;
+  color: #a39780;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.more-filters[open] {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+}
+.lobby .more-filters .chip {
+  background: none;
+  border-color: transparent;
+  color: #a39780;
+}
+.lobby .more-filters .chip.on {
+  color: var(--acc-hi);
+  border-color: color-mix(in srgb, var(--acc-hi) 40%, transparent);
+}
+.lobby .tables {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.lobby .tables thead th {
+  background: #15120d;
+  color: #8f8470;
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #ffffff14;
+}
+.lobby .tables:has(td[colspan]) thead {
+  display: none;
+}
+.lobby .tables td[colspan] {
+  text-align: center;
+  padding: 18px 0;
+  color: #8f8470;
+  border: 1px dashed #ffffff18;
+  border-radius: 8px;
+}
+
+/* ---------- the Play strip ---------- */
+.play-strip {
+  grid-area: play;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1.1fr) 280px;
+  gap: 20px;
+  align-items: start;
+  padding: 18px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 22%, transparent);
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, #0c0a07f2 0%, #0c0a07cc 55%, #0c0a0799 100%),
+    var(--lobby-bg) center / cover;
+  box-shadow: 0 14px 40px #0008;
+}
+.play-strip h2 {
+  margin: 0 0 10px;
+  color: #f1dfae;
+  font: 700 15px var(--display);
+  letter-spacing: 0.04em;
+}
+.ps-mode,
+.ps-deck {
+  min-width: 0;
+}
+.mode-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mode-tiles button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 0 0 12px;
+  overflow: hidden;
+  text-align: left;
+  background: #00000066;
+  border: 1px solid #ffffff1f;
+  border-radius: 8px;
+  color: #e8dcc0;
+  box-shadow: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.mode-tiles button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--acc-hi) 50%, transparent);
+}
+.mode-tiles button.on {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 11%, #000000aa);
+  box-shadow: inset 0 0 0 1px var(--acc-hi);
+}
+.mode-tiles .art {
+  position: relative;
+  height: 86px;
+  background-size: cover;
+  background-position: center 30%;
+  filter: saturate(0.55) brightness(0.8);
+}
+.mode-tiles button.on .art {
+  filter: none;
+}
+.mode-tiles .art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 35%, #0b0907 100%);
+}
+.mode-tiles .glyph {
+  position: relative;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  margin: -26px 0 2px 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #15110b;
+  box-shadow: inset 0 0 0 1px #ffffff1a;
+}
+.mode-tiles button.on .glyph {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc-hi) 60%, transparent);
+}
+.glyph svg {
+  width: 30px;
+  height: 30px;
+}
+.glyph .board {
+  fill: #5c5244;
+}
+.glyph .board.ring {
+  fill: none;
+  stroke: #5c5244;
+  stroke-width: 1.2;
+}
+.glyph .seat {
+  fill: #b3a68c;
+}
+.glyph .you,
+.glyph .crown {
+  fill: var(--acc-hi);
+}
+.mode-tiles b,
+.mode-tiles small {
+  padding: 0 12px;
+}
+.mode-tiles b {
+  font: 600 14px/1.2 system-ui, sans-serif;
+}
+.mode-tiles small {
+  color: #a39780;
+  font-size: 12px;
+}
+.mode-tiles button.on small {
+  color: var(--acc-hi);
+}
+.mode-tiles button.on::after {
+  /* a drawn check, not a character: generated text would join the button's name */
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--acc-hi) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23221804' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #00000059;
+  border: 1px solid #ffffff14;
+  font-size: 13px;
+  color: #b9ad94;
+}
+.quick label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.quick select {
+  padding: 4px 8px;
+}
+.play-strip button.link {
+  justify-self: auto;
+  padding: 0;
+  color: var(--acc-hi);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.play-strip button.link:hover {
+  text-decoration: underline;
+}
+.quick button.link {
+  margin-left: auto;
+}
+.ps-mode .ai-deck {
+  margin-top: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+}
+.all-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #0b0907cc;
+  border: 1px solid #ffffff14;
+}
+.all-options > label:not(.check) {
+  display: grid;
+  gap: 4px;
+}
+
+/* your deck */
+.deck-card {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 8px;
+  background: #00000066;
+  border: 1px solid #ffffff1f;
+}
+.deck-face {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px #000b;
+}
+.deck-face-empty {
+  height: 100%;
+  background: #ffffff0a;
+}
+.deck-info {
+  min-width: 0;
+}
+.deck-title {
+  font: 700 19px/1.2 var(--display);
+  color: #f3e6c4;
+}
+.deck-title .pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+.deck-title .pips i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 0 #0004, 0 0 0 1px #0008;
+}
+.deck-meta {
+  margin: 3px 0 8px;
+  color: #a39780;
+  font-size: 13px;
+}
+.deck-valid {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.deck-valid.ok {
+  color: #9fe0b0;
+  border: 1px solid #4f8a68;
+}
+.deck-valid.bad {
+  color: #ffb4a4;
+  border: 1px solid #a3503e;
+  cursor: help;
+}
+.type-bar {
+  display: flex;
+  height: 8px;
+  margin: 12px 0 6px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.type-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-size: 12px;
+  color: #b9ad94;
+}
+.type-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.mini-curve {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+  margin-top: 10px;
+}
+.mini-curve div {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #8f8470;
+}
+.mini-curve span {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+}
+.deck-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+}
+.deck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.deck-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffffff1f;
+  background: #00000040;
+  color: #d8ccb2;
+  font-size: 12px;
+  box-shadow: none;
+}
+.deck-chip:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 55%, transparent);
+}
+.deck-edit {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.deck-edit textarea {
+  resize: vertical;
+}
+
+/* the Play button: foil, what it starts on the second line */
+.go {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  align-self: stretch;
+  justify-items: center;
+}
+.go button.play {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 14px 14px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--acc-lo) 60%, #000);
+  color: #221804;
+  background:
+    linear-gradient(115deg, transparent 30%, #fff5 45%, transparent 60%) -200% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 85%, #fff) 0%, var(--acc-hi) 48%, var(--acc-lo) 100%);
+  box-shadow: inset 0 1px 0 #fffb, inset 0 -2px 0 #0003, 0 0 0 1px #0008, 0 12px 30px color-mix(in srgb, var(--acc-lo) 30%, transparent);
+  transition: background-position 0.7s, transform 0.15s;
+}
+.go button.play:hover:not(:disabled) {
+  background-position: 120% 0, 0 0;
+  transform: translateY(-1px);
+}
+.go button.play:disabled {
+  filter: grayscale(0.7) brightness(0.6);
+  cursor: default;
+}
+.go-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #221804;
+  box-shadow: inset 0 0 0 2px #ffffff40;
+}
+.go-icon svg {
+  width: 22px;
+  height: 22px;
+  margin-left: 3px;
+  fill: var(--acc-hi);
+}
+.go-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.go-text strong {
+  font: 800 22px/1 system-ui, sans-serif;
+}
+.go-text span {
+  font: 600 12px/1.25 system-ui, sans-serif;
+  color: #3c2a06;
+}
+.go-arrow {
+  font: 700 18px system-ui, sans-serif;
+  color: #3c2a06;
+}
+.go .bad,
+.go .problem {
+  justify-self: stretch;
+}
+@media (prefers-reduced-motion: reduce) {
+  .go button.play,
+  .mode-tiles button {
+    transition: none;
+  }
+}
+
+/* narrower: the deck and Play share a row under the tiles; phones: one column */
+@media (max-width: 1280px) {
+  .play-strip {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+  .ps-mode {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 900px) {
+  .lobby-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'play' 'tables' 'social';
+    padding: 14px 12px;
+  }
+  .play-strip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+  .mode-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mode-tiles .art {
+    height: 64px;
+  }
+  .quick label {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .quick button.link {
+    margin-left: 0;
+  }
+  .deck-card {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .lobby .topbar > .muted,
+  .lobby .topbar > .pips {
+    display: none;
+  }
+  .lobby .tables th:nth-child(3),
+  .lobby .tables td:nth-child(3),
+  .lobby .tables th:nth-child(5),
+  .lobby .tables td:nth-child(5) {
+    display: none;
+  }
+}
+
+/* ---------- deck editor ----------
+ * Search on the left; on the right an overview, then the deck with the sideboard as a column beside it, so a card can
+ * be dragged across. The card under the pointer floats beside it.
+ */
+.deck-editor {
+  background: radial-gradient(120% 70% at 50% 0%, #1a140c 0%, #0c0a07 70%), #0c0a07;
+}
+.deck-editor .topbar {
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 8px 18px;
+  background: transparent;
+  border-bottom: 1px solid #ffffff14;
+}
+.deck-editor .topbar .wordmark {
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  color: #b9ad94;
+}
+.deck-editor .topbar button {
+  background: #ffffff0a;
+  border: 1px solid #ffffff1c;
+  color: #d8ccb2;
+  box-shadow: none;
+}
+.deck-editor .topbar button.primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 85%, #fff), var(--acc-hi) 48%, var(--acc-lo));
+  color: #221804;
+  border-color: color-mix(in srgb, var(--acc-lo) 60%, #000);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 #fffb, 0 0 0 1px #0008;
+}
+.deck-editor .topbar .ed-back {
+  background: none;
+  border: 0;
+  color: #b9ad94;
+}
+.deck-name {
+  width: 280px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed #ffffff30;
+  border-radius: 0;
+  color: #f3e6c4;
+  font: 700 19px var(--display);
+  padding: 2px 4px;
+}
+.ed-state {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ed-menu {
+  white-space: nowrap;
+}
+.deck-editor .mini-menu {
+  top: calc(100% + 4px);
+  padding: 4px;
+  gap: 2px;
+  background: #17130d;
+  border-color: color-mix(in srgb, var(--acc) 60%, transparent);
+  box-shadow: 0 10px 30px #000c;
+}
+.deck-editor .mini-menu button {
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.deck-editor .mini-menu button:hover:not(:disabled) {
+  background: #ffffff10;
+}
+.menu-load {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+}
+.ed-badge {
+  border-radius: 999px !important;
+  font-size: 12px;
+  padding: 3px 11px;
+  white-space: nowrap;
+}
+.deck-editor .topbar .ed-badge.ok {
+  color: #9fe0b0;
+  border-color: #4f8a68;
+}
+.deck-editor .topbar .ed-badge.bad {
+  color: #ffb4a4;
+  border-color: #a3503e;
+}
+
+.deck-editor .editor-body {
+  grid-template-columns: minmax(360px, 430px) minmax(0, 1fr);
+  gap: 18px;
+  padding: 22px 18px 14px;
+}
+.deck-editor .browser,
+.deck-editor .deck-view,
+.ed-overview {
+  position: relative;
+  margin-top: 12px;
+  padding: 22px 14px 12px;
+  background: #15120dd9;
+  backdrop-filter: none;
+  border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
+  outline: none;
+  border-radius: 8px;
+}
+.panel-tab,
+.ed-overview > h2,
+.deck-editor .deck-view-head h3 {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  margin: 0;
+  padding: 2px 12px 3px;
+  background: linear-gradient(180deg, #2c2416, #17130d);
+  border: 1px solid var(--acc);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px #000a;
+  color: #f1dfae;
+  font: 700 14px/1.3 var(--display);
+  letter-spacing: 0.04em;
+}
+.deck-editor .tog {
+  border-radius: 999px;
+  background: #ffffff08;
+  border: 1px solid #ffffff18;
+  box-shadow: none;
+}
+.deck-editor .tog.on {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+}
+.results.images .result {
+  position: relative;
+}
+.results.images .result-buttons {
+  position: absolute;
+  inset: auto 6px 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.results.images .result:hover .result-buttons,
+.results.images .result:focus-within .result-buttons {
+  opacity: 1;
+}
+.results.images .result-buttons button {
+  flex: 1;
+  padding: 3px 0;
+  background: #15110bee;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  color: var(--acc-hi);
+  font-size: 12px;
+}
+@media (hover: none) {
+  .results.images .result-buttons {
+    opacity: 1;
+  }
+}
+
+/* overview: what the deck is at a glance */
+.ed-overview {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) minmax(200px, 300px);
+  gap: 18px;
+  align-items: center;
+}
+.ed-face {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  overflow: hidden;
+  box-shadow: 0 6px 18px #000b;
+}
+.ed-sum {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.ed-title {
+  font: 700 21px/1.2 var(--display);
+  color: #f3e6c4;
+}
+.ed-title .pips {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+.ed-title .pips i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 0 #0004, 0 0 0 1px #0008;
+}
+.ed-overview .stat-totals {
+  color: #a39780;
+  font-size: 13px;
+}
+.ed-overview .type-bar {
+  width: 100%;
+  margin: 4px 0 0;
+}
+.ed-overview button.link {
+  justify-self: start;
+  padding: 0;
+  color: var(--acc-hi);
+  text-decoration: none;
+}
+.ed-curve {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 100px;
+}
+.ed-curve div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  font-size: 11px;
+  color: #8f8470;
+}
+.ed-curve b {
+  font-size: 11px;
+  font-weight: 600;
+  color: #d8ccb2;
+}
+.ed-curve span {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+}
+.ed-more {
+  grid-column: 1 / -1;
+}
+.ed-more .deck-stats {
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 0;
+}
+
+/* the deck, and the sideboard as a column beside it that stays in view */
+.deck-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 14px;
+  align-items: start;
+}
+.deck-columns .piles {
+  gap: 10px;
+}
+.deck-columns > [data-zone='side'] {
+  position: sticky;
+  top: 14px;
+}
+.deck-columns > [data-zone='side'] .deck-view-head select {
+  display: none;
+}
+.deck-columns > [data-zone='side'] .piles {
+  flex-direction: column;
+}
+.deck-view.drop-target {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc-hi) 45%, transparent), 0 0 24px color-mix(in srgb, var(--acc-hi) 25%, transparent);
+}
+.dpile-card.dragging {
+  z-index: 50;
+  opacity: 0.9;
+}
+
+/* the card under the pointer, floating beside it */
+.card-preview {
+  position: fixed;
+  /* above an open picker, below the Z zoom */
+  z-index: 250;
+  width: 250px;
+  pointer-events: none;
+}
+.card-preview .preview-card {
+  width: 100%;
+  border-radius: var(--card-radius);
+  box-shadow: 0 12px 36px #000d;
+}
+
+@media (max-width: 960px) {
+  .deck-editor .topbar {
+    flex-wrap: wrap;
+  }
+  .deck-name {
+    width: min(280px, 100%);
+  }
+  .ed-overview {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .ed-curve {
+    grid-column: 1 / -1;
+    height: 80px;
+  }
+  .deck-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deck-columns > [data-zone='side'] {
+    position: static;
+    max-height: none;
+  }
+  .card-preview {
+    display: none;
+  }
 }

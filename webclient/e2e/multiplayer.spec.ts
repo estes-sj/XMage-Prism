@@ -13,14 +13,14 @@ test('three people play a free for all: every seat shows, the game goes on after
   }
 
   // A opens a free for all with two open seats
-  const types = await a.locator('select').first().locator('option').allTextContents()
+  const types = await a.getByLabel('Game type').locator('option').allTextContents()
   const ffa = types.find((t) => /free for all/i.test(t) && !/commander/i.test(t))
   expect(ffa, `a free for all game type in ${types.join(', ')}`).toBeTruthy()
-  await a.locator('select').first().selectOption(ffa!)
-  await a.locator('select').nth(1).selectOption('Constructed - Freeform')
+  await a.getByLabel('Game type').selectOption(ffa!)
+  await a.getByLabel('Deck rules').selectOption('Constructed - Freeform')
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('seats').getByLabel('Open seats').fill('2')
-  await a.getByRole('button', { name: 'Create table' }).click()
+  await a.getByTestId('create-table').click()
   for (const p of [b, c]) await p.getByTestId('table-row').filter({ hasText: names[0] }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   for (const p of pages) await expect(p.getByTestId('board')).toBeVisible({ timeout: 30_000 })

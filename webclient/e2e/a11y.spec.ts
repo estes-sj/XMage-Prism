@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, editorMenu } from './helpers'
 
 // An automatic accessibility scan (test plan 4) of every screen and window, in each look. Serious and critical
 // findings fail the test, the rest are printed.
@@ -42,7 +42,7 @@ test('the deck editor and its windows', async ({ page }) => {
     await scan(page, `deck editor ${id || 'default'}`)
   }
   await look(page, '')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   await scan(page, 'import window')
 })
 
@@ -50,7 +50,7 @@ test('the printing, token art and Randomize prints windows', async ({ page }) =>
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('axe'))
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n4 Treasure Map\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).click()
@@ -65,11 +65,11 @@ test('the printing, token art and Randomize prints windows', async ({ page }) =>
   await expect(page.getByTestId('token-picker')).toBeVisible()
   await scan(page, 'token picker')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Randomize prints' }).click()
+  await editorMenu(page, 'Randomize prints')
   await expect(page.getByTestId('randomize-dialog')).toBeVisible()
   await scan(page, 'Randomize prints window')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Token art' }).click()
+  await editorMenu(page, 'Token art')
   await expect(page.getByTestId('my-token-art')).toBeVisible()
   await scan(page, 'Token art window')
 })

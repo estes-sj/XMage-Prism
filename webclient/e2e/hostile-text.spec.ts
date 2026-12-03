@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, editorMenu } from './helpers'
 
 // Text another player or a deck file controls must show as text, never run as a page. Each markup string here would set
 // window.__pwn or draw an element with a known id if the page took it for HTML.
@@ -33,7 +33,7 @@ test('markup in the lobby chat and in a decklist shows as text and runs nothing'
   other.close()
 
   await page.getByTestId('open-editor').click()
-  await page.getByRole('button', { name: 'Import' }).click()
+  await editorMenu(page, 'Import')
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill(`4 ${MARKUP}`)
   await imp.getByRole('button', { name: 'Read it' }).click()

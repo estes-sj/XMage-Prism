@@ -67,7 +67,7 @@ export async function newCheatGame(page: Page, deck = 'Mono red', commander = fa
     await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
     await page.getByLabel('The computer plays').selectOption('same')
   } else await newDuel(page)
-  await page.getByRole('button', { name: 'Create table' }).click()
+  await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await toMyMain(page)
 }

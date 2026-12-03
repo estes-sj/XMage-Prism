@@ -62,7 +62,7 @@ export function DeckStats({ stats }: { stats: Stats }) {
   const raritySlices = Object.entries(stats.rarities).map(([r, n]) => ({ key: r, label: r, value: n, color: RARITY_COLORS[r] ?? '#888' }))
 
   return (
-    <div className="deck-stats" data-testid="deck-stats">
+    <div className="deck-stats">
       <div className="stat-totals">
         <b>{stats.total}</b> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
       </div>
