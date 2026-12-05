@@ -58,7 +58,7 @@
   border: 0;
   border-right: 1px solid #ffffff14;
   color: #c8bca2;
-  font: 600 13px system-ui, sans-serif;
+  font: 600 13px var(--ui);
 }
 .modal .tabs.inline button.on {
   background: var(--acc-hi);

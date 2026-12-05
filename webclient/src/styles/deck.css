@@ -184,7 +184,7 @@ button.small.on {
 }
 .deck-view h4 {
   margin: 4px 0;
-  font: 700 12px Georgia, 'Palatino Linotype', serif;
+  font: 700 12px var(--display);
   color: #c9b27a;
   letter-spacing: 0.04em;
 }

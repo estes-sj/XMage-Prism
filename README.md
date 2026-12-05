@@ -70,7 +70,8 @@ gateway with Maven, and how it all fits together. See [CONTRIBUTING.md](CONTRIBU
 
 The rules engine, the card implementations and the original client are [XMage](https://github.com/magefree/mage)
 by the magefree community, under the MIT license. The sounds, avatars and backgrounds in `webclient/public` come from the
-original client. This project is also MIT licensed, see [LICENSE](LICENSE).
+original client. The fonts are Cormorant SC and Inter, under the SIL Open Font License
+([text](webclient/public/info/fonts-license.txt)). This project is also MIT licensed, see [LICENSE](LICENSE).
 
 Card images, symbols and card data come from [Scryfall](https://scryfall.com), fetched by each server and cached.
 

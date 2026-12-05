@@ -145,15 +145,15 @@ export function drawFace(ctx: CanvasRenderingContext2D, card: Card) {
   ctx.fillRect(8, 8, w - 16, h - 16)
   ctx.fillStyle = fg
   ctx.textBaseline = 'top'
-  ctx.font = 'bold 19px Georgia, serif'
+  ctx.font = 'bold 19px "Xm Display", Georgia, serif'
   const name = card.name || 'Card'
   ctx.fillText(wrap(ctx, name, w - 32)[0] ?? name, 16, 16)
-  ctx.font = '15px sans-serif'
+  ctx.font = '15px "Xm Text", sans-serif'
   ctx.fillText(card.manaCost, 16, 40)
   const types = [...card.supertypes, ...card.types].join(' ') + (card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : '')
-  ctx.font = 'italic 14px Georgia, serif'
+  ctx.font = 'italic 14px "Xm Display", Georgia, serif'
   ctx.fillText(wrap(ctx, types, w - 32)[0] ?? '', 16, 64)
-  ctx.font = '13px sans-serif'
+  ctx.font = '13px "Xm Text", sans-serif'
   let y = 92
   for (const rule of card.rules) {
     for (const line of wrap(ctx, plain(rule.replace(/\{this\}/g, name)), w - 32)) {
@@ -164,7 +164,7 @@ export function drawFace(ctx: CanvasRenderingContext2D, card: Card) {
     y += 4
   }
   if (card.types.includes('Creature') && card.power) {
-    ctx.font = 'bold 20px sans-serif'
+    ctx.font = 'bold 20px "Xm Text", sans-serif'
     const pt = `${card.power}/${card.toughness}`
     ctx.fillText(pt, w - 20 - ctx.measureText(pt).width, h - 40)
   }
@@ -186,7 +186,7 @@ export function drawLabel(lines: string[], bg: string, fg: string, border?: stri
     ctx.textBaseline = 'middle'
     const size = Math.floor((h * 0.62) / lines.length)
     lines.forEach((line, i) => {
-      ctx.font = `${i === 0 ? 'bold ' : ''}${size}px sans-serif`
+      ctx.font = `${i === 0 ? 'bold ' : ''}${size}px "Xm Text", sans-serif`
       ctx.fillText(line, w / 2, (h * (i + 0.5)) / lines.length, w - 12)
     })
   }

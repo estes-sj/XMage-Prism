@@ -319,7 +319,7 @@ button.chip.action:hover {
   background: #000c;
   border: 1px solid #e8742a;
   color: #f3d2b4;
-  font: 600 clamp(8px, 9cqi, 13px) / 1.4 var(--ui, sans-serif);
+  font: 600 clamp(8px, 9cqi, 13px) / 1.4 var(--ui);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -370,7 +370,7 @@ button.chip.action:hover {
   border: 1px solid #ffffff40;
   border-radius: 3px;
   color: #fff;
-  font: 700 max(10px, 11.5cqw) / 1.35 system-ui, sans-serif;
+  font: 700 max(10px, 11.5cqw) / 1.35 var(--ui);
   font-variant-numeric: tabular-nums;
   z-index: 3;
   pointer-events: none;
@@ -406,7 +406,7 @@ button.chip.action:hover {
   background: #0a0d10ee;
   border: 1px solid #ffffff40;
   border-radius: 3px;
-  font: 700 max(9px, 9.5cqw) / 1.35 system-ui, sans-serif;
+  font: 700 max(9px, 9.5cqw) / 1.35 var(--ui);
   color: #fff;
 }
 .counter-chip small {
@@ -433,7 +433,7 @@ button.chip.action:hover {
   background: #0a0d10ee;
   border: 1px solid #ffffff55;
   color: #fff;
-  font: 700 9px/1 system-ui, sans-serif;
+  font: 700 9px/1 var(--ui);
 }
 .badge-icon.cmdr {
   color: var(--gold);
@@ -456,7 +456,7 @@ button.chip.action:hover {
   background: #0a0d10ee;
   border: 1px solid #ffffff66;
   color: #fff;
-  font: 700 11px/17px system-ui, sans-serif;
+  font: 700 11px/17px var(--ui);
   z-index: 4;
   pointer-events: none;
 }
@@ -754,7 +754,7 @@ button.chip.action:hover {
   border: 1px solid #4a3d20;
   border-radius: 12px / 9px;
   color: #8b7a4a;
-  font: 700 11px/1 Georgia, 'Palatino Linotype', serif;
+  font: 700 11px/1 var(--display);
   letter-spacing: 0.06em;
   box-shadow: inset 0 1px 0 #ffffff14, 0 1px 2px #000;
 }
@@ -1387,7 +1387,7 @@ button.chip.action:hover {
   cursor: grabbing;
 }
 .float-head h2 {
-  font: 600 13px/1.6 Georgia, 'Palatino Linotype', serif;
+  font: 600 13px/1.6 var(--display);
   color: #f1dfae;
   letter-spacing: 0.04em;
 }
@@ -1884,7 +1884,7 @@ button.icon-btn.view-toggle {
 /* the title banner is light with dark text: the controls on it keep the usual light text on dark */
 .stack-resolve input,
 .stack-resolve button {
-  font: 11px/18px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 11px/18px var(--ui);
   color: var(--text);
 }
 .stack-resolve input {
@@ -1947,7 +1947,7 @@ button.icon-btn.view-toggle {
   height: 18px;
   padding: 0 9px 0 3px;
   border-radius: 999px;
-  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-family: var(--ui);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1;
@@ -2080,7 +2080,7 @@ button.icon-btn.view-toggle {
   padding: 10cqw 5cqw 3cqw;
   border-radius: 0 0 var(--card-radius) var(--card-radius);
   background: linear-gradient(transparent, #000d);
-  font: 600 max(9px, 9cqw) / 1.2 system-ui, sans-serif;
+  font: 600 max(9px, 9cqw) / 1.2 var(--ui);
   color: #fff;
   white-space: nowrap;
   overflow: hidden;

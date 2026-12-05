@@ -12,7 +12,8 @@
   --green: #4fc07f;
   --red: #ee6464;
   --amber: #e8b04a;
-  --display: Georgia, 'Palatino Linotype', serif;
+  --display: 'Xm Display', Georgia, 'Palatino Linotype', serif;
+  --ui: 'Xm Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --radius: 6px;
   --card-radius: 4.6% / 3.3%;
   color-scheme: dark;
@@ -32,7 +33,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 13px/1.4 var(--ui);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -232,7 +233,7 @@ kbd {
   color: #0d0f0f;
   font-weight: 700;
   line-height: 1;
-  font-family: system-ui, sans-serif;
+  font-family: var(--ui);
   vertical-align: -2px;
 }
 .mana-cost {

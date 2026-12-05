@@ -10,6 +10,7 @@ import './styles/polish.css'
 import './styles/table.css'
 import './styles/fx.css'
 import './styles/dialogs.css'
+import './styles/fonts.css'
 import { useSettings } from './lib/useSettings'
 
 void loadImageTables()

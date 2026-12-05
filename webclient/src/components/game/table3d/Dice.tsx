@@ -48,7 +48,7 @@ function twentyFaces(values: number[]) {
       ctx.fillStyle = '#f5ecd2'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = 'bold 56px Georgia, serif'
+      ctx.font = 'bold 56px "Xm Display", Georgia, serif'
       values.forEach((value, i) => {
         const x = (i % D20_COLS) * cw + cw / 2
         const y = Math.floor(i / D20_COLS) * ch + ch * 0.66
@@ -73,7 +73,7 @@ function coinFace(letter: string) {
     ctx.fillStyle = '#5a3d0c'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.font = `bold ${w * 0.45}px Georgia, serif`
+    ctx.font = `bold ${w * 0.45}px "Xm Display", Georgia, serif`
     ctx.fillText(letter, w / 2, w / 2 + 4)
   }, 128, 128)
 }

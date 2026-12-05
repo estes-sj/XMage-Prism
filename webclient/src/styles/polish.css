@@ -1127,7 +1127,7 @@ kbd {
 .lobby .tables thead th {
   background: #15120d;
   color: #8f8470;
-  font: 600 11px system-ui, sans-serif;
+  font: 600 11px var(--ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   border-bottom: 1px solid #ffffff14;
@@ -1252,7 +1252,7 @@ kbd {
   padding: 0 12px;
 }
 .mode-tiles b {
-  font: 600 14px/1.2 system-ui, sans-serif;
+  font: 600 14px/1.2 var(--ui);
 }
 .mode-tiles small {
   color: #a39780;
@@ -1523,14 +1523,14 @@ kbd {
   min-width: 0;
 }
 .go-text strong {
-  font: 800 22px/1 system-ui, sans-serif;
+  font: 800 22px/1 var(--ui);
 }
 .go-text span {
-  font: 600 12px/1.25 system-ui, sans-serif;
+  font: 600 12px/1.25 var(--ui);
   color: #3c2a06;
 }
 .go-arrow {
-  font: 700 18px system-ui, sans-serif;
+  font: 700 18px var(--ui);
   color: #3c2a06;
 }
 .go .bad,

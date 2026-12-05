@@ -38,6 +38,8 @@ export const CHANGES: Version[] = [
       feature('Art tiles can now switch on by themselves when an opponent’s board gets too crowded for whole cards (the new default in Settings)'),
       feature('The 3D table moves too: cards glide and turn as they tap, new ones drop in and leaving ones sink away, arrows draw in the seats’ colours (dashed while you choose whom to attack) and the active player’s board is framed'),
       feature('Face-down cards, libraries and hidden hands show the real Magic card back'),
+      feature('New fonts, shipped with the client: Cormorant SC for headings, card names, your name and life totals, Inter for text'),
+      fix('The stack count pill and the Done and Undo buttons are no longer shaved off, and on phones the skip buttons no longer lie under the hand'),
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
       feature('Sign in on another XMage server from the sign-in page: the public XMage beta server and XDHS are listed, and you play there with this client (it must run the same XMage version; saved boards, table toys, token art and registered names stay on this server)'),

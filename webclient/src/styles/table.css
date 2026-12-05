@@ -80,7 +80,7 @@
 .turn-strip .lf {
   padding-left: 7px;
   border-left: 1px solid #ffffff1c;
-  font: 600 12px/1 system-ui, sans-serif;
+  font: 600 12px/1 var(--ui);
   font-variant-numeric: tabular-nums;
   color: #eadcb6;
 }
@@ -216,7 +216,7 @@
   gap: 2px;
   padding: 4px 0 8px;
   color: #eadcb6;
-  font: 600 12px/1.1 system-ui, sans-serif;
+  font: 600 12px/1.1 var(--ui);
   font-variant-numeric: tabular-nums;
 }
 .rail-clock .face {
@@ -305,7 +305,7 @@
 }
 .turn-banner small {
   color: var(--acc-hi);
-  font: 600 11px system-ui, sans-serif;
+  font: 600 11px var(--ui);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -446,7 +446,7 @@
 .stack-item .stack-pos {
   grid-area: pos;
   color: #8f8262;
-  font: 600 11px system-ui, sans-serif;
+  font: 600 11px var(--ui);
 }
 .stack-item .stack-art {
   grid-area: art;
@@ -532,7 +532,7 @@
 }
 .stack-next {
   color: var(--acc-hi);
-  font: 600 10.5px system-ui, sans-serif;
+  font: 600 10.5px var(--ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -626,7 +626,7 @@
   border-radius: 3px;
   background: #5c1f1c;
   color: #ffb4a8;
-  font: 600 10.5px/1.6 system-ui, sans-serif;
+  font: 600 10.5px/1.6 var(--ui);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -949,4 +949,40 @@ button.pile:focus-visible .pile-cards {
 }
 .turn-strip li:first-child {
   flex: none;
+}
+
+/* the prompt's second line and buttons are as tall as the pill and buttons they hold, so neither is shaved off */
+.game .dock .prompt .prompt-sub {
+  height: 20px;
+  line-height: 20px;
+}
+.game .dock .prompt .prompt-sub .stack-chip {
+  line-height: 16px;
+  vertical-align: top;
+  margin-top: 1px;
+}
+.game .dock .prompt .prompt-buttons {
+  height: 32px;
+}
+.game .topbar .turn {
+  flex: none;
+}
+
+/* narrow screens: the skip buttons wrap under the prompt, so the row takes the height both need */
+@media (max-width: 1000px) {
+  .game.board .dock {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .game.board .dock .dock-row {
+    height: auto;
+  }
+}
+@media (max-width: 700px) {
+  .game .topbar button {
+    white-space: nowrap;
+  }
+  .game .topbar a.link,
+  .game .topbar > a {
+    display: none;
+  }
 }
