@@ -333,6 +333,11 @@
   stroke-linecap: round;
   stroke-width: 3.6;
 }
+.arrow-group .lit {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.5;
+}
 .arrow-group .arrow.proposed {
   stroke-dasharray: 8 7;
   opacity: 0.85;
@@ -901,16 +906,21 @@ button.pile:focus-visible .pile-cards {
   }
 }
 
-/* a narrow seat's header wraps to two short lines, so the zone counts are not cut off */
+/* a narrow seat's header wraps to more short lines, so the zone counts and commander damage are not cut off */
 .opponents.side .seat.theirs {
   container-type: inline-size;
 }
+.opponents.side .seat.theirs .player-panel {
+  flex-wrap: wrap;
+  max-height: 96px;
+}
 @container (max-width: 330px) {
   .opponents.side .seat.theirs .player-panel {
-    flex-wrap: wrap;
     gap: 2px 8px;
-    max-height: 66px;
     padding: 3px 7px;
+  }
+  .opponents.side .seat.theirs .pp-head {
+    flex: 1 1 0;
   }
   .opponents.side .seat.theirs .pp-avatar {
     width: 24px;

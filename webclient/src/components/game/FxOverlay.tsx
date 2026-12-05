@@ -17,7 +17,8 @@ interface Box {
 
 interface Flight {
   key: number
-  card: Card
+  /** none: the card shows its back */
+  card: Card | null
   /** the size the picture is drawn at; the keyframes scale it */
   w: number
   h: number
@@ -285,7 +286,12 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!library) return true
       if (!e.ids.length) {
         const hand = zoneEl(e.playerId, 'hand')
-        if (hand) out.floats.push(...floatOn(key(), hand, `+${e.count}`, k))
+        if (hand) {
+          const from = rectBox(library.getBoundingClientRect())
+          const to = rectBox(hand.getBoundingClientRect())
+          out.floats.push(...floatOn(key(), hand, `+${e.count}`, k))
+          out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 380 * k, 'ease-out', null), land: hand })
+        }
         return true
       }
       const cards = e.ids.slice(0, 7).map((id) => ({ id, el: document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`), card: useStore.getState().game?.state?.hand.find((c) => c.id === id) }))
@@ -369,7 +375,7 @@ const zoneEl = (playerId: string, zone: 'library' | 'graveyard' | 'hand') =>
   document.querySelector<HTMLElement>(`.piles[data-player="${CSS.escape(playerId)}"] [data-zone="${zone}"]`) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(playerId)}"] [data-zone="${zone}"]`)
 
 /** the easing is per step, so a hold in the middle keeps its share of the time */
-function flight(key: number, card: Card, w: number, h: number, frames: Keyframe[], ms: number, easing: string, hide: HTMLElement | null): Flight {
+function flight(key: number, card: Card | null, w: number, h: number, frames: Keyframe[], ms: number, easing: string, hide: HTMLElement | null): Flight {
   return { key, card, w, h, frames: frames.map((f) => ({ easing, ...f })), ms, delay: 0, easing: 'linear', hide }
 }
 
@@ -475,7 +481,7 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
   }, [])
   return (
     <div ref={ref} className={`fx-card ${flight.ghost ? 'ghost' : ''}`} style={{ opacity: flight.late ? 0 : undefined,  width: flight.w, height: flight.h, marginLeft: -flight.w / 2, marginTop: -flight.h / 2 }}>
-      <CardImage card={flight.card} large={flight.w > 160} />
+      {flight.card ? <CardImage card={flight.card} large={flight.w > 160} /> : <div className="card-back" />}
       {flight.ring && <Ring delay={flight.delay + flight.ms * 0.8} />}
       {flight.embers !== undefined && (
         <span className="fx-embers" style={{ '--at': `${flight.embers}ms` } as CSSProperties}>

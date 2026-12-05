@@ -137,6 +137,8 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
             </marker>
             <path className={`arrow ${a.kind}`} d={`M${a.x1} ${a.y1} Q${mx} ${my} ${a.x2} ${a.y2}`} markerEnd={`url(#head-${i})`} pathLength={a.kind === 'attack' || a.kind === 'block' ? 100 : undefined} />
             <circle className="tail" cx={a.x1} cy={a.y1} r={3.5} />
+            {/* the stack entry under the pointer rings its targets */}
+            {hover && a.stack === hover && <circle className="lit" cx={a.x2} cy={a.y2} r={15} />}
           </g>
         )
       })}
