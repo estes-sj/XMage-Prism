@@ -40,6 +40,7 @@ export const CHANGES: Version[] = [
       feature('Face-down cards, libraries and hidden hands show the real Magic card back'),
       feature('New fonts, shipped with the client: Cormorant SC for headings, card names, your name and life totals, Inter for text'),
       fix('The stack count pill and the Done and Undo buttons are no longer shaved off, and on phones the skip buttons no longer lie under the hand'),
+      fix('A hand of more than a dozen cards no longer shrinks into small cards floating above the bottom edge'),
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
       feature('Sign in on another XMage server from the sign-in page: the public XMage beta server and XDHS are listed, and you play there with this client (it must run the same XMage version; saved boards, table toys, token art and registered names stay on this server)'),

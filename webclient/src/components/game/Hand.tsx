@@ -223,7 +223,9 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   // overlapping cards still show more than half of each, so the middle of every card can be pointed at without the
   // spread; past the smallest size a big hand overlaps further and the spread shows the card under the pointer
   const halfShown = Math.floor(row / (0.55 * n + 0.45))
-  const width = Math.max(64, Math.min(maxWidth, byHeight, halfShown))
+  // a peeking card never gets so small that it floats above the bottom edge
+  const smallest = peek ? Math.min(maxWidth, Math.max(64, Math.ceil(size.h / 1.4))) : 64
+  const width = Math.max(smallest, Math.min(maxWidth, byHeight, halfShown))
   const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
