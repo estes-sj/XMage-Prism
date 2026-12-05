@@ -35,10 +35,11 @@ export function Polish({ name }: { name: string }) {
       <SeatPaint players={players} color={color} />
       <RailClock players={players} color={color} />
       <SkipMenu />
-      {name !== 'stack' && name !== 'wide' && <Feed players={players} color={color} />}
+      {name === 'tall' && <StackV2 players={players} color={color} />}
+      {name !== 'stack' && <Feed players={players} color={color} />}
       {name === 'wait' && <WaitBar players={players} color={color} />}
       {name === 'stack' && <StackV2 players={players} color={color} />}
-      {name === 'wide' && <Wide players={players} color={color} />}
+      {name === 'tall' && <Piles players={players} />}
       {name === 'declare' && <Declare players={players} color={color} />}
       {(name === 'combat' || name === '3d') && <Combat players={players} color={color} />}
       {name === 'tap' && <Tap frame={frame} players={players} />}
@@ -365,8 +366,8 @@ function Summary({ rows, color, total, gain }: { rows: Row[]; color: ColorOf; to
 
 /* ---------- the stack, top item large, the rest as rows ---------- */
 
-function StackV2({ players, color, float = false }: { players: Player[]; color: ColorOf; float?: boolean }) {
-  const side = useNode(float ? '.table-wrap' : '.sidebar')
+function StackV2({ players, color }: { players: Player[]; color: ColorOf }) {
+  const side = useNode('.sidebar')
   const me = players.find((p) => p.you)
   const [a, b] = players.filter((p) => !p.you)
   const items: { card: Card; who: Player | undefined; kind: string; target?: Player }[] = [
@@ -381,7 +382,7 @@ function StackV2({ players, color, float = false }: { players: Player[]; color: 
   return (
     <>
       {createPortal(
-        <section className={`mk2-stack ${float ? 'float' : ''}`} aria-label="Stack">
+        <section className="mk2-stack" aria-label="Stack">
           <header>Stack <span className="count">{items.length}</span><span className="grow" /><span className="hint">resolves top first</span></header>
           <article className="top" style={{ '--seat': color(first.who) } as CSSProperties}>
             <div className="art"><CardImage card={first.card} size="normal" /></div>
@@ -412,42 +413,21 @@ function StackV2({ players, color, float = false }: { players: Player[]; color: 
   )
 }
 
-/* ---------- the wide table: no side column, hand across the bottom, zones beside it, log behind buttons ---------- */
+/* ---------- the tall table: the hand peeks up from the bottom edge, your zones as piles beside it ---------- */
 
-function Wide({ players, color }: { players: Player[]; color: ColorOf }) {
+function Piles({ players }: { players: Player[] }) {
   const dock = useNode('.dock')
-  const wrap = useNode('.table-wrap')
-  const bar = useNode('.topbar')
   const me = players.find((p) => p.you)
-  const [, b] = players.filter((p) => !p.you)
-  const grave = me?.graveyard[me.graveyard.length - 1] ?? printCard('bolt', 'mk-grave')
-  return (
-    <>
-      <StackV2 players={players} color={color} float />
-      {wrap && createPortal(
-        <div className="mk2-toast" style={{ '--seat': color(b ?? players[1]) } as CSSProperties}>
-          <ShieldIcon size={13} /><b>{(b ?? players[1])?.name}</b> blocks with <span className="ref">Grizzly Bears</span><span className="at">10:44</span>
-          <button className="open">Log</button>
-        </div>,
-        wrap,
-      )}
-      {bar && createPortal(
-        <div className="mk2-panes" aria-label="Side panes">
-          <button title="Log">Log</button>
-          <button title="Chat">Chat <i>2</i></button>
-          <button title="Rules">Rules</button>
-        </div>,
-        bar,
-      )}
-      {dock && me && createPortal(
-        <div className="mk2-piles" aria-label="Your zones">
-          <figure className="pile lib"><div className="stackd"><div className="card-back" /></div><figcaption>Library <b>{me.libraryCount}</b></figcaption></figure>
-          <figure className="pile"><div className="stackd"><CardImage card={grave} size="small" /></div><figcaption>Graveyard <b>{me.graveyard.length || 1}</b></figcaption></figure>
-          <figure className="pile ex"><div className="stackd empty" /><figcaption>Exile <b>{me.exile.length}</b></figcaption></figure>
-        </div>,
-        dock,
-      )}
-    </>
+  if (!dock || !me) return null
+  const grave = me.graveyard[me.graveyard.length - 1] ?? printCard('bolt', 'mk-grave')
+  return createPortal(
+    <div className="mk2-piles" aria-label="Your zones">
+      <button className="tools" title="Sort and filter the hand">Sort · filter</button>
+      <figure className="pile"><div className="stackd"><div className="card-back" /></div><figcaption>Library <b>{me.libraryCount}</b></figcaption></figure>
+      <figure className="pile"><div className="stackd"><CardImage card={grave} size="small" /></div><figcaption>Graveyard <b>{me.graveyard.length || 1}</b></figcaption></figure>
+      <figure className="pile"><div className="stackd empty" /><figcaption>Exile <b>{me.exile.length}</b></figcaption></figure>
+    </div>,
+    dock,
   )
 }
 
