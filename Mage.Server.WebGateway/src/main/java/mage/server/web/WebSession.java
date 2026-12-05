@@ -317,6 +317,19 @@ final class WebSession {
                 reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
                 break;
             }
+            case "presets":
+                reply(id, p -> p.set("presets", Json.MAPPER.valueToTree(PresetStore.list(account()))));
+                break;
+            case "presetPut": {
+                List<Dto.Preset> presets = PresetStore.put(account(), payload.path("name").asText(""), payload.path("data").asText(""));
+                reply(id, p -> p.set("presets", Json.MAPPER.valueToTree(presets)));
+                break;
+            }
+            case "presetDelete": {
+                List<Dto.Preset> presets = PresetStore.delete(account(), payload.path("name").asText(""));
+                reply(id, p -> p.set("presets", Json.MAPPER.valueToTree(presets)));
+                break;
+            }
             case "tokenArts":
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(TokenArtStore.list(player()))));
                 break;
@@ -334,6 +347,21 @@ final class WebSession {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 List<Dto.Legality> legality = DeckSupport.legality(lists);
                 reply(id, p -> p.set("legality", Json.MAPPER.valueToTree(legality)));
+                break;
+            }
+            case "deckBracket": {
+                DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                Dto.Bracket bracket = bracketOf(Brackets.classify(mage.cards.decks.Deck.load(lists, false, false)));
+                reply(id, p -> p.set("bracket", Json.MAPPER.valueToTree(bracket)));
+                break;
+            }
+            case "botDeck": {
+                String deckType = payload.path("deckType").asText("Variant Magic - Commander");
+                BotDecks.Made made = BotDecks.make(deckType, payload.path("source").asText("precon"), payload.path("bracket").asInt(0), payload.path("colors").asText(""));
+                String text = DeckSupport.export(made.lists(), "dck");
+                Dto.DeckPreview shown = DeckSupport.preview(text, deckType);
+                Dto.BotDeck deck = new Dto.BotDeck(made.name(), text, bracketOf(made.result()), shown.main(), shown.sideboard());
+                reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(deck)));
                 break;
             }
             case "deckExport": {
@@ -742,9 +770,13 @@ final class WebSession {
         DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
 
         List<PlayerType> others = new ArrayList<>();
+        // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
+        List<JsonNode> seatOptions = new ArrayList<>();
         if (payload.has("seats")) {
             for (JsonNode seat : payload.get("seats")) {
-                others.add("HUMAN".equals(seat.asText()) ? PlayerType.HUMAN : aiType(seat.asText()));
+                String kind = seat.isObject() ? seat.path("type").asText("COMPUTER_MAD") : seat.asText();
+                others.add("HUMAN".equals(kind) ? PlayerType.HUMAN : aiType(kind));
+                seatOptions.add(seat.isObject() ? seat : null);
             }
         } else {
             others.add(payload.path("vsAi").asBoolean(false) ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
@@ -784,15 +816,28 @@ final class WebSession {
         }
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         String aiText = payload.path("aiDeckText").asText("");
-        for (PlayerType type : others) {
+        for (int i = 0; i < others.size(); i++) {
+            PlayerType type = others.get(i);
             if (!joined || type == PlayerType.HUMAN) {
                 continue;
             }
-            DeckCardLists aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
-            if (!aiText.isEmpty()) {
-                requireValid(aiDeck, deckType, "The computer's deck");
+            JsonNode own = i < seatOptions.size() ? seatOptions.get(i) : null;
+            DeckCardLists aiDeck;
+            try {
+                if (own != null && own.has("deck")) {
+                    aiDeck = seatDeck(own.get("deck"), deckType, deck);
+                } else {
+                    aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                    if (!aiText.isEmpty()) {
+                        requireValid(aiDeck, deckType, "The computer's deck");
+                    }
+                }
+            } catch (Exception e) {
+                server.tableRemove(sessionId, room, table.getTableId());
+                throw e;
             }
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, aiSkill(payload, type), aiDeck, "");
+            int skill = own != null && own.has("skill") ? aiSkill(own, type) : aiSkill(payload, type);
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, aiDeck, "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());
@@ -1013,8 +1058,34 @@ final class WebSession {
     }
 
     /** A random legal deck for a computer seat, a singleton deck with a commander for the commander formats. */
+    static Dto.Bracket bracketOf(Brackets.Result r) {
+        return new Dto.Bracket(r.bracket(), r.why(), r.gameChangers(), r.landDenial(), r.extraTurns());
+    }
+
+    private static boolean isCommanderType(String deckType) {
+        return deckType.contains("Commander") || deckType.contains("Brawl") || deckType.contains("Oathbreaker");
+    }
+
+    /**
+     * A computer seat's deck from its `deck` object: source "same" (the creator's deck), "text" (a list the page sent),
+     * "random" or "precon", with a bracket (0 any, 1 to 5, -1 the creator's deck's bracket) and colours for the last two.
+     */
+    private static DeckCardLists seatDeck(JsonNode seat, String deckType, DeckCardLists mine) throws Exception {
+        String source = seat.path("source").asText("random");
+        if ("same".equals(source)) return mine;
+        if ("text".equals(source)) {
+            DeckCardLists lists = deckOrFail(seat.path("text").asText(""));
+            requireValid(lists, deckType, "A computer's deck");
+            return lists;
+        }
+        if (!isCommanderType(deckType)) return randomDeck(deckType);
+        int bracket = seat.path("bracket").asInt(0);
+        if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(mine, false, false)).bracket();
+        return BotDecks.make(deckType, "precon".equals(source) ? "precon" : "random", bracket, seat.path("colors").asText("")).lists();
+    }
+
     private static DeckCardLists randomDeck(String deckType) {
-        boolean commander = deckType.contains("Commander") || deckType.contains("Brawl") || deckType.contains("Oathbreaker");
+        boolean commander = isCommanderType(deckType);
         Dto.GenOptions options = new Dto.GenOptions("XX", "all", commander ? 100 : 60, commander, false, false, false, commander, false, 38, 21, 41, "default");
         for (int attempt = 0; attempt < 5; attempt++) {
             Dto.GeneratedDeck made = RandomDeck.generate(options);

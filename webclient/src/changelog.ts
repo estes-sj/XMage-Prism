@@ -27,6 +27,10 @@ export const CHANGES: Version[] = [
     items: [
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
+      feature('Your deck shows its Commander bracket (1–2, 3 or 4–5) in the lobby and the deck editor; point at it for the Game Changers, mass land denial and extra turns behind it'),
+      feature('Computers can play a Commander precon, and a computer\'s precon or random deck can be made at a bracket from 1 to 5 or at the bracket of your deck'),
+      feature('Set each computer on its own: kind, skill, deck, bracket and colours, with a look at the deck it gets'),
+      feature('Presets for games against computers: Casual, Upgraded, Optimized and cEDH pods and Duel practice built in, and your own saved under a name'),
       fix('A face-down card you may look at (a hideaway card such as Cemetery Tampering\'s, your own morph) shows its picture marked Face down, instead of a card back, so you can see what you may play'),
       feature('Hold Z over your deck\'s card in the lobby or the deck editor\'s overview to see it large'),
       feature('Dialogs and Settings share the lobby\'s look, and Settings is split into Game, Steps, Board, Look and Sound & motion tabs'),

@@ -276,6 +276,28 @@ export interface GeneratedDeck {
     notes: string[];
 }
 
+/**
+ * The Commander bracket a card list shows: 2 for 1-2, 3, or 4 for 4-5, and the cards that set it.
+ */
+export interface Bracket {
+    bracket: number;
+    why: string;
+    gameChangers: string[];
+    landDenial: string[];
+    extraTurns: string[];
+}
+
+/**
+ * A computer's deck made ahead, to look at: a precon or a tuned deck, its text to send back with the table, and its bracket.
+ */
+export interface BotDeck {
+    name: string;
+    text: string;
+    bracket: Bracket;
+    main: DeckEntry[];
+    sideboard: DeckEntry[];
+}
+
 export interface Legality {
     deckType: string;
     valid: boolean;
@@ -371,6 +393,15 @@ export interface SavedDeck {
     name: string;
     text: string;
     cards: number;
+    updated: number;
+}
+
+/**
+ * A saved game setup against the computer: `data` is the page's own JSON for it.
+ */
+export interface Preset {
+    name: string;
+    data: string;
     updated: number;
 }
 

@@ -200,6 +200,10 @@ public final class Dto {
     public record SavedDeck(String name, String text, int cards, long updated) {
     }
 
+    /** A saved game setup against the computer: `data` is the page's own JSON for it. */
+    public record Preset(String name, String data, long updated) {
+    }
+
     /** One line of the finished-matches list. */
     public record FinishedMatch(String id, String tableId, String name, String gameType, String deckType, String players, String result, long started, long ended, List<String> games, boolean replayAvailable, boolean tournament, boolean rated) {
     }
@@ -313,6 +317,14 @@ public final class Dto {
     }
 
     public record GeneratedDeck(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> notes) {
+    }
+
+    /** The Commander bracket a card list shows: 2 for 1-2, 3, or 4 for 4-5, and the cards that set it. */
+    public record Bracket(int bracket, String why, List<String> gameChangers, List<String> landDenial, List<String> extraTurns) {
+    }
+
+    /** A computer's deck made ahead, to look at: a precon or a tuned deck, its text to send back with the table, and its bracket. */
+    public record BotDeck(String name, String text, Bracket bracket, List<DeckEntry> main, List<DeckEntry> sideboard) {
     }
 
     /** `missing` holds the lines the engine does not know (tokens left out), for the deck editor's suggestions. */

@@ -19,6 +19,8 @@ import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
+import { BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import type { BotSetup, PresetData } from '../lib/presets'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -156,6 +158,7 @@ function DeckBox({ deckType }: { deckType: string }) {
   const top = Math.max(1, ...stats.curve)
   const types = TYPE_ORDER.filter((t) => stats.types[t])
   const showList = editOpen || !deckText.trim()
+  const deckBracket = useDeckBracket(isCommander(deckType) ? preview : null)
   // hold Z over the deck's card to enlarge it
   const [overFace, setOverFace] = useState(false)
   const zoomed = useZoom(overFace && face?.card ? face.card : null)
@@ -183,6 +186,11 @@ function DeckBox({ deckType }: { deckType: string }) {
                 <div className="deck-meta">
                   {total(main) + total(side)} cards · {shortRules(deckType)}
                 </div>
+                {deckBracket && (
+                  <span className="deck-bracket" title={deckBracket.why} data-testid="deck-bracket">
+                    Bracket {bracketName(deckBracket.bracket)}
+                  </span>
+                )}
                 <span className={`deck-valid ${preview.valid ? 'ok' : 'bad'}`} title={[...preview.errors, ...preview.validationErrors].join('\n') || undefined}>
                   {preview.valid ? `✓ Valid for ${shortRules(deckType)}` : `✗ Not valid for ${shortRules(deckType)}`}
                 </span>
@@ -328,7 +336,12 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   // the gateway's MONTE_CARLO_MIN_SKILL: Monte Carlo plays badly on short think times
   const minSkill = aiKind === 'COMPUTER_MONTE_CARLO' ? 4 : 1
   const rpc = useStore((s) => s.rpc)
-  const [aiDeck, setAiDeck] = useState<'random' | 'same' | 'generated' | 'saved'>('random')
+  const [aiDeck, setAiDeck] = useState<'random' | 'precon' | 'same' | 'generated' | 'saved'>('random')
+  /** the bracket of the computers' random deck or precon in a commander game: 0 any, -1 that of my deck */
+  const [bracket, setBracket] = useState(0)
+  /** each computer's own settings, or null when they all share the ones above */
+  const [each, setEach] = useState<BotSetup[] | null>(null)
+  const minSkillOf = (kind: string) => (kind === 'COMPUTER_MONTE_CARLO' ? 4 : 1)
   const [problem, setProblem] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [aiText, setAiText] = useState('')
@@ -349,6 +362,14 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setSeeded(true)
     if (!serverState.gameTypes.some((g) => g.name === COMMANDER_GAME)) setGameType('Two Player Duel')
   }, [serverState, seeded])
+  // precons are commander decks
+  useEffect(() => {
+    if (!isCommander(gameType) && aiDeck === 'precon') setAiDeck('random')
+  }, [gameType, aiDeck])
+  // one row per computer: a new one copies the last
+  useEffect(() => {
+    if (each && each.length !== computers && computers > 0) setEach(Array.from({ length: computers }, (_, i) => each[i] ?? { ...each[each.length - 1], text: '', summary: '' }))
+  }, [computers, each])
   const sizeOk = !type || (players >= type.minPlayers && players <= type.maxPlayers)
   const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
   const takeGenerated = (deck: GeneratedDeck) => {
@@ -360,6 +381,17 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   /** Makes the random deck now, with the options the server uses for a computer seat, so it can be looked at and exported. */
   const previewRandom = async () => {
     const commander = isCommander(gameType)
+    if (commander) {
+      try {
+        const d = await makeBotDeck(deckType, aiDeck === 'precon' ? 'precon' : 'random', bracket, '')
+        setAiText(d.text)
+        setAiShown({ name: 'computer-deck', main: d.main, side: d.sideboard })
+        setAiSummary(botSummary(d))
+      } catch (e) {
+        setProblem(e instanceof Error ? e.message : String(e))
+      }
+      return
+    }
     const options = { colors: 'XX', format: 'all', size: commander ? 100 : 60, singleton: commander, artifacts: false, nonBasicLands: false, colorless: false, commander, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
     try {
       takeGenerated((await rpc<{ deck: GeneratedDeck }>('deckGenerate', { options })).deck)
@@ -401,6 +433,41 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setCreating(true)
     void confirmDeck(over.deckType ?? deckType, () => void make(over)).finally(() => setCreating(false))
   }
+  /** each computer's seat: its own settings, or the shared ones; a plain kind keeps the server's older rules for a random deck */
+  const computerSeats = () => {
+    if (each) return each.slice(0, computers).map(seatOptions)
+    const shared = isCommander(gameType) && !aiText && (aiDeck === 'precon' || (aiDeck === 'random' && bracket !== 0))
+    return Array.from({ length: computers }, () =>
+      shared ? seatOptions({ ...newBot(aiKind, Math.max(options.skill, minSkill)), deck: aiDeck === 'precon' ? 'precon' : 'random', bracket }) : aiKind,
+    )
+  }
+  const presetNow = (): PresetData => ({ gameType, deckType, computers, aiKind, skill: options.skill, aiDeck, bracket, each: each?.map((b) => ({ ...b, text: b.deck === 'saved' ? b.text : '', summary: b.deck === 'saved' ? b.summary : '' })) ?? null })
+  const applyPreset = (d: PresetData) => {
+    setGameType(d.gameType)
+    setDeckType(d.deckType)
+    setOpt('freeMulligans', isCommander(d.gameType) ? 1 : 0)
+    setComputers(Math.max(1, d.computers))
+    setHumans(0)
+    setAiKind(d.aiKind)
+    setOpt('skill', d.skill)
+    setAiDeck(d.aiDeck === 'generated' || (d.aiDeck === 'saved' && !saved.length) ? 'random' : d.aiDeck)
+    setBracket(d.bracket)
+    setEach(d.each)
+    setAiText('')
+    setAiSummary('')
+    setAiShown(null)
+  }
+  /** the shared settings as each computer's own, to change one of them */
+  const splitComputers = () =>
+    setEach(
+      Array.from({ length: computers }, () => ({
+        ...newBot(aiKind, Math.max(options.skill, minSkill)),
+        deck: aiDeck === 'same' ? 'same' : aiDeck === 'saved' ? 'saved' : aiDeck === 'precon' && isCommander(gameType) ? 'precon' : 'random',
+        bracket,
+        text: aiText,
+        summary: aiSummary,
+      })),
+    )
   const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
     try {
@@ -410,9 +477,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         deckType,
         // read now: the deck may have been swapped in the question
         deckText: useStore.getState().deckText,
-        seats: [...Array<string>(computers).fill(aiKind), ...Array<string>(humans).fill('HUMAN')],
+        seats: [...computerSeats(), ...Array<string>(humans).fill('HUMAN')],
         aiDeckText: vsAi && (aiDeck === 'generated' || aiDeck === 'saved' || (aiDeck === 'random' && aiText)) ? aiText : undefined,
-        aiRandom: vsAi && aiDeck === 'random' && !aiText,
+        aiRandom: vsAi && (aiDeck === 'random' || aiDeck === 'precon') && !aiText,
         ...options,
         skill: Math.max(options.skill, minSkill),
         ...over,
@@ -463,6 +530,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </button>
           ))}
         </div>
+        <PresetBar current={presetNow} apply={applyPreset} />
         <div className="quick">
           <label>
             Against
@@ -476,7 +544,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               ))}
             </select>
           </label>
-          {vsAi && (
+          {vsAi && !each && (
             <label title="Higher thinks deeper and longer: up to 3 seconds a decision per level">
             Skill
             <select aria-label="Computer skill" value={Math.max(options.skill, minSkill)} onChange={(e) => setOpt('skill', Number(e.target.value))}>
@@ -486,10 +554,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </select>
           </label>
         )}
-          {vsAi && (
+          {vsAi && !each && (
             <label>
             Computer deck
             <select aria-label="The computer plays" value={aiDeck} onChange={(e) => { setAiDeck(e.target.value as typeof aiDeck); setAiText(''); setAiSummary(''); setAiShown(null) }}>
+              {isCommander(gameType) && <option value="precon">A precon</option>}
               <option value="random">A random deck</option>
               <option value="same">The same deck as mine</option>
               <option value="generated">A random deck, I pick the colours</option>
@@ -497,16 +566,43 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </select>
           </label>
           )}
+          {vsAi && !each && isCommander(gameType) && (aiDeck === 'random' || aiDeck === 'precon') && (
+            <label title="Commander brackets: what the deck may hold (Game Changers, mass land denial, extra turns)">
+              Bracket
+              <select aria-label="Computer bracket" value={bracket} onChange={(e) => { setBracket(Number(e.target.value)); setAiText(''); setAiSummary(''); setAiShown(null) }}>
+                {BRACKETS.map((b) => (
+                  <option key={b.value} value={b.value}>{b.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {vsAi && (
+            <button className="link" onClick={() => (each ? setEach(null) : splitComputers())} data-testid="each-computer">
+              {each ? 'Same settings for every computer' : computers > 1 ? 'Set each computer…' : 'More computer settings…'}
+            </button>
+          )}
           <button className="link" aria-expanded={allOpen} onClick={() => toggleAll(!allOpen)} data-testid="all-options-toggle">
             {allOpen ? 'Fewer options' : 'All options'}
           </button>
         </div>
-        {vsAi && (
+        {vsAi && each && (
+          <ComputerRows
+            rows={each}
+            setRows={setEach}
+            commander={isCommander(gameType)}
+            deckType={deckType}
+            kinds={[{ value: 'COMPUTER_MAD', label: 'Computer (mad)' }, ...(serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') ? [{ value: 'COMPUTER_MONTE_CARLO', label: 'Computer (monte carlo)' }] : [])]}
+            saved={saved}
+            minSkill={minSkillOf}
+            onProblem={setProblem}
+          />
+        )}
+        {vsAi && !each && (
           <div className="ai-deck" data-testid="ai-deck">
-            {aiDeck === 'random' && (
+            {(aiDeck === 'random' || aiDeck === 'precon') && (
               <div className="row wrap">
                 <button className="small" onClick={() => void previewRandom()}>{aiText ? 'Another random deck' : 'Look at the deck first'}</button>
-                <span className="muted small-text">{aiText ? `${aiSummary}. Every computer plays this deck.` : 'Each computer gets its own random deck'}</span>
+                <span className="muted small-text">{aiText ? `${aiSummary}. Every computer plays this deck.` : aiDeck === 'precon' ? 'Each computer gets its own precon' : 'Each computer gets its own random deck'}</span>
               </div>
             )}
             {aiDeck === 'generated' && (
@@ -673,7 +769,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         )}
         <button
           className="play"
-          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
+          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && !each && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
           title={!deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText ? 'Pick the computer’s deck first' : undefined}
           onClick={() => create()}
           data-testid="create-table"

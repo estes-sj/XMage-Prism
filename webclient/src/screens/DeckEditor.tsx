@@ -17,6 +17,7 @@ import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
 import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
+import { bracketName, useDeckBracket } from './lobby/Computers'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
@@ -126,6 +127,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       clearTimeout(timer)
     }
   }, [deck.main, deck.side, rpc])
+  const bracketOf = useMemo(() => (commanderShaped ? { main: deck.main, sideboard: deck.side } : null), [commanderShaped, deck.main, deck.side])
+  const bracket = useDeckBracket(bracketOf)
   const commanderRow = legality?.find((l) => l.deckType === 'Variant Magic - Commander')
   const badge = !legality
     ? null
@@ -359,6 +362,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                 </span>
               </div>
               <div className="stat-totals">
+                {bracket && (
+                  <span className="deck-bracket" title={bracket.why} data-testid="deck-bracket">
+                    Bracket {bracketName(bracket.bracket)}
+                  </span>
+                )}
                 {commanders.length ? 'Commander · ' : ''}
                 <b>{stats.total}</b> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
               </div>

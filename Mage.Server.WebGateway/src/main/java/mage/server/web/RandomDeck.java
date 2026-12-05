@@ -198,7 +198,7 @@ final class RandomDeck {
     }
 
     /** a commander deck follows the colour identity: the card's colours and every colour symbol in its cost and text */
-    private static String identity(CardInfo c) {
+    static String identity(CardInfo c) {
         StringBuilder out = new StringBuilder(CardSearch.colorLetters(c.getColor()));
         List<String> texts = new ArrayList<>(c.getRules());
         texts.addAll(c.getManaCosts(CardInfo.ManaCostSide.ALL));

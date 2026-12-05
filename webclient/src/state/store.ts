@@ -66,6 +66,14 @@ export interface GameSession {
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
+/** A computer seat with its own settings: its deck is the creator's, a list, or a random deck or precon at a bracket. */
+export interface SeatOptions {
+  type: string
+  skill: number
+  /** bracket 0 is any, -1 the bracket of the creator's deck */
+  deck: { source: 'same' } | { source: 'text'; text: string } | { source: 'random' | 'precon'; bracket: number; colors: string }
+}
+
 export interface CreateTableOptions {
   name: string
   gameType: string
@@ -73,8 +81,8 @@ export interface CreateTableOptions {
   deckText: string
   /** short form of one computer seat, used when `seats` is not given */
   vsAi?: boolean
-  /** the other seats: HUMAN, COMPUTER_MAD or COMPUTER_MONTE_CARLO */
-  seats?: string[]
+  /** the other seats: HUMAN, COMPUTER_MAD or COMPUTER_MONTE_CARLO, or a computer with its own skill and deck */
+  seats?: (string | SeatOptions)[]
   aiDeckText?: string
   /** the gateway makes a random legal deck for each computer seat */
   aiRandom?: boolean
