@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 import { CardImage } from '../components/CardImage'
-import { CardZoom, useZoomKey } from '../components/CardZoom'
+import { CardZoom, useZoom } from '../components/CardZoom'
 import { useTilt } from '../lib/useTilt'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
@@ -68,7 +68,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   // hold Z to enlarge the card under the pointer, as in the game
-  const zoomed = useZoomKey()
+  const zoomed = useZoom(shown)
   const tilt = useTilt<HTMLDivElement>()
   const [moreStats, setMoreStats] = useState(false)
   /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
@@ -414,7 +414,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       )}
-      {zoomed && shown && <CardZoom card={shown} />}
+      {zoomed && <CardZoom card={zoomed} />}
       {dialog === 'import' && (
         <ImportDialog
           onClose={() => setDialog(null)}

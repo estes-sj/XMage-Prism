@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../protocol/messages'
 import { useTilt } from '../lib/useTilt'
 import { CardImage } from './CardImage'
 
-/** True while the zoom key is held; typing in a field is left alone. */
-export function useZoomKey() {
+/**
+ * The card to show large while the zoom key is held: the one under the pointer, or the last one, so the pointer can
+ * move away to tilt it. Typing in a field is left alone.
+ */
+export function useZoom<T>(current: T | null): T | null {
+  const zoomed = useZoomKey()
+  const held = useRef<T | null>(null)
+  if (current || !zoomed) held.current = current
+  return zoomed ? held.current : null
+}
+
+function useZoomKey() {
   const [zoomed, setZoomed] = useState(false)
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)

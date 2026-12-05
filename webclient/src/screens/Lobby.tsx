@@ -8,7 +8,7 @@ import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
 import { toText, count, statsOf, deckColors, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
 import { imageCandidates } from '../images/resolver'
 import { CardImage } from '../components/CardImage'
-import { CardZoom, useZoomKey } from '../components/CardZoom'
+import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
@@ -157,8 +157,8 @@ function DeckBox({ deckType }: { deckType: string }) {
   const types = TYPE_ORDER.filter((t) => stats.types[t])
   const showList = editOpen || !deckText.trim()
   // hold Z over the deck's card to enlarge it
-  const zoomed = useZoomKey()
   const [overFace, setOverFace] = useState(false)
+  const zoomed = useZoom(overFace && face?.card ? face.card : null)
 
   return (
     <div className="ps-deck">
@@ -168,7 +168,7 @@ function DeckBox({ deckType }: { deckType: string }) {
           <div className="deck-face" onMouseEnter={() => setOverFace(true)} onMouseLeave={() => setOverFace(false)}>
             {face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}
           </div>
-          {zoomed && overFace && face?.card && <CardZoom card={toCard(face.card)} />}
+          {zoomed && <CardZoom card={toCard(zoomed)} />}
           <div className="deck-info">
             <div className="deck-title">
               {commander?.name ?? (preview ? `${total(main)} card deck` : 'Checking the deck…')}

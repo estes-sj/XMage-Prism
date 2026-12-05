@@ -1,6 +1,17 @@
 import { expect, test } from './test'
 import { login, uniqueName, editorMenu, editorLoad } from './helpers'
 
+/** with Z held, the zoom stays up wherever the pointer goes and turns towards it */
+async function tiltsBothWays(page: import('@playwright/test').Page) {
+  const turn = () => page.locator('[data-testid=zoom] .zoom-card').evaluate((el) => parseFloat(el.style.getPropertyValue('--ry')))
+  await page.mouse.move(5, 300, { steps: 4 })
+  await expect(page.getByTestId('zoom')).toBeVisible()
+  await expect.poll(turn).toBeLessThan(0)
+  await page.mouse.move(page.viewportSize()!.width - 5, 300, { steps: 4 })
+  await expect(page.getByTestId('zoom')).toBeVisible()
+  await expect.poll(turn).toBeGreaterThan(0)
+}
+
 async function openEditor(page: import('@playwright/test').Page) {
   await login(page, uniqueName('deckr'))
   await page.getByTestId('open-editor').click()
@@ -55,11 +66,8 @@ test.describe('deck editor', () => {
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
-    // the zoomed card turns towards the pointer
-    const turn = () => page.locator('[data-testid=zoom] .zoom-card').evaluate((el) => parseFloat(el.style.getPropertyValue('--ry')))
-    const at = (await page.locator('[data-testid=card-browser] .result').first().boundingBox())!
-    await page.mouse.move(at.x + 2, at.y + 2)
-    await expect.poll(turn).toBeLessThan(0)
+    // the zoomed card stays while the pointer moves away, and turns towards it
+    await tiltsBothWays(page)
     await page.keyboard.up('z')
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByLabel('Search cards').type('z')
@@ -73,6 +81,7 @@ test.describe('deck editor', () => {
     await page.locator('.deck-face').hover()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
+    await tiltsBothWays(page)
     await page.keyboard.up('z')
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByTestId('open-editor').click()
@@ -81,6 +90,7 @@ test.describe('deck editor', () => {
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
+    await tiltsBothWays(page)
     await page.keyboard.up('z')
   })
 
