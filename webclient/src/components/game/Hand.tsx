@@ -160,12 +160,12 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
       {tools && (
         <div className="pile-tools">
           {showAll && (
-            <button className="hand-chip" onClick={() => showWindow(true)} data-testid="hand-show-all">
+            <button className="small" onClick={() => showWindow(true)} data-testid="hand-show-all">
               Show all
             </button>
           )}
-          <button className={`hand-chip ${filtering ? 'on' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="hand-tools-open">
-            Sort · filter
+          <button className={`small ${filtering ? 'on' : ''}`} title="Sort and filter your hand" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="hand-tools-open">
+            Sort ▾
           </button>
           {open && (
             <div className="pile-popover">

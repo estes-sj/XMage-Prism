@@ -34,7 +34,7 @@ export const CHANGES: Version[] = [
       feature('After combat damage a summary lists who hit whom, what died and what happened to life totals, until you next answer'),
       feature('New movement: tapping and untapping ease, dying creatures burn out and fly to the graveyard, countered spells crumble, and drawn cards fly from your library (an opponent’s draw flicks a card back to their hand count)'),
       feature('A taller table: one skip button with the other stops behind More stops (every key works as before, Concede is in the Game menu), and the hand peeks up from the bottom edge, a card rising whole when you point at it'),
-      feature('Your library, graveyard and exile sit as piles beside your hand'),
+      feature('Your library, graveyard and exile sit as piles beside your hand, with Show all and Sort beside them'),
       feature('Art tiles can now switch on by themselves when an opponent’s board gets too crowded for whole cards (the new default in Settings)'),
       feature('The 3D table moves too: cards glide and turn as they tap, new ones drop in and leaving ones sink away, arrows draw in the seats’ colours (dashed while you choose whom to attack) and the active player’s board is framed'),
       feature('Face-down cards, libraries and hidden hands show the real Magic card back'),

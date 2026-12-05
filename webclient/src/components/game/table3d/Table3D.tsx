@@ -147,7 +147,8 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
         {border && (
           <mesh position-z={-0.0005}>
             <planeGeometry args={[w + 0.12, h + 0.12]} />
-            <meshBasicMaterial color={border} toneMapped={false} />
+            {/* pushed back in depth: seen from far, the outline would otherwise show through the card */}
+            <meshBasicMaterial color={border} toneMapped={false} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={4} />
           </mesh>
         )}
         <mesh

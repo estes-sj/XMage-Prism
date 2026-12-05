@@ -831,9 +831,17 @@
   width: 68px;
 }
 .pile-tools > button {
-  height: auto;
-  padding: 3px 4px;
-  white-space: normal;
+  padding: 5px 0;
+  border-color: color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  border-radius: 5px;
+  background: #1a150e;
+  color: #f1e3bd;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pile-tools > button.on {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
 }
 .pile-popover {
   position: absolute;
@@ -904,6 +912,15 @@ button.pile:focus-visible .pile-cards {
   .game.fx-on .hand-row > .hand-card {
     transition: none;
   }
+}
+
+/* beside the 3D table, where the command zone lies on the table, the other players stay short so every panel shows whole */
+.panels3d > * {
+  flex-shrink: 0;
+}
+.panels3d .player-panel.theirs .command-zone,
+.panels3d .player-panel.theirs .pp-stats {
+  display: none;
 }
 
 /* a narrow seat's header wraps to more short lines, so the zone counts and commander damage are not cut off */
