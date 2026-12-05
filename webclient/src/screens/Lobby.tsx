@@ -1,5 +1,5 @@
 import { WhatsChanged } from './lobby/WhatsChanged'
-import { useLobbyNotice } from '../lib/useDocs'
+import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
 import { useEffect, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
@@ -364,7 +364,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }, [serverState, seeded])
   // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
   const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
-  const aiAllowed = aiKinds.length > 0
+  // games on another XMage server have no computer players here
+  const remote = useStore((s) => s.remote)
+  const hostedUrl = useSignInPlaces().hostedUrl
+  const aiAllowed = !remote && aiKinds.length > 0
+  const noAiWhy = aiAllowed ? undefined : `Computer players need a local server${hostedUrl ? ` or ${hostedUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ''}`
   useEffect(() => {
     if (!aiAllowed && computers > 0) {
       setHumans(Math.max(1, computers))
@@ -545,8 +549,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             Against
             <select aria-label="Opponents" value={vsAi && humans === 0 ? `c${computers}` : !vsAi ? `h${humans}` : 'mixed'} onChange={(e) => against(e.target.value)}>
               {vsAi && humans > 0 && <option value="mixed">{computers} computer{computers > 1 ? 's' : ''} and {humans} open seat{humans > 1 ? 's' : ''}</option>}
-              {aiAllowed && seatChoices.map((n) => (
-                <option key={`c${n}`} value={`c${n}`}>{n} computer{n > 1 ? 's' : ''}</option>
+              {seatChoices.map((n) => (
+                <option key={`c${n}`} value={`c${n}`} disabled={!aiAllowed} title={noAiWhy}>{n} computer{n > 1 ? 's' : ''}</option>
               ))}
               {seatChoices.map((n) => (
                 <option key={`h${n}`} value={`h${n}`}>{n} open seat{n > 1 ? 's' : ''} for people</option>
@@ -651,13 +655,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 ))}
               </select>
             </label>
-            <label className="check">
-              <input type="checkbox" checked={vsAi} onChange={(e) => { setComputers(e.target.checked ? Math.max(1, (type?.minPlayers ?? 2) - 1) : 0); setHumans(e.target.checked ? 0 : Math.max(1, (type?.minPlayers ?? 2) - 1)) }} /> Play against the computer (turn off to open the table for other people)
+            <label className="check" title={noAiWhy}>
+              <input type="checkbox" checked={vsAi} disabled={!aiAllowed} onChange={(e) => { setComputers(e.target.checked ? Math.max(1, (type?.minPlayers ?? 2) - 1) : 0); setHumans(e.target.checked ? 0 : Math.max(1, (type?.minPlayers ?? 2) - 1)) }} /> Play against the computer (turn off to open the table for other people)
             </label>
             <div className="row wrap seats" data-testid="seats">
-              <label className="inline">
+              <label className="inline" title={noAiWhy}>
                 Computer opponents
-                <input type="number" min={0} max={9} value={computers} onChange={(e) => setComputers(Math.max(0, Number(e.target.value) || 0))} />
+                <input type="number" min={0} max={9} value={computers} disabled={!aiAllowed} onChange={(e) => setComputers(Math.max(0, Number(e.target.value) || 0))} />
               </label>
               <label className="inline">
                 Open seats
@@ -794,8 +798,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </span>
           <span className="go-arrow" aria-hidden="true">›</span>
         </button>
-        {(vsAi || aiAllowed) && (
-          <button className="link" onClick={() => against(vsAi ? `h${Math.max(1, players - 1)}` : `c${Math.max(1, players - 1)}`)}>
+        {(vsAi || aiAllowed || remote) && (
+          <button className="link" disabled={!vsAi && !aiAllowed} title={vsAi ? undefined : noAiWhy} onClick={() => against(vsAi ? `h${Math.max(1, players - 1)}` : `c${Math.max(1, players - 1)}`)}>
           {vsAi ? 'or open the table to other players' : 'or play against the computer'}
         </button>
         )}
