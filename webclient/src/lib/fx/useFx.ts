@@ -97,12 +97,15 @@ function describe(e: FxEvent): string {
   }
 }
 
-/** True when the animations play: the setting is on, the system does not ask for reduced motion, and the board is flat. */
-export function animationsOn(): boolean {
-  if (typeof window === 'undefined') return false
-  const ui = useSettings.getState().ui
-  if (!ui.animations || ui.view === '3d') return false
+/** True when things may move: the setting is on and the system does not ask for reduced motion. */
+export function motionOn(): boolean {
+  if (typeof window === 'undefined' || !useSettings.getState().ui.animations) return false
   return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+/** True when the flat board's animations play over it (the 3D table moves its own cards). */
+export function animationsOn(): boolean {
+  return useSettings.getState().ui.view !== '3d' && motionOn()
 }
 
 /** a player losing life to a combat strike keeps showing the old total until the attacker lands */

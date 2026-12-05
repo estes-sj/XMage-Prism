@@ -11,6 +11,8 @@ async function open(page: Page, fixture = 'board', query = '') {
   await expect(page.getByTestId('board')).toBeVisible()
   await page.getByTestId('view-toggle').click()
   await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+  // the scene mounts a moment after its canvas
+  await page.waitForFunction(() => !!window.__table3d)
 }
 
 const screenOf = (page: Page, name: string) => page.evaluate((n) => window.__table3d?.screenOf(n) ?? null, name)

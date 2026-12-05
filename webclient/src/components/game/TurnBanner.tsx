@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { animationsOn, useFx } from '../../lib/fx/useFx'
+import { motionOn, useFx } from '../../lib/fx/useFx'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -19,7 +19,7 @@ export function TurnBanner() {
     const before = last.current
     last.current = key
     // not for the board a page opens on
-    if (!key || !before || before === key || !animationsOn() || useFx.getState().queue.length > 6) return
+    if (!key || !before || before === key || !motionOn() || useFx.getState().queue.length > 6) return
     setTurn(Number(key.split(':')[0]))
     const timer = setTimeout(() => setTurn(null), SHOWN_MS / speed)
     return () => clearTimeout(timer)

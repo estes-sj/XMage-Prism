@@ -12,6 +12,8 @@ import { useTablesReady } from '../../CardImage'
 import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
+import { motionOn } from '../../../lib/fx/useFx'
+import { useGlide } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -104,16 +106,24 @@ interface CardMeshProps {
   /** shows the pointer cursor although the card handles its own clicks (a hand card) */
   pointer?: boolean
   onHot?: (on: boolean) => void
+  /** slides and turns to a new place instead of jumping there */
+  glide?: boolean
+  /** your creature while you declare attackers: a click on it asks the arrows to show whom it could attack */
+  declares?: boolean
+  /** a card on its way out: it sinks into the table and fades */
+  leaving?: boolean
 }
 
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
-const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot }: CardMeshProps) {
+const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false }: CardMeshProps) {
+  // a card that arrives drops onto its place from above
+  const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : { y: y + 1.6 })
   const texture = useCardTexture(card)
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
   const perm = card.permanent
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
-  const phased = !!perm && !perm.phasedIn
+  const phased = (!!perm && !perm.phasedIn) || leaving
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     useHover.getState().setHover(card.id)
@@ -126,7 +136,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
     onHot?.(false)
   }
   return (
-    <group position={[x, y, z]} rotation={[tilt, tapped ? -Math.PI / 2 : 0, 0]}>
+    <group ref={place} rotation-x={tilt}>
       <group rotation-x={FLAT}>
         {tilt === 0 && (
           <mesh position={[0.05, -0.06, -0.001]}>
@@ -141,14 +151,14 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
           </mesh>
         )}
         <mesh
-          name={card.id}
+          name={leaving ? undefined : card.id}
           onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
           onPointerOver={over}
           onPointerOut={out}
         >
           <planeGeometry args={[w, h]} />
           {/* keyed: three only rebuilds the shader for a map when the material is new */}
-          <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={!texture ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
+          <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={leaving ? '#5a4038' : !texture ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
         </mesh>
       </group>
       {badges && <Badges card={card} w={w} h={h} turn={turn + (tapped ? Math.PI / 2 : 0)} />}
@@ -185,6 +195,29 @@ interface SeatProps {
   shareRows: boolean
 }
 
+const ACTIVE_FRAME = '#c99b35'
+const LEAVING_MS = 700
+
+/** The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. */
+function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
+  const [gone, setGone] = useState<{ card: Card; at: NonNullable<ReturnType<typeof cardPose>> }[]>([])
+  const before = useRef({ player, layout })
+  useEffect(() => {
+    const was = before.current
+    before.current = { player, layout }
+    if (was.player === player || !motionOn()) return
+    const left = was.player.battlefield.flatMap((card) => {
+      const went = player.graveyard.some((c) => c.id === card.id) || player.exile.some((c) => c.id === card.id)
+      const at = went && !player.battlefield.some((c) => c.id === card.id) ? cardPose(was.layout, card) : null
+      return at ? [{ card, at }] : []
+    })
+    if (!left.length) return
+    setGone((g) => [...g, ...left].slice(-12))
+    setTimeout(() => setGone((g) => g.filter((x) => !left.includes(x))), LEAVING_MS)
+  }, [player, layout])
+  return gone
+}
+
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
 const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
   const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
@@ -205,12 +238,21 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const step_ = handCount > 1 ? Math.min(HAND_W * 1.08, (handRight - handLeft - HAND_W) / (handCount - 1)) : 0
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
+  const gone = useDeparted(player, layout)
+
   // where each permanent ends up, for the toys that sit on one
   const placedAt = new Map<string, { x: number; z: number; w: number; h: number }>()
   const onCard = new Map<string, number>()
 
   return (
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
+      {/* the active seat's battlefield is framed */}
+      {player.active && (
+        <mesh rotation-x={FLAT} position-y={0.005} raycast={() => null}>
+          <planeGeometry args={[areaW + 0.52, areaD + 0.52]} />
+          <meshBasicMaterial color={ACTIVE_FRAME} toneMapped={false} />
+        </mesh>
+      )}
       <mesh rotation-x={FLAT} position-y={0.01}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
         <meshBasicMaterial color={player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
@@ -226,8 +268,12 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         placedAt.set(card.id, at)
         const i = cardInteraction(prompt, card, mine, step)
         const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn }
-        return mine ? <MovableCard key={card.id} {...props} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} />
+        const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
+        return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
+      {gone.map((g) => (
+        <CardMesh key={g.card.id} card={g.card} {...g.at} badges={false} glide leaving />
+      ))}
 
       {toys.map((toy, k) => {
         const card = placedAt.get(toy.on)
@@ -353,11 +399,14 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: {
 const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: CardMeshProps & { gameId: string; seat: SeatPose }) {
   const { drag, handlers } = useCardDrag(seat, true, (moved, at) => {
     if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h))
-    else if (!moved && uuid) void useStore.getState().answerUuid(uuid)
+    else if (!moved && uuid) {
+      if (props.declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
+      void useStore.getState().answerUuid(uuid)
+    }
   })
   return (
     <group {...handlers}>
-      <CardMesh {...props} {...(drag ? { x: drag.x, z: drag.z, y: 0.4 } : {})} pointer={!!uuid} />
+      <CardMesh {...props} {...(drag ? { x: drag.x, z: drag.z, y: 0.4 } : {})} glide={!drag} pointer={!!uuid} />
     </group>
   )
 })

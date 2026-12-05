@@ -1,23 +1,35 @@
-import { useThree } from '@react-three/fiber'
-import { memo, useEffect, useMemo, useState } from 'react'
-import { ConeGeometry, Quaternion, QuadraticBezierCurve3, TubeGeometry, Vector3 } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { BoxGeometry, ConeGeometry, Quaternion, QuadraticBezierCurve3, TubeGeometry, Vector3 } from 'three'
 import type { Game } from '../../../protocol/messages'
+import { motionOn, useFx } from '../../../lib/fx/useFx'
+import { seatColors } from '../../../lib/seats'
+import { stackOwner } from '../../../lib/stackOwner'
 import { useSettings } from '../../../lib/useSettings'
+import { useUi } from '../../../lib/useUi'
+import { useStore } from '../../../state/store'
+import { isDefenderPrompt } from '../declare'
 
-type Kind = 'attack' | 'block' | 'target'
-const COLOR: Record<Kind, string> = { attack: '#ee6464', block: '#4f97e8', target: '#d8a63f' }
+type Kind = 'attack' | 'block' | 'target' | 'proposed'
+/** the theme's accent, for three, which cannot read a CSS variable */
+const ACCENT = '#e9c566'
 const LIFT = 0.15
+/** seconds an arrow takes to draw itself */
+const DRAW = 0.35
 
 interface Arrow {
   id: string
   kind: Kind
+  color: string
+  /** the stack entry a target arrow belongs to */
+  stack?: string
   from: [number, number, number]
   to: [number, number, number]
 }
 
-/** One arrow: an arc above the table with a head at the end. */
-const ArcArrow = memo(function ArcArrow({ kind, from, to }: Omit<Arrow, 'id'>) {
-  const { tube, head, at, turn } = useMemo(() => {
+/** One arrow: an arc above the table that draws itself, with a head at the end. A block ends in a flat bar, a proposed attack is dotted. */
+const ArcArrow = memo(function ArcArrow({ kind, color, from, to, faded }: Omit<Arrow, 'id' | 'stack'> & { faded: boolean }) {
+  const { tube, head, at, turn, dots } = useMemo(() => {
     const a = new Vector3(from[0], from[1] + LIFT, from[2])
     const b = new Vector3(to[0], to[1] + LIFT, to[2])
     const mid = a.clone().lerp(b, 0.5)
@@ -28,11 +40,12 @@ const ArcArrow = memo(function ArcArrow({ kind, from, to }: Omit<Arrow, 'id'>) {
     const tangent = curve.getTangentAt(0.97)
     return {
       tube: new TubeGeometry(new QuadraticBezierCurve3(a, mid, end), 32, 0.05, 6),
-      head: new ConeGeometry(0.16, 0.42, 10),
+      head: kind === 'block' ? new BoxGeometry(0.46, 0.08, 0.12) : new ConeGeometry(0.16, 0.42, 10),
       at: end.clone().lerp(b, 0.5),
       turn: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), tangent),
+      dots: kind === 'proposed' ? Array.from({ length: 18 }, (_, i) => curve.getPointAt(i / 19)) : [],
     }
-  }, [from, to])
+  }, [kind, from, to])
   useEffect(
     () => () => {
       tube.dispose()
@@ -40,14 +53,38 @@ const ArcArrow = memo(function ArcArrow({ kind, from, to }: Omit<Arrow, 'id'>) {
     },
     [tube, head],
   )
+  const drawn = useRef(motionOn() ? 0 : 1)
+  const [done, setDone] = useState(drawn.current === 1)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => invalidate(), [invalidate, faded])
+  useFrame((_, delta) => {
+    if (drawn.current >= 1) return
+    drawn.current = Math.min(1, drawn.current + Math.min(delta, 0.05) / DRAW)
+    tube.setDrawRange(0, Math.floor((tube.index?.count ?? 0) * drawn.current))
+    if (drawn.current === 1) setDone(true)
+    invalidate()
+  })
+  const opacity = faded ? 0.15 : 0.92
+  const paint = <meshBasicMaterial color={color} transparent opacity={opacity} toneMapped={false} />
   return (
     <group raycast={() => null}>
-      <mesh geometry={tube} raycast={() => null}>
-        <meshBasicMaterial color={COLOR[kind]} transparent opacity={0.9} toneMapped={false} />
-      </mesh>
-      <mesh geometry={head} position={at} quaternion={turn} raycast={() => null}>
-        <meshBasicMaterial color={COLOR[kind]} toneMapped={false} />
-      </mesh>
+      {dots.length ? (
+        dots.map((p, i) => (
+          <mesh key={i} position={p} raycast={() => null}>
+            <sphereGeometry args={[0.06, 8, 8]} />
+            {paint}
+          </mesh>
+        ))
+      ) : (
+        <mesh geometry={tube} raycast={() => null}>
+          {paint}
+        </mesh>
+      )}
+      {done && (
+        <mesh geometry={head} position={at} quaternion={turn} raycast={() => null}>
+          {paint}
+        </mesh>
+      )}
     </group>
   )
 })
@@ -55,11 +92,17 @@ const ArcArrow = memo(function ArcArrow({ kind, from, to }: Omit<Arrow, 'id'>) {
 const same = (a: Arrow[], b: Arrow[]) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
- * Attackers to what they attack, blockers to their attacker, and stack items to their targets, like the 2D arrows. A
- * stack item's arrow starts at the right edge of the table, the side the stack panel is on. Ends are found by object name.
+ * Attackers to what they attack, blockers to their attacker, and stack items to their targets, in seat colours like the
+ * 2D arrows. A stack item's arrow starts at the right edge of the table, the side the stack panel is on. Ends are found
+ * by object name.
  */
 export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
   const enabled = useSettings((s) => s.ui.arrows)
+  const colored = useSettings((s) => s.ui.seatColors)
+  const hover = useUi((s) => s.hoverStack)
+  const pick = useUi((s) => s.attackPick)
+  const prompt = useStore((s) => s.game?.prompt)
+  const seen = useFx((s) => s.owners)
   const get = useThree((s) => s.get)
   const [arrows, setArrows] = useState<Arrow[]>([])
 
@@ -69,33 +112,44 @@ export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
       setArrows([])
       return
     }
-    const { scene } = get()
-    scene.updateMatrixWorld()
-    const at = (id: string): [number, number, number] | null => {
-      const o = scene.getObjectByName(id)
-      if (!o) return null
-      const p = o.getWorldPosition(new Vector3())
-      return [p.x, p.y, p.z]
+    const colors = seatColors(state.players, colored)
+    const color = (playerId: string | undefined) => (colored && playerId ? (colors[playerId] ?? ACCENT) : ACCENT)
+    const holder = (id: string) => state.players.find((p) => p.battlefield.some((c) => c.id === id))?.id
+    const compute = () => {
+      const { scene } = get()
+      scene.updateMatrixWorld()
+      const at = (id: string): [number, number, number] | null => {
+        const o = scene.getObjectByName(id)
+        if (!o) return null
+        const p = o.getWorldPosition(new Vector3())
+        return [p.x, p.y, p.z]
+      }
+      const out: Arrow[] = []
+      const add = (id: string, kind: Kind, tint: string, from: [number, number, number] | null, toId: string, stack?: string) => {
+        const to = at(toId)
+        if (from && to) out.push({ id, kind, color: tint, stack, from, to })
+      }
+      for (const g of state.combat) {
+        for (const attacker of g.attackers) add(`a-${attacker}`, 'attack', color(holder(attacker)), at(attacker), g.defenderId)
+        for (const blocker of g.blockers) for (const attacker of g.attackers) add(`b-${blocker}-${attacker}`, 'block', color(holder(blocker)), at(blocker), attacker)
+      }
+      if (pick && isDefenderPrompt(state, prompt)) for (const target of prompt?.event.targets ?? []) add(`p-${target}`, 'proposed', color(state.myPlayerId), at(pick.attacker), target)
+      state.stack.forEach((item, i) => {
+        const tint = color(stackOwner(state, item, seen)?.id)
+        for (const target of new Set(item.targets)) add(`t-${item.id}-${target}`, 'target', tint, [stackX, 0.5, i * 0.6], target, item.id)
+      })
+      setArrows((prev) => (same(prev, out) ? prev : out))
     }
-    const out: Arrow[] = []
-    const add = (id: string, kind: Kind, from: [number, number, number] | null, toId: string) => {
-      const to = at(toId)
-      if (from && to) out.push({ id, kind, from, to })
-    }
-    for (const g of state.combat) {
-      for (const attacker of g.attackers) add(`a-${attacker}`, 'attack', at(attacker), g.defenderId)
-      for (const blocker of g.blockers) for (const attacker of g.attackers) add(`b-${blocker}-${attacker}`, 'block', at(blocker), attacker)
-    }
-    state.stack.forEach((item, i) => {
-      for (const target of new Set(item.targets)) add(`t-${item.id}-${target}`, 'target', [stackX, 0.5, i * 0.6], target)
-    })
-    setArrows((prev) => (same(prev, out) ? prev : out))
-  }, [state, enabled, get, stackX])
+    compute()
+    // cards glide to their places, the ends are read again once they are there
+    const settle = setTimeout(compute, 450 / (useSettings.getState().ui.animSpeed || 1))
+    return () => clearTimeout(settle)
+  }, [state, enabled, colored, pick, prompt, seen, get, stackX])
 
   return (
     <>
       {arrows.map((a) => (
-        <ArcArrow key={a.id} kind={a.kind} from={a.from} to={a.to} />
+        <ArcArrow key={a.id} kind={a.kind} color={a.color} from={a.from} to={a.to} faded={!!hover && a.stack !== hover} />
       ))}
     </>
   )
