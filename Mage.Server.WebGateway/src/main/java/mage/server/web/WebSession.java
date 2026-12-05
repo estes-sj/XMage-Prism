@@ -101,7 +101,7 @@ final class WebSession {
         leaveToys();
         RemoteLink link = remote;
         if (link != null) {
-            link.stop();
+            link.stop(true);
             return;
         }
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.LostConnection, true);
@@ -123,7 +123,8 @@ final class WebSession {
         int port = payload.path("remote").path("port").asInt(17171);
         Dto.Settings settings = payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null;
         mage.players.net.UserData data = SettingsSupport.toUserData(settings == null ? SettingsSupport.defaults() : settings, userIdStr);
-        RemoteLink link = RemoteLink.open(host, port, user, password, data, this::sendCallback, why -> send("remoteLost", p -> p.put("message", why)));
+        RemoteLink link = RemoteLink.open(host, port, user, password, payload.path("restoreSessionId").asText(""), data, this::sendCallback,
+                why -> send("remoteLost", p -> p.put("message", why)));
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.DisconnectedByUser, true);
         remote = link;
         server = link.server();
@@ -134,6 +135,7 @@ final class WebSession {
             p.put("connected", true);
             p.put("registered", false);
             p.put("remote", link.host());
+            p.put("remoteSessionId", link.sessionId());
             p.put("serverVersion", server.getServerState().getVersion().toString());
         });
     }
@@ -320,6 +322,13 @@ final class WebSession {
                     p.set("messages", Json.MAPPER.valueToTree(out));
                     p.put("version", Main.getVersion().toString());
                 });
+                break;
+            }
+            case "signOut": {
+                // a real sign-out: on another XMage server the seats are given up at once, not kept for a reconnect
+                RemoteLink link = remote;
+                if (link != null) link.stop(false);
+                reply(id, p -> p.put("signedOut", true));
                 break;
             }
             case "ping":

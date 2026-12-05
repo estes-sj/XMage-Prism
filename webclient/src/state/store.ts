@@ -272,6 +272,26 @@ export const useStore = create<Store>((set, get) => {
   // kept in memory only, so a dropped socket can sign back in without asking again
   let loginPassword = ''
   let loginRemote: RemoteServer | null = null
+
+  // the session on another XMage server, kept for this tab: signing in again with it puts the player back in their games
+  const REMOTE_SESSION_KEY = 'xmage.remoteSession'
+  const remoteRestore = (user: string, remote: RemoteServer | null): string => {
+    if (!remote) return ''
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(REMOTE_SESSION_KEY) ?? 'null') as { user: string; host: string; id: string } | null
+      return saved && saved.user === user && saved.host === remote.host ? saved.id : ''
+    } catch {
+      return ''
+    }
+  }
+  const keepRemoteSession = (user: string, remote: RemoteServer | null, id: string | undefined) => {
+    try {
+      if (remote && id) sessionStorage.setItem(REMOTE_SESSION_KEY, JSON.stringify({ user, host: remote.host, id }))
+      else sessionStorage.removeItem(REMOTE_SESSION_KEY)
+    } catch {
+      // without it a reload on another server starts afresh
+    }
+  }
   let signedOut = true
 
   // board updates and chat lines are applied together once the socket goes quiet for a moment: hundreds of tokens made
@@ -315,14 +335,15 @@ export const useStore = create<Store>((set, get) => {
       if (signedOut) break
       try {
         await client.connect(gatewayUrl)
-        const { connected } = await client.call<{ connected: boolean }>('connect', {
+        const { connected, remoteSessionId } = await client.call<{ connected: boolean; remoteSessionId?: string }>('connect', {
           username,
           password: loginPassword,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
-          ...(loginRemote ? { remote: loginRemote } : {}),
+          ...(loginRemote ? { remote: loginRemote, restoreSessionId: remoteRestore(username, loginRemote) } : {}),
         })
         if (connected) {
+          keepRemoteSession(username, loginRemote, remoteSessionId)
           set({ reconnecting: false, error: null })
           void get().refreshLobby()
           void joinRoomChat()
@@ -672,13 +693,14 @@ export const useStore = create<Store>((set, get) => {
         loginPassword = password
         loginRemote = remote
         await client.connect(url)
-        const { connected, registered, remote: on } = await client.call<{ connected: boolean; registered: boolean; remote?: string }>('connect', {
+        const { connected, registered, remote: on, remoteSessionId } = await client.call<{ connected: boolean; registered: boolean; remote?: string; remoteSessionId?: string }>('connect', {
           username,
           password,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
-          ...(remote ? { remote } : {}),
+          ...(remote ? { remote, restoreSessionId: remoteRestore(username, remote) } : {}),
         })
+        keepRemoteSession(username, remote, remoteSessionId)
         if (!connected) {
           client.close()
           set({ error: 'The server refused this username' })
@@ -703,7 +725,11 @@ export const useStore = create<Store>((set, get) => {
     disconnect() {
       signedOut = true
       clearInterval(keepAlive)
-      client.close()
+      // on another XMage server, give the seats up at once rather than keep them for a reconnect
+      if (get().remote) {
+        keepRemoteSession('', null, undefined)
+        void client.call('signOut').catch(() => undefined).finally(() => client.close())
+      } else client.close()
       set({ status: 'idle', reconnecting: false, remote: null, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 

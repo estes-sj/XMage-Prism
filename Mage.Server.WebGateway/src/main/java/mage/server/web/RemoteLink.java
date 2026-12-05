@@ -23,6 +23,12 @@ final class RemoteLink {
 
     private static final Logger logger = Logger.getLogger(RemoteLink.class);
     private static final int CONNECT_SECONDS = 20;
+    /** sign-ins wait on the network: their own threads, not the common pool the deck checks use */
+    private static final java.util.concurrent.ExecutorService CONNECTING = java.util.concurrent.Executors.newFixedThreadPool(4, r -> {
+        Thread t = new Thread(r, "web-gateway-remote-connect");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final SessionImpl session;
     private final MageServer server;
@@ -51,7 +57,7 @@ final class RemoteLink {
      * Signs in on host:port as the user. `events` gets that server's callbacks, `lost` is told when the link drops
      * without {@link #stop()}. Throws with a message for the player when the server refuses or does not answer.
      */
-    static RemoteLink open(String host, int port, String user, String password, UserData userData, Consumer<ClientCallback> events, Consumer<String> lost) throws Exception {
+    static RemoteLink open(String host, int port, String user, String password, String restoreSessionId, UserData userData, Consumer<ClientCallback> events, Consumer<String> lost) throws Exception {
         RemoteServers.check(host, port);
         StringBuilder problem = new StringBuilder();
         RemoteLink[] self = new RemoteLink[1];
@@ -93,6 +99,8 @@ final class RemoteLink {
             }
         };
         SessionImpl session = new SessionImpl(client);
+        // the session of a page that lost its connection: the server puts the player back into their tables and games
+        session.setRestoreSessionId(restoreSessionId == null ? "" : restoreSessionId);
         Connection connection = new Connection();
         connection.setHost(host);
         connection.setPort(port);
@@ -102,7 +110,7 @@ final class RemoteLink {
         connection.setUserData(userData);
         // connectStart waits on remoting threads: give up after a while rather than hold the socket's thread
         // a refusal (wrong version, name taken) comes back through showMessage
-        CompletableFuture<Boolean> started = CompletableFuture.supplyAsync(() -> session.connectStart(connection));
+        CompletableFuture<Boolean> started = CompletableFuture.supplyAsync(() -> session.connectStart(connection), CONNECTING);
         boolean ok;
         try {
             ok = started.get(CONNECT_SECONDS, TimeUnit.SECONDS);
@@ -126,11 +134,14 @@ final class RemoteLink {
         return link;
     }
 
-    /** Signs out there, so no one is left sitting at that server's tables after the page closes. */
-    void stop() {
+    /**
+     * Leaves that server. `keep` is for a page that only lost its connection: the server keeps the player's seats for a few
+     * minutes, as for a Swing client that crashed, so the page can sign in again and play on. Signing out does not keep.
+     */
+    void stop(boolean keep) {
         stopping = true;
         try {
-            session.connectStop(false, false);
+            session.connectStop(false, keep);
         } catch (Exception e) {
             logger.debug("signing out of " + host + " failed", e);
         }
