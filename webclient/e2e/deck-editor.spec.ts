@@ -55,10 +55,33 @@ test.describe('deck editor', () => {
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
+    // the zoomed card turns towards the pointer
+    const turn = () => page.locator('[data-testid=zoom] .zoom-card').evaluate((el) => parseFloat(el.style.getPropertyValue('--ry')))
+    const at = (await page.locator('[data-testid=card-browser] .result').first().boundingBox())!
+    await page.mouse.move(at.x + 2, at.y + 2)
+    await expect.poll(turn).toBeLessThan(0)
     await page.keyboard.up('z')
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByLabel('Search cards').type('z')
     await expect(page.getByTestId('zoom')).toHaveCount(0)
+  })
+
+  test('the deck\'s card in the overview and in the lobby can be zoomed', async ({ page }) => {
+    await login(page, uniqueName('deckz'))
+    await page.locator('.deck-chip', { hasText: 'Krenko' }).first().click()
+    await expect(page.getByTestId('deck-card')).toContainText('Krenko')
+    await page.locator('.deck-face').hover()
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom')).toBeVisible()
+    await page.keyboard.up('z')
+    await expect(page.getByTestId('zoom')).toHaveCount(0)
+    await page.getByTestId('open-editor').click()
+    await expect(page.locator('.ed-face').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
+    await page.locator('.ed-face').hover()
+    await expect(page.locator('.card-preview .preview-card')).toBeVisible()
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom')).toBeVisible()
+    await page.keyboard.up('z')
   })
 
   test('the stats tabs switch between the curve, colours, types and rarity', async ({ page }) => {

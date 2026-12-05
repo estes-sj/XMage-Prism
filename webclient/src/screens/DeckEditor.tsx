@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 import { CardImage } from '../components/CardImage'
+import { CardZoom, useZoomKey } from '../components/CardZoom'
+import { useTilt } from '../lib/useTilt'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
 import { loadCardTokens, tokenNames } from '../lib/cardTokens'
@@ -65,7 +67,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [loadedName, setLoadedName] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
-  const [zoomed, setZoomed] = useState(false)
+  // hold Z to enlarge the card under the pointer, as in the game
+  const zoomed = useZoomKey()
+  const tilt = useTilt<HTMLDivElement>()
   const [moreStats, setMoreStats] = useState(false)
   /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
   const [missing, setMissing] = useState<Missing[]>([])
@@ -89,22 +93,6 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
     // only on opening, later edits must not be overwritten by the lobby's copy
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // hold Z to enlarge the card under the pointer, as in the game; typing in a field is left alone
-  useEffect(() => {
-    const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
-    const down = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'z' && !e.repeat && !typing(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) setZoomed(true)
-    }
-    const up = (e: KeyboardEvent) => e.key.toLowerCase() === 'z' && setZoomed(false)
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', () => setZoomed(false))
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-    }
   }, [])
 
   const change = (fn: (d: Deck) => Deck) => {
@@ -360,7 +348,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           />
           <section className="ed-overview" data-testid="deck-stats">
             <h2>Overview</h2>
-            <div className="ed-face">{face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}</div>
+            <div className="ed-face" onMouseEnter={() => face?.card && setPreview(face.card)} onMouseLeave={() => setPreview(null)}>{face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}</div>
             <div className="ed-sum">
               <div className="ed-title">
                 {commanders.length ? commanders.map((c) => c.name).join(' & ') : deck.name || 'New deck'}
@@ -420,18 +408,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
       {shown && !zoomed && (
         <div className="card-preview" aria-hidden="true" style={previewAt()}>
-          <div className="preview-card">
+          <div ref={tilt} className="preview-card tilt">
             <CardImage card={shown} size="large" large />
+            <span className="preview-glare" />
           </div>
         </div>
       )}
-      {zoomed && shown && (
-        <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
-          <div className="zoom-card">
-            <CardImage card={shown} size="large" large />
-          </div>
-        </div>
-      )}
+      {zoomed && shown && <CardZoom card={shown} />}
       {dialog === 'import' && (
         <ImportDialog
           onClose={() => setDialog(null)}

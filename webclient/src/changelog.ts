@@ -26,6 +26,8 @@ export const CHANGES: Version[] = [
     date: '2026-12-02',
     items: [
       fix('The floating card preview no longer sits in a brown and gold box'),
+      feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
+      feature('Hold Z over your deck\'s card in the lobby or the deck editor\'s overview to see it large'),
       feature('Dialogs and Settings share the lobby\'s look, and Settings is split into Game, Steps, Board, Look and Sound & motion tabs'),
       feature('A first-time setup after your first sign-in walks through your look, board, sound and helpers (or Skip to keep the defaults), and Settings can open it again'),
       fix('The board splits its height by how full each battlefield is again (it always split it evenly in real games), while every player panel keeps the room it needs'),

@@ -222,3 +222,27 @@
     transform: none;
   }
 }
+
+/* a card turned towards the pointer by useTilt: the Z zoom and the deck editor's preview */
+.tilt {
+  transform: perspective(1400px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  transition: transform 0.08s linear;
+}
+.zoom-card.tilt.sideways {
+  transform: translate(-50%, -50%) perspective(1400px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)) rotate(90deg);
+}
+.card-preview .preview-card.tilt {
+  position: relative;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt {
+    transform: none;
+  }
+  .zoom-card.tilt.sideways {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .tilt > .preview-glare {
+    display: none;
+  }
+}

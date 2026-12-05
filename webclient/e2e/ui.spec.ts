@@ -86,8 +86,31 @@ test.describe('reading cards', () => {
     await expect(zoom).toBeVisible()
     const box = await zoom.locator('.zoom-card').boundingBox()
     expect(box!.height).toBeGreaterThan(600)
+    // the card turns towards the pointer, as the floating preview does
+    const turn = () => zoom.locator('.zoom-row').evaluate((el) => parseFloat(el.style.getPropertyValue('--ry')))
+    await page.mouse.move(5, 300)
+    await expect.poll(turn).toBeLessThan(0)
+    await page.mouse.move(page.viewportSize()!.width - 5, 300)
+    await expect.poll(turn).toBeGreaterThan(0)
     await page.keyboard.up('z')
     await expect(zoom).toBeHidden()
+  })
+
+  test('the log switches between the visual and the text style, and folds to one line', async ({ page }) => {
+    await open(page, 'board', '')
+    // the demo writes a line for a land played, or for one it cannot play
+    await page.locator('.hand .card-tile[data-name="Plains"]').first().click()
+    const log = page.getByTestId('log')
+    await expect(log.locator('.log-line.visual').first()).toBeVisible()
+    await page.getByTestId('log-style').click()
+    await expect(log.locator('.log-line').first()).toBeVisible()
+    await expect(log.locator('.log-line.visual')).toHaveCount(0)
+    await page.getByTestId('log-style').click()
+    await expect(log.locator('.log-line.visual').first()).toBeVisible()
+    await page.getByTestId('log-fold').click()
+    await expect(page.getByTestId('log-panel')).toHaveClass(/folded/)
+    await page.getByTestId('log-fold').click()
+    await expect(page.getByTestId('log-panel')).not.toHaveClass(/folded/)
   })
 
   test('G opens the graveyard and G closes it', async ({ page }) => {
