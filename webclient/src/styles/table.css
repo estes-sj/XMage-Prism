@@ -655,6 +655,14 @@
   .dock .dock-row {
     height: 62px;
   }
+  /* wide enough for two answers, auto-pass and Undo, so the first button does not move as their number changes */
+  .game .dock .prompt .prompt-buttons {
+    min-width: 400px;
+    justify-content: flex-start;
+  }
+  .game .dock .prompt .prompt-buttons .undo {
+    margin-left: auto;
+  }
 }
 .dock .prompt {
   outline: 0;
@@ -984,5 +992,17 @@ button.pile:focus-visible .pile-cards {
   .game .topbar a.link,
   .game .topbar > a {
     display: none;
+  }
+}
+
+/* on a laptop screen the step goes under the question, so neither is cut off beside the fixed room of the buttons */
+@media (min-width: 1001px) and (max-width: 1560px) {
+  .game .dock .prompt:not(.waiting-for) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title buttons'
+      'sub buttons';
+    align-content: center;
+    row-gap: 1px;
   }
 }
