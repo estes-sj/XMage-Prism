@@ -4,6 +4,7 @@ import { keywordsOf } from '../lib/keywords'
 import { useCardIndex } from '../lib/useCardIndex'
 import { RulesLine } from '../lib/richText'
 import { CardFace, CardImage } from './CardImage'
+import { knownFaceDown } from '../images/resolver'
 import { CardDetails } from './CardDetails'
 
 const WIDTH = 280
@@ -62,7 +63,7 @@ export function CardPreview() {
   if (!card || !pos || zoom || !canHover()) return null
   // an ability is read on its source card's picture, with the ability's own text beside it
   const picture = card.source ?? card
-  const hasImage = !picture.ability && !picture.faceDown && !!picture.setCode
+  const hasImage = !picture.ability && (!picture.faceDown || !!knownFaceDown(picture)) && !!picture.setCode
   const keywords = card.faceDown ? [] : keywordsOf(card.rules)
 
   return (

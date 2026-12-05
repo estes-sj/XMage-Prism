@@ -91,7 +91,15 @@ export function imageCandidates(card: Card, size: ImageSize = 'normal'): string[
   return directCandidates(card, size).map(viaGateway)
 }
 
+/** The real name of a face-down card this player may look at (a hideaway card, their own morph): the engine names it "Face Down: <name>". */
+export function knownFaceDown(card: Card): string | null {
+  return card.faceDown ? (card.name?.match(/^Face Down: (.+)$/)?.[1] ?? null) : null
+}
+
 function directCandidates(card: Card, size: ImageSize): string[] {
+  // the engine sends no printing for it, so the picture is looked up by name
+  const known = knownFaceDown(card)
+  if (known) return [sized(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(known)}`, size, false)]
   if (card.faceDown || card.ability || !card.setCode) return []
   const back = !!card.permanent?.transformed || !!card.backFace
   const set = card.setCode

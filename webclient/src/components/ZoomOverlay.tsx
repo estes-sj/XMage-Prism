@@ -2,6 +2,7 @@ import { useCardIndex } from '../lib/useCardIndex'
 import { useHover } from '../lib/hover'
 import { useTilt } from '../lib/useTilt'
 import { CardFace, CardImage } from './CardImage'
+import { knownFaceDown } from '../images/resolver'
 import { CardDetails } from './CardDetails'
 
 /**
@@ -18,7 +19,7 @@ export function ZoomOverlay() {
   const card = index.get(cardId ?? lastId ?? '')
   if (!zoom || !card) return null
   const shown = card.source ?? card
-  const image = !shown.ability && !shown.faceDown && !!shown.setCode
+  const image = !shown.ability && (!shown.faceDown || !!knownFaceDown(shown)) && !!shown.setCode
   // the picture of a Room is a portrait file with the card lying on its side
   const sideways = image && shown.subtypes.includes('Room')
   // the other face of a double-faced card beside it: the picture shows the back when either flag is set

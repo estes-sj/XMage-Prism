@@ -132,7 +132,7 @@ export const CardImage = memo(function CardImage({ card, size = 'normal', large 
   const current = tried.key === key ? tried : { key, index: 0, loaded: false }
   const src = candidates[current.index]
 
-  if (card.faceDown) return <div className="card-back" />
+  if (card.faceDown && !src) return <div className="card-back" />
   if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />
   if (!src) return <CardFace card={card} large={large} />
 
@@ -150,6 +150,7 @@ export const CardImage = memo(function CardImage({ card, size = 'normal', large 
         onLoad={() => setTried({ ...current, loaded: true })}
         onError={() => setTried({ key, index: current.index + 1, loaded: false })}
       />
+      {card.faceDown && <span className="face-down-tag">Face down</span>}
     </>
   )
 })

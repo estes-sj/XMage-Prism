@@ -311,6 +311,21 @@ button.chip.action:hover {
 .card-img.loaded {
   opacity: 1;
 }
+/* a face-down card this player may look at: its picture, marked so it is not taken for a face-up card */
+.face-down-tag {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #000c;
+  border: 1px solid #e8742a;
+  color: #f3d2b4;
+  font: 600 clamp(8px, 9cqi, 13px) / 1.4 var(--ui, sans-serif);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .card-back {
   position: absolute;
   inset: 0;

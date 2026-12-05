@@ -432,3 +432,9 @@ token:Opponent:GoblinToken:1
 [must-block]
 battlefield:Human:Lightning Elemental:1
 battlefield:Opponent:Watchdog:1
+
+[hideaway]
+hand:Human:Cemetery Tampering:1
+battlefield:Human:Swamp:3
+graveyard:Human:Grizzly Bears:22
+library:Human:Lightning Bolt:6

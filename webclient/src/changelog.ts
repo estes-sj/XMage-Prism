@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
+      fix('A face-down card you may look at (a hideaway card such as Cemetery Tampering\'s, your own morph) shows its picture marked Face down, instead of a card back, so you can see what you may play'),
       feature('Hold Z over your deck\'s card in the lobby or the deck editor\'s overview to see it large'),
       feature('Dialogs and Settings share the lobby\'s look, and Settings is split into Game, Steps, Board, Look and Sound & motion tabs'),
       feature('A first-time setup after your first sign-in walks through your look, board, sound and helpers (or Skip to keep the defaults), and Settings can open it again'),

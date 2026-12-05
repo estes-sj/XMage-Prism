@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { cheatsEnabled, count, myCard, names, payAndResolve, prompt, seed, snapshot, theirCard } from './cheats'
+import { cheatsEnabled, count, myCard, names, passUntil, payAndResolve, prompt, seed, snapshot, storeCall, theirCard } from './cheats'
 
 // Real cards with special rules, one prompt shape each, seeded from the groups in docker/dev/init.txt and played
 // through the UI. The engine's rules are tested upstream; these check that the browser shows each prompt and sends
@@ -257,3 +257,35 @@ test('two triggers with long rules show their whole text when choosing which goe
   expect(cut).toBe(0)
   await dialog.screenshot({ path: test.info().outputPath('long-triggers.png') })
 })
+
+test('hideaway: Cemetery Tampering shows the hidden card face up to its owner and casts it from exile', async ({ page }) => {
+  await seed(page, 'hideaway')
+  await myCard(page, 'hand', 'Cemetery Tampering').click()
+  // the hideaway choice: the first of the top five
+  await payAndResolve(page, async () => (await count(page, true, 'battlefield', 'Cemetery Tampering')) === 1 && (await snapshot(page)).type === 'GAME_SELECT', 60_000, async (s) => {
+    if (s.type !== 'GAME_TARGET' || !/exile face down/i.test(s.message)) return false
+    await page.getByTestId('card-list-dialog').locator('.card-tile').first().click()
+    return true
+  })
+  const turn = () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.turn as number)
+  const start = await turn()
+  await passUntil(page, async () => (await turn()) >= start + 2 && (await snapshot(page)).type === 'GAME_ASK', 200_000)
+  await prompt(page, 'GAME_ASK')
+  expect((await snapshot(page)).message).toMatch(/mill three/i)
+  await storeCall(page, 'answerBoolean', true)
+  await prompt(page, 'GAME_TARGET')
+  // the hidden card shows its picture, marked face down, so its owner knows what they may play
+  const list = page.getByTestId('card-list-dialog')
+  await expect(list.locator('.face-down-tag')).toBeVisible()
+  await expect(list.locator('img.card-img')).toHaveAttribute('alt', 'Face Down: Lightning Bolt')
+  await list.locator('.card-tile').first().click()
+  await list.getByRole('button', { name: 'Done', exact: true }).click().catch(() => undefined)
+  // the Bolt goes at the opponent
+  await payAndResolve(page, async () => (await gameLog(page)).some((l) => /casts .*Lightning Bolt.* from exile/.test(l)), 30_000, async (s) => {
+    if (s.type !== 'GAME_TARGET' || !/any target/i.test(s.message)) return false
+    await page.locator('.seat.theirs .pp-head').first().click()
+    return true
+  })
+})
+
+const gameLog = (page: Page) => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.log as string[])
