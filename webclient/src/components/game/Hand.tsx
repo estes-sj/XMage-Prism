@@ -156,7 +156,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
     )
   }
   return (
-    <div className="piles" data-player={player.id} aria-label="Your zones">
+    <div className="zone-piles" data-player={player.id} aria-label="Your zones">
       {tools && (
         <div className="pile-tools">
           {showAll && (

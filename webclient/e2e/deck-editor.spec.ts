@@ -37,6 +37,15 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
   })
 
+  test('the piles of a loaded deck stand side by side', async ({ page }) => {
+    await openEditor(page)
+    await editorLoad(page, { label: 'Mono red burn (60)' })
+    await expect(page.getByTestId('deck-stats')).toContainText('60 cards')
+    const tops = await page.locator('[data-testid=deck-deck] .dpile').evaluateAll((els) => els.slice(0, 3).map((e) => e.getBoundingClientRect().top))
+    expect(tops).toHaveLength(3)
+    expect(new Set(tops).size).toBe(1)
+  })
+
   test('a card dragged onto the sideboard moves there with every copy, and back again', async ({ page }) => {
     await openEditor(page)
     await editorLoad(page, { label: 'Mono red burn (60)' })

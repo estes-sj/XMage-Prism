@@ -372,7 +372,7 @@ const floatOn = (key: number, el: Element, text: string, k: number): Float[] => 
 
 /** a player's zone: your pile at the bottom of the table when it is there, else the chip on their panel */
 const zoneEl = (playerId: string, zone: 'library' | 'graveyard' | 'hand') =>
-  document.querySelector<HTMLElement>(`.piles[data-player="${CSS.escape(playerId)}"] [data-zone="${zone}"]`) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(playerId)}"] [data-zone="${zone}"]`)
+  document.querySelector<HTMLElement>(`.zone-piles[data-player="${CSS.escape(playerId)}"] [data-zone="${zone}"]`) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(playerId)}"] [data-zone="${zone}"]`)
 
 /** the easing is per step, so a hold in the middle keeps its share of the time */
 function flight(key: number, card: Card | null, w: number, h: number, frames: Keyframe[], ms: number, easing: string, hide: HTMLElement | null): Flight {
