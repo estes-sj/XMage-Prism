@@ -74,6 +74,12 @@ export interface SeatOptions {
   deck: { source: 'same' } | { source: 'text'; text: string } | { source: 'random' | 'precon'; bracket: number; colors: string }
 }
 
+/** another XMage server, signed in on through the gateway */
+export interface RemoteServer {
+  host: string
+  port: number
+}
+
 export interface CreateTableOptions {
   name: string
   gameType: string
@@ -108,6 +114,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** the other XMage server this player signed in on, null on this one */
+  remote: string | null
   /** true when the board shows a saved fixture and there is no server behind it */
   demo: boolean
   error: string | null
@@ -134,7 +142,8 @@ interface Store {
   /** set between the games of a match, when the engine wants the deck back */
   deckRequest: DeckRequest | null
 
-  connect: (url: string, username: string, password?: string) => Promise<boolean>
+  /** signs in on this server, or with `remote` on another XMage server through it */
+  connect: (url: string, username: string, password?: string, remote?: RemoteServer | null) => Promise<boolean>
   /** reserves a name behind a password, then signs in with it */
   register: (url: string, username: string, password: string) => Promise<boolean>
   resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
@@ -262,6 +271,7 @@ export const useStore = create<Store>((set, get) => {
   let gatewayUrl = ''
   // kept in memory only, so a dropped socket can sign back in without asking again
   let loginPassword = ''
+  let loginRemote: RemoteServer | null = null
   let signedOut = true
 
   // board updates and chat lines are applied together once the socket goes quiet for a moment: hundreds of tokens made
@@ -310,6 +320,7 @@ export const useStore = create<Store>((set, get) => {
           password: loginPassword,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
+          ...(loginRemote ? { remote: loginRemote } : {}),
         })
         if (connected) {
           set({ reconnecting: false, error: null })
@@ -411,6 +422,10 @@ export const useStore = create<Store>((set, get) => {
         }
         return
       }
+      case 'remoteLost':
+        // the other XMage server dropped us: a new socket signs in there again, as after a lost connection here
+        client.close()
+        return
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
@@ -599,6 +614,7 @@ export const useStore = create<Store>((set, get) => {
   return {
     status: 'idle',
     reconnecting: false,
+    remote: null,
     demo: false,
     error: null,
     notice: null,
@@ -650,16 +666,18 @@ export const useStore = create<Store>((set, get) => {
       return ok
     },
 
-    async connect(url, username, password = '') {
+    async connect(url, username, password = '', remote = null) {
       try {
         gatewayUrl = url
         loginPassword = password
+        loginRemote = remote
         await client.connect(url)
-        const { connected, registered } = await client.call<{ connected: boolean; registered: boolean }>('connect', {
+        const { connected, registered, remote: on } = await client.call<{ connected: boolean; registered: boolean; remote?: string }>('connect', {
           username,
           password,
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
+          ...(remote ? { remote } : {}),
         })
         if (!connected) {
           client.close()
@@ -667,7 +685,7 @@ export const useStore = create<Store>((set, get) => {
           return false
         }
         signedOut = false
-        set({ username, registered: !!registered, error: null })
+        set({ username, registered: !!registered, remote: on ?? null, error: null })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
         keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)
@@ -686,7 +704,7 @@ export const useStore = create<Store>((set, get) => {
       signedOut = true
       clearInterval(keepAlive)
       client.close()
-      set({ status: 'idle', reconnecting: false, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, remote: null, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),

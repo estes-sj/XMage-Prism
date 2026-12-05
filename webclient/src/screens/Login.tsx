@@ -1,13 +1,32 @@
 import { ManaSymbol } from '../lib/richText'
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
-import { useDocsUrl } from '../lib/useDocs'
+import { useDocsUrl, useSignInPlaces } from '../lib/useDocs'
 import { avatarUrl } from '../lib/looks'
 import { defaultGatewayUrl } from '../net/gateway'
 import { ForgotPassword } from './Account'
 import { useStore } from '../state/store'
 
 const NAME_KEY = 'xmage.username'
+const SERVER_KEY = 'xmage.server'
+
+/** the server chosen last: 'here', 'hosted', 'r:host:port' for a listed XMage server, 'custom' */
+function savedServer(): string {
+  try {
+    return localStorage.getItem(SERVER_KEY) ?? 'here'
+  } catch {
+    return 'here'
+  }
+}
+
+/** the hosted Tabletop's address when it is somewhere else than this page */
+const elsewhere = (url: string) => {
+  try {
+    return url && new URL(url).origin !== location.origin ? new URL(url).origin : ''
+  } catch {
+    return ''
+  }
+}
 
 const DEMO_TITLES: Record<string, string> = {
   board: 'A normal board',
@@ -57,7 +76,25 @@ export function Login() {
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
   const [forgot, setForgot] = useState(false)
-  const valid = /^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8)
+  const places = useSignInPlaces()
+  const hosted = elsewhere(places.hostedUrl)
+  const [picked, setPicked] = useState(savedServer)
+  const [customHost, setCustomHost] = useState('')
+  const [customPort, setCustomPort] = useState('17171')
+  // a choice this server no longer offers falls back to this server
+  const listed = places.remoteServers.find((r) => `r:${r.host}:${r.port}` === picked)
+  const server = picked === 'hosted' && hosted ? 'hosted' : listed ? picked : picked === 'custom' && places.remoteCustom ? 'custom' : 'here'
+  const remote = listed && server === picked ? { host: listed.host, port: listed.port } : server === 'custom' ? { host: customHost.trim(), port: Number(customPort) || 17171 } : null
+  const valid = server === 'hosted' || (/^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8) && (server !== 'custom' || /^[A-Za-z0-9.-]+$/.test(customHost.trim())))
+  const choose = (value: string) => {
+    setPicked(value)
+    if (value !== 'here') setCreating(false)
+    try {
+      localStorage.setItem(SERVER_KEY, value)
+    } catch {
+      // not remembering the choice is fine
+    }
+  }
 
   return (
     <div className="center">
@@ -66,34 +103,72 @@ export function Login() {
         className="card-panel login"
         onSubmit={(e) => {
           e.preventDefault()
+          // the hosted Tabletop is its own site, with its own sign-in
+          if (server === 'hosted') return void location.assign(hosted)
           try {
             localStorage.setItem(NAME_KEY, name)
           } catch {
             // not remembering the name is fine
           }
-          void (creating ? register : connect)(defaultGatewayUrl(), name, password)
+          void (creating ? register(defaultGatewayUrl(), name, password) : connect(defaultGatewayUrl(), name, password, remote))
         }}
       >
         <h1 className="wordmark">XMage</h1>
         <Pips />
         <p className="muted">Name yourself, planeswalker, to join the server.</p>
+        {(hosted || places.remoteServers.length > 0 || places.remoteCustom) && (
+          <label>
+            Server
+            <select value={server} onChange={(e) => choose(e.target.value)} data-testid="server-choice">
+              <option value="here">This server ({location.host})</option>
+              {hosted && <option value="hosted">XMage Tabletop at {new URL(hosted).host}</option>}
+              {places.remoteServers.map((r) => (
+                <option key={`${r.host}:${r.port}`} value={`r:${r.host}:${r.port}`}>
+                  {r.name} ({r.host})
+                </option>
+              ))}
+              {places.remoteCustom && <option value="custom">Another XMage server…</option>}
+            </select>
+          </label>
+        )}
+        {server === 'custom' && (
+          <span className="row login-custom">
+            <input aria-label="Server address" value={customHost} onChange={(e) => setCustomHost(e.target.value)} placeholder="xmage.example.org" />
+            <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
+          </span>
+        )}
+        {remote && (
+          <p className="muted small-text" data-testid="remote-note">
+            You play on that server through this one. It must run the same XMage version; your saved boards, table toys, uploaded token art and registered name stay here.
+          </p>
+        )}
+        {server === 'hosted' ? (
+          <p className="muted small-text">That Tabletop opens in this window, sign in there.</p>
+        ) : (
+          <>
         <label>
           Username
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} />
         </label>
         <label>
           Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : 'only if the name is registered'} />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
         </label>
-        <label className="row">
-          <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
-        </label>
+        {!remote && (
+          <label className="row">
+            <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
+          </label>
+        )}
+          </>
+        )}
         <button className="primary" disabled={!valid || status === 'connecting'}>
-          {status === 'connecting' ? 'Connecting…' : 'Connect'}
+          {status === 'connecting' ? 'Connecting…' : server === 'hosted' ? 'Go there' : 'Connect'}
         </button>
-        <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
-          Forgot password?
-        </button>
+        {!remote && server !== 'hosted' && (
+          <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
+            Forgot password?
+          </button>
+        )}
         <div className="demo-links" data-testid="demo-links">
           <span className="muted small-text">No server? Play a captured game offline:</span>
           <span className="row wrap">

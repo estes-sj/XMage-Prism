@@ -58,9 +58,12 @@ final class WebSession {
     });
 
     private final ManagerFactory managers;
-    private final MageServer server;
+    /** this server, or the other XMage server the player signed in on (see RemoteLink) */
+    private MageServer server;
     private final WsContext ws;
-    private final String sessionId = UUID.randomUUID().toString();
+    private String sessionId = UUID.randomUUID().toString();
+    /** set while the player plays on another XMage server */
+    private volatile RemoteLink remote;
     private long seq;
     private String userName = "";
     /** logged in with a registered name's password, so the name is really this player's */
@@ -96,7 +99,43 @@ final class WebSession {
 
     void close() {
         leaveToys();
+        RemoteLink link = remote;
+        if (link != null) {
+            link.stop();
+            return;
+        }
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.LostConnection, true);
+    }
+
+    /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
+    private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
+            "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore");
+
+    /**
+     * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
+     * for the socket is closed, and the name is never a registered one here.
+     */
+    private void connectRemote(String id, JsonNode payload, String user, String password) throws Exception {
+        if (remote != null || !userName.isEmpty()) {
+            throw new IllegalArgumentException("Already signed in, reload the page to change servers.");
+        }
+        String host = payload.path("remote").path("host").asText("");
+        int port = payload.path("remote").path("port").asInt(17171);
+        Dto.Settings settings = payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null;
+        mage.players.net.UserData data = SettingsSupport.toUserData(settings == null ? SettingsSupport.defaults() : settings, userIdStr);
+        RemoteLink link = RemoteLink.open(host, port, user, password, data, this::sendCallback, why -> send("remoteLost", p -> p.put("message", why)));
+        managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.DisconnectedByUser, true);
+        remote = link;
+        server = link.server();
+        sessionId = link.sessionId();
+        userName = user;
+        registered = false;
+        reply(id, p -> {
+            p.put("connected", true);
+            p.put("registered", false);
+            p.put("remote", link.host());
+            p.put("serverVersion", server.getServerState().getVersion().toString());
+        });
     }
 
     void onMessage(String text) {
@@ -113,6 +152,9 @@ final class WebSession {
             if (userName != null && !"connect".equals(type)) {
                 // the server drops a user it has not heard from in about three minutes
                 server.ping(sessionId, "web");
+            }
+            if (remote != null && LOCAL_ONLY.contains(type)) {
+                throw new IllegalArgumentException("That is not available while you play on " + remote.host() + ".");
             }
             handle(id, type, msg.path("payload"));
         } catch (IllegalArgumentException | JsonProcessingException e) {
@@ -163,6 +205,10 @@ final class WebSession {
                 }
                 String user = payload.path("username").asText("");
                 String password = payload.path("password").asText("");
+                if (payload.path("remote").isObject()) {
+                    connectRemote(id, payload, user, password);
+                    break;
+                }
                 // the server runs without authentication so anyone may join by name. A registered name is the
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
                 AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
@@ -537,7 +583,7 @@ final class WebSession {
             case "joinTable": {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
-                DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+                if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -770,7 +816,7 @@ final class WebSession {
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
-        DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+        if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
 
         List<PlayerType> others = new ArrayList<>();
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
@@ -818,6 +864,8 @@ final class WebSession {
             throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
+        // which seat the server refused, for the message
+        String refused = joined ? "a computer's" : "your";
         String aiText = payload.path("aiDeckText").asText("");
         for (int i = 0; i < others.size(); i++) {
             PlayerType type = others.get(i);
@@ -844,7 +892,8 @@ final class WebSession {
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());
-            throw new IllegalStateException("The table could not be filled, a deck was refused for " + deckType + ".");
+            throw new IllegalStateException("The table could not be filled: the server refused " + refused + " seat"
+                    + (remote != null ? " (" + remote.host() + " may not allow computer players, or knows a card of the deck under another printing)" : ", its deck for " + deckType) + ".");
         }
         // a table of only computers is full, so there is nobody to wait for
         if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
@@ -993,7 +1042,7 @@ final class WebSession {
         List<String> lines = GameSnapshots.open(GameSnapshots.file(fromGameId, turn));
         java.util.Set<String> waiting = new java.util.TreeSet<>(humans);
         waiting.remove(userName);
-        List<WebSession> askees = WebGateway.sessions.values().stream().filter(s -> waiting.contains(s.userName)).collect(java.util.stream.Collectors.toList());
+        List<WebSession> askees = WebGateway.sessions.values().stream().filter(s -> s.remote == null && waiting.contains(s.userName)).collect(java.util.stream.Collectors.toList());
         for (String name : waiting) {
             if (askees.stream().noneMatch(s -> s.userName.equals(name))) {
                 throw new IllegalArgumentException(name + " is not on the web client, so cannot be asked to agree");

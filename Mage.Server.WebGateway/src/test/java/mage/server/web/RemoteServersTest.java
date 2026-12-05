@@ -1,0 +1,31 @@
+package mage.server.web;
+
+import org.junit.jupiter.api.Test;
+
+import java.net.InetAddress;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class RemoteServersTest {
+
+    @Test
+    void readsTheList() {
+        assertThat(RemoteServers.parse(RemoteServers.DEFAULTS)).extracting(RemoteServers.Server::host).containsExactly("beta.xmage.today", "mage.xdhs.net");
+        assertThat(RemoteServers.parse("Mine=Example.org, bad, Other=x.org:abc")).containsExactly(new RemoteServers.Server("Mine", "example.org", 17171));
+    }
+
+    @Test
+    void privateAddressesAreNotPublic() throws Exception {
+        for (String ip : new String[]{"127.0.0.1", "10.1.2.3", "192.168.1.25", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0", "::1", "fd00::1"}) {
+            assertThat(RemoteServers.isPublic(InetAddress.getByName(ip))).as(ip).isFalse();
+        }
+        assertThat(RemoteServers.isPublic(InetAddress.getByName("1.1.1.1"))).isTrue();
+    }
+
+    @Test
+    void anUnlistedHostIsRefusedUnlessCustomHostsAreAllowed() {
+        // REMOTE_CUSTOM is not set in the test environment
+        assertThatThrownBy(() -> RemoteServers.check("192.168.1.25", 17171)).hasMessageContaining("only connects");
+    }
+}

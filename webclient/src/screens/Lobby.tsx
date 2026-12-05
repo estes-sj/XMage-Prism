@@ -362,6 +362,15 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setSeeded(true)
     if (!serverState.gameTypes.some((g) => g.name === COMMANDER_GAME)) setGameType('Two Player Duel')
   }, [serverState, seeded])
+  // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
+  const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
+  const aiAllowed = aiKinds.length > 0
+  useEffect(() => {
+    if (!aiAllowed && computers > 0) {
+      setHumans(Math.max(1, computers))
+      setComputers(0)
+    } else if (aiAllowed && !aiKinds.includes(aiKind)) setAiKind(aiKinds[0])
+  }, [aiAllowed, aiKinds, aiKind, computers])
   // precons are commander decks
   useEffect(() => {
     if (!isCommander(gameType) && aiDeck === 'precon') setAiDeck('random')
@@ -530,13 +539,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </button>
           ))}
         </div>
-        <PresetBar current={presetNow} apply={applyPreset} />
+        {aiAllowed && <PresetBar current={presetNow} apply={applyPreset} />}
         <div className="quick">
           <label>
             Against
             <select aria-label="Opponents" value={vsAi && humans === 0 ? `c${computers}` : !vsAi ? `h${humans}` : 'mixed'} onChange={(e) => against(e.target.value)}>
               {vsAi && humans > 0 && <option value="mixed">{computers} computer{computers > 1 ? 's' : ''} and {humans} open seat{humans > 1 ? 's' : ''}</option>}
-              {seatChoices.map((n) => (
+              {aiAllowed && seatChoices.map((n) => (
                 <option key={`c${n}`} value={`c${n}`}>{n} computer{n > 1 ? 's' : ''}</option>
               ))}
               {seatChoices.map((n) => (
@@ -591,7 +600,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             setRows={setEach}
             commander={isCommander(gameType)}
             deckType={deckType}
-            kinds={[{ value: 'COMPUTER_MAD', label: 'Computer (mad)' }, ...(serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') ? [{ value: 'COMPUTER_MONTE_CARLO', label: 'Computer (monte carlo)' }] : [])]}
+            kinds={aiKinds.map((k) => ({ value: k, label: k === 'COMPUTER_MAD' ? 'Computer (mad)' : 'Computer (monte carlo)' }))}
             saved={saved}
             minSkill={minSkillOf}
             onProblem={setProblem}
@@ -785,9 +794,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </span>
           <span className="go-arrow" aria-hidden="true">›</span>
         </button>
-        <button className="link" onClick={() => against(vsAi ? `h${Math.max(1, players - 1)}` : `c${Math.max(1, players - 1)}`)}>
+        {(vsAi || aiAllowed) && (
+          <button className="link" onClick={() => against(vsAi ? `h${Math.max(1, players - 1)}` : `c${Math.max(1, players - 1)}`)}>
           {vsAi ? 'or open the table to other players' : 'or play against the computer'}
         </button>
+        )}
         {problem && (
           <div className="bad problem" role="alert" data-testid="create-problem">
             {problem}
@@ -804,6 +815,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
 export function Lobby() {
   const refresh = useStore((s) => s.refreshLobby)
   const username = useStore((s) => s.username)
+  const remote = useStore((s) => s.remote)
   const disconnect = useStore((s) => s.disconnect)
   const [deckType, setDeckType] = useState(COMMANDER_DECK)
   const about = useUi((s) => s.aboutOpen)
@@ -825,7 +837,7 @@ export function Lobby() {
       <header className="topbar">
         <h1 className="wordmark">XMage</h1>
         <Pips />
-        <span className="muted">Signed in as {username}</span>
+        <span className="muted">Signed in as {username}{remote ? ` on ${remote}` : ''}</span>
         <span className="spacer" />
         {registered && (
           <button className="small" onClick={() => setAccount(true)} data-testid="account-button">

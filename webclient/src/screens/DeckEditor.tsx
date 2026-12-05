@@ -64,6 +64,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [sets, setSets] = useState<SetInfo[]>([])
   const { decks: saved, save: saveDeck, remove: removeDeck } = useDecks()
   const editing = useUi((s) => s.editing)
+  const remote = useStore((s) => s.remote)
   /** the saved deck being edited, so a new name renames it instead of taking another slot */
   const [loadedName, setLoadedName] = useState('')
   const [note, setNote] = useState<string | null>(null)
@@ -311,9 +312,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
               <button role="menuitem" onClick={() => (close(), setDialog('legality'))} disabled={!deck.main.length}>
                 Validate
               </button>
-              <button role="menuitem" onClick={() => (close(), setDialog('tokenArt'))} title="The token art you uploaded">
-                Token art
-              </button>
+              {!remote && (
+                <button role="menuitem" onClick={() => (close(), setDialog('tokenArt'))} title="The token art you uploaded">
+                  Token art
+                </button>
+              )}
             </>
           )}
         </Menu>

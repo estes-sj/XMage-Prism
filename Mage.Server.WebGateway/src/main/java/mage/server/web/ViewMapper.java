@@ -667,7 +667,8 @@ final class ViewMapper {
         if (m == null) {
             return new Dto.ManaPool(0, 0, 0, 0, 0, 0, List.of());
         }
-        List<Dto.RestrictedMana> restricted = m.getRestricted().stream()
+        // null from another XMage server: its mana pool view has no restricted parts (an addition of this fork)
+        List<Dto.RestrictedMana> restricted = (m.getRestricted() == null ? List.<ManaPoolView>of() : m.getRestricted()).stream()
                 .map(r -> new Dto.RestrictedMana(r.getRestriction(), r.getWhite(), r.getBlue(), r.getBlack(), r.getRed(), r.getGreen(), r.getColorless()))
                 .collect(Collectors.toList());
         return new Dto.ManaPool(m.getWhite(), m.getBlue(), m.getBlack(), m.getRed(), m.getGreen(), m.getColorless(), restricted);

@@ -401,3 +401,12 @@ button.link {
   color: var(--gold);
   margin: 2px 0 4px;
 }
+
+/* another XMage server typed in: its address and port side by side */
+.card-panel.login .login-custom {
+  gap: 6px;
+}
+.card-panel.login .login-custom input:last-child {
+  width: 80px;
+  flex: none;
+}

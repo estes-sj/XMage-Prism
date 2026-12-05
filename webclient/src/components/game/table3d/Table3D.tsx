@@ -638,7 +638,8 @@ export default function Table3D() {
   const cardRolls = useStore((s) => s.game?.cardRolls ?? NO_TOYS)
   // a card's dice lie in the middle of the roller's near edge, away from the toy bar's toys at the left
   const shown = useMemo(() => [...toys, ...cardRolls.map((t, i) => ({ ...t, x: (i - (cardRolls.length - 1) / 2) * 1.5, z: areaD / 2 - 0.6 }))], [toys, cardRolls])
-  const canAddToys = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
+  // table toys live on this server, not on another XMage server
+  const canAddToys = useStore((s) => !!s.game && !s.game.watching && !s.game.replay && !s.remote)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
   const n = state?.players.length ?? 0

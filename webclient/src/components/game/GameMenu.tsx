@@ -16,6 +16,7 @@ export function GameMenu() {
   }, [loadedAt])
   const ref = useRef<HTMLDivElement>(null)
   const game = useStore((s) => s.game)
+  const remote = useStore((s) => s.remote)
   const act = useStore((s) => s.playerAction)
   const apply = useStore((s) => s.applyEngineSettings)
   const concedeMatch = useStore((s) => s.concedeMatch)
@@ -90,9 +91,12 @@ export function GameMenu() {
                   {label}
                 </button>
               ))}
-              <button className="menu-item" onClick={() => (setOpen(false), setSaved(true))} data-testid="saved-boards-open">
-                Load a saved board, after a restart
-              </button>
+              {/* saved boards are kept by this server, not by another XMage server */}
+              {!remote && (
+                <button className="menu-item" onClick={() => (setOpen(false), setSaved(true))} data-testid="saved-boards-open">
+                  Load a saved board, after a restart
+                </button>
+              )}
             </>
           )}
           <div className="menu-sep">Hands and sideboards</div>

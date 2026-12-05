@@ -3,6 +3,28 @@ import { useEffect, useState } from 'react'
 interface ServerConfig {
   docsUrl?: string
   notice?: string
+  hostedUrl?: string
+  remoteServers?: { name: string; host: string; port: number }[]
+  remoteCustom?: boolean
+}
+
+/** Where else a player may sign in: another XMage Tabletop (a link) and the XMage servers this one connects to. */
+export interface SignInPlaces {
+  hostedUrl: string
+  remoteServers: { name: string; host: string; port: number }[]
+  remoteCustom: boolean
+}
+
+export function useSignInPlaces(): SignInPlaces {
+  const [places, setPlaces] = useState<SignInPlaces>({ hostedUrl: '', remoteServers: [], remoteCustom: false })
+  useEffect(() => {
+    let live = true
+    void loadConfig().then((c) => live && setPlaces({ hostedUrl: c.hostedUrl ?? '', remoteServers: c.remoteServers ?? [], remoteCustom: !!c.remoteCustom }))
+    return () => {
+      live = false
+    }
+  }, [])
+  return places
 }
 
 let loaded: Promise<ServerConfig> | null = null
