@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
+import { useUi } from '../../lib/useUi'
+import { useFx } from '../../lib/fx/useFx'
+import { useSeatColor } from '../../lib/seats'
+import { stackOwner } from '../../lib/stackOwner'
+import { isDefenderPrompt } from './declare'
 
 interface Arrow {
   id: string
-  kind: 'attack' | 'block' | 'target'
+  kind: 'attack' | 'block' | 'target' | 'proposed'
+  color: string
+  /** the stack entry a target arrow belongs to */
+  stack?: string
   x1: number
   y1: number
   x2: number
@@ -37,6 +45,11 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
   const game = useStore((s) => s.game?.state)
   const enabled = useSettings((s) => s.ui.arrows)
   const [arrows, setArrows] = useState<Arrow[]>([])
+  const color = useSeatColor()
+  const hover = useUi((s) => s.hoverStack)
+  const prompt = useStore((s) => s.game?.prompt)
+  const pick = useUi((s) => s.attackPick)
+  const seen = useFx((s) => s.owners)
   const frame = useRef(0)
 
   // a passive effect: the parent's ref is not attached yet when a child's layout effect first runs
@@ -51,16 +64,23 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     }
     const compute = () => {
       const box = host.getBoundingClientRect()
-      const find = (id: string) => host.querySelector(`[data-card-id="${CSS.escape(id)}"], [data-player-id="${CSS.escape(id)}"]`)
+      // an arrow at a player ends on their picture
+      const find = (id: string) =>
+        host.querySelector(`.player-panel[data-player-id="${CSS.escape(id)}"] .pp-avatar`) ?? host.querySelector(`[data-card-id="${CSS.escape(id)}"], [data-player-id="${CSS.escape(id)}"]`)
+      /** the seat that has this permanent */
+      const holder = (id: string) => game.players.find((p) => p.battlefield.some((c) => c.id === id))?.id
       const out: Arrow[] = []
       const add = (id: string, kind: Arrow['kind'], from: string, to: string) => {
+        const tint = color(holder(from))
         const a = find(from)
         const b = find(to)
         if (!a || !b || a === b) return
         const p = anchor(a, host, box)
         const q = anchor(b, host, box)
-        out.push({ id, kind, x1: p.x, y1: p.y, x2: q.x, y2: q.y })
+        out.push({ id, kind, color: tint, x1: p.x, y1: p.y, x2: q.x, y2: q.y })
       }
+      // the engine asks what the clicked attacker should attack: a dashed arrow to each choice
+      if (pick && isDefenderPrompt(game, prompt)) for (const target of prompt?.event.targets ?? []) add(`p-${target}`, 'proposed', pick.attacker, target)
       for (const group of game.combat) {
         for (const attacker of group.attackers) add(`a-${attacker}`, 'attack', attacker, group.defenderId)
         for (const blocker of group.blockers) for (const attacker of group.attackers) add(`b-${blocker}-${attacker}`, 'block', blocker, attacker)
@@ -69,12 +89,13 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         const source = host.querySelector(`[data-stack-id="${CSS.escape(item.id)}"]`)
         if (!source) continue
         // a modal spell can name the same target once per mode
+        const tint = color(stackOwner(game, item, seen)?.id)
         for (const target of new Set(item.targets)) {
           const dest = find(target)
           if (!dest) continue
           const p = anchor(source, host, box)
           const q = anchor(dest, host, box)
-          out.push({ id: `t-${item.id}-${target}`, kind: 'target', x1: p.x, y1: p.y, x2: q.x, y2: q.y })
+          out.push({ id: `t-${item.id}-${target}`, kind: 'target', color: tint, stack: item.id, x1: p.x, y1: p.y, x2: q.x, y2: q.y })
         }
       }
       show(out)
@@ -98,23 +119,26 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       observer.disconnect()
       window.removeEventListener('resize', schedule)
     }
-  }, [game, enabled, root])
+  }, [game, enabled, root, color, prompt, pick, seen])
 
   if (arrows.length === 0) return null
 
   return (
     <svg className="arrows" aria-hidden="true" data-testid="arrows">
-      <defs>
-        {(['attack', 'block', 'target'] as const).map((k) => (
-          <marker key={k} id={`head-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0L10 5L0 10z" className={`head ${k}`} />
-          </marker>
-        ))}
-      </defs>
-      {arrows.map((a) => {
+      {arrows.map((a, i) => {
         const mx = (a.x1 + a.x2) / 2
         const my = (a.y1 + a.y2) / 2 - Math.min(80, Math.hypot(a.x2 - a.x1, a.y2 - a.y1) / 5)
-        return <path key={a.id} className={`arrow ${a.kind}`} d={`M${a.x1} ${a.y1} Q${mx} ${my} ${a.x2} ${a.y2}`} markerEnd={`url(#head-${a.kind})`} pathLength={a.kind === 'target' ? undefined : 100} />
+        const faded = hover && a.stack !== hover
+        return (
+          <g key={a.id} className={`arrow-group ${a.kind} ${faded ? 'faded' : ''}`} style={{ '--c': a.color } as CSSProperties}>
+            {/* a block ends in a flat bar, so it never reads as an attack */}
+            <marker id={`head-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={a.kind === 'block' ? 4 : 6} markerHeight={a.kind === 'block' ? 4 : 6} orient="auto-start-reverse">
+              {a.kind === 'block' ? <rect x="5" y="0" width="3" height="10" rx="1" className="head" /> : <path d="M0 0L10 5L0 10L3 5z" className="head" />}
+            </marker>
+            <path className={`arrow ${a.kind}`} d={`M${a.x1} ${a.y1} Q${mx} ${my} ${a.x2} ${a.y2}`} markerEnd={`url(#head-${i})`} pathLength={a.kind === 'attack' || a.kind === 'block' ? 100 : undefined} />
+            <circle className="tail" cx={a.x1} cy={a.y1} r={3.5} />
+          </g>
+        )
       })}
     </svg>
   )

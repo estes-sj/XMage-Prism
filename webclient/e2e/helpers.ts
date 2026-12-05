@@ -93,10 +93,10 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
         }
       }
       if (view.commander) await mine.locator('.command-zone .card-tile.hl-playable').first().click()
-      else if (view.land) await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().click()
+      else if (view.land) await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().dispatchEvent('click')
       // the quick pass would also skip the attackers step, so a page that wants to attack passes one step at a time
       else if (options.attack) await page.getByTestId('done').click()
-      else await page.getByRole('button', { name: /To your turn/ }).click()
+      else await skip(page, /To your turn/)
       return
     case 'GAME_PLAY_MANA':
       // the sample deck is red with one Command Tower, which cannot pay for red mana, so look for a Mountain first
@@ -165,4 +165,17 @@ export async function editorMenu(page: Page, item: string, tap = false) {
 export async function editorLoad(page: Page, option: { label: string }) {
   await page.locator('.deck-editor .topbar').getByRole('button', { name: 'Deck', exact: true }).click()
   await page.getByLabel('Load a deck').selectOption(option)
+}
+
+/** Passes ahead with one of the skip controls: the next turn button, or one of the others behind More stops. */
+export async function skip(page: Page, name: RegExp) {
+  const button = page.getByTestId('skip-bar').getByRole('button', { name })
+  if (!(await button.count())) await page.getByTestId('more-stops').click()
+  await button.click()
+}
+
+/** Concedes the game from the Game menu. The page must accept the confirm dialog. */
+export async function concede(page: Page) {
+  await page.getByTestId('game-menu-button').click()
+  await page.getByTestId('concede').click()
 }

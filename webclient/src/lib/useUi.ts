@@ -59,6 +59,10 @@ interface UiStore {
   /** the first-time setup is open: after the first sign-in, or from Settings */
   setupOpen: boolean
   setSetupOpen: (open: boolean) => void
+  /** the stack entry under the pointer: its arrows and targets light up */
+  hoverStack: string | null
+  /** the creature last clicked or dragged while declaring attackers, and the player it was dropped on */
+  attackPick: { attacker: string; defender: string | null } | null
 }
 
 export const useUi = create<UiStore>((set) => ({
@@ -91,6 +95,8 @@ export const useUi = create<UiStore>((set) => ({
   focusLast: null,
   setFocusPick: (focusPick) => set({ focusPick }),
   setupOpen: false,
+  hoverStack: null,
+  attackPick: null,
   setSetupOpen: (setupOpen) => set({ setupOpen }),
   setLogExpanded: (logExpanded) => set({ logExpanded }),
   hiddenHands: [],

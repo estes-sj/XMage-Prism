@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { concede, skip } from './helpers'
 
 // The offline demo is playable: a local stand-in answers the game's commands. Refreshing starts over.
 
@@ -34,7 +35,8 @@ test('play a land, cast a spell at the opponent, pass to resolve it', async ({ p
   await expect(page.locator('.hand .card-tile.hl-playable[data-types~="Land"]')).toHaveCount(0)
 
   // Lightning Bolt asks for a target, the opponent's panel is highlighted
-  await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().click()
+  // sent to the card itself: in an overlapping hand the row spreads under the pointer, and a click at a point chases it
+  await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().dispatchEvent('click')
   await expect(page.getByTestId('prompt')).toContainText('Select target')
   await page.locator('.seat.theirs .player-panel.hl-target .pp-head').click()
 
@@ -71,7 +73,7 @@ test('a bolt kills a creature', async ({ page }) => {
 test('skip to the next turn, then attack and see the block', async ({ page }) => {
   await open(page, 'board')
   // creatures from the seeded board are summoning sick, wait a turn
-  await page.getByRole('button', { name: /To your turn/ }).click()
+  await skip(page, /To your turn/)
   await expect(page.getByTestId('turn')).toContainText('Precombat Main')
   await expect(page.getByTestId('log')).toContainText('passes the turn')
 
@@ -89,7 +91,7 @@ test('skip to the next turn, then attack and see the block', async ({ page }) =>
 
 test('clicking an attacker again takes it out of the attack, and All attack sends everything', async ({ page }) => {
   await open(page, 'board')
-  await page.getByRole('button', { name: /To your turn/ }).click()
+  await skip(page, /To your turn/)
   await page.getByTestId('done').click()
   const creature = page.locator('.seat.mine .card-tile.hl-playable[data-types~="Creature"]').first()
   await creature.click()
@@ -130,7 +132,7 @@ test('resolving the whole swarm stack applies the triggers, and forty drains win
   await expect(page.getByTestId('stack-item')).toHaveCount(80)
   expect(Number(await life(page, 'theirs').textContent())).toBe(20)
 
-  await page.getByRole('button', { name: /Skip stack/ }).click()
+  await skip(page, /Skip stack/)
   // Ayara drains the opponent once for each of forty black creatures entering: 20 life is not enough
   await expect(page.getByTestId('game-over')).toContainText('You won')
   await page.getByTestId('restart-demo').click()
@@ -152,7 +154,7 @@ test('ordering an ability last asks for the rest again, and a choice puts one on
 test('conceding ends the demo and it can be played again', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   await open(page, 'board')
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost')
   await page.getByTestId('restart-demo').click()
   await expect(page.getByTestId('game-over')).toBeHidden()

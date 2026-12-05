@@ -1,6 +1,6 @@
 import { useFlash } from '../../lib/useFlash'
 import { useFx } from '../../lib/fx/useFx'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useMemo, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -8,9 +8,12 @@ import { useSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile, pressWithKey } from '../CardTile'
-import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon, ClockIcon } from '../icons'
+import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
+import { MatchClock } from './MatchClock'
+import { useSeatColor } from '../../lib/seats'
+import { ATTACK_DRAG } from './declare'
 
 /** The original's picture for a zone or counter. */
 const Info = ({ n, size = 16 }: { n: string; size?: number }) => <img className="info-icon" src={`${import.meta.env.BASE_URL}info/${n}.png`} alt="" width={size} height={size} draggable={false} />
@@ -23,31 +26,6 @@ const POOL: [Exclude<keyof Player['mana'], 'restricted'>, string, string][] = [
   ['green', 'G', 'GREEN'],
   ['colorless', 'C', 'COLORLESS'],
 ]
-
-function clock(seconds: number): string {
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  const s = seconds % 60
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${two(h)}:${two(m)}:${two(s)}`
-}
-
-/** The match clock: the server only sends its time with a game update, so a running clock counts down here between them. */
-function MatchClock({ seconds, running }: { seconds: number; running: boolean }) {
-  const [left, setLeft] = useState(seconds)
-  useEffect(() => {
-    setLeft(seconds)
-    if (!running) return
-    const from = Date.now()
-    const timer = setInterval(() => setLeft(Math.max(0, seconds - Math.floor((Date.now() - from) / 1000))), 1000)
-    return () => clearInterval(timer)
-  }, [seconds, running])
-  return (
-    <span className={`pp-timer ${running ? 'running' : ''}`} title="Match time left">
-      <ClockIcon size={13} /> {clock(left)}
-    </span>
-  )
-}
 
 /** Icon and label for the player counters the original shows, any other counter is shown by name. */
 function counterIcon(name: string) {
@@ -120,6 +98,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const myAvatar = useSettings((s) => s.ui.avatar)
 
   const targetable = playerIsTargetable(prompt, player)
+  const color = useSeatColor()
   const paying = prompt?.type === 'GAME_PLAY_MANA' && player.you
   const pool = POOL.filter(([k]) => player.mana[k] > 0)
 
@@ -153,9 +132,22 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   return (
     <div
       className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
+      style={{ '--seat': color(player.id) } as CSSProperties}
       data-player-id={player.id}
       data-testid="player-panel"
       onClick={targetable ? () => void answerUuid(player.id) : undefined}
+      onDragOver={player.you ? undefined : (e) => e.dataTransfer.types.includes(ATTACK_DRAG) && e.preventDefault()}
+      onDrop={
+        player.you
+          ? undefined
+          : (e) => {
+              const attacker = e.dataTransfer.getData(ATTACK_DRAG)
+              if (!attacker) return
+              e.preventDefault()
+              useUi.setState({ attackPick: { attacker, defender: player.id } })
+              void answerUuid(attacker)
+            }
+      }
       tabIndex={targetable ? 0 : undefined}
       role={targetable ? 'button' : undefined}
       onKeyDown={targetable ? pressWithKey : undefined}
@@ -172,7 +164,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             AI
           </span>
         )}
-        {player.hasPriority && <span className="tag priority">priority</span>}
+        {/* the ring round the picture shows it, this says it to a screen reader */}
+        {player.hasPriority && <span className="sr-only">has priority</span>}
         {player.monarch && (
           <span className="tag" title="The monarch">
             <MonarchIcon size={12} /> monarch
@@ -215,13 +208,13 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       </div>
 
       <div className="pp-zones">
-        <span className="chip" title="Hand">
+        <span className="chip" title="Hand" data-zone="hand">
           <Info n="hand" size={14} /> {player.handCount}
         </span>
-        <span className="chip" title="Library">
+        <span className="chip" title="Library" data-zone="library">
           <Info n="library" size={14} /> {player.libraryCount}
         </span>
-        <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip">
+        <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip" data-zone="graveyard">
           <Info n="grave" size={14} /> {player.graveyard.length}
         </button>
         <button className={`chip action ${hint(usable(player.exile))} ${picks(player.exile) ? 'pick' : ''}`} title={picks(player.exile) ? `Exile, ${picks(player.exile)} to pick from here` : usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
@@ -244,8 +237,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         </div>
       )}
 
+      {pool.length > 0 && (
       <div className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
-        {POOL.map(([key, symbol, type]) => {
+        {pool.map(([key, symbol, type]) => {
           const restricted = (player.mana.restricted ?? []).filter((r) => r[key] > 0)
           const only = restricted.reduce((n, r) => n + r[key], 0)
           return (
@@ -265,6 +259,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
           )
         })}
       </div>
+      )}
       {(player.mana.restricted ?? []).map((r, i) => (
         // restricted mana looks like any other in the totals, so say what it can pay for
         <p key={i} className="pool-note" data-testid="restricted-mana">
@@ -278,6 +273,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         </p>
       ))}
 
+      {player.you && (
       <div className="pp-tracker" title="Untapped permanents that can make mana, by colour">
         <span className="tracker-label">
           <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
@@ -294,11 +290,11 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
           {mana.any > 0 && <span className="tracker-sym any">any {mana.any}</span>}
         </span>
       </div>
+      )}
 
       <div className="pp-stats">
         <span>{creatures} creatures</span>
         {tokens > 0 && <span>{tokens} tokens</span>}
-        {pool.length === 0 && step === null && null}
       </div>
 
       {damage.map((d) => (

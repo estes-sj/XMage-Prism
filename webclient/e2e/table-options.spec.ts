@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, newDuel, uniqueName } from './helpers'
+import { login, newDuel, uniqueName, concede } from './helpers'
 
 // Table options that change what a game looks like: the time limit clock and a rated table.
 
@@ -44,7 +44,7 @@ test('a rated table against the computer starts and ends like any other', async 
   await duel(page, async (p) => {
     await p.getByTestId('table-options').getByLabel('Rated').check()
   })
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
 })
 
@@ -53,6 +53,6 @@ test('computer skill: the chosen level goes to the server and the game plays', a
   page.on('websocket', (ws) => ws.on('framesent', (f) => typeof f.payload === 'string' && f.payload.includes('createTable') && sent.push(f.payload)))
   await duel(page, (p) => p.getByLabel('Computer skill').selectOption('5'))
   expect(sent.join()).toContain('"skill":5')
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
 })

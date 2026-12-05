@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
 import { useSettings } from '../../lib/useSettings'
@@ -29,6 +29,10 @@ interface Flight {
   hide: HTMLElement | null
   ring?: boolean
   ghost?: boolean
+  /** embers rise off the card from this moment */
+  embers?: number
+  /** a zone that bumps when the flight reaches it */
+  land?: HTMLElement
   /** not drawn before its delay is over */
   late?: boolean
   /**
@@ -221,6 +225,13 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!fx.from || out.busy) return true
       const from = rectBox(fx.from)
       const w = from.w
+      const grave = e.to === 'graveyard' && e.card.types.includes('Creature') ? zoneEl(e.playerId, 'graveyard') : null
+      if (grave) {
+        // a blocker that dies stands still until the strikes are over; an attacker that dies waits for its lunge
+        const wait = out.lunged[e.id] ?? out.strikeMs
+        out.flights.push({ ...dying(key(), e.card, from, rectBox(grave.getBoundingClientRect()), k, wait), land: grave })
+        return true
+      }
       const sunk = { ...from, cy: from.cy + 20 }
       const fade = 420 * k
       const lunged = out.lunged[e.id]
@@ -259,7 +270,34 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'tap':
+    case 'damage':
       return true
+    case 'countered': {
+      if (!fx.from || out.busy) return true
+      const from = rectBox(fx.from)
+      out.flights.push(dying(key(), e.card, from, from, k, 0))
+      return true
+    }
+    case 'draw': {
+      if (out.busy) return true
+      // yours fly from the library to their place in the hand, an opponent's only flick from library to hand count
+      const library = zoneEl(e.playerId, 'library')
+      if (!library) return true
+      if (!e.ids.length) {
+        const hand = zoneEl(e.playerId, 'hand')
+        if (hand) out.floats.push(...floatOn(key(), hand, `+${e.count}`, k))
+        return true
+      }
+      const cards = e.ids.slice(0, 7).map((id) => ({ id, el: document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`), card: useStore.getState().game?.state?.hand.find((c) => c.id === id) }))
+      if (cards.some((c) => !c.el)) return false
+      const from = rectBox(library.getBoundingClientRect())
+      cards.forEach(({ el, card }, i) => {
+        if (!el || !card) return
+        const to = boxOf(el)
+        out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), at(to, to.w)], 420 * k, 'cubic-bezier(.3,.7,.3,1)', el), delay: i * 90 * k, late: true, track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
+      })
+      return true
+    }
     case 'strike': {
       const gap = 240 * k
       const lunge = 420 * k
@@ -303,6 +341,32 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
   }
 }
+
+/** A creature dying: it flashes red, drains to grey, breaks into embers and what is left flies to the graveyard. */
+function dying(key: number, card: Card, from: Box, to: Box, k: number, wait: number): Flight {
+  const w = from.w
+  const here = at(from, w)
+  const gone: Box = { ...to, rot: 0, w: Math.min(to.w, w * 0.3) }
+  const ms = 950 * k + wait
+  const t = (part: number) => (wait + 950 * k * part) / ms
+  const frames: Keyframe[] = [
+    { ...here, filter: 'none' },
+    ...(wait ? [{ ...here, filter: 'none', offset: wait / ms }] : []),
+    { ...here, filter: 'brightness(1.4) sepia(.5) hue-rotate(-30deg) saturate(2.4)', offset: t(0.2) },
+    { ...here, filter: 'grayscale(1) brightness(.7) contrast(1.2)', offset: t(0.55) },
+    { ...at(gone, w, 0.15), filter: 'grayscale(1) brightness(.5)' },
+  ]
+  return { ...flight(key, card, w, (w * 7) / 5, frames, ms, 'ease-in', null), embers: wait + 950 * k * 0.4 }
+}
+
+const floatOn = (key: number, el: Element, text: string, k: number): Float[] => {
+  const r = el.getBoundingClientRect()
+  return [{ key, x: r.left + r.width / 2, y: r.top, text, tone: 'note', ms: 900 * k, delay: 0 }]
+}
+
+/** a player's zone: your pile at the bottom of the table when it is there, else the chip on their panel */
+const zoneEl = (playerId: string, zone: 'library' | 'graveyard' | 'hand') =>
+  document.querySelector<HTMLElement>(`.piles[data-player="${CSS.escape(playerId)}"] [data-zone="${zone}"]`) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(playerId)}"] [data-zone="${zone}"]`)
 
 /** the easing is per step, so a hold in the middle keeps its share of the time */
 function flight(key: number, card: Card, w: number, h: number, frames: Keyframe[], ms: number, easing: string, hide: HTMLElement | null): Flight {
@@ -393,6 +457,7 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
       cancelAnimationFrame(follow)
       clearTimeout(show)
       if (hide) hide.style.opacity = ''
+      flight.land?.animate([{ scale: 1 }, { scale: 1.35, boxShadow: '0 0 12px var(--acc-hi)' }, { scale: 1 }], { duration: 340, easing: 'ease-out' })
       onDone()
     }
     anim.onfinish = finish
@@ -412,6 +477,13 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
     <div ref={ref} className={`fx-card ${flight.ghost ? 'ghost' : ''}`} style={{ opacity: flight.late ? 0 : undefined,  width: flight.w, height: flight.h, marginLeft: -flight.w / 2, marginTop: -flight.h / 2 }}>
       <CardImage card={flight.card} large={flight.w > 160} />
       {flight.ring && <Ring delay={flight.delay + flight.ms * 0.8} />}
+      {flight.embers !== undefined && (
+        <span className="fx-embers" style={{ '--at': `${flight.embers}ms` } as CSSProperties}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <i key={i} style={{ '--i': i } as CSSProperties} />
+          ))}
+        </span>
+      )}
     </div>
   )
 }

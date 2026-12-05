@@ -138,7 +138,7 @@ export function GameMenu() {
             </button>
           ) : (
             <>
-              <button className="menu-item danger" disabled={game.over} onClick={() => confirm('Concede this game?') && send('CONCEDE')}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => confirm('Concede this game?') && send('CONCEDE')}>
                 Concede the game
               </button>
               <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => confirm('Concede the whole match? Every remaining game is lost.') && (setOpen(false), void concedeMatch())}>

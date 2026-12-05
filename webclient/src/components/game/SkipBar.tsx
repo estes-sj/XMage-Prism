@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
 
 /** The original's skip buttons, with its key bindings, and the same keys on letters. */
@@ -11,31 +12,52 @@ export const SKIPS: { key: string; letter: string; label: string; action: string
   { key: 'F3', letter: 'X', label: 'Cancel skip', action: 'PASS_PRIORITY_CANCEL_ALL_ACTIONS', title: 'Stop skipping' },
 ]
 
+/** Passing to the next turn is the button, the other ways to pass wait under More stops. Every key works either way. */
 export function SkipBar() {
   const action = useStore((s) => s.playerAction)
   const over = useStore((s) => s.game?.over ?? false)
   const passed = useStore((s) => s.game?.state?.players.find((p) => p.you)?.passed)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', close)
+    }
+  }, [open])
+  const [next, ...others] = SKIPS
+  const button = (s: (typeof SKIPS)[number]) => (
+    <button
+      key={s.action}
+      className={`skip-btn ${passed === s.action ? 'on' : ''}`}
+      aria-pressed={passed === s.action}
+      disabled={over}
+      title={`${s.title}\n${s.key} or ${s.letter}`}
+      onClick={() => {
+        setOpen(false)
+        void action(s.action)
+      }}
+    >
+      <span className="skip-label">{s.label}</span>
+      <span className="skip-key">{s.key}</span>
+    </button>
+  )
   return (
     <div className="skip-bar" aria-label="skip" data-testid="skip-bar">
-      {SKIPS.map((s) => (
-        <button key={s.action} className={`skip-btn ${passed === s.action ? 'on' : ''}`} aria-pressed={passed === s.action} disabled={over} title={`${s.title}\n${s.key} or ${s.letter}`} onClick={() => void action(s.action)}>
-          <span className="skip-label">{s.label}</span>
-          <span className="skip-key">
-            {s.key}
-          </span>
+      {button(next)}
+      <div className="skip-more" ref={ref}>
+        <button className={`skip-btn ${others.some((s) => s.action === passed) ? 'on' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="more-stops">
+          <span className="skip-label">More stops</span>
+          <span className="caret">▾</span>
         </button>
-      ))}
-      <button
-        className="skip-btn concede"
-        disabled={over}
-        title="Concede the game"
-        data-testid="concede"
-        onClick={() => {
-          if (confirm('Concede this game?')) void action('CONCEDE')
-        }}
-      >
-        <span className="skip-label">Concede</span>
-      </button>
+        {open && <div className="skip-menu">{others.map(button)}</div>}
+      </div>
     </div>
   )
 }

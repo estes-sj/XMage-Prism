@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, playUntil, uniqueName } from './helpers'
+import { login, playUntil, uniqueName, concede } from './helpers'
 
 const COMMANDER_DECK = 'Variant Magic - Commander'
 
@@ -46,7 +46,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
   await expect(b.locator('.seat.mine [data-testid=life]')).toHaveText('37')
 
   // A concedes, B sees the win
-  await a.getByTestId('concede').click()
+  await concede(a)
   await expect(a.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
   await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })

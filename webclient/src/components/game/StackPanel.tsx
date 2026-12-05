@@ -1,25 +1,79 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useState, type CSSProperties } from 'react'
 import type { Card } from '../../protocol/messages'
 import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
+import { useFx } from '../../lib/fx/useFx'
+import { avatarFor, avatarUrl } from '../../lib/looks'
+import { useSeatColor } from '../../lib/seats'
+import { stackKind, stackOwner } from '../../lib/stackOwner'
+import { useSettings } from '../../lib/useSettings'
+import { useUi } from '../../lib/useUi'
 
-const Item = memo(function Item({ card, first, targetNames }: { card: Card; first: boolean; targetNames: string[] }) {
+interface Target {
+  name: string
+  color: string
+}
+
+interface ItemProps {
+  card: Card
+  /** where in the stack, 1 resolves next */
+  at: number
+  owner: string
+  color: string
+  face: string | null
+  targets: Target[]
+}
+
+/** One entry: the one that resolves next large with its text, the others as a row. Pointing at one lights its arrows. */
+const Item = memo(function Item({ card, at, owner, color, face, targets }: ItemProps) {
+  const first = at === 1
+  const name = card.source?.name ?? (card.name || 'Ability')
   // abilities show the rule that is on the stack, spells their text
-  const text = card.rules[0] ?? ''
+  const text = (card.rules[0] ?? '').replace(/\{this\}/g, name)
+  const hover = (on: boolean) => useUi.setState({ hoverStack: on ? card.id : null })
   return (
-    <li className={`stack-item ${first ? 'next' : ''}`} data-stack-id={card.id} data-card-id={card.id} data-testid="stack-item">
-      <CardTile card={card} width={52} />
-      <div className="stack-body">
-        <div className="stack-name">
-          {card.source?.name ?? (card.name || 'Ability')}
-          {first && <span className="tag priority">resolves next</span>}
+    <li
+      className={`stack-item ${first ? 'next' : ''}`}
+      style={{ '--seat': color } as CSSProperties}
+      data-stack-id={card.id}
+      data-card-id={card.id}
+      data-testid="stack-item"
+      title={first ? undefined : `${text.replace(/<[^>]*>/g, '')}${targets.length ? `\n→ ${targets.map((t) => t.name).join(', ')}` : ''}`}
+      onPointerEnter={() => hover(true)}
+      onPointerLeave={() => hover(false)}
+    >
+      {!first && <span className="stack-pos">{at}</span>}
+      <span className="stack-art">
+        <CardTile card={card} width={first ? 104 : 30} />
+      </span>
+      {first ? (
+        <div className="stack-body">
+          <div className="stack-owner">
+            {face && <img src={face} alt="" draggable={false} />}
+            {owner} <span className="stack-kind">{stackKind(card)}</span>
+          </div>
+          <div className="stack-name">{name}</div>
+          <div className="stack-text">
+            <RulesLine text={text} size={12} />
+          </div>
+          {targets.map((t, i) => (
+            <div key={i} className="stack-targets" style={{ '--seat': t.color } as CSSProperties}>
+              → <b>{t.name}</b>
+            </div>
+          ))}
+          <div className="stack-next">Resolves next</div>
         </div>
-        <div className="stack-text">
-          <RulesLine text={text.replace(/\{this\}/g, card.source?.name ?? card.name)} size={12} />
-        </div>
-        {targetNames.length > 0 && <div className="stack-targets">→ {targetNames.join(', ')}</div>}
-      </div>
+      ) : (
+        <>
+          <span className="stack-name">{name}</span>
+          <span className="stack-who">{owner}</span>
+          <span className="stack-kind">
+            {stackKind(card)}
+            {targets.length > 0 && ` → ${targets.map((t) => t.name).join(', ')}`}
+          </span>
+        </>
+      )}
     </li>
   )
 })
@@ -53,14 +107,20 @@ export function StackPanel() {
   const playerAction = useStore((s) => s.playerAction)
   const { resolving, start, stop } = useResolve()
   const [count, setCount] = useState(1)
-  if (!stack || !players) return null
+  const color = useSeatColor()
+  const seen = useFx((s) => s.owners)
+  const myAvatar = useSettings((s) => s.ui.avatar)
+  // an entry that left while pointed at sends no pointerleave
+  useEffect(() => useUi.setState({ hoverStack: null }), [stack?.length])
+  if (!stack || !players || !board) return null
 
-  const names = new Map<string, string>()
+  const targets = new Map<string, Target>()
   for (const p of players) {
-    names.set(p.id, p.name)
-    p.battlefield.forEach((c) => names.set(c.id, c.name))
+    targets.set(p.id, { name: p.name, color: color(p.id) })
+    p.battlefield.forEach((c) => targets.set(c.id, { name: c.name, color: color(p.id) }))
   }
-  board?.hand.forEach((c) => names.set(c.id, c.name))
+  board.hand.forEach((c) => targets.set(c.id, { name: c.name, color: color(board.myPlayerId) }))
+  stack.forEach((c) => targets.set(c.id, { name: c.name, color: color(stackOwner(board, c, seen)?.id) }))
 
   return (
     <section className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
@@ -94,13 +154,22 @@ export function StackPanel() {
           </span>
         )}
       </header>
-      {stack.length === 0 ? (
-        <div className="muted small-pad">Empty</div>
-      ) : (
+      {stack.length > 0 && (
         <ol className="stack-list">
-          {stack.map((card, i) => (
-            <Item key={card.id} card={card} first={i === 0} targetNames={card.targets.map((t) => names.get(t) ?? '').filter(Boolean)} />
-          ))}
+          {stack.map((card, i) => {
+            const owner = stackOwner(board, card, seen)
+            return (
+              <Item
+                key={card.id}
+                card={card}
+                at={i + 1}
+                owner={!owner ? '' : owner.you ? 'You' : owner.name}
+                color={color(owner?.id)}
+                face={owner ? avatarUrl(avatarFor(owner.name, owner.you ? myAvatar : null)) : null}
+                targets={[...new Set(card.targets)].flatMap((t) => targets.get(t) ?? [])}
+              />
+            )
+          })}
         </ol>
       )}
     </section>

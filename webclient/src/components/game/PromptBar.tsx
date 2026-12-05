@@ -6,6 +6,7 @@ import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
 import { play, playKey } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
+import { useWaitingFor, WaitingLine } from './Thinking'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
 function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
@@ -111,6 +112,7 @@ export function PromptBar() {
     g.prompt.type === 'GAME_SELECT' && (g.state.stack.length > 0 || g.state.step === 'DECLARE_BLOCKERS')
   useRespondAlert(respond, g?.prompt)
   usePromptSounds()
+  const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
   const prompt = game.prompt
@@ -147,6 +149,7 @@ export function PromptBar() {
   // swapping to a button-less layout in between made the buttons jump on every step
   const shown = prompt ?? (game.over ? null : game.answered) ?? null
   const idle = !prompt
+  if (!shown && waitFor) return <WaitingLine holder={waitFor}>{stackChip}</WaitingLine>
   if (!shown) {
     return (
       <div className="prompt waiting" data-testid="prompt-waiting">
@@ -185,6 +188,18 @@ export function PromptBar() {
     </button>
   )
   const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
+  const autoPassBox = (
+    <label className="auto-pass" title="Pass priority for you on an opponent's turn. It still stops to declare blockers, or when something is on the stack to respond to.">
+      <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" /> Auto-pass their turn
+    </label>
+  )
+  if (waitFor)
+    return (
+      <WaitingLine holder={waitFor}>
+        {stackChip}
+        {autoPassBox}
+      </WaitingLine>
+    )
 
   return (
     <div className={`prompt ${idle ? 'waiting answered' : `active tint-${tint}${active?.you ? ' mine' : ''}${respond ? ' respond' : ''}`}`} data-prompt={idle ? undefined : shown.type} data-testid={idle ? 'prompt-waiting' : 'prompt'}>
@@ -246,9 +261,7 @@ export function PromptBar() {
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}
-        <label className="auto-pass" title="Pass priority for you on an opponent's turn. It still stops to declare blockers, or when something is on the stack to respond to.">
-          <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" /> Auto-pass their turn
-        </label>
+        {autoPassBox}
         <button
           className="undo"
           data-testid="undo"

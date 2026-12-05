@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useSeatColor } from '../../lib/seats'
 import { plain, Rich, RulesLine } from '../../lib/richText'
 import { nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
@@ -52,6 +53,7 @@ export function LogPanel() {
   const folded = useSettings((s) => s.ui.logFolded)
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
+  const color = useSeatColor()
   const [text, setText] = useState('')
   const [find, setFind] = useState('')
   const end = useRef<HTMLDivElement>(null)
@@ -59,7 +61,7 @@ export function LogPanel() {
   const [unread, setUnread] = useState(0)
 
   const commanders = players.some((p) => [...p.command, ...p.battlefield].some((c) => c.commander))
-  const tabs: [Tab, string][] = [['log', 'Log'], ['chat', 'Chat'], ...(commanders ? [['commander', 'Commander'] as [Tab, string]] : []), ['rules', 'Rules']]
+  const tabs: [Tab, string][] = [['log', 'Last actions'], ['chat', 'Chat'], ...(commanders ? [['commander', 'Commander'] as [Tab, string]] : []), ['rules', 'Rules']]
   const shown: Tab = tabs.some(([t]) => t === tab) ? tab : 'log'
 
   useEffect(() => {
@@ -83,10 +85,13 @@ export function LogPanel() {
         </div>
       )
     }
-    const info = readLogLine(plain(html))
+    const text = plain(html)
+    const info = readLogLine(text)
     const at = timeOf(i)
+    // the longest name first, so "Ann" does not take the lines of "Annie"
+    const who = [...players].sort((a, b) => b.name.length - a.name.length).find((p) => text.startsWith(`${p.name} `))
     return (
-      <div key={i} className={`log-line visual k-${info.kind} ${isTurn ? 'turn' : ''}`}>
+      <div key={i} className={`log-line visual k-${info.kind} ${isTurn ? 'turn' : ''} ${who ? 'seated' : ''}`} style={who ? ({ '--seat': color(who.id) } as CSSProperties) : undefined}>
         <svg className="log-glyph" viewBox="0 0 24 24" aria-hidden>
           <path d={GLYPH[info.kind]} />
         </svg>

@@ -88,9 +88,6 @@
   border-right: 1px solid var(--line);
   position: relative;
 }
-.player-panel.active {
-  box-shadow: inset 3px 0 0 var(--gold);
-}
 .player-panel.priority .pp-name {
   color: #ffe2a0;
 }

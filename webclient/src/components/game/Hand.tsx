@@ -1,5 +1,6 @@
-import { memo, useMemo, useRef, useState } from 'react'
-import type { Card } from '../../protocol/messages'
+import { memo, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import type { Card, Player } from '../../protocol/messages'
+import { CardImage } from '../CardImage'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type HandSort } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
@@ -121,6 +122,72 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: 
   )
 })
 
+const PEEK_QUERY = '(min-width: 1001px) and (min-height: 600px) and (hover: hover)'
+
+function usePeek(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const q = window.matchMedia(PEEK_QUERY)
+      q.addEventListener('change', changed)
+      return () => q.removeEventListener('change', changed)
+    },
+    () => window.matchMedia(PEEK_QUERY).matches,
+  )
+}
+
+/** Your library, graveyard and exile beside the hand, with the hand's sort and filter behind a button. */
+function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
+  const openZone = useUi((s) => s.openZone)
+  const filter = useUi((s) => s.handFilter)
+  const [open, setOpen] = useState(false)
+  const filtering = filter.playable || filter.types.length > 0 || filter.text !== ''
+  const showWindow = useUi((s) => s.setHandWindow)
+  const zone = (z: 'graveyard' | 'exile', name: string) => {
+    const cards = player[z]
+    return (
+      <button className="pile" onClick={() => openZone({ playerId: player.id, zone: z })} title={`Look at your ${name.toLowerCase()}`} data-testid={`pile-${z}`}>
+        <span className="pile-name">
+          {name} <b>{cards.length}</b>
+        </span>
+        <span className={`pile-cards ${cards.length ? '' : 'empty'}`} data-zone={z}>
+          {cards.length > 0 && <CardImage card={cards[cards.length - 1]} />}
+        </span>
+      </button>
+    )
+  }
+  return (
+    <div className="piles" data-player={player.id} aria-label="Your zones">
+      {tools && (
+        <div className="pile-tools">
+          {showAll && (
+            <button className="hand-chip" onClick={() => showWindow(true)} data-testid="hand-show-all">
+              Show all
+            </button>
+          )}
+          <button className={`hand-chip ${filtering ? 'on' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="hand-tools-open">
+            Sort · filter
+          </button>
+          {open && (
+            <div className="pile-popover">
+              <HandTools count={count} showAll={false} />
+            </div>
+          )}
+        </div>
+      )}
+      <div className="pile" title={`${player.libraryCount} cards in your library`} data-testid="pile-library">
+        <span className="pile-name">
+          Library <b>{player.libraryCount}</b>
+        </span>
+        <span className={`pile-cards ${player.libraryCount ? '' : 'empty'}`} data-zone="library">
+          {player.libraryCount > 0 && <span className="card-back" />}
+        </span>
+      </div>
+      {zone('graveyard', 'Graveyard')}
+      {zone('exile', 'Exile')}
+    </div>
+  )
+}
+
 interface Props {
   cards: Card[]
   interaction: Interaction
@@ -130,12 +197,16 @@ interface Props {
 const TOOLS_FROM = 5
 /** the column left of the cards, with the gap after it: beside the cards, so they keep the whole height */
 const TOOLS_WIDTH = 158
+/** the piles right of the cards, with the sort and filter button */
+const PILES_WIDTH = 276
+/** how much of a card shows above the bottom edge when the hand peeks: its name and picture */
+const SHOWN = 0.72
 
 /**
  * Your hand along the bottom. When it is too wide for the screen the cards overlap, and the row spreads around the card
  * under the pointer so it and its neighbours show whole.
  */
-export const Hand = memo(function Hand({ cards, interaction }: Props) {
+export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { owner?: Player }) {
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.handScale)
@@ -143,10 +214,12 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
   const [focus, setFocus] = useState<number | null>(null)
 
   const n = sorted.length
+  // on a wide screen with a mouse the cards run off the bottom edge and rise whole under the pointer
+  const peek = usePeek() && !!owner
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
-  const byHeight = Math.floor((size.h - 14) / 1.4)
-  const row = size.w - 16 - (tools ? TOOLS_WIDTH : 0)
+  const byHeight = Math.floor(peek ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
+  const row = size.w - 16 - (peek ? PILES_WIDTH : tools ? TOOLS_WIDTH : 0)
   // overlapping cards still show more than half of each, so the middle of every card can be pointed at without the
   // spread; past the smallest size a big hand overlaps further and the spread shows the card under the pointer
   const halfShown = Math.floor(row / (0.55 * n + 0.45))
@@ -155,8 +228,15 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
   return (
-    <div ref={ref} className={`hand ${tools ? 'with-tools' : ''}`} aria-label="hand" data-testid="hand">
-      {tools && <HandTools count={n} showAll={overlapping} />}
+    <div
+      ref={ref}
+      className={`hand ${peek ? 'peek' : tools ? 'with-tools' : ''}`}
+      // how far a card has to rise to show whole
+      style={peek ? ({ '--rise': `${Math.max(0, Math.round(width * 1.4) - size.h + 16)}px` } as CSSProperties) : undefined}
+      aria-label="hand"
+      data-testid="hand"
+    >
+      {tools && !peek && <HandTools count={n} showAll={overlapping} />}
       <div
         className="hand-row"
         onPointerMove={(e) => setFocus(handFocus(n, width, row, e.clientX - e.currentTarget.getBoundingClientRect().left))}
@@ -170,6 +250,7 @@ export const Hand = memo(function Hand({ cards, interaction }: Props) {
           })}
         {n === 0 && <span className="muted hand-empty">Your hand is empty.</span>}
       </div>
+      {peek && owner && <Piles player={owner} count={n} showAll={overlapping} tools={tools} />}
     </div>
   )
 })

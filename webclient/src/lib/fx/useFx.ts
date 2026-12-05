@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
+import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 
@@ -19,6 +20,8 @@ interface FxStore {
   recent: string[]
   /** life totals shown as they were until the combat strike that changes them lands, by player id */
   held: Record<string, number>
+  /** who put each spell or ability on the stack, by its id */
+  owners: Record<string, string>
   push: (events: FxEvent[]) => void
   take: () => Fx[]
   /** shows the true life of this player, or of every player */
@@ -35,6 +38,7 @@ export const useFx = create<FxStore>((set, get) => ({
   count: 0,
   recent: [],
   held: {},
+  owners: {},
   push(events) {
     if (!events.length) return
     const { count, queue, held } = get()
@@ -42,6 +46,9 @@ export const useFx = create<FxStore>((set, get) => ({
     const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined }))
     const recent = [...get().recent, ...events.map(describe)].slice(-30)
     const nextHeld = holdLife(events, held)
+    const casts = events.flatMap((e) => (e.kind === 'cast' && e.by ? [[e.id, e.by]] : []))
+    if (casts.length) set({ owners: { ...get().owners, ...Object.fromEntries(casts) } })
+    for (const e of events) if (e.kind === 'damage') useCombatSummary.setState({ summary: e.summary, turn: e.turn, pinned: false })
     playFx(events, animationsOn())
     set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, recent, held: nextHeld })
     // whatever happens to the strike (dropped from a full queue, a hidden tab), the true totals show soon
@@ -81,6 +88,12 @@ function describe(e: FxEvent): string {
       return `strike ${e.hits.length}`
     case 'tap':
       return 'tap'
+    case 'damage':
+      return 'damage'
+    case 'countered':
+      return `countered ${e.card.name}`
+    case 'draw':
+      return `draw ${e.count}`
   }
 }
 
@@ -118,7 +131,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null

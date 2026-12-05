@@ -1,6 +1,6 @@
 import { expect, test } from './test'
 import { toMyMain } from './cheats'
-import { login, newDuel, playUntil, uniqueName } from './helpers'
+import { login, newDuel, playUntil, uniqueName, concede } from './helpers'
 
 test('lobby chat, watching, hand requests and rollback between two players', async ({ browser }) => {
   const a = await (await browser.newContext()).newPage()
@@ -66,7 +66,7 @@ test('the Free For All fill seats three computers', async ({ page }) => {
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.seat.theirs')).toHaveCount(3)
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
 })
 
@@ -80,7 +80,7 @@ test('a best-of-three match asks for the deck between games', async ({ page }) =
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
-  await page.getByTestId('concede').click()
+  await concede(page)
   await page.getByRole('button', { name: 'Back to the lobby' }).or(page.getByTestId('sideboarding')).first().waitFor({ timeout: 30_000 })
   const sideboarding = page.getByTestId('sideboarding')
   await expect(sideboarding).toBeVisible({ timeout: 30_000 })
@@ -101,7 +101,7 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   // the engine saves the game while it runs: answer who starts and the mulligan first, an instant concede leaves nothing to replay
   await toMyMain(page)
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()
 

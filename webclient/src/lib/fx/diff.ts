@@ -1,4 +1,5 @@
 import type { Card, Game, Player } from '../../protocol/messages'
+import { combatSummary, type Summary } from './combat'
 
 /**
  * What changed on the table between two updates, as events the animations and sounds play. Worked out per update in
@@ -22,10 +23,16 @@ export type FxEvent =
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
   | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card> }
+  /** what that damage did, for the summary beside the table */
+  | { kind: 'damage'; summary: Summary; turn: number }
+  /** a spell was countered or fizzled: the log says so, the table only shows it gone from the stack */
+  | { kind: 'countered'; id: string; card: Card }
+  /** cards drawn: for you the new cards in hand, for others only how many */
+  | { kind: 'draw'; playerId: string; ids: string[]; count: number }
 
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
 
-export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
+export function diffGame(prev: Game | null, next: Game | null, log: string[] = []): FxEvent[] {
   if (!prev || !next || prev === next) return []
   const out: FxEvent[] = []
   const prevField = battlefieldIndex(prev.players)
@@ -41,9 +48,13 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
     const ability = card.ability || !!card.source
     const was = ability ? null : take(leftHand, card)
     const fromHand = was !== null
-    // an opponent's spell: the player whose hand shrank cast it
-    const by = fromHand ? (next.players.find((p) => p.you)?.id ?? null) : (next.players.find((p) => handShrank(prev, p))?.id ?? null)
+    const by = fromHand ? (next.players.find((p) => p.you)?.id ?? null) : casterOf(prev, next, card)
     out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was })
+  }
+
+  const nextStack = new Set(next.stack.map((c) => c.id))
+  for (const card of prev.stack) {
+    if (!nextStack.has(card.id) && wasCountered(card.name, log)) out.push({ kind: 'countered', id: card.id, card })
   }
 
   for (const [id, { card, player }] of nextField) {
@@ -82,6 +93,13 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
     if (!before) continue
     if (p.life !== before.life) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life })
     counterChanges(p.id, before.counters, p.counters, out)
+    // cards left the library and the hand grew (or a hidden hand did): a draw
+    const taken = before.libraryCount - p.libraryCount
+    if (taken <= 0) continue
+    const had = new Set(prev.hand.map((c) => c.id))
+    const ids = p.you ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
+    const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
+    if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count })
   }
 
   if (DAMAGE_STEPS.has(next.step) && (next.step !== prev.step || next.turn !== prev.turn)) {
@@ -91,9 +109,34 @@ export function diffGame(prev: Game | null, next: Game | null): FxEvent[] {
     const hits = groups.flatMap((g) => (g.blocked && !g.blockers.length ? [] : g.attackers.map((attacker) => ({ attacker, target: g.blocked ? g.blockers[0] : g.defenderId }))))
     // the attackers as they were, for one that dies to the damage
     const cards = Object.fromEntries(hits.flatMap((h) => (prevField.get(h.attacker) ? [[h.attacker, prevField.get(h.attacker)!.card]] : [])))
-    if (hits.length) out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits, cards })
+    if (hits.length) {
+      out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits, cards })
+      out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
+    }
   }
   return out
+}
+
+/**
+ * Who put this on the stack, which the engine's view does not say: an ability belongs to whoever has its source, a
+ * spell to the player whose hand shrank, anything else to the player who had priority just before.
+ * shortcut: a guess; send the controller from the gateway if it is ever wrong enough to matter.
+ */
+export function casterOf(prev: Game, next: Game, card: Card): string | null {
+  const source = card.source?.id
+  const holds = (p: Player) => !!source && [p.battlefield, p.graveyard, p.exile, p.command].some((zone) => zone.some((c) => c.id === source))
+  const by = next.players.find(holds) ?? next.players.find((p) => handShrank(prev, p)) ?? prev.players.find((p) => p.name === prev.priorityPlayerName)
+  return by?.id ?? null
+}
+
+/** one of the last lines of the log says this spell was countered or fizzled */
+export function wasCountered(name: string, log: string[]): boolean {
+  if (!name) return false
+  return log.slice(-6).some((line) => {
+    const text = line.replace(/<[^>]*>/g, '')
+    const at = text.indexOf(name)
+    return at >= 0 && /^[^.]{0,12}(is countered by|has been fizzled)/.test(text.slice(at + name.length))
+  })
 }
 
 /** the cards of `before` that are not in `after`, by name */

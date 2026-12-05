@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process'
 import { type Page, type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
-import { login, newDuel, playStep, uniqueName } from './helpers'
+import { login, newDuel, playStep, uniqueName, concede } from './helpers'
 
 async function startDuel(page: Page, name = uniqueName('rob')) {
   page.on('dialog', (d) => void d.accept())
@@ -84,7 +84,7 @@ test('the game stays playable on a slow connection', async ({ page }) => {
   await expect(page.locator('.hand .card-tile').first()).toBeVisible()
   const turn = Number(((await page.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
   expect(turn).toBeGreaterThan(0)
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
 })
 

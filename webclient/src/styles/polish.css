@@ -224,15 +224,6 @@ textarea:focus-visible {
     linear-gradient(180deg, #1a1710f2, #0f0d08f2);
   border-right: 2px solid var(--acc);
 }
-.player-panel.active {
-  box-shadow: inset 4px 0 0 var(--gold), inset 0 0 28px color-mix(in srgb, var(--gold) 22%, transparent);
-  animation: turn-glow 2.4s ease-in-out infinite alternate;
-}
-@keyframes turn-glow {
-  to {
-    box-shadow: inset 4px 0 0 var(--gold), inset 0 0 40px color-mix(in srgb, var(--gold) 38%, transparent);
-  }
-}
 .pp-avatar {
   border: 3px solid #0a0805;
   outline: 2px solid var(--acc);
@@ -243,7 +234,6 @@ textarea:focus-visible {
 }
 .player-panel.active .pp-avatar {
   outline-color: var(--gold);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent);
 }
 .pp-name {
   font-family: var(--display);

@@ -1,4 +1,4 @@
-import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardStyle } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook } from '../../lib/useSettings'
 import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
@@ -32,7 +32,8 @@ function LayoutSchematic({ id }: { id: BoardLayout }) {
   )
 }
 
-const CARD_STYLES: { id: CardStyle; name: string }[] = [
+const CARD_STYLES: { id: CardLook; name: string }[] = [
+  { id: 'auto', name: 'Art tiles when crowded' },
   { id: 'full', name: 'Whole cards' },
   { id: 'compact', name: 'Art tiles' },
 ]
@@ -200,7 +201,7 @@ export function BoardSection() {
             <span>Battlefield cards</span>
             <div className="row wrap">
               {CARD_STYLES.map((c) => (
-                <button key={c.id} className={`small ${ui.cardStyle === c.id ? 'on' : ''}`} aria-pressed={ui.cardStyle === c.id} onClick={() => setUi({ cardStyle: c.id })} data-testid={`card-style-${c.id}`}>
+                <button key={c.id} className={`small ${ui.cardLook === c.id ? 'on' : ''}`} aria-pressed={ui.cardLook === c.id} onClick={() => setUi({ cardLook: c.id })} data-testid={`card-style-${c.id}`}>
                   {c.name}
                 </button>
               ))}
@@ -237,6 +238,20 @@ export function BoardSection() {
           <label className="check-row">
             <input type="checkbox" checked={ui.arrows} onChange={() => setUi({ arrows: !ui.arrows })} />
             <span>Draw arrows for attackers, blockers and targets</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.combatSummary} onChange={() => setUi({ combatSummary: !ui.combatSummary })} data-testid="combat-summary-setting" />
+            <span>
+              Sum up combat damage
+              <small>Who hit whom and what died, at the top of the side column until you next answer.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.seatColors} onChange={() => setUi({ seatColors: !ui.seatColors })} data-testid="seat-colors" />
+            <span>
+              Give every seat its own colour
+              <small>On its picture, arrows, stack entries and in the last actions. Off uses the theme’s colour for everyone.</small>
+            </span>
           </label>
     </div>
   )

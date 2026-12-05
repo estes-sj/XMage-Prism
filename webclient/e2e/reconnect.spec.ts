@@ -1,6 +1,6 @@
 import { type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
-import { login, newDuel, playStep, uniqueName } from './helpers'
+import { login, newDuel, playStep, uniqueName, concede } from './helpers'
 
 test('a dropped connection comes back into the same game', async ({ page }) => {
   // sit between the page and the server so the test can cut the connection on both sides
@@ -40,6 +40,6 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   await expect(page.locator('.hand .card-tile').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('prompt')).toBeVisible({ timeout: 30_000 })
 
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
 })

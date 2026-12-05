@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, newDuel, playUntil, uniqueName } from './helpers'
+import { login, newDuel, playUntil, uniqueName, concede, skip } from './helpers'
 
 test('play a duel against the computer and concede', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
@@ -20,7 +20,7 @@ test('play a duel against the computer and concede', async ({ page }) => {
     90_000,
   )
 
-  await page.getByTestId('concede').click()
+  await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()
   await expect(page.getByRole('heading', { name: 'Tables' })).toBeVisible()
@@ -40,7 +40,7 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   for (let i = 0; i < 160 && !(await land.isVisible()); i++) {
     if (await page.getByRole('button', { name: 'Keep', exact: true }).isVisible()) await page.getByRole('button', { name: 'Keep', exact: true }).click()
     else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible()) await page.locator('.seat.mine .player-panel.hl-target .pp-head').click() // go first
-    else if (i % 6 === 5) await page.getByRole('button', { name: /To your turn/ }).click() // let the computer's turn pass
+    else if (i % 6 === 5) await skip(page, /To your turn/) // let the computer's turn pass
     await page.waitForTimeout(500)
   }
   await land.click()

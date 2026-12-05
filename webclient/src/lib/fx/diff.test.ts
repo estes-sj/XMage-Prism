@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import block from '../../fixtures/block.json'
 import type { Card, Game } from '../../protocol/messages'
-import { diffGame, type FxEvent } from './diff'
+import { diffGame, wasCountered, type FxEvent } from './diff'
 
 const base = board.game as unknown as Game
 const clone = (g: Game): Game => structuredClone(g)
@@ -96,5 +96,14 @@ describe('diffGame', () => {
     const group = before.combat[0]
     expect(diffGame(before, next)).toContainEqual(expect.objectContaining({ kind: 'strike', first: false, hits: [{ attacker: group.attackers[0], target: group.blockers[0] }] }))
     expect(kinds(diffGame(next, clone(next)))).not.toContain('strike')
+  })
+})
+
+describe('wasCountered', () => {
+  it('reads the engine saying a spell was countered or fizzled', () => {
+    expect(wasCountered('Lightning Bolt', ['<font>Lightning Bolt</font> [3f2] is countered by Counterspell'])).toBe(true)
+    expect(wasCountered('Lightning Bolt', ['Lightning Bolt has been fizzled.'])).toBe(true)
+    expect(wasCountered('Counterspell', ['Lightning Bolt [3f2] is countered by Counterspell'])).toBe(false)
+    expect(wasCountered('Lightning Bolt', ['Ann casts Lightning Bolt'])).toBe(false)
   })
 })

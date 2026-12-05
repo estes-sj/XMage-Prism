@@ -9,6 +9,10 @@ export interface UiSettings {
   handScale: number
   /** show arrows for combat and for what a stack item targets */
   arrows: boolean
+  /** give every seat its own colour on its frame, arrows, stack rows and in the last actions */
+  seatColors: boolean
+  /** after combat damage, list who hit whom beside the table */
+  combatSummary: boolean
   /** let lands and other permanents share the creature rows when there is room, so cards can be larger */
   shareRows: boolean
   /** every board as two rows: lands grouped by name at the back, the other permanents in front, cards as large as they fit */
@@ -21,10 +25,11 @@ export interface UiSettings {
   logStyle: 'visual' | 'text'
   /** the log and chat folded to one line, so the stack has the side column */
   logFolded: boolean
-  /** battlefield cards as whole cards, or as compact landscape tiles of their art with the name, P/T and counters on it */
-  cardStyle: CardStyle
-  /** a crowded opponent's board beside other opponents switches to art tiles when whole cards would get too small */
-  autoTiles: boolean
+  /**
+   * battlefield cards as whole cards, as compact landscape tiles of their art with the name, P/T and counters on it,
+   * or whole cards until an opponent's board beside other opponents gets too crowded for them
+   */
+  cardLook: CardLook
   /** an id from ARENAS, the picture behind the battlefield */
   arena: string
   /** an id from AVATAR_IDS, or '' to be given one from the name */
@@ -60,11 +65,11 @@ export interface UiSettings {
 
 export type BoardLayout = 'focus' | 'grid' | 'arena' | 'table'
 
-export type CardStyle = 'full' | 'compact'
+export type CardLook = 'full' | 'compact' | 'auto'
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', autoTiles: false, boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -116,8 +121,15 @@ interface SettingsStore {
   setEngine: (engine: Settings) => void
 }
 
+/** a choice saved before art tiles could switch by themselves: tiles stay tiles, whole cards now switch when crowded */
+export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string }>(ui: T): T {
+  if (ui.cardStyle === 'compact') ui.cardLook = 'compact'
+  delete ui.cardStyle
+  return ui
+}
+
 export const useSettings = create<SettingsStore>((set, get) => ({
-  ui: read('ui', DEFAULT_UI),
+  ui: migrateUi(read('ui', DEFAULT_UI)),
   engine: read('engine', DEFAULT_ENGINE),
   setUi(patch) {
     const ui = { ...get().ui, ...patch }

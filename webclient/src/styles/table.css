@@ -1,0 +1,925 @@
+/* The table's indicators, combat, motion and layout: seat colours (--seat), the turn's frame, the stack, the dock. */
+
+/* ---------- turn order strip in the top bar ---------- */
+.game .topbar .spacer {
+  flex: 1 1 0;
+}
+@media (min-width: 701px) {
+  .game .topbar .turn,
+  .game .topbar .game-menu {
+    flex: none;
+  }
+  .game .topbar button {
+    white-space: nowrap;
+  }
+}
+.game .topbar .demo-note {
+  flex: 0 100 auto;
+}
+@media (max-width: 1800px) {
+  .game .topbar .demo-note .small-text {
+    display: none;
+  }
+}
+.turn-strip {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 2px 6px 4px;
+  list-style: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.turn-strip li {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+.turn-strip li + li::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border-top: 1.5px solid #8a7a52;
+  border-right: 1.5px solid #8a7a52;
+  transform: rotate(45deg);
+}
+.turn-strip .plaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 25px;
+  padding: 0 9px 0 3px;
+  border-radius: 5px;
+  background: #ffffff07;
+  border: 1px solid #ffffff14;
+  color: #cbbd99;
+  font: 13px/1 var(--display);
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.turn-strip img {
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px var(--seat);
+}
+.turn-strip .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 9em;
+}
+.turn-strip .lf {
+  padding-left: 7px;
+  border-left: 1px solid #ffffff1c;
+  font: 600 12px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #eadcb6;
+}
+.turn-strip .plaque.on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 26%, transparent), color-mix(in srgb, var(--acc-lo) 14%, transparent));
+  border-color: color-mix(in srgb, var(--acc-hi) 80%, transparent);
+  box-shadow: inset 0 -2px 0 var(--acc-hi);
+  color: #fff1c9;
+}
+.turn-strip .prio-mark {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--acc-hi);
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px var(--acc-hi);
+}
+.turn-strip .plaque.out {
+  opacity: 0.42;
+}
+.turn-strip .plaque.out .nm {
+  text-decoration: line-through;
+}
+@media (max-width: 1400px) {
+  .turn-strip .nm {
+    max-width: 6em;
+  }
+}
+@media (max-width: 900px) {
+  .turn-strip .nm {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .turn-strip,
+  .game .topbar .turn-strip + .spacer {
+    display: none;
+  }
+  .dock .dock-row {
+    flex-wrap: wrap;
+  }
+  .dock .dock-row > .prompt {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- seats: the turn's frame with its tab, the priority ring, leavers ---------- */
+.seat {
+  position: relative;
+}
+.seat[data-turn]::before {
+  content: attr(data-turn);
+  position: absolute;
+  top: 0;
+  right: 16px;
+  z-index: 6;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 11px 4px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+  color: #251802;
+  font: 600 10.5px/1.2 var(--display);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 8px #0008;
+  pointer-events: none;
+}
+.seat[data-turn]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 75%, transparent);
+  box-shadow: inset 0 0 50px color-mix(in srgb, var(--acc-hi) 9%, transparent);
+}
+/* once, as the turn arrives: the frame draws round the board */
+@property --sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+.game.fx-on .seat[data-turn]::after {
+  -webkit-mask: conic-gradient(from 270deg, #000 var(--sweep), transparent 0);
+  mask: conic-gradient(from 270deg, #000 var(--sweep), transparent 0);
+  animation: frame-sweep 0.9s ease-in-out;
+}
+@keyframes frame-sweep {
+  from {
+    --sweep: 0%;
+  }
+}
+.seat[data-left] {
+  filter: grayscale(0.85) brightness(0.6);
+}
+.player-panel .pp-avatar {
+  outline: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--seat, var(--acc));
+}
+.player-panel.priority .pp-avatar,
+.player-panel.priority.active .pp-avatar {
+  box-shadow:
+    0 0 0 2px #0b0906,
+    0 0 0 4px var(--acc-hi),
+    0 0 14px color-mix(in srgb, var(--acc-hi) 70%, transparent);
+}
+.player-panel.theirs .pp-stats {
+  display: none;
+}
+
+/* ---------- the rail: slimmer, with the clock of whoever has to act ---------- */
+.rail {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  background: linear-gradient(90deg, #07090b, #12100a 60%, #07090b);
+  border-left: 2px solid #5a4a24;
+}
+.rail .phases {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.rail-clock {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 0 8px;
+  color: #eadcb6;
+  font: 600 12px/1.1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.rail-clock .face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.rail-clock svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.rail-clock circle {
+  fill: none;
+  stroke: #ffffff18;
+  stroke-width: 2.5;
+}
+.rail-clock circle.run {
+  stroke: var(--seat);
+  stroke-linecap: round;
+  transition: stroke-dasharray 1s linear;
+}
+.rail-clock img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.rail-clock .left {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #9c8d68;
+}
+
+/* ---------- the turn passes ---------- */
+.table-wrap {
+  position: relative;
+}
+.turn-banner {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 34px 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--acc);
+  background: linear-gradient(90deg, #120f0af5, #1d170df5 60%, #120f0ad0);
+  box-shadow:
+    0 16px 40px #000c,
+    inset 0 -2px 0 var(--acc-hi);
+  translate: -50% 0;
+  pointer-events: none;
+  animation: banner ease-in-out both;
+}
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+  18%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.turn-banner img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--acc-hi);
+}
+.turn-banner span {
+  display: grid;
+  color: #fbecc2;
+  font: 23px/1.1 var(--display);
+  white-space: nowrap;
+}
+.turn-banner small {
+  color: var(--acc-hi);
+  font: 600 11px system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- arrows in seat colours ---------- */
+.arrow-group {
+  transition: opacity 0.15s;
+}
+.arrow-group.faded {
+  opacity: 0.18;
+}
+.arrow-group .arrow {
+  stroke: var(--c);
+}
+.arrow-group .head {
+  fill: var(--c);
+}
+.arrow-group .tail {
+  fill: var(--c);
+  stroke: #0b0906;
+  stroke-width: 1.5;
+}
+.arrow-group .arrow.target {
+  stroke-dasharray: 0.5 7;
+  stroke-linecap: round;
+  stroke-width: 3.6;
+}
+.arrow-group .arrow.proposed {
+  stroke-dasharray: 8 7;
+  opacity: 0.85;
+}
+.arrow-group .arrow.block {
+  stroke-width: 3.6;
+}
+/* attackers lean towards the opponents, blockers rise to meet them */
+.bf-canvas > .card-tile.attacking {
+  translate: 0 -9px;
+  filter: drop-shadow(0 10px 8px #000b);
+}
+.battlefield.theirs .bf-canvas > .card-tile.attacking {
+  translate: 0 9px;
+}
+.bf-canvas > .card-tile.blocking {
+  translate: 0 -6px;
+}
+.battlefield.theirs .bf-canvas > .card-tile.blocking {
+  translate: 0 6px;
+}
+
+/* ---------- movement ---------- */
+.game.fx-on .bf-canvas > .card-tile {
+  transition:
+    transform 0.34s cubic-bezier(0.34, 1.4, 0.5, 1),
+    translate 0.2s ease-out,
+    filter 0.3s;
+}
+.bf-canvas > .card-tile.tapped {
+  box-shadow: 0 6px 12px #0009;
+}
+.game.fx-on .hand-row > .hand-card {
+  transition:
+    transform 0.16s ease-out,
+    translate 0.22s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.hand-row > .hand-card.hl-playable {
+  transform: translateY(-5px);
+}
+.fx-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fx-embers i {
+  position: absolute;
+  left: calc(var(--i) * 11% + 4%);
+  top: calc(30% + (var(--i) * 37 % 5) * 13%);
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe3a0, #ff8a3d 45%, transparent 70%);
+  opacity: 0;
+  animation: ember 0.6s ease-out var(--at) both;
+  animation-delay: calc(var(--at) + var(--i) * 25ms);
+}
+@keyframes ember {
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: calc((var(--i) - 4) * 40%) -420%;
+    scale: 0.3;
+  }
+}
+
+/* ---------- the side column: combat summary, the stack, last actions ---------- */
+@media (min-width: 1001px) {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.sidebar .stack-panel {
+  flex: 0 1 auto;
+  max-height: 55%;
+}
+.sidebar .log-panel {
+  flex: 1 1 160px;
+}
+.sidebar.log-full > :not(.log-panel) {
+  display: none;
+}
+.stack-panel .stack-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 8px 10px;
+  display: grid;
+  gap: 4px;
+}
+.stack-panel .stack-item {
+  display: grid;
+  grid-template-columns: 16px 30px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'pos art name who'
+    'pos art kind kind';
+  column-gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--seat) 50%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--seat) 7%, #120f0a);
+}
+.stack-item .stack-pos {
+  grid-area: pos;
+  color: #8f8262;
+  font: 600 11px system-ui, sans-serif;
+}
+.stack-item .stack-art {
+  grid-area: art;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.stack-item > .stack-name {
+  grid-area: name;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ead9ae;
+  font: 13.5px/1.25 var(--display);
+}
+.stack-item .stack-who {
+  grid-area: who;
+  color: var(--seat);
+  font-size: 12px;
+}
+.stack-item > .stack-kind {
+  grid-area: kind;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack-kind {
+  color: #8c7f62;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.stack-panel .stack-item.next {
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-areas: 'art body';
+  align-items: start;
+  gap: 11px;
+  padding: 9px;
+  margin-bottom: 4px;
+  border: 1.5px solid var(--seat);
+  border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--seat) 12%, #120f0a), #120f0a 70%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--seat) 14%, transparent);
+}
+.stack-item.next .stack-art {
+  width: 104px;
+  height: auto;
+}
+.stack-item.next .stack-body {
+  grid-area: body;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.stack-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--seat);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.stack-owner img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+.stack-item.next .stack-name {
+  color: #fbecc2;
+  font: 16px/1.2 var(--display);
+}
+.stack-item.next .stack-targets {
+  justify-self: start;
+  padding: 1px 8px;
+  border: 1px dotted var(--seat);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.stack-item .stack-targets b {
+  color: var(--seat);
+}
+.stack-next {
+  color: var(--acc-hi);
+  font: 600 10.5px system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.log-line.visual.seated .log-glyph {
+  color: var(--seat);
+  stroke: var(--seat);
+}
+
+.combat-summary {
+  position: relative;
+  flex: none;
+  max-height: 45%;
+  display: flex;
+  flex-direction: column;
+  margin: 22px 8px 8px;
+  padding-top: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--acc);
+  background: linear-gradient(180deg, #1a150df5, #100d08f5);
+  box-shadow: 0 14px 34px #000c;
+  cursor: pointer;
+}
+.combat-summary.pinned {
+  border-color: var(--acc-hi);
+  cursor: default;
+}
+.combat-summary h3 {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 4px 12px 5px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+  color: #251802;
+  font: 600 12px/1.1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.combat-summary .close {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: #b4a57c;
+  font-size: 15px;
+}
+.combat-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  min-height: 0;
+}
+.combat-summary li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-areas:
+    'who n'
+    'to n';
+  padding: 6px 14px;
+  border-top: 1px solid #ffffff0c;
+  font-family: var(--display);
+}
+.combat-summary i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--seat);
+}
+.combat-summary .who {
+  grid-area: who;
+  color: #f1e3bd;
+  font-size: 14px;
+}
+.combat-summary .to {
+  grid-area: to;
+  color: #a8997a;
+  font-size: 13px;
+}
+.combat-summary em {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #5c1f1c;
+  color: #ffb4a8;
+  font: 600 10.5px/1.6 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.combat-summary .n {
+  grid-area: n;
+  align-self: center;
+  justify-self: end;
+  color: #f6e7bf;
+  font-size: 25px;
+}
+.combat-summary footer {
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border-top: 1px solid #ffffff16;
+  color: #e8d9b0;
+  font-size: 12.5px;
+}
+.combat-summary footer .up {
+  color: #a9e8b7;
+}
+
+/* ---------- the dock: a one-line action bar, one skip button with the rest behind it ---------- */
+/* a fixed height, so the buttons stay put whatever the engine asks */
+@media (min-width: 1001px) {
+  .dock .dock-row {
+    height: 62px;
+  }
+}
+.dock .prompt {
+  outline: 0;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
+  grid-template-areas: 'title sub buttons';
+  align-items: center;
+  column-gap: 14px;
+  min-height: 46px;
+  padding: 5px 12px 5px 14px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 30%, #000);
+  background: linear-gradient(90deg, #17130d, #120f0a);
+}
+.dock .prompt .prompt-title {
+  grid-area: title;
+  color: #fbecc2;
+}
+.dock .prompt .prompt-sub {
+  grid-area: sub;
+  min-width: 0;
+}
+.dock .prompt .prompt-buttons {
+  grid-area: buttons;
+  margin: 0;
+  justify-content: flex-end;
+}
+/* the original's step tints stay, toned into the dark panel: blue in the main phases, red in combat, green elsewhere */
+.dock .prompt.active.tint-main {
+  --tint: #6d86e8;
+}
+.dock .prompt.active.tint-combat {
+  --tint: #e0705f;
+}
+.dock .prompt.active.tint-other {
+  --tint: #62c98a;
+}
+.dock .prompt.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tint, var(--acc-hi)) 20%, #15110b), #120f0a 66%);
+  border-color: color-mix(in srgb, var(--tint, var(--acc-hi)) 62%, #000);
+}
+.dock .prompt.active.mine {
+  border-color: var(--acc-hi);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--acc-hi) 60%, transparent),
+    0 0 16px color-mix(in srgb, var(--acc-hi) 30%, transparent);
+}
+.dock .prompt.waiting-for {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'face title sub buttons';
+  border-color: color-mix(in srgb, var(--seat) 55%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--seat) 16%, #120f0a), #120f0a 60%);
+}
+.waiting-for > img {
+  grid-area: face;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--seat);
+}
+.waiting-for em {
+  color: #f3e6c0;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1000px) {
+  .dock .prompt,
+  .dock .prompt.waiting-for {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'sub'
+      'buttons';
+    row-gap: 2px;
+  }
+  .waiting-for > img {
+    display: none;
+  }
+  .dock .prompt .prompt-buttons {
+    justify-content: flex-start;
+  }
+}
+.dock .skip-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dock .skip-bar .skip-btn {
+  gap: 10px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.dock .skip-bar > .skip-btn {
+  border-color: color-mix(in srgb, var(--acc-hi) 55%, transparent);
+}
+.skip-btn.on {
+  box-shadow: inset 0 0 0 1px var(--acc-hi);
+}
+.skip-more {
+  position: relative;
+}
+.skip-more .caret {
+  color: var(--acc-hi);
+}
+.skip-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 120;
+  display: grid;
+  gap: 3px;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--acc);
+  border-radius: 8px;
+  background: #15110bfa;
+  box-shadow: 0 14px 30px #000c;
+}
+.dock .skip-menu .skip-btn {
+  justify-content: space-between;
+}
+@media (max-width: 700px) {
+  .dock .skip-bar .skip-key {
+    display: none;
+  }
+}
+
+/* ---------- the peeking hand and your zones as piles ---------- */
+@media (min-width: 1001px) and (min-height: 600px) and (hover: hover) {
+  .game.board {
+    --dock-h: clamp(176px, 22.5vh, 270px);
+    overflow: clip;
+  }
+}
+.hand.peek {
+  overflow: visible;
+  align-items: stretch;
+  gap: 12px;
+  padding-bottom: 0;
+}
+.hand.peek .hand-row {
+  flex: 1;
+  min-width: 0;
+}
+.hand.peek .hand-row > .hand-card {
+  top: 4px;
+  bottom: auto;
+}
+.hand.peek .hand-row > .hand-card.hl-playable {
+  transform: translateY(-4px);
+}
+/* rises whole: --rise is how much of it is below the edge */
+.hand.peek .hand-row > .hand-card:hover,
+.hand.peek .hand-row > .hand-card:focus-visible {
+  transform: translateY(calc(var(--rise) * -1)) scale(1.04);
+}
+.piles {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  /* with the hand's gap, PILES_WIDTH in Hand.tsx */
+  width: 264px;
+  min-width: 0;
+}
+.pile-tools {
+  position: relative;
+  align-self: center;
+  display: grid;
+  gap: 4px;
+  width: 68px;
+}
+.pile-tools > button {
+  height: auto;
+  padding: 3px 4px;
+  white-space: normal;
+}
+.pile-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 120;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid var(--acc);
+  border-radius: 8px;
+  background: #15110bfa;
+  box-shadow: 0 14px 30px #000c;
+}
+.pile-popover .hand-tools {
+  flex-wrap: wrap;
+  height: auto;
+  overflow: visible;
+}
+.piles .pile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #a3967a;
+  font-size: 11.5px;
+}
+.piles .pile-name b {
+  color: #f1e3bd;
+  font-variant-numeric: tabular-nums;
+}
+.pile-cards {
+  position: relative;
+  display: block;
+  width: 52px;
+  aspect-ratio: 63 / 88;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow:
+    2px 2px 0 #2a2418,
+    4px 4px 0 #1c180f,
+    0 8px 16px #000a;
+}
+.pile-cards > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pile-cards.empty {
+  border: 1px dashed #5a4a2a;
+  box-shadow: none;
+  background: #ffffff05;
+}
+button.pile:hover .pile-cards,
+button.pile:focus-visible .pile-cards {
+  outline: 2px solid var(--acc-hi);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-banner,
+  .fx-embers,
+  .game.fx-on .seat[data-turn]::after {
+    animation: none;
+  }
+  .game.fx-on .bf-canvas > .card-tile,
+  .game.fx-on .hand-row > .hand-card {
+    transition: none;
+  }
+}
+
+/* a narrow seat's header wraps to two short lines, so the zone counts are not cut off */
+.opponents.side .seat.theirs {
+  container-type: inline-size;
+}
+@container (max-width: 330px) {
+  .opponents.side .seat.theirs .player-panel {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    max-height: 66px;
+    padding: 3px 7px;
+  }
+  .opponents.side .seat.theirs .pp-avatar {
+    width: 24px;
+    height: 24px;
+  }
+  .opponents.side .seat.theirs .pp-life b {
+    font-size: 19px;
+  }
+}
+.turn-strip li:first-child {
+  flex: none;
+}

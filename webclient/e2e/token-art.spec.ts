@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, newDuel, playStep, uniqueName, editorMenu } from './helpers'
+import { login, newDuel, playStep, uniqueName, editorMenu, concede } from './helpers'
 
 const DECK = `4 Goblin Instigator
 4 Mogg War Marshal
@@ -75,7 +75,7 @@ test('the token art picked in the deck editor is the art the game gives your tok
   // my Goblin tokens carry the chosen printing (the computer's are still picked by the engine)
   const goblins = tokensIn(frames).filter((t) => /^Goblin( Token)?\|/.test(t)).map((t) => t.split('|')[1])
   expect(goblins).toContain(chosen)
-  await page.getByTestId('concede').click()
+  await concede(page)
 })
 
 /** a 1×1 red PNG */

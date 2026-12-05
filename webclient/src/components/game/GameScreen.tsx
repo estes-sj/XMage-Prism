@@ -35,6 +35,11 @@ import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
+import { TurnStrip } from './TurnStrip'
+import { TurnBanner } from './TurnBanner'
+import { CombatSummary } from './CombatSummary'
+import { useDroppedAttacker } from './declare'
+import { useSeatColor } from '../../lib/seats'
 import { TableSeats } from './TableSeats'
 import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
 import type { Player } from '../../protocol/messages'
@@ -79,7 +84,7 @@ export function GameScreen() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const boardRows = useSettings((s) => s.ui.boardRows)
-  const compactCards = useSettings((s) => s.ui.cardStyle === 'compact')
+  const compactCards = useSettings((s) => s.ui.cardLook === 'compact')
   const boardLayout = useSettings((s) => s.ui.boardLayout)
   const followActive = useSettings((s) => s.ui.followActive)
   const focusPick = useUi((s) => s.focusPick)
@@ -102,9 +107,11 @@ export function GameScreen() {
   }, [liveState, boardLayout, focusPick, followActive, focusLast])
   useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
+  const seatColor = useSeatColor()
   useGameKeys()
   useHoverTracking()
   useOpenTargetZone()
+  useDroppedAttacker()
 
   const state = game?.state ?? null
   const prompt = game?.prompt ?? null
@@ -156,14 +163,27 @@ export function GameScreen() {
   const allBoards = layout === 'focus' && !focusedOpp
   const focusSides = { left: others.slice(0, Math.ceil(others.length / 2)), right: others.slice(Math.ceil(others.length / 2)) }
   const pick = (id: string) => setFocusPick({ id, turn: state.turn })
+  /** the active seat's board is framed, with a tab that says whose turn it is */
+  const seatFrame = (p: Player) => ({
+    style: { '--seat': seatColor(p.id) } as CSSProperties,
+    'data-turn': p.active && !p.left ? (p.you ? 'Your turn' : `${p.name}’s turn`) : undefined,
+    'data-left': p.left || undefined,
+  })
+  /** a name in the turn order strip: in Focus its board comes to the front, otherwise its panel is pointed out */
+  const showSeat = (p: Player) => {
+    if (layout === 'focus' && view === '2d' && !p.you) return pick(p.id)
+    const panel = root.current?.querySelector<HTMLElement>(`.player-panel[data-player-id="${CSS.escape(p.id)}"]`)
+    panel?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    panel?.animate([{ boxShadow: `inset 0 0 0 3px var(--acc-hi), 0 0 22px var(--acc-hi)` }, { boxShadow: 'inset 0 0 0 3px transparent, 0 0 0 transparent' }], { duration: 1100, easing: 'ease-in' })
+  }
   const theirSeat = (o: Player, side: boolean) => (
-    <section key={o.id} className="seat theirs" data-testid="seat-theirs">
+    <section key={o.id} className="seat theirs" data-testid="seat-theirs" {...seatFrame(o)}>
       <PlayerPanel player={o} everyone={state.players} focus={layout !== 'focus' ? undefined : allBoards ? { on: false, toggle: () => pick(o.id) } : { on: true, toggle: () => pick('all') }} />
       <Battlefield player={o} top compact={side} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
     </section>
   )
   const miniSeat = (o: Player) => (
-    <section key={o.id} className="seat theirs mini" data-testid="seat-mini">
+    <section key={o.id} className="seat theirs mini" data-testid="seat-mini" {...seatFrame(o)}>
       <PlayerPanel player={o} everyone={state.players} focus={{ on: false, toggle: () => pick(o.id) }} />
     </section>
   )
@@ -174,7 +194,8 @@ export function GameScreen() {
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}
-          {active && <span className="muted"> · {active.name}</span>}
+          {/* the strip beside it shows whose turn it is, this says it to a screen reader */}
+          {active && <span className="sr-only"> · {active.name}</span>}
           <span className="muted step"> · {stepLabel(step)}</span>
           {state.dayNight && (
             <span className="tag" data-testid="day-night" title={state.dayNight === 'day' ? 'It is day' : 'It is night'}>
@@ -182,6 +203,8 @@ export function GameScreen() {
             </span>
           )}
         </div>
+        <div className="spacer" />
+        <TurnStrip players={state.players} activeId={state.activePlayerId} onPick={showSeat} />
         <div className="spacer" />
         {demo && (
           <div className="demo-note" data-testid="demo-note">
@@ -264,7 +287,7 @@ export function GameScreen() {
                 {opponents.map((o) => theirSeat(o, opponents.length > 1))}
               </div>
             )}
-            <section className="seat mine" data-testid="seat-mine">
+            <section className="seat mine" data-testid="seat-mine" {...seatFrame(me)}>
               <PlayerPanel player={me} everyone={state.players} />
               <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
             </section>
@@ -272,9 +295,11 @@ export function GameScreen() {
           </main>
         )}
         <PhaseRail />
+        <TurnBanner />
       </div>
 
       <aside className={logExpanded ? 'sidebar log-full' : 'sidebar'}>
+        <CombatSummary />
         <StackPanel />
         <LogPanel />
       </aside>
@@ -328,7 +353,7 @@ export function GameScreen() {
               <PromptBar />
               <SkipBar />
             </div>
-            <Hand cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand ? () => null : mineInteraction} />
+            <Hand cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand ? () => null : mineInteraction} owner={me} />
           </>
         )}
       </footer>

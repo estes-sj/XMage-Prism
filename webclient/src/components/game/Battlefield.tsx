@@ -4,6 +4,8 @@ import { layoutBattlefield, type Layout } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
+import { ATTACK_DRAG } from './declare'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
 
 export const BASE_MAX_WIDTH = 150
@@ -23,10 +25,14 @@ interface CellProps {
   blocking: boolean
   stacked: number
   compact: boolean
+  /** your creature while you declare attackers */
+  declares: boolean
+  /** the active player's untap: cards stand up one after another across the board */
+  ripple: boolean
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact, declares, ripple }: CellProps) {
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
@@ -42,8 +48,17 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       stacked={stacked}
       compact={compact}
       // a card that can be clicked is raised above the rest of its stack, so the part of a pile you see is the part you can use
-      style={{ transform: `translate(${x + shift}px, ${y}px)${turn}`, zIndex: z + (uuid ? 10000 : 0) }}
-      onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
+      style={{ transform: `translate(${x + shift}px, ${y}px)${turn}`, zIndex: z + (uuid ? 10000 : 0), transitionDelay: ripple && !tapped ? `${Math.round(x / 4)}ms` : undefined }}
+      onClick={
+        uuid
+          ? () => {
+              if (declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
+              void useStore.getState().answerUuid(uuid)
+            }
+          : undefined
+      }
+      // an attacker can be dragged onto the player it should attack
+      drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: uuid } : null}
     />
   )
 })
@@ -58,6 +73,7 @@ interface Props {
   compact?: boolean
 }
 
+/** whole cards narrower than this are hard to read, art tiles of the same board are not */
 const AUTO_TILE_WIDTH = 72
 
 export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact }: Props) {
@@ -66,8 +82,8 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const rows = useSettings((s) => s.ui.boardRows)
-  const chosenTiles = useSettings((s) => s.ui.cardStyle === 'compact')
-  const autoTiles = useSettings((s) => s.ui.autoTiles) && !!compact && !chosenTiles
+  const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
+  const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
   const classicMax = Math.round(BASE_MAX_WIDTH * scale)
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
@@ -76,7 +92,6 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
     const lay = (asTiles: boolean) => layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, aspect: asTiles ? COMPACT_ASPECT : undefined })
     const full = lay(chosenTiles)
-    // whole cards narrower than this cannot be read, art tiles of the same board can
     if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
   }, [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, chosenTiles, autoTiles])
@@ -88,6 +103,10 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     })
     return map
   }, [layout])
+
+  const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')
+
+  const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
 
   const scrolls = !!layout && layout.contentHeight > size.h + 1
 
@@ -121,6 +140,8 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 blocking={blockers.has(card.id)}
                 stacked={stackSize.get(card.id) ?? 1}
                 compact={tiles}
+                ripple={untapping}
+                declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}
               />
             )
           })}

@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { login, playUntil, uniqueName } from './helpers'
+import { login, playUntil, uniqueName, concede } from './helpers'
 
 test('three people play a free for all: every seat shows, the game goes on after one concedes, and the last one wins', async ({ browser }) => {
   test.setTimeout(400_000)
@@ -35,7 +35,7 @@ test('three people play a free for all: every seat shows, the game goes on after
   await playUntil(pages, async () => Number(((await a.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0) >= 4, 240_000)
 
   // A concedes: B and C play on
-  await a.getByTestId('concede').click()
+  await concede(a)
   // the engine takes A out of the game the next time it runs, so B and C keep playing meanwhile
   await playUntil([b, c], async () => (await a.getByTestId('game-over').count()) > 0, 90_000)
   await expect(a.getByTestId('game-over')).toContainText('You lost')
@@ -44,8 +44,8 @@ test('three people play a free for all: every seat shows, the game goes on after
   await expect(b.locator('.seat.theirs').filter({ hasText: names[0] })).toBeVisible()
 
   // B concedes: C wins
-  await playUntil([b, c], async () => (await b.getByTestId('concede').isVisible()) && (await b.locator('.prompt[data-prompt]').count()) > 0, 60_000).catch(() => undefined)
-  await b.getByTestId('concede').click()
+  await playUntil([b, c], async () => (await b.getByTestId('game-menu-button').isVisible()) && (await b.locator('.prompt[data-prompt]').count()) > 0, 60_000).catch(() => undefined)
+  await concede(b)
   await expect(b.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
   await expect(c.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })

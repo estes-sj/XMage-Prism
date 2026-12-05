@@ -1,5 +1,6 @@
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
+import { RailClock } from './Thinking'
 import type { Settings, StepStops } from '../../protocol/messages'
 
 interface Step {
@@ -65,6 +66,7 @@ export function PhaseRail() {
   const apply = useStore((s) => s.applyEngineSettings)
 
   return (
+    <div className="rail">
     <ol className="phases" aria-label="turn phases" data-testid="phases">
       {STEPS.map((entry) => {
         const on = !!step && entry.steps.includes(step)
@@ -85,5 +87,7 @@ export function PhaseRail() {
         )
       })}
     </ol>
+    <RailClock />
+    </div>
   )
 }

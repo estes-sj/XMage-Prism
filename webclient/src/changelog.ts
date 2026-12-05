@@ -23,8 +23,19 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-02',
+    date: '2026-12-05',
     items: [
+      feature('A turn order strip in the top bar: every seat with its life, whose turn it is and who has priority. Click a name to find that player (in Focus, their board comes to the front)'),
+      feature('Every seat has its own colour, on its picture, its arrows, its stack entries and its lines in the last actions (Settings can turn it off)'),
+      feature('The active player’s board is framed and says whose turn it is, and a ribbon names the next player as the turn passes'),
+      feature('When the game waits for someone else, the bar says who, at which step and for how long, and their picture and clock sit under the phase rail'),
+      feature('The stack shows what resolves next large, with its text and targets, and the rest as short rows. Point at an entry to light its arrows'),
+      feature('Drag an attacker onto a player to attack them. While the game asks whom an attacker attacks, dashed arrows show the choices'),
+      feature('After combat damage a summary lists who hit whom, what died and what happened to life totals, until you next answer'),
+      feature('New movement: tapping and untapping ease, dying creatures burn out and fly to the graveyard, countered spells crumble, and drawn cards fly from your library'),
+      feature('A taller table: one skip button with the other stops behind More stops (every key works as before, Concede is in the Game menu), and the hand peeks up from the bottom edge, a card rising whole when you point at it'),
+      feature('Your library, graveyard and exile sit as piles beside your hand'),
+      feature('Art tiles can now switch on by themselves when an opponent’s board gets too crowded for whole cards (the new default in Settings)'),
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
       feature('Sign in on another XMage server from the sign-in page: the public XMage beta server and XDHS are listed, and you play there with this client (it must run the same XMage version; saved boards, table toys, token art and registered names stay on this server)'),

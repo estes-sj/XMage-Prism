@@ -30,6 +30,7 @@ test('the hand spreads around the card under the pointer, so it shows whole', as
 
 test('the hand can be sorted, filtered and shown whole in a window', async ({ page }) => {
   await seed(page, 'big-hand')
+  await page.getByTestId('hand-tools-open').click()
   await page.getByTestId('hand-sort').selectOption('name')
   const names = await page.locator('.hand .card-tile').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.name ?? ''))
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))

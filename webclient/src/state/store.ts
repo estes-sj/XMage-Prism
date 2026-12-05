@@ -536,7 +536,7 @@ export const useStore = create<Store>((set, get) => {
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
-      if (!g.replay) useFx.getState().push(diffGame(g.state, state))
+      if (!g.replay) useFx.getState().push(diffGame(g.state, state, g.log))
       if (g.state && state) {
         if (state.stack.length > g.state.stack.length) play('OnStackNew')
         else if (state.hand.length > g.state.hand.length) play('OnDraw')
@@ -603,7 +603,7 @@ export const useStore = create<Store>((set, get) => {
   function applyDemo(u: Update) {
     updateGame((g) => {
       const state = internGame(g.state, u.state)
-      useFx.getState().push(diffGame(g.state, state))
+      useFx.getState().push(diffGame(g.state, state, [...g.log, ...u.log]))
       return {
         state,
         prompt: u.prompt ? { ...u.prompt, event: { ...u.prompt.event, game: state } } : null,

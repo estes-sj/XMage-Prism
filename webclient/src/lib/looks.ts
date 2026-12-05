@@ -39,3 +39,6 @@ export function nameColor(name: string): string {
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return `hsl(${h % 360} 60% 68%)`
 }
+
+/** One hue per seat in turn order, you first. Muted so they sit beside the gold frame without shouting. */
+export const SEAT_COLORS = ['#e3b866', '#7fa9d6', '#d4838b', '#88bb93', '#b49ad9', '#d99a6c']
