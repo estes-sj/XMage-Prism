@@ -559,11 +559,12 @@ button.chip.action:hover {
 .hand-row > .hand-card {
   position: absolute;
   bottom: 0;
+  left: 0;
 }
 .hand-card {
   transition:
     transform 0.12s ease-out,
-    left 0.12s ease-out;
+    translate 0.12s ease-out;
 }
 /* the sort and filter tools stand in a column left of the cards (150px plus the 8px gap, TOOLS_WIDTH in Hand.tsx) */
 .hand.with-tools {

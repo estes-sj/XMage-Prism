@@ -120,6 +120,9 @@ interface Props {
   large?: boolean
 }
 
+/** pictures that have loaded once: a new tile (or a flying copy) shows them at once instead of a frame of its text face */
+const LOADED = new Set<string>()
+
 /** A card's picture with fallbacks: the next address if one fails, then the text face. */
 export const CardImage = memo(function CardImage({ card, size = 'normal', large }: Props) {
   const ready = useTablesReady()
@@ -132,22 +135,26 @@ export const CardImage = memo(function CardImage({ card, size = 'normal', large 
   const current = tried.key === key ? tried : { key, index: 0, loaded: false }
   const src = candidates[current.index]
 
+  const loaded = current.loaded || (!!src && LOADED.has(src))
   if (card.faceDown && !src) return <div className="card-back" />
   if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />
   if (!src) return <CardFace card={card} large={large} />
 
   return (
     <>
-      {!current.loaded && <CardFace card={card} large={large} />}
+      {!loaded && <CardFace card={card} large={large} />}
       <img
         key={src}
-        className={current.loaded ? 'card-img loaded' : 'card-img'}
+        className={loaded ? 'card-img loaded' : 'card-img'}
         src={src}
         alt={card.name}
         draggable={false}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setTried({ ...current, loaded: true })}
+        onLoad={() => {
+          LOADED.add(src)
+          setTried({ ...current, loaded: true })
+        }}
         onError={() => setTried({ key, index: current.index + 1, loaded: false })}
       />
       {card.faceDown && <span className="face-down-tag">Face down</span>}

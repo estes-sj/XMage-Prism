@@ -113,7 +113,8 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: 
       width={width}
       highlight={highlight}
       className={dim ? 'hand-card hand-dim' : 'hand-card'}
-      style={{ left, zIndex: z }}
+      // translate, not left: the spread around the pointer then runs on the compositor
+      style={{ translate: `${left}px 0`, zIndex: z }}
       onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
       drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid } : null}
     />

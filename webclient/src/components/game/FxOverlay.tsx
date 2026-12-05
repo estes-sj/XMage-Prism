@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
 import { useSettings } from '../../lib/useSettings'
@@ -31,6 +31,12 @@ interface Flight {
   ghost?: boolean
   /** not drawn before its delay is over */
   late?: boolean
+  /**
+   * where the card lands, read again on every frame: the board moves its cards for a while after an update (they glide,
+   * a row reflows), and a flight aimed at the first reading would land beside the card and jump. Keyframes from `from`
+   * on take the transform it gives.
+   */
+  track?: { from: number; at: () => string | null }
 }
 
 interface Float {
@@ -85,11 +91,12 @@ export function FxOverlay() {
       const speed = useSettings.getState().ui.animSpeed || 1
       const busy = pending.length > BUSY
       const flood = pending.length > FLOOD
-      const k = (busy ? 2.5 : 1) / speed
+      // k scales every duration: a backlog plays at twice the speed
+      const k = (busy ? 0.5 : 1) / speed
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
-      const play: Played = { flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {} }
+      const play: Played = { busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {} }
       const waiting: typeof pending = []
       // the strike first, so the cards dying to it know when it is over
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
@@ -151,6 +158,8 @@ export function FxOverlay() {
 }
 
 interface Played {
+  /** a backlog: quicker flights, no dimming and no fading ghosts */
+  busy: boolean
   flights: Flight[]
   floats: Float[]
   sparks: Spark[]
@@ -184,10 +193,11 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const w = big.w
       const start = from ? at(from, w, 0.6) : { ...at(big, w, 0), transform: `${at(big, w).transform} scale(0.8)` }
       const ms = 900 * k
-      out.flights.push(
-        flight(key(), e.card, w, big.h, [start, { ...at(big, w), offset: 0.3 }, { ...at(big, w), offset: 0.66 }, { ...at(to, w), opacity: 0.9 }, at(to, w, 0)], ms, 'cubic-bezier(.3,.7,.3,1)', el),
-      )
-      if (k < 2) out.dim = Math.max(out.dim, ms)
+      out.flights.push({
+        ...flight(key(), e.card, w, big.h, [start, { ...at(big, w), offset: 0.3 }, { ...at(big, w), offset: 0.66 }, { ...at(to, w), opacity: 0.9 }, at(to, w, 0)], ms, 'cubic-bezier(.3,.7,.3,1)', el),
+        track: { from: 3, at: () => (row.isConnected ? transformOf(at(cardBox(row), w)) : null) },
+      })
+      if (!out.busy) out.dim = Math.max(out.dim, ms)
       return true
     }
     case 'enter': {
@@ -204,11 +214,11 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
         ? [start, at(to, w)]
         : [start, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: 0.35 }, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: hold }, at(to, w)]
       const ms = (land ? 360 : e.legendary ? 900 : 650) * k
-      out.flights.push({ ...flight(key(), e.card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', el), ring: e.legendary })
+      out.flights.push({ ...flight(key(), e.card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', el), ring: e.legendary, track: { from: frames.length - 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), w)) : null) } })
       return true
     }
     case 'leave': {
-      if (!fx.from || k > 2) return true
+      if (!fx.from || out.busy) return true
       const from = rectBox(fx.from)
       const w = from.w
       const sunk = { ...from, cy: from.cy + 20 }
@@ -228,7 +238,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const from = rectBox(fx.from)
       const to = boxOf(el)
       if (Math.hypot(from.cx - to.cx, from.cy - to.cy) < 8) return true
-      out.flights.push(flight(key(), e.card, to.w, to.h, [at(from, to.w), at(to, to.w)], 480 * k, 'cubic-bezier(.4,0,.2,1)', el))
+      out.flights.push({ ...flight(key(), e.card, to.w, to.h, [at(from, to.w), at(to, to.w)], 480 * k, 'cubic-bezier(.4,0,.2,1)', el), track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
       return true
     }
     case 'counter': {
@@ -299,6 +309,8 @@ function flight(key: number, card: Card, w: number, h: number, frames: Keyframe[
   return { key, card, w, h, frames: frames.map((f) => ({ easing, ...f })), ms, delay: 0, easing: 'linear', hide }
 }
 
+const transformOf = (f: Keyframe) => String(f.transform)
+
 /** a keyframe that puts a picture `w` wide on this box */
 function at(b: Box, w: number, opacity = 1): Keyframe {
   const s = b.w / w
@@ -356,14 +368,29 @@ function findLife(game: Game | null, id: string): number | null {
 
 function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  // before the first paint: the flight starts and the real card hides in the same frame, so neither shows twice
+  useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const hide = flight.hide
     // hidden from when the flight starts, not from when it is planned
-    const show = setTimeout(() => hide && (hide.style.opacity = '0'), flight.delay)
+    if (hide && !flight.delay) hide.style.opacity = '0'
+    const show = flight.delay ? setTimeout(() => hide && (hide.style.opacity = '0'), flight.delay) : 0
     const anim = el.animate(flight.frames, { duration: flight.ms, delay: flight.delay, easing: flight.easing, fill: flight.late ? 'forwards' : 'both' })
+    let follow = 0
+    let aimed = ''
+    const track = flight.track
+    const chase = () => {
+      const t = track?.at()
+      if (track && t && t !== aimed) {
+        aimed = t
+        ;(anim.effect as KeyframeEffect | null)?.setKeyframes(flight.frames.map((f, i) => (i >= track.from ? { ...f, transform: t } : f)))
+      }
+      follow = requestAnimationFrame(chase)
+    }
+    if (track) follow = requestAnimationFrame(chase)
     const finish = () => {
+      cancelAnimationFrame(follow)
       clearTimeout(show)
       if (hide) hide.style.opacity = ''
       onDone()
@@ -371,6 +398,7 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
     anim.onfinish = finish
     anim.oncancel = finish
     return () => {
+      cancelAnimationFrame(follow)
       clearTimeout(show)
       anim.onfinish = null
       anim.oncancel = null

@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       fix('The floating card preview no longer sits in a brown and gold box'),
       feature('A card held large with Z tilts towards the pointer, in games and in the deck editor, and so does the deck editor\'s preview'),
+      fix('Smoother animations: a card in flight follows its place while the board settles instead of jumping at the end, the real card no longer shows for a frame before the flight, cached pictures fly without a frame of text, a busy computer turn plays its flights quicker (they were slower), and the hand spreads on the graphics card'),
       feature('Your deck shows its Commander bracket (1–2, 3 or 4–5) in the lobby and the deck editor; point at it for the Game Changers, mass land denial and extra turns behind it'),
       feature('Computers can play a Commander precon, and a computer\'s precon or random deck can be made at a bracket from 1 to 5 or at the bracket of your deck'),
       feature('Set each computer on its own: kind, skill, deck, bracket and colours, with a look at the deck it gets'),
