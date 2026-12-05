@@ -22,7 +22,11 @@ export function TurnBanner() {
     if (!key || !before || before === key || !motionOn() || useFx.getState().queue.length > 6) return
     setTurn(Number(key.split(':')[0]))
     const timer = setTimeout(() => setTurn(null), SHOWN_MS / speed)
-    return () => clearTimeout(timer)
+    // the turn passing again, or the speed changing, takes the ribbon down: its timer goes with it
+    return () => {
+      clearTimeout(timer)
+      setTurn(null)
+    }
   }, [key, speed])
   if (turn === null || !active) return null
   return (

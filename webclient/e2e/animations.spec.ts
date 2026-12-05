@@ -54,3 +54,24 @@ test('Settings, Sound: the modern sounds by default, the classic recordings as a
   await page.getByTestId('priority-cue').selectOption('priority')
   await expect(page.getByTestId('priority-cue')).toHaveValue('priority')
 })
+
+test('the turn ribbon leaves even when the turn passes again before it is gone', async ({ page }) => {
+  await open(page)
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Sound & motion' }).click()
+  await page.getByTestId('animations').check()
+  await page.keyboard.press('Escape')
+  const pass = () =>
+    page.evaluate(() => {
+      const store = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (s: unknown) => void } }).__xmageStore
+      const { game } = store.getState()
+      const next = game.state.players.find((p: { id: string }) => p.id !== game.state.activePlayerId)
+      store.setState({ game: { ...game, state: { ...game.state, turn: game.state.turn + 1, activePlayerId: next.id } } })
+    })
+  await pass()
+  await expect(page.getByTestId('turn-banner')).toBeVisible()
+  // the second pass shows no ribbon of its own, as when the table is behind
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await pass()
+  await expect(page.getByTestId('turn-banner')).toHaveCount(0)
+})
