@@ -177,7 +177,8 @@ final class BotDecks {
         // shortcut: a card taken out becomes a basic land of the commander's colours, upgrade to a like-for-like spell if decks feel thin
         for (int i : out) main.set(i, basic(identity, rnd));
 
-        List<String> adds = new ArrayList<>();
+        // a card can be on two of the lists (Demonic Tutor, Mana Vault): a set keeps it singleton
+        java.util.Set<String> adds = new java.util.LinkedHashSet<>();
         if (bracket == 3 && gc == 0 && turns == 0) adds.addAll(pick(Brackets.GAME_CHANGERS, identity, main, 1 + rnd.nextInt(3)));
         if (bracket == 4) adds.addAll(pick(Brackets.GAME_CHANGERS, identity, main, Math.max(0, 4 + rnd.nextInt(4) - gc)));
         if (bracket == 5) {
@@ -192,8 +193,9 @@ final class BotDecks {
             if (!c.getTypes().contains(mage.constants.CardType.LAND) && !Brackets.isGameChanger(c.getName()) && !Brackets.isTutor(c.getRules()) && !Brackets.isFastMana(c.getName())) spare.add(i);
         }
         Collections.shuffle(spare, rnd);
-        for (int k = 0; k < adds.size() && k < spare.size(); k++) {
-            CardInfo add = CardRepository.instance.findPreferredCoreExpansionCard(adds.get(k));
+        List<String> adding = new ArrayList<>(adds);
+        for (int k = 0; k < adding.size() && k < spare.size(); k++) {
+            CardInfo add = CardRepository.instance.findPreferredCoreExpansionCard(adding.get(k));
             if (add != null) main.set(spare.get(k), add);
         }
 
