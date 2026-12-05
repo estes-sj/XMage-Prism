@@ -31,6 +31,8 @@ class BracketsTest {
         assertThat(Brackets.classify(List.of(card("Rhystic Study"), card("Cyclonic Rift"), card("Mana Vault"), card("Demonic Tutor"))).bracket()).isEqualTo(4);
         assertThat(Brackets.classify(List.of(card("Armageddon", "Destroy all lands."))).bracket()).isEqualTo(4);
         assertThat(Brackets.classify(List.of(card("Not On The List", "Destroy all artifacts, creatures, and lands."), BEARS)).landDenial()).containsExactly("Not On The List");
+        assertThat(Brackets.classify(List.of(card("Tragic Arrogance", "Then each player sacrifices all other nonland permanents they control."))).landDenial()).isEmpty();
+        assertThat(Brackets.classify(List.of(card("Not Listed Either", "Each player sacrifices half the lands they control, rounded up."))).bracket()).isEqualTo(4);
         assertThat(Brackets.classify(List.of(card("Wrath of God", "Destroy all creatures. They can't be regenerated."))).landDenial()).isEmpty();
         assertThat(Brackets.classify(List.of(TIME_WARP, card("Temporal Manipulation", "Take an extra turn after this one."))).bracket()).isEqualTo(4);
     }

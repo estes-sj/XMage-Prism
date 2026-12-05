@@ -38,7 +38,8 @@ export function seatOptions(b: BotSetup): SeatOptions {
 
 /** A bot deck made ahead, to look at; the same call the lobby's single computer deck uses. */
 export async function makeBotDeck(deckType: string, source: 'random' | 'precon', bracket: number, colors: string): Promise<BotDeck> {
-  return (await useStore.getState().rpc<{ deck: BotDeck }>('botDeck', { deckType, source, bracket, colors })).deck
+  // "match my deck" is read from the deck I play
+  return (await useStore.getState().rpc<{ deck: BotDeck }>('botDeck', { deckType, source, bracket, colors, deckText: useStore.getState().deckText })).deck
 }
 
 export const botSummary = (d: BotDeck) => `${d.name}, bracket ${bracketName(d.bracket.bracket)}`

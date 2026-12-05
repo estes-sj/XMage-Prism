@@ -45,6 +45,8 @@ final class Brackets {
 
     /** "destroy all lands", "destroy all artifacts, creatures, and lands" */
     private static final Pattern ALL_LANDS = Pattern.compile("destroy all [^.]*\\blands\\b");
+    /** "each player sacrifices half the lands they control", not "... all other nonland permanents" */
+    private static final Pattern SACRIFICE_LANDS = Pattern.compile("each player sacrifices [^.]*\\blands?\\b");
 
     record Card(String name, List<String> rules) {
     }
@@ -73,7 +75,7 @@ final class Brackets {
         if (LAND_DENIAL.contains(name.toLowerCase(Locale.ENGLISH))) return true;
         for (String r : rules) {
             String s = r.toLowerCase(Locale.ENGLISH);
-            if (ALL_LANDS.matcher(s).find() || (s.contains("each player sacrifices") && s.contains("land"))) return true;
+            if (ALL_LANDS.matcher(s).find() || SACRIFICE_LANDS.matcher(s).find()) return true;
         }
         return false;
     }

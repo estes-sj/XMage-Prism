@@ -357,7 +357,10 @@ final class WebSession {
             }
             case "botDeck": {
                 String deckType = payload.path("deckType").asText("Variant Magic - Commander");
-                BotDecks.Made made = BotDecks.make(deckType, payload.path("source").asText("precon"), payload.path("bracket").asInt(0), payload.path("colors").asText(""));
+                int bracket = payload.path("bracket").asInt(0);
+                // "match my deck": the page sends its deck to be read
+                if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(deckOrFail(payload.path("deckText").asText("")), false, false)).bracket();
+                BotDecks.Made made = BotDecks.make(deckType, payload.path("source").asText("precon"), bracket, payload.path("colors").asText(""));
                 String text = DeckSupport.export(made.lists(), "dck");
                 Dto.DeckPreview shown = DeckSupport.preview(text, deckType);
                 Dto.BotDeck deck = new Dto.BotDeck(made.name(), text, bracketOf(made.result()), shown.main(), shown.sideboard());

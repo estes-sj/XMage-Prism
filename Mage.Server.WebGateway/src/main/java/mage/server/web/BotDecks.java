@@ -134,6 +134,7 @@ final class BotDecks {
             }
             DeckCardLists lists = bracket == 0 ? base : tune(base, bracket);
             if (lists == null) continue;
+            if (lists != base && !name.contains("(tuned)") && !names(lists).equals(names(base))) name += " (tuned)";
             try {
                 Brackets.Result result = Brackets.classify(Deck.load(lists, false, false));
                 problems.clear();
@@ -230,6 +231,14 @@ final class BotDecks {
             default -> "Wastes";
         };
         return CardRepository.instance.findPreferredCoreExpansionCard(land);
+    }
+
+    /** the deck's card names, each copy once, sorted: to tell whether tuning changed it */
+    private static List<String> names(DeckCardLists lists) {
+        List<String> out = new ArrayList<>();
+        for (DeckCardInfo e : lists.getCards()) for (int i = 0; i < e.getAmount(); i++) out.add(e.getCardName());
+        Collections.sort(out);
+        return out;
     }
 
     private static CardInfo info(DeckCardInfo e) {
