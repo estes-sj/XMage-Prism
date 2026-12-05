@@ -18,6 +18,14 @@ export interface Summary {
 
 const strikes = (c: Card, keyword: RegExp) => c.rules.some((r) => keyword.test(r.replace(/<[^>]*>/g, '')))
 
+/** gone, or still shown with lethal damage: the engine can send the damage a moment before the creature leaves */
+function dies(after: { card: Card } | null): boolean {
+  if (!after) return true
+  const c = after.card
+  const toughness = Number(c.toughness)
+  return toughness > 0 && (c.permanent?.damage ?? 0) >= toughness && !strikes(c, /\bindestructible\b/i)
+}
+
 /** whether this creature deals damage in this damage step */
 function hitsNow(c: Card, first: boolean): boolean {
   const early = strikes(c, /\bfirst strike\b/i)
@@ -58,9 +66,9 @@ export function combatSummary(prev: Game, next: Game, groups: CombatGroup[]): Su
         const after = find(next, blockerId)
         if (hitsNow(a.card, first)) {
           const taken = after ? (after.card.permanent?.damage ?? 0) - (b.card.permanent?.damage ?? 0) : power(a.card)
-          add(a, b.card.name, b.player.id, taken, !after)
+          add(a, b.card.name, b.player.id, taken, dies(after))
         }
-        if (hitsNow(b.card, first)) add(b, a.card.name, a.player.id, power(b.card), !find(next, attackerId))
+        if (hitsNow(b.card, first)) add(b, a.card.name, a.player.id, power(b.card), dies(find(next, attackerId)))
       }
     }
   }

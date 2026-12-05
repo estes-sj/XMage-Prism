@@ -17,6 +17,11 @@ describe('combatSummary', () => {
     expect(s.hits.map((h) => `${h.from}>${h.to} ${h.amount}${h.died ? ' dies' : ''}`)).toEqual(['bear>Them 2', 'angel>wall 5 dies', 'wall>angel 1'])
     expect(s.lives).toEqual([{ playerId: 'them', name: 'Them', delta: -2, before: 20, after: 18 }])
   })
+  it('marks a creature still on the table with lethal damage as dead', () => {
+    const hurt = { ...creature('wall', '1', 5), toughness: '4' }
+    const s = combatSummary(before, game('COMBAT_DAMAGE', [creature('angel', '5')], [hurt]), [groups[1]])
+    expect(s.hits[0].died).toBe(true)
+  })
   it('only counts first strikers in the first strike step', () => {
     const s = combatSummary(before, game('FIRST_COMBAT_DAMAGE', [creature('bear', '2'), creature('angel', '5')], [creature('wall', '1')]), groups)
     expect(s.hits).toEqual([])
