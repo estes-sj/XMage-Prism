@@ -12,6 +12,7 @@ interface Fixture {
 // proposed screens drawn over the board, see demo/mock/Mock.tsx
 const Mock = lazy(() => import('./mock/Mock').then((m) => ({ default: m.Mock })))
 const dressGame = () => import('./mock/cards').then((m) => m.dressGame)
+const stagePolish = () => import('./mock/polish/stage').then((m) => m.stagePolish)
 
 const loaders = import.meta.glob<Fixture>('../fixtures/*.json', { import: 'default' })
 
@@ -21,7 +22,7 @@ export function fixtureNames(): string[] {
 
 /**
  * The game screen on a saved game from a real server, no connection needed:  /#/demo/swarm
- * `?noprompt` hides the pending prompt, `?hand=n` keeps only n cards in hand, `?players=3` or `4` copies the opponent into
+ * `?noprompt` hides the pending prompt, `?hand=n` keeps only n cards in hand, `?players=3` to `6` copies the opponent into
  * more seats, to see how a bigger table is laid out (the copies take no turns). `?mock=<name>` draws a proposed screen over it.
  */
 export function Demo({ name }: { name: string }) {
@@ -39,10 +40,12 @@ export function Demo({ name }: { name: string }) {
       let game = fixture.game
       const hand = Number(params.get('hand'))
       if (hand > 0) game = { ...game, hand: game.hand.slice(0, hand) }
-      const players = Math.min(4, Number(params.get('players')))
+      const players = Math.min(6, Number(params.get('players')))
       if (players > game.players.length) game = { ...game, players: [...game.players, ...copiesOfOpponent(game, players - game.players.length)] }
       const prompt = params.has('noprompt') ? null : fixture.prompt
-      if (params.has('mock')) void dressGame().then((dress) => loadFixture(dress(game), prompt))
+      const mock = params.get('mock') ?? ''
+      if (mock.startsWith('p-')) void Promise.all([dressGame(), stagePolish()]).then(([dress, stage]) => loadFixture(stage(dress(game), mock), prompt))
+      else if (mock) void dressGame().then((dress) => loadFixture(dress(game), prompt))
       else loadFixture(game, prompt)
     })
   }, [name, loadFixture])

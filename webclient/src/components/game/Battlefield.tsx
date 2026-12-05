@@ -58,21 +58,28 @@ interface Props {
   compact?: boolean
 }
 
+const AUTO_TILE_WIDTH = 72
+
 export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const rows = useSettings((s) => s.ui.boardRows)
-  const tiles = useSettings((s) => s.ui.cardStyle === 'compact')
+  const chosenTiles = useSettings((s) => s.ui.cardStyle === 'compact')
+  const autoTiles = useSettings((s) => s.ui.autoTiles) && !!compact && !chosenTiles
   const classicMax = Math.round(BASE_MAX_WIDTH * scale)
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
 
-  const layout: Layout | null = useMemo(
-    () => (size.w > 0 && size.h > 0 ? layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, aspect: tiles ? COMPACT_ASPECT : undefined }) : null),
-    [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, tiles],
-  )
+  const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
+    if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
+    const lay = (asTiles: boolean) => layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, aspect: asTiles ? COMPACT_ASPECT : undefined })
+    const full = lay(chosenTiles)
+    // whole cards narrower than this cannot be read, art tiles of the same board can
+    if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
+    return { layout: full, tiles: chosenTiles }
+  }, [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, chosenTiles, autoTiles])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()

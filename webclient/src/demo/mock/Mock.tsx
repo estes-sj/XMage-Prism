@@ -9,6 +9,7 @@ import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { printCard } from './cards'
 import './mock.css'
+import { Polish } from './polish/Polish'
 
 /**
  * Proposed screens for the game feel work, drawn over the demo board: `#/demo/<fixture>?mock=<name>`. They are pictures
@@ -21,6 +22,8 @@ export function Mock({ name }: { name: string }) {
     return () => document.documentElement.classList.remove('mock', `mock-${name}`)
   }, [name])
   const players = useStore((s) => s.game?.state?.players ?? [])
+  if (name === 'p-none') return null
+  if (name.startsWith('p-')) return <Polish name={name.slice(2)} />
   if (!players.length) return null
   return (
     <>

@@ -23,6 +23,8 @@ export interface UiSettings {
   logFolded: boolean
   /** battlefield cards as whole cards, or as compact landscape tiles of their art with the name, P/T and counters on it */
   cardStyle: CardStyle
+  /** a crowded opponent's board beside other opponents switches to art tiles when whole cards would get too small */
+  autoTiles: boolean
   /** an id from ARENAS, the picture behind the battlefield */
   arena: string
   /** an id from AVATAR_IDS, or '' to be given one from the name */
@@ -62,7 +64,7 @@ export type CardStyle = 'full' | 'compact'
 
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, arrows: true, shareRows: true, boardRows: true, cardStyle: 'full', autoTiles: false, boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
