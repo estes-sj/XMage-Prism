@@ -55,6 +55,9 @@ export function viaGateway(address: string): string {
   return `/img?u=${encodeURIComponent(address)}`
 }
 
+/** The Magic card back, fetched like any card picture. `.card-back` in game.css names the same address. */
+export const CARD_BACK = viaGateway('https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg')
+
 /** Scryfall writes some collector numbers differently from the engine. */
 export function scryfallNumber(number: string): string {
   let n = number

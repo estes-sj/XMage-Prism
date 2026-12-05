@@ -326,14 +326,12 @@ button.chip.action:hover {
 .card-back {
   position: absolute;
   inset: 0;
-  /* the Magic card back: black edge, brown field, an orange oval with a dark ring inside */
+  /* the Magic card back (CARD_BACK in images/resolver.ts); the drawn one behind it shows until it loads */
   background:
+    url('/img?u=https%3A%2F%2Fbacks.scryfall.io%2Fnormal%2F0%2Fa%2F0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / 100% 100% no-repeat,
     radial-gradient(ellipse 34% 26% at 50% 50%, #e8742a 0 55%, #3a1608 56% 62%, transparent 63%),
     radial-gradient(ellipse 48% 40% at 50% 50%, #6a3417 0 60%, #2b150a 100%),
     #1a0d06;
-  border: 3px solid #0b0705;
-  outline: 1px solid #5a3a1c;
-  outline-offset: -5px;
   border-radius: var(--card-radius);
 }
 .card-tile.sick .card-art {

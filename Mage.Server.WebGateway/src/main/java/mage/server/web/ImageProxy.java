@@ -38,7 +38,7 @@ final class ImageProxy {
 
     private static final Logger logger = Logger.getLogger(ImageProxy.class);
 
-    private static final Set<String> HOSTS = Set.of("api.scryfall.com", "cards.scryfall.io", "svgs.scryfall.io", "c1.scryfall.com", "img.scryfall.com");
+    private static final Set<String> HOSTS = Set.of("api.scryfall.com", "cards.scryfall.io", "svgs.scryfall.io", "c1.scryfall.com", "img.scryfall.com", "backs.scryfall.io");
     private static final long MIN_GAP_MS = 120;
     private static final int DIRECT_AT_ONCE = 6;
     private static final long NOT_FOUND_MEMORY_MS = 10 * 60 * 1000;

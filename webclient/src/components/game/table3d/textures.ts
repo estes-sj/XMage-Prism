@@ -5,7 +5,7 @@
  */
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
 import type { Card } from '../../../protocol/messages'
-import { imageCandidates } from '../../../images/resolver'
+import { CARD_BACK, imageCandidates } from '../../../images/resolver'
 
 const FACE_W = 250
 const FACE_H = 350
@@ -33,7 +33,8 @@ export function acquireCardTexture(key: string, card: Card): Entry {
   if (!entry) {
     entry = { texture: key === 'back' ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set() }
     cache.set(key, entry)
-    if (key !== 'back' && !key.startsWith('face|')) load(entry, key.split('|'))
+    if (key === 'back') load(entry, key, [CARD_BACK])
+    else if (!key.startsWith('face|')) load(entry, key, key.split('|'))
   }
   clearTimeout(entry.timer)
   entry.refs++
@@ -56,7 +57,7 @@ export const cachedTextures = () => cache.size
 export const textureKeys = () => [...cache.keys()]
 
 /** Tries each address in order, like CardImage does, and keeps the text face when none loads. */
-function load(entry: Entry, candidates: string[], index = 0) {
+function load(entry: Entry, key: string, candidates: string[], index = 0) {
   const src = candidates[index]
   if (!src) return
   const img = new Image()
@@ -64,14 +65,14 @@ function load(entry: Entry, candidates: string[], index = 0) {
   img.referrerPolicy = 'no-referrer'
   img.decoding = 'async'
   img.onload = () => {
-    if (!cache.has(candidates.join('|'))) return
+    if (!cache.has(key)) return
     // the picture has another size than the text face: free the old upload so it is created again at the new size
     entry.texture.dispose()
     entry.texture.image = img
     entry.texture.needsUpdate = true
     entry.listeners.forEach((l) => l())
   }
-  img.onerror = () => load(entry, candidates, index + 1)
+  img.onerror = () => load(entry, key, candidates, index + 1)
   img.src = src
 }
 
@@ -87,7 +88,7 @@ export function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h
   return texture
 }
 
-/** The Magic card back, drawn like the 2D client's .card-back. */
+/** Stands in for the card back until its picture loads, drawn like the 2D client's .card-back. */
 function drawBack(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#0b0705'
   ctx.fillRect(0, 0, w, h)
