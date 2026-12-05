@@ -25,6 +25,8 @@ test('a remote game survives a reload', async ({ page }) => {
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
   for (let i = 0; i < 4; i++) await playStep(page)
+  await page.waitForFunction(() => ((globalThis as any).__xmageStore.getState().game?.state?.turn ?? 0) >= 1)
+  await page.waitForTimeout(1500)
   await page.reload()
   await selfLogin(page, name)
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
