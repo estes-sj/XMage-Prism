@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('The auto-pass box, Done and Undo now sit side by side in that order at the right of the action bar'),
       feature('Settings has a Hand view: peek from the bottom edge as before, whole cards smaller, or whole cards larger in a taller hand area'),
+      feature('The server starts fetching every card picture of each deck as it joins a table, so cards show their pictures at once the first time they come up in the game'),
       fix('A card that lifts to the middle of the table, or opens large, no longer shows its text face first: it waits a moment for its picture, and a large view starts from the picture already on screen'),
       feature('A permanent with cards exiled with it (Ghost Vacuum and the like) shows a chip with their number; click it to look at them'),
       feature('Long card lists, like a library search, have a find box for name, type or rules text'),

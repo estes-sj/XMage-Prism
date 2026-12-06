@@ -16,7 +16,14 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.net.URLEncoder;
+import mage.cards.decks.DeckCardInfo;
+import mage.cards.decks.DeckCardLists;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -67,7 +74,72 @@ final class ImageProxy {
     }
 
     static ImageProxy fromSettings(ScryfallPrints prints) {
-        return new ImageProxy(Paths.get(System.getProperty("xmage.web.imageCache", "imagecache")), prints);
+        ImageProxy proxy = new ImageProxy(Paths.get(System.getProperty("xmage.web.imageCache", "imagecache")), prints);
+        instance = proxy;
+        return proxy;
+    }
+
+    /** the gateway's proxy, for warming the cache from a deck */
+    private static volatile ImageProxy instance;
+    private static final ExecutorService WARM = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "image-warm");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Fetches the normal picture of every card in a deck that is about to be played into the disk cache, in the
+     * background, so the first look at a card in the game (an opponent's spell lifting to the middle) finds it ready.
+     * Only printings {@link ScryfallPrints} knows are fetched: they come from cards.scryfall.io, which has no rate limit,
+     * so this never takes turns from the API the players' own requests need.
+     */
+    static void warm(DeckCardLists lists) {
+        ImageProxy proxy = instance;
+        if (proxy == null || lists == null) {
+            return;
+        }
+        Set<String> addresses = new LinkedHashSet<>();
+        for (List<DeckCardInfo> part : List.of(lists.getCards(), lists.getSideboard())) {
+            for (DeckCardInfo card : part) {
+                String address = cardAddress(card.getSetCode(), card.getCardNumber());
+                if (address != null) {
+                    addresses.add(address);
+                }
+            }
+        }
+        WARM.submit(() -> addresses.forEach(proxy::warmOne));
+    }
+
+    /** The address the page asks for a card's normal picture (resolver.ts directCandidates, its first Scryfall form). */
+    static String cardAddress(String set, String number) {
+        if (set == null || set.isEmpty() || number == null || number.isEmpty()) {
+            return null;
+        }
+        String n = number;
+        if (n.endsWith("*")) n = n.substring(0, n.length() - 1) + "\u2605";
+        if (n.endsWith("+")) n = n.substring(0, n.length() - 1) + "\u2020";
+        if (n.endsWith("Ph")) n = n.substring(0, n.length() - 2) + "\u03a6";
+        String cn = URLEncoder.encode(n, StandardCharsets.UTF_8).replace("+", "%20");
+        return "https://api.scryfall.com/cards/" + set.toLowerCase(Locale.ROOT) + "/" + cn + "/en?format=image&version=normal";
+    }
+
+    private void warmOne(String address) {
+        try {
+            Path file = dir.resolve(key(address));
+            Path type = dir.resolve(key(address) + ".type");
+            if (Files.isRegularFile(file) && Files.isRegularFile(type)) {
+                return;
+            }
+            String upstream = prints.direct(URI.create(address));
+            if (upstream == null || ScryfallPrints.NOT_ENGLISH.equals(upstream)) {
+                return;
+            }
+            fetchOrRetry(upstream, file, type);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            logger.debug("warming " + address + " failed: " + e);
+        }
     }
 
     /** Only https addresses on Scryfall's hosts. */

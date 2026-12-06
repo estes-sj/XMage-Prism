@@ -560,6 +560,7 @@ final class WebSession {
                 break;
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                ImageProxy.warm(lists);
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
                 reply(id, p -> p.put("submitted", ok));
                 break;
@@ -1152,6 +1153,7 @@ final class WebSession {
             Dto.GeneratedDeck made = RandomDeck.generate(options);
             DeckCardLists lists = DeckSupport.fromEntries(made.main(), made.sideboard());
             if (DeckSupport.validate(lists, deckType, new ArrayList<>())) {
+                ImageProxy.warm(lists);
                 return lists;
             }
         }
@@ -1167,6 +1169,8 @@ final class WebSession {
         if (lists.getCards().isEmpty()) {
             throw new IllegalArgumentException("The decklist has no cards" + (errors.isEmpty() ? "" : ": " + errors.get(0)));
         }
+        // a deck read from text is on its way to a table: start fetching its pictures
+        ImageProxy.warm(lists);
         return lists;
     }
 
