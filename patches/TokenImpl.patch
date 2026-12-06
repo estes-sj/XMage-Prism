@@ -1,13 +1,13 @@
 diff --git a/Mage/src/main/java/mage/game/permanent/token/TokenImpl.java b/Mage/src/main/java/mage/game/permanent/token/TokenImpl.java
-index 9da2627ba6..7d8cd5a043 100644
+index 9da2627ba6..97a7187612 100644
 --- a/Mage/src/main/java/mage/game/permanent/token/TokenImpl.java
 +++ b/Mage/src/main/java/mage/game/permanent/token/TokenImpl.java
-@@ -151,6 +151,29 @@ public abstract class TokenImpl extends MageObjectImpl implements Token {
+@@ -151,6 +151,33 @@ public abstract class TokenImpl extends MageObjectImpl implements Token {
       * @param sourceId
       * @return
       */
 +    /**
-+     * Player name -> token name -> the printing that player chose for it, set by the web gateway from the deck the
++     * Player name -> token name (or "name P/T") -> the printing that player chose for it, set by the web gateway from the deck the
 +     * player joined a table with
 +     */
 +    public static final Map<String, Map<String, TokenInfo>> CHOSEN_PRINTS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -24,7 +24,11 @@ index 9da2627ba6..7d8cd5a043 100644
 +        // the token list names a token without " Token" ("Goblin"): take the name from this class's own entries
 +        List<TokenInfo> own = TokenRepository.instance.getByClassName(token.getClass().getName());
 +        String name = own.isEmpty() ? token.getName().replace(" Token", "") : own.get(0).getName();
-+        TokenInfo wanted = mine.get(name);
++        // a choice for this power and toughness first ("Elephant 3/3" beside "Elephant 5/5"), then one for the whole name
++        TokenInfo wanted = mine.get(name + " " + token.getPower().getValue() + "/" + token.getToughness().getValue());
++        if (wanted == null) {
++            wanted = mine.get(name);
++        }
 +        // the art can be another token class of the same name (a Goblin with haste drawn as the plain Goblin): the player chose it
 +        return wanted == null ? null : new TokenInfo(TokenType.TOKEN, wanted.getName(), wanted.getSetCode(), wanted.getImageNumber());
 +    }
@@ -32,7 +36,7 @@ index 9da2627ba6..7d8cd5a043 100644
      public static TokenInfo generateTokenInfo(TokenImpl token, Game game, UUID sourceId) {
          // Choose a token image by priority:
          // - use source's set code
-@@ -174,6 +197,12 @@ public abstract class TokenImpl extends MageObjectImpl implements Token {
+@@ -174,6 +201,12 @@ public abstract class TokenImpl extends MageObjectImpl implements Token {
  
          // token as is
  

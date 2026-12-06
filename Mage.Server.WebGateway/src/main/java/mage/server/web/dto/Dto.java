@@ -332,8 +332,12 @@ public final class Dto {
             List<Missing> missing, List<TokenPrint> tokens) {
     }
 
-    /** One printing of a token, as XMage's token list has it: the image is the set's `imageNumber`th token of that name. */
-    public record TokenPrint(String name, String setCode, int imageNumber) {
+    /**
+     * One printing of a token, as XMage's token list has it: the image is the set's `imageNumber`th token of that name.
+     * `pt`: in a printing list, the power and toughness of that printing's token ("3/3", null for a noncreature); on a
+     * deck's TOKEN: line, the tokens of that name the choice is for (null for all of them).
+     */
+    public record TokenPrint(String name, String setCode, int imageNumber, String pt) {
     }
 
     /** A token picture a player uploaded; decks pick it as the set CUSTOM with `id` as the image number. */

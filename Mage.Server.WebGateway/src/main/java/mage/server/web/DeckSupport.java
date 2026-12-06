@@ -240,14 +240,17 @@ final class DeckSupport {
         return out.toString();
     }
 
-    /** "TOKEN: [M21:2] Goblin": the token art chosen in the deck editor, the second Goblin token of Core Set 2021 */
-    private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^TOKEN:\\s*\\[([^\\]:]+):(\\d+)\\]\\s*(.+?)\\s*$");
+    /**
+     * "TOKEN: [M21:2] Goblin": the token art chosen in the deck editor, the second Goblin token of Core Set 2021.
+     * "TOKEN: [MH3:9] Elephant 3/3": the same, only for the Elephants that are 3/3.
+     */
+    private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^TOKEN:\\s*\\[([^\\]:]+):(\\d+)\\]\\s*(.+?)(?:\\s+([0-9X*+-]+/[0-9X*+-]+))?\\s*$");
 
     static List<Dto.TokenPrint> tokens(String text) {
         List<Dto.TokenPrint> out = new ArrayList<>();
         java.util.regex.Matcher m = TOKEN_LINE.matcher(text);
         while (m.find()) {
-            out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2))));
+            out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2)), m.group(4)));
         }
         return out;
     }
@@ -256,7 +259,8 @@ final class DeckSupport {
     static void useTokenPrints(String player, String text) {
         Map<String, TokenInfo> chosen = new LinkedHashMap<>();
         for (Dto.TokenPrint t : tokens(text)) {
-            chosen.put(t.name(), new TokenInfo(TokenType.TOKEN, t.name(), t.setCode(), t.imageNumber()));
+            // the engine looks for "Name P/T" first, then "Name" (patched TokenImpl.chosenPrint)
+            chosen.put(t.pt() == null ? t.name() : t.name() + " " + t.pt(), new TokenInfo(TokenType.TOKEN, t.name(), t.setCode(), t.imageNumber()));
         }
         if (chosen.isEmpty()) {
             TokenImpl.CHOSEN_PRINTS.remove(player);
@@ -265,12 +269,31 @@ final class DeckSupport {
         }
     }
 
+    private static final Map<String, String> TOKEN_PT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The power and toughness a token class makes, "" for a noncreature or a class that cannot be made bare. */
+    static String tokenPt(String className) {
+        String pt = TOKEN_PT.computeIfAbsent(className, name -> {
+            try {
+                Object made = Class.forName(name).getConstructor().newInstance();
+                if (made instanceof TokenImpl && ((TokenImpl) made).isCreature()) {
+                    TokenImpl token = (TokenImpl) made;
+                    return token.getPower().getValue() + "/" + token.getToughness().getValue();
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                // no bare constructor (a token made with its numbers, like an X/X Ooze): no P/T to show
+            }
+            return "";
+        });
+        return pt.isEmpty() ? null : pt;
+    }
+
     /** Every printing of a token name XMage has art for, newest set first. */
     static List<Dto.TokenPrint> tokenPrints(String name) {
         Map<String, Dto.TokenPrint> byPrint = new LinkedHashMap<>();
         for (TokenInfo t : TokenRepository.instance.getByType(TokenType.TOKEN)) {
             if (t.getName().equals(name)) {
-                byPrint.putIfAbsent(t.getSetCode() + "|" + t.getImageNumber(), new Dto.TokenPrint(t.getName(), t.getSetCode(), t.getImageNumber()));
+                byPrint.putIfAbsent(t.getSetCode() + "|" + t.getImageNumber(), new Dto.TokenPrint(t.getName(), t.getSetCode(), t.getImageNumber(), tokenPt(t.getFullClassFileName())));
             }
         }
         List<Dto.TokenPrint> out = new ArrayList<>(byPrint.values());

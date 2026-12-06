@@ -591,3 +591,26 @@ ul.legality {
   border-radius: 6px;
   text-align: center;
 }
+/* which cards make a token, under its tile, and the matching printings in the picker */
+.token-makers {
+  display: grid;
+  gap: 1px;
+  width: 118px;
+  text-align: center;
+  line-height: 1.25;
+}
+.token-makers small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.token-makers b {
+  color: #f6e3a6;
+}
+.token-made-by {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.token-fits {
+  color: #8fd19e;
+}

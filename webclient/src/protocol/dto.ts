@@ -149,6 +149,8 @@ export interface TokenPrint {
     name: string;
     setCode: string;
     imageNumber: number;
+    /** in a printing list, that printing's power/toughness ("3/3", null for a noncreature); on a deck, the tokens of that name the choice is for (null: all) */
+    pt?: string | null;
 }
 
 /** A token picture a player uploaded; decks pick it as the set CUSTOM with `id` as the image number. */

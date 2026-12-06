@@ -5,7 +5,7 @@ export interface Deck {
   name: string
   main: DeckEntry[]
   side: DeckEntry[]
-  /** token art chosen for what the deck's cards make, one printing per token name */
+  /** token art chosen for what the deck's cards make: one printing per token name, or per name and power/toughness */
   tokens?: TokenPrint[]
 }
 
@@ -229,6 +229,7 @@ export function tokenCard(t: TokenPrint): Card {
 }
 
 /** The deck's choice for each token name, replacing an earlier one for the same name. */
-export const chooseToken = (tokens: TokenPrint[] | undefined, t: TokenPrint): TokenPrint[] => [...(tokens ?? []).filter((x) => x.name !== t.name), t]
+/** Sets the art for a token name, or for the tokens of that name with one power and toughness (t.pt). */
+export const chooseToken = (tokens: TokenPrint[] | undefined, t: TokenPrint): TokenPrint[] => [...(tokens ?? []).filter((x) => x.name !== t.name || (x.pt ?? null) !== (t.pt ?? null)), t]
 
 export const BASIC_LANDS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }

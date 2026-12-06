@@ -11,7 +11,7 @@ export const MAX_DECKS = 10
  */
 export function toDck(deck: Deck): string {
   const line = (e: DeckEntry) => (e.setCode && e.number ? `${e.count} [${e.setCode}:${e.number}] ${e.name}` : `${e.count} ${e.name}`)
-  const tokens = (deck.tokens ?? []).map((t) => `TOKEN: [${t.setCode}:${t.imageNumber}] ${t.name}`)
+  const tokens = (deck.tokens ?? []).map((t) => `TOKEN: [${t.setCode}:${t.imageNumber}] ${t.name}${t.pt ? ` ${t.pt}` : ''}`)
   return [...deck.main.map(line), ...deck.side.map((e) => `SB: ${line(e)}`), ...tokens].join('\n')
 }
 
