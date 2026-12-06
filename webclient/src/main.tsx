@@ -11,6 +11,7 @@ import './styles/table.css'
 import './styles/fx.css'
 import './styles/dialogs.css'
 import './styles/fonts.css'
+import './styles/forge.css'
 import { useSettings } from './lib/useSettings'
 
 void loadImageTables()

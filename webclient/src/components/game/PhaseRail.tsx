@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { RailClock } from './Thinking'
+import { STEP_ENGRAVING } from './forge'
 import type { Settings, StepStops } from '../../protocol/messages'
 
 interface Step {
@@ -8,8 +10,10 @@ interface Step {
   steps: string[]
   label: string
   short: string
-  /** the original client's picture for the step */
+  /** the step's picture name, which picks its engraving */
   icon: string
+  /** the phase it belongs to, which colours its coin: beginning, main, combat, end */
+  ph: 'B' | 'M' | 'C' | 'E'
   /** which setting stops here, if any is configurable */
   stop?: (s: Settings, mine: boolean) => boolean
   toggle?: (s: Settings, mine: boolean) => Settings
@@ -27,30 +31,32 @@ function turnStop(key: keyof StepStops): Pick<Step, 'stop' | 'toggle'> {
 }
 
 const STEPS: Step[] = [
-  { steps: ['UNTAP'], label: 'Untap', short: 'UNT', icon: 'untap' },
-  { steps: ['UPKEEP'], label: 'Upkeep', short: 'UPK', icon: 'upkeep', ...turnStop('upkeep') },
-  { steps: ['DRAW'], label: 'Draw', short: 'DRW', icon: 'draw', ...turnStop('draw') },
-  { steps: ['PRECOMBAT_MAIN'], label: 'Main 1', short: 'M1', icon: 'main1', ...turnStop('main1') },
-  { steps: ['BEGIN_COMBAT'], label: 'Beginning of combat', short: 'CMB', icon: 'combat_start', ...turnStop('beforeCombat') },
+  { steps: ['UNTAP'], label: 'Untap', short: 'UNT', icon: 'untap', ph: 'B' },
+  { steps: ['UPKEEP'], label: 'Upkeep', short: 'UPK', icon: 'upkeep', ph: 'B', ...turnStop('upkeep') },
+  { steps: ['DRAW'], label: 'Draw', short: 'DRW', icon: 'draw', ph: 'B', ...turnStop('draw') },
+  { steps: ['PRECOMBAT_MAIN'], label: 'Main 1', short: 'M1', icon: 'main1', ph: 'M', ...turnStop('main1') },
+  { steps: ['BEGIN_COMBAT'], label: 'Beginning of combat', short: 'CMB', icon: 'combat_start', ph: 'C', ...turnStop('beforeCombat') },
   {
     steps: ['DECLARE_ATTACKERS'],
     label: 'Declare attackers',
-    short: 'ATK', icon: 'combat_attack',
+    short: 'ATK', icon: 'combat_attack', ph: 'C',
     stop: (s) => s.stops.declareAttackers,
     toggle: (s) => ({ ...s, stops: { ...s.stops, declareAttackers: !s.stops.declareAttackers } }),
   },
   {
     steps: ['DECLARE_BLOCKERS'],
     label: 'Declare blockers',
-    short: 'BLK', icon: 'combat_block',
+    short: 'BLK', icon: 'combat_block', ph: 'C',
     stop: (s) => s.stops.blockersWithAnyPermanents,
     toggle: (s) => ({ ...s, stops: { ...s.stops, blockersWithAnyPermanents: !s.stops.blockersWithAnyPermanents } }),
   },
-  { steps: ['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'], label: 'Combat damage', short: 'DMG', icon: 'combat_damage' },
-  { steps: ['END_COMBAT'], label: 'End of combat', short: 'ECB', icon: 'combat_end', ...turnStop('endOfCombat') },
-  { steps: ['POSTCOMBAT_MAIN'], label: 'Main 2', short: 'M2', icon: 'main2', ...turnStop('main2') },
-  { steps: ['END_TURN', 'CLEANUP'], label: 'End step', short: 'END', icon: 'cleanup', ...turnStop('endOfTurn') },
+  { steps: ['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'], label: 'Combat damage', short: 'DMG', icon: 'combat_damage', ph: 'C' },
+  { steps: ['END_COMBAT'], label: 'End of combat', short: 'ECB', icon: 'combat_end', ph: 'C', ...turnStop('endOfCombat') },
+  { steps: ['POSTCOMBAT_MAIN'], label: 'Main 2', short: 'M2', icon: 'main2', ph: 'M', ...turnStop('main2') },
+  { steps: ['END_TURN', 'CLEANUP'], label: 'End step', short: 'END', icon: 'cleanup', ph: 'E', ...turnStop('endOfTurn') },
 ]
+
+const PHASE_NAME = { B: 'Beginning', M: 'Main phase', C: 'Combat', E: 'Ending' }
 
 /**
  * The turn's steps down the edge of the table, like the original's phase buttons. The current step is lit. A dot
@@ -64,25 +70,45 @@ export function PhaseRail() {
   })
   const engine = useSettings((s) => s.engine)
   const apply = useStore((s) => s.applyEngineSettings)
+  const turn = useStore((s) => s.game?.state?.turn ?? 0)
+  const at = STEPS.findIndex((e) => !!step && e.steps.includes(step))
 
   return (
     <div className="rail">
-    <ol className="phases" aria-label="turn phases" data-testid="phases">
-      {STEPS.map((entry) => {
-        const on = !!step && entry.steps.includes(step)
+    {turn > 0 && (
+      <span className="turn-coin" title={`Turn ${turn}`}>
+        {turn}
+      </span>
+    )}
+    <ol className="phases" aria-label="turn phases" data-testid="phases" style={{ '--at': at, '--steps': STEPS.length } as CSSProperties}>
+      {STEPS.map((entry, i) => {
+        const on = i === at
         const stopped = entry.stop ? entry.stop(engine, myTurn) : null
         return (
-          <li key={entry.label} className={on ? 'on' : ''}>
+          <li key={entry.label} className={on ? 'on' : at >= 0 && i < at ? 'past' : ''}>
             <button
               className="phase"
               disabled={!entry.toggle}
               title={`${entry.label}${entry.toggle ? `\n${stopped ? 'Stops here' : 'Skipped'} on ${myTurn ? 'your' : 'opponents’'} turn. Click to change, shift-click for the other turn.` : ''}`}
               onClick={(e) => entry.toggle && void apply(entry.toggle(engine, e.shiftKey ? !myTurn : myTurn))}
             >
-              <img src={`${import.meta.env.BASE_URL}phases/phase_${entry.icon}.png`} alt="" draggable={false} />
+              <span className={`coin ph-${entry.ph}`}>
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d={STEP_ENGRAVING[entry.icon]} className="cut" />
+                  <path d={STEP_ENGRAVING[entry.icon]} />
+                </svg>
+              </span>
               <span className="phase-name">{entry.short}</span>
               {stopped !== null && <span className={`stop-dot ${stopped ? 'on' : ''}`} />}
             </button>
+            {on && (
+              <span className="step-plate" aria-hidden>
+                <b>{entry.label}</b>
+                <small>
+                  {PHASE_NAME[entry.ph]} · {i + 1} of {STEPS.length}
+                </small>
+              </span>
+            )}
           </li>
         )
       })}

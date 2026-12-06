@@ -25,6 +25,7 @@ import { Hand, HandWindow } from './Hand'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
 import { PhaseRail } from './PhaseRail'
+import { ForgeDefs } from './forge'
 import { PlayerPanel } from './PlayerPanel'
 import { PromptBar } from './PromptBar'
 import { PromptDialogs } from './PromptDialogs'
@@ -195,6 +196,7 @@ export function GameScreen() {
 
   return (
     <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board">
+      <ForgeDefs />
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}

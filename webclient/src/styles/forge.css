@@ -1,0 +1,648 @@
+/* ---------- the forged look: brass-rimmed player boxes and struck step coins ---------- */
+
+/* chamfered corners on two layers behind the content, so glows and popovers are not clipped */
+.game .player-panel {
+  --cut: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+  --rim-hi: #8a7550;
+  --rim-mid: #3a3122;
+  isolation: isolate;
+  gap: 8px;
+  padding: 11px 10px 10px 15px;
+  margin: 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 10px #000b);
+}
+.game .player-panel::before,
+.game .player-panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--cut);
+  pointer-events: none;
+}
+.game .player-panel::before {
+  inset: 0;
+  background: linear-gradient(180deg, var(--rim-hi), var(--rim-mid) 40%, #15120d);
+}
+.game .player-panel::after {
+  inset: 1px;
+  background:
+    linear-gradient(180deg, var(--seat, var(--acc)), color-mix(in srgb, var(--seat, var(--acc)) 45%, #000)) 4px 16px / 4px calc(100% - 32px) no-repeat,
+    radial-gradient(circle at 35% 30%, var(--acc-hi), var(--acc-lo) 70%) 12px 3px / 4px 4px no-repeat,
+    radial-gradient(circle at 35% 30%, var(--acc-hi), var(--acc-lo) 70%) calc(100% - 12px) 3px / 4px 4px no-repeat,
+    radial-gradient(circle at 35% 30%, var(--acc-hi), var(--acc-lo) 70%) 12px calc(100% - 3px) / 4px 4px no-repeat,
+    radial-gradient(circle at 35% 30%, var(--acc-hi), var(--acc-lo) 70%) calc(100% - 12px) calc(100% - 3px) / 4px 4px no-repeat,
+    repeating-linear-gradient(0deg, #ffffff04 0 1px, transparent 1px 3px),
+    radial-gradient(130% 55% at 50% 0%, #272b30, transparent 70%),
+    linear-gradient(180deg, #1c1f23, #111316);
+}
+.game .player-panel.priority {
+  --rim-hi: var(--acc-hi);
+  --rim-mid: var(--acc-lo);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--acc-hi) 55%, transparent)) drop-shadow(0 6px 10px #000b);
+}
+.game .player-panel.hl-target {
+  --rim-hi: #ff8a7a;
+  --rim-mid: #8a2620;
+  box-shadow: none;
+  filter: drop-shadow(0 0 7px #ee646499) drop-shadow(0 6px 10px #000b);
+}
+.game .player-panel:focus-visible {
+  outline-offset: 2px;
+}
+
+/* head: medallion portrait, name over its plates, the life shield */
+/* portrait, plates and shield on top, the name across the box under them */
+.game .player-panel .pp-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'medal tags life' 'name name name';
+  align-items: center;
+  gap: 6px 8px;
+}
+.game .player-panel .pp-medal {
+  grid-area: medal;
+}
+.game .player-panel .pp-id {
+  display: contents;
+}
+.game .player-panel .pp-name {
+  grid-area: name;
+}
+.game .player-panel .pp-tags {
+  grid-area: tags;
+  align-self: start;
+}
+.game .player-panel .pp-life {
+  grid-area: life;
+}
+.pp-medal {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(#000a 0 1.4deg, transparent 1.4deg 30deg),
+    linear-gradient(180deg, var(--rim-hi), var(--rim-mid));
+  box-shadow: 0 0 0 1px #000;
+}
+.player-panel.priority .pp-medal {
+  box-shadow: 0 0 0 1px #000, 0 0 8px color-mix(in srgb, var(--acc-hi) 60%, transparent);
+}
+.game .player-panel .pp-avatar,
+.game .player-panel.priority .pp-avatar {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  outline: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--seat, var(--acc));
+}
+.pp-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.game .player-panel .pp-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #e2dac8;
+  text-shadow: 0 1px 0 #000;
+}
+.game .player-panel.priority .pp-name {
+  color: #f6e3b0;
+}
+.pp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.pp-tags:empty {
+  display: none;
+}
+.player-panel .pp-tags .tag,
+.player-panel .pp-tags .pp-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 2px;
+  font: 700 8.5px/1 var(--ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e2cf9c;
+  background: linear-gradient(180deg, #121315, #0a0b0c);
+  box-shadow: inset 0 0 0 1px #5a4c32, 0 1px 0 #ffffff0d;
+}
+.player-panel .pp-tags .pp-timer {
+  letter-spacing: 0.02em;
+  color: #a39a85;
+}
+.player-panel .pp-tags .pp-timer.running {
+  color: #a6f5c2;
+  box-shadow: inset 0 0 0 1px #2c6a44;
+}
+.game .pp-life,
+.game .opponents.side .pp-life {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #000c);
+}
+.game .pp-life .life-shield,
+.game .opponents.side .pp-life .life-shield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.game .player-panel .pp-life b {
+  position: relative;
+  margin-top: 6px;
+  font: 700 18px/1 var(--ui);
+  letter-spacing: -0.03em;
+  color: #fff6ee;
+  text-shadow: 0 1px 0 #000, 0 0 6px #0009;
+}
+
+/* the zones: five wells, a filled icon over the count */
+.game .player-panel .pp-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30px, 1fr));
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid #000;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.game .player-panel .pp-zones .chip,
+.game .player-panel .pp-counters .chip {
+  height: auto;
+  padding: 5px 0 4px;
+  border: 0;
+  border-radius: 3px;
+  color: #a39a85;
+  font-size: 11px;
+  font-weight: 600;
+  background: linear-gradient(180deg, #08090a, #101113);
+  box-shadow: inset 0 1px 2px #000, inset 0 0 0 1px #00000080, 0 1px 0 #ffffff12;
+}
+.game .player-panel .pp-zones .chip {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  color: #d5cdbb;
+}
+.game .player-panel .pp-counters .chip {
+  padding: 2px 7px 2px 4px;
+  gap: 5px;
+  color: #d8e7b8;
+}
+.forge-icon {
+  flex: none;
+  filter: drop-shadow(0 1px 0 #000);
+}
+.forge-icon .zf {
+  fill: var(--zi, url(#xm-iron));
+}
+.forge-icon .zs {
+  stroke: var(--zi, url(#xm-iron));
+}
+.game .player-panel .chip.hint {
+  --zi: url(#xm-green);
+  color: #5fe08f;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff12, inset 0 -2px 0 #5fe08f;
+}
+.game .player-panel .chip.pick {
+  --zi: url(#xm-amber);
+  color: #e8b04a;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff12, inset 0 -2px 0 #e8b04a;
+}
+.game .player-panel button.chip.action:hover {
+  box-shadow: inset 0 1px 2px #000, inset 0 0 0 1px var(--acc);
+}
+
+/* the mana pool: symbols in brass sockets with their count */
+.game .player-panel .pp-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 6px 7px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #08090a, #0f1012);
+  box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff10;
+}
+.game .player-panel .pp-pool.paying {
+  box-shadow: inset 0 1px 3px #000, 0 0 0 1px var(--acc);
+}
+.game .player-panel .pool-btn {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, var(--acc), #2a2216);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 2px #000;
+}
+.game .player-panel .pool-btn.restricted {
+  box-shadow: 0 0 0 1px #000, 0 0 0 2.5px var(--acc-hi);
+}
+.game .player-panel .pp-pool.paying .pool-btn.has {
+  box-shadow: 0 0 0 1px #000, 0 0 7px var(--acc-hi);
+}
+.game .player-panel .pool-btn b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #f6ead0;
+  background: #0b0c0e;
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.game .player-panel .pool-note {
+  color: #e3b25a;
+  font-size: 10px;
+}
+
+/* untapped mana and stats as an engraved line */
+.game .player-panel .pp-tracker {
+  border-top: 0;
+  padding-top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d5cdbb;
+}
+.game .player-panel .tracker-label {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #8f897c;
+}
+
+/* commander damage: 21 notches in groups of seven */
+.game .player-panel .cmdr-damage {
+  flex-wrap: wrap;
+  font-size: 10.5px;
+  color: #b9b2a2;
+}
+.game .player-panel .cmdr-damage.danger {
+  color: #ffb15c;
+}
+.cmdr-track {
+  flex: 1 0 100%;
+  height: 6px;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 21 - 1px), #000 calc(100% / 21 - 1px) calc(100% / 21)),
+    linear-gradient(90deg, #ffc070, #d0601e) 0 0 / calc(var(--d) / 21 * 100%) 100% no-repeat,
+    linear-gradient(180deg, #08090a, #16171a);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 #ffffff20;
+}
+
+/* the command zone in a sunken tray, the tax on a brass coin */
+.game .player-panel .command-zone {
+  padding: 5px;
+  border-top: 0;
+  border-radius: 3px;
+  background: #0c0d0f;
+  box-shadow: inset 0 1px 2px #000c, 0 1px 0 #ffffff0d;
+}
+.game .player-panel .cmdr-card .card-tile {
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--acc);
+}
+.game .player-panel .cmdr-tax {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #2a1d08;
+  background: radial-gradient(circle at 38% 30%, var(--acc-hi), var(--acc) 70%);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 #fff8;
+}
+
+/* opponents side by side: the same plate on one line */
+.game .opponents.side .player-panel {
+  --cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  margin: 3px;
+  padding: 3px 9px 3px 13px;
+  max-height: 50px;
+  gap: 8px;
+  border-bottom: 0;
+}
+.game .opponents.side .player-panel::after {
+  background-position: 4px 9px, -9px -9px, -9px -9px, -9px -9px, -9px -9px, 0 0, 0 0, 0 0;
+  background-size: 4px calc(100% - 18px), 0 0, 0 0, 0 0, 0 0, auto, auto, auto;
+}
+.game .opponents.side .pp-medal {
+  width: 36px;
+  height: 36px;
+}
+.game .opponents.side .player-panel .pp-avatar {
+  width: 30px;
+  height: 30px;
+}
+.game .opponents.side .player-panel .pp-head {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.game .opponents.side .player-panel .pp-id {
+  display: flex;
+  gap: 2px;
+}
+.game .opponents.side .pp-tags {
+  flex-wrap: nowrap;
+}
+.game .opponents.side .player-panel .pp-name {
+  font-size: 14px;
+}
+.game .opponents.side .pp-life {
+  width: 36px;
+  height: 41px;
+}
+.game .opponents.side .player-panel .pp-life b {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.game .opponents.side .player-panel .pp-zones {
+  display: flex;
+  padding-top: 0;
+  border-top: 0;
+  box-shadow: none;
+}
+.game .opponents.side .player-panel .pp-zones .chip {
+  flex-direction: row;
+  padding: 3px 6px 3px 4px;
+}
+
+/* ---------- the step rail: struck coins in a brass channel ---------- */
+.game .rail {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    linear-gradient(90deg, #000 0 1px, #ffffff0d 1px 2px, transparent 2px),
+    linear-gradient(90deg, #07090b, #12100a 60%, #07090b);
+  border-left: 2px solid var(--acc-lo);
+}
+.turn-coin {
+  justify-self: center;
+  margin-top: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 15px/1 var(--display);
+  color: #2a1a06;
+  text-shadow: 0 1px 0 #fff4;
+  background:
+    radial-gradient(circle, transparent 58%, #0006 60%, transparent 63%),
+    repeating-conic-gradient(#0000 0 3deg, #0000005a 3deg 5deg),
+    radial-gradient(circle at 40% 30%, var(--acc-hi), var(--acc) 60%, var(--acc-lo));
+  box-shadow: 0 0 0 1px #000, 0 2px 3px #000c;
+}
+.game .rail .phases {
+  position: relative;
+  overflow: visible;
+  gap: 2px;
+  padding: 6px 0;
+}
+/* the channel down the coins' centres, brass up to the current step */
+.game .rail .phases::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  top: 14px;
+  bottom: 14px;
+  width: 4px;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, var(--acc-hi), var(--acc)) 0 0 / 100% calc((var(--at) + 0.5) / var(--steps) * 100%) no-repeat,
+    #050506;
+  box-shadow: 0 0 0 1px #000, 0 1px 0 #ffffff12;
+}
+.game .rail .phases li {
+  position: relative;
+  justify-content: center;
+}
+.game .rail .phase {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.coin {
+  --hi: #6fd6bc;
+  --lo: #0d4a3e;
+  --ink: #e2fbf2;
+  --brass: #a8916a, #5a4a30 50%, #241d13;
+  position: relative;
+  height: min(40px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#0000 0 3deg, #0000006a 3deg 5deg), linear-gradient(180deg, var(--brass));
+  box-shadow: 0 0 0 1px #000;
+  filter: drop-shadow(0 2px 2px #000c);
+  transition: filter 0.15s, transform 0.15s;
+}
+.coin.ph-M {
+  --hi: #6aa8ee;
+  --lo: #0f3260;
+  --ink: #e2eefc;
+}
+.coin.ph-C {
+  --hi: #ea7666;
+  --lo: #5a1610;
+  --ink: #fde6e0;
+}
+/* bevel, then the enamel face with its guilloche and gloss */
+.coin::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: conic-gradient(from -60deg, #e2d2a8, #7a6440, #2a2214, #7a6440, #e2d2a8);
+  box-shadow: 0 0 0 0.5px #0008;
+}
+.coin::after {
+  content: '';
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background:
+    radial-gradient(120% 70% at 50% -5%, #ffffff40, #ffffff10 40%, transparent 55%),
+    repeating-radial-gradient(circle, #ffffff0a 0 0.6px, transparent 0.6px 2.4px),
+    radial-gradient(circle at 42% 30%, var(--hi), var(--lo) 72%, #000 108%);
+  box-shadow: 0 0 0 1px #000, inset 0 2px 3px #000c, inset 0 -1px 1px #ffffff30;
+  filter: saturate(0.45) brightness(0.62);
+}
+.coin svg {
+  position: absolute;
+  z-index: 1;
+  inset: 25%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 60%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.coin svg .cut {
+  stroke: #000000c0;
+  transform: translateY(1.1px);
+}
+.phases li.past .coin::after {
+  filter: saturate(0.8) brightness(0.85);
+}
+.phases li.past .coin svg {
+  stroke: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+.phase:not(:disabled):hover .coin {
+  transform: translateY(-1px);
+  --brass: #d8c08a, #8a6e3a 50%, #33281a;
+}
+.phases li.on .coin {
+  --brass: var(--acc-hi), var(--acc) 45%, var(--acc-lo);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--acc-hi) 60%, transparent)) drop-shadow(0 2px 3px #000);
+}
+.phases li.on .coin::before {
+  background: conic-gradient(from -60deg, var(--acc-hi), var(--acc), var(--acc-lo), var(--acc), var(--acc-hi));
+}
+.phases li.on .coin::after {
+  filter: saturate(1.1) brightness(1.05);
+}
+.phases li.on .coin svg {
+  stroke: #fffaf0;
+}
+.phases li.on .coin svg .cut {
+  stroke: #000000c0;
+}
+/* the stop gem in the rail's edge */
+.game .rail .phase .stop-dot {
+  z-index: 2;
+  left: 1px;
+  right: auto;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: radial-gradient(circle at 50% 70%, #2a2a22, #050505);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 1px #000;
+}
+.game .rail .phase .stop-dot.on,
+.game .rail .phases li.on .stop-dot.on {
+  background: conic-gradient(from 20deg, #c8ffd9, #2fb865, #0d5a2c, #5fe08f, #c8ffd9);
+  box-shadow: 0 0 0 1px #000, 0 0 5px #4fe08a;
+}
+/* the current step's brass name tag, out over the table */
+.step-plate {
+  position: absolute;
+  z-index: 7;
+  right: calc(100% + 2px);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 2px;
+  padding: 5px 20px 5px 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 85%, #fff), var(--acc) 55%, var(--acc-lo));
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
+  filter: drop-shadow(0 4px 8px #000c);
+  /* announces the step, then gets out of the way of the board */
+  animation: plate-in 2.8s ease-out forwards;
+}
+.step-plate b {
+  font: 700 15px/1 var(--display);
+  color: #2a1a06;
+  text-shadow: 0 1px 0 #fff3;
+}
+.step-plate small {
+  font: 700 7.5px/1 var(--ui);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5a3e14;
+}
+@keyframes plate-in {
+  0% {
+    opacity: 0;
+    translate: 8px -50%;
+  }
+  9%,
+  80% {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-plate {
+    animation-name: plate-hold;
+  }
+}
+@keyframes plate-hold {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* the clock: the face of whoever must act in a brass ring */
+.game .rail-clock .face {
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(#000a 0 1.4deg, transparent 1.4deg 30deg),
+    linear-gradient(180deg, var(--acc), var(--acc-lo));
+  box-shadow: 0 0 0 1px #000;
+}
+.game .rail-clock img {
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 #fff4;
+}
+.game .rail-clock .t {
+  margin-top: -6px;
+  position: relative;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  color: #a6f5c2;
+  background: linear-gradient(180deg, #1e2125, #0b0c0e);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #2c6a44;
+}
+.game .player-panel .pool-btn:disabled {
+  opacity: 1;
+}

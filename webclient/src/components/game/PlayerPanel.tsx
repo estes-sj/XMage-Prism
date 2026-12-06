@@ -9,6 +9,7 @@ import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile, pressWithKey } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
+import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, ZoneLibrary } from './forge'
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
 import { MatchClock } from './MatchClock'
@@ -30,8 +31,8 @@ const POOL: [Exclude<keyof Player['mana'], 'restricted'>, string, string][] = [
 /** Icon and label for the player counters the original shows, any other counter is shown by name. */
 function counterIcon(name: string) {
   const n = name.toLowerCase()
-  if (n.includes('poison')) return <Info n="poison" size={14} />
-  if (n.includes('energy')) return <Info n="energy" size={14} />
+  if (n.includes('poison')) return <Venom size={14} />
+  if (n.includes('energy')) return <Spark size={14} />
   if (n.includes('experience')) return <StarIcon size={13} />
   if (n.includes('rad')) return <Info n="rad" size={14} />
   if (n.includes('ticket')) return <TicketIcon size={13} />
@@ -154,10 +155,14 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
     >
       {targetable && <span className="sr-only">Choose {player.you ? 'yourself' : player.name}</span>}
       <div className="pp-head">
-        <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
+        <span className="pp-medal">
+          <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
+        </span>
+        <span className="pp-id">
         <span className="pp-name" title={player.name}>
           {player.name}
         </span>
+        <span className="pp-tags">
         {/* computers have made-up names, the tag tells them apart from people */}
         {!player.human && (
           <span className="tag" title="A computer player">
@@ -178,6 +183,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
           </span>
         ))}
         {player.left && <span className="tag muted">left</span>}
+        {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive && !over} />}
         {focus && (
           <button
             className={`focus-btn ${focus.on ? 'on' : ''}`}
@@ -195,34 +201,32 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             </svg>
           </button>
         )}
-      </div>
-
-      <div className="pp-life-row">
+        </span>
+        </span>
         <span className="pp-life" aria-label="life" title="Life">
-          <Info n="life" size={30} />
+          <LifeShield out={player.left || life <= 0} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
             {life}
           </b>
         </span>
-        {player.timeLeftSeconds > 0 && <MatchClock seconds={player.timeLeftSeconds} running={player.timerActive && !over} />}
       </div>
 
       <div className="pp-zones">
         <span className="chip" title="Hand" data-zone="hand">
-          <Info n="hand" size={14} /> {player.handCount}
+          <ZoneHand /> {player.handCount}
         </span>
         <span className="chip" title="Library" data-zone="library">
-          <Info n="library" size={14} /> {player.libraryCount}
+          <ZoneLibrary /> {player.libraryCount}
         </span>
         <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip" data-zone="graveyard">
-          <Info n="grave" size={14} /> {player.graveyard.length}
+          <ZoneGrave /> {player.graveyard.length}
         </button>
         <button className={`chip action ${hint(usable(player.exile))} ${picks(player.exile) ? 'pick' : ''}`} title={picks(player.exile) ? `Exile, ${picks(player.exile)} to pick from here` : usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
-          <Info n="exile" size={14} /> {player.exile.length}
+          <ZoneExile /> {player.exile.length}
         </button>
         {player.command.length > 0 && (
           <button className={`chip action ${hint(usable(player.command))}`} title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }}>
-            <Info n="command_zone" size={14} /> {player.command.length}
+            <ZoneCommand /> {player.command.length}
           </button>
         )}
       </div>
@@ -253,7 +257,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
                 void payMana(type)
               }}
             >
-              <ManaSymbol symbol={symbol} size={15} />
+              <ManaSymbol symbol={symbol} size={20} />
               <b>{player.mana[key]}</b>
             </button>
           )
@@ -298,8 +302,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       </div>
 
       {damage.map((d) => (
-        <div key={d.commander} className={`cmdr-damage ${d.damage >= 18 ? 'danger' : ''}`} title="Commander damage taken, 21 is lethal">
+        <div key={d.commander} className={`cmdr-damage ${d.damage >= 18 ? 'danger' : ''}`} title="Commander damage taken, 21 is lethal" style={{ '--d': Math.min(d.damage, 21) } as CSSProperties}>
           <CommandIcon size={12} /> {d.commander}: {d.damage}/21
+          <span className="cmdr-track" />
         </div>
       ))}
 
