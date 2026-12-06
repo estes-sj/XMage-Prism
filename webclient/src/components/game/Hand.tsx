@@ -228,7 +228,8 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const halfShown = Math.floor(row / (0.55 * n + 0.45))
   // a peeking card never gets so small that it floats above the bottom edge
   const smallest = cut ? Math.min(maxWidth, Math.max(64, Math.ceil(size.h / 1.4))) : 64
-  const width = Math.max(smallest, Math.min(maxWidth, byHeight, halfShown))
+  // the larger view fills its taller area and lets a big hand overlap further, the spread shows the card under the pointer
+  const width = Math.max(smallest, Math.min(maxWidth, byHeight, view === 'large' && peek ? Infinity : halfShown))
   const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 

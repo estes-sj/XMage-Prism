@@ -158,7 +158,7 @@ export function GameMenu() {
           testId="confirm-dialog"
           footer={
             <>
-              <button className="primary danger" data-testid="confirm-yes" onClick={() => (setAsk(null), ask.run())}>
+              <button className="primary" data-testid="confirm-yes" onClick={() => (setAsk(null), ask.run())}>
                 {ask.yes}
               </button>
               <button onClick={() => setAsk(null)}>Cancel</button>
