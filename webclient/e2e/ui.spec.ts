@@ -196,7 +196,9 @@ test.describe('choosing several triggers', () => {
     await dialog.getByRole('button', { name: 'Choose' }).first().click()
     await expect(dialog.locator('.stack-count')).toHaveText(['×40', '×33'])
     await dialog.getByRole('button', { name: 'All 33' }).click()
-    await expect(dialog.locator('.stack-count')).toHaveText('×40')
+    // the 40 left are identical, so they go on the stack without the dialog
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.stack.length), { timeout: 20_000 }).toBe(80)
   })
 })
 

@@ -123,11 +123,9 @@ test('the zombie swarm: ordering the triggers fills the stack, resolving applies
 test('resolving the whole swarm stack applies the triggers, and forty drains win the game', async ({ page }) => {
   await open(page, 'swarm', '')
   const dialog = page.getByTestId('card-list-dialog')
-  // order everything automatically, one kind then the other
-  for (let i = 0; i < 2; i++) {
-    await dialog.locator('.card-tile').first().click({ button: 'right' })
-    await page.getByText('Always put abilities with this text first').click()
-  }
+  // one kind first automatically; the forty left are identical, so they follow without the dialog
+  await dialog.locator('.card-tile').first().click({ button: 'right' })
+  await page.getByText('Always put abilities with this text first').click()
   await expect(dialog).toBeHidden()
   await expect(page.getByTestId('stack-item')).toHaveCount(80)
   expect(Number(await life(page, 'theirs').textContent())).toBe(20)

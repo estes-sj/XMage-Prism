@@ -110,9 +110,13 @@ function CardListDialog({ event }: { event: GameEvent }) {
   // identical triggers (sixteen "gain life equal to its toughness", each for another creature) go in any order: the
   // engine's own auto-order skips them only because each points at a different creature
   const autoOrder = useSettings((s) => s.engine.autoOrderTriggers)
-  const auto = abilities && !optional && autoOrder && cards.length > 1 && groups.length === 1
+  const auto = abilities && !optional && autoOrder && cards.length > 0 && groups.length === 1
   useEffect(() => {
-    if (auto && event.cards?.length) void answerUuid(event.cards[0].id)
+    const first = event.cards?.[0]
+    if (!auto || !first) return
+    // a tick later: an answer that comes back at once (the demo) would otherwise nest every pick in one update
+    const timer = setTimeout(() => void answerUuid(first.id), 0)
+    return () => clearTimeout(timer)
   }, [auto, event, answerUuid])
   if (auto) return null
 
