@@ -1039,3 +1039,47 @@ button.pile:focus-visible .pile-cards {
   width: min(320px, 100%);
   margin: 0 0 8px;
 }
+
+/* ---------- the Peek and open hand view: the whole hand rises, larger, and the action bar rises with it ---------- */
+.hand.peek .hand-row,
+.dock .dock-row {
+  transition: transform 0.16s ease-out;
+}
+.hand.peek.open .hand-row {
+  transform: translateY(calc(var(--lift) * -1));
+}
+.hand.peek.open .hand-row > .hand-card {
+  filter: drop-shadow(0 10px 14px #000b);
+}
+/* whole already: the card under the pointer only steps forward */
+.hand.peek.open .hand-row > .hand-card:hover,
+.hand.peek.open .hand-row > .hand-card:focus-visible {
+  transform: translateY(-10px) scale(1.04);
+}
+.dock.hand-open {
+  z-index: 30;
+}
+.dock.hand-open .dock-row {
+  position: relative;
+  z-index: 2;
+  transform: translateY(calc(var(--lift) * -1));
+}
+.dock.hand-open .hand {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand.peek .hand-row,
+  .dock .dock-row {
+    transition: none;
+  }
+}
+/* the few pixels between the risen bar and the cards still count as the panel, so moving up to Done keeps the hand up */
+.dock.hand-open .dock-row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+}

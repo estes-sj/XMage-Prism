@@ -7,7 +7,7 @@ export interface UiSettings {
   battlefieldScale: number
   /** scales the hand */
   handScale: number
-  /** peek: cards run off the bottom edge; whole: shrunk to show whole; large: whole in a taller hand area */
+  /** peek: cards run off the bottom edge; open: peek, and the whole hand rises larger under the pointer; whole: shrunk to show whole; large: whole in a taller hand area */
   handView: HandView
   /** show arrows for combat and for what a stack item targets */
   arrows: boolean
@@ -69,7 +69,7 @@ export type BoardLayout = 'focus' | 'grid' | 'arena' | 'table'
 
 export type CardLook = 'full' | 'compact' | 'auto'
 
-export type HandView = 'peek' | 'whole' | 'large'
+export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
 export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'peek', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }

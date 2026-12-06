@@ -99,6 +99,8 @@ export function GameScreen() {
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
   const handView = useSettings((s) => s.ui.handView)
+  const handOpen = useUi((s) => s.handOpen)
+  const handLift = useUi((s) => s.handLift)
 
   // the Focus layout remembers the board it showed, to stay there when nothing says otherwise
   const liveState = game?.state ?? null
@@ -306,7 +308,14 @@ export function GameScreen() {
         <LogPanel />
       </aside>
 
-      <footer className="dock">
+      <footer
+        className={`dock ${handOpen ? 'hand-open' : ''}`}
+        style={handOpen ? ({ '--lift': `${handLift}px` } as CSSProperties) : undefined}
+        // the open hand and the action bar above it are one panel: leaving both, or the keyboard leaving them, lowers it
+        onPointerLeave={() => handOpen && useUi.setState({ handOpen: false })}
+        onBlur={(e) => handOpen && !e.currentTarget.contains(e.relatedTarget as Node | null) && useUi.setState({ handOpen: false })}
+        onKeyDown={(e) => e.key === 'Escape' && handOpen && useUi.setState({ handOpen: false })}
+      >
         {otherHands.length > 0 && (
           <div className="hand-tabs" role="tablist" aria-label="Whose hand">
             {!game.watching && (

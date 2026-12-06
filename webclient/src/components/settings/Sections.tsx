@@ -300,6 +300,7 @@ export function LookSection() {
             <span>Hand view</span>
             <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
               <option value="peek">Peek from the bottom edge</option>
+              <option value="open">Peek and rise: the whole hand rises under the pointer</option>
               <option value="whole">Whole cards, smaller</option>
               <option value="large">Whole cards, larger</option>
             </select>

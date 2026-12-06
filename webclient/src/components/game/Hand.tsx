@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { CardImage } from '../CardImage'
 import { useElementSize } from '../../lib/useElementSize'
@@ -217,8 +217,11 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const n = sorted.length
   // on a wide screen with a mouse the cards run off the bottom edge and rise whole under the pointer
   const peek = usePeek() && !!owner
-  // the cards run off the edge only in the peek view; the other views keep the piles beside whole cards
-  const cut = peek && view === 'peek'
+  // the cards run off the edge in the peek views; the other views keep the piles beside whole cards
+  const cut = peek && (view === 'peek' || view === 'open')
+  // Peek and open: the pointer (or the keyboard) entering the cards raises the whole hand, larger; the dock lowers it
+  const opens = cut && view === 'open'
+  const open = useUi((s) => s.handOpen) && opens
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
   const byHeight = Math.floor(cut ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
@@ -230,13 +233,22 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const smallest = cut ? Math.min(maxWidth, Math.max(64, Math.ceil(size.h / 1.4))) : 64
   // the larger view fills its taller area and lets a big hand overlap further, the spread shows the card under the pointer
   const width = Math.max(smallest, Math.min(maxWidth, byHeight, view === 'large' && peek ? Infinity : halfShown))
-  const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
+  // the open hand: a third larger, overlapping further (each card still shows 40%, the spread shows the one pointed at)
+  const openWidth = Math.max(width, Math.min(Math.round(width * 1.3), 260, Math.floor(row / (0.4 * n + 0.6))))
+  const w = open ? openWidth : width
+  // how far the open hand rises so its cards stand whole above the bottom edge; the action bar rises with it
+  const lift = Math.max(0, Math.round(openWidth * 1.4) + 12 - size.h)
+  useEffect(() => {
+    if (opens) useUi.setState({ handLift: lift })
+    else if (useUi.getState().handOpen) useUi.setState({ handOpen: false })
+  }, [opens, lift])
+  const lefts = handLayout(n, w, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
   return (
     <div
       ref={ref}
-      className={`hand ${peek ? 'peek' : tools ? 'with-tools' : ''}`}
+      className={`hand ${peek ? 'peek' : tools ? 'with-tools' : ''}${open ? ' open' : ''}`}
       // how far a card has to rise to show whole
       style={cut ? ({ '--rise': `${Math.max(0, Math.round(width * 1.4) - size.h + 16)}px` } as CSSProperties) : undefined}
       aria-label="hand"
@@ -245,14 +257,16 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
       {tools && !peek && <HandTools count={n} showAll={overlapping} />}
       <div
         className="hand-row"
-        onPointerMove={(e) => setFocus(handFocus(n, width, row, e.clientX - e.currentTarget.getBoundingClientRect().left))}
+        onPointerEnter={opens ? () => useUi.setState({ handOpen: true }) : undefined}
+        onFocus={opens ? () => useUi.setState({ handOpen: true }) : undefined}
+        onPointerMove={(e) => setFocus(handFocus(n, w, row, e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={() => setFocus(null)}
       >
         {size.w > 0 &&
           sorted.map((card, index) => {
             const i = interaction(card)
             const z = index === focus ? n + 1 : index + 1
-            return <Slot key={card.id} card={card} width={width} left={lefts[index]} z={z} dim={!matches(card)} highlight={i?.highlight ?? null} uuid={i?.uuid ?? null} />
+            return <Slot key={card.id} card={card} width={w} left={lefts[index]} z={z} dim={!matches(card)} highlight={i?.highlight ?? null} uuid={i?.uuid ?? null} />
           })}
         {n === 0 && <span className="muted hand-empty">Your hand is empty.</span>}
       </div>

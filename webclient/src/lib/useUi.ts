@@ -20,6 +20,9 @@ export interface HandFilter {
 interface UiStore {
   handFilter: HandFilter
   handWindow: boolean
+  /** the Peek and open hand view: the whole hand is up, and how far it and the action bar rose (px) */
+  handOpen: boolean
+  handLift: number
   setHandFilter: (patch: Partial<HandFilter>) => void
   setHandWindow: (open: boolean) => void
   zone: ZoneView | null
@@ -68,6 +71,8 @@ interface UiStore {
 export const useUi = create<UiStore>((set) => ({
   handFilter: { playable: false, types: [], text: '' },
   handWindow: false,
+  handOpen: false,
+  handLift: 0,
   setHandFilter: (patch) => set((s) => ({ handFilter: { ...s.handFilter, ...patch } })),
   setHandWindow: (handWindow) => set({ handWindow }),
   zone: null,
