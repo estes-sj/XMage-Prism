@@ -34,6 +34,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 13px/1.4 var(--ui);
+  /* the display serif (Cormorant) has old-style figures by default: a 4 or 9 drops below the line and out of its pill */
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }

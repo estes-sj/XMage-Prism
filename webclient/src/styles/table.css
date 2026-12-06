@@ -81,7 +81,7 @@
   padding-left: 7px;
   border-left: 1px solid #ffffff1c;
   font: 600 12px/1 var(--ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: #eadcb6;
 }
 .turn-strip .plaque.on {
@@ -217,7 +217,7 @@
   padding: 4px 0 8px;
   color: #eadcb6;
   font: 600 12px/1.1 var(--ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .rail-clock .face {
   position: relative;
@@ -723,7 +723,7 @@
 .waiting-for em {
   color: #f3e6c0;
   font-style: normal;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 @media (max-width: 1000px) {
   .dock .prompt,
@@ -881,7 +881,7 @@
 }
 .zone-piles .pile-name b {
   color: #f1e3bd;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .pile-cards {
   position: relative;

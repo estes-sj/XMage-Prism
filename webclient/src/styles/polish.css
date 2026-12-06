@@ -476,7 +476,7 @@ textarea:focus-visible {
 .legend b {
   margin-left: auto;
   padding-left: 10px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .pies {
   display: flex;
@@ -2311,7 +2311,7 @@ kbd {
 .log-time {
   color: var(--muted);
   font-size: 11px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
   white-space: nowrap;
 }
@@ -2420,7 +2420,7 @@ kbd {
   width: 3em;
   color: var(--muted);
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ---------- computers: presets, each computer's settings, brackets ---------- */
