@@ -1696,6 +1696,12 @@ kbd {
   outline: none;
   border-radius: 8px;
 }
+/* its title tab sits on the top border like the other panels' */
+.deck-editor .missing-cards {
+  position: relative;
+  margin-top: 12px;
+  padding-top: 22px;
+}
 .panel-tab,
 .ed-overview > h2,
 .deck-editor .deck-view-head h3 {

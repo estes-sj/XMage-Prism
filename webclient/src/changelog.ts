@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-06',
     items: [
+      fix('The deck editor\'s Not in XMage panel shows its whole title tab instead of cutting it off at the top'),
+      feature('The gallery shows the forged player boxes, the coin step rail, the new lobby and the new deck editor, retaken in real games with 2, 3, 4 and 6 players'),
       feature('Player boxes are forged plates now: brass rim and rivets, the portrait in a medallion, life on a brass shield, filled icons for hand, library, graveyard, exile and command zone, mana in brass sockets, and commander damage as a 21-notch track. The side-by-side opponent strips match'),
       feature('The step rail is a column of struck coins coloured by phase, joined by a brass channel up to the current step, with the turn number on top; a brass tag names each new step for a moment, and a green gem marks where you stop'),
       fix('A triggered ability on the stack can be chosen as a target again, for Strionic Resonator and the like: click it in the stack panel'),
