@@ -1,3 +1,4 @@
+import { Spinner } from '../components/Loading'
 import { ManaSymbol } from '../lib/richText'
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
@@ -162,7 +163,16 @@ export function Login() {
           </>
         )}
         <button className="primary" disabled={!valid || status === 'connecting'}>
-          {status === 'connecting' ? 'Connecting…' : server === 'hosted' ? 'Go there' : 'Connect'}
+          {status === 'connecting' ? (
+            <>
+              <Spinner />
+              Connecting…
+            </>
+          ) : server === 'hosted' ? (
+            'Go there'
+          ) : (
+            'Connect'
+          )}
         </button>
         {!remote && server !== 'hosted' && (
           <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">

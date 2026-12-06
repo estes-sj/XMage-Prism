@@ -69,7 +69,7 @@ export function CardPreview() {
   return (
     <div ref={ref} className={`hover-preview ${pos.flip ? 'flip' : ''}`} style={{ left: pos.left, top: pos.top }} aria-hidden data-testid="inspector">
       <div className="preview-tilt" style={{ width: WIDTH }}>
-        {hasImage ? <CardImage card={picture} size="normal" large /> : <CardFace card={card} large />}
+        {hasImage ? <CardImage card={picture} size="normal" large /> : picture.faceDown ? <div className="card-back" /> : <CardFace card={card} large />}
         <span className="preview-glare" />
       </div>
       <aside className="preview-aside" style={{ width: ASIDE }}>

@@ -114,6 +114,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** what the lobby waits for after a click (watching, starting, a replay), shown over it until the game opens */
+  opening: string | null
   /** the other XMage server this player signed in on, null on this one */
   remote: string | null
   /** true when the board shows a saved fixture and there is no server behind it */
@@ -321,7 +323,14 @@ export const useStore = create<Store>((set, get) => {
     },
   )
 
-  const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e) })
+  const fail = (e: unknown) => set({ error: e instanceof Error ? e.message : String(e), opening: null })
+  /** shows a wait over the lobby; the game opening clears it, a server that never answers lets it go after a while */
+  let openingTimer: ReturnType<typeof setTimeout> | undefined
+  const opening = (label: string) => {
+    set({ opening: label })
+    clearTimeout(openingTimer)
+    openingTimer = setTimeout(() => set({ opening: null }), 30_000)
+  }
 
   /**
    * The engine keeps a disconnected player's seat and puts them back into their game when the same name logs in
@@ -450,6 +459,7 @@ export const useStore = create<Store>((set, get) => {
       case 'START_GAME': {
         const e = env.payload as TableEvent
         set({
+          opening: null,
           game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false, replay: false },
           chat: [],
         })
@@ -461,6 +471,7 @@ export const useStore = create<Store>((set, get) => {
         const e = env.payload as TableEvent
         const gameId = env.objectId ?? e.gameId
         set({
+          opening: null,
           game: { gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true, replay: false },
           chat: [],
         })
@@ -472,6 +483,7 @@ export const useStore = create<Store>((set, get) => {
         set({
           game: { gameId, tableId: null, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: true, replay: true },
           chat: [],
+          opening: null,
         })
         void client.call('replayStart', { gameId }).catch(fail)
         return
@@ -635,6 +647,7 @@ export const useStore = create<Store>((set, get) => {
   return {
     status: 'idle',
     reconnecting: false,
+    opening: null,
     remote: null,
     demo: false,
     error: null,
@@ -789,6 +802,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     async watchTable(tableId) {
+      opening('Opening the game…')
       try {
         await client.call('watchTable', { tableId })
       } catch (e) {
@@ -797,6 +811,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     async startReplay(gameId) {
+      opening('Opening the replay…')
       try {
         await client.call('replayInit', { gameId })
       } catch (e) {
@@ -873,6 +888,7 @@ export const useStore = create<Store>((set, get) => {
     },
 
     async startMatch(tableId) {
+      opening('Starting the game…')
       try {
         await client.call('startMatch', { tableId })
       } catch (e) {

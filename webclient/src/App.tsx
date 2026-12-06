@@ -1,3 +1,4 @@
+import { Loading } from './components/Loading'
 import { useEffect, useState } from 'react'
 import { FirstSetup, setupDone } from './components/setup/FirstSetup'
 import { Demo } from './demo/Demo'
@@ -61,11 +62,13 @@ export default function App() {
   if (hash === '#/gallery') return <Gallery />
 
   const signedIn = (status === 'open' || reconnecting) && username !== ''
+  const opening = useStore((s) => s.opening)
 
   return (
     <>
       {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
+      {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
       {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
       {notice && (

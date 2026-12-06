@@ -29,7 +29,7 @@ export function ZoomOverlay() {
     <div className="zoom-overlay" aria-hidden="true" data-testid="zoom">
       <div ref={tilt} className={other ? 'zoom-row two' : 'zoom-row'}>
         <div className={sideways ? 'zoom-card tilt sideways' : 'zoom-card tilt'}>
-          {image ? <CardImage card={shown} size="large" large /> : <CardFace card={card} large />}
+          {image ? <CardImage card={shown} size="large" large /> : shown.faceDown ? <div className="card-back" /> : <CardFace card={card} large />}
           <span className="preview-glare" />
         </div>
         {other && (

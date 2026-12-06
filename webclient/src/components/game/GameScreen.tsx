@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
@@ -141,7 +142,7 @@ export function GameScreen() {
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])
 
   if (!game || !state) {
-    return <div className="center muted">Starting the game…</div>
+    return <Loading label={game?.replay ? 'Opening the replay…' : game?.watching ? 'Opening the game…' : 'Dealing the cards…'} detail={game ? 'Waiting for the server to send the table' : undefined} />
   }
 
   const otherHands = (state.otherHands ?? []).filter((h) => !hiddenHands.includes(h.name))

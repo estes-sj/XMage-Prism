@@ -2508,3 +2508,60 @@ kbd {
   border: 1px solid #8a6d32;
   cursor: help;
 }
+
+/* ---------- waits: a gold ring and what is happening ---------- */
+.loading-block,
+.loading-veil {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.loading-block {
+  height: 100%;
+  min-height: 240px;
+}
+.loading-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: #0b0906cc;
+  backdrop-filter: blur(2px);
+}
+.loading-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--acc-hi) 22%, transparent);
+  border-top-color: var(--acc-hi);
+  animation: loading-spin 0.9s linear infinite;
+}
+.loading-ring.small {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+.loading-label {
+  font-family: var(--display);
+  font-size: 20px;
+  color: #f1e3bd;
+  letter-spacing: 0.04em;
+}
+.loading-detail {
+  color: var(--muted);
+  font-size: 13px;
+}
+@keyframes loading-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-ring {
+    animation-duration: 2.4s;
+  }
+}

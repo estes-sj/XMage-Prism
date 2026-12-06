@@ -1,73 +1,99 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Card } from '../protocol/messages'
-import { imageCandidates, loadImageTables, onTablesLoaded, tablesReady, type ImageSize } from '../images/resolver'
-import { ManaCost, RulesLine } from '../lib/richText'
-import { useSettings } from '../lib/useSettings'
-import { useStore } from '../state/store'
-import type { Game } from '../protocol/messages'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Card } from "../protocol/messages";
+import {
+  imageCandidates,
+  loadImageTables,
+  onTablesLoaded,
+  tablesReady,
+  type ImageSize,
+} from "../images/resolver";
+import { ManaCost, RulesLine } from "../lib/richText";
+import { useSettings } from "../lib/useSettings";
+import { useStore } from "../state/store";
+import type { Game } from "../protocol/messages";
 
 /** True once the image tables are loaded; tokens have no image before that. */
 export function useTablesReady(): boolean {
-  const [ready, setReady] = useState(tablesReady())
+  const [ready, setReady] = useState(tablesReady());
   useEffect(() => {
-    void loadImageTables()
-    return onTablesLoaded(() => setReady(true))
-  }, [])
-  return ready
+    void loadImageTables();
+    return onTablesLoaded(() => setReady(true));
+  }, []);
+  return ready;
 }
 
 /** The card an ability comes from, found by name among the cards on the table, for its picture. */
-function sourceCard(state: Game | null | undefined, name: string | null | undefined): Card | undefined {
-  if (!state || !name) return undefined
-  let token: Card | undefined
-  const pools = [...state.players.flatMap((p) => [p.battlefield, p.command, p.graveyard, p.exile]), state.hand]
+function sourceCard(
+  state: Game | null | undefined,
+  name: string | null | undefined,
+): Card | undefined {
+  if (!state || !name) return undefined;
+  let token: Card | undefined;
+  const pools = [
+    ...state.players.flatMap((p) => [
+      p.battlefield,
+      p.command,
+      p.graveyard,
+      p.exile,
+    ]),
+    state.hand,
+  ];
   for (const pool of pools) {
     for (const c of pool) {
-      if (c.name !== name) continue
-      if (!c.token) return c
-      token ??= c
+      if (c.name !== name) continue;
+      if (!c.token) return c;
+      token ??= c;
     }
   }
-  return token
+  return token;
 }
 
 /** Abilities the engine shows as cards (triggers waiting to be ordered, stack items) have no set of their own. */
 export function isAbilityCard(card: Card): boolean {
-  return card.ability || !!card.source || (!card.setCode && card.types.length === 0 && card.rules.length > 0)
+  return (
+    card.ability ||
+    !!card.source ||
+    (!card.setCode && card.types.length === 0 && card.rules.length > 0)
+  );
 }
 
 /** Shrinks the text of a box until it fits, down to 60%, again whenever the box changes size: a long rule on a small tile. */
 function useFitText(text: string) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
+    const el = ref.current;
+    if (!el) return;
     const fit = () => {
-      let scale = 1
-      el.style.fontSize = ''
+      let scale = 1;
+      el.style.fontSize = "";
       while (el.scrollHeight > el.clientHeight + 1 && scale > 0.6) {
-        scale -= 0.05
-        el.style.fontSize = `${scale}em`
+        scale -= 0.05;
+        el.style.fontSize = `${scale}em`;
       }
-    }
-    fit()
-    const watch = new ResizeObserver(fit)
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [text])
-  return ref
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [text]);
+  return ref;
 }
 
 /** An ability drawn like the original does: the source card's picture, its name, and the rule text. */
 function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
   // the engine names the source card; failing that, look for a card of the same name on the table
-  const found = useStore((s) => (card.source ? undefined : sourceCard(s.game?.state, card.name)))
-  const source = card.source ?? found
-  const sourceName = source?.name || card.name
-  const text = (card.rules[0] ?? '').replace(/\{this\}/g, sourceName || 'this permanent')
-  const box = useFitText(text)
+  const found = useStore((s) =>
+    card.source ? undefined : sourceCard(s.game?.state, card.name),
+  );
+  const source = card.source ?? found;
+  const sourceName = source?.name || card.name;
+  const text = (card.rules[0] ?? "").replace(
+    /\{this\}/g,
+    sourceName || "this permanent",
+  );
+  const box = useFitText(text);
   return (
-    <div className={`ability-face ${large ? 'large' : ''}`}>
+    <div className={`ability-face ${large ? "large" : ""}`}>
       <div className="ability-art">
         {source && (
           <div className="ability-art-inner">
@@ -75,102 +101,147 @@ function AbilityFace({ card, large = false }: { card: Card; large?: boolean }) {
           </div>
         )}
       </div>
-      <div className="ability-head">{sourceName && sourceName !== 'Ability' ? sourceName : 'Ability'}</div>
-      <div className="ability-type">{card.ability ? 'Ability' : 'Triggered ability'}</div>
-      <div className="ability-text" ref={box} title={text.replace(/<[^>]*>/g, '')}>
+      <div className="ability-head">
+        {sourceName && sourceName !== "Ability" ? sourceName : "Ability"}
+      </div>
+      <div className="ability-type">
+        {card.ability ? "Ability" : "Triggered ability"}
+      </div>
+      <div
+        className="ability-text"
+        ref={box}
+        title={text.replace(/<[^>]*>/g, "")}
+      >
         <RulesLine text={text} size={large ? 14 : 10} />
       </div>
     </div>
-  )
+  );
 }
 
 /** The card drawn as text, used while an image loads, when there is none, and for abilities. */
-export function CardFace({ card, large = false }: { card: Card; large?: boolean }) {
-  const tint = card.colors.length > 1 ? 'M' : (card.colors[0] ?? 'C')
-  const types = [...card.supertypes, ...card.types].join(' ')
-  const sub = card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : ''
-  const hasPt = card.types.includes('Creature') && card.power !== '' && card.power !== null
+export function CardFace({
+  card,
+  large = false,
+}: {
+  card: Card;
+  large?: boolean;
+}) {
+  const tint = card.colors.length > 1 ? "M" : (card.colors[0] ?? "C");
+  const types = [...card.supertypes, ...card.types].join(" ");
+  const sub = card.subtypes.length ? ` — ${card.subtypes.join(" ")}` : "";
+  const hasPt =
+    card.types.includes("Creature") && card.power !== "" && card.power !== null;
+  // its own size container: the face is sized in cqw, and a parent that is not one (the hover preview) made a giant name
   return (
-    <div className={`card-face tint-${tint} ${large ? 'large' : ''}`}>
-      <div className="face-head">
-        <span className="face-name">{card.name || (card.ability ? 'Ability' : '')}</span>
-        <ManaCost cost={card.manaCost} size={large ? 16 : 11} />
-      </div>
-      <div className="face-type">{card.ability ? 'Ability' : types + sub}</div>
-      <div className="face-rules">
-        {card.rules.slice(0, large ? 12 : 5).map((r, i) => (
-          <p key={i}>
-            <RulesLine text={r.replace(/\{this\}/g, card.name)} size={large ? 14 : 10} />
-          </p>
-        ))}
-      </div>
-      {hasPt && (
-        <div className="face-pt">
-          {card.power}/{card.toughness}
+    <div className="card-face-box">
+      <div className={`card-face tint-${tint} ${large ? "large" : ""}`}>
+        <div className="face-head">
+          <span className="face-name">
+            {card.name || (card.ability ? "Ability" : "")}
+          </span>
+          <ManaCost cost={card.manaCost} size={large ? 16 : 11} />
         </div>
-      )}
-      {card.loyalty && <div className="face-pt">◆ {card.loyalty}</div>}
+        <div className="face-type">
+          {card.ability ? "Ability" : types + sub}
+        </div>
+        <div className="face-rules">
+          {card.rules.slice(0, large ? 12 : 5).map((r, i) => (
+            <p key={i}>
+              <RulesLine
+                text={r.replace(/\{this\}/g, card.name)}
+                size={large ? 14 : 10}
+              />
+            </p>
+          ))}
+        </div>
+        {hasPt && (
+          <div className="face-pt">
+            {card.power}/{card.toughness}
+          </div>
+        )}
+        {card.loyalty && <div className="face-pt">◆ {card.loyalty}</div>}
+      </div>
     </div>
-  )
+  );
 }
 
 interface Props {
-  card: Card
-  size?: ImageSize
-  large?: boolean
+  card: Card;
+  size?: ImageSize;
+  large?: boolean;
 }
 
 /** pictures that have loaded once: a new tile (or a flying copy) shows them at once instead of a frame of its text face */
-const LOADED = new Set<string>()
+const LOADED = new Set<string>();
 
 /** True when the card's picture has loaded once; otherwise starts loading it, so a later look finds it ready. */
 export function imageReady(card: Card): boolean {
-  const candidates = imageCandidates(card)
-  if (!candidates.length || candidates.some((u) => LOADED.has(u))) return true
-  const img = new Image()
-  img.referrerPolicy = 'no-referrer'
-  img.onload = () => LOADED.add(candidates[0])
-  img.src = candidates[0]
-  return false
+  const candidates = imageCandidates(card);
+  if (!candidates.length || candidates.some((u) => LOADED.has(u))) return true;
+  const img = new Image();
+  img.referrerPolicy = "no-referrer";
+  img.onload = () => LOADED.add(candidates[0]);
+  img.src = candidates[0];
+  return false;
 }
 
 /** A card's picture with fallbacks: the next address if one fails, then the text face. */
-export const CardImage = memo(function CardImage({ card, size = 'normal', large }: Props) {
-  const ready = useTablesReady()
-  useSettings((s) => s.ui.copyArt) // redraw when the setting changes
-  const candidates = ready || !card.token ? imageCandidates(card, size) : []
-  const key = candidates.join('|')
-  const [tried, setTried] = useState({ key, index: 0, loaded: false })
+export const CardImage = memo(function CardImage({
+  card,
+  size = "normal",
+  large,
+}: Props) {
+  const ready = useTablesReady();
+  useSettings((s) => s.ui.copyArt); // redraw when the setting changes
+  const candidates = ready || !card.token ? imageCandidates(card, size) : [];
+  const key = candidates.join("|");
+  const [tried, setTried] = useState({ key, index: 0, loaded: false });
 
   // a different card in the same tile starts over
-  const current = tried.key === key ? tried : { key, index: 0, loaded: false }
-  const src = candidates[current.index]
+  const current = tried.key === key ? tried : { key, index: 0, loaded: false };
+  const src = candidates[current.index];
 
-  const loaded = current.loaded || (!!src && LOADED.has(src))
+  const loaded = current.loaded || (!!src && LOADED.has(src));
   // a large picture loads over the normal one already on screen, rather than over the text face
-  const under = size === 'large' && !loaded ? imageCandidates(card, 'normal').find((u) => LOADED.has(u)) : undefined
-  if (card.faceDown && !src) return <div className="card-back" />
-  if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />
-  if (!src) return <CardFace card={card} large={large} />
+  const under =
+    size === "large" && !loaded
+      ? imageCandidates(card, "normal").find((u) => LOADED.has(u))
+      : undefined;
+  if (card.faceDown && !src) return <div className="card-back" />;
+  if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />;
+  if (!src) return <CardFace card={card} large={large} />;
 
   return (
     <>
-      {!loaded && (under ? <img className="card-img loaded" src={under} alt="" draggable={false} referrerPolicy="no-referrer" /> : <CardFace card={card} large={large} />)}
+      {!loaded &&
+        (under ? (
+          <img
+            className="card-img loaded"
+            src={under}
+            alt=""
+            draggable={false}
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <CardFace card={card} large={large} />
+        ))}
       <img
         key={src}
-        className={loaded ? 'card-img loaded' : 'card-img'}
+        className={loaded ? "card-img loaded" : "card-img"}
         src={src}
         alt={card.name}
         draggable={false}
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => {
-          LOADED.add(src)
-          setTried({ ...current, loaded: true })
+          LOADED.add(src);
+          setTried({ ...current, loaded: true });
         }}
-        onError={() => setTried({ key, index: current.index + 1, loaded: false })}
+        onError={() =>
+          setTried({ key, index: current.index + 1, loaded: false })
+        }
       />
       {card.faceDown && <span className="face-down-tag">Face down</span>}
     </>
-  )
-})
+  );
+});
