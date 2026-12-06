@@ -1,0 +1,31 @@
+/* trigger chain mockups: the proposed controls, drawn over the real screen */
+.mk-rep {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px dashed var(--gold); border-radius: 8px;
+  background: rgba(212, 174, 90, 0.1); font-size: 13px; white-space: nowrap;
+}
+.mk-rep input { width: 48px; text-align: center; font-weight: 700; }
+.mk-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border: 1px solid #6fe28b; border-radius: 14px;
+  background: #13281a; color: #bff5cc; font-weight: 600; font-size: 13px; white-space: nowrap;
+}
+.mk-resolving { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: #6fe28b !important; opacity: 1; font: 700 12px Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.mk-resolving ~ .stack-resolve, html.mock .stack-panel .panel-title:has(.mk-resolving) .stack-resolve { display: none; }
+.mk-toast {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 3000; padding: 8px 16px; border-radius: 10px;
+  background: #13281a; border: 1px solid #6fe28b; color: #bff5cc; font-weight: 600; box-shadow: 0 6px 20px #000a;
+}
+.mk-note {
+  position: fixed; z-index: 4000; max-width: 340px; padding: 7px 11px; border-radius: 8px; background: #ffd76a; color: #1a1405;
+  font-weight: 600; font-size: 13px; line-height: 1.35; box-shadow: 0 6px 18px #000b; pointer-events: none;
+}
+.mk-note::before { content: ''; position: absolute; width: 10px; height: 10px; background: #ffd76a; transform: rotate(45deg); }
+.mk-note-bottom::before { top: -5px; left: 22px; }
+.mk-note-top::before { bottom: -5px; left: 22px; }
+.mk-note-left::before { right: -5px; top: 12px; }
+.mk-loop-buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+.mk-loop-buttons .btn { padding: 8px 22px; }
+.mk-loop-buttons .danger:not([disabled]) { background: #7a2020; border-color: #c04848; color: #fff; }
+.mk-note.mk-warn { background: #f0a43a; max-width: 520px; }
+.mk-note.mk-warn::before { background: #f0a43a; }
+/* the loop question moves to a dialog: the bar keeps only its text */
+html.mock-c-8a .prompt-buttons button, html.mock-c-8b .prompt-buttons button { display: none; }

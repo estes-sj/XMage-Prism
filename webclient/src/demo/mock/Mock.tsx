@@ -8,12 +8,13 @@ import { Modal } from '../../components/game/Modal'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { printCard } from './cards'
+import { Chains } from './chains/Chains'
 import './mock.css'
 
 /**
  * Proposed screens for the game feel work, drawn over the demo board: `#/demo/<fixture>?mock=<name>`. They are pictures
  * to agree on before the real features are built, nothing in them works. Names: board, log, preview, compact, layouts,
- * wizard, cast, enter, combat, pod (four players, bigger cards), zones (on swarm: a zone window), stack (the log folded away, best on the swarm fixture).
+ * wizard, cast, enter, combat, pod (four players, bigger cards), zones (on swarm: a zone window), stack (the log folded away, best on the swarm fixture), c-<scene> (trigger chains, see chains/Chains.tsx).
  */
 export function Mock({ name }: { name: string }) {
   useEffect(() => {
@@ -21,6 +22,7 @@ export function Mock({ name }: { name: string }) {
     return () => document.documentElement.classList.remove('mock', `mock-${name}`)
   }, [name])
   const players = useStore((s) => s.game?.state?.players ?? [])
+  if (name.startsWith('c-')) return <Chains name={name} />
   if (name === 'p-none') return null
   if (!players.length) return null
   return (
