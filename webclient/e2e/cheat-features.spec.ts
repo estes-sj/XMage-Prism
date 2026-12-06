@@ -362,3 +362,26 @@ test('a saved board that fails part way is reported in a red notice that stays, 
   // the game is still there to carry on with
   await expect(page.getByTestId('board')).toBeVisible()
 })
+
+test('Strionic Resonator can pick a triggered ability on the stack', async ({ page }) => {
+  await seed(page, 'strionic')
+  await myCard(page, 'hand', 'Elvish Visionary').click()
+  // pay for the elf, then with its draw trigger on the stack use the Resonator and click the trigger in the stack panel
+  let picked = false
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline && !picked) {
+    const s = await snapshot(page)
+    const stack: string[] = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.stack.map((c: { rules: string[] }) => c.rules[0] ?? ''))
+    if (s.type === 'GAME_PLAY_MANA') await page.locator('.seat.mine .battlefield .card-tile.hl-pay').first().dispatchEvent('click').catch(() => undefined)
+    else if (s.type === 'GAME_TARGET') {
+      const item = page.locator('.stack-item.pickable').first()
+      await expect(item).toBeVisible()
+      await item.click()
+      await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_TARGET')
+      picked = true
+    } else if (s.type === 'GAME_SELECT' && stack.some((r) => /draw a card/i.test(r))) await myCard(page, 'battlefield', 'Strionic Resonator').dispatchEvent('click').catch(() => undefined)
+    else if (s.type === 'GAME_SELECT' && stack.length > 0) await page.getByTestId('done').click().catch(() => undefined)
+    await page.waitForTimeout(300)
+  }
+  expect(picked, 'the trigger on the stack could be picked').toBe(true)
+})

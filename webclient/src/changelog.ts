@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-06',
     items: [
+      fix('A triggered ability on the stack can be chosen as a target again, for Strionic Resonator and the like: click it in the stack panel'),
       feature('The auto-pass box, Done and Undo now sit side by side in that order at the right of the action bar'),
       feature('Settings has a Hand view: peek from the bottom edge as before, whole cards smaller, or whole cards larger in a taller hand area'),
       fix('In Peek and rise, cards your hand filter leaves out are greyed again while the hand is up, and the Sort popover beside the hand closes on a click elsewhere or Escape'),

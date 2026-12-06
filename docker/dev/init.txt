@@ -438,3 +438,9 @@ hand:Human:Cemetery Tampering:1
 battlefield:Human:Swamp:3
 graveyard:Human:Grizzly Bears:22
 library:Human:Lightning Bolt:6
+
+// Strionic Resonator picks a trigger on the stack (webclient/e2e/cheat-features.spec.ts)
+[strionic]
+battlefield:Human:Forest:4
+battlefield:Human:Strionic Resonator:1
+hand:Human:Elvish Visionary:1

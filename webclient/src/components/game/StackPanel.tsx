@@ -2,13 +2,14 @@ import { memo, useEffect, useState, type CSSProperties } from 'react'
 import type { Card } from '../../protocol/messages'
 import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
-import { CardTile } from '../CardTile'
+import { CardTile, type Highlight } from '../CardTile'
 import { useFx } from '../../lib/fx/useFx'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { useSeatColor } from '../../lib/seats'
 import { stackKind, stackOwner } from '../../lib/stackOwner'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
+import { cardInteraction } from './interaction'
 
 interface Target {
   name: string
@@ -23,10 +24,12 @@ interface ItemProps {
   color: string
   face: string | null
   targets: Target[]
+  /** set when the pending prompt lets you pick this entry, like Strionic Resonator's target */
+  pick: { highlight: Highlight; onClick: () => void } | null
 }
 
 /** One entry: the one that resolves next large with its text, the others as a row. Pointing at one lights its arrows. */
-const Item = memo(function Item({ card, at, owner, color, face, targets }: ItemProps) {
+const Item = memo(function Item({ card, at, owner, color, face, targets, pick }: ItemProps) {
   const first = at === 1
   const name = card.source?.name ?? (card.name || 'Ability')
   // abilities show the rule that is on the stack, spells their text
@@ -34,7 +37,8 @@ const Item = memo(function Item({ card, at, owner, color, face, targets }: ItemP
   const hover = (on: boolean) => useUi.setState({ hoverStack: on ? card.id : null })
   return (
     <li
-      className={`stack-item ${first ? 'next' : ''}`}
+      className={`stack-item ${first ? 'next' : ''} ${pick ? 'pickable' : ''}`}
+      onClick={pick?.onClick}
       style={{ '--seat': color } as CSSProperties}
       data-stack-id={card.id}
       data-card-id={card.id}
@@ -45,7 +49,7 @@ const Item = memo(function Item({ card, at, owner, color, face, targets }: ItemP
     >
       {!first && <span className="stack-pos">{at}</span>}
       <span className="stack-art">
-        <CardTile card={card} width={first ? 104 : 30} />
+        <CardTile card={card} width={first ? 104 : 30} highlight={pick?.highlight} onClick={pick ? (e) => { e.stopPropagation(); pick.onClick() } : undefined} />
       </span>
       {first ? (
         <div className="stack-body">
@@ -105,6 +109,8 @@ export function StackPanel() {
   const board = useStore((s) => s.game?.state)
   const watching = useStore((s) => !!s.game?.watching || !!s.game?.replay)
   const playerAction = useStore((s) => s.playerAction)
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const answerUuid = useStore((s) => s.answerUuid)
   const { resolving, start, stop } = useResolve()
   const [count, setCount] = useState(1)
   const color = useSeatColor()
@@ -158,6 +164,7 @@ export function StackPanel() {
         <ol className="stack-list">
           {stack.map((card, i) => {
             const owner = stackOwner(board, card, seen)
+            const pickIt = watching ? null : cardInteraction(prompt, card, !!owner?.you, board.step)
             return (
               <Item
                 key={card.id}
@@ -167,6 +174,7 @@ export function StackPanel() {
                 color={color(owner?.id)}
                 face={owner ? avatarUrl(avatarFor(owner.name, owner.you ? myAvatar : null)) : null}
                 targets={[...new Set(card.targets)].flatMap((t) => targets.get(t) ?? [])}
+                pick={pickIt ? { highlight: pickIt.highlight, onClick: () => void answerUuid(pickIt.uuid) } : null}
               />
             )
           })}
