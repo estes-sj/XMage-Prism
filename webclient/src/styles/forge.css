@@ -1,32 +1,32 @@
 /* ---------- the forged look: brass-rimmed player boxes and struck step coins ---------- */
 
-/* chamfered corners on two layers behind the content, so glows and popovers are not clipped */
-.game .player-panel {
+/* chamfered corners on the frame's two layers behind the panel, which scrolls inside it; glows and popovers are not clipped */
+.game .pp-frame {
   --cut: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
   --rim-hi: #8a7550;
   --rim-mid: #3a3122;
+  position: relative;
   isolation: isolate;
-  gap: 8px;
-  padding: 11px 10px 10px 15px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   margin: 4px;
-  background: none;
-  border: 0;
-  box-shadow: none;
   filter: drop-shadow(0 6px 10px #000b);
 }
-.game .player-panel::before,
-.game .player-panel::after {
+.game .pp-frame::before,
+.game .pp-frame::after {
   content: '';
   position: absolute;
   z-index: -1;
   clip-path: var(--cut);
   pointer-events: none;
 }
-.game .player-panel::before {
+.game .pp-frame::before {
   inset: 0;
   background: linear-gradient(180deg, var(--rim-hi), var(--rim-mid) 40%, #15120d);
 }
-.game .player-panel::after {
+.game .pp-frame::after {
   inset: 1px;
   background:
     linear-gradient(180deg, var(--seat, var(--acc)), color-mix(in srgb, var(--seat, var(--acc)) 45%, #000)) 4px 16px / 4px calc(100% - 32px) no-repeat,
@@ -38,19 +38,28 @@
     radial-gradient(130% 55% at 50% 0%, #272b30, transparent 70%),
     linear-gradient(180deg, #1c1f23, #111316);
 }
-.game .player-panel.priority {
+.game .pp-frame:has(> .priority) {
   --rim-hi: var(--acc-hi);
   --rim-mid: var(--acc-lo);
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--acc-hi) 55%, transparent)) drop-shadow(0 6px 10px #000b);
 }
-.game .player-panel.hl-target {
+.game .pp-frame:has(> .hl-target) {
   --rim-hi: #ff8a7a;
   --rim-mid: #8a2620;
-  box-shadow: none;
   filter: drop-shadow(0 0 7px #ee646499) drop-shadow(0 6px 10px #000b);
 }
+.game .player-panel {
+  gap: 8px;
+  padding: 11px 10px 10px 15px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.game .player-panel.hl-target {
+  box-shadow: none;
+}
 .game .player-panel:focus-visible {
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* head: medallion portrait, name over its plates, the life shield */
@@ -349,15 +358,17 @@
 }
 
 /* opponents side by side: the same plate on one line */
-.game .opponents.side .player-panel {
+.game .opponents.side .pp-frame {
   --cut: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
   margin: 3px;
+}
+.game .opponents.side .player-panel {
   padding: 3px 9px 3px 13px;
   max-height: 50px;
   gap: 8px;
   border-bottom: 0;
 }
-.game .opponents.side .player-panel::after {
+.game .opponents.side .pp-frame::after {
   background-position: 4px 9px, -9px -9px, -9px -9px, -9px -9px, -9px -9px, 0 0, 0 0, 0 0;
   background-size: 4px calc(100% - 18px), 0 0, 0 0, 0 0, 0 0, auto, auto, auto;
 }

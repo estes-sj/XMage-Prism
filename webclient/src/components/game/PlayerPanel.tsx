@@ -131,9 +131,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const picks = (cards: Card[]) => cards.filter((c) => prompt?.type === 'GAME_TARGET' && prompt.event.targets?.includes(c.id)).length
 
   return (
+    // the frame paints the forged plate and does not scroll, the panel inside it does
+    <div className="pp-frame" style={{ '--seat': color(player.id) } as CSSProperties}>
     <div
       className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
-      style={{ '--seat': color(player.id) } as CSSProperties}
       data-player-id={player.id}
       data-testid="player-panel"
       onClick={targetable ? () => void answerUuid(player.id) : undefined}
@@ -326,6 +327,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         </div>
       )}
       <ToyChips player={player} />
+    </div>
     </div>
   )
 })
