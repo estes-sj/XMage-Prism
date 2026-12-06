@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('The auto-pass box, Done and Undo now sit side by side in that order at the right of the action bar'),
       feature('Settings has a Hand view: peek from the bottom edge as before, whole cards smaller, or whole cards larger in a taller hand area'),
+      fix('In Peek and rise, cards your hand filter leaves out are greyed again while the hand is up, and the Sort popover beside the hand closes on a click elsewhere or Escape'),
       feature('A fourth Hand view, Peek and rise: the hand peeks as before, and pointing at it (or tabbing into it) raises the whole hand a third larger with the action bar riding on top, so Done stays one move away; leaving both, or Escape, lowers it'),
       feature('A gold ring and a line saying what is happening while the server connects, a game or replay opens, or you start watching'),
       fix('A face-down card shows the card back when held up or zoomed, and a card without a picture no longer shows a giant name in the preview'),

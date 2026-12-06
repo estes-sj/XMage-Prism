@@ -142,6 +142,19 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
   const [open, setOpen] = useState(false)
   const filtering = filter.playable || filter.types.length > 0 || filter.text !== ''
   const showWindow = useUi((s) => s.setHandWindow)
+  // a click anywhere outside the sort button and its popover, or Escape, closes it
+  const toolsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => !toolsRef.current?.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('pointerdown', away)
+      window.removeEventListener('keydown', key)
+    }
+  }, [open])
   const zone = (z: 'graveyard' | 'exile', name: string) => {
     const cards = player[z]
     return (
@@ -158,7 +171,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
   return (
     <div className="zone-piles" data-player={player.id} aria-label="Your zones">
       {tools && (
-        <div className="pile-tools">
+        <div className="pile-tools" ref={toolsRef}>
           {showAll && (
             <button className="small" onClick={() => showWindow(true)} data-testid="hand-show-all">
               Show all

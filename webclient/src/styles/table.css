@@ -1051,6 +1051,13 @@ button.pile:focus-visible .pile-cards {
 .hand.peek.open .hand-row > .hand-card {
   filter: drop-shadow(0 10px 14px #000b);
 }
+/* one filter property: the shadow must not wipe out the greying of cards the hand's filter leaves out */
+.hand.peek.open .hand-row > .hand-card.hand-dim {
+  filter: grayscale(1) brightness(0.35) drop-shadow(0 10px 14px #000b);
+}
+.hand.peek.open .hand-row > .hand-card.hand-dim:hover {
+  filter: grayscale(0.6) brightness(0.75) drop-shadow(0 10px 14px #000b);
+}
 /* whole already: the card under the pointer only steps forward */
 .hand.peek.open .hand-row > .hand-card:hover,
 .hand.peek.open .hand-row > .hand-card:focus-visible {
