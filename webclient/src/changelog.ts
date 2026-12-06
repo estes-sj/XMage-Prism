@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-06',
     items: [
+      feature('All in the stack panel and Skip stack (F10) keep resolving through the triggers the stack adds itself, and stop only where you have a choice to make; Stop or F3 ends them'),
+      feature('Identical triggers that go on the stack together, like sixteen "gain life equal to its toughness" from a token swarm, are ordered for you instead of opening the order dialog'),
+      feature('Same target for the next N, or All, beside a trigger\'s target prompt: the creature you click takes that many of the same trigger in a row, so counters can be split any way with one click per target'),
+      fix('The infinite loop question is a dialog now: No comes first, Draw game waits five seconds, and Space or Enter can no longer answer it by accident'),
       fix('The deck editor\'s Not in XMage panel shows its whole title tab instead of cutting it off at the top'),
       feature('The gallery shows the forged player boxes, the coin step rail, the new lobby and the new deck editor, retaken in real games with 2, 3, 4 and 6 players'),
       feature('Player boxes are forged plates now: brass rim and rivets, the portrait in a medallion, life on a brass shield, filled icons for hand, library, graveyard, exile and command zone, mana in brass sockets, and commander damage as a 21-notch track. The side-by-side opponent strips match'),

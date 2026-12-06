@@ -82,36 +82,18 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
   )
 })
 
-/**
- * Passes priority until `count` fewer items are on the stack, answering only plain priority prompts: a choice an item
- * asks for while it resolves still waits for you, and the other players get priority as usual after each pass.
- */
-function useResolve() {
-  const [until, setUntil] = useState<number | null>(null)
-  const game = useStore((s) => s.game)
-  const answerBoolean = useStore((s) => s.answerBoolean)
-  const size = game?.state?.stack.length ?? 0
-  const prompt = game?.prompt
-  useEffect(() => {
-    if (until === null) return
-    if (!game || game.over || size <= until) return setUntil(null)
-    if (prompt?.type !== 'GAME_SELECT' || prompt.event.specialButton) return
-    const timer = setTimeout(() => void answerBoolean(true), 150)
-    return () => clearTimeout(timer)
-  }, [until, game, size, prompt, answerBoolean])
-  return { resolving: until !== null, start: (count: number) => setUntil(Math.max(0, size - count)), stop: () => setUntil(null) }
-}
-
 /** The stack, the item that resolves next on top, with what each item targets. */
 export function StackPanel() {
   const stack = useStore((s) => s.game?.state?.stack)
   const players = useStore((s) => s.game?.state?.players)
   const board = useStore((s) => s.game?.state)
   const watching = useStore((s) => !!s.game?.watching || !!s.game?.replay)
-  const playerAction = useStore((s) => s.playerAction)
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const answerUuid = useStore((s) => s.answerUuid)
-  const { resolving, start, stop } = useResolve()
+  // All and Resolve run in useChain: they pass priority through new triggers until the stack is short enough
+  const resolving = useUi((s) => s.resolveUntil !== null)
+  const stop = useUi((s) => s.stopChain)
+  const start = (count: number) => useUi.setState({ resolveUntil: Math.max(0, (stack?.length ?? 0) - count) })
   const [count, setCount] = useState(1)
   const color = useSeatColor()
   const seen = useFx((s) => s.owners)
@@ -135,9 +117,12 @@ export function StackPanel() {
         {!watching && stack.length > 1 && (
           <span className="stack-resolve">
             {resolving ? (
-              <button onClick={stop} data-testid="resolve-stop">
-                Stop
-              </button>
+              <>
+                <span className="resolving">Resolving…</span>
+                <button onClick={stop} title="Stop resolving and reusing a target (F3)" data-testid="resolve-stop">
+                  Stop
+                </button>
+              </>
             ) : (
               <>
                 <input
@@ -152,7 +137,7 @@ export function StackPanel() {
                 <button title="Pass priority until this many items have left the stack" onClick={() => start(Math.min(count, stack.length))} data-testid="resolve-n">
                   Resolve
                 </button>
-                <button title="Pass priority until the stack is empty (F10)" onClick={() => void playerAction('PASS_PRIORITY_UNTIL_STACK_RESOLVED')} data-testid="resolve-all">
+                <button title="Pass priority until the stack is empty, through new triggers (F10)" onClick={() => start(stack.length)} data-testid="resolve-all">
                   All
                 </button>
               </>

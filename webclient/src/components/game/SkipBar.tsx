@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
+import { skipAction } from './useChain'
 
 /** The original's skip buttons, with its key bindings, and the same keys on letters. */
 export const SKIPS: { key: string; letter: string; label: string; action: string; title: string }[] = [
@@ -14,9 +16,11 @@ export const SKIPS: { key: string; letter: string; label: string; action: string
 
 /** Passing to the next turn is the button, the other ways to pass wait under More stops. Every key works either way. */
 export function SkipBar() {
-  const action = useStore((s) => s.playerAction)
   const over = useStore((s) => s.game?.over ?? false)
-  const passed = useStore((s) => s.game?.state?.players.find((p) => p.you)?.passed)
+  const server = useStore((s) => s.game?.state?.players.find((p) => p.you)?.passed)
+  // Skip stack runs in the client (useChain), so it is lit from there
+  const resolving = useUi((s) => s.resolveUntil !== null)
+  const passed = resolving ? 'PASS_PRIORITY_UNTIL_STACK_RESOLVED' : server
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -41,7 +45,7 @@ export function SkipBar() {
       title={`${s.title}\n${s.key} or ${s.letter}`}
       onClick={() => {
         setOpen(false)
-        void action(s.action)
+        void skipAction(s.action)
       }}
     >
       <span className="skip-label">{s.label}</span>

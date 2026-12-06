@@ -444,3 +444,10 @@ library:Human:Lightning Bolt:6
 battlefield:Human:Forest:4
 battlefield:Human:Strionic Resonator:1
 hand:Human:Elvish Visionary:1
+
+// Trigger chains: Hornet Queen's four Insects each gain life with Trostani, each life gain puts a Heliod counter on a target (webclient/e2e/cheat-chains.spec.ts)
+[chains]
+battlefield:Human:Forest:7
+battlefield:Human:Trostani, Selesnya's Voice:1
+battlefield:Human:Heliod, Sun-Crowned:1
+hand:Human:Hornet Queen:1

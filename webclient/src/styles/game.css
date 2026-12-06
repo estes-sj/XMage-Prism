@@ -2098,3 +2098,68 @@ button.icon-btn.view-toggle {
   inset: 0;
   container-type: inline-size;
 }
+
+/* ---------- trigger chains: All running, a target reused, the loop question ---------- */
+/* on the light title banner, dark green reads */
+.stack-resolve .resolving {
+  font: 600 11px/18px var(--ui);
+  color: #1d5a2c;
+}
+.repeat-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  border: 1px dashed var(--gold);
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.repeat-box input {
+  width: 3.6em;
+  text-align: center;
+  font-weight: 700;
+}
+.prompt .prompt-buttons .repeat-box button {
+  min-width: 0;
+  padding: 2px 10px;
+}
+.repeat-box button.on {
+  border-color: var(--gold);
+  background: #3a2f12;
+  color: #ffe9a0;
+}
+.repeat-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 3px 0 12px;
+  border: 1px solid #6fe28b;
+  border-radius: 999px;
+  background: #13281a;
+  color: #bff5cc;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.prompt .prompt-buttons .repeat-chip button {
+  min-width: 0;
+  padding: 1px 10px;
+}
+.repeat-stopped {
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid #f0b54a;
+  background: #4a3510;
+  color: #ffd98a;
+}
+[data-testid='loop-dialog'] .modal-foot button {
+  padding: 8px 20px;
+}
+[data-testid='loop-dialog'] .modal-foot button.danger:not(:disabled) {
+  background: #7a2020;
+  color: #fff;
+}

@@ -6,6 +6,8 @@ import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
 import { chosenTargets, possibleTargets } from './interaction'
 import { Modal } from './Modal'
+import { isLoopQuestion } from '../../lib/chain'
+import { useSettings } from '../../lib/useSettings'
 import { FloatingWindow } from './ZoneViewer'
 
 /** The prompts that need more room than the bar: lists of cards, choices, numbers and piles. */
@@ -28,6 +30,8 @@ export function PromptDialogs() {
       return <MultiAmountDialog event={e} />
     case 'GAME_CHOOSE_PILE':
       return <PileDialog event={e} />
+    case 'GAME_ASK':
+      return isLoopQuestion(prompt) ? <LoopDialog event={e} /> : null
     default:
       return null
   }
@@ -102,6 +106,15 @@ function CardListDialog({ event }: { event: GameEvent }) {
       window.removeEventListener('keydown', close)
     }
   }, [menu])
+
+  // identical triggers (sixteen "gain life equal to its toughness", each for another creature) go in any order: the
+  // engine's own auto-order skips them only because each points at a different creature
+  const autoOrder = useSettings((s) => s.engine.autoOrderTriggers)
+  const auto = abilities && !optional && autoOrder && cards.length > 1 && groups.length === 1
+  useEffect(() => {
+    if (auto && event.cards?.length) void answerUuid(event.cards[0].id)
+  }, [auto, event, answerUuid])
+  if (auto) return null
 
   const run = async (card: Card, kind: 'first' | 'last' | 'nameFirst' | 'nameLast' | 'reset') => {
     setMenu(null)
@@ -419,6 +432,47 @@ function PileDialog({ event }: { event: GameEvent }) {
           </button>
         </section>
       </div>
+    </Modal>
+  )
+}
+
+/** how long Draw game stays unavailable after the loop question appears, so a key or click meant for something else can't end the game */
+const LOOP_WAIT_S = 5
+
+/**
+ * The engine's "Draw game because of infinite looping?" as a dialog, not two buttons in the prompt bar where Space was
+ * pressed a moment ago. No comes first and works at once; Draw game waits a few seconds. The dialog takes the keyboard
+ * focus itself, not a button, so Space and Enter do nothing here.
+ */
+function LoopDialog({ event }: { event: GameEvent }) {
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const [left, setLeft] = useState(LOOP_WAIT_S)
+  useEffect(() => {
+    if (left <= 0) return
+    const timer = setTimeout(() => setLeft(left - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [left])
+  return (
+    <Modal
+      title="Possible infinite loop"
+      testId="loop-dialog"
+      footer={
+        <>
+          <button onClick={() => void answerBoolean(false)} data-testid="loop-no">
+            No, keep playing
+          </button>
+          <button className="danger" disabled={left > 0} onClick={() => void answerBoolean(true)} data-testid="loop-draw">
+            {left > 0 ? `Draw game (${left})` : 'Draw game'}
+          </button>
+        </>
+      }
+    >
+      <p>
+        <b>
+          <Rich html={event.message ?? ''} />
+        </b>
+      </p>
+      <p>The same abilities have resolved many times in a row. Draw game ends the game as a draw for everyone. No keeps playing.</p>
     </Modal>
   )
 }

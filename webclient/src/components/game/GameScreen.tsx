@@ -33,6 +33,7 @@ import { SettingsDialog } from './SettingsDialog'
 import { ShortcutsHelp } from './ShortcutsHelp'
 import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
+import { useChain } from './useChain'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
 import { AutoWindows, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
@@ -114,6 +115,7 @@ export function GameScreen() {
 
   const seatColor = useSeatColor()
   useGameKeys()
+  useChain()
   useHoverTracking()
   useOpenTargetZone()
   useDroppedAttacker()

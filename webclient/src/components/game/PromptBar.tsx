@@ -4,6 +4,7 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
+import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { useWaitingFor, WaitingLine } from './Thinking'
@@ -101,6 +102,7 @@ export function PromptBar() {
   const playerAction = useStore((s) => s.playerAction)
   const leave = useStore((s) => s.leaveGame)
   const showResult = useUi((s) => s.setResultHiddenFor)
+  const stopped = useUi((s) => s.repeatStopped)
   const autoPass = useSettings((s) => s.ui.autoPass)
   const myAvatar = useSettings((s) => s.ui.avatar)
   const setUi = useSettings((s) => s.setUi)
@@ -224,10 +226,16 @@ export function PromptBar() {
           state && stepLabel(state.step)
         )}{' '}
         {stackChip}
+        {stopped && (
+          <span className="repeat-stopped" role="status" data-testid="repeat-stopped">
+            {stopped}
+          </span>
+        )}
       </div>
       <div className="prompt-buttons">
         {/* auto-pass, then the answers, then Undo, side by side */}
         {autoPassBox}
+        <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
             {primary('Done', 'done', () => void answerBoolean(true))}
@@ -235,7 +243,7 @@ export function PromptBar() {
           </>
         )}
 
-        {shown.type === 'GAME_ASK' && (
+        {shown.type === 'GAME_ASK' && !isLoopQuestion(shown) && (
           <>
             {primary(left ?? 'Yes', 'ask-left', () => void answerBoolean(true))}
             {secondary(right ?? 'No', () => void answerBoolean(false), 'ask-right')}
@@ -247,7 +255,7 @@ export function PromptBar() {
             {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
             {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false))}
             {e.flag === false && secondary('Cancel', () => void answerBoolean(false))}
-            {e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
+            {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
               <span className="prompt-hint" data-testid="cannot-block">
                 No attacker can be blocked by this creature. Press Cancel and pick another blocker.
@@ -279,5 +287,34 @@ export function PromptBar() {
         </button>
       </div>
     </div>
+  )
+}
+
+/** "Same target for the next N": the target you click next answers this prompt that many times, or until the stack is empty */
+function RepeatBox() {
+  const count = useUi((s) => s.repeatCount)
+  const set = (repeatCount: number | 'all') => useUi.setState({ repeatCount })
+  return (
+    <span className="repeat-box" title="The target you click next also answers this same question the next times it is asked, while it stays a legal target" data-testid="repeat-box">
+      Same target for the next
+      <input type="number" min={1} value={count === 'all' ? '' : count} placeholder="all" onChange={(e) => set(Math.max(1, Number(e.target.value) || 1))} aria-label="How many times to use the target you click next" data-testid="repeat-count" />
+      <button className={count === 'all' ? 'on' : ''} aria-pressed={count === 'all'} onClick={() => set(count === 'all' ? 1 : 'all')} data-testid="repeat-all">
+        All
+      </button>
+    </span>
+  )
+}
+
+/** a target being reused, with how many answers it has left */
+function RepeatChip() {
+  const repeat = useUi((s) => s.repeatTarget)
+  if (!repeat) return null
+  return (
+    <span className="repeat-chip" role="status" data-testid="repeat-chip">
+      → {repeat.name} · {repeat.left === 'all' ? 'all' : `${repeat.left} left`}
+      <button onClick={() => useUi.setState({ repeatTarget: null })} title="Stop reusing this target (F3 stops everything)">
+        Cancel
+      </button>
+    </span>
   )
 }

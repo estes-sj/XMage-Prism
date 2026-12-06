@@ -3,6 +3,7 @@ import { useHover } from '../../lib/hover'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import { SKIPS } from './SkipBar'
+import { skipAction } from './useChain'
 
 function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]')
@@ -65,7 +66,7 @@ export function useGameKeys() {
       const skip = SKIPS.find((s) => s.key === key || (s.letter.toLowerCase() === lower && !e.shiftKey))
       if (skip && !game.over) {
         e.preventDefault() // keeps the browser from reloading on F5 and the like
-        void store.playerAction(skip.action)
+        void skipAction(skip.action)
         return
       }
 

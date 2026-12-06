@@ -66,9 +66,33 @@ interface UiStore {
   hoverStack: string | null
   /** the creature last clicked or dragged while declaring attackers, and the player it was dropped on */
   attackPick: { attacker: string; defender: string | null } | null
+  /** All on the stack: pass priority until the stack is down to this size, through new triggers. Null when not running */
+  resolveUntil: number | null
+  /** how many target prompts in a row the next picked target answers, a number or every one until the stack is empty */
+  repeatCount: number | 'all'
+  /** a target answering the same prompt again: the prompt's text, the target, how many answers are left */
+  repeatTarget: RepeatTarget | null
+  /** why a repeat target stopped, shown until the next answer */
+  repeatStopped: string | null
+  /** ends All and any repeat target */
+  stopChain: () => void
+}
+
+export interface RepeatTarget {
+  message: string
+  /** the trigger it answers, see triggerKey */
+  trigger: string
+  id: string
+  name: string
+  left: number | 'all'
 }
 
 export const useUi = create<UiStore>((set) => ({
+  resolveUntil: null,
+  repeatCount: 1,
+  repeatTarget: null,
+  repeatStopped: null,
+  stopChain: () => set({ resolveUntil: null, repeatTarget: null, repeatStopped: null }),
   handFilter: { playable: false, types: [], text: '' },
   handWindow: false,
   handOpen: false,

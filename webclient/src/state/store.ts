@@ -4,6 +4,7 @@ import { diffGame } from '../lib/fx/diff'
 import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
+import { noteTarget } from '../lib/chain'
 import { play, playKey } from '../lib/sounds'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
@@ -961,6 +962,7 @@ export const useStore = create<Store>((set, get) => {
       // priority" stays ticked, ask for it just before the click that casts or activates, on the same ordered socket
       const g = get().game
       if (g?.prompt?.type === 'GAME_SELECT' && value && useUi.getState().holdPriority && !g.watching) await send('playerAction', { action: 'HOLD_PRIORITY', data: null }, false)
+      if (value) noteTarget(g?.state, g?.prompt, value)
       return send('playerUUID', { value }, true)
     },
     answerInteger: (value) => send('playerInteger', { value }, true),
