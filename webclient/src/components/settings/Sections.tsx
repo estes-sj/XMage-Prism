@@ -1,4 +1,4 @@
-import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
 import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
@@ -296,6 +296,14 @@ export function LookSection() {
               ))}
             </div>
           </div>
+          <label className="slider">
+            <span>Hand view</span>
+            <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
+              <option value="peek">Peek from the bottom edge</option>
+              <option value="whole">Whole cards, smaller</option>
+              <option value="large">Whole cards, larger</option>
+            </select>
+          </label>
           <label className="slider">
             <span>Hand card size</span>
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />

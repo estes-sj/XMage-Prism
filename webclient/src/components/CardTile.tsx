@@ -24,6 +24,8 @@ export interface TileProps {
   drag?: { type: string; value: string } | null
   /** a landscape tile of the card's art with its name on it, for the battlefield's compact card style */
   compact?: boolean
+  /** cards exiled with this one: a chip that opens them */
+  exiled?: { count: number; open: () => void }
 }
 
 /**
@@ -40,7 +42,7 @@ export function pressWithKey(e: KeyboardEvent<HTMLElement>) {
 /** height over width of a compact tile */
 export const COMPACT_ASPECT = 0.75
 
-export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag, compact }: TileProps) {
+export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag, compact, exiled }: TileProps) {
   const perm = card.permanent
   const creature = card.types.includes('Creature')
   const showPt = creature && card.power !== '' && card.power !== null
@@ -123,6 +125,19 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
           </span>
         )}
       </span>
+      {exiled && (
+        <button
+          className="exiled-chip"
+          title={`${exiled.count} card${exiled.count === 1 ? '' : 's'} exiled with ${card.name}, click to look`}
+          aria-label={`${exiled.count} exiled with ${card.name}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            exiled.open()
+          }}
+        >
+          {exiled.count} exiled
+        </button>
+      )}
       {stacked !== undefined && stacked > 1 && <span className="stack-count">×{stacked}</span>}
     </div>
   )

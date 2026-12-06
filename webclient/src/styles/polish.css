@@ -643,9 +643,6 @@ kbd {
   min-width: 76px;
   flex: none;
 }
-.prompt .prompt-buttons .undo {
-  margin-left: auto;
-}
 .prompt .prompt-title,
 .prompt .prompt-sub,
 .prompt .prompt-hint {

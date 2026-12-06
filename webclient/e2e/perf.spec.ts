@@ -31,6 +31,7 @@ test('the page does not grow over 30 games in a row', async ({ page }) => {
     await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
     await page.getByTestId('game-menu-button').click()
     await page.getByTestId('concede-match').click()
+    await page.getByTestId('confirm-yes').click()
     await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
     await page.getByTestId('back-to-lobby').click()
     await expect(page.getByTestId('create-table')).toBeVisible()

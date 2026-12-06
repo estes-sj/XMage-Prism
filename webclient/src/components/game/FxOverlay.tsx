@@ -3,7 +3,7 @@ import type { Card, Game } from '../../protocol/messages'
 import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { CardImage } from '../CardImage'
+import { CardImage, imageReady } from '../CardImage'
 import { playKey } from '../../lib/sounds'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
@@ -107,7 +107,7 @@ export function FxOverlay() {
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
       for (const item of pending) {
         if (flood) continue
-        const done = playOne(item.fx, k, game, play, key)
+        const done = playOne(item.fx, k, game, play, key, now - item.at)
         if (!done && now - item.at < WAIT_MS) waiting.push(item)
       }
       if (flood) useFx.getState().release()
@@ -177,7 +177,7 @@ interface Played {
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
-function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number): boolean {
+function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
   const e = fx.event
   switch (e.kind) {
     case 'cast': {
@@ -193,6 +193,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
         out.flights.push(flight(key(), e.card, w, (w * 7) / 5, [at(from, w), at(to, w, 0)], 380 * k, 'ease-in-out', el))
         return true
       }
+      // a card nobody has seen yet (an opponent's) waits a moment for its picture, then lifts with its text face if need be
+      if (!imageReady(e.card) && age < 350) return false
       const from = fx.from ? rectBox(fx.from) : e.by ? panelBox(e.by) : null
       const big = centre()
       const w = big.w

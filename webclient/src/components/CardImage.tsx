@@ -123,6 +123,17 @@ interface Props {
 /** pictures that have loaded once: a new tile (or a flying copy) shows them at once instead of a frame of its text face */
 const LOADED = new Set<string>()
 
+/** True when the card's picture has loaded once; otherwise starts loading it, so a later look finds it ready. */
+export function imageReady(card: Card): boolean {
+  const candidates = imageCandidates(card)
+  if (!candidates.length || candidates.some((u) => LOADED.has(u))) return true
+  const img = new Image()
+  img.referrerPolicy = 'no-referrer'
+  img.onload = () => LOADED.add(candidates[0])
+  img.src = candidates[0]
+  return false
+}
+
 /** A card's picture with fallbacks: the next address if one fails, then the text face. */
 export const CardImage = memo(function CardImage({ card, size = 'normal', large }: Props) {
   const ready = useTablesReady()
@@ -136,13 +147,15 @@ export const CardImage = memo(function CardImage({ card, size = 'normal', large 
   const src = candidates[current.index]
 
   const loaded = current.loaded || (!!src && LOADED.has(src))
+  // a large picture loads over the normal one already on screen, rather than over the text face
+  const under = size === 'large' && !loaded ? imageCandidates(card, 'normal').find((u) => LOADED.has(u)) : undefined
   if (card.faceDown && !src) return <div className="card-back" />
   if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />
   if (!src) return <CardFace card={card} large={large} />
 
   return (
     <>
-      {!loaded && <CardFace card={card} large={large} />}
+      {!loaded && (under ? <img className="card-img loaded" src={under} alt="" draggable={false} referrerPolicy="no-referrer" /> : <CardFace card={card} large={large} />)}
       <img
         key={src}
         className={loaded ? 'card-img loaded' : 'card-img'}

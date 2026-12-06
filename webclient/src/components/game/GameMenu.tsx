@@ -4,11 +4,14 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings } from '../../protocol/messages'
 import { SavedBoards } from './SavedBoards'
+import { Modal } from './Modal'
 
 /** The original's right-click menu on a player panel: toggles, resets, rollback, hand and sideboard, concede. */
 export function GameMenu() {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
+  // our own dialog, not window.confirm: a desktop shell or a blocked-dialogs tab shows nothing and answers no
+  const [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void } | null>(null)
   // a load that went through (or failed) closes the dialog, the notice at the bottom says how it went
   const loadedAt = useStore((s) => s.notice?.at)
   useEffect(() => {
@@ -133,20 +136,37 @@ export function GameMenu() {
             ))}
           <div className="menu-sep" />
           {watching ? (
-            <button className="menu-item danger" onClick={() => confirm('Stop watching this game?') && void stopWatching()}>
+            <button className="menu-item danger" onClick={() => (setOpen(false), setAsk({ title: 'Stop watching', text: 'Stop watching this game?', yes: 'Stop watching', run: () => void stopWatching() }))}>
               Stop watching
             </button>
           ) : (
             <>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => confirm('Concede this game?') && send('CONCEDE')}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => (setOpen(false), setAsk({ title: 'Concede', text: 'Concede this game? You can concede at any time, it does not wait for your turn.', yes: 'Concede the game', run: () => send('CONCEDE') }))}>
                 Concede the game
               </button>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => confirm('Concede the whole match? Every remaining game is lost.') && (setOpen(false), void concedeMatch())}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => (setOpen(false), setAsk({ title: 'Concede the match', text: 'Concede the whole match? Every remaining game is lost.', yes: 'Concede the match', run: () => void concedeMatch() }))}>
                 Concede the match
               </button>
             </>
           )}
         </div>
+      )}
+      {ask && (
+        <Modal
+          title={ask.title}
+          onClose={() => setAsk(null)}
+          testId="confirm-dialog"
+          footer={
+            <>
+              <button className="primary danger" data-testid="confirm-yes" onClick={() => (setAsk(null), ask.run())}>
+                {ask.yes}
+              </button>
+              <button onClick={() => setAsk(null)}>Cancel</button>
+            </>
+          }
+        >
+          <p>{ask.text}</p>
+        </Modal>
       )}
       {saved && <SavedBoards gameId={game.gameId} onClose={() => setSaved(false)} />}
     </div>

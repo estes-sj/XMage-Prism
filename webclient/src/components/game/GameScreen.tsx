@@ -97,6 +97,7 @@ export function GameScreen() {
   const setUi = useSettings((s) => s.setUi)
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
+  const handView = useSettings((s) => s.ui.handView)
 
   // the Focus layout remembers the board it showed, to stay there when nothing says otherwise
   const liveState = game?.state ?? null
@@ -190,7 +191,7 @@ export function GameScreen() {
   const rowsStyle = seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${animate ? 'fx-on' : ''}`} ref={root} data-testid="board">
+    <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board">
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}

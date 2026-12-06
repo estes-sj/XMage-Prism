@@ -660,9 +660,6 @@
     min-width: 400px;
     justify-content: flex-start;
   }
-  .game .dock .prompt .prompt-buttons .undo {
-    margin-left: auto;
-  }
 }
 .dock .prompt {
   outline: 0;
@@ -797,6 +794,10 @@
   .game.board {
     --dock-h: clamp(176px, 22.5vh, 270px);
     overflow: clip;
+  }
+  /* the Whole cards, larger hand view: a taller hand area so whole cards stay big */
+  .game.board.hand-large {
+    --dock-h: clamp(250px, 33vh, 400px);
   }
 }
 .hand.peek {
@@ -1005,4 +1006,36 @@ button.pile:focus-visible .pile-cards {
     align-content: center;
     row-gap: 1px;
   }
+}
+
+/* cards exiled with a permanent: a chip on it, like the deck editor's prints chip, that opens them */
+.card-tile .exiled-chip {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  translate: -50% 0;
+  z-index: 3;
+  padding: 1px 7px;
+  border: 1px solid #f0c040;
+  border-radius: 9px;
+  background: #17140ee6;
+  color: #f6e3a6;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.card-tile .exiled-chip:hover,
+.card-tile .exiled-chip:focus-visible {
+  background-color: #3a2f12;
+}
+.card-tile.tapped .exiled-chip {
+  rotate: -90deg;
+}
+
+/* the find box over a long card list (a library search) */
+.card-list-find {
+  display: block;
+  width: min(320px, 100%);
+  margin: 0 0 8px;
 }

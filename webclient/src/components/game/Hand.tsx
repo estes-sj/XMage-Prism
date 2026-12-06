@@ -210,21 +210,24 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.handScale)
+  const view = useSettings((s) => s.ui.handView)
   const { sorted, matches } = useHandView(cards, interaction)
   const [focus, setFocus] = useState<number | null>(null)
 
   const n = sorted.length
   // on a wide screen with a mouse the cards run off the bottom edge and rise whole under the pointer
   const peek = usePeek() && !!owner
+  // the cards run off the edge only in the peek view; the other views keep the piles beside whole cards
+  const cut = peek && view === 'peek'
   const tools = n >= TOOLS_FROM
   const maxWidth = Math.round(200 * scale)
-  const byHeight = Math.floor(peek ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
+  const byHeight = Math.floor(cut ? (size.h - 6) / (1.4 * SHOWN) : (size.h - 14) / 1.4)
   const row = size.w - 16 - (peek ? PILES_WIDTH : tools ? TOOLS_WIDTH : 0)
   // overlapping cards still show more than half of each, so the middle of every card can be pointed at without the
   // spread; past the smallest size a big hand overlaps further and the spread shows the card under the pointer
   const halfShown = Math.floor(row / (0.55 * n + 0.45))
   // a peeking card never gets so small that it floats above the bottom edge
-  const smallest = peek ? Math.min(maxWidth, Math.max(64, Math.ceil(size.h / 1.4))) : 64
+  const smallest = cut ? Math.min(maxWidth, Math.max(64, Math.ceil(size.h / 1.4))) : 64
   const width = Math.max(smallest, Math.min(maxWidth, byHeight, halfShown))
   const lefts = handLayout(n, width, row, focus !== null && focus < n ? focus : null)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
@@ -234,7 +237,7 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
       ref={ref}
       className={`hand ${peek ? 'peek' : tools ? 'with-tools' : ''}`}
       // how far a card has to rise to show whole
-      style={peek ? ({ '--rise': `${Math.max(0, Math.round(width * 1.4) - size.h + 16)}px` } as CSSProperties) : undefined}
+      style={cut ? ({ '--rise': `${Math.max(0, Math.round(width * 1.4) - size.h + 16)}px` } as CSSProperties) : undefined}
       aria-label="hand"
       data-testid="hand"
     >

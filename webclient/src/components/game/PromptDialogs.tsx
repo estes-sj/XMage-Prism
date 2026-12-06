@@ -85,6 +85,12 @@ function CardListDialog({ event }: { event: GameEvent }) {
     }
   }
   const [many, setMany] = useState<Record<string, number>>({})
+  // a long list (a library search) can be narrowed by name, type or rules text; picked cards always stay in sight
+  const [find, setFind] = useState('')
+  const text = find.trim().toLowerCase()
+  const shown = text
+    ? groups.filter(({ card }) => chosen.includes(card.id) || [card.name, ...card.types, ...card.subtypes, ...card.rules].some((s) => s.toLowerCase().includes(text)))
+    : groups
 
   useEffect(() => {
     if (!menu) return
@@ -150,8 +156,12 @@ function CardListDialog({ event }: { event: GameEvent }) {
         </>
       }
     >
+      {cards.length > 8 && (
+        <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
+      )}
       <div className="card-grid" data-count={cards.length}>
-        {groups.map(({ card, count, ids }) => {
+        {text && shown.length === 0 && <span className="muted">No card matches “{find}”.</span>}
+        {shown.map(({ card, count, ids }) => {
           const ok = !selectable || selectable.has(card.id)
           return (
             <div key={card.id} className={`grid-card ${ok ? '' : 'disabled'}`}>

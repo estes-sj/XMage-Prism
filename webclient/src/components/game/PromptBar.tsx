@@ -226,6 +226,8 @@ export function PromptBar() {
         {stackChip}
       </div>
       <div className="prompt-buttons">
+        {/* auto-pass, then the answers, then Undo, side by side */}
+        {autoPassBox}
         {shown.type === 'GAME_SELECT' && (
           <>
             {primary('Done', 'done', () => void answerBoolean(true))}
@@ -261,7 +263,6 @@ export function PromptBar() {
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}
-        {autoPassBox}
         <button
           className="undo"
           data-testid="undo"

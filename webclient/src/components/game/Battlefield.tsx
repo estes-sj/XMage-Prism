@@ -29,10 +29,14 @@ interface CellProps {
   declares: boolean
   /** the active player's untap: cards stand up one after another across the board */
   ripple: boolean
+  /** cards exiled with this permanent, opened in a window from its chip (primitives, for the memo) */
+  exiledCount: number
+  exiledZone: string
+  playerId: string
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact, declares, ripple }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
@@ -59,6 +63,7 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       }
       // an attacker can be dragged onto the player it should attack
       drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: uuid } : null}
+      exiled={exiledCount ? { count: exiledCount, open: () => useUi.getState().openZone({ playerId, zone: 'exileZone', name: exiledZone }) } : undefined}
     />
   )
 })
@@ -109,6 +114,10 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
 
   const scrolls = !!layout && layout.contentHeight > size.h + 1
+  // cards exiled with a permanent ("exiled with Ghost Vacuum"): the engine names the zone after the card and its id
+  // shortcut: matched by "Name [abc]", the engine's only link to the card; a zone named any other way gets no chip
+  const exileZones = useStore((s) => s.game?.state?.exileZones)
+  const zoneOf = (card: Card) => `${card.name} [${card.id.slice(0, 3)}]`
 
   return (
     <div
@@ -142,6 +151,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 compact={tiles}
                 ripple={untapping}
                 declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}
+                exiledZone={zoneOf(card)}
+                exiledCount={exileZones?.find((g) => g.name === zoneOf(card))?.cards.length ?? 0}
+                playerId={player.id}
               />
             )
           })}

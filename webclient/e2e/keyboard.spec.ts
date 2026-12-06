@@ -85,6 +85,8 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
   await page.keyboard.press('Enter')
   await tabTo(page, '[data-testid=concede-match], [data-testid=concede]', 'Concede in the Game menu', 200)
   await page.keyboard.press('Enter')
+  await tabTo(page, '[data-testid=confirm-yes]', 'Concede in the confirm dialog')
+  await page.keyboard.press('Enter')
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
 })
 
