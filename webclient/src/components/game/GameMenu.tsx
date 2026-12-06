@@ -141,10 +141,10 @@ export function GameMenu() {
             </button>
           ) : (
             <>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => (setOpen(false), setAsk({ title: 'Concede', text: 'Concede this game? You can concede at any time, it does not wait for your turn.', yes: 'Concede the game', run: () => send('CONCEDE') }))}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => send('CONCEDE')}>
                 Concede the game
               </button>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => (setOpen(false), setAsk({ title: 'Concede the match', text: 'Concede the whole match? Every remaining game is lost.', yes: 'Concede the match', run: () => void concedeMatch() }))}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => (setOpen(false), void concedeMatch())}>
                 Concede the match
               </button>
             </>

@@ -55,7 +55,6 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await expect(c.getByTestId('board')).toHaveCount(0)
   await a.getByTestId('game-menu-button').click()
   await a.getByTestId('concede-match').click()
-  await a.getByTestId('confirm-yes').click()
   await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })
 

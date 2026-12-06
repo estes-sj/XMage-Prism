@@ -31,7 +31,7 @@ export const CHANGES: Version[] = [
       fix('A card that lifts to the middle of the table, or opens large, no longer shows its text face first: it waits a moment for its picture, and a large view starts from the picture already on screen'),
       feature('A permanent with cards exiled with it (Ghost Vacuum and the like) shows a chip with their number; click it to look at them'),
       feature('Long card lists, like a library search, have a find box for name, type or rules text'),
-      fix('Conceding and leaving a game ask in a dialog of the game’s own, which works in the desktop app and in tabs that block pop-ups'),
+      feature('Conceding is one click from the Game menu, at any time, with no question first; Stop watching asks in a dialog of the game’s own'),
       feature('A turn order strip in the top bar: every seat with its life, whose turn it is and who has priority. Click a name to find that player (in Focus, their board comes to the front)'),
       feature('Every seat has its own colour, on its picture, its arrows, its stack entries and its lines in the last actions (Settings can turn it off)'),
       feature('The active player’s board is framed and says whose turn it is, and a ribbon names the next player as the turn passes'),
