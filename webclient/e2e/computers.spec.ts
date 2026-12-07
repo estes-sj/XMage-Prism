@@ -58,3 +58,42 @@ test('a built-in preset fills the form, and a saved one comes back after a reloa
   await expect(page.getByLabel('Computer 3 skill')).toHaveValue('5')
   await expect(page.getByLabel('Computer 1 bracket')).toHaveValue('3')
 })
+
+for (const kind of ['precon', 'random'] as const) {
+  test(`a ${kind} deck for the computer at each bracket from 1 to 5 is of that bracket`, async ({ page }) => {
+    test.setTimeout(400_000)
+    await login(page, uniqueName('b15'))
+    await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+    await page.getByLabel('The computer plays').selectOption(kind)
+    for (const [bracket, label] of [[1, '1–2'], [2, '1–2'], [3, '3'], [4, '4–5'], [5, '4–5']] as const) {
+      await page.getByLabel('Computer bracket').selectOption(String(bracket))
+      await page.getByRole('button', { name: 'Look at the deck first' }).click()
+      await expect(page.getByTestId('ai-deck'), `bracket ${bracket}`).toContainText(`bracket ${label}`, { timeout: 60_000 })
+    }
+  })
+}
+
+test("Match my deck gives the computer a deck of my deck's bracket, also when looked at first", async ({ page }) => {
+  await login(page, uniqueName('mtc'))
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  const mine = ((await page.getByTestId('deck-bracket').textContent()) ?? '').match(/1–2|3|4–5/)?.[0]
+  expect(mine).toBeTruthy()
+  await page.getByLabel('The computer plays').selectOption('precon')
+  await page.getByLabel('Computer bracket').selectOption('-1')
+  await page.getByRole('button', { name: 'Look at the deck first' }).click()
+  await expect(page.getByTestId('ai-deck')).toContainText(`bracket ${mine}`, { timeout: 60_000 })
+})
+
+test('computers get made-up names and an AI tag in the game', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('nam'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByRole('button', { name: 'Free For All', exact: true }).click()
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+  const names = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.filter((p: any) => !p.you).map((p: any) => p.name))
+  expect(names.length).toBeGreaterThan(1)
+  expect(new Set(names).size).toBe(names.length)
+  for (const n of names) expect(n).not.toMatch(/^Computer/)
+  await expect(page.locator('.seat.theirs').first()).toContainText('AI')
+})

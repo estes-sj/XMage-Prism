@@ -318,5 +318,29 @@ const stamp = String(Date.now() % 1e6);
   other.ws.close();
 }
 
+// ---- 7. other XMage servers and presets ----
+{
+  // only the listed servers can be reached through this one, whatever the page sends
+  for (const [host, port] of [['evil.example.com', 17171], ['127.0.0.1', 17171], ['localhost', 22], ['localhost', 17172], ['169.254.169.254', 80],
+    ['10.0.0.1', 17171], ['beta.xmage.today.evil.example', 17171], ['', 17171], ['localhost/../x', 17171], ['0', 0]]) {
+    const b = new Bot('rem' + stamp.slice(-4) + String(port).slice(-2), url);
+    await b.open();
+    const r = await tryCall(b, 'connect', { username: 'rem' + stamp.slice(-5), remote: { host, port } });
+    const listed = (process.env.REMOTE_SERVERS ?? '').includes(`${host}:${port}`)
+    check(`remote: ${host}:${port} ${listed ? 'is listed' : 'is refused'}`, listed || (!r.ok && !LEAK.test(r.message)), r.message ?? JSON.stringify(r.value))
+    b.ws.close();
+  }
+  const guest = await client('pre' + stamp);
+  const p = await tryCall(guest, 'presetPut', { name: '<img src=x onerror=alert(1)>', data: '{}' });
+  check('presets: a guest cannot save one on the server', !p.ok && !LEAK.test(p.message), p.message);
+  const d = await tryCall(guest, 'presetDelete', { name: '../../index' });
+  check('presets: a guest cannot delete one', !d.ok && !LEAK.test(d.message), d.message);
+  const bd = await tryCall(guest, 'botDeck', { bracket: 99, colors: '<b>', kind: 'nope' });
+  check('computer decks: nonsense settings answer plainly', !LEAK.test(bd.message ?? ''), bd.message ?? 'ok');
+  const br = await tryCall(guest, 'deckBracket', { text: 'A'.repeat(300_000) });
+  check('brackets: a huge decklist is refused plainly', !LEAK.test(br.message ?? ''), br.message ?? 'ok');
+  guest.ws.close();
+}
+
 console.log(failed ? `\n${failed} checks failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

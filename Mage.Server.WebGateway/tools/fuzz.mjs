@@ -11,10 +11,12 @@ createTable roomUsers finishedMatches chatFindByRoom chatLeave watchTable gameWa
 replayStart replayNext replayPrevious replaySkip replayStop swapSeats deckSubmit deckSave feedback joinTable addAi
 startMatch leaveTable removeTable gameJoin toyAdd toyMove toyUpdate toyRemove diceRoll playerUUID playerBoolean
 playerInteger playerString playerMana playerAction cheat boardSnapshots boardRestore matchQuit chatFindByGame
-chatFindByTable chatJoin chatSend cardPrints cardSuggest tokenPrints tokenArts tokenArtPut tokenArtDelete`.split(/\s+/);
+chatFindByTable chatJoin chatSend cardPrints cardSuggest tokenPrints tokenArts tokenArtPut tokenArtDelete
+deckBracket botDeck presets presetPut presetDelete signOut`.split(/\s+/);
 const FIELDS = ['tableId', 'gameId', 'playerId', 'chatId', 'roomId', 'deckText', 'text', 'message', 'name', 'username',
   'password', 'action', 'data', 'aiType', 'skill', 'manaType', 'value', 'id', 'kind', 'x', 'y', 'query', 'format', 'snapshot',
-  'images', 'code', 'newPassword', 'oldPassword', 'settings', 'seat', 'count', 'sides', 'toyId'];
+  'images', 'code', 'newPassword', 'oldPassword', 'settings', 'seat', 'count', 'sides', 'toyId', 'host', 'port', 'server',
+  'bracket', 'colors', 'deckType', 'preset', 'decks'];
 const uuid = () => crypto.randomUUID();
 const bad = [null, 42, -1, 1e99, true, [], {}, [1, 2], { a: { b: [] } }, '', ' ', 'not-a-uuid', uuid(), '0'.repeat(1000),
   '<img src=x onerror=alert(1)>', '\u0000', '{{7*7}}', "'; drop table users; --", 'A'.repeat(1_000_000)];
