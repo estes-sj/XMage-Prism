@@ -24,7 +24,8 @@ const clipped = (page: Page, selector: string) =>
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
       const r = el.getBoundingClientRect()
       if (r.width === 0) continue
-      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) bad.push(`${selector}: ${el.textContent}`)
+      // Firefox's line box runs 2 px past an 18 px box with the digits whole
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) bad.push(`${selector}: ${el.textContent}`)
       if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${selector} off screen: ${el.textContent}`)
     }
     return bad
@@ -176,4 +177,15 @@ test('More stops lists the other stops with their keys', async ({ page }) => {
   expect(await menu.getByRole('button').count()).toBeGreaterThan(2)
   await page.getByTestId('more-stops').click()
   await expect(menu).toBeHidden()
+})
+
+test('at 200% zoom (1366x768 seen as 683x384) the table keeps its action bar and hand in view and nothing runs off sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 683, height: 384 })
+  await open(page, 'board', '?noprompt&players=4')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+  await expect(page.getByTestId('done')).toBeInViewport()
+  await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeInViewport({ ratio: 0.3 })
+  await page.goto('/')
+  await expect(page.locator('body')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
 })

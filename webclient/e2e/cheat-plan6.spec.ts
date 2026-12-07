@@ -100,3 +100,11 @@ test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
     return (st.combat ?? []).some((g: any) => (g.attackers ?? []).includes(id))
   }), { timeout: 10_000 }).toBe(true)
 })
+
+test('a computer with two creatures that untap each other ends its turn', async ({ page }) => {
+  await seed(page, 'untap-loop')
+  const turn = () => page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.turn as number)
+  const start = await turn()
+  // before the fix the computer kept untapping one Seeker of Skybreak with the other and its turn never ended
+  await passUntil(page, async () => (await turn()) >= start + 2, 180_000)
+})

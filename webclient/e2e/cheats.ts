@@ -164,6 +164,9 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
     } else if (s.type === 'GAME_TARGET' && /up to/i.test(s.message) && !(await page.locator('.card-tile.hl-target').count())) {
       // "up to one" with nothing to pick (Bottomless Pool on an empty board): Done
       await page.getByTestId('done').click().catch(() => undefined)
+    } else if (s.type === 'GAME_PLAY_MANA' && (await page.locator('.seat.mine .pool-btn.has').count())) {
+      // mana already in the pool (two lands tapped before the engine took the first): spend it, as a person clicks it
+      await page.locator('.seat.mine .pool-btn.has').first().click().catch(() => undefined)
     } else if (s.type === 'GAME_PLAY_MANA') {
       // the engine offers every untapped land, also those of the wrong colour: take a basic of a colour still owed first
       const lands = await page
@@ -171,7 +174,9 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
         .evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset.cardId ?? '', name: (e as HTMLElement).dataset.name ?? '' })))
       const owed = [...(s.message.match(/^Pay\s*((?:\{[^}]+\})+)/)?.[1] ?? '').matchAll(/\{([WUBRG])\}/g)].map((m) => BASIC[m[1]])
       const ids = lands.map((l) => l.id)
-      const next = lands.find((l) => owed.includes(l.name) && !tried.has(l.id))?.id ?? (owed.length ? undefined : ids.find((id) => !tried.has(id))) ?? ids.find((id) => !tried.has(id)) ?? ids[0]
+      // basics before anything else the engine offers (150 Soldier tokens can pay too)
+      const basics = lands.filter((l) => Object.values(BASIC).includes(l.name) && !tried.has(l.id)).map((l) => l.id)
+      const next = lands.find((l) => owed.includes(l.name) && !tried.has(l.id))?.id ?? basics[0] ?? ids.find((id) => !tried.has(id)) ?? ids[0]
       if (next) {
         if (tried.size >= ids.length) tried.clear()
         tried.add(next)

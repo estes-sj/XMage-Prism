@@ -101,3 +101,32 @@ test('the game screen and its windows', async ({ page }) => {
   await page.getByTestId('game-menu-button').click()
   await scan(page, 'game menu')
 })
+
+test('the 0.8 table: six player boxes, every Settings tab, More stops and the loop question', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt&players=6')
+  await expect(page.getByTestId('player-panel')).toHaveCount(6)
+  await scan(page, 'six players')
+  await page.getByTestId('settings-button').click()
+  const settings = page.getByTestId('settings')
+  for (const tab of ['Game', 'Steps', 'Board', 'Look', 'Sound & motion']) {
+    await settings.getByRole('button', { name: tab, exact: true }).click()
+    await scan(page, `settings ${tab}`)
+  }
+  await page.keyboard.press('Escape')
+  await page.getByTestId('more-stops').click()
+  await scan(page, 'more stops')
+  await page.getByTestId('more-stops').click()
+  await page.goto('/#/demo/swarm?noprompt')
+  await expect(page.locator('.stack-panel')).toBeVisible()
+  for (const id of LOOKS) {
+    await look(page, id)
+    await scan(page, `stack with triggers ${id || 'default'}`)
+  }
+  await look(page, '')
+  await page.evaluate(() => {
+    const store = (globalThis as unknown as { __xmageStore: { setState: (fn: (s: any) => any) => void } }).__xmageStore
+    store.setState((s) => ({ game: { ...s.game, prompt: { type: 'GAME_ASK', event: { ...s.game.prompt?.event, game: s.game.state, message: 'Draw game because of infinite looping?', options: {} } } } }))
+  })
+  await expect(page.getByTestId('loop-dialog')).toBeVisible()
+  await scan(page, 'loop dialog')
+})

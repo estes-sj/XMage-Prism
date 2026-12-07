@@ -57,7 +57,7 @@ async function check(ws, label, type, payload, raw) {
   const t0 = Date.now();
   const m = await ask(ws, type, payload, raw);
   if (Date.now() - t0 > 4500) note('an answer took over 4.5 s', `${label} (${Date.now() - t0} ms)`);
-  if (!m) { silent++; return true; }
+  if (!m) { silent++; if (silent <= 20) console.error(`no answer: ${label}`); return true; }
   answered++;
   const text = JSON.stringify(m.payload ?? m);
   if (m.type === 'error' && LEAK.test(m.payload?.message ?? '')) note('Java text in an error', `${label} -> ${m.payload.message}`);

@@ -279,7 +279,7 @@ test.describe('deck editor', () => {
     const picker = page.getByTestId('token-picker')
     await picker.locator('.print').nth(2).hover()
     // the large picture lies over the normal one already on screen, so look for the one that names the card
-    await expect(page.locator('.card-preview img[alt]')).toHaveAttribute('alt', /Goblin/)
+    await expect(page.locator('.card-preview img[alt]:not([alt=""])')).toHaveAttribute('alt', /Goblin/)
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
     // on top of the picker, not behind it (the overlay lets the pointer through, so compare the layers)

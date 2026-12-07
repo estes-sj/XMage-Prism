@@ -15,6 +15,11 @@ async function open(page: Page, fixture = 'board', query = '') {
   await page.waitForFunction(() => !!window.__table3d)
 }
 
+test.beforeEach(({ browserName }, testInfo) => {
+  // headless Firefox has no WebGL 2: it can only show the refusal
+  if (!testInfo.title.startsWith('without a graphics card')) test.skip(browserName !== 'chromium', 'headless Firefox cannot draw 3D')
+})
+
 const screenOf = (page: Page, name: string) => page.evaluate((n) => window.__table3d?.screenOf(n) ?? null, name)
 
 async function at(page: Page, name: string) {
@@ -126,7 +131,7 @@ test('without a graphics card the 3D button is off and says why', async ({ page 
   await page.goto('/#/demo/board?noprompt')
   await page.reload()
   await expect(page.getByTestId('view-toggle')).toBeDisabled()
-  await expect(page.getByTestId('view-toggle')).toHaveAttribute('title', /graphics card/)
+  await expect(page.getByTestId('view-toggle')).toHaveAttribute('title', /graphics card|no WebGL 2/)
 })
 
 test('four players sit two to a side: you bottom right, the next player beside you, the other two across', async ({ page }) => {

@@ -26,24 +26,27 @@ async function freeForAll(page: Page, total: number, kind = 'COMPUTER_MAD') {
 const turnOf = async (page: Page) => Number(((await page.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
 
 for (const total of [4, 5, 6, 8]) {
-  test(`${total} players: every seat shows in 2D and on the 3D table without overlapping, and the game plays on`, async ({ page }) => {
+  test(`${total} players: every seat shows in 2D and on the 3D table without overlapping, and the game plays on`, async ({ page, browserName }) => {
     await freeForAll(page, total)
     await expect(page.locator('.seat.mine')).toHaveCount(1)
     await expect(page.locator('.seat.theirs')).toHaveCount(total - 1)
 
     // the opening questions (who starts, the mulligan) are answered on the flat board first, the 3D table is for the game after them
     await playUntil([page], async () => (await turnOf(page)) >= 2, 120_000)
-    await page.getByTestId('view-toggle').click()
-    const canvas = page.getByTestId('table3d').locator('canvas')
-    await expect(canvas).toBeVisible()
-    const panels = page.locator('.panels3d [data-player-id]')
-    await expect(panels).toHaveCount(total)
-    const boxes = (await panels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) as { x: number; y: number; width: number; height: number }[]
-    for (const b of boxes) expect(b.width * b.height, 'a panel with a size').toBeGreaterThan(0)
-    for (const [i, a] of boxes.entries()) {
-      for (const b of boxes.slice(i + 1)) {
-        const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-        expect(overlap, `panels ${i} and ${boxes.indexOf(b)} do not overlap`).toBe(false)
+    // headless Firefox has no WebGL 2, so the 3D table is Chromium's
+    if (browserName === 'chromium') {
+      await page.getByTestId('view-toggle').click()
+      const canvas = page.getByTestId('table3d').locator('canvas')
+      await expect(canvas).toBeVisible()
+      const panels = page.locator('.panels3d [data-player-id]')
+      await expect(panels).toHaveCount(total)
+      const boxes = (await panels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) as { x: number; y: number; width: number; height: number }[]
+      for (const b of boxes) expect(b.width * b.height, 'a panel with a size').toBeGreaterThan(0)
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const overlap = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+          expect(overlap, `panels ${i} and ${boxes.indexOf(b)} do not overlap`).toBe(false)
+        }
       }
     }
 

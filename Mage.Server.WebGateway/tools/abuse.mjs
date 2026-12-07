@@ -326,7 +326,7 @@ const stamp = String(Date.now() % 1e6);
     const b = new Bot('rem' + stamp.slice(-4) + String(port).slice(-2), url);
     await b.open();
     const r = await tryCall(b, 'connect', { username: 'rem' + stamp.slice(-5), remote: { host, port } });
-    const listed = (process.env.REMOTE_SERVERS ?? '').includes(`${host}:${port}`)
+    const listed = (process.env.REMOTE_SERVERS ?? '').split(',').some((e) => e.split('=').pop() === `${host}:${port}`)
     check(`remote: ${host}:${port} ${listed ? 'is listed' : 'is refused'}`, listed || (!r.ok && !LEAK.test(r.message)), r.message ?? JSON.stringify(r.value))
     b.ws.close();
   }

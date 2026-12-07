@@ -1,6 +1,6 @@
 import { type CDPSession, type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { cheat, cheatsEnabled, gameState, seed } from './cheats'
+import { cheat, cheatsEnabled, gameState, myCard, payAndResolve, seed } from './cheats'
 import { login, newDuel, uniqueName } from './helpers'
 
 // Page speed and memory (test plan 4). The numbers are printed so they can be written into the plan.
@@ -15,7 +15,8 @@ async function footprint(page: Page, cdp: CDPSession) {
   return { heapMB: Math.round(get('JSHeapUsedSize') / 1e6), nodes: get('Nodes'), listeners: get('JSEventListeners') }
 }
 
-test('the page does not grow over 30 games in a row', async ({ page }) => {
+test('the page does not grow over 30 games in a row', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the heap is read through Chromium\'s DevTools protocol')
   page.on('dialog', (d) => void d.accept())
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
@@ -46,20 +47,21 @@ test('the page does not grow over 30 games in a row', async ({ page }) => {
   expect(last.heapMB - mid.heapMB, 'heap growth in the second half').toBeLessThan(Math.max(30, mid.heapMB * 0.5))
 })
 
-/** Frames per second for three seconds, and the longest gap between two frames. */
-async function frames(page: Page) {
+/** Frames per second for three seconds (or ms), and the longest gap between two frames. */
+async function frames(page: Page, ms = 3000) {
   return page.evaluate(
-    () =>
+    (ms) =>
       new Promise<{ fps: number; worstMs: number }>((resolve) => {
         const times: number[] = []
         const t0 = performance.now()
         const tick = (t: number) => {
           times.push(t)
-          if (t - t0 < 3000) requestAnimationFrame(tick)
+          if (t - t0 < ms) requestAnimationFrame(tick)
           else resolve({ fps: Math.round((times.length / (t - t0)) * 1000), worstMs: Math.round(Math.max(...times.slice(1).map((x, i) => x - times[i]))) })
         }
         requestAnimationFrame(tick)
       }),
+    ms,
   )
 }
 
@@ -88,5 +90,27 @@ test.describe('big boards', () => {
     console.log('BIG BOARD', JSON.stringify({ flat, hoverResponseMs: response, table3d: three }))
     expect(flat.fps, 'flat board frame rate').toBeGreaterThan(5)
     expect(three.worstMs, 'longest 3D frame').toBeLessThan(5000)
+  })
+
+  test('with movement on, Wrath of God over 300 tokens: frame times while they burn', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (location.protocol === 'about:') return
+      const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+      // lands in rows: the Plains in a pile sit behind 150 tokens, out of reach of the payment helper
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true, animSpeed: 1, boardRows: false } }))
+    })
+    await seed(page, 'big-wipe')
+    const onBoard = async () => ((await gameState(page)).players as { battlefield: { name: string }[] }[]).reduce((n, p) => n + p.battlefield.filter((c) => /Soldier|Zombie/.test(c.name)).length, 0)
+    await expect.poll(onBoard, { timeout: 60_000 }).toBeGreaterThan(250)
+    await page.waitForTimeout(2000)
+    const idle = await frames(page)
+    await myCard(page, 'hand', 'Wrath of God').click()
+    // measure from the cast through the burning: the frames run while the payment and the resolution go on
+    const during = frames(page, 15_000)
+    await payAndResolve(page, async () => (await onBoard()) === 0, 60_000)
+    const wipe = await during
+    console.log('BIG WIPE', JSON.stringify({ idle, wipe }))
+    expect(wipe.worstMs, 'longest frame while 300 tokens burn').toBeLessThan(2000)
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 30_000 })
   })
 })

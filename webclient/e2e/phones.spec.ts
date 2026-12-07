@@ -89,3 +89,22 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
     await fits('the whole-hand window', 'hand-window')
   }
 })
+
+test('the 0.8 table and the Play strip fit the screen: nothing runs off sideways, the action bar and the hand stay in view', async ({ page }) => {
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  await login(page, uniqueName('ph8'))
+  await expect(page.getByTestId('create-table')).toBeVisible()
+  expect(await sideways()).toBeLessThanOrEqual(1)
+  for (const players of [2, 4]) {
+    await page.goto(`/#/demo/board?noprompt&players=${players}`)
+    await expect(page.getByTestId('board')).toBeVisible()
+    await page.waitForTimeout(800)
+    expect(await sideways(), `${players} players`).toBeLessThanOrEqual(1)
+    await expect(page.getByTestId('done')).toBeInViewport()
+    await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeInViewport({ ratio: 0.3 })
+    await page.getByTestId('settings-button').tap()
+    await expect(page.getByTestId('settings')).toBeInViewport()
+    await page.getByTestId('settings').getByRole('button', { name: 'Look', exact: true }).tap()
+    await page.keyboard.press('Escape')
+  }
+})

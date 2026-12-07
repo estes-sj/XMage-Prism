@@ -127,12 +127,12 @@ test('resolving the whole swarm stack applies the triggers, and forty drains win
   await dialog.locator('.card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text first').click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByTestId('stack-item')).toHaveCount(80)
+  await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 20_000 }) // Firefox orders the eighty slower
   expect(Number(await life(page, 'theirs').textContent())).toBe(20)
 
   await skip(page, /Skip stack/)
   // Ayara drains the opponent once for each of forty black creatures entering: 20 life is not enough
-  await expect(page.getByTestId('game-over')).toContainText('You won')
+  await expect(page.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
   await page.getByTestId('restart-demo').click()
   await expect(life(page, 'theirs')).toHaveText('20')
 })

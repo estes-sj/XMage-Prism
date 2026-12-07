@@ -11,7 +11,10 @@ test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 async function tabTo(page: Page, selector: string, what: string, max = 120, text?: RegExp) {
   for (let i = 0; i < max; i++) {
     if (await page.evaluate(([s, t]) => (document.activeElement?.matches(s) ?? false) && (!t || new RegExp(t).test(document.activeElement?.textContent ?? '')), [selector, text?.source ?? ''])) return
+    const before = await page.evaluateHandle(() => document.activeElement)
     await page.keyboard.press('Tab')
+    // Firefox tabs out of the page after its last element instead of wrapping: start again from the top
+    if (await page.evaluate((b) => document.activeElement === b, before)) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   }
   throw new Error(`Tab never reached ${what} (${selector}) in ${max} presses`)
 }
@@ -148,4 +151,33 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   await focusShows(page, 'Delete')
   await page.keyboard.press('Enter')
   await expect(all).toContainText('Your token art (0/20)')
+})
+
+test('the first-time setup can be walked through with the keyboard only', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('xmage.setupDone'))
+  await login(page, uniqueName('kset'))
+  const dialog = page.getByTestId('first-setup')
+  await expect(dialog).toBeVisible()
+  for (let i = 0; i < 6; i++) {
+    await tabTo(page, '[data-testid=setup-next]', 'the Next button')
+    await focusShows(page, 'the Next button')
+    await page.keyboard.press('Enter')
+  }
+  await expect(dialog).toHaveCount(0)
+})
+
+test('Peek and rise: Tab onto a hand card raises the hand, Escape lowers it', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, handView: 'open' } }))
+  })
+  await page.goto('about:blank')
+  await page.goto('/#/demo/board?noprompt')
+  await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeVisible()
+  await tabTo(page, '[data-testid=hand] .card-tile, [data-testid=hand] .card-tile *', 'a hand card', 200)
+  await focusShows(page, 'a hand card')
+  await expect(page.locator('.hand.open')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.hand.open')).toHaveCount(0)
 })
