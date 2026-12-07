@@ -75,3 +75,31 @@ test('the turn ribbon leaves even when the turn passes again before it is gone',
   await pass()
   await expect(page.getByTestId('turn-banner')).toHaveCount(0)
 })
+
+async function motion(page: Page, on: boolean) {
+  await page.addInitScript((on) => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: on, animSpeed: 1 } }))
+  }, on)
+}
+
+test('a bolt floats −3 over the player', async ({ page }) => {
+  await motion(page, true)
+  await open(page)
+  await castBolt(page)
+  await page.getByTestId('done').click()
+  await expect(page.locator('.fx-layer .fx-float').filter({ hasText: /3/ }).first()).toBeVisible()
+  await expect(page.locator('.seat.theirs [data-testid=life]')).toHaveText('17')
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
+})
+
+test('when the system asks for reduced motion nothing flies, even with the animations on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await motion(page, true)
+  await open(page)
+  await castBolt(page)
+  await expect(page.getByTestId('stack-item')).toHaveCount(1)
+  await page.waitForTimeout(300)
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0)
+})

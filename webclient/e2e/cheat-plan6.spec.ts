@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { cheatsEnabled, count, myCard, passUntil, payAndResolve, prompt, seed, snapshot } from './cheats'
+import { atMyAttack, cheatsEnabled, count, myCard, passUntil, payAndResolve, prompt, seed, snapshot } from './cheats'
 
 // 0.8 features in real games on the test-mode dev stack: the find box of a long list, the exiled-with chip, the combat
 // summary, who the game waits for, Z on a double-faced card and the Commander tab.
@@ -70,4 +70,33 @@ test('a Commander game has a Commander tab with each commander', async ({ page }
   await seed(page, 'commander-tax', true)
   await page.getByRole('tab', { name: 'Commander' }).click()
   await expect(page.getByTestId('commander-damage')).toBeVisible()
+})
+
+test('with movement on, a board wipe sends the creatures burning to the graveyard and the game goes on', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true, animSpeed: 1 } }))
+  })
+  await seed(page, 'wrath')
+  await myCard(page, 'hand', 'Wrath of God').click()
+  let embers = false
+  await payAndResolve(page, async () => {
+    if (!embers && (await page.locator('.fx-layer .fx-embers').count())) embers = true
+    return (await count(page, false, 'battlefield', 'Grizzly Bears')) === 0
+  }, 60_000)
+  await expect.poll(async () => embers || (await page.locator('.fx-layer .fx-embers').count()) > 0, { timeout: 5_000 }).toBe(true)
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 10_000 })
+  expect(await count(page, false, 'graveyard', 'Grizzly Bears')).toBe(2)
+})
+
+test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
+  await seed(page, 'combat')
+  await passUntil(page, () => atMyAttack(page), 120_000)
+  await myCard(page, 'battlefield', 'Lightning Elemental').dragTo(page.locator('.seat.theirs [data-testid=player-panel]'))
+  await expect.poll(() => page.evaluate(() => {
+    const st = (globalThis as any).__xmageStore.getState().game.state
+    const id = st.players.find((p: any) => p.you).battlefield.find((c: any) => c.name === 'Lightning Elemental')?.id
+    return (st.combat ?? []).some((g: any) => (g.attackers ?? []).includes(id))
+  }), { timeout: 10_000 }).toBe(true)
 })
