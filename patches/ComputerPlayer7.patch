@@ -1,0 +1,15 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
+index 09af732d42..17c1f2baea 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
+@@ -125,8 +125,9 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+                 boolean doThis = true;
+                 if (root.abilities.size() == 1) {
+                     for (Ability ability : root.abilities) {
++                        // a {T}-only ability counts as free: two "{T}: Untap target creature" sources can untap each other forever
+                         if (ability.getManaCosts().manaValue() == 0
+-                                && ability.getCosts().isEmpty()) {
++                                && ability.getCosts().stream().allMatch(c -> c instanceof mage.abilities.costs.common.TapSourceCost)) {
+                             if (actionCache.contains(ability.getRule() + '_' + ability.getSourceId())) {
+                                 doThis = false; // don't do it again
+                             }

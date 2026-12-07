@@ -145,7 +145,8 @@ final class BotDecks {
                 logger.debug("a bot deck did not load", e);
             }
         }
-        throw new IllegalStateException("Could not make a bracket " + bracket + " deck" + (wanted.isEmpty() ? "" : " in " + wanted)
+        // the sender's choice cannot be met: a refusal, logged as one line
+        throw new IllegalArgumentException("Could not make a bracket " + bracket + " deck" + (wanted.isEmpty() ? "" : " in " + wanted)
                 + " that is legal for " + deckType + ", try another bracket or colours." + (problems.isEmpty() ? "" : " (" + problems.get(0) + ")"));
     }
 

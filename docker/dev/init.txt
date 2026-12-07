@@ -464,3 +464,15 @@ battlefield:Human:Plains:4
 hand:Human:Wrath of God:1
 battlefield:Human:Grizzly Bears:1
 battlefield:Opponent:Grizzly Bears:2
+
+// two "{T}: Untap target creature" creatures: the computer untapped one with the other forever (webclient/e2e/cheat-plan6.spec.ts)
+[untap-loop]
+battlefield:Opponent:Seeker of Skybreak:2
+battlefield:Opponent:Forest:2
+
+// 300 tokens and Wrath of God, with movement on: frame times while they all burn (webclient/e2e/perf.spec.ts)
+[big-wipe]
+token:Human:SoldierToken:150
+token:Opponent:ZombieToken:150
+battlefield:Human:Plains:4
+hand:Human:Wrath of God:1

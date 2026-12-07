@@ -146,7 +146,7 @@ export function StackPanel() {
         )}
       </header>
       {stack.length > 0 && (
-        <ol className="stack-list">
+        <ol className="stack-list" tabIndex={0} aria-label="Stack">
           {stack.map((card, i) => {
             const owner = stackOwner(board, card, seen)
             const pickIt = watching ? null : cardInteraction(prompt, card, !!owner?.you, board.step)

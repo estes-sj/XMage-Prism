@@ -28,7 +28,8 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
       if (chosenTargets(prompt).includes(card.id)) return { highlight: 'select', uuid: card.id }
       return prompt.event.targets?.includes(card.id) ? { highlight: 'target', uuid: card.id } : null
     case 'GAME_PLAY_MANA':
-      return mine && card.permanent && !card.permanent.tapped ? { highlight: 'pay', uuid: card.id } : null
+      // the engine marks what can pay as playable; the rest stays clickable (convoke and the like) but is not lit
+      return mine && card.permanent && !card.permanent.tapped ? { highlight: card.playable === false ? 'weak' : 'pay', uuid: card.id } : null
     default:
       return null
   }

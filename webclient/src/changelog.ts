@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('While you pay mana only what can pay is lit: creatures and other permanents without a mana ability stay unlit, so a board of tokens no longer glows as if they could pay'),
+      fix('In Firefox the Settings tabs no longer cover the first heading of the tab below them'),
+      fix('The kind line on the stack (spell, triggered ability) is easier to read, and the stack list can be scrolled from the keyboard'),
+      fix('A computer with two creatures that untap each other no longer keeps untapping them forever, which stopped the game and could fill the server\'s memory'),
       fix('Folding the log to one line gives the side column to the stack again, instead of leaving the folded tabs floating in an empty panel'),
       fix('Escape lowers a hand raised by Peek and rise also when you raised it by pointing at it'),
       fix('The exiled-with chip shows on every permanent that keeps cards exiled with it, Ghost Vacuum included'),

@@ -581,7 +581,9 @@ final class DeckSupport {
     }
 
     private static boolean validate(Deck deck, String deckType, List<String> out) {
-        DeckValidator validator = DeckValidatorFactory.instance.createDeckValidator(deckTypeKey(deckType));
+        String key = deckTypeKey(deckType);
+        // the factory logs a FATAL with a stack trace for a name it does not know, and a client can send any name
+        DeckValidator validator = DeckValidatorFactory.instance.getDeckTypes().contains(key) ? DeckValidatorFactory.instance.createDeckValidator(key) : null;
         if (validator == null) {
             out.add("Unknown deck type: " + deckType);
             return false;

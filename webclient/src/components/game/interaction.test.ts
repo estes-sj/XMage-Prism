@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Card, Game } from '../../protocol/messages'
+import type { Card, Game, Prompt } from '../../protocol/messages'
 import { canBlockAny, cardInteraction, possibleTargets } from './interaction'
 
 const card = (id: string, name: string, rules: string[] = []) => ({ id, name, rules }) as unknown as Card
@@ -45,5 +45,15 @@ describe('declaring attackers after Undo', () => {
     const bear = { ...card(a, 'Bear'), canAttack: false } as Card
     expect(cardInteraction(prompt, bear, true, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'playable', uuid: a })
     expect(cardInteraction(prompt, bear, false, 'DECLARE_ATTACKERS')).toBeNull()
+  })
+})
+
+describe('paying mana', () => {
+  const prompt = { type: 'GAME_PLAY_MANA', event: {} } as unknown as Prompt
+  const perm = (id: string, playable: boolean) => ({ id, name: id, rules: [], playable, permanent: { tapped: false } }) as unknown as Card
+  it('lights what the engine says can pay, and leaves a creature without a mana ability clickable but unlit', () => {
+    expect(cardInteraction(prompt, perm('plains', true), true, null)).toEqual({ highlight: 'pay', uuid: 'plains' })
+    expect(cardInteraction(prompt, perm('soldier', false), true, null)).toEqual({ highlight: 'weak', uuid: 'soldier' })
+    expect(cardInteraction(prompt, perm('theirs', true), false, null)).toBeNull()
   })
 })

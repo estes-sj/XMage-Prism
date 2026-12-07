@@ -51,7 +51,7 @@
   background: none;
   border: 1px solid #ffffff1c;
   border-radius: 7px;
-  overflow: hidden;
+  overflow: clip; /* hidden makes it a scroll box, which Firefox sizes to nothing in the dialog's grid */
 }
 .modal .tabs.inline button {
   padding: 5px 16px;
