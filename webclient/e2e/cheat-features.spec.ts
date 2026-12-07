@@ -44,6 +44,8 @@ function info(page: Page): Promise<Info> {
 /** Answers the prompts a scenario meets on the way: the "may" question with yes, an ability choice with the first, a pick with the first card offered. */
 async function answerOthers(page: Page): Promise<void> {
   const s = await snapshot(page)
+  // a hand card under the pointer rises whole over the prompt's buttons: leave the hand first, as a person does
+  if (s.type) await page.mouse.move(1, 1)
   if (s.type === 'GAME_ASK') await page.getByTestId('ask-left').click().catch(() => undefined)
   else if (s.type === 'GAME_CHOOSE_ABILITY') await page.getByTestId('ability-dialog').locator('.choice-list button').first().click().catch(() => undefined)
   else if (s.type === 'GAME_TARGET') {
