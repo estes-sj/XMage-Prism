@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('A computer that runs out of thinking time on one move stops working on it, instead of keeping the server busy and its memory growing for hours'),
       fix('While you pay mana only what can pay is lit: creatures and other permanents without a mana ability stay unlit, so a board of tokens no longer glows as if they could pay'),
       fix('In Firefox the Settings tabs no longer cover the first heading of the tab below them'),
       fix('The kind line on the stack (spell, triggered ability) is easier to read, and the stack list can be scrolled from the keyboard'),
