@@ -3,7 +3,7 @@ import type { CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { Modal } from '../../components/game/Modal'
 import { toCard } from '../../lib/deckModel'
-import { keepPrint, sortPrints, usePrintFilter, type PrintSort } from '../../lib/printFilter'
+import { keepPrint, printLanguage, sortPrints, usePrintFilter, type PrintSort } from '../../lib/printFilter'
 import { useStore } from '../../state/store'
 
 const PAGE = 48
@@ -127,11 +127,13 @@ export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: 
       <div className="print-grid" onMouseLeave={() => onPreview(null)}>
         {visible.slice(0, shown).map((p) => {
           const current = isCurrent(p)
+          const language = printLanguage(p)
           return (
-            <button key={`${p.setCode}|${p.number}`} className={`print ${current ? 'current' : ''}`} data-print={`${p.setCode}:${p.number}`} onMouseEnter={() => onPreview(p)} onClick={(e) => onPick(p, e.altKey)} title={current ? 'The printing in use' : `${setMap.get(p.setCode)?.name ?? p.setCode} ${p.number}`}>
+            <button key={`${p.setCode}|${p.number}`} className={`print ${current ? 'current' : ''}`} data-print={`${p.setCode}:${p.number}`} onMouseEnter={() => onPreview(p)} onClick={(e) => onPick(p, e.altKey)} title={current ? 'The printing in use' : `${setMap.get(p.setCode)?.name ?? p.setCode} ${p.number}${language ? `, ${language}` : ''}`}>
               <CardTile card={toCard(p)} width={118} />
               <span className="small-text">
                 {p.setCode} · {p.number}
+                {language && <> · {language}</>}
               </span>
             </button>
           )

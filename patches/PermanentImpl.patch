@@ -1,0 +1,14 @@
+diff --git a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
+index 122c3d0a0c..cc83d81747 100644
+--- a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
++++ b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
+@@ -2210,6 +2210,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+         if (name.isEmpty()) {
+             if (faceDown) {
+                 return GameLog.getNeutralColoredText("face down creature");
++            } else if (subtype.contains(SubType.ROOM)) {
++                // fork fix: a Room with every door locked has no name, and it is not a creature
++                return GameLog.getNeutralColoredText("a Room with every door locked");
+             } else {
+                 return GameLog.getNeutralColoredText("a creature without name");
+             }

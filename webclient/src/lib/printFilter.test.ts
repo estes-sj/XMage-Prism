@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, SetInfo } from '../protocol/dto'
-import { keepPrint, sortPrints } from './printFilter'
+import { keepPrint, printLanguage, sortPrints } from './printFilter'
 
 const print = (setCode: string, number = '1'): CardResult => ({
   name: 'Forest', setCode, number, manaCost: '', manaValue: 0, types: ['Land'], subtypes: [], supertypes: ['Basic'],
@@ -22,6 +22,12 @@ describe('print filter', () => {
     expect(keepPrint(print('ANA'), { ...all, noSpecial: true }, sets)).toBe(false)
     expect(keepPrint(print('ZEN'), { ...all, noSpecial: true, englishOnly: true }, sets)).toBe(true)
     expect(keepPrint(print('ZEN'), { ...all, skipSets: ['ZEN'] }, sets)).toBe(false)
+  })
+
+  it('names the language of a printing that has no English version', () => {
+    expect(printLanguage(print('PMPS', '287'))).toBe('Japanese')
+    expect(printLanguage(print('PMPS', '1'))).toBeUndefined()
+    expect(printLanguage(print('ZEN'))).toBeUndefined()
   })
 
   it('sorts newest first as sent, oldest first, or by set name', () => {

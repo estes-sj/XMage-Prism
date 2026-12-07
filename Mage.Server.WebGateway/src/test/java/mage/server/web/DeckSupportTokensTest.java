@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DeckSupportTokensTest {
 
@@ -16,5 +17,13 @@ class DeckSupportTokensTest {
                 new Dto.TokenPrint("Goblin", "M21", 2, null),
                 new Dto.TokenPrint("Elf Warrior", "MH3", 9, "1/1"),
                 new Dto.TokenPrint("Elephant", "CUSTOM", 4, "5/5"));
+    }
+
+    @Test
+    void textThatOnlyLooksLikeJsonIsRefusedBeforeTheEngineSeesIt() {
+        for (String text : new String[]{"{not json", "{\"a\": [1, 2"}) {
+            assertThatThrownBy(() -> DeckSupport.parse(text, "", new java.util.ArrayList<>()))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessage("This deck file is not valid JSON");
+        }
     }
 }

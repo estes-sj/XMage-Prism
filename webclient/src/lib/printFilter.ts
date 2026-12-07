@@ -22,10 +22,21 @@ export const RANDOM_KINDS = [...TYPE_ORDER, 'Token'] as const
 export type PrintSort = 'newest' | 'oldest' | 'set'
 
 export const SPECIAL_TYPES = ['Promotional', 'Magic Arena', 'Magic Online', 'Joke Set', 'Unofficial Set']
-const FOREIGN_PRINTS: Record<string, string[] | undefined> = FOREIGN
+const FOREIGN_PRINTS: Record<string, Record<string, string> | undefined> = FOREIGN
+const LANGUAGES: Record<string, string> = {
+  es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', ja: 'Japanese', ko: 'Korean', ru: 'Russian',
+  zhs: 'Simplified Chinese', zht: 'Traditional Chinese', he: 'Hebrew', la: 'Latin', grc: 'Ancient Greek', ar: 'Arabic',
+  sa: 'Sanskrit', ph: 'Phyrexian', qya: 'Quenya',
+}
+
+/** The language of a printing Scryfall has in no English version, such as "Japanese"; undefined for English. */
+export function printLanguage(p: CardResult): string | undefined {
+  const code = FOREIGN_PRINTS[p.setCode]?.[scryfallNumber(p.number)]
+  return code && (LANGUAGES[code] ?? code)
+}
 
 export function keepPrint(p: CardResult, f: PrintFilter, sets: Map<string, SetInfo>): boolean {
-  if (f.englishOnly && FOREIGN_PRINTS[p.setCode]?.includes(scryfallNumber(p.number))) return false
+  if (f.englishOnly && printLanguage(p)) return false
   if (f.noSpecial && SPECIAL_TYPES.includes(sets.get(p.setCode)?.type ?? '')) return false
   return !f.skipSets.includes(p.setCode)
 }

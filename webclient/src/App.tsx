@@ -49,6 +49,8 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [error, sticky, clearError])
 
+  // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
+  const opening = useStore((s) => s.opening)
   const notice = useStore((s) => s.notice)
   const clearNotice = useStore((s) => s.clearNotice)
   // a good notice goes away by itself, a failed load stays until it is read
@@ -62,7 +64,6 @@ export default function App() {
   if (hash === '#/gallery') return <Gallery />
 
   const signedIn = (status === 'open' || reconnecting) && username !== ''
-  const opening = useStore((s) => s.opening)
 
   return (
     <>

@@ -5,6 +5,9 @@ services:
       dockerfile: docker/Dockerfile
     image: xmage-tabletop/server:dev
     restart: unless-stopped
+    # the original client opens a second connection to the name the server gives it, which is this host name: set
+    # SWING_HOST to the address other machines use with SWING_BIND=0.0.0.0, the default works on this machine
+    hostname: "${SWING_HOST:-localhost}"
     ports:
       # the original desktop client speaks Java serialization, so its ports listen on this machine only;
       # set SWING_BIND=0.0.0.0 to let original clients on other machines connect

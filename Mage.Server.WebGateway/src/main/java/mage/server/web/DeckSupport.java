@@ -57,6 +57,18 @@ final class DeckSupport {
             text = siteToDck(text);
             extension = "dck";
         }
+        // the engine's JSON importer logs a FATAL with a stack trace for anything it cannot parse
+        if (extension.equals("json")) {
+            boolean object;
+            try {
+                object = Json.MAPPER.readTree(text).isObject();
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                object = false;
+            }
+            if (!object) {
+                throw new IllegalArgumentException("This deck file is not valid JSON");
+            }
+        }
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
             String body = extension.equals("txt") ? applySections(text)

@@ -23,8 +23,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-06',
+    date: '2026-12-07',
     items: [
+      fix('The demo links on the sign-in page open the demo board again instead of a blank screen'),
+      feature('The print picker says which language a printing is in when Scryfall has it in no English version'),
+      fix('A deck file that only looks like JSON gets "This deck file is not valid JSON" instead of failing quietly'),
+      fix('The game log calls a Room with every door locked by that name, not "a creature without name"'),
+      fix('The original desktop client can connect to a server run with Docker again, from the same machine or, with SWING_HOST set, from others'),
       feature('All in the stack panel and Skip stack (F10) keep resolving through the triggers the stack adds itself, and stop only where you have a choice to make; Stop or F3 ends them'),
       feature('Identical triggers that go on the stack together, like sixteen "gain life equal to its toughness" from a token swarm, are ordered for you instead of opening the order dialog'),
       feature('Same target for the next N, or All, beside a trigger\'s target prompt: the creature you click takes that many of the same trigger in a row, so counters can be split any way with one click per target'),
