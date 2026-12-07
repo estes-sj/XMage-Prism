@@ -42,6 +42,7 @@ for (const size of [{ width: 1360, height: 600 }, { width: 800, height: 500 }]) 
     await page.keyboard.down('z')
     const zoom = page.locator('.zoom-card.sideways')
     await expect(zoom).toBeVisible()
+    await page.waitForTimeout(400) // the zoom grows in from the card
     const box = (await zoom.boundingBox())!
     expect(box.x, 'left edge').toBeGreaterThanOrEqual(-1)
     expect(box.y, 'top edge').toBeGreaterThanOrEqual(-1)

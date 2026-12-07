@@ -180,7 +180,11 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
       }
     } else if (s.type === 'GAME_SELECT' && s.mine) {
       const stack = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game?.state?.stack.length ?? 0)
-      if (stack > 0) await page.getByTestId('done').click().catch(() => undefined)
+      if (stack > 0) {
+        // a hand card under the pointer rises whole over the action bar: leave the hand first, as a person does
+        await page.mouse.move(1, 1)
+        await page.getByTestId('done').click().catch(() => undefined)
+      }
     }
     await page.waitForTimeout(300)
   }
@@ -255,4 +259,9 @@ export async function seed(page: Page, group: string, commander = false) {
   await startCheatGame(page, commander ? 'Krenko goblins' : 'Mono red', commander)
   await cheat(page, group)
   await expect.poll(async () => (await snapshot(page)).type, { timeout: 30_000 }).toBe('GAME_SELECT')
+  // cards the computer revealed on its turn (Goblin Guide) stay in a window until closed, over the battlefield
+  for (let i = 0; i < 5 && (await page.getByTestId('info-window').count()) > 0; i++) {
+    await page.getByTestId('info-window').first().click({ position: { x: 20, y: 10 } }).catch(() => undefined)
+    await page.keyboard.press('Escape')
+  }
 }
