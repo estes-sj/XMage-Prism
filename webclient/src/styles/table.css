@@ -420,6 +420,16 @@
 .sidebar .log-panel {
   flex: 1 1 160px;
 }
+/* folded to one line, the log gives the column to the stack (the side column became a flex column, so the grid rows
+   in polish.css no longer applied and the folded tabs floated in the middle of an empty panel) */
+.sidebar .log-panel.folded {
+  flex: 0 0 auto;
+  align-content: start;
+}
+.sidebar:has(.log-panel.folded) .stack-panel {
+  flex: 1 1 auto;
+  max-height: none;
+}
 .sidebar.log-full > :not(.log-panel) {
   display: none;
 }

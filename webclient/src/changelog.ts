@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('Folding the log to one line gives the side column to the stack again, instead of leaving the folded tabs floating in an empty panel'),
+      fix('Escape lowers a hand raised by Peek and rise also when you raised it by pointing at it'),
+      fix('The exiled-with chip shows on every permanent that keeps cards exiled with it, Ghost Vacuum included'),
       fix('The demo links on the sign-in page open the demo board again instead of a blank screen'),
       feature('The print picker says which language a printing is in when Scryfall has it in no English version'),
       fix('A deck file that only looks like JSON gets "This deck file is not valid JSON" instead of failing quietly'),

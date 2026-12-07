@@ -1,0 +1,179 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+
+// The 0.8 table on captured games (src/fixtures), no server play: player boxes, step rail, turn strip, hand views,
+// zone piles, fonts, the floating card and its keywords, art tiles and the side column's tabs.
+
+async function open(page: Page, fixture: string, query = '?noprompt', ui: Record<string, unknown> = {}) {
+  await page.addInitScript((ui) => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, ...ui } }))
+  }, ui)
+  await page.goto('about:blank')
+  await page.goto(`/#/demo/${fixture}${query}`)
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await page.waitForTimeout(600)
+}
+
+/** elements whose text runs outside their own box, or out of the window */
+const clipped = (page: Page, selector: string) =>
+  page.evaluate((selector) => {
+    const bad: string[] = []
+    for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+      const r = el.getBoundingClientRect()
+      if (r.width === 0) continue
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) bad.push(`${selector}: ${el.textContent}`)
+      if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1) bad.push(`${selector} off screen: ${el.textContent}`)
+    }
+    return bad
+  }, selector)
+
+for (const players of [2, 3, 4, 6]) {
+  for (const size of [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+    test(`${players} players at ${size.width}x${size.height}: every box, the step rail and the turn strip fit`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await open(page, 'board', `?noprompt&players=${players}`)
+      await expect(page.getByTestId('turn-strip').locator('li')).toHaveCount(players)
+      await expect(page.getByTestId('player-panel')).toHaveCount(players)
+      await expect(page.getByTestId('phases').locator('li.on')).toHaveCount(1)
+      expect(await clipped(page, '[data-testid=life]')).toEqual([])
+      // names may end in an ellipsis; the priority diamond on a plaque reaches past its edge on purpose
+      const overflow = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight + (document.documentElement.scrollWidth - innerWidth))
+      expect(overflow).toBe(0)
+      await page.screenshot({ path: test.info().outputPath(`table-${players}-${size.width}.png`) })
+    })
+  }
+}
+
+test('a click on a name in the turn strip brings that board forward in Focus', async ({ page }) => {
+  await open(page, 'board', '?noprompt&players=4', { boardLayout: 'focus', followActive: false })
+  const plaques = page.getByTestId('turn-strip').locator('.plaque')
+  for (const i of [2, 3]) {
+    const name = (await plaques.nth(i).locator('.nm').textContent())!
+    await plaques.nth(i).click()
+    // the board in front has the Show every board button
+    await expect(page.getByTestId('seat-theirs').filter({ has: page.getByRole('button', { name: 'Show every board' }) })).toContainText(name)
+  }
+})
+
+test('the fonts come with the page and load without asking another site', async ({ page }) => {
+  const outside: string[] = []
+  page.on('request', (r) => { if (/fonts\.(googleapis|gstatic)|typekit/.test(r.url())) outside.push(r.url()) })
+  await open(page, 'board')
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => [document.fonts.check('20px "Cormorant SC"'), document.fonts.check('14px Inter')])).toEqual([true, true])
+  expect(outside).toEqual([])
+})
+
+for (const view of ['peek', 'open', 'whole', 'large'] as const) {
+  test(`hand view ${view}: 1 and 11 cards stay on the screen and the action bar stays usable`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    for (const hand of [1, 11]) {
+      await open(page, 'board', `?noprompt&hand=${hand}`, { handView: view })
+      const cards = page.getByTestId('hand').locator('.card-tile')
+      await expect(cards).toHaveCount(hand)
+      const boxes = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right, t: r.top })))
+      for (const b of boxes) {
+        expect(b.l).toBeGreaterThanOrEqual(-1)
+        expect(b.r).toBeLessThanOrEqual(1367)
+        expect(b.t).toBeLessThan(768) // at least peeking
+      }
+      if (view === 'whole' || view === 'large') {
+        const bottoms = await cards.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom))
+        for (const b of bottoms) expect(b).toBeLessThanOrEqual(769)
+      }
+      await expect(page.getByTestId('auto-pass')).toBeInViewport()
+    }
+    if (view === 'open') {
+      const hand = page.getByTestId('hand')
+      await hand.locator('.card-tile').first().hover()
+      await expect(page.locator('.hand.open')).toBeVisible()
+      await page.waitForTimeout(500) // the rise eases in
+      const raised = await hand.locator('.card-tile').first().evaluate((e) => e.getBoundingClientRect().bottom)
+      expect(raised).toBeLessThanOrEqual(769)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.hand.open')).toHaveCount(0)
+    }
+  })
+}
+
+test('the zone piles sit beside the hand, the library shows the card back', async ({ page }) => {
+  await open(page, 'board')
+  const piles = page.locator('.zone-piles')
+  await expect(piles).toBeVisible()
+  await expect(page.getByTestId('pile-library')).toBeVisible()
+  await expect(page.locator('.zone-piles img.card-back, .zone-piles .card-back').first()).toBeVisible()
+})
+
+test('the card under the pointer floats large with a card for each keyword', async ({ page }) => {
+  await open(page, 'board')
+  await page.locator('.battlefield .card-tile').filter({ has: page.getByAltText('Serra Angel') }).first().hover()
+  await expect(page.getByTestId('keyword-card').filter({ hasText: 'Flying' })).toBeVisible()
+  await expect(page.getByTestId('inspector')).toBeInViewport()
+})
+
+test('art tiles show the name on a landscape tile, and Auto keeps whole cards on a roomy board', async ({ page }) => {
+  await open(page, 'board', '?noprompt', { cardLook: 'compact' })
+  const tile = page.locator('.battlefield .card-tile.compact').first()
+  await expect(tile).toBeVisible()
+  const r = await tile.evaluate((e) => e.getBoundingClientRect())
+  expect(r.width).toBeGreaterThan(r.height)
+  await expect(tile.locator('.tile-name')).not.toBeEmpty()
+  await open(page, 'board', '?noprompt', { cardLook: 'auto' })
+  await expect(page.getByTestId('battlefield').first().locator('.card-tile.compact')).toHaveCount(0)
+})
+
+test('lands of one name share a pile, and the setting puts them back in a row', async ({ page }) => {
+  await open(page, 'board', '?noprompt', { shareRows: true })
+  const grouped = await page.locator('.battlefield .card-tile').count()
+  await open(page, 'board', '?noprompt', { shareRows: false })
+  const apart = await page.locator('.battlefield .card-tile').count()
+  expect(apart).toBeGreaterThanOrEqual(grouped)
+})
+
+test('the side column has a Rules tab with a search, and folds the log to one line', async ({ page }) => {
+  await open(page, 'board')
+  await page.getByTestId('log-fold').click()
+  const h = await page.getByTestId('log-panel').evaluate((e) => e.getBoundingClientRect().height)
+  expect(h).toBeLessThan(80)
+  await page.getByTestId('log-fold').click()
+  await page.getByRole('tab', { name: 'Rules' }).click()
+  const search = page.getByRole('searchbox').or(page.getByPlaceholder(/search|find/i)).first()
+  await search.fill('trample')
+  await expect(page.getByTestId('log-panel')).toContainText(/Trample/i)
+})
+
+test('seat colours can be turned off', async ({ page }) => {
+  await open(page, 'board', '?noprompt&players=3')
+  const colored = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid=player-panel]')].map((e) => getComputedStyle(e).getPropertyValue('--seat').trim()))
+  const on = await colored()
+  expect(new Set(on).size).toBeGreaterThan(1)
+  await open(page, 'board', '?noprompt&players=3', { seatColors: false })
+  expect(new Set(await colored()).size).toBeLessThanOrEqual(1)
+})
+
+test('while an opponent holds priority the bar says whom the game waits for, with their clock under the rail', async ({ page }) => {
+  await open(page, 'board')
+  const name = await page.evaluate(() => {
+    const store = (globalThis as any).__xmageStore
+    const g = store.getState().game
+    const players = g.state.players.map((p: any) => ({ ...p, hasPriority: !p.you }))
+    store.setState({ game: { ...g, prompt: null, answered: null, state: { ...g.state, players } } })
+    return players.find((p: any) => !p.you).name
+  })
+  await expect(page.getByTestId('waiting-for')).toContainText(`Waiting for ${name}`)
+  await expect(page.locator('.rail-clock img')).toBeVisible()
+})
+
+test('More stops lists the other stops with their keys', async ({ page }) => {
+  await open(page, 'board')
+  await page.getByTestId('more-stops').click()
+  const menu = page.locator('.skip-menu')
+  await expect(menu).toBeVisible()
+  await expect(menu).toContainText(/F\d/)
+  expect(await menu.getByRole('button').count()).toBeGreaterThan(2)
+  await page.getByTestId('more-stops').click()
+  await expect(menu).toBeHidden()
+})

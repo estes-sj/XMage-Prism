@@ -117,7 +117,11 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   // cards exiled with a permanent ("exiled with Ghost Vacuum"): the engine names the zone after the card and its id
   // shortcut: matched by "Name [abc]", the engine's only link to the card; a zone named any other way gets no chip
   const exileZones = useStore((s) => s.game?.state?.exileZones)
-  const zoneOf = (card: Card) => `${card.name} [${card.id.slice(0, 3)}]`
+  // the engine names a card's exile zone "Name [abc]", or "Name [abc] - Exile" (CardUtil.getExileZoneName)
+  const zoneOf = (card: Card) => {
+    const name = `${card.name} [${card.id.slice(0, 3)}]`
+    return exileZones?.find((g) => g.name === name || g.name.startsWith(`${name} - `))
+  }
 
   return (
     <div
@@ -151,8 +155,8 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 compact={tiles}
                 ripple={untapping}
                 declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}
-                exiledZone={zoneOf(card)}
-                exiledCount={exileZones?.find((g) => g.name === zoneOf(card))?.cards.length ?? 0}
+                exiledZone={zoneOf(card)?.name ?? ''}
+                exiledCount={zoneOf(card)?.cards.length ?? 0}
                 playerId={player.id}
               />
             )
