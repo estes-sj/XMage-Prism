@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { Card, GameEvent } from '../../protocol/messages'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { Card, GameEvent, Prompt } from '../../protocol/messages'
+import { motionOn } from '../../lib/fx/useFx'
 import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
 import { ManaSymbol, plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
@@ -10,10 +12,32 @@ import { isLoopQuestion } from '../../lib/chain'
 import { useSettings } from '../../lib/useSettings'
 import { FloatingWindow } from './ZoneViewer'
 
-/** The prompts that need more room than the bar: lists of cards, choices, numbers and piles. */
+/**
+ * The prompts that need more room than the bar: lists of cards, choices, numbers and piles. After an answer the dimmed
+ * backdrop fades out instead of vanishing, so the next question of a chain appears over it without a blink.
+ */
 export function PromptDialogs() {
   const prompt = useStore((s) => s.game?.prompt)
-  if (!prompt) return null
+  const dialog = prompt ? promptDialog(prompt) : null
+  const open = dialog !== null
+  const [hold, setHold] = useState(false)
+  const had = useRef(false)
+  useEffect(() => {
+    if (open) {
+      had.current = true
+      return
+    }
+    if (!had.current || !motionOn()) return
+    had.current = false
+    setHold(true)
+    const timer = setTimeout(() => setHold(false), 600)
+    return () => clearTimeout(timer)
+  }, [open])
+  if (dialog) return dialog
+  return hold ? createPortal(<div className="modal-backdrop prompt-hold" aria-hidden="true" />, document.body) : null
+}
+
+function promptDialog(prompt: Prompt) {
   const e = prompt.event
   switch (prompt.type) {
     case 'GAME_TARGET':

@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Dialogs rise in softly, and when one question follows another the dimmed backdrop fades instead of blinking off and on. Both follow the animation settings and the system\'s reduced motion'),
       feature('When the connection drops, the banner shows which try it is on with a countdown and a Try now button, and waits for the network to come back instead of using up its tries while the computer is offline'),
       fix('While the connection is down the screen is veiled and the question stays on screen, so a click or an answer is no longer lost on the way; the server asks again once it is back'),
       fix('A connection that hangs while reconnecting gives up after 10 seconds and tries again, instead of waiting for ever'),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CloseIcon } from '../icons'
 
@@ -16,16 +16,22 @@ interface Props {
 
 /** open dialogs, newest last: only the top one answers keys, so Escape closes one dialog at a time and Tab traps don't fight */
 const stack: object[] = []
+/** when the last dialog closed: one that opens right after it (the next question of a chain) appears without the rise */
+let lastClose = 0
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
 export function Modal({ title, children, onClose, wide, footer, testId, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const me = useRef({}).current
+  const [me] = useState(() => ({}))
+  const [chained] = useState(() => performance.now() - lastClose < 700)
   useEffect(() => {
     stack.push(me)
-    return () => void stack.splice(stack.indexOf(me), 1)
+    return () => {
+      stack.splice(stack.indexOf(me), 1)
+      lastClose = performance.now()
+    }
   }, [me])
   // the keyboard goes to the dialog (unless a field in it took the focus itself), and back where it was afterwards
   useEffect(() => {
@@ -56,7 +62,7 @@ export function Modal({ title, children, onClose, wide, footer, testId, classNam
 
   // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
   return createPortal(
-    <div className={`modal-backdrop ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className={`modal-backdrop ${chained ? 'chained' : ''} ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
         <header className="modal-head">
           <h2>{title}</h2>

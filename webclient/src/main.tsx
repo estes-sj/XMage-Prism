@@ -22,6 +22,12 @@ void loadImageTables()
 const applyTheme = (t: string) => (document.documentElement.dataset.theme = t)
 applyTheme(useSettings.getState().ui.theme)
 useSettings.subscribe((s) => applyTheme(s.ui.theme))
+// data-motion="on" when things may move (the Animations setting, and no reduced motion asked by the system): new CSS motion keys off it
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const applyMotion = () => (document.documentElement.dataset.motion = useSettings.getState().ui.animations && !reduced.matches ? 'on' : 'off')
+applyMotion()
+useSettings.subscribe(applyMotion)
+reduced.addEventListener('change', applyMotion)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
