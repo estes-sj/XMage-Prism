@@ -217,8 +217,14 @@ test.describe('looks like the original', () => {
     await expect(page.locator('.prompt.active.tint-combat')).toBeVisible()
   })
 
-  test('the hand is big enough to read at 1366x768', async ({ page }) => {
+  test('the peeking hand is big enough to read at 1366x768', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
+    // the default shows whole cards, smaller; the peek trades the bottom of each card for size
+    await page.addInitScript(() => {
+      if (location.protocol === 'about:') return
+      const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, handView: 'peek' } }))
+    })
     await open(page, 'board')
     const box = await page.locator('.hand .card-tile').first().boundingBox()
     expect(box!.width).toBeGreaterThan(100)
