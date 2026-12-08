@@ -476,3 +476,8 @@ token:Human:SoldierToken:150
 token:Opponent:ZombieToken:150
 battlefield:Human:Plains:4
 hand:Human:Wrath of God:1
+
+[zur]
+battlefield:Human:Zur's Weirding:1
+hand:Opponent:Grizzly Bears:2
+hand:Opponent:Llanowar Elves:1

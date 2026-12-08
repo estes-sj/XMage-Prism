@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix("A hand played revealed, as with Zur's Weirding, no longer opens a window each time it changes: click that player's hand count to see it"),
+      feature('On the 3D table a hand you may see, played revealed or shared with you, lies face up instead of as card backs'),
+      feature('Your hand shows whole cards, smaller, by default. Settings, Hand view still offers the peek from the bottom edge'),
       fix('Clicking the exiled chip on a permanent no longer knocks it off centre'),
       fix('The lobby no longer says No tables match for a moment while you sign in: the list shimmers until the tables come'),
       feature('Your opening hand is dealt once the opening circle ends: one card after another flies off your library and turns face up in your hand. A mulligan sends the old hand back onto the library before the new one is dealt, on the flat board and the 3D table'),

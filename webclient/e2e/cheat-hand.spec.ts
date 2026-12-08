@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { cheatsEnabled, myCard, seed, snapshot } from './cheats'
+import { cheatsEnabled, gameState, myCard, player, seed, snapshot } from './cheats'
 
 // A big hand (spread under the pointer, sort, filter, Show all), the X amount dialog and generic mana symbols Scryfall
 // has no picture for, on seeded boards from docker/dev/init.txt.
@@ -71,4 +71,25 @@ test('an X with no limit reads "0 or more" and offers your mana, and {70} is dra
   await dialog.getByRole('button', { name: 'OK' }).click()
   await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_PLAY_MANA')
   await expect(page.getByTestId('prompt').locator('.mana-generic', { hasText: '70' })).toBeVisible()
+})
+
+test("Zur's Weirding: a hand played revealed opens from its count instead of a window each update, and lies face up on the 3D table", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await seed(page, 'zur')
+  const them = await player(page, false)
+  // the engine clears revealed cards after each update, the store keeps the last ones
+  const kept = () => page.evaluate((name) => (window as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.shown?.revealed.find((g: { name: string }) => g.name === `Cards in ${name}'s hand`) ?? null, them.name)
+  await expect.poll(async () => (await kept())?.cards.length).toBe(them.handCount)
+  const hand = await kept()
+  // no window pops up for it, now or after another update
+  await page.waitForTimeout(1500)
+  await expect(page.getByTestId('info-window').filter({ hasText: "'s hand" })).toHaveCount(0)
+  // the opponent's hand count opens it
+  await page.locator(`.player-panel[data-player-id="${them.id}"]`).getByTestId('hand-chip').click()
+  await expect(page.getByTestId('zone-viewer').locator('.card-tile[data-name="Llanowar Elves"]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  // the 3D table draws those cards face up where the backs were
+  await page.getByTestId('view-toggle').click()
+  await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+  await expect.poll(() => page.evaluate((id) => window.__table3d?.screenOf(id) ?? null, hand.cards[0].id)).not.toBeNull()
 })

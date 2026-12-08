@@ -4,6 +4,7 @@ import { memo, useMemo, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { knownHand } from '../../lib/knownHand'
 import { useSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
@@ -125,6 +126,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   }, [everyone, player.name])
 
   const zone = (z: 'graveyard' | 'exile' | 'command') => () => openZone({ playerId: player.id, zone: z })
+  // a hand shared with you or played revealed (Zur's Weirding) opens from its count
+  const hand = useStore((s) => (s.game?.state && !player.you ? knownHand({ revealed: s.game.shown?.revealed ?? s.game.state.revealed, otherHands: s.game.state.otherHands }, player) : null))
   /** a card in a zone that can be cast or activated from there now, such as Gravecrawler with a Zombie in play */
   const usable = (cards: Card[]) => cards.filter((c) => cardInteraction(prompt, c, player.you, step)?.highlight === 'playable').length
   const hint = (n: number) => (n > 0 ? `hint` : '')
@@ -221,9 +224,15 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       </div>
 
       <div className="pp-zones">
-        <span className="chip" title="Hand" data-zone="hand">
-          <ZoneHand /> {player.handCount}
-        </span>
+        {hand ? (
+          <button className="chip action" title={`Hand, revealed: ${hand.map((c) => c.name).join(', ') || 'empty'}`} onClick={(e) => { e.stopPropagation(); openZone({ playerId: player.id, zone: 'hand' }) }} data-testid="hand-chip" data-zone="hand">
+            <ZoneHand /> {player.handCount}
+          </button>
+        ) : (
+          <span className="chip" title="Hand" data-zone="hand">
+            <ZoneHand /> {player.handCount}
+          </span>
+        )}
         <span className="chip" title="Library" data-zone="library">
           <ZoneLibrary /> {player.libraryCount}
         </span>

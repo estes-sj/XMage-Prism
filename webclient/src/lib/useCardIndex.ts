@@ -18,7 +18,7 @@ export function useCardIndex(): Map<string, Card> {
         add(p.exile)
         add(p.command)
       }
-      for (const g of [...state.revealed, ...state.lookedAt, ...state.exileZones]) add(g.cards)
+      for (const g of [...state.revealed, ...state.lookedAt, ...state.exileZones, ...(state.otherHands ?? [])]) add(g.cards)
     }
     add(prompt?.event.cards)
     add(prompt?.event.cards2)

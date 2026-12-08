@@ -7,6 +7,7 @@ import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
+import { knownHand } from '../../../lib/knownHand'
 import { useStore } from '../../../state/store'
 import { useTablesReady } from '../../CardImage'
 import { toysOf } from '../../../lib/toys'
@@ -326,7 +327,10 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
             const it = cardInteraction(prompt, card, true, step)
             return <HandCard key={card.id} card={card} x={handX(i)} z={strip + i * 0.0001} seat={pose} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} />
           })
-        : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} />)}
+        : hand
+          ? // a hand you may see (played revealed, or shared) lies face up, read from your side
+            handCards.map((card, i) => <CardMesh key={card.id} card={card} x={handX(i)} y={0.03} z={strip} w={HAND_W} h={HAND_W * 1.4} badges={false} turn={turn} />)
+          : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} />)}
 
       {player.command.map((card, i) => {
         const it = cardInteraction(prompt, card, mine, step)
@@ -743,6 +747,8 @@ export default function Table3D() {
   const arranged = useArrange((s) => (s.gameId === gameId ? s.cards : NONE))
   const toys = useStore((s) => s.game?.toys ?? NO_TOYS)
   const cardRolls = useStore((s) => s.game?.cardRolls ?? NO_TOYS)
+  // revealed cards the store kept past the update that showed them: a hand played revealed
+  const keptRevealed = useStore((s) => s.game?.shown?.revealed)
   // a card's dice lie in the middle of the roller's near edge, away from the toy bar's toys at the left
   const shown = useMemo(() => [...toys, ...cardRolls.map((t, i) => ({ ...t, x: (i - (cardRolls.length - 1) / 2) * 1.5, z: areaD / 2 - 0.6 }))], [toys, cardRolls])
   // table toys live on this server, not on another XMage server
@@ -781,7 +787,7 @@ export default function Table3D() {
             arranged={player.you ? arranged : NONE}
             player={player}
             pose={poses[i]}
-            hand={player.you ? state.hand : null}
+            hand={player.you ? state.hand : knownHand({ revealed: keptRevealed ?? state.revealed, otherHands: state.otherHands }, player)}
             prompt={prompt}
             step={state.step}
             attackers={combat.attackers}

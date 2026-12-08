@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { isRevealedHand, knownHand } from '../../lib/knownHand'
 import { CardTile } from '../CardTile'
 import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
@@ -55,7 +56,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   )
 }
 
-const TITLES = { graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
+const TITLES = { hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
 
 /** A zone's cards laid out large enough to read. Opened from the counts on a player's panel or with a key. */
 export function ZoneViewer() {
@@ -64,6 +65,7 @@ export function ZoneViewer() {
   const state = useStore((s) => s.game?.state)
   const prompt = useStore((s) => s.game?.prompt ?? null)
   const answerUuid = useStore((s) => s.answerUuid)
+  const shown = useStore((s) => s.game?.shown)
   if (!zone || !state) return null
 
   const player = state.players.find((p) => p.id === zone.playerId)
@@ -81,6 +83,9 @@ export function ZoneViewer() {
       break
     case 'command':
       cards = player?.command ?? []
+      break
+    case 'hand':
+      cards = (player && knownHand({ revealed: shown?.revealed ?? state.revealed, otherHands: state.otherHands }, player)) ?? []
       break
     case 'revealed':
       cards = state.revealed.find((g) => g.name === zone.name)?.cards ?? []
@@ -143,7 +148,8 @@ export function AutoWindows() {
   const [closed, setClosed] = useState<Record<string, string>>({})
   if (!state) return null
   const groups = [
-    ...(shown?.revealed ?? state.revealed ?? []).map((g) => ({ kind: 'Revealed', g })),
+    // a hand played revealed is on the table every update: its owner's hand count opens it instead
+    ...(shown?.revealed ?? state.revealed ?? []).filter((g) => !isRevealedHand(g)).map((g) => ({ kind: 'Revealed', g })),
     ...(shown?.lookedAt ?? state.lookedAt ?? []).map((g) => ({ kind: 'Looked at', g })),
     ...(state.exileZones ?? []).map((g) => ({ kind: 'Exile', g })),
     ...(state.companions ?? []).map((g) => ({ kind: 'Companion', g })),
