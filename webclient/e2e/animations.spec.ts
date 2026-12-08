@@ -104,6 +104,21 @@ test('when the system asks for reduced motion nothing flies, even with the anima
   await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0)
 })
 
+/** the demo board on the flat board or the 3D table */
+async function openView(page: Page, view: '2d' | '3d') {
+  if (view === '2d') return open(page)
+  await page.addInitScript(() => {
+    localStorage.setItem('xmage.force3d', '1')
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, view: '3d' } }))
+  })
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible({ timeout: 30_000 })
+  // the table is drawn and its places can be found on screen
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __table3d?: { screenOf: (n: string) => unknown } }).__table3d?.screenOf('table:middle'))).toBe(true)
+}
+
 /** what the canvas effects played, with " 3d" on the 3D table */
 const played = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
 
@@ -114,24 +129,29 @@ const WIPE = 'for (const p of g.players) { const dead = p.battlefield.filter((c)
 // after the wipe no creature is left to copy: the tokens are made from a land
 const TOKENS = 'const me = g.players.find((p) => p.you); const model = me.battlefield[0]; for (let i = 0; i < 5; i++) me.battlefield.push({ ...structuredClone(model), id: "token-" + i, name: "Soldier", types: ["Creature"], subtypes: ["Soldier"], power: "1", toughness: "1", token: true })'
 
+const ON_STACK = (id: string, rules: string) => `const c = g.hand[0]; const them = g.players.find((p) => !p.you); g.stack = [{ ...c, id: "${id}", name: "Spell ${id}", types: ["Instant"], rules: ["${rules}"], zone: "STACK", targets: [them.id] }]`
+const OFF_STACK = 'const me = g.players.find((p) => p.you); me.graveyard.push({ ...g.stack[0], id: g.stack[0].id + "-gy" }); g.stack = []'
+
 for (const view of ['2d', '3d'] as const) {
+  test(`a spell resolves with its look, a countered one shatters, one without its targets fizzles (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    for (const [id, rules, log, beat] of [
+      ['bolt', 'Spell bolt deals 3 damage to any target.', 'Spell bolt resolves.', 'resolve damage'],
+      ['negated', 'Spell negated deals 3 damage to any target.', 'Spell negated [a1] is countered by Negate', 'shatter'],
+      ['lost', 'Spell lost deals 3 damage to any target.', 'Spell lost has been fizzled.', 'fizzle'],
+    ]) {
+      await change(page, ON_STACK(id, rules))
+      await expect(page.getByTestId('stack-item')).toHaveCount(1)
+      await page.evaluate(([body, log]) => (window as unknown as { __xmageStore: { getState: () => { demoChange: (f: (g: unknown) => void, log: string[]) => void } } }).__xmageStore.getState().demoChange(new Function('g', body) as (g: unknown) => void, [log]), [OFF_STACK, log])
+      await expect.poll(() => played(page)).toContain(`${beat}${tag}`)
+    }
+  })
+
   test(`a board wipe plays as one wave, and a swarm of tokens rises from runes (${view})`, async ({ page }) => {
     await motion(page, true)
-    if (view === '3d') {
-      await page.addInitScript(() => {
-        localStorage.setItem('xmage.force3d', '1')
-        const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
-        localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, view: '3d' } }))
-      })
-    }
-    if (view === '2d') await open(page)
-    else {
-      await page.goto('/#/demo/board?noprompt')
-      await page.reload()
-      await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible({ timeout: 30_000 })
-      // the table's cards are drawn and can be found on screen
-      await expect.poll(() => page.evaluate(() => !!(window as unknown as { __table3d?: { screenOf: (n: string) => unknown } }).__table3d?.screenOf('table:middle'))).toBe(true)
-    }
+    await openView(page, view)
     const tag = view === '3d' ? ' 3d' : ''
     await change(page, WIPE)
     await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^wipe \\d+${tag}$`)))

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import block from '../../fixtures/block.json'
 import type { Card, Game } from '../../protocol/messages'
-import { diffGame, wasCountered, type FxEvent } from './diff'
+import { counteredHow, diffGame, resolveLook, wasCountered, type FxEvent } from './diff'
 
 const base = board.game as unknown as Game
 const clone = (g: Game): Game => structuredClone(g)
@@ -144,5 +144,34 @@ describe('wasCountered', () => {
     expect(wasCountered('Lightning Bolt', ['Lightning Bolt has been fizzled.'])).toBe(true)
     expect(wasCountered('Counterspell', ['Lightning Bolt [3f2] is countered by Counterspell'])).toBe(false)
     expect(wasCountered('Lightning Bolt', ['Ann casts Lightning Bolt'])).toBe(false)
+  })
+})
+
+describe('counteredHow', () => {
+  it('tells a countered spell from one that fizzled, by the newest line', () => {
+    expect(counteredHow('Shock', ['Shock [a1] is countered by Negate'])).toBe('countered')
+    expect(counteredHow('Shock', ['Shock [a1] is countered by Negate', 'Shock has been fizzled.'])).toBe('fizzled')
+    expect(counteredHow('Shock', ['Ann casts Shock'])).toBe(null)
+  })
+})
+
+describe('resolveLook', () => {
+  const look = (...rules: string[]) => resolveLook({ rules })
+  it('picks the look by what the text does', () => {
+    expect(look('Lightning Bolt deals 3 damage to any target.')).toEqual({ look: 'damage', mass: false })
+    expect(look('Destroy target nonblack creature.').look).toBe('destroy')
+    expect(look('Exile target creature. Its controller gains life equal to its power.').look).toBe('exile')
+    expect(look("Return target creature to its owner's hand.").look).toBe('bounce')
+    expect(look('Counter target spell.').look).toBe('counter')
+    expect(look('Draw three cards.').look).toBe('draw')
+    expect(look('Target creature gets +3/+3 until end of turn.').look).toBe('pump')
+    expect(look('You gain 4 life.').look).toBe('gain')
+    expect(look('Search your library for a card, put it into your hand, then shuffle.').look).toBe('tutor')
+    expect(look('Create a 1/1 white Soldier creature token.').look).toBe('flare')
+  })
+  it('marks what hits everything at once', () => {
+    expect(look('Destroy all creatures. They can\'t be regenerated.')).toEqual({ look: 'destroy', mass: true })
+    expect(look('Pyroclasm deals 2 damage to each creature.')).toEqual({ look: 'damage', mass: true })
+    expect(look('<i>Flashback</i> Draw a card.').mass).toBe(false)
   })
 })

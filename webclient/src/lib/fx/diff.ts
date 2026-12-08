@@ -26,8 +26,13 @@ export type FxEvent =
   | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card> }
   /** what that damage did, for the summary beside the table */
   | { kind: 'damage'; summary: Summary; turn: number }
-  /** a spell was countered or fizzled: the log says so, the table only shows it gone from the stack */
-  | { kind: 'countered'; id: string; card: Card }
+  /** a spell was countered (`how` countered) or lost its targets (fizzled): the log says so, the table only shows it gone */
+  | { kind: 'countered'; id: string; card: Card; how: 'countered' | 'fizzled' }
+  /**
+   * a spell or ability resolved without becoming a permanent: what it does picks the look, and its card goes to `to`
+   * (the graveyard or exile of `owner`)
+   */
+  | { kind: 'resolve'; id: string; card: Card; look: Look; mass: boolean; targets: string[]; to: 'graveyard' | 'exile' | 'other'; owner: string | null }
   /** cards drawn: for you the new cards in hand, for others only how many */
   | { kind: 'draw'; playerId: string; ids: string[]; count: number }
   /** many permanents left at once (a board wipe): one event, so a full board still plays */
@@ -71,8 +76,12 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   }
 
   const nextStack = new Set(next.stack.map((c) => c.id))
+  const stopped = new Set<string>()
   for (const card of prev.stack) {
-    if (!nextStack.has(card.id) && wasCountered(card.name, log)) out.push({ kind: 'countered', id: card.id, card })
+    const how = nextStack.has(card.id) ? null : counteredHow(card.name, log)
+    if (!how) continue
+    stopped.add(card.id)
+    out.push({ kind: 'countered', id: card.id, card, how })
   }
 
   for (const [id, { card, player }] of nextField) {
@@ -89,6 +98,17 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const was = before.card.permanent?.attachedTo || null
     const now = card.permanent?.attachedTo || null
     if (now && now !== was) out.push({ kind: 'attach', id, card, from: was, to: now })
+  }
+
+  // what is left of the stack's leavers did not become a permanent: it resolved (unless taken back by Undo, to the hand)
+  const backInHand = gone(next.hand, prev.hand)
+  for (const card of prev.stack) {
+    if (nextStack.has(card.id) || stopped.has(card.id) || !leftStack.get(card.name)?.includes(card.id) || backInHand.has(card.name)) continue
+    const grew = (zone: 'graveyard' | 'exile') => next.players.find((p) => p[zone].length > (prev.players.find((o) => o.id === p.id)?.[zone].length ?? 0) && p[zone].some((c) => c.name === card.name))
+    const grave = card.ability ? undefined : grew('graveyard')
+    const exile = grave || card.ability ? undefined : grew('exile')
+    const { look, mass } = resolveLook(card)
+    out.push({ kind: 'resolve', id: card.id, card, look, mass, targets: card.targets ?? [], to: grave ? 'graveyard' : exile ? 'exile' : 'other', owner: (grave ?? exile)?.id ?? null })
   }
 
   for (const [id, { card, player }] of prevField) {
@@ -165,13 +185,42 @@ export function casterOf(prev: Game, next: Game, card: Card): string | null {
 }
 
 /** one of the last lines of the log says this spell was countered or fizzled */
-export function wasCountered(name: string, log: string[]): boolean {
-  if (!name) return false
-  return log.slice(-6).some((line) => {
+export const wasCountered = (name: string, log: string[]) => counteredHow(name, log) !== null
+
+/** whether the last lines of the log say this spell was countered, or fizzled for want of its targets */
+export function counteredHow(name: string, log: string[]): 'countered' | 'fizzled' | null {
+  if (!name) return null
+  // newest first: an older line about another copy of the spell must not decide
+  for (const line of log.slice(-6).reverse()) {
     const text = line.replace(/<[^>]*>/g, '')
     const at = text.indexOf(name)
-    return at >= 0 && /^[^.]{0,12}(is countered by|has been fizzled)/.test(text.slice(at + name.length))
-  })
+    const m = at >= 0 ? /^[^.]{0,12}(is countered by|has been fizzled)/.exec(text.slice(at + name.length)) : null
+    if (m) return m[1] === 'has been fizzled' ? 'fizzled' : 'countered'
+  }
+  return null
+}
+
+/** how a resolving spell or ability looks, by what its text says it does */
+export type Look = 'damage' | 'destroy' | 'exile' | 'bounce' | 'counter' | 'draw' | 'pump' | 'gain' | 'tutor' | 'flare'
+
+const LOOKS: [Look, RegExp][] = [
+  ['counter', /\bcounter target\b/],
+  ['damage', /\bdeals? (\d+|x|that much|damage equal)[^.]*damage|\bdeals? damage\b/],
+  ['destroy', /\bdestroy (target|all|each|up to)\b/],
+  ['exile', /\bexile (target|all|each|up to)\b/],
+  ['bounce', /\breturn[^.]*to (its|their) owner'?s'? hands?/],
+  ['tutor', /\bsearch(es)? (your|their|target player's) library\b/],
+  ['draw', /\bdraws? (a|an|one|two|three|four|five|x|\d+|that many) cards?\b/],
+  ['gain', /\bgains? (\d+|x|that much) life\b/],
+  ['pump', /\+\d+\/\+\d+|\+\d+\/\+0|counters? on\b|\bgets? \+/],
+]
+
+/** the look for a resolving spell or ability, and whether it hits everything at once ("all", "each") */
+export function resolveLook(card: Pick<Card, 'rules'> & Partial<Pick<Card, 'abilityRule'>>): { look: Look; mass: boolean } {
+  const text = [...(card.rules ?? []), card.abilityRule ?? ''].join(' ').replace(/<[^>]*>/g, '').toLowerCase()
+  const look = LOOKS.find(([, re]) => re.test(text))?.[0] ?? 'flare'
+  const mass = /\b(all|each)( other)? (creatures?|permanents?|nonland|artifacts?|enchantments?|players?|opponents?|planeswalkers?)\b/.test(text)
+  return { look, mass }
 }
 
 /** the cards of `before` that are not in `after`, by name */

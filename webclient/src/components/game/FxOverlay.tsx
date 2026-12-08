@@ -8,7 +8,8 @@ import { playKey } from '../../lib/sounds'
 import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
-import { cardAt } from './fx/where'
+import { cardAt, spotOf } from './fx/where'
+import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -197,6 +198,18 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
   const e = fx.event
   // the beats both views share
   switch (e.kind) {
+    case 'resolve': {
+      const caster = useFx.getState().owners[e.id] ?? e.owner
+      addBeat(resolveBeat({ id: e.id, card: e.card, look: e.look, mass: e.mass, from: fx.from ? spotOf(fx.from) : null, img: fx.img ?? null, targets: fx.targets ?? {}, caster, to: e.to, owner: e.owner }), k)
+      return true
+    }
+    case 'countered': {
+      if (!fx.from) return true
+      const owner = useFx.getState().owners[e.id] ?? null
+      const from = { ...spotOf(fx.from), rot: false }
+      addBeat(e.how === 'fizzled' ? fizzleBeat(e.id, from, fx.img ?? null, owner) : shatterBeat(e.id, from, fx.img ?? null, fx.by ? spotOf(fx.by) : null, owner), k)
+      return true
+    }
     case 'wipe':
       if (fx.wipe) addBeat(wipeBeat(e.cards, fx.wipe), k)
       return true
@@ -308,12 +321,6 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'damage':
     case 'tokens':
       return true
-    case 'countered': {
-      if (!fx.from || out.busy) return true
-      const from = rectBox(fx.from)
-      out.flights.push(dying(key(), e.card, from, from, k, 0))
-      return true
-    }
     case 'draw': {
       if (out.busy) return true
       // yours fly from the library to their place in the hand, an opponent's only flick from library to hand count

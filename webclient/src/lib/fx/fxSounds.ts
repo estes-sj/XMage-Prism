@@ -23,6 +23,8 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'tap'
     case 'countered':
       return 'destroy'
+    case 'resolve':
+      return e.look === 'damage' ? 'projectile_impact' : e.look === 'destroy' ? 'destroy' : e.look === 'exile' ? 'exile' : null
     case 'wipe':
       return e.cards.some((c) => c.to === 'exile') && !e.cards.some((c) => c.to === 'graveyard') ? 'exile' : 'destroy'
     case 'tokens':

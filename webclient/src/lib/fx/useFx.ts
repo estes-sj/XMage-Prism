@@ -4,6 +4,7 @@ import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 import { planWipe, type WipePlan } from '../../components/game/fx/table'
+import { cardAt, pictureOf, playerAt, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
@@ -15,6 +16,11 @@ export interface Fx {
   rects?: Record<string, DOMRect>
   /** for a wipe: where the cards that go were, on the board or the 3D table, and when the wave reaches each */
   wipe?: WipePlan
+  /** for a spell that resolves or is countered: its picture on the stack, and where its targets were */
+  img?: HTMLImageElement | null
+  targets?: Record<string, Spot>
+  /** for a countered spell: where the spell that countered it was on the stack */
+  by?: DOMRect | null
 }
 
 interface FxStore {
@@ -47,7 +53,14 @@ export const useFx = create<FxStore>((set, get) => ({
     if (!events.length) return
     const { count, queue, held } = get()
     // the page still shows the board before this update, so this is where the cards were
-    const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined, wipe: event.kind === 'wipe' && motionOn() && typeof document !== 'undefined' ? planWipe(event.cards, useSettings.getState().ui.animSpeed || 1) : undefined }))
+    const added = events.map((event, i): Fx => ({
+      ...spellSnap(event), seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined, wipe: event.kind === 'wipe' && motionOn() && typeof document !== 'undefined' ? planWipe(event.cards, useSettings.getState().ui.animSpeed || 1) : undefined }))
+    // a countered spell is struck from the counterspell resolving in the same update
+    for (const fx of added) {
+      const e = fx.event
+      if (e.kind !== 'countered') continue
+      fx.by = added.find((o) => o.event.kind === 'resolve' && o.event.look === 'counter' && o.event.targets.includes(e.id))?.from ?? null
+    }
     const recent = [...get().recent, ...events.map(describe)].slice(-30)
     const nextHeld = holdLife(events, held)
     const casts = events.flatMap((e) => (e.kind === 'cast' && e.by ? [[e.id, e.by]] : []))
@@ -95,14 +108,28 @@ function describe(e: FxEvent): string {
     case 'damage':
       return 'damage'
     case 'countered':
-      return `countered ${e.card.name}`
+      return `${e.how} ${e.card.name}`
     case 'draw':
       return `draw ${e.count}`
+    case 'resolve':
+      return `resolve ${e.card.name} ${e.look}${e.mass ? ' mass' : ''}`
     case 'wipe':
       return `wipe ${e.cards.length}`
     case 'tokens':
       return `tokens ${e.cards.length}`
   }
+}
+
+/** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
+function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets'> {
+  if ((event.kind !== 'resolve' && event.kind !== 'countered') || typeof document === 'undefined' || !motionOn()) return {}
+  const img = pictureOf(document.querySelector(`[data-stack-id="${CSS.escape(event.id)}"]`))
+  const targets: Record<string, Spot> = {}
+  for (const id of event.kind === 'resolve' ? event.targets : []) {
+    const spot = cardAt(id) ?? playerAt(id) ?? stackAt(id)
+    if (spot) targets[id] = spot
+  }
+  return { img, targets }
 }
 
 /** True when things may move: the setting is on and the system does not ask for reduced motion. */

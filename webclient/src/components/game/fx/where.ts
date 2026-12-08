@@ -1,3 +1,5 @@
+import { useStore } from '../../../state/store'
+
 /**
  * Where things are on screen, on the flat board or the 3D table, for the effects drawn over either. The 3D table
  * registers how to project one of its named objects; the flat board is looked up in the page.
@@ -26,6 +28,9 @@ export const in3d = () => project !== null
 const q = (sel: string) => document.querySelector<HTMLElement>(sel)
 const esc = (s: string) => CSS.escape(s)
 
+/** a rectangle read earlier, as a spot */
+export const spotOf = (r: DOMRect): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: r.width > r.height * 1.05 })
+
 function rectSpot(el: Element | null): Spot | null {
   if (!el) return null
   const r = el.getBoundingClientRect()
@@ -41,11 +46,16 @@ function at3d(name: string, w: number, h: number): Spot | null {
 
 export const cardEl = (id: string) => q(`.bf-canvas [data-card-id="${esc(id)}"]`)
 
+/** on the 3D table a card keeps its name in a pile too: only one still on the battlefield counts */
+const onField = (id: string) => !!useStore.getState().game?.state?.players.some((p) => p.battlefield.some((c) => c.id === id))
+
 /** a permanent on the battlefield */
-export const cardAt = (id: string): Spot | null => (in3d() ? at3d(id, 1, 1.4) : rectSpot(cardEl(id)))
+export const cardAt = (id: string): Spot | null => (in3d() ? (onField(id) ? at3d(id, 1, 1.4) : null) : rectSpot(cardEl(id)))
 
 /** a player: their panel on the flat board, their life plate on the table */
-export const playerAt = (id: string): Spot | null => (in3d() ? at3d(id, 1.7, 1.05) : rectSpot(q(`[data-player-id="${esc(id)}"]`)))
+const isPlayer = (id: string) => !!useStore.getState().game?.state?.players.some((p) => p.id === id)
+
+export const playerAt = (id: string): Spot | null => (in3d() ? (isPlayer(id) ? at3d(id, 1.7, 1.05) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`) ?? q(`[data-player-id="${esc(id)}"]`)))
 
 export type Zone = 'library' | 'graveyard' | 'hand' | 'exile' | 'command'
 
