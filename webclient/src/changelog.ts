@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-08',
     items: [
+      feature('Long lists in the lobby, like players online and finished matches, scroll in their own box with the column names kept in view, so the chat stays on screen'),
       feature('A new name and icon: XMage Prism, with the five colors set in gold'),
       fix("A hand played revealed, as with Zur's Weirding, no longer opens a window each time it changes: click that player's hand count to see it"),
       feature('On the 3D table a hand you may see, played revealed or shared with you, lies face up instead of as card backs'),

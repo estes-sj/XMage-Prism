@@ -713,6 +713,23 @@ kbd {
   overflow-y: auto;
   padding-right: 4px;
 }
+/* a long list scrolls in its own box under a header that stays put, so it never pushes the chat off the page */
+.lobby .table-scroll {
+  overflow: auto;
+  max-height: 480px;
+}
+.lobby [data-testid='room-users'] .table-scroll,
+.lobby [data-testid='finished-matches'] .table-scroll {
+  max-height: 300px;
+}
+.lobby .table-scroll .tables {
+  overflow: visible; /* a clipping table would be the sticky header's scroll box */
+}
+.lobby .table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
 
 /* ---------- what's changed ---------- */
 .whats-changed {
