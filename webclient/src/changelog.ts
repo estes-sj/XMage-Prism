@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('A match clock running low warns you: under a minute it turns amber, under ten seconds red and ticking, on the step rail and in the player box, with a tick as your own clock passes each mark and a red glow round the screen for your last ten seconds'),
       feature('The dice and coins cards roll now show on the table by default, on the flat board and the 3D table: on the flat board a coin is tossed turning over and over before it lands, and a die tumbles in from the side and bounces to rest. Settings, Board still turns them off'),
       feature('A shuffled library splits in two and riffles back together, with Shuffled above it, on the flat board and the 3D table'),
       fix('A coin a card flipped on the flat board shows as a gold coin with its result, not as a dark disc from the step rail'),

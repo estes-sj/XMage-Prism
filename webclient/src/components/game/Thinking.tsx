@@ -4,7 +4,7 @@ import { heldSince, useSeatColor } from '../../lib/seats'
 import { useSettings } from '../../lib/useSettings'
 import type { Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
-import { clock, short, useCountdown, useSince } from './MatchClock'
+import { clock, lowClock, short, useCountdown, useLowTick, useSince } from './MatchClock'
 import { stepLabel } from './interaction'
 
 /** a full turn of the ring under the phase rail */
@@ -33,8 +33,12 @@ function Ring({ who, face, since, color }: { who: Player; face: string; since: n
   const thinking = useSince(since)
   const left = useCountdown(who.timeLeftSeconds, who.timerActive)
   const run = Math.max(0, 100 - (thinking * 100) / RING_SECONDS)
+  const low = lowClock(left, who.timeLeftSeconds)
+  useLowTick(low, who.you, who.timerActive)
   return (
-    <div className="rail-clock" style={{ '--seat': color } as CSSProperties} title={`${who.you ? 'You have' : `${who.name} has`} priority`} data-testid="rail-clock">
+    <div className={`rail-clock ${low}`} style={{ '--seat': color } as CSSProperties} title={`${who.you ? 'You have' : `${who.name} has`} priority`} data-testid="rail-clock">
+      {/* your last ten seconds: the edges of the screen glow red */}
+      {low === 'low-red' && who.you && who.timerActive && <div className="clock-edge" aria-hidden="true" />}
       <span className="face">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <circle cx="18" cy="18" r="16" />

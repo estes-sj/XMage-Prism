@@ -241,6 +241,18 @@ for (const view of ['2d', '3d'] as const) {
     await expect.poll(() => played(page)).toContain(`shuffle${tag}`)
   })
 
+  test(`a match clock goes amber under a minute and red under ten seconds, with the screen edge for yours (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    await change(page, 'for (const o of g.players) { o.timeLeftSeconds = o.you ? 59 : 300; o.timerActive = !!o.you; o.hasPriority = !!o.you }')
+    await expect(page.getByTestId('rail-clock')).toHaveClass(/low-amber/)
+    await expect(page.locator('.player-panel .pp-timer.low-amber')).toHaveCount(1)
+    await expect(page.locator('.clock-edge')).toHaveCount(0)
+    await change(page, 'for (const o of g.players) if (o.you) o.timeLeftSeconds = 9')
+    await expect(page.getByTestId('rail-clock')).toHaveClass(/low-red/)
+    await expect(page.locator('.clock-edge')).toHaveCount(1)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

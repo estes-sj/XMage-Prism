@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ClockIcon } from '../icons'
+import { playKey } from '../../lib/sounds'
 
 export function clock(seconds: number): string {
   const h = Math.floor(seconds / 3600)
@@ -35,10 +36,23 @@ export function useSince(from: number): number {
   return Math.max(0, Math.floor((now - from) / 1000))
 }
 
+/** A match clock running low: amber from a minute left, red from ten seconds. */
+export const lowClock = (left: number, seconds: number): '' | 'low-amber' | 'low-red' => (seconds <= 0 ? '' : left <= 10 ? 'low-red' : left <= 60 ? 'low-amber' : '')
+
+/** Ticks once as your own running clock passes a minute left, and again at ten seconds. */
+export function useLowTick(low: string, mine: boolean, running: boolean) {
+  const was = useRef(low)
+  useEffect(() => {
+    const worse = (low === 'low-amber' && was.current === '') || (low === 'low-red' && was.current !== 'low-red')
+    was.current = low
+    if (worse && mine && running) playKey('timer_tick')
+  }, [low, mine, running])
+}
+
 export function MatchClock({ seconds, running }: { seconds: number; running: boolean }) {
   const left = useCountdown(seconds, running)
   return (
-    <span className={`pp-timer ${running ? 'running' : ''}`} title="Match time left">
+    <span className={`pp-timer ${running ? 'running' : ''} ${lowClock(left, seconds)}`} title="Match time left">
       <ClockIcon size={13} /> {clock(left)}
     </span>
   )
