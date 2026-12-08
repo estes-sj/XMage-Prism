@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFlip } from '../../lib/useFlip'
+import { useKept } from '../../lib/useKept'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
 import { useDeckConfirm } from './DeckConfirm'
@@ -44,8 +45,8 @@ function Chips<T extends string>({ label, all, on, toggle }: { label: string; al
   )
 }
 
-function useSet<T>(initial: T[] = []) {
-  const [set, setSet] = useState(new Set<T>(initial))
+function useSet<T>(key: string, initial: T[] = []) {
+  const [set, setSet] = useKept(`tables.${key}`, () => new Set<T>(initial))
   return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n })] as const
 }
 
@@ -151,11 +152,11 @@ export function TablesPanel() {
     setInvited(invite)
     requestAnimationFrame(() => document.querySelector(`[data-table="${invite}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }, [invite, tables, signingIn])
-  const [states, toggleState] = useSet<(typeof STATES)[number]>(['Waiting', 'Active'])
-  const [formats, toggleFormat] = useSet<string>()
-  const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>()
-  const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>()
-  const [access, toggleAccess] = useSet<'Open' | 'Password'>()
+  const [states, toggleState] = useSet<(typeof STATES)[number]>('states', ['Waiting', 'Active'])
+  const [formats, toggleFormat] = useSet<string>('formats')
+  const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>('skills')
+  const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>('rating')
+  const [access, toggleAccess] = useSet<'Open' | 'Password'>('access')
 
   const shown = useMemo(
     () =>

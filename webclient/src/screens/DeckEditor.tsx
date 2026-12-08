@@ -20,6 +20,7 @@ import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 import { bracketName, useDeckBracket } from './lobby/Computers'
 import { askText, choose, confirmBox } from '../lib/ask'
 import { Loading, Spinner } from '../components/Loading'
+import { GearIcon, HelpIcon } from '../components/icons'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
@@ -370,6 +371,12 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
         <button className="primary" onClick={done} title="Use this deck in the lobby">
           Use this deck
+        </button>
+        <button className="icon-btn" onClick={() => useUi.getState().setHelpOpen(true)} title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+          <HelpIcon size={17} />
+        </button>
+        <button className="icon-btn" onClick={() => useUi.getState().setSettingsOpen(true)} title="Settings" aria-label="Settings">
+          <GearIcon size={17} />
         </button>
         <button className="ed-back" onClick={() => void back()}>
           Back

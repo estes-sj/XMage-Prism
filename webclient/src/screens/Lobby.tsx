@@ -22,6 +22,7 @@ import { useDeckConfirm } from './lobby/DeckConfirm'
 import { BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { confirmBox } from '../lib/ask'
+import { useKept } from '../lib/useKept'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -328,27 +329,27 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const deckText = useStore((s) => s.deckText)
   const createTable = useStore((s) => s.createTable)
   const username = useStore((s) => s.username)
-  const [gameType, setGameType] = useState(COMMANDER_GAME)
-  const [computers, setComputers] = useState(1)
-  const [humans, setHumans] = useState(0)
-  const [aiKind, setAiKind] = useState('COMPUTER_MAD')
-  const [options, setOptions] = useState(DEFAULT_OPTIONS)
+  const [gameType, setGameType] = useKept('lobby.gameType', COMMANDER_GAME)
+  const [computers, setComputers] = useKept('lobby.computers', 1)
+  const [humans, setHumans] = useKept('lobby.humans', 0)
+  const [aiKind, setAiKind] = useKept('lobby.aiKind', 'COMPUTER_MAD')
+  const [options, setOptions] = useKept('lobby.options', DEFAULT_OPTIONS)
   const vsAi = computers > 0
   // the gateway's MONTE_CARLO_MIN_SKILL: Monte Carlo plays badly on short think times
   const minSkill = aiKind === 'COMPUTER_MONTE_CARLO' ? 4 : 1
   const rpc = useStore((s) => s.rpc)
-  const [aiDeck, setAiDeck] = useState<'random' | 'precon' | 'same' | 'generated' | 'saved'>('random')
+  const [aiDeck, setAiDeck] = useKept<'random' | 'precon' | 'same' | 'generated' | 'saved'>('lobby.aiDeck', 'random')
   /** the bracket of the computers' random deck or precon in a commander game: 0 any, -1 that of my deck */
-  const [bracket, setBracket] = useState(0)
+  const [bracket, setBracket] = useKept('lobby.bracket', 0)
   /** each computer's own settings, or null when they all share the ones above */
-  const [each, setEach] = useState<BotSetup[] | null>(null)
+  const [each, setEach] = useKept<BotSetup[] | null>('lobby.each', null)
   const minSkillOf = (kind: string) => (kind === 'COMPUTER_MONTE_CARLO' ? 4 : 1)
   const [problem, setProblem] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [aiText, setAiText] = useState('')
-  const [aiSummary, setAiSummary] = useState('')
+  const [aiText, setAiText] = useKept('lobby.aiText', '')
+  const [aiSummary, setAiSummary] = useKept('lobby.aiSummary', '')
   /** the computer's deck as entries, kept to view and export it */
-  const [aiShown, setAiShown] = useState<Deck | null>(null)
+  const [aiShown, setAiShown] = useKept<Deck | null>('lobby.aiShown', null)
   const [exporting, setExporting] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [sets, setSets] = useState<SetInfo[]>([])
@@ -822,7 +823,7 @@ export function Lobby() {
   const username = useStore((s) => s.username)
   const remote = useStore((s) => s.remote)
   const disconnect = useStore((s) => s.disconnect)
-  const [deckType, setDeckType] = useState(COMMANDER_DECK)
+  const [deckType, setDeckType] = useKept('lobby.deckType', COMMANDER_DECK)
   const about = useUi((s) => s.aboutOpen)
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
@@ -849,6 +850,12 @@ export function Lobby() {
             Account
           </button>
         )}
+        <button className="small" onClick={() => useUi.getState().setHelpOpen(true)} title="Keyboard shortcuts">
+          Keyboard
+        </button>
+        <button className="small" onClick={() => useUi.getState().setSettingsOpen(true)} data-testid="settings-button">
+          Settings
+        </button>
         <button className="small" onClick={() => setAbout(true)}>
           About
         </button>

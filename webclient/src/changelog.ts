@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('The lobby keeps your choices (game type, deck rules, computers and their decks, table options, the table filters) when you come back from the deck editor or a game'),
+      feature('Settings and the keyboard list open from the lobby and the deck editor too, and the keyboard list is grouped: answering, skipping ahead, zones and log, the 3D table'),
       fix('Escape closes an open menu (the Game menu, More stops, a sort or right-click menu) before it cancels the question on screen, and the Game menu now closes with Escape at all'),
       fix('The pointer on the turn dial turns the short way round to the next player instead of nearly a full circle'),
       fix('Each step of the first-time setup starts at the top, also when the whole window had scrolled'),

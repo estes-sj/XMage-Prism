@@ -13,6 +13,8 @@ import { useUi } from './lib/useUi'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { Toasts } from './components/Toasts'
+import { SettingsDialog } from './components/game/SettingsDialog'
+import { ShortcutsHelp } from './components/game/ShortcutsHelp'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -53,6 +55,8 @@ export default function App() {
   const editing = useUi((s) => s.deckEditorOpen)
   const closeEditor = useUi((s) => s.setDeckEditorOpen)
   const setupOpen = useUi((s) => s.setupOpen)
+  const settingsOpen = useUi((s) => s.settingsOpen)
+  const helpOpen = useUi((s) => s.helpOpen)
   const signedInNow = (status === 'open' || reconnecting) && username !== ''
   useEffect(() => {
     // after sign-in, once; never on #/demo or #/gallery (those return before this matters, the flag is only read here)
@@ -94,6 +98,9 @@ export default function App() {
     <>
       {shown === 'login' ? <Login /> : shown === 'game' ? <GameScreen /> : shown === 'editor' ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
+      {/* the game draws its own; from the lobby and the editor they open here */}
+      {signedIn && shown !== 'game' && settingsOpen && <SettingsDialog />}
+      {signedIn && shown !== 'game' && helpOpen && <ShortcutsHelp />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signIn !== null && (
         <Loading overlay delay label="Signing in" steps={['Connecting to the server', `Signing in as ${signIn.name}`, 'Getting tables and players']} at={signIn.step} />
