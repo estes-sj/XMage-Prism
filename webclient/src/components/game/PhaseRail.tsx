@@ -80,7 +80,7 @@ export function PhaseRail() {
         {turn}
       </span>
     )}
-    <ol className="phases" aria-label="turn phases" data-testid="phases" style={{ '--at': at, '--steps': STEPS.length } as CSSProperties}>
+    <ol className="phases" aria-label="turn phases" data-testid="phases" style={{ '--rail-at': at, '--steps': STEPS.length } as CSSProperties}>
       {STEPS.map((entry, i) => {
         const on = i === at
         const stopped = entry.stop ? entry.stop(engine, myTurn) : null

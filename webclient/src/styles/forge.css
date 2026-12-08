@@ -454,7 +454,7 @@
   width: 4px;
   border-radius: 2px;
   background:
-    linear-gradient(180deg, var(--acc-hi), var(--acc)) 0 0 / 100% calc((var(--at) + 0.5) / var(--steps) * 100%) no-repeat,
+    linear-gradient(180deg, var(--acc-hi), var(--acc)) 0 0 / 100% calc((var(--rail-at) + 0.5) / var(--steps) * 100%) no-repeat,
     #050506;
   box-shadow: 0 0 0 1px #000, 0 1px 0 #ffffff12;
 }
@@ -656,4 +656,14 @@
 }
 .game .player-panel .pool-btn:disabled {
   opacity: 1;
+}
+
+/* the brass in the rail's channel flows to the new step instead of jumping */
+@property --rail-at {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+:where([data-motion='on']) .game .rail .phases {
+  transition: --rail-at 0.45s var(--ease-out);
 }

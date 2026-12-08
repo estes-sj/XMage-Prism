@@ -629,3 +629,8 @@ ul.legality {
 .right.opening > :not(.loading-block) {
   display: none;
 }
+/* the deck is being checked again after a change: the last answer stays, dimmed */
+.ed-badge.checking {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}

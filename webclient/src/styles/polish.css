@@ -273,6 +273,7 @@ textarea:focus-visible {
 
 /* ---------- prompt and skip bar ---------- */
 .prompt {
+  transition: outline-color 0.3s;
   border: 3px solid #0a0805;
   outline: 2px solid #2f5a96;
   outline-offset: -5px;
@@ -1172,6 +1173,7 @@ kbd {
   background-size: cover;
   background-position: center 30%;
   filter: saturate(0.55) brightness(0.8);
+  transition: filter 0.3s;
 }
 .mode-tiles button.on .art {
   filter: none;

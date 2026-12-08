@@ -122,15 +122,17 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const commanderShaped = commanders.length >= 1 && commanders.length === deck.side.length && deck.side.length <= 2
   const face = commanders[0] ?? [...deck.main].filter((e) => e.card && !e.card.types.includes('Land')).sort((a, b) => b.count - a.count || (b.card?.manaValue ?? 0) - (a.card?.manaValue ?? 0))[0]
   const [legality, setLegality] = useState<Legality[] | null>(null)
+  // while it checks again the badge stays, dimmed, instead of vanishing and moving the bar
+  const [checking, setChecking] = useState(false)
   // every deck type checked a moment after each change, for the badge in the top bar
   useEffect(() => {
-    setLegality(null)
-    if (!deck.main.length) return
+    if (!deck.main.length) return setLegality(null)
     let alive = true
+    setChecking(true)
     const timer = setTimeout(() => {
       void rpc<{ legality: Legality[] }>('deckLegality', { main: deck.main, sideboard: deck.side }).then(
-        (r) => alive && setLegality(r.legality),
-        () => undefined,
+        (r) => alive && (setLegality(r.legality), setChecking(false)),
+        () => alive && setChecking(false),
       )
     }, 1000)
     return () => {
@@ -301,7 +303,6 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       <header className="topbar">
         <h1 className="wordmark">Deck editor</h1>
         <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
-        <span className="muted ed-state">{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
         <Menu label="Deck">
           {(close) => (
             <>
@@ -359,9 +360,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             </>
           )}
         </Menu>
+        {/* after the menus, so a note coming and going does not push them along */}
+        <span className="muted ed-state">{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
         <span className="spacer" />
         {badge && (
-          <button className={`ed-badge ${badge.ok ? 'ok' : 'bad'}`} onClick={() => setDialog('legality')} title="See every deck type">
+          <button className={`ed-badge ${badge.ok ? 'ok' : 'bad'} ${checking ? 'checking' : ''}`} onClick={() => setDialog('legality')} title={checking ? 'Checking the changes…' : 'See every deck type'}>
             {badge.text}
           </button>
         )}
