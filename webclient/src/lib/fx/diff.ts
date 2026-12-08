@@ -22,6 +22,8 @@ export type FxEvent =
   | { kind: 'life'; playerId: string; delta: number; life: number; you: boolean; combat: boolean }
   /** a permanent turned to its other face (transformed, or a flip card flipped) */
   | { kind: 'transform'; id: string; card: Card; playerId: string }
+  /** a player is out while the game goes on: where they placed among `of`, on which turn */
+  | { kind: 'out'; playerId: string; name: string; place: number; of: number; turn: number }
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
@@ -152,6 +154,13 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
     if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count })
   }
+
+  // a player out with two or more still playing (the last one out ends the game, which plays its own ending); not you,
+  // whose game ends here
+  const playing = next.players.filter((p) => !p.left).length
+  if (playing >= 2)
+    for (const p of next.players)
+      if (p.left && !p.you && prev.players.some((o) => o.id === p.id && !o.left)) out.push({ kind: 'out', playerId: p.id, name: p.name, place: playing + 1, of: next.players.length, turn: next.turn })
 
   // attackers and blockers as they are declared (one click at a time, or all at once for a computer)
   const attacking = new Set(prev.turn === next.turn ? prev.combat.flatMap((g) => g.attackers) : [])

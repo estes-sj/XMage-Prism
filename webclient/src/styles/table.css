@@ -103,8 +103,22 @@
 .turn-strip .plaque.out {
   opacity: 0.42;
 }
+/* struck through with a line that can be drawn across */
+.turn-strip .plaque .nm {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1.5px;
+}
 .turn-strip .plaque.out .nm {
-  text-decoration: line-through;
+  background-size: 100% 1.5px;
+}
+/* a player going out: the line is drawn across their name once the medallion has cracked */
+:where([data-motion='on']) .turn-strip .plaque.out {
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    opacity 0.6s var(--ease-out) 1.2s;
+}
+:where([data-motion='on']) .turn-strip .plaque.out .nm {
+  transition: background-size 0.5s var(--ease-out) 0.8s;
 }
 @media (max-width: 1400px) {
   .turn-strip .nm {
@@ -180,6 +194,10 @@
 }
 .seat[data-left] {
   filter: grayscale(0.85) brightness(0.6);
+}
+/* a player out: the seat drains once the medallion has cracked */
+:where([data-motion='on']) .seat[data-left] {
+  transition: filter 1.2s var(--ease-in-out) 0.5s;
 }
 .player-panel .pp-avatar {
   outline: 0;

@@ -135,6 +135,18 @@ describe('diffGame', () => {
     expect(kinds(diffGame(next, clone(next)))).not.toContain('transform')
   })
 
+  it('sees a player go out while two or more play on, and leaves the last one out to the ending', () => {
+    const three = clone(base)
+    const them = three.players.find((p) => !p.you)!
+    three.players.push({ ...clone(base).players.find((p) => !p.you)!, id: 'third', name: 'Third' })
+    const next = clone(three)
+    next.players.find((p) => p.id === 'third')!.left = true
+    expect(diffGame(three, next)).toContainEqual({ kind: 'out', playerId: 'third', name: 'Third', place: 3, of: 3, turn: next.turn })
+    const last = clone(next)
+    last.players.find((p) => p.id === them.id)!.left = true
+    expect(kinds(diffGame(next, last))).not.toContain('out')
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]

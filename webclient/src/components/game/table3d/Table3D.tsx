@@ -275,7 +275,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       )}
       <mesh rotation-x={FLAT} position-y={0.01}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
-        <meshBasicMaterial color={player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
+        <meshBasicMaterial color={player.left ? '#1b1e1f' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
       </mesh>
       {player.battlefield.map((card) => {
         const at = cardPose(layout, card)
@@ -309,7 +309,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
 
       <Label
         name={player.id}
-        lines={[player.name, `♥ ${player.life}`]}
+        lines={[player.name, player.left ? 'Out' : `♥ ${player.life}`]}
+        fg={player.left ? '#8a9198' : undefined}
         x={-areaW / 2 + 0.95}
         z={strip}
         w={1.7}

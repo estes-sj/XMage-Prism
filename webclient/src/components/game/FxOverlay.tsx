@@ -13,6 +13,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
+import { outBeat } from './fx/players'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -76,7 +77,7 @@ const BUSY = 6
 const FLOOD = 18
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens'])
+const BIG = new Set(['wipe', 'tokens', 'out'])
 
 /**
  * Plays the queue of table events as animations over the board: a cast lifts to the middle and flies to the stack, a
@@ -241,6 +242,9 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       addBeat(transformBeat(e.id, fx.spot, fx.img ?? null, e.card.name, k), k)
       return true
     }
+    case 'out':
+      addBeat(outBeat(e.playerId, e.name, e.place, e.of, e.turn), k)
+      return true
     case 'wipe':
       if (fx.wipe) addBeat(wipeBeat(e.cards, fx.wipe), k)
       return true

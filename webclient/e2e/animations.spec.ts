@@ -181,6 +181,16 @@ for (const view of ['2d', '3d'] as const) {
     await expect.poll(() => played(page)).toContain(`transform${tag}`)
   })
 
+  test(`a player out while the others play on cracks, and shows where they placed (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, 'const them = g.players.find((p) => !p.you); g.players.push({ ...structuredClone(them), id: "third", name: "Third", active: false, hasPriority: false, battlefield: [], graveyard: [], exile: [], command: [] })')
+    await change(page, 'g.players.find((p) => p.id === "third").left = true')
+    await expect.poll(() => played(page)).toContain(`out 3rd${tag}`)
+    await expect(page.getByTestId('turn-strip').locator('.plaque.out')).toHaveCount(1)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

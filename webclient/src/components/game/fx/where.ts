@@ -57,6 +57,10 @@ const isPlayer = (id: string) => !!useStore.getState().game?.state?.players.some
 
 export const playerAt = (id: string): Spot | null => (in3d() ? (isPlayer(id) ? at3d(id, 1.7, 1.05) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`) ?? q(`[data-player-id="${esc(id)}"]`)))
 
+/** a player's seat: their side of the board, or their place at the table */
+export const seatAt = (id: string): Spot | null =>
+  in3d() ? (isPlayer(id) ? at3d(`seat:${id}`, 4, 3) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`)?.closest('.seat') ?? null)
+
 export type Zone = 'library' | 'graveyard' | 'hand' | 'exile' | 'command'
 
 /** a player's pile: at the bottom of the board when it is yours, else the chip on their panel */
