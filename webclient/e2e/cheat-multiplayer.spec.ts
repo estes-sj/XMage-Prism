@@ -124,6 +124,8 @@ test('three players: two attackers go at two different players, and a player who
     return true
   })
   await expect.poll(async () => (await gameState(page)).players.find((p: { id: string }) => p.id === loser).battlefield.length, { timeout: 30_000 }).toBe(0)
+  // a player beaten on life leaves the game as one who concedes does: the table greys their seat and plays the player out moment
+  expect((await gameState(page)).players.find((p: { id: string }) => p.id === loser).left).toBe(true)
 
   // two more rounds: the player who lost never gets a turn
   const turn = (await gameState(page)).turn as number
