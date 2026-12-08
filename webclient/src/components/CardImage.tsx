@@ -195,10 +195,16 @@ export const CardImage = memo(function CardImage({
   useSettings((s) => s.ui.copyArt); // redraw when the setting changes
   const candidates = ready || !card.token ? imageCandidates(card, size) : [];
   const key = candidates.join("|");
-  const [tried, setTried] = useState({ key, index: 0, loaded: false });
+  // fresh: the picture arrived while the card was on screen, so it fades in over the text face instead of popping
+  const [tried, setTried] = useState({ key, index: 0, loaded: false, fresh: false });
+  useEffect(() => {
+    if (!tried.fresh) return;
+    const timer = setTimeout(() => setTried((t) => ({ ...t, fresh: false })), 300);
+    return () => clearTimeout(timer);
+  }, [tried.fresh]);
 
   // a different card in the same tile starts over
-  const current = tried.key === key ? tried : { key, index: 0, loaded: false };
+  const current = tried.key === key ? tried : { key, index: 0, loaded: false, fresh: false };
   const src = candidates[current.index];
 
   const loaded = current.loaded || (!!src && LOADED.has(src));
@@ -213,7 +219,7 @@ export const CardImage = memo(function CardImage({
 
   return (
     <>
-      {!loaded &&
+      {(!loaded || current.fresh) &&
         (under ? (
           <img
             className="card-img loaded"
@@ -227,7 +233,7 @@ export const CardImage = memo(function CardImage({
         ))}
       <img
         key={src}
-        className={loaded ? "card-img loaded" : "card-img"}
+        className={loaded ? (current.fresh ? "card-img loaded fresh" : "card-img loaded") : "card-img"}
         src={src}
         alt={card.name}
         draggable={false}
@@ -235,10 +241,10 @@ export const CardImage = memo(function CardImage({
         referrerPolicy="no-referrer"
         onLoad={() => {
           LOADED.add(src);
-          setTried({ ...current, loaded: true });
+          if (!loaded) setTried({ ...current, loaded: true, fresh: true });
         }}
         onError={() =>
-          setTried({ key, index: current.index + 1, loaded: false })
+          setTried({ key, index: current.index + 1, loaded: false, fresh: false })
         }
       />
       {card.faceDown && <span className="face-down-tag">Face down</span>}

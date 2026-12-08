@@ -66,14 +66,43 @@ function load(entry: Entry, key: string, candidates: string[], index = 0) {
   img.decoding = 'async'
   img.onload = () => {
     if (!cache.has(key)) return
-    // the picture has another size than the text face: free the old upload so it is created again at the new size
-    entry.texture.dispose()
-    entry.texture.image = img
-    entry.texture.needsUpdate = true
-    entry.listeners.forEach((l) => l())
+    const swap = () => {
+      // the picture has another size than the text face: free the old upload so it is created again at the new size
+      entry.texture.dispose()
+      entry.texture.image = img
+      entry.texture.needsUpdate = true
+      entry.listeners.forEach((l) => l())
+    }
+    if (document.documentElement.dataset.motion === 'on' && entry.refs > 0) crossFade(entry, img, swap)
+    else swap()
   }
   img.onerror = () => load(entry, key, candidates, index + 1)
   img.src = src
+}
+
+/** Draws the picture over the text face, more of it each frame, for 240 ms, then hands over to the full-size picture. */
+function crossFade(entry: Entry, img: HTMLImageElement, done: () => void) {
+  const canvas = entry.texture.image as HTMLCanvasElement
+  const ctx = canvas.getContext?.('2d')
+  if (!ctx) return done()
+  const from = document.createElement('canvas')
+  from.width = canvas.width
+  from.height = canvas.height
+  from.getContext('2d')?.drawImage(canvas, 0, 0)
+  const start = performance.now()
+  const frame = (now: number) => {
+    const t = Math.min(1, (now - start) / 240)
+    ctx.globalAlpha = 1
+    ctx.drawImage(from, 0, 0)
+    ctx.globalAlpha = 1 - (1 - t) ** 3
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    ctx.globalAlpha = 1
+    entry.texture.needsUpdate = true
+    entry.listeners.forEach((l) => l())
+    if (t < 1) requestAnimationFrame(frame)
+    else done()
+  }
+  requestAnimationFrame(frame)
 }
 
 export function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w = FACE_W, h = FACE_H): CanvasTexture {

@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Card pictures come up out of a soft blur over the card\'s text when they arrive, on the flat board and on the 3D table, instead of popping in'),
       feature('A new loader: a gold rune circle turning, in place of the plain ring, with the steps of what is happening where there are some'),
       feature('Signing in shows its steps (connecting, signing in, getting tables and players) and stays until the lobby has its lists, so the lobby no longer opens on an empty list first'),
       feature('While the cards are dealt, a few card backs riffle and a Leave button is always there; after 15 seconds it says it is still waiting and offers Try again'),
