@@ -10,6 +10,7 @@ import { addBeat, clearBeats } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, spotOf } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
+import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -201,6 +202,19 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'resolve': {
       const caster = useFx.getState().owners[e.id] ?? e.owner
       addBeat(resolveBeat({ id: e.id, card: e.card, look: e.look, mass: e.mass, from: fx.from ? spotOf(fx.from) : null, img: fx.img ?? null, targets: fx.targets ?? {}, caster, to: e.to, owner: e.owner }), k)
+      return true
+    }
+    case 'leave': {
+      if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command') break
+      if (!fx.spot || out.busy) return true
+      const you = useStore.getState().game?.state?.players.find((p) => p.you)?.id
+      if (e.to === 'exile') addBeat(exileBeat(e.id, fx.spot, fx.img ?? null, e.playerId), k)
+      else if (e.to === 'command') addBeat(commandBeat(fx.spot, fx.img ?? null, e.playerId), k)
+      else {
+        const yours = e.playerId === you
+        const landing = yours ? [...document.querySelectorAll<HTMLElement>(`.hand .card-tile[data-name="${CSS.escape(e.card.name)}"]`)].at(-1) ?? null : null
+        addBeat(bounceBeat(fx.spot, fx.img ?? null, e.playerId, yours, landing, k), k)
+      }
       return true
     }
     case 'countered': {

@@ -222,11 +222,11 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip" data-zone="graveyard">
           <ZoneGrave /> {player.graveyard.length}
         </button>
-        <button className={`chip action ${hint(usable(player.exile))} ${picks(player.exile) ? 'pick' : ''}`} title={picks(player.exile) ? `Exile, ${picks(player.exile)} to pick from here` : usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip">
+        <button className={`chip action ${hint(usable(player.exile))} ${picks(player.exile) ? 'pick' : ''}`} title={picks(player.exile) ? `Exile, ${picks(player.exile)} to pick from here` : usable(player.exile) ? `Exile, ${usable(player.exile)} can be played from here` : 'Exile'} onClick={(e) => { e.stopPropagation(); zone('exile')() }} data-testid="exile-chip" data-zone="exile">
           <ZoneExile /> {player.exile.length}
         </button>
         {player.command.length > 0 && (
-          <button className={`chip action ${hint(usable(player.command))}`} title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }}>
+          <button className={`chip action ${hint(usable(player.command))}`} title="Command zone" onClick={(e) => { e.stopPropagation(); zone('command')() }} data-zone="command">
             <ZoneCommand /> {player.command.length}
           </button>
         )}

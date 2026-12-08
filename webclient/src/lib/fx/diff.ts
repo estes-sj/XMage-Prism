@@ -111,6 +111,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     out.push({ kind: 'resolve', id: card.id, card, look, mass, targets: card.targets ?? [], to: grave ? 'graveyard' : exile ? 'exile' : 'other', owner: (grave ?? exile)?.id ?? null })
   }
 
+  // your hand gives a card a new id too: a card new in it by the same name went back to it
+  const newInHand = gone(next.hand, prev.hand)
   for (const [id, { card, player }] of prevField) {
     if (nextField.has(id)) continue
     const owner = next.players.find((p) => p.id === player.id)
@@ -118,7 +120,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
       ? 'graveyard'
       : next.players.some((p) => p.exile.some((c) => c.id === id))
         ? 'exile'
-        : next.hand.some((c) => c.id === id)
+        : next.hand.some((c) => c.id === id) || take(newInHand, card) !== null
           ? 'hand'
           : next.players.some((p) => p.command.some((c) => c.id === id))
             ? 'command'

@@ -4,7 +4,7 @@ import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 import { planWipe, type WipePlan } from '../../components/game/fx/table'
-import { cardAt, pictureOf, playerAt, stackAt, type Spot } from '../../components/game/fx/where'
+import { cardAt, cardEl, in3d, pictureOf, playerAt, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
@@ -21,6 +21,8 @@ export interface Fx {
   targets?: Record<string, Spot>
   /** for a countered spell: where the spell that countered it was on the stack */
   by?: DOMRect | null
+  /** for a permanent going to exile, a hand or the command zone: where it was, on the board or the 3D table */
+  spot?: Spot
 }
 
 interface FxStore {
@@ -121,8 +123,13 @@ function describe(e: FxEvent): string {
 }
 
 /** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
-function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets'> {
-  if ((event.kind !== 'resolve' && event.kind !== 'countered') || typeof document === 'undefined' || !motionOn()) return {}
+function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot'> {
+  if (typeof document === 'undefined' || !motionOn()) return {}
+  if (event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) {
+    const spot = cardAt(event.id)
+    return spot ? { spot, img: in3d() ? null : pictureOf(cardEl(event.id)) } : {}
+  }
+  if (event.kind !== 'resolve' && event.kind !== 'countered') return {}
   const img = pictureOf(document.querySelector(`[data-stack-id="${CSS.escape(event.id)}"]`))
   const targets: Record<string, Spot> = {}
   for (const id of event.kind === 'resolve' ? event.targets : []) {

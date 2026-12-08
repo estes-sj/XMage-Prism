@@ -145,3 +145,25 @@ export function cardPicture(g: CanvasRenderingContext2D, b: Spot, img: HTMLImage
   }
   g.restore()
 }
+
+/** the back of a card: dark leather, a gold frame and an oval in the middle */
+export function cardBack(g: CanvasRenderingContext2D, b: Spot, alpha = 1) {
+  if (alpha <= 0) return
+  const { x, y, w, h } = b
+  g.save()
+  g.globalAlpha = alpha
+  const grd = g.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+  grd.addColorStop(0, '#4a3020')
+  grd.addColorStop(1, '#24160c')
+  g.fillStyle = grd
+  g.fillRect(x - w / 2, y - h / 2, w, h)
+  g.strokeStyle = '#d8a63f'
+  g.lineWidth = Math.max(1, w * 0.03)
+  g.strokeRect(x - w / 2 + w * 0.06, y - h / 2 + w * 0.06, w * 0.88, h - w * 0.12)
+  g.beginPath()
+  g.ellipse(x, y, w * 0.28, h * 0.3, 0, 0, Math.PI * 2)
+  g.fillStyle = 'rgba(216,166,63,.18)'
+  g.fill()
+  g.stroke()
+  g.restore()
+}

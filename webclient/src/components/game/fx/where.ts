@@ -38,10 +38,10 @@ function rectSpot(el: Element | null): Spot | null {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: r.width > r.height * 1.05 }
 }
 
-/** a 3D object of this name, as a spot `w` by `h` table units */
-function at3d(name: string, w: number, h: number): Spot | null {
+/** a 3D object of this name, as a spot `w` by `h` table units (`flat`: as it lies on the table, seen at an angle) */
+function at3d(name: string, w: number, h: number, flat = true): Spot | null {
   const p = project?.(name)
-  return p ? { x: p.x, y: p.y, w: w * p.unit, h: h * p.unit * 0.55 } : null
+  return p ? { x: p.x, y: p.y, w: w * p.unit, h: h * p.unit * (flat ? 0.55 : 1) } : null
 }
 
 export const cardEl = (id: string) => q(`.bf-canvas [data-card-id="${esc(id)}"]`)
@@ -50,7 +50,7 @@ export const cardEl = (id: string) => q(`.bf-canvas [data-card-id="${esc(id)}"]`
 const onField = (id: string) => !!useStore.getState().game?.state?.players.some((p) => p.battlefield.some((c) => c.id === id))
 
 /** a permanent on the battlefield */
-export const cardAt = (id: string): Spot | null => (in3d() ? (onField(id) ? at3d(id, 1, 1.4) : null) : rectSpot(cardEl(id)))
+export const cardAt = (id: string): Spot | null => (in3d() ? (onField(id) ? at3d(id, 1, 1.4, false) : null) : rectSpot(cardEl(id)))
 
 /** a player: their panel on the flat board, their life plate on the table */
 const isPlayer = (id: string) => !!useStore.getState().game?.state?.players.some((p) => p.id === id)

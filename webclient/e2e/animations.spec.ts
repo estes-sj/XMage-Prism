@@ -149,6 +149,17 @@ for (const view of ['2d', '3d'] as const) {
     }
   })
 
+  test(`a permanent exiled turns to motes, one bounced flies to its hand, one sent to the command zone goes through runes (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, `const them = g.players.find((p) => !p.you); const me = g.players.find((p) => p.you);
+      const ex = them.battlefield.find((c) => c.types.includes("Creature")); them.battlefield = them.battlefield.filter((c) => c !== ex); them.exile.push(ex);
+      const back = them.battlefield.find((c) => c.types.includes("Creature")); them.battlefield = them.battlefield.filter((c) => c !== back); them.handCount += 1;
+      const cmd = me.battlefield.find((c) => c.types.includes("Creature")); me.battlefield = me.battlefield.filter((c) => c !== cmd); me.command.push(cmd)`)
+    for (const beat of ['leave exile', 'leave hand', 'leave command']) await expect.poll(() => played(page)).toContain(`${beat}${tag}`)
+  })
+
   test(`a board wipe plays as one wave, and a swarm of tokens rises from runes (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)
