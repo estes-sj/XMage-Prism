@@ -27,7 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('The table you sit at while it fills is a card at the top of the lobby: its seats filling up, Add a computer, Start the game once it is full, and Leave or Remove'),
       feature('Copy invite link on your waiting table: whoever opens the link signs in and finds your table marked in the list, ready to join'),
-      fix('Join, Add AI, Start, Leave, Remove and Watch can no longer be pressed twice while the server works on the first click, and a Leave or Remove that fails says why'),
+      fix('Join, Add AI, Start, Leave, Remove, Watch and Submit deck can no longer be pressed twice while the server works on the first click, and a Leave or Remove that fails says why'),
       feature('Lists still on their way shimmer instead of looking empty: players online, finished matches, saved boards, your token art, and the first card search. A new search dims the old results until it comes back'),
       feature('The deck editor shows a loader while it opens a deck, and Save shows that it is saving'),
       fix('A card search or the token list that fails to load offers Try again; before, a failed token list stayed failed until the page was reloaded'),

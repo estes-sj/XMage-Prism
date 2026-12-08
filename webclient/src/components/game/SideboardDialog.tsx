@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { DeckEntry, DeckRequest } from '../../protocol/messages'
 import { Modal } from './Modal'
+import { useBusy } from '../../lib/useBusy'
 
 const total = (rows: DeckEntry[]) => rows.reduce((n, r) => n + r.count, 0)
 const key = (e: DeckEntry) => `${e.name}|${e.setCode}|${e.number}`
@@ -25,6 +26,7 @@ export function SideboardDialog() {
 
 function Sideboarding({ request }: { request: DeckRequest }) {
   const submit = useStore((s) => s.submitDeck)
+  const [sending, run] = useBusy()
   const [main, setMain] = useState(request.main)
   const [side, setSide] = useState(request.sideboard)
   const [left, setLeft] = useState(request.time)
@@ -62,7 +64,7 @@ function Sideboarding({ request }: { request: DeckRequest }) {
       footer={
         <>
           {request.time > 0 && <span className="hint">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>}
-          <button className="primary" data-testid="submit-deck" onClick={() => void submit({ main, sideboard: side }, true)}>
+          <button className="primary" data-testid="submit-deck" disabled={sending} onClick={() => void run(() => submit({ main, sideboard: side }, true))}>
             Submit deck
           </button>
         </>
