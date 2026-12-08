@@ -119,6 +119,23 @@ async function openView(page: Page, view: '2d' | '3d') {
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __table3d?: { screenOf: (n: string) => unknown } }).__table3d?.screenOf('table:middle'))).toBe(true)
 }
 
+/** frames per second and the longest frame over `ms` */
+const frames = (page: Page, ms: number) =>
+  page.evaluate(
+    (ms) =>
+      new Promise<{ fps: number; worstMs: number }>((resolve) => {
+        const times: number[] = []
+        const t0 = performance.now()
+        const tick = (t: number) => {
+          times.push(t)
+          if (t - t0 < ms) requestAnimationFrame(tick)
+          else resolve({ fps: Math.round((times.length / (t - t0)) * 1000), worstMs: Math.round(Math.max(...times.slice(1).map((x, i) => x - times[i]))) })
+        }
+        requestAnimationFrame(tick)
+      }),
+    ms,
+  )
+
 /** what the canvas effects played, with " 3d" on the 3D table */
 const played = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
 
@@ -160,7 +177,7 @@ for (const view of ['2d', '3d'] as const) {
     for (const beat of ['leave exile', 'leave hand', 'leave command']) await expect.poll(() => played(page)).toContain(`${beat}${tag}`)
   })
 
-  test(`a board wipe plays as one wave, and a swarm of tokens rises from runes (${view})`, async ({ page }) => {
+  test(`a board wipe plays as one wave, and a swarm of tokens rises out of a glow (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)
     const tag = view === '3d' ? ' 3d' : ''
@@ -266,6 +283,23 @@ for (const view of ['2d', '3d'] as const) {
     await change(page, 'const me = g.players.find((p) => p.you); g.activePlayerId = me.id; g.step = "END_TURN"; for (const c of me.battlefield) c.permanent.tapped = true')
     await change(page, 'const me = g.players.find((p) => p.you); g.turn += 1; g.step = "UPKEEP"; for (const c of me.battlefield) c.permanent.tapped = false')
     await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^untap \\d+${tag}$`)))
+  })
+
+  test(`a board of 150 tapped permanents untaps with one band of light, and the frames keep up (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, `const me = g.players.find((p) => p.you); const model = me.battlefield.find((c) => c.types.includes("Creature"));
+      for (let i = 0; i < 150; i++) me.battlefield.push({ ...structuredClone(model), id: "swarm-" + i, name: "Soldier", token: true });
+      for (const c of me.battlefield) c.permanent.tapped = true; g.activePlayerId = me.id; g.step = "END_TURN"`)
+    // the tokens' own beat is over before the untap
+    await page.waitForTimeout(3000)
+    const during = frames(page, 2000)
+    await change(page, 'const me = g.players.find((p) => p.you); g.turn += 1; g.step = "UPKEEP"; for (const c of me.battlefield) c.permanent.tapped = false')
+    const f = await during
+    test.info().annotations.push({ type: 'frames', description: JSON.stringify(f) })
+    await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^untap \\d{3}${tag}$`)))
+    expect(f.worstMs, 'longest frame while the board untaps').toBeLessThan(view === '3d' ? 3000 : 1000)
   })
 
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {

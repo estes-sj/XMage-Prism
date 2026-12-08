@@ -138,7 +138,7 @@ export function wipeBeat(cards: Left[], plan: WipePlan): Beat {
   }
 }
 
-/** tokens one after another: a rune circle opens under each, a pillar of light, and it rises out of the smoke */
+/** tokens one after another: a glow swells under each, a pillar of light, and it rises out of the smoke */
 export function conjureBeat(cards: { id: string; card: Card }[], k = 1): Beat {
   const shown = cards.slice(0, 24)
   const at = (k: number) => 0.1 + k * Math.min(0.25, 1.2 / shown.length)
@@ -160,15 +160,15 @@ export function conjureBeat(cards: { id: string; card: Card }[], k = 1): Beat {
     name: `tokens ${cards.length}`,
     dur: at(shown.length - 1) + 1.4,
     draw(g, t) {
-      const sq = squash()
       shown.forEach((c, k) => {
         const u = t - at(k)
         if (u < 0) return
         const b = cardAt(c.id)
         if (!b) return
         const cy = flat ? b.y + b.h * 0.36 : b.y
-        const r = (flat ? b.w * 0.66 : Math.max(30, b.w * 0.7)) * eOut(pr(u, 0, 0.35))
-        runeCircle(g, b.x, cy, r, u * 2.2, pr(u, 0, 0.15) * (1 - pr(u, 0.9, 1.3)), flat ? 0.36 : sq)
+        // a warm glow swells where it appears, under the pillar of light
+        const r = (flat ? b.w * 0.9 : Math.max(40, b.w)) * eOut(pr(u, 0, 0.35))
+        glow(g, b.x, cy, r, 'rgba(255,226,160,.85)', 0.7 * pr(u, 0, 0.15) * (1 - pr(u, 0.7, 1.2)))
         const beam = pr(u, 0.15, 0.35) * (1 - pr(u, 0.5, 0.9))
         const bh = flat ? b.h * 1.3 : 90
         const bw = flat ? b.w * 0.64 : Math.max(30, b.w * 0.6)
