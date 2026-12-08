@@ -29,6 +29,8 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'impact_epic'
     case 'daynight':
     case 'cmdDamage':
+    case 'shuffle':
+      // the shuffle sounds with its log line, played or not
       return null
     case 'mill':
     case 'discard':

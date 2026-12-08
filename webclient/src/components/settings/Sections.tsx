@@ -229,7 +229,7 @@ export function BoardSection() {
             </span>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={ui.cardRollToys} onChange={() => setUi({ cardRollToys: !ui.cardRollToys })} data-testid="card-roll-toys" />
+            <input type="checkbox" checked={ui.rollToys} onChange={() => setUi({ rollToys: !ui.rollToys })} data-testid="card-roll-toys" />
             <span>
               Show the dice and coins cards roll as table toys
               <small>A card that rolls a d6 or d20 or flips a coin also shows it as a toy for a few seconds. The engine still decides the result, the log has it too.</small>

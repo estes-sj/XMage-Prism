@@ -10,7 +10,7 @@ import { addBeat, clearBeats } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, spotOf } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
-import { bounceBeat, commandBeat, discardBeat, exileBeat, millBeat } from './fx/zones'
+import { bounceBeat, commandBeat, discardBeat, exileBeat, millBeat, shuffleBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
@@ -253,6 +253,9 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
     case 'daynight':
       addBeat(dayNightBeat(e.to), k)
+      return true
+    case 'shuffle':
+      if (!out.busy) addBeat(shuffleBeat(e.playerId), k)
       return true
     case 'mill':
       if (!out.busy) addBeat(millBeat(e.playerId, e.cards), k)

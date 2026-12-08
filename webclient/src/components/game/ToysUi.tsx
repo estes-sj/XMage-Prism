@@ -128,7 +128,7 @@ export function CardRolls() {
   return (
     <div className="card-rolls" data-testid="card-rolls" aria-live="polite">
       {rolls.map((t) => (
-        <div key={t.id} className={`card-roll-toy ${t.sides === 2 ? 'coin' : 'die'}`} data-testid="card-roll" title={`${t.owner}'s card rolled this`}>
+        <div key={t.id} className={`card-roll-toy ${t.sides === 2 ? 'roll-coin' : 'roll-die'}`} data-testid="card-roll" title={`${t.owner}'s card rolled this`}>
           <b>{t.sides === 2 ? rollText(t) : t.value}</b>
           <small>
             {t.owner} · {t.sides === 2 ? 'coin' : `d${t.sides}`}

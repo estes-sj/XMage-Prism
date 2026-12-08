@@ -228,6 +228,19 @@ for (const view of ['2d', '3d'] as const) {
     await expect.poll(() => played(page)).toContain(`discard 1${tag}`)
   })
 
+  test(`a card's coin and die land on the table by default, and a shuffled library riffles (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    const say = (lines: string[]) => page.evaluate((lines) => (window as unknown as { __xmageStore: { getState: () => { demoChange: (f: () => void, log: string[]) => void } } }).__xmageStore.getState().demoChange(() => {}, lines), lines)
+    const me = await page.evaluate(() => (window as unknown as { __xmageStore: { getState: () => { game: { state: { players: { you: boolean; name: string }[] } } } } }).__xmageStore.getState().game.state.players.find((p) => p.you)!.name)
+    await say([`${me} flipped Heads (source: Krark's Thumb)`, `[Roll a die] ${me} rolled a d20, result: 17`])
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __xmageStore: { getState: () => { game: { cardRolls?: unknown[] } } } }).__xmageStore.getState().game.cardRolls?.length ?? 0)).toBe(2)
+    if (view === '2d') await expect(page.locator('.card-roll-toy.roll-coin b')).toHaveText('Heads')
+    await say([`${me}'s library is shuffled`])
+    await expect.poll(() => played(page)).toContain(`shuffle${tag}`)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

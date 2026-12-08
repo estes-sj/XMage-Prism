@@ -16,7 +16,7 @@ const rollLines = (page: Page) =>
   )
 
 test('a d20, a d20 with advantage and coin flips are shown as toys with the engine result', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { cardRollToys: true } })))
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { rollToys: true } })))
   await seed(page, 'dice')
   const chips = page.getByTestId('card-roll')
 
@@ -60,11 +60,12 @@ test('a d20, a d20 with advantage and coin flips are shown as toys with the engi
   const flips = (await rollLines(page)).slice(2)
   expect(flips.length).toBeGreaterThan(0)
   expect(flips[0]).toMatch(/ flipped (Heads|Tails)/)
-  await expect(page.locator('.card-roll-toy.coin b').first()).toHaveText(flips[0].match(/flipped (Heads|Tails)/)![1])
+  await expect(page.locator('.card-roll-toy.roll-coin b').first()).toHaveText(flips[0].match(/flipped (Heads|Tails)/)![1])
   test.info().annotations.push({ type: 'log', description: (await rollLines(page)).join('\n') })
 })
 
 test('with the setting off, card rolls stay in the log only', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { rollToys: false } })))
   await seed(page, 'dice')
   await myCard(page, 'hand', 'Contact Other Plane').first().click()
   await payAndResolve(page, async () => (await rollLines(page)).length >= 1)
@@ -74,7 +75,7 @@ test('with the setting off, card rolls stay in the log only', async ({ page }) =
 
 test('on the 3D table a coin flip is a real coin that lands on the engine result', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { cardRollToys: true } }))
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { rollToys: true } }))
     localStorage.setItem('xmage.force3d', '1')
   })
   await seed(page, 'dice')

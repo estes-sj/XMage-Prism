@@ -458,7 +458,7 @@ export const useStore = create<Store>((set, get) => {
     const roll = parseCardRoll(line)
     if (!roll) return
     playKey(roll.sides === 2 ? 'coin_flip' : 'dice_roll')
-    if (!useSettings.getState().ui.cardRollToys) return
+    if (!useSettings.getState().ui.rollToys) return
     const added = cardRollToys(roll, game.state.players, Date.now())
     if (!added.length) return
     const ids = new Set(added.map((t) => t.id))
@@ -467,6 +467,17 @@ export const useStore = create<Store>((set, get) => {
     // drawn first at rolls 0, then raised so the 3D die tumbles to the engine's result
     setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.map((t) => (ids.has(t.id) ? { ...t, rolls: 1 } : t)) } : {})), 60)
     setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.filter((t) => !ids.has(t.id)) } : {})), CARD_ROLL_MS)
+  }
+
+  /** what a game log line plays besides the log: a card's die or coin, a library shuffled */
+  function gameLine(line: string) {
+    showCardRoll(line)
+    const g = get().game
+    if (!g?.state || g.replay || !/'s library is shuffled/.test(line)) return
+    playKey('shuffle')
+    const text = line.replace(/<[^>]*>/g, '')
+    const p = g.state.players.find((o) => text.includes(`${o.name}'s library is shuffled`))
+    if (p) useFx.getState().push([{ kind: 'shuffle', playerId: p.id }])
   }
 
   function handleEnvelope(env: Envelope) {
@@ -566,9 +577,7 @@ export const useStore = create<Store>((set, get) => {
         else if (message.messageType === 'GAME' && get().game) {
           const at = Date.now()
           pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''], logAt: [...(g.logAt ?? []).slice(-299), at] }))
-          showCardRoll(message.message ?? '')
-          const g = get().game
-          if (g?.state && !g.replay && /'s library is shuffled/.test(message.message ?? '')) playKey('shuffle')
+          gameLine(message.message ?? '')
         }
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
         return
@@ -668,6 +677,7 @@ export const useStore = create<Store>((set, get) => {
         end: u.end,
       }
     })
+    for (const line of u.log) gameLine(line)
   }
 
   /** Sends one command for the current game; an answer also clears the prompt so it cannot be answered twice. */

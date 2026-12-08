@@ -52,7 +52,8 @@ export interface UiSettings {
   /** draw a token that copies a card with that card's picture, when it has no token art */
   copyArt: boolean
   /** show the dice and coins cards roll as toys on the table for a few seconds */
-  cardRollToys: boolean
+  /** the dice and coins cards roll, shown on the table (named anew when it became on by default) */
+  rollToys: boolean
   /** answer Done for you on an opponent's turn, except where a choice is needed */
   autoPass: boolean
   /** draw the game as the flat 2D board or as a 3D table */
@@ -72,7 +73,7 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'peek', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, cardRollToys: false, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'peek', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1 }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -125,9 +126,11 @@ interface SettingsStore {
 }
 
 /** a choice saved before art tiles could switch by themselves: tiles stay tiles, whole cards now switch when crowded */
-export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string }>(ui: T): T {
+export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean }>(ui: T): T {
   if (ui.cardStyle === 'compact') ui.cardLook = 'compact'
   delete ui.cardStyle
+  // was off by default; on by default now, for those who never chose
+  delete ui.cardRollToys
   return ui
 }
 

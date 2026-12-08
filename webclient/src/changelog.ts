@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('The dice and coins cards roll now show on the table by default, on the flat board and the 3D table: on the flat board a coin is tossed turning over and over before it lands, and a die tumbles in from the side and bounces to rest. Settings, Board still turns them off'),
+      feature('A shuffled library splits in two and riffles back together, with Shuffled above it, on the flat board and the 3D table'),
+      fix('A coin a card flipped on the flat board shows as a gold coin with its result, not as a dark disc from the step rail'),
       feature('Milled cards riffle off the library into the graveyard, turning face up on the way, and a discarded card flies from the hand to the graveyard (another player\'s turns face up as it goes), on the flat board and the 3D table'),
       feature('Commander damage shows on the medallion of the player it hit: the commander\'s picture in a ring that fills toward 21 and turns red from 18. Each hit sends an ember from the commander to it, which pops with the damage beside it, on the flat board and the 3D table'),
       fix('Commander damage from 18 no longer pulses without end'),

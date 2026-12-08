@@ -1,6 +1,6 @@
 import { TAU, eIO, eIn, eOut, lerp, pr, seeded } from '../intro/kit'
 import type { Beat } from './runner'
-import { MOTES, cardBack, cardPicture, embers, glow, hash, pilePulse, ring, runeCircle } from './paint'
+import { MOTES, cardBack, cardPicture, embers, glow, glowText, hash, pilePulse, ring, runeCircle } from './paint'
 import { handAt, in3d, playerAt, squash, zoneAt, type Spot } from './where'
 import type { Card } from '../../../protocol/messages'
 import { imageCandidates } from '../../../images/resolver'
@@ -197,6 +197,34 @@ export function discardBeat(playerId: string, cards: Card[], from: { spot: Spot;
         flyTurn(g, a, to, u, w, h, c.img, c.back, -0.3)
       })
       pilePulse(g, to, t, 0.6 + shown.length * 0.14, cards.length > 1 ? `${cards.length} discarded` : 'Discarded')
+    },
+  }
+}
+
+/** shuffled: the library splits in two and riffles back together */
+export function shuffleBeat(playerId: string): Beat {
+  return {
+    name: 'shuffle',
+    dur: 1.4,
+    draw(g, t) {
+      const L = zoneAt(playerId, 'library')
+      if (!L) return
+      const w = Math.min(L.w, 64) * 0.84
+      const h = Math.min(L.h, 64 * 1.4) * 0.84
+      const s = pr(t, 0, 1.0)
+      if (s > 0 && s < 1) {
+        const split = Math.sin(Math.PI * Math.min(1, s * 1.6)) * Math.max(18, w * 0.45)
+        for (let i = 0; i < 10; i++) {
+          const left = i % 2 === 0
+          const drop = pr(s, 0.3 + i * 0.05, 0.42 + i * 0.05)
+          g.save()
+          g.translate(L.x + (left ? -split : split) * (1 - drop), L.y - 10 - i * 1.2 + drop * 10)
+          g.rotate((left ? -1 : 1) * 0.12 * (1 - drop))
+          cardBack(g, { x: 0, y: 0, w, h })
+          g.restore()
+        }
+      }
+      glowText(g, 'Shuffled', L.x, L.y - L.h / 2 - 16, 18, '#ffe4a3', pr(t, 0.7, 0.85) * (1 - pr(t, 1.1, 1.4)))
     },
   }
 }

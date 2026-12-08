@@ -32,6 +32,8 @@ export type FxEvent =
   | { kind: 'mill'; playerId: string; cards: Card[] }
   /** cards went from a player's hand to their graveyard; `was` the id it had in your hand */
   | { kind: 'discard'; playerId: string; cards: { card: Card; was: string | null }[] }
+  /** a player's library was shuffled (from the game log, not the table) */
+  | { kind: 'shuffle'; playerId: string }
   /** it became day or night */
   | { kind: 'daynight'; to: 'day' | 'night' }
   /** a permanent became tapped */
