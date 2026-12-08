@@ -23,7 +23,7 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-07',
+    date: '2026-12-08',
     items: [
       fix("A hand played revealed, as with Zur's Weirding, no longer opens a window each time it changes: click that player's hand count to see it"),
       feature('On the 3D table a hand you may see, played revealed or shared with you, lies face up instead of as card backs'),
