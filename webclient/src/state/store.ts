@@ -533,7 +533,8 @@ export const useStore = create<Store>((set, get) => {
           const at = Date.now()
           pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''], logAt: [...(g.logAt ?? []).slice(-299), at] }))
           showCardRoll(message.message ?? '')
-          if (get().game?.state && /'s library is shuffled/.test(message.message ?? '')) playKey('shuffle')
+          const g = get().game
+          if (g?.state && !g.replay && /'s library is shuffled/.test(message.message ?? '')) playKey('shuffle')
         }
         else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
         return
