@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Moving between the lobby, the deck editor and a game cross-fades: the old screen lifts away as the new one comes up, in browsers that support it and with animations on'),
+      fix('The deck editor\'s card search no longer says "No cards match" for a moment before its first search has even started'),
       feature('Messages slide in at the bottom right, stacked so a notice and an error no longer cover each other, each with a × to close it'),
       fix('A dialog with tabs, such as Settings, keeps its top edge in place when you switch to a tab of another height, instead of jumping'),
       feature('The table you sit at while it fills is a card at the top of the lobby: its seats filling up, Add a computer, Start the game once it is full, and Leave or Remove'),

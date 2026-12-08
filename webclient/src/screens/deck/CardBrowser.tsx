@@ -51,7 +51,8 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
   const [images, setImages] = useState(true)
   const [cards, setCards] = useState<CardResult[]>([])
   const [more, setMore] = useState(false)
-  const [busy, setBusy] = useState(false)
+  // busy from the start: the first search is on its way, the list is not empty
+  const [busy, setBusy] = useState(true)
   const [failed, setFailed] = useState<string | null>(null)
   const request = useRef(0)
 

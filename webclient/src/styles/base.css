@@ -435,3 +435,23 @@ kbd {
     animation: none;
   }
 }
+
+/* ---------- moving between the lobby, the deck editor and a game: the old screen lifts away as the new one comes up ---------- */
+::view-transition-old(root) {
+  animation: screen-out 0.36s var(--ease-in-out) both;
+}
+::view-transition-new(root) {
+  animation: screen-in 0.36s var(--ease-out) both;
+}
+@keyframes screen-out {
+  to {
+    opacity: 0;
+    scale: 1.03;
+    filter: blur(6px);
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}

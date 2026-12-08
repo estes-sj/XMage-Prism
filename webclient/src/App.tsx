@@ -1,5 +1,6 @@
 import { Loading } from './components/Loading'
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { FirstSetup, setupDone } from './components/setup/FirstSetup'
 import { Demo } from './demo/Demo'
 import { GameScreen } from './components/game/GameScreen'
@@ -21,6 +22,24 @@ function useHash(): string {
     return () => window.removeEventListener('hashchange', on)
   }, [])
   return hash
+}
+
+type Screen = 'login' | 'lobby' | 'editor' | 'game'
+
+/**
+ * The screen on show, which follows `screen` through a cross-fade where the browser has view transitions: the old screen
+ * lifts away while the new one comes up. Signing in and out, and leaving a game, swap at once.
+ */
+function useScreenTransition(screen: Screen): Screen {
+  const [shown, setShown] = useState(screen)
+  useEffect(() => {
+    if (shown === screen) return
+    const fade = 'startViewTransition' in document && document.documentElement.dataset.motion === 'on' && shown !== 'login' && screen !== 'login' && shown !== 'game'
+    if (fade) document.startViewTransition(() => flushSync(() => setShown(screen)))
+    else setShown(screen)
+  }, [screen, shown])
+  // a game that is gone is never drawn while the swap waits
+  return shown === 'game' && screen !== 'game' ? screen : shown === 'login' && screen !== 'login' ? screen : shown
 }
 
 export default function App() {
@@ -63,14 +82,17 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [notice, clearNotice])
 
+  const screen = !signedInNow ? 'login' : inGame ? 'game' : editing ? 'editor' : 'lobby'
+  const shown = useScreenTransition(screen)
+
   if (demo) return <Demo name={demo} />
   if (hash === '#/gallery') return <Gallery />
 
-  const signedIn = (status === 'open' || reconnecting) && username !== ''
+  const signedIn = signedInNow
 
   return (
     <>
-      {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
+      {shown === 'login' ? <Login /> : shown === 'game' ? <GameScreen /> : shown === 'editor' ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signIn !== null && (
