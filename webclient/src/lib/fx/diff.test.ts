@@ -127,6 +127,14 @@ describe('diffGame', () => {
     expect(diffGame(base, next)).toContainEqual(expect.objectContaining({ kind: 'leave', id: card.id, to: 'hand' }))
   })
 
+  it('sees a permanent turn to its other face, and only once', () => {
+    const next = clone(base)
+    const card = next.players[0].battlefield[0]
+    card.permanent = { ...card.permanent!, transformed: true }
+    expect(diffGame(base, next)).toContainEqual({ kind: 'transform', id: card.id, card, playerId: next.players[0].id })
+    expect(kinds(diffGame(next, clone(next)))).not.toContain('transform')
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]

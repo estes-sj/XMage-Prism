@@ -21,6 +21,8 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return animated ? null : 'combat_hit'
     case 'attach':
       return 'tap'
+    case 'transform':
+      return 'play_card'
     case 'countered':
       return 'destroy'
     case 'attack':

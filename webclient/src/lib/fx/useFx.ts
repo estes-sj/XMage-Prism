@@ -107,6 +107,8 @@ function describe(e: FxEvent): string {
       return `strike ${e.hits.length}`
     case 'tap':
       return 'tap'
+    case 'transform':
+      return `transform ${e.card.name}`
     case 'damage':
       return 'damage'
     case 'countered':
@@ -129,7 +131,7 @@ function describe(e: FxEvent): string {
 /** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
 function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot'> {
   if (typeof document === 'undefined' || !motionOn()) return {}
-  if (event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) {
+  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) || event.kind === 'transform') {
     const spot = cardAt(event.id)
     return spot ? { spot, img: in3d() ? null : pictureOf(cardEl(event.id)) } : {}
   }

@@ -20,6 +20,8 @@ export type FxEvent =
   | { kind: 'attach'; id: string; card: Card; from: string | null; to: string }
   /** `you` when it is your life; `combat` when it changed in a combat damage step */
   | { kind: 'life'; playerId: string; delta: number; life: number; you: boolean; combat: boolean }
+  /** a permanent turned to its other face (transformed, or a flip card flipped) */
+  | { kind: 'transform'; id: string; card: Card; playerId: string }
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
@@ -102,6 +104,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const was = before.card.permanent?.attachedTo || null
     const now = card.permanent?.attachedTo || null
     if (now && now !== was) out.push({ kind: 'attach', id, card, from: was, to: now })
+    const face = (c: Card) => `${!!c.permanent?.transformed}${!!c.permanent?.flipped}`
+    if (face(card) !== face(before.card)) out.push({ kind: 'transform', id, card, playerId: player.id })
   }
 
   // what is left of the stack's leavers did not become a permanent: it resolved (unless taken back by Undo, to the hand)

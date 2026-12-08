@@ -12,6 +12,7 @@ import { cardAt, spotOf } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
+import { transformBeat } from './fx/transform'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -232,6 +233,12 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const owner = useFx.getState().owners[e.id] ?? null
       const from = { ...spotOf(fx.from), rot: false }
       addBeat(e.how === 'fizzled' ? fizzleBeat(e.id, from, fx.img ?? null, owner) : shatterBeat(e.id, from, fx.img ?? null, fx.by ? spotOf(fx.by) : null, owner), k)
+      return true
+    }
+    case 'transform': {
+      if (!fx.spot || out.busy) return true
+      if (!cardAt(e.id) && age < WAIT_MS) return false
+      addBeat(transformBeat(e.id, fx.spot, fx.img ?? null, e.card.name, k), k)
       return true
     }
     case 'wipe':

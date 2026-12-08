@@ -13,7 +13,7 @@ import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
-import { useGlide } from './motion'
+import { useGlide, useTurnOver } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -24,6 +24,7 @@ import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, relea
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
+import { TURN_S } from '../fx/transform'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
 const ATTACK = '#ee6464'
@@ -124,6 +125,9 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
   const perm = card.permanent
+  // a permanent that transforms or flips turns over to its other face
+  const [turning, oldFace] = useTurnOver(perm ? `${!!perm.transformed}${!!perm.flipped}` : '', texture, TURN_S)
+  const face = oldFace ?? texture
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
   const phased = (!!perm && !perm.phasedIn) || leaving
   const over = (e: ThreeEvent<PointerEvent>) => {
@@ -146,23 +150,25 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
             <meshBasicMaterial color="#000" transparent opacity={0.35} />
           </mesh>
         )}
-        {border && (
-          <mesh position-z={-0.0005}>
-            <planeGeometry args={[w + 0.12, h + 0.12]} />
-            {/* pushed back in depth: seen from far, the outline would otherwise show through the card */}
-            <meshBasicMaterial color={border} toneMapped={false} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={4} />
+        <group ref={turning}>
+          {border && (
+            <mesh position-z={-0.0005}>
+              <planeGeometry args={[w + 0.12, h + 0.12]} />
+              {/* pushed back in depth: seen from far, the outline would otherwise show through the card */}
+              <meshBasicMaterial color={border} toneMapped={false} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={4} />
+            </mesh>
+          )}
+          <mesh
+            name={leaving ? undefined : card.id}
+            onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
+            onPointerOver={over}
+            onPointerOut={out}
+          >
+            <planeGeometry args={[w, h]} />
+            {/* keyed: three only rebuilds the shader for a map when the material is new */}
+            <meshBasicMaterial key={face?.uuid ?? 'none'} map={face} color={leaving ? '#5a4038' : !face ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
           </mesh>
-        )}
-        <mesh
-          name={leaving ? undefined : card.id}
-          onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
-          onPointerOver={over}
-          onPointerOut={out}
-        >
-          <planeGeometry args={[w, h]} />
-          {/* keyed: three only rebuilds the shader for a map when the material is new */}
-          <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={leaving ? '#5a4038' : !texture ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
-        </mesh>
+        </group>
       </group>
       {badges && <Badges card={card} w={w} h={h} turn={turn + (tapped ? Math.PI / 2 : 0)} />}
     </group>

@@ -172,6 +172,15 @@ for (const view of ['2d', '3d'] as const) {
     await expect.poll(() => played(page)).toContain(`tokens 5${tag}`)
   })
 
+  test(`a permanent that transforms turns over to its other face (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    // a card with a back face, so its picture is there
+    await change(page, 'const them = g.players.find((p) => !p.you); const c = them.battlefield.find((c) => c.types.includes("Creature")); c.name = "Insectile Aberration"; c.setCode = "ISD"; c.number = "51"; c.twoFaced = true; c.permanent.transformed = true')
+    await expect.poll(() => played(page)).toContain(`transform${tag}`)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

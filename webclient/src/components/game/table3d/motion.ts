@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Group } from 'three'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSettings } from '../../../lib/useSettings'
@@ -55,4 +55,45 @@ export function useGlide({ x, y, z, turn }: Pose, glide: boolean, from?: Partial
     invalidate()
   })
   return ref
+}
+
+/**
+ * A card turning over to its other face when `face` changes: the group turns about the card's long side and lifts,
+ * showing `shown` as it was (the old face) until it is edge on, then the new one. Returns the group and the old face
+ * while it shows.
+ */
+export function useTurnOver<T>(face: string, shown: T, seconds: number) {
+  const ref = useRef<Group>(null)
+  const [old, setOld] = useState<T | null>(null)
+  const last = useRef(face)
+  const start = useRef(-1)
+  const invalidate = useThree((s) => s.invalidate)
+  useLayoutEffect(() => {
+    if (last.current === face) return
+    last.current = face
+    if (!motionOn()) return
+    // the picture has not changed yet: it changes once the new face's texture is taken, after this
+    setOld(shown)
+    start.current = performance.now()
+    invalidate()
+    // only a new face starts a turn
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [face, invalidate])
+  useFrame(() => {
+    const g = ref.current
+    if (start.current < 0 || !g) return
+    const u = (performance.now() - start.current) / 1000 / (seconds / (useSettings.getState().ui.animSpeed || 1))
+    if (u >= 0.5) setOld(null)
+    if (u >= 1) {
+      g.rotation.y = 0
+      g.position.z = 0
+      start.current = -1
+    } else {
+      const k = u < 0.5 ? (u / 0.5) ** 3 : 1 - (1 - (u - 0.5) / 0.5) ** 3
+      g.rotation.y = u < 0.5 ? (k * Math.PI) / 2 : (-(1 - k) * Math.PI) / 2
+      g.position.z = 0.5 * Math.sin(Math.PI * u)
+    }
+    invalidate()
+  })
+  return [ref, old] as const
 }
