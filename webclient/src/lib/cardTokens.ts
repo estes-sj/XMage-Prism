@@ -7,20 +7,33 @@ let loading: Promise<CardTokens> | null = null
 
 /** Which tokens each card makes (Scryfall's related cards, made by Mage.Server.WebGateway/tools/scryfall-bulk.mjs), loaded on first use. */
 export function loadCardTokens(): Promise<CardTokens> {
-  loading ??= import('../images/card-tokens.json').then((m) => m.default as CardTokens)
+  // a failed download is not kept: the next use tries again
+  loading ??= import('../images/card-tokens.json').then(
+    (m) => m.default as CardTokens,
+    (e: unknown) => {
+      loading = null
+      throw e
+    },
+  )
   return loading
 }
 
-export function useCardTokens(): CardTokens | null {
+/** The token list, whether its download failed, and a way to try again. */
+export function useCardTokens(): { map: CardTokens | null; failed: boolean; retry: () => void } {
   const [map, setMap] = useState<CardTokens | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
   useEffect(() => {
     let alive = true
-    void loadCardTokens().then((m) => alive && setMap(m))
+    loadCardTokens().then(
+      (m) => alive && setMap(m),
+      () => alive && setFailed(true),
+    )
     return () => {
       alive = false
     }
-  }, [])
-  return map
+  }, [tries])
+  return { map, failed, retry: () => (setFailed(false), setTries((n) => n + 1)) }
 }
 
 /** The token names the deck's cards make, sorted. */

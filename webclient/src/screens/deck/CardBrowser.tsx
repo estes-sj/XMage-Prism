@@ -5,6 +5,7 @@ import { ManaCost } from '../../lib/richText'
 import { toCard } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
 import { PrintPicker, PrintsChip } from './PrintPicker'
+import { Skel } from '../../components/Skeleton'
 
 const COLORS = ['W', 'U', 'B', 'R', 'G', 'C']
 const TYPES = ['Land', 'Creature', 'Artifact', 'Sorcery', 'Instant', 'Enchantment', 'Planeswalker']
@@ -162,8 +163,17 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
         </span>
       </div>
 
-      {failed && <p className="bad small-text">{failed}</p>}
-      <div className={`results ${images ? 'images' : 'list'}`} onMouseLeave={() => onPreview(null)}>
+      {failed && (
+        <p className="bad small-text">
+          {failed}{' '}
+          <button className="small" onClick={() => void run(0)}>
+            Try again
+          </button>
+        </p>
+      )}
+      {/* old results dim while a new search runs; the first search shows a shimmering grid */}
+      <div className={`results ${images ? 'images' : 'list'} ${busy && cards.length ? 'stale' : ''}`} onMouseLeave={() => onPreview(null)} aria-busy={busy}>
+        {busy && !cards.length && Array.from({ length: images ? 12 : 10 }, (_, i) => (images ? <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} /> : <Skel key={i} w={`${50 + ((i * 17) % 40)}%`} />))}
         {images
           ? cards.map((c) => (
               <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)} title="Double-click to add to the deck, alt + double-click for the sideboard">

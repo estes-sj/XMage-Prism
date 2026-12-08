@@ -19,6 +19,7 @@ import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 import { bracketName, useDeckBracket } from './lobby/Computers'
 import { askText, choose, confirmBox } from '../lib/ask'
+import { Loading, Spinner } from '../components/Loading'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
@@ -70,6 +71,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [loadedName, setLoadedName] = useState('')
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
+  // the deck the editor opens with is on its way from the server
+  const [opening, setOpening] = useState(() => !!editing || !!deckText.trim())
+  const [saving, setSaving] = useState(false)
   // hold Z to enlarge the card under the pointer, as in the game
   const zoomed = useZoom(shown)
   const tilt = useTilt<HTMLDivElement>()
@@ -81,16 +85,16 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let alive = true
     void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => alive && setSets(r.sets))
-    if (editing) void open(editing.name, editing.text)
-    else if (deckText.trim()) {
-      void rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then(
-        (r) => {
-          if (!alive) return
-          setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
-          setMissing(r.deck.missing ?? [])
-        },
-      )
-    }
+    const opened = editing
+      ? open(editing.name, editing.text)
+      : deckText.trim()
+        ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
+            if (!alive) return
+            setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
+            setMissing(r.deck.missing ?? [])
+          })
+        : null
+    opened?.catch((e: unknown) => alive && flash(`Could not open the deck: ${e instanceof Error ? e.message : String(e)}`)).finally(() => alive && setOpening(false))
     return () => {
       alive = false
     }
@@ -102,9 +106,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     setDeck(fn)
     setDirty(true)
   }
+  // one note at a time: a new one restarts the clock instead of being cut short by the last one's timer
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(noteTimer.current), [])
   const flash = (text: string) => {
     setNote(text)
-    setTimeout(() => setNote(null), 2500)
+    clearTimeout(noteTimer.current)
+    noteTimer.current = setTimeout(() => setNote(null), 2500)
   }
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
@@ -228,6 +236,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       if (!how || how === 'cancel') return false
       if (how === 'rename') oldName = loadedName
     }
+    setSaving(true)
     try {
       await saveDeck(savedOf(deck, name), oldName)
       setDeck({ ...deck, name })
@@ -238,6 +247,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e))
       return false
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -353,7 +364,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             {badge.text}
           </button>
         )}
-        <button onClick={() => void save()}>Save</button>
+        <button onClick={() => void save()} disabled={saving || opening}>
+          {saving && <Spinner />}
+          Save
+        </button>
         <button className="primary" onClick={done} title="Use this deck in the lobby">
           Use this deck
         </button>
@@ -366,7 +380,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <aside className="left">
           <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} />
         </aside>
-        <main className="right">
+        <main className={`right ${opening ? 'opening' : ''}`}>
+          {opening && <Loading label="Opening the deck" delay />}
           <MissingCards
             missing={missing}
             colors={colors}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../state/store'
 import { Modal } from './Modal'
 import { confirmBox } from '../../lib/ask'
+import { Skel } from '../Skeleton'
 
 interface SavedGame {
   gameId: string
@@ -57,6 +58,12 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
         <strong>Warning: a load replaces the whole board and is not a perfect copy.</strong> It brings back cards in every zone, tapped state, counters, controllers, attachments, face-down and transformed cards, copies, life, player counters, emblems, the monarch, the initiative, day or night, commander tax and damage, the match timer with each player's time left, and the turn number. It does not bring back effects that last "until end of turn" or "for as long as" (a card exiled by Banishing Light stays exiled), permission to play exiled cards (adventure, foretell, plot, "you may play it this turn"), the "except" parts of copies, dungeon progress, or phased-out status. Check the board after loading and fix the rest by hand. The full list is in the docs, under Recovering a broken game.
       </div>
       {message && <p data-testid="saved-boards-message">{message}</p>}
+      {!games && !message && (
+        <div className="saved-board" aria-hidden="true">
+          <Skel w="60%" />
+          <Skel w="35%" />
+        </div>
+      )}
       {games?.length === 0 && <p className="muted">No saved games that a player of this game played in.</p>}
       {games?.map((g) => (
         <div key={g.gameId} className="saved-board">

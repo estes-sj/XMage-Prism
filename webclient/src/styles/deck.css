@@ -614,3 +614,18 @@ ul.legality {
 .token-fits {
   color: #8fd19e;
 }
+
+/* a search on its way: the old results dim, the first one shimmers */
+.results {
+  transition: opacity 0.2s;
+}
+.results.stale {
+  opacity: 0.5;
+}
+.results.list .skel {
+  margin: 7px 6px;
+}
+/* the editor's first deck on its way: the loader stands in for the overview and the lists */
+.right.opening > :not(.loading-block) {
+  display: none;
+}

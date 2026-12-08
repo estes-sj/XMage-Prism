@@ -3,27 +3,28 @@ import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { Rich } from '../../lib/richText'
+import { SkeletonRows } from '../../components/Skeleton'
 
 /** The main room's chat, shared by everyone signed in. */
 export function RoomChat() {
   const chat = useStore((s) => s.roomChat)
   const send = useStore((s) => s.sendRoomChat)
   const [text, setText] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  // only the chat's own box scrolls to the new line, never the page around it
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [chat.length])
   return (
     <section className="card-panel" data-testid="room-chat">
       <h2>Lobby chat</h2>
-      <div className="chat-log">
+      <div className="chat-log" ref={log}>
         {chat.map((m, i) => (
           <div key={i} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
             {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
             <Rich html={m.message} />
           </div>
         ))}
-        <div ref={end} />
       </div>
       <form
         className="row"
@@ -42,13 +43,13 @@ export function RoomChat() {
   )
 }
 
-/** Polls a read-only list from the gateway while the lobby is open. */
-function usePolled<T>(type: string, key: string, every: number): T[] {
+/** Polls a read-only list from the gateway while the lobby is open; null until the first answer. */
+function usePolled<T>(type: string, key: string, every: number): T[] | null {
   const rpc = useStore((s) => s.rpc)
-  const [rows, setRows] = useState<T[]>([])
+  const [rows, setRows] = useState<T[] | null>(null)
   useEffect(() => {
     let live = true
-    const load = () => void rpc<Record<string, T[]>>(type).then((r) => live && setRows(r[key] ?? []), () => {})
+    const load = () => void rpc<Record<string, T[]>>(type).then((r) => live && setRows(r[key] ?? []), () => live && setRows((old) => old ?? []))
     load()
     const timer = setInterval(load, every)
     return () => {
@@ -60,10 +61,11 @@ function usePolled<T>(type: string, key: string, every: number): T[] {
 }
 
 export function Players() {
-  const users = usePolled<RoomUser>('roomUsers', 'users', 10000)
+  const polled = usePolled<RoomUser>('roomUsers', 'users', 10000)
+  const users = polled ?? []
   return (
     <section className="card-panel" data-testid="room-users">
-      <h2>Players online ({users.length})</h2>
+      <h2>Players online{polled && ` (${users.length})`}</h2>
       <div className="table-scroll">
       <table className="tables">
         <thead>
@@ -75,6 +77,7 @@ export function Players() {
           </tr>
         </thead>
         <tbody>
+          {!polled && <SkeletonRows cols={4} />}
           {users.map((u) => (
             <tr key={u.name}>
               <td className="who">
@@ -94,7 +97,8 @@ export function Players() {
 }
 
 export function FinishedMatches() {
-  const matches = usePolled<FinishedMatch>('finishedMatches', 'matches', 15000).filter((m) => !m.tournament)
+  const polled = usePolled<FinishedMatch>('finishedMatches', 'matches', 15000)
+  const matches = (polled ?? []).filter((m) => !m.tournament)
   const startReplay = useStore((s) => s.startReplay)
   const fmt = (t: number) => (t ? new Date(t).toLocaleString() : '')
   return (
@@ -114,6 +118,7 @@ export function FinishedMatches() {
           </tr>
         </thead>
         <tbody>
+          {!polled && <SkeletonRows cols={7} />}
           {matches.map((m) => (
             <tr key={m.id}>
               <td>{m.name}</td>
@@ -132,7 +137,7 @@ export function FinishedMatches() {
               </td>
             </tr>
           ))}
-          {matches.length === 0 && (
+          {polled && matches.length === 0 && (
             <tr>
               <td colSpan={7} className="muted">
                 Nothing has finished since the server started.

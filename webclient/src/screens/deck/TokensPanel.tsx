@@ -59,6 +59,13 @@ export function MyTokenArt({ onClose }: { onClose: () => void }) {
     <Modal title={`Your token art${arts ? ` (${arts.length}/${MAX_ARTS})` : ''}`} wide onClose={onClose} testId="my-token-art">
       <p className="muted small-text">Upload art from a token's picker in the Tokens panel. Everyone at the table sees the art your deck picks.</p>
       {error && <p className="bad small-text">{error}</p>}
+      {!arts && !error && (
+        <div className="print-grid" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="skel card" style={{ width: 118 }} />
+          ))}
+        </div>
+      )}
       {arts && !arts.length && <p className="muted">You have not uploaded any token art yet.</p>}
       <div className="print-grid">
         {arts?.map((a) => (
@@ -80,9 +87,20 @@ export function MyTokenArt({ onClose }: { onClose: () => void }) {
  * the set of the card that makes it, as XMage always did.
  */
 export function TokensPanel({ deck, onChoose, onPreview }: { deck: Deck; onChoose: (token: { name: string; pt: string | null }, print: TokenPrint | null) => void; onPreview: (card: Card | null) => void }) {
-  const map = useCardTokens()
+  const { map, failed, retry } = useCardTokens()
   const [picking, setPicking] = useState<TokenVariant | null>(null)
   const variants = map ? tokenVariants(deck, map) : []
+  if (failed && deck.main.length)
+    return (
+      <section className="deck-view tokens-panel" data-testid="deck-tokens">
+        <p className="bad small-text">
+          The list of which cards make tokens did not load.{' '}
+          <button className="small" onClick={retry}>
+            Try again
+          </button>
+        </p>
+      </section>
+    )
   if (!variants.length) return null
   // a choice for this size, else one for the whole name, as the game looks them up
   const chosenFor = (v: { name: string; pt: string | null }) => deck.tokens?.find((t) => t.name === v.name && (t.pt ?? null) === v.pt) ?? deck.tokens?.find((t) => t.name === v.name && !t.pt) ?? null

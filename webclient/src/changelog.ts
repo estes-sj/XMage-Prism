@@ -25,6 +25,11 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Lists still on their way shimmer instead of looking empty: players online, finished matches, saved boards, your token art, and the first card search. A new search dims the old results until it comes back'),
+      feature('The deck editor shows a loader while it opens a deck, and Save shows that it is saving'),
+      fix('A card search or the token list that fails to load offers Try again; before, a failed token list stayed failed until the page was reloaded'),
+      fix('A new message in the lobby chat scrolls only the chat, not the whole page'),
+      fix('A note in the deck editor\'s top bar is no longer cut short by the timer of the note before it'),
       feature('Card pictures come up out of a soft blur over the card\'s text when they arrive, on the flat board and on the 3D table, instead of popping in'),
       feature('A new loader: a gold rune circle turning, in place of the plain ring, with the steps of what is happening where there are some'),
       feature('Signing in shows its steps (connecting, signing in, getting tables and players) and stays until the lobby has its lists, so the lobby no longer opens on an empty list first'),
