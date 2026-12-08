@@ -73,6 +73,8 @@ export function Login() {
   const connect = useStore((s) => s.connect)
   const register = useStore((s) => s.register)
   const status = useStore((s) => s.status)
+  // busy until the lobby has its lists, not only until the socket opens
+  const busy = useStore((s) => s.signIn !== null) || status === 'connecting'
   const [name, setName] = useState(savedName)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
@@ -162,8 +164,8 @@ export function Login() {
         )}
           </>
         )}
-        <button className="primary" disabled={!valid || status === 'connecting'}>
-          {status === 'connecting' ? (
+        <button className="primary" disabled={!valid || busy}>
+          {busy ? (
             <>
               <Spinner />
               Connecting…

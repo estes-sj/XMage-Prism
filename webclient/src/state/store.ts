@@ -117,6 +117,8 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** while signing in, which step it is on: 0 connecting, 1 signing in, 2 getting the lobby's lists */
+  signIn: { step: number; name: string } | null
   /** which try it is on, and when the next one starts (0 while a try runs, or while the browser says it is offline) */
   retry: { attempt: number; of: number; at: number; offline: boolean } | null
   /** starts the next reconnect try now instead of waiting */
@@ -180,6 +182,8 @@ interface Store {
   submitDeck: (deck: { main: DeckRequest['main']; sideboard: DeckRequest['sideboard'] }, final: boolean) => Promise<void>
   startMatch: (tableId: string) => Promise<void>
   leaveGame: () => void
+  /** asks the server for the game again, when the table is slow to come */
+  rejoinGame: () => Promise<void>
   sendChat: (message: string) => Promise<void>
   applyEngineSettings: (settings: Settings) => Promise<void>
   loadFixture: (state: Game, prompt: Prompt | null) => void
@@ -340,7 +344,7 @@ export const useStore = create<Store>((set, get) => {
   const opening = (label: string) => {
     set({ opening: label })
     clearTimeout(openingTimer)
-    openingTimer = setTimeout(() => set({ opening: null }), 30_000)
+    openingTimer = setTimeout(() => get().opening && set({ opening: null, error: `${label.replace(/…$/, '')}: the server did not answer in 30 seconds. Try again from the lobby.` }), 30_000)
   }
 
   /**
@@ -682,6 +686,7 @@ export const useStore = create<Store>((set, get) => {
     status: 'idle',
     reconnecting: false,
     retry: null,
+    signIn: null,
     retryNow: () => wake?.(),
     opening: null,
     remote: null,
@@ -741,7 +746,9 @@ export const useStore = create<Store>((set, get) => {
         gatewayUrl = url
         loginPassword = password
         loginRemote = remote
+        set({ signIn: { step: 0, name: username } })
         await client.connect(url)
+        set({ signIn: { step: 1, name: username } })
         const { connected, registered, remote: on, remoteSessionId } = await client.call<{ connected: boolean; registered: boolean; remote?: string; remoteSessionId?: string }>('connect', {
           username,
           password,
@@ -752,21 +759,23 @@ export const useStore = create<Store>((set, get) => {
         keepRemoteSession(username, remote, remoteSessionId)
         if (!connected) {
           client.close()
-          set({ error: 'The server refused this username' })
+          set({ error: 'The server refused this username', signIn: null })
           return false
         }
         signedOut = false
-        set({ username, registered: !!registered, remote: on ?? null, error: null })
+        set({ username, registered: !!registered, remote: on ?? null, error: null, signIn: { step: 2, name: username } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
         keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)
         const { state } = await client.call<{ state: ServerState }>('serverState')
         set({ serverState: state })
         await get().refreshLobby()
+        set({ signIn: null })
         void joinRoomChat()
         return true
       } catch (e) {
         fail(e)
+        set({ signIn: null })
         return false
       }
     },
@@ -935,6 +944,11 @@ export const useStore = create<Store>((set, get) => {
     leaveGame() {
       set({ game: null, chat: [] })
       if (!get().demo) void get().refreshLobby()
+    },
+
+    async rejoinGame() {
+      const game = get().game
+      if (game && !game.replay && !get().demo) await joinGame(game.gameId, game.watching)
     },
 
     async toy(command, payload) {

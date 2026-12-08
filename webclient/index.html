@@ -7,9 +7,19 @@
     <meta name="theme-color" content="#0b0d12" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>XMage</title>
+    <style>
+      /* the boot splash: shown while the client downloads, replaced when it starts */
+      html { background: #0b0906; }
+      .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(ellipse at 50% 45%, #1a1510, #070504 70%); color: #f1e3bd; font-family: Georgia, 'Palatino Linotype', serif; animation: boot-in 0.4s 0.15s both; }
+      .boot b { font-size: 60px; font-weight: 600; font-variant: small-caps; letter-spacing: 0.06em; }
+      .boot i { margin-top: -10px; font: 12px system-ui, sans-serif; letter-spacing: 0.5em; text-transform: uppercase; color: #e9c566; }
+      .boot span { width: 48px; height: 48px; margin-top: 14px; border-radius: 50%; border: 2px solid #e9c56633; border-top-color: #e9c566; animation: boot-spin 1.4s linear infinite; }
+      @keyframes boot-spin { to { rotate: 360deg; } }
+      @keyframes boot-in { from { opacity: 0; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading XMage"><b>XMage</b><i>Tabletop</i><span></span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

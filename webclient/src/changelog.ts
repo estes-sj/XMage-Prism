@@ -25,6 +25,11 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('A new loader: a gold rune circle turning, in place of the plain ring, with the steps of what is happening where there are some'),
+      feature('Signing in shows its steps (connecting, signing in, getting tables and players) and stays until the lobby has its lists, so the lobby no longer opens on an empty list first'),
+      feature('While the cards are dealt, a few card backs riffle and a Leave button is always there; after 15 seconds it says it is still waiting and offers Try again'),
+      feature('The page shows the XMage name and a turning ring while the client downloads, instead of an empty page'),
+      fix('Opening a game or a replay that the server never opens ends after 30 seconds with a message, instead of the wait just vanishing'),
       feature('Dialogs rise in softly, and when one question follows another the dimmed backdrop fades instead of blinking off and on. Both follow the animation settings and the system\'s reduced motion'),
       feature('When the connection drops, the banner shows which try it is on with a countdown and a Try now button, and waits for the network to come back instead of using up its tries while the computer is offline'),
       fix('While the connection is down the screen is veiled and the question stays on screen, so a click or an answer is no longer lost on the way; the server asks again once it is back'),

@@ -2491,7 +2491,7 @@ kbd {
   cursor: help;
 }
 
-/* ---------- waits: a gold ring and what is happening ---------- */
+/* ---------- waits: the rune mark and what is happening ---------- */
 .loading-block,
 .loading-veil {
   display: grid;
@@ -2511,22 +2511,6 @@ kbd {
   background: #0b0906cc;
   backdrop-filter: blur(2px);
 }
-.loading-ring {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--acc-hi) 22%, transparent);
-  border-top-color: var(--acc-hi);
-  animation: loading-spin 0.9s linear infinite;
-}
-.loading-ring.small {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  border-width: 2px;
-  margin-right: 7px;
-  vertical-align: -2px;
-}
 .loading-label {
   font-family: var(--display);
   font-size: 20px;
@@ -2537,13 +2521,168 @@ kbd {
   color: var(--muted);
   font-size: 13px;
 }
-@keyframes loading-spin {
+/* a quick wait never shows: it fades in only after 300 ms */
+.loading-veil.delayed,
+.loading-block.delayed {
+  animation: loading-late 0.25s 0.3s both;
+}
+@keyframes loading-late {
+  from {
+    opacity: 0;
+  }
+}
+.loading-veil {
+  background: radial-gradient(ellipse at 50% 45%, #1a1510e6, #070504f2 70%);
+  backdrop-filter: blur(3px);
+}
+.loading-veil .loading-label {
+  font-size: 24px;
+  letter-spacing: 0.05em;
+}
+.loading-detail {
+  max-width: 420px;
+}
+.loading-steps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  font-size: 14px;
+  color: #7d7364;
+}
+.loading-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: color 0.3s;
+}
+.loading-steps .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.loading-steps .done {
+  color: #c9b98f;
+}
+.loading-steps .done .dot {
+  background: var(--acc-hi);
+  border-color: var(--acc-hi);
+}
+.loading-steps .now {
+  color: #f1e3bd;
+}
+.loading-steps .now .dot {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc-hi) 25%, transparent);
+  animation: rune-breathe 1.2s ease-in-out infinite;
+}
+
+/* the rune mark: a wait keeps moving even with animations off, a frozen one looks broken; reduced motion slows it */
+.rune-mark {
+  flex: none;
+  overflow: visible;
+}
+.rune-mark .outer {
+  fill: none;
+  stroke: color-mix(in srgb, var(--acc-hi) 22%, transparent);
+  stroke-width: 2;
+}
+.rune-mark .sweep {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 22 78;
+  transform-origin: 32px 32px;
+  animation: rune-spin 1.4s linear infinite;
+}
+.rune-mark.small .outer,
+.rune-mark.small .sweep {
+  stroke-width: 7;
+}
+.rune-mark .ticks {
+  stroke: color-mix(in srgb, var(--acc-hi) 70%, transparent);
+  stroke-width: 1.2;
+  fill: none;
+  transform-origin: 32px 32px;
+  animation: rune-spin 9s linear infinite reverse;
+}
+.rune-mark .inner {
+  fill: none;
+  stroke: color-mix(in srgb, var(--acc-hi) 45%, transparent);
+  stroke-width: 1;
+}
+.rune-mark .core {
+  fill: none;
+  stroke: var(--acc-hi);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transform-origin: 32px 32px;
+  animation: rune-breathe 2.2s ease-in-out infinite;
+}
+button .rune-mark.small {
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+@keyframes rune-spin {
   to {
     rotate: 360deg;
   }
 }
+@keyframes rune-breathe {
+  50% {
+    opacity: 0.35;
+    scale: 0.86;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .loading-ring {
-    animation-duration: 2.4s;
+  .rune-mark .sweep {
+    animation-duration: 3.2s;
+  }
+  .rune-mark .ticks,
+  .rune-mark .core,
+  .loading-steps .now .dot {
+    animation: none;
+  }
+}
+
+/* ---------- dealing the cards: five backs riffling while the table is on its way ---------- */
+.deal-shuffle {
+  position: relative;
+  width: 70px;
+  height: 98px;
+  margin-bottom: 14px;
+}
+.deal-shuffle .card-back {
+  box-shadow: 0 8px 18px #000a;
+  animation: 1.6s ease-in-out infinite both;
+}
+@keyframes riffle-left {
+  50% {
+    translate: -46px -10px;
+    rotate: -10deg;
+    z-index: 0;
+  }
+  from,
+  to {
+    z-index: 10;
+  }
+}
+@keyframes riffle-right {
+  50% {
+    translate: 46px -10px;
+    rotate: 10deg;
+    z-index: 0;
+  }
+  from,
+  to {
+    z-index: 10;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal-shuffle .card-back {
+    animation-duration: 4s;
   }
 }

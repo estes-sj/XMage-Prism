@@ -49,6 +49,7 @@ import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
 import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
+import { GameLoad } from './GameLoad'
 
 // three.js is only downloaded by players who pick the 3D table; a failed download is tried once more before giving up
 const Table3D = lazy(() => import('./table3d/Table3D').catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => import('./table3d/Table3D'))))
@@ -156,7 +157,7 @@ export function GameScreen() {
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])
 
   if (!game || !state) {
-    return <Loading label={game?.replay ? 'Opening the replay…' : game?.watching ? 'Opening the game…' : 'Dealing the cards…'} detail={game ? 'Waiting for the server to send the table' : undefined} />
+    return <GameLoad />
   }
 
   const otherHands = (state.otherHands ?? []).filter((h) => !hiddenHands.includes(h.name))
@@ -289,7 +290,7 @@ export function GameScreen() {
                 </CrashCard>
               )}
             >
-              <Suspense fallback={<div className="center muted">Setting up the table…</div>}>
+              <Suspense fallback={<Loading label="Setting up the 3D table" delay />}>
                 <Table3D />
               </Suspense>
             </ErrorBoundary>

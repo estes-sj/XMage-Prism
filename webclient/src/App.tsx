@@ -52,6 +52,7 @@ export default function App() {
 
   // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
   const opening = useStore((s) => s.opening)
+  const signIn = useStore((s) => s.signIn)
   const notice = useStore((s) => s.notice)
   const clearNotice = useStore((s) => s.clearNotice)
   // a good notice goes away by itself, a failed load stays until it is read
@@ -71,6 +72,9 @@ export default function App() {
       {!signedIn ? <Login /> : inGame ? <GameScreen /> : editing ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
+      {signIn !== null && (
+        <Loading overlay delay label="Signing in" steps={['Connecting to the server', `Signing in as ${signIn.name}`, 'Getting tables and players']} at={signIn.step} />
+      )}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
       {reconnecting && <ReconnectBanner />}
       {notice && (
