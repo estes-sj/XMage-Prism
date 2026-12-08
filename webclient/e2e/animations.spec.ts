@@ -218,6 +218,16 @@ for (const view of ['2d', '3d'] as const) {
     await expect(badge).toHaveClass(/danger/)
   })
 
+  test(`milled cards riffle into the graveyard, and a discarded one flies there from the hand (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, 'const them = g.players.find((p) => !p.you); const model = them.battlefield.find((c) => c.types.includes("Creature")); them.libraryCount -= 4; for (let i = 0; i < 4; i++) them.graveyard.push({ ...structuredClone(model), id: "milled-" + i, zone: "GRAVEYARD" })')
+    await expect.poll(() => played(page)).toContain(`mill 4${tag}`)
+    await change(page, 'const me = g.players.find((p) => p.you); const c = g.hand[g.hand.length - 1]; g.hand = g.hand.slice(0, -1); me.graveyard.push({ ...c, id: c.id + "-gy", zone: "GRAVEYARD" })')
+    await expect.poll(() => played(page)).toContain(`discard 1${tag}`)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

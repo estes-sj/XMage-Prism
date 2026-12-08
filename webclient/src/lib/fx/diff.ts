@@ -28,6 +28,10 @@ export type FxEvent =
   | { kind: 'crown'; what: 'monarch' | 'initiative'; from: string | null; to: string }
   /** a commander (`id`, named `name`) dealt `delta` more combat damage to player `to`, `total` in all */
   | { kind: 'cmdDamage'; id: string; name: string; to: string; delta: number; total: number }
+  /** cards went from a player's library straight to their graveyard */
+  | { kind: 'mill'; playerId: string; cards: Card[] }
+  /** cards went from a player's hand to their graveyard; `was` the id it had in your hand */
+  | { kind: 'discard'; playerId: string; cards: { card: Card; was: string | null }[] }
   /** it became day or night */
   | { kind: 'daynight'; to: 'day' | 'night' }
   /** a permanent became tapped */
@@ -153,12 +157,23 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (p.life !== before.life) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
     counterChanges(p.id, before.counters, p.counters, out)
     // cards left the library and the hand grew (or a hidden hand did): a draw
-    const taken = before.libraryCount - p.libraryCount
-    if (taken <= 0) continue
+    const taken = Math.max(0, before.libraryCount - p.libraryCount)
     const had = new Set(prev.hand.map((c) => c.id))
-    const ids = p.you ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
+    const ids = p.you && taken ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
     if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count })
+
+    // cards new in the graveyard that were not on the battlefield or the stack: from the hand (what is left of the
+    // hand's leavers, by name) a discard, else from the library (what it lost beyond the draw) milled
+    const known = new Set(before.graveyard.map((c) => c.id))
+    const fresh = p.graveyard.filter((c) => !known.has(c.id) && !prevField.has(c.id) && take(leftStack, c) === null)
+    if (!fresh.length) continue
+    const discarded: { card: Card; was: string | null }[] = p.you ? fresh.flatMap((card) => { const was = take(leftHand, card); return was ? [{ card, was }] : [] }) : []
+    const rest = fresh.filter((c) => !discarded.some((d) => d.card === c))
+    const milled = rest.slice(0, Math.max(0, taken - Math.max(0, count)))
+    if (milled.length) out.push({ kind: 'mill', playerId: p.id, cards: milled })
+    if (!p.you) discarded.push(...rest.slice(milled.length, milled.length + Math.max(0, before.handCount - p.handCount)).map((card) => ({ card, was: null })))
+    if (discarded.length) out.push({ kind: 'discard', playerId: p.id, cards: discarded })
   }
 
   // a player out with two or more still playing (the last one out ends the game, which plays its own ending); not you,

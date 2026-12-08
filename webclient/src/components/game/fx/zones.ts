@@ -2,6 +2,8 @@ import { TAU, eIO, eIn, eOut, lerp, pr, seeded } from '../intro/kit'
 import type { Beat } from './runner'
 import { MOTES, cardBack, cardPicture, embers, glow, hash, pilePulse, ring, runeCircle } from './paint'
 import { handAt, in3d, playerAt, squash, zoneAt, type Spot } from './where'
+import type { Card } from '../../../protocol/messages'
+import { imageCandidates } from '../../../images/resolver'
 
 /** A permanent leaving for exile, a hand or the command zone, each with its own look, on the flat board or the 3D table. */
 
@@ -127,6 +129,74 @@ export function commandBeat(b: Spot, img: HTMLImageElement | null, owner: string
         }
       }
       ring(g, to.x, to.y, Math.min(to.w, to.h) / 2 + 4 + 14 * eOut(pr(t, 1.35, 1.9)), 3, '#ffd27a', pr(t, 1.35, 1.4) * (1 - pr(t, 1.5, 1.95)))
+    },
+  }
+}
+
+/** a card's picture, loading in the background: drawn once it has come (else a plain card face) */
+function pictureFor(card: Card): HTMLImageElement | null {
+  const src = imageCandidates(card, 'normal')[0]
+  if (!src) return null
+  const img = new Image()
+  img.referrerPolicy = 'no-referrer'
+  img.src = src
+  return img
+}
+
+/** a card flying along an arc and turning over on the way: its back at first (`backFirst`), its face at the end */
+function flyTurn(g: CanvasRenderingContext2D, a: Spot, b: Spot, k: number, w: number, h: number, img: HTMLImageElement | null, backFirst: boolean, tilt: number) {
+  const p = arc(a, b, k, 70)
+  const turn = pr(k, 0.3, 0.6)
+  g.save()
+  g.translate(p.x, p.y)
+  g.rotate(tilt * Math.sin(Math.PI * k))
+  g.scale(Math.max(0.02, Math.abs(Math.cos(turn * Math.PI))), 1)
+  if (backFirst && turn < 0.5) cardBack(g, { x: 0, y: 0, w, h })
+  else cardPicture(g, { x: 0, y: 0, w, h }, img, 0, 1)
+  g.restore()
+}
+
+/** milled: the cards riffle off the library into the graveyard, turning face up on the way */
+export function millBeat(playerId: string, cards: Card[]): Beat {
+  const shown = cards.slice(0, 6).map((c) => ({ img: pictureFor(c) }))
+  return {
+    name: `mill ${cards.length}`,
+    dur: 1.0 + shown.length * 0.14 + 0.8,
+    draw(g, t) {
+      const from = zoneAt(playerId, 'library')
+      const to = zoneAt(playerId, 'graveyard')
+      if (!from || !to) return
+      const w = Math.min(from.w, 60)
+      const h = w * 1.4 * (in3d() ? 0.7 : 1)
+      shown.forEach((c, i) => {
+        const u = eIO(pr(t, 0.1 + i * 0.14, 0.62 + i * 0.14))
+        if (u > 0 && u < 1) flyTurn(g, from, to, u, w, h, c.img, true, (i - 1.5) * 0.1)
+      })
+      pilePulse(g, to, t, 0.55 + shown.length * 0.14, `+${cards.length} milled`)
+    },
+  }
+}
+
+/** discarded: the card leaves the hand (yours from its place there, another player's from their hand, turning face up) for the graveyard */
+export function discardBeat(playerId: string, cards: Card[], from: { spot: Spot; img: HTMLImageElement | null }[]): Beat {
+  const shown = (from.length ? from.map((f) => ({ ...f, back: false })) : cards.slice(0, 4).map((c) => ({ spot: null, img: pictureFor(c), back: true }))).slice(0, 4)
+  return {
+    name: `discard ${cards.length}`,
+    dur: 1.0 + shown.length * 0.14 + 0.8,
+    draw(g, t) {
+      const to = zoneAt(playerId, 'graveyard')
+      const hand = zoneAt(playerId, 'hand') ?? playerAt(playerId)
+      if (!to) return
+      shown.forEach((c, i) => {
+        const a = c.spot ?? hand
+        if (!a) return
+        const u = eIO(pr(t, i * 0.14, 0.75 + i * 0.14))
+        if (u <= 0 || u >= 1) return
+        const w = lerp(c.spot ? c.spot.w : Math.min(to.w, 60), Math.min(to.w, 60), u)
+        const h = c.spot ? lerp(c.spot.h, w * 1.4, u) : w * 1.4
+        flyTurn(g, a, to, u, w, h, c.img, c.back, -0.3)
+      })
+      pilePulse(g, to, t, 0.6 + shown.length * 0.14, cards.length > 1 ? `${cards.length} discarded` : 'Discarded')
     },
   }
 }

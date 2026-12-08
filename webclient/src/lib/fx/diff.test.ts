@@ -175,6 +175,33 @@ describe('diffGame', () => {
     expect(kinds(diffGame(next, clone(next)))).not.toContain('cmdDamage')
   })
 
+  it('tells milled cards from discarded ones, and from creatures that died', () => {
+    const next = clone(base)
+    const them = next.players.find((p) => !p.you)!
+    const me = next.players.find((p) => p.you)!
+    const model = them.battlefield.find((c) => c.types.includes('Creature'))!
+    them.libraryCount -= 3
+    them.graveyard.push(...[0, 1, 2].map((i) => ({ ...clone(base).players.find((p) => !p.you)!.battlefield.find((c) => c.types.includes('Creature'))!, id: `m${i}` })))
+    const [dropped] = next.hand.splice(-1, 1)
+    me.graveyard.push({ ...dropped, id: 'gy-' + dropped.id })
+    const events = diffGame(base, next)
+    expect(events).toContainEqual(expect.objectContaining({ kind: 'mill', playerId: them.id, cards: expect.arrayContaining([expect.objectContaining({ id: 'm0' })]) }))
+    expect(events.find((e) => e.kind === 'mill')).toMatchObject({ cards: { length: 3 } })
+    expect(events).toContainEqual({ kind: 'discard', playerId: me.id, cards: [{ card: me.graveyard.at(-1), was: dropped.id }] })
+    // their hand shrank and a card came to their graveyard: a discard
+    const after = clone(base)
+    const opp = after.players.find((p) => !p.you)!
+    opp.handCount -= 1
+    opp.graveyard.push({ ...model, id: 'd0' })
+    expect(diffGame(base, after)).toContainEqual(expect.objectContaining({ kind: 'discard', playerId: opp.id, cards: [expect.objectContaining({ was: null })] }))
+    // a creature that died is not milled
+    const died = clone(base)
+    const theirs = died.players.find((p) => !p.you)!
+    const [gone] = theirs.battlefield.splice(theirs.battlefield.indexOf(theirs.battlefield.find((c) => c.types.includes('Creature'))!), 1)
+    theirs.graveyard.push(gone)
+    expect(kinds(diffGame(base, died))).not.toContain('mill')
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]

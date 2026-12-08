@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Milled cards riffle off the library into the graveyard, turning face up on the way, and a discarded card flies from the hand to the graveyard (another player\'s turns face up as it goes), on the flat board and the 3D table'),
       feature('Commander damage shows on the medallion of the player it hit: the commander\'s picture in a ring that fills toward 21 and turns red from 18. Each hit sends an ember from the commander to it, which pops with the damage beside it, on the flat board and the 3D table'),
       fix('Commander damage from 18 no longer pulses without end'),
       feature('The monarch\'s crown flies from its old holder to the new one (or comes down from above for the first), and the initiative does the same in steel, with a word beside who has it now, on the flat board and the 3D table'),

@@ -4,7 +4,7 @@ import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 import { planWipe, type WipePlan } from '../../components/game/fx/table'
-import { cardAt, cardEl, in3d, pictureOf, playerAt, stackAt, type Spot } from '../../components/game/fx/where'
+import { cardAt, cardEl, in3d, pictureOf, playerAt, spotOf, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
@@ -23,6 +23,8 @@ export interface Fx {
   by?: DOMRect | null
   /** for a permanent going to exile, a hand or the command zone: where it was, on the board or the 3D table */
   spot?: Spot
+  /** for cards discarded from your hand: where each was in it, and its picture */
+  cards?: { spot: Spot; img: HTMLImageElement | null }[]
 }
 
 interface FxStore {
@@ -115,6 +117,10 @@ function describe(e: FxEvent): string {
       return `crown ${e.what}`
     case 'cmdDamage':
       return `commander damage ${e.name} +${e.delta}`
+    case 'mill':
+      return `mill ${e.cards.length}`
+    case 'discard':
+      return `discard ${e.cards.length}`
     case 'daynight':
       return `daynight ${e.to}`
     case 'damage':
@@ -137,8 +143,15 @@ function describe(e: FxEvent): string {
 }
 
 /** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
-function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot'> {
+function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards'> {
   if (typeof document === 'undefined' || !motionOn()) return {}
+  if (event.kind === 'discard') {
+    const cards = event.cards.flatMap(({ was }) => {
+      const el = was ? document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(was)}"]`) : null
+      return el ? [{ spot: spotOf(el.getBoundingClientRect()), img: pictureOf(el) }] : []
+    })
+    return { cards }
+  }
   if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) || event.kind === 'transform') {
     const spot = cardAt(event.id)
     return spot ? { spot, img: in3d() ? null : pictureOf(cardEl(event.id)) } : {}
@@ -190,7 +203,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage' || event.kind === 'mill' || event.kind === 'discard') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null
