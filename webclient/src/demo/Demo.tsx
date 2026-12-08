@@ -12,6 +12,7 @@ interface Fixture {
 // proposed screens drawn over the board, see demo/mock/Mock.tsx
 const Mock = lazy(() => import('./mock/Mock').then((m) => ({ default: m.Mock })))
 const dressGame = () => import('./mock/cards').then((m) => m.dressGame)
+const stageMotion = () => import('./mock/motion/stage').then((m) => m.stageMotion)
 
 const loaders = import.meta.glob<Fixture>('../fixtures/*.json', { import: 'default' })
 
@@ -43,7 +44,8 @@ export function Demo({ name }: { name: string }) {
       if (players > game.players.length) game = { ...game, players: [...game.players, ...copiesOfOpponent(game, players - game.players.length)] }
       const prompt = params.has('noprompt') ? null : fixture.prompt
       const mock = params.get('mock') ?? ''
-      if (mock) void dressGame().then((dress) => loadFixture(dress(game), prompt))
+      if (mock.startsWith('m-')) void Promise.all([dressGame(), stageMotion()]).then(([dress, stage]) => loadFixture(stage(dress(game)), prompt))
+      else if (mock) void dressGame().then((dress) => loadFixture(dress(game), prompt))
       else loadFixture(game, prompt)
     })
   }, [name, loadFixture])

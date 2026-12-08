@@ -1,0 +1,763 @@
+/* The motion and polish proposal: pictures to agree on, nothing here is used by the real client. */
+
+.mm-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 340;
+}
+
+/* ---------- card copies ---------- */
+.mm-ghost,
+.mm-flipper {
+  position: fixed;
+  z-index: 345;
+  pointer-events: none;
+  border-radius: var(--card-radius);
+}
+.mm-ghost > img,
+.mm-ghost > .mm-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  object-fit: cover;
+}
+.mm-back {
+  display: block;
+  background:
+    url('/img?u=https%3A%2F%2Fbacks.scryfall.io%2Fnormal%2F0%2Fa%2F0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / 100% 100% no-repeat,
+    radial-gradient(ellipse 34% 26% at 50% 50%, #e8742a 0 55%, #3a1608 56% 62%, transparent 63%),
+    radial-gradient(ellipse 48% 40% at 50% 50%, #6a3417 0 60%, #2b150a 100%),
+    #1a0d06;
+  border-radius: var(--card-radius);
+  box-shadow: 0 0 0 1px #0008;
+}
+.mm-flipper {
+  transform-style: preserve-3d;
+}
+.mm-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-radius);
+  object-fit: cover;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 26px #000a;
+}
+.mm-rear {
+  transform: rotateY(180deg);
+}
+.mm-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-radius);
+  background: linear-gradient(105deg, transparent calc(var(--k) * 140% - 40%), #fff8 calc(var(--k) * 140% - 25%), transparent calc(var(--k) * 140% - 10%));
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  mix-blend-mode: screen;
+}
+
+/* ---------- beat pieces ---------- */
+.mm-life {
+  position: fixed;
+  z-index: 346;
+  display: grid;
+  place-items: center;
+  font: 700 22px var(--display);
+  color: #ffd6c8;
+  background: #5a0e08;
+  border-radius: 6px;
+  box-shadow: 0 0 18px #ff3a1a;
+}
+.mm-out {
+  position: fixed;
+  z-index: 346;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 28px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 60%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(#1b1610f2, #0e0b07f2);
+  box-shadow: 0 18px 50px #000c, inset 0 1px #fff2;
+  pointer-events: none;
+}
+.mm-out b {
+  font: 600 26px var(--display);
+  color: #f1e3bd;
+  letter-spacing: 0.04em;
+}
+.mm-out span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.mm-night {
+  position: fixed;
+  inset: 0;
+  z-index: 339;
+  pointer-events: none;
+  background: linear-gradient(#1a2a6a66, #0a103a55);
+  mix-blend-mode: multiply;
+}
+.mm-cmd {
+  position: fixed;
+  z-index: 346;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+}
+.mm-cmd img {
+  position: absolute;
+  inset: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.mm-cmd svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.mm-cmd circle {
+  fill: none;
+  stroke-width: 4;
+}
+.mm-cmd .bg {
+  stroke: #0009;
+}
+.mm-cmd .run {
+  stroke: var(--acc-hi);
+  stroke-linecap: round;
+  transition: stroke 0.3s;
+}
+.mm-cmd.red .run {
+  stroke: #ff5a3a;
+}
+.mm-cmd span {
+  position: absolute;
+  right: -14px;
+  bottom: -6px;
+  min-width: 24px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: #1b1610;
+  border: 1px solid var(--acc);
+  font: 700 12px var(--ui);
+  color: #f1e3bd;
+  text-align: center;
+}
+.mm-cmd.red span {
+  border-color: #ff5a3a;
+  color: #ffc7b8;
+}
+.mm-clock {
+  position: fixed;
+  z-index: 346;
+  width: 68px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 4px 0 6px;
+  background: #120f0b;
+  border-radius: 8px;
+}
+.mm-clock .face {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.mm-clock svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.mm-clock circle {
+  fill: none;
+  stroke: #0008;
+  stroke-width: 3;
+}
+.mm-clock .run {
+  stroke: var(--acc-hi);
+  stroke-linecap: round;
+}
+.mm-clock b {
+  font: 600 11px var(--ui);
+  color: var(--muted);
+}
+.mm-clock .left {
+  font: 700 15px var(--ui);
+  color: #f1e3bd;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+.mm-clock.s1 .run {
+  stroke: var(--amber);
+}
+.mm-clock.s1 .left {
+  color: #1a1206;
+  background: var(--amber);
+}
+.mm-clock.s2 .run {
+  stroke: #ff4a2a;
+}
+.mm-clock.s2 .left {
+  color: #fff;
+  background: #c8321e;
+  box-shadow: 0 0 14px #ff3a1a;
+}
+.mm-edge {
+  position: fixed;
+  inset: 0;
+  z-index: 338;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px #c8321e66;
+}
+
+/* ---------- stages for the screens outside the board ---------- */
+.mm-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  overflow: auto;
+  background: var(--bg);
+}
+.mm-stage.dark {
+  background: radial-gradient(ellipse at 50% 40%, #1d1710, #070504 70%);
+}
+.mm-stage > .lobby {
+  min-height: 100%;
+}
+.mm-unknown {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 900;
+  background: #400;
+  padding: 8px 14px;
+}
+
+/* the rune mark, the loader's new face */
+.mm-rune .outer {
+  fill: none;
+  stroke: color-mix(in srgb, var(--acc-hi) 22%, transparent);
+  stroke-width: 2;
+}
+.mm-rune .sweep {
+  fill: none;
+  stroke: url(#mm-gold);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 22 78;
+  transform-origin: 32px 32px;
+  animation: mm-spin 1.4s linear infinite;
+}
+.mm-rune .spin {
+  stroke: color-mix(in srgb, var(--acc-hi) 70%, transparent);
+  stroke-width: 1.2;
+  fill: none;
+  transform-origin: 32px 32px;
+  animation: mm-spin 9s linear infinite reverse;
+}
+.mm-rune .inner {
+  fill: none;
+  stroke: color-mix(in srgb, var(--acc-hi) 45%, transparent);
+  stroke-width: 1;
+}
+.mm-rune .core {
+  fill: none;
+  stroke: var(--acc-hi);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transform-origin: 32px 32px;
+  animation: mm-breathe 2.2s ease-in-out infinite;
+}
+@keyframes mm-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes mm-breathe {
+  50% {
+    opacity: 0.35;
+    scale: 0.86;
+  }
+}
+.mm-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, #1a1510e6, #070504f2 70%);
+  backdrop-filter: blur(3px);
+}
+.mm-loader,
+.mm-deal-load,
+.mm-error,
+.mm-boot {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.mm-loader b,
+.mm-deal-load b {
+  font: 500 24px var(--display);
+  color: #f1e3bd;
+  letter-spacing: 0.05em;
+}
+.mm-loader .detail,
+.mm-deal-load .detail {
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 420px;
+}
+.mm-steps {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+  font-size: 14px;
+  color: #7d7364;
+}
+.mm-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: color 0.3s;
+}
+.mm-steps .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.mm-steps .done {
+  color: #c9b98f;
+}
+.mm-steps .done .dot {
+  background: var(--acc-hi);
+  border-color: var(--acc-hi);
+}
+.mm-steps .now {
+  color: #f1e3bd;
+}
+.mm-steps .now .dot {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc-hi) 25%, transparent);
+  animation: mm-breathe 1.2s ease-in-out infinite;
+}
+.mm-boot {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+}
+.mm-boot .wordmark {
+  font: 600 64px var(--display);
+  margin: 0;
+  color: #f1e3bd;
+  letter-spacing: 0.06em;
+}
+.mm-boot .sub {
+  margin-top: -14px;
+  color: var(--acc-hi);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.mm-deal-load {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+}
+.mm-shuffle {
+  position: relative;
+  width: 70px;
+  height: 98px;
+  margin-bottom: 14px;
+}
+.mm-shuffle .mm-back {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 8px 18px #000a;
+}
+.mm-error {
+  position: absolute;
+  inset: 0;
+  place-content: center;
+  max-width: 520px;
+  margin: auto;
+}
+.mm-error h2 {
+  font: 500 28px var(--display);
+  color: #f1e3bd;
+  margin: 4px 0 0;
+}
+.mm-error code {
+  display: block;
+  margin-top: 8px;
+  color: #c79b8b;
+  font-size: 12px;
+}
+
+/* the sheet of stills for card pictures and button states */
+.mm-sheet {
+  padding: 40px 56px;
+  max-width: 1300px;
+}
+.mm-sheet h2 {
+  font: 500 26px var(--display);
+  color: #f1e3bd;
+  margin: 26px 0 6px;
+}
+.mm-strip,
+.mm-states {
+  display: flex;
+  gap: 22px;
+  margin-top: 16px;
+}
+.mm-strip figure,
+.mm-states figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.mm-strip figcaption,
+.mm-states figcaption {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mm-card {
+  position: relative;
+  width: 168px;
+  aspect-ratio: 63 / 88;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.mm-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mm-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 120px);
+  gap: 14px;
+  margin-top: 14px;
+}
+.mm-skel {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #2a241b 30%, #3d3426 50%, #2a241b 70%) 0 0 / 300% 100%;
+  animation: mm-shimmer 1.4s ease-in-out infinite;
+}
+.mm-skel.card {
+  height: auto;
+  aspect-ratio: 63 / 88;
+  border-radius: 7px;
+}
+@keyframes mm-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.mm-hide-rows > tr:not(.mm-skel-row) {
+  display: none;
+}
+.mm-skel-row td {
+  padding: 11px 10px !important;
+}
+
+/* your waiting table */
+.mm-waiting {
+  border-color: color-mix(in srgb, var(--acc-hi) 70%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc-hi) 30%, transparent), 0 16px 40px #000a !important;
+  order: -1;
+}
+.mm-wait-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.mm-wait-head h2 {
+  margin: 0 0 2px;
+}
+.mm-wait-state {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #f1e3bd;
+  border: 1px solid var(--acc);
+  background: #0006;
+}
+.mm-wait-state::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: mm-breathe 1.4s ease-in-out infinite;
+}
+.mm-wait-state.ready::before {
+  background: var(--green);
+  animation: none;
+}
+.mm-seats {
+  display: flex;
+  gap: 14px;
+  margin: 14px 0;
+}
+.mm-seat {
+  display: grid;
+  grid-template-columns: 44px auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  min-width: 220px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #0005;
+  border: 1px solid #ffffff14;
+}
+.mm-seat img,
+.mm-seat-ring {
+  grid-row: span 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.mm-seat-ring {
+  border: 2px dashed color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  animation: mm-spin 8s linear infinite;
+}
+.mm-seat b {
+  color: #f1e3bd;
+}
+.mm-seat i {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 12px;
+}
+.mm-seat.open b {
+  color: var(--muted);
+}
+.mm-seat.arrive {
+  animation: mm-arrive 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+  border-color: color-mix(in srgb, var(--green) 60%, transparent);
+}
+@keyframes mm-arrive {
+  from {
+    scale: 0.92;
+    opacity: 0.2;
+  }
+}
+.lobby-tables:has(.mm-waiting) {
+  display: flex;
+  flex-direction: column;
+}
+.mm-new {
+  border-color: var(--acc-hi) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc-hi) 30%, transparent);
+}
+
+/* reconnect */
+.mm-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 380;
+  background: #0b090699;
+  backdrop-filter: grayscale(0.6) blur(1px);
+}
+.mm-banner {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: #1b1610f5;
+  border: 1px solid color-mix(in srgb, var(--amber) 70%, transparent);
+  box-shadow: 0 14px 40px #000c;
+  color: #f1e3bd;
+  font-size: 14px;
+}
+.mm-prompt-lock {
+  position: fixed;
+  z-index: 385;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--amber) 70%, transparent);
+  background: #120e09e6;
+  color: #f1e3bd;
+  font-size: 14px;
+}
+
+/* dialogs, toasts */
+.mm-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mm-toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 400;
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+.mm-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 320px;
+  max-width: 460px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 10px;
+  background: #1b1610f5;
+  border: 1px solid #ffffff1c;
+  border-left: 3px solid var(--acc-hi);
+  box-shadow: 0 14px 40px #000c;
+  color: #f1e3bd;
+  font-size: 14px;
+}
+.mm-toast .ic {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--acc-hi) 25%, transparent);
+  color: var(--acc-hi);
+  font-weight: 700;
+  font-size: 12px;
+}
+.mm-toast.ok {
+  border-left-color: var(--green);
+}
+.mm-toast.ok .ic {
+  background: #4fc07f33;
+  color: var(--green);
+}
+.mm-toast.bad {
+  border-left-color: var(--red);
+}
+.mm-toast.bad .ic {
+  background: #ee646433;
+  color: var(--red);
+}
+.mm-toast .tx {
+  flex: 1;
+}
+.mm-toast .x {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 18px;
+  padding: 0 6px;
+}
+.mm-iris {
+  position: fixed;
+  inset: 0;
+  z-index: 810;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 20%, #070504 75%);
+}
+.mm-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  gap: 18px 34px;
+}
+.mm-keys h3 {
+  margin: 0 0 8px;
+  font: 500 18px var(--display);
+  color: var(--acc-hi);
+}
+.mm-key {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+  border-bottom: 1px solid #ffffff10;
+  font-size: 14px;
+}
+.mm-key kbd {
+  font: 600 12px var(--ui);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #0007;
+  border: 1px solid #ffffff26;
+  border-bottom-width: 2px;
+  color: #f1e3bd;
+}
+.mm-pill {
+  position: fixed;
+  z-index: 346;
+  padding: 5px 14px;
+  border-radius: 14px;
+  background: var(--acc-lo);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 20px #000a;
+  font-size: 13px;
+}
+
+/* the proposed button states, drawn as fixed classes so they can sit side by side */
+.mm-states figure button {
+  min-width: 150px;
+  transition: none;
+}
+.mm-st-hover {
+  filter: brightness(1.15);
+  translate: 0 -1px;
+}
+.mm-st-pressed {
+  filter: brightness(0.92);
+  scale: 0.97;
+  translate: 0 1px;
+  box-shadow: inset 0 2px 6px #0008 !important;
+}
+.mm-st-focus {
+  outline: 2px solid var(--acc-hi) !important;
+  outline-offset: 2px;
+}
+.mm-st-disabled {
+  opacity: 0.45 !important;
+  filter: saturate(0.4) !important;
+  cursor: not-allowed;
+}
+/* the server's own notice line is not part of these pictures */
+.mm-stage .ip-note {
+  display: none;
+}

@@ -9,6 +9,7 @@ import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { printCard } from './cards'
 import { Chains } from './chains/Chains'
+import { Motion } from './motion/Motion'
 import './mock.css'
 
 /**
@@ -23,6 +24,7 @@ export function Mock({ name }: { name: string }) {
   }, [name])
   const players = useStore((s) => s.game?.state?.players ?? [])
   if (name.startsWith('c-')) return <Chains name={name} />
+  if (name.startsWith('m-')) return <Motion name={name} />
   if (name === 'p-none') return null
   if (!players.length) return null
   return (
