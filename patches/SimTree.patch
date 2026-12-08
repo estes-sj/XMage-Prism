@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..850bac7d05
+index 0000000000..b7d8fe59f4
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,318 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -79,6 +79,8 @@ index 0000000000..850bac7d05
 +            tree.nodes.put(id + ".w" + w, new Node(sim, 0));
 +            tree.count++;
 +        }
++        // the gateway gave up on this call (time cap): keep nothing it cannot close
++        if (Thread.currentThread().isInterrupted()) return id;
 +        TREES.put(id, tree);
 +        return id;
 +    }

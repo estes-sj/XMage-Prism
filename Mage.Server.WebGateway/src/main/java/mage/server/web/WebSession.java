@@ -94,6 +94,10 @@ final class WebSession {
         return sessionId;
     }
 
+    String userName() {
+        return userName;
+    }
+
     /** Registers this connection with the session manager, the same call the remoting listener makes. */
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
@@ -244,11 +248,14 @@ final class WebSession {
                         Attempts.PASSWORDS.miss("bot key");
                         throw new IllegalArgumentException("Wrong bot key.");
                     }
-                    Set<String> taken = new HashSet<>();
-                    managers.userManager().getUsers().forEach(u -> taken.add(u.getName()));
+                    // names of bots signed in now; a name left by a bot that dropped (its user lingers a few minutes) is taken over
+                    Set<String> taken = new HashSet<>(BotRegistry.BOTS.names(WebSession::userName));
                     user = BotRegistry.botName(user, taken);
                     password = "";
-                } else if (BotRegistry.isBotName(user)) {
+                    managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
+                            .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
+                } else if (BotRegistry.isBotName(user) && AuthorizedUserRepository.getInstance().getByName(user) == null) {
+                    // a name registered before bots existed keeps working
                     throw new IllegalArgumentException("Names ending in " + BotRegistry.SUFFIX + " are for bots. Choose another.");
                 }
                 if (payload.path("remote").isObject()) {

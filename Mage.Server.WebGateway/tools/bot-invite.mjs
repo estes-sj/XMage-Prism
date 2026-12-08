@@ -58,9 +58,10 @@ await until(() => lazy.invite, 5000, 'the second invite');
 await refused(other.call('joinTable', { tableId: t2.table.id, deckText }), 'held for a bot');
 await until(() => person.botMissing, 15000, 'botMissing');
 if (person.botMissing.tableId !== t2.table.id) fail('botMissing names the wrong table');
-await sleep(1000);
-const tables = (await person.call('lobby')).tables;
-if (tables.some((t) => t.id === t2.table.id)) fail('the table should be removed');
+// the room refreshes its table list on a timer
+let gone = false;
+for (let i = 0; i < 30 && !gone; i++) { gone = !(await person.call('lobby')).tables.some((t) => t.id === t2.table.id); if (!gone) await sleep(500); }
+if (!gone) fail('the table should be removed');
 if ((await lazy.call('botReady')).ready !== true) fail('botReady');
 await refused(person.call('botReady'), 'Only a bot');
 log('missing bot: seat held, table removed, owner told');

@@ -72,6 +72,10 @@ final class BotRegistry<S> {
         seats.values().removeIf(s -> s.bot().equals(bot));
     }
 
+    synchronized java.util.List<String> names(java.util.function.Function<S, String> name) {
+        return bots.keySet().stream().map(name).collect(java.util.stream.Collectors.toList());
+    }
+
     synchronized int online() {
         return bots.size();
     }
