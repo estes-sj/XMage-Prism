@@ -35,6 +35,7 @@ services:
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"   # the deck editor's replacements for cards XMage lacks, set it in .env; empty shows only Scryfall's card
       OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4.1-mini}"
       SUGGEST_DAILY_LIMIT: "${SUGGEST_DAILY_LIMIT:-300}"   # paid suggestion requests per day for the whole server, answers are cached
+      BOT_KEYS: "${BOT_KEYS:-}"   # keys outside bots (such as Oxide) sign in with, comma separated, set them in .env; empty turns bots off
 
 volumes:
   xmage-db:
