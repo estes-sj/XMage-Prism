@@ -59,4 +59,4 @@ If an upstream update changes one of these, re-check the gateway:
 - `GameController#sendFreshGameViews`, `Game#cheat` and `TableEvent` UPDATE, used by `GameSnapshots` to save and load boards
 
 Why each of these is fragile, and what the gateway does about it, is in the wiki page
-[Engine quirks](https://github.com/estes-sj/xmage-tabletop/wiki/Architecture-Engine-Quirks).
+[Engine quirks](https://github.com/estes-sj/xmage-prism/wiki/Architecture-Engine-Quirks).

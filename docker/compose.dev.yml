@@ -3,7 +3,7 @@
 # Never use this for the real deployment, test mode lets any player run the cheats in docker/dev/init.txt.
 services:
   server:
-    image: xmage-tabletop/server:dev
+    image: xmage-prism/server:dev
     ports: !override
       - "127.0.0.1:18081:8080"   # test mode: never reachable from other machines
     volumes: !override

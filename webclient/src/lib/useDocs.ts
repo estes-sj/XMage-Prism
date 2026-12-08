@@ -29,7 +29,7 @@ export function useSignInPlaces(): SignInPlaces {
 
 let loaded: Promise<ServerConfig> | null = null
 
-const WIKI = 'https://github.com/estes-sj/xmage-tabletop/wiki'
+const WIKI = 'https://github.com/estes-sj/xmage-prism/wiki'
 
 /** The server's /config.json, empty when it cannot be asked (the page is then probably served by the dev server). */
 function loadConfig(): Promise<ServerConfig> {

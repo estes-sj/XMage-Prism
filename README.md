@@ -24,8 +24,8 @@ More pictures are in [`webclient/src/gallery`](webclient/src/gallery).
 You need Docker with the compose plugin and git.
 
 ```bash
-git clone --recurse-submodules https://github.com/estes-sj/xmage-tabletop.git
-cd xmage-tabletop
+git clone --recurse-submodules https://github.com/estes-sj/xmage-prism.git
+cd xmage-prism
 docker compose up --build
 ```
 
@@ -36,7 +36,7 @@ Then open <http://localhost:8080>.
 - If port 8080 is taken, start with `WEB_PORT=9090 docker compose up --build`.
 - The Swing client can still connect on port 17171.
 - Optional settings (ports, heap, feedback webhook, admin password, deck suggestions) go in `.env`: copy
-  [`.env.example`](.env.example) and see [Running with Docker](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Running-with-Docker).
+  [`.env.example`](.env.example) and see [Running with Docker](https://github.com/estes-sj/xmage-prism/wiki/Guide-Running-with-Docker).
 
 The login page also links to an offline demo that needs no server.
 
@@ -63,7 +63,7 @@ GATEWAY=localhost:8080 npm run dev     # the client with hot reload, against a s
 npm test                               # unit tests
 ```
 
-The [wiki](https://github.com/estes-sj/xmage-tabletop/wiki) covers client development, the browser tests, the test mode stack with seeded boards, building the
+The [wiki](https://github.com/estes-sj/xmage-prism/wiki) covers client development, the browser tests, the test mode stack with seeded boards, building the
 gateway with Maven, and how it all fits together. See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
 
 ## Credits and license

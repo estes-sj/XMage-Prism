@@ -1,7 +1,7 @@
 # Security
 
 Please report security problems privately, not in a public issue: use
-[Report a vulnerability](https://github.com/estes-sj/xmage-tabletop/security/advisories/new) on GitHub.
+[Report a vulnerability](https://github.com/estes-sj/xmage-prism/security/advisories/new) on GitHub.
 Say what you found, how to reproduce it, and which commit or image you tested.
 
 Problems in the rules engine itself belong to upstream [XMage](https://github.com/magefree/mage), unless one of the

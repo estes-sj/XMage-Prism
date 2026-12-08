@@ -5,8 +5,8 @@ Issues and pull requests are welcome. For a bigger change, open an issue first s
 ## Set up
 
 ```bash
-git clone --recurse-submodules https://github.com/estes-sj/xmage-tabletop.git
-cd xmage-tabletop
+git clone --recurse-submodules https://github.com/estes-sj/xmage-prism.git
+cd xmage-prism
 docker compose up --build          # the whole server on http://localhost:8080
 cd webclient && npm install
 GATEWAY=localhost:8080 npm run dev # the client with hot reload against that server
@@ -23,8 +23,8 @@ BASE_URL=http://localhost:8080 npm run e2e   # browser tests against a running s
 ```
 
 The gateway's unit tests run inside the image build (`docker compose build`). The wiki pages
-[Developing the client](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Developing-the-Client) and
-[Testing](https://github.com/estes-sj/xmage-tabletop/wiki/Guide-Testing) cover the test-mode stack and the gateway tools.
+[Developing the client](https://github.com/estes-sj/xmage-prism/wiki/Guide-Developing-the-Client) and
+[Testing](https://github.com/estes-sj/xmage-prism/wiki/Guide-Testing) cover the test-mode stack and the gateway tools.
 
 ## Upstream XMage
 

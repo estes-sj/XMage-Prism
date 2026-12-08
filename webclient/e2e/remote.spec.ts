@@ -3,7 +3,7 @@ import { expect, test } from './test'
 import { playStep } from './helpers'
 
 // Another XMage server, played through the gateway. It needs a test server that lists itself as one, never a public server:
-//   docker run -e REMOTE_SERVERS="Self=localhost:17171" -p 18090:8080 xmage-tabletop/server:test, then REMOTE_SELF=1
+//   docker run -e REMOTE_SERVERS="Self=localhost:17171" -p 18090:8080 xmage-prism/server:test, then REMOTE_SELF=1
 test.skip(!process.env.REMOTE_SELF, 'needs a test server with REMOTE_SERVERS="Self=localhost:17171", set REMOTE_SELF=1')
 test.describe.configure({ timeout: 300_000 })
 

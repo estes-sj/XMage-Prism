@@ -10,7 +10,7 @@
     "dist": "electron-builder"
   },
   "build": {
-    "appId": "io.github.estes-sj.xmage-tabletop",
+    "appId": "io.github.estes-sj.xmage-prism",
     "productName": "XMage Prism",
     "files": ["main.js"],
     "linux": { "target": "AppImage" },
