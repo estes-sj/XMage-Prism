@@ -49,8 +49,12 @@ export type FxEvent =
    * (the graveyard or exile of `owner`)
    */
   | { kind: 'resolve'; id: string; card: Card; look: Look; mass: boolean; targets: string[]; to: 'graveyard' | 'exile' | 'other'; owner: string | null }
-  /** cards drawn: for you the new cards in hand, for others only how many */
-  | { kind: 'draw'; playerId: string; ids: string[]; count: number }
+  /** cards drawn: for you the new cards in hand, for others only how many; your opening hand is `deal`t (`redeal` after a mulligan in the same update) */
+  | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal' }
+  /** your hand went back to the library for a mulligan: the ids it had */
+  | { kind: 'mulligan'; playerId: string; was: string[] }
+  /** your permanents that untapped in your untap step */
+  | { kind: 'untap'; playerId: string; ids: string[] }
   /** creatures declared as attackers, each with what it attacks; `total` counts all the attackers on each defender now */
   | { kind: 'attack'; attackers: { id: string; defender: string }[]; total: Record<string, number> }
   /** creatures declared as blockers, each with the attacker it blocks */
@@ -74,6 +78,7 @@ export const WIPE_AT = 4
 const COMBAT_WIPE_AT = 12
 
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
+const EARLY_STEPS = new Set(['UNTAP', 'UPKEEP', 'DRAW'])
 
 export function diffGame(prev: Game | null, next: Game | null, log: string[] = []): FxEvent[] {
   if (!prev || !next || prev === next) return []
@@ -160,10 +165,15 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     counterChanges(p.id, before.counters, p.counters, out)
     // cards left the library and the hand grew (or a hidden hand did): a draw
     const taken = Math.max(0, before.libraryCount - p.libraryCount)
+    // before the first turn (no one's turn yet) cards that leave your hand go back for a mulligan, and new ones are
+    // dealt, with the library as big as before when both happen in one update
+    const opening = p.you && !next.players.some((o) => o.id === next.activePlayerId)
     const had = new Set(prev.hand.map((c) => c.id))
-    const ids = p.you && taken ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
+    const ids = p.you && (taken || opening) ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
-    if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count })
+    const back = opening ? prev.hand.filter((c) => !next.hand.some((n) => n.id === c.id)).map((c) => c.id) : []
+    if (back.length) out.push({ kind: 'mulligan', playerId: p.id, was: back })
+    if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count, ...(opening && { opening: back.length ? 'redeal' : 'deal' }) })
 
     // cards new in the graveyard that were not on the battlefield or the stack: from the hand (what is left of the
     // hand's leavers, by name) a discard, else from the library (what it lost beyond the draw) milled
@@ -196,6 +206,13 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const delta = total - (before.get(key)?.total ?? 0)
     const to = next.players.find((p) => p.name === victim)
     if (delta > 0 && to) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
+  }
+
+  // your untap step: what untapped
+  const me = next.players.find((p) => p.you)
+  if (me && next.activePlayerId === me.id && EARLY_STEPS.has(next.step)) {
+    const ids = me.battlefield.filter((c) => !c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped).map((c) => c.id)
+    if (ids.length) out.push({ kind: 'untap', playerId: me.id, ids })
   }
 
   // attackers and blockers as they are declared (one click at a time, or all at once for a computer)

@@ -253,6 +253,19 @@ for (const view of ['2d', '3d'] as const) {
     await expect(page.locator('.clock-edge')).toHaveCount(1)
   })
 
+  test(`a mulligan sends the hand back and deals the new one, and your untap step glints (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, 'g.activePlayerId = ""')
+    await change(page, 'g.hand = g.hand.slice(0, 7).map((c, i) => ({ ...c, id: "new-" + i }))')
+    await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^mulligan \\d+${tag}$`)))
+    await expect.poll(() => played(page)).toContain(`deal 7${tag}`)
+    await change(page, 'const me = g.players.find((p) => p.you); g.activePlayerId = me.id; g.step = "END_TURN"; for (const c of me.battlefield) c.permanent.tapped = true')
+    await change(page, 'const me = g.players.find((p) => p.you); g.turn += 1; g.step = "UPKEEP"; for (const c of me.battlefield) c.permanent.tapped = false')
+    await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^untap \\d+${tag}$`)))
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

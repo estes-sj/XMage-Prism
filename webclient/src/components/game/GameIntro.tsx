@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
-import { motionOn } from '../../lib/fx/useFx'
+import { motionOn, useFx } from '../../lib/fx/useFx'
 import { sfxBus } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { imageCandidates } from '../../images/resolver'
@@ -70,6 +70,10 @@ export function GameIntro() {
       done: () => {
         played.add(gameId)
         setDone((k) => k + 1)
+        // then your opening hand is dealt
+        const now = useStore.getState().game?.state
+        const you = now?.players.find((p) => p.you)
+        if (now && you && now.hand.length) useFx.getState().push([{ kind: 'draw', playerId: you.id, ids: now.hand.map((c) => c.id), count: now.hand.length, opening: 'deal' }])
       },
     })
     const onKey = (e: KeyboardEvent) => {

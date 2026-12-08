@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Your opening hand is dealt once the opening circle ends: one card after another flies off your library and turns face up in your hand. A mulligan sends the old hand back onto the library before the new one is dealt, on the flat board and the 3D table'),
+      feature('Your untap step sends a band of light across your permanents, and each one that untaps glints as it passes, on the flat board and the 3D table'),
       feature('A match clock running low warns you: under a minute it turns amber, under ten seconds red and ticking, on the step rail and in the player box, with a tick as your own clock passes each mark and a red glow round the screen for your last ten seconds'),
       feature('The dice and coins cards roll now show on the table by default, on the flat board and the 3D table: on the flat board a coin is tossed turning over and over before it lands, and a die tumbles in from the side and bounces to rest. Settings, Board still turns them off'),
       feature('A shuffled library splits in two and riffles back together, with Shuffled above it, on the flat board and the 3D table'),

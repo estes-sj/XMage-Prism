@@ -202,6 +202,24 @@ describe('diffGame', () => {
     expect(kinds(diffGame(base, died))).not.toContain('mill')
   })
 
+  it('deals your opening hand, sends it back for a mulligan, and sees your untap step', () => {
+    const opening = { ...clone(base), activePlayerId: '' }
+    const me = opening.players.find((p) => p.you)!
+    const redealt = clone(opening)
+    redealt.hand = redealt.hand.map((c, i) => ({ ...c, id: `new${i}` }))
+    const events = diffGame(opening, redealt)
+    expect(events).toContainEqual({ kind: 'mulligan', playerId: me.id, was: opening.hand.map((c) => c.id) })
+    expect(events).toContainEqual({ kind: 'draw', playerId: me.id, ids: redealt.hand.map((c) => c.id), count: redealt.hand.length, opening: 'redeal' })
+    // once the game is under way a hand that changes is no mulligan
+    const later = clone(base)
+    later.hand = later.hand.slice(1)
+    expect(kinds(diffGame(base, later))).not.toContain('mulligan')
+    const tapped = { ...clone(base), activePlayerId: me.id, step: 'END_TURN' }
+    for (const c of tapped.players.find((p) => p.you)!.battlefield) c.permanent = { ...c.permanent!, tapped: true }
+    const untapped = { ...clone(base), activePlayerId: me.id, step: 'UPKEEP' }
+    expect(diffGame(tapped, untapped)).toContainEqual({ kind: 'untap', playerId: me.id, ids: untapped.players.find((p) => p.you)!.battlefield.map((c) => c.id) })
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]
