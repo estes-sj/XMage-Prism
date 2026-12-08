@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('A request the server never answers gives up after 20 seconds (a minute for slow ones such as checking a deck), so a button no longer stays busy forever. The message says to check whether it went through, since the server may still have done it'),
       fix('Joining a table with a password, saving a deck with no name, and every "are you sure" question now use the client\'s own dialog. Before, the desktop app or a browser tab that blocks pop-ups showed nothing and took it as No'),
       feature('Conceding the game or the match asks first'),
       feature('Back in the deck editor asks when there are changes that are not saved: keep editing, leave without saving, or save and leave'),

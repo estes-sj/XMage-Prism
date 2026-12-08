@@ -5,6 +5,26 @@ export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'closed'
 interface Pending {
   resolve: (payload: never) => void
   reject: (error: Error) => void
+  timer: ReturnType<typeof setTimeout>
+}
+
+/** How long a request waits for its answer before giving up; a few take the server longer. */
+const TIMEOUT_MS = 20_000
+const SLOW_MS: Record<string, number> = {
+  deckLegality: 60_000,
+  deckGenerate: 60_000,
+  deckBracket: 60_000,
+  botDeck: 60_000,
+  tokenArtPut: 60_000,
+  boardRestore: 60_000,
+  replayInit: 60_000,
+  createTable: 45_000,
+  joinTable: 45_000,
+  addAi: 45_000,
+  startMatch: 45_000,
+  gameJoin: 45_000,
+  gameWatchStart: 45_000,
+  deckSubmit: 45_000,
 }
 
 /** Thin wrapper over the gateway's WebSocket: commands return promises, everything else is pushed to a listener. */
@@ -39,7 +59,7 @@ export class GatewayClient {
         if (this.socket !== socket) return
         this.socket = null
         this.onStatus('closed')
-        for (const p of this.pending.values()) p.reject(new Error('Connection closed'))
+        for (const p of this.pending.values()) (clearTimeout(p.timer), p.reject(new Error('Connection closed')))
         this.pending.clear()
       }
       socket.onmessage = (event) => {
@@ -49,6 +69,7 @@ export class GatewayClient {
           const pending = id ? this.pending.get(id) : undefined
           if (!id || !pending) return
           this.pending.delete(id)
+          clearTimeout(pending.timer)
           if (envelope.type === 'error') {
             pending.reject(new Error((envelope.payload as { message: string }).message))
           } else {
@@ -61,14 +82,19 @@ export class GatewayClient {
     })
   }
 
-  call<T = Record<string, unknown>>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
+  call<T = Record<string, unknown>>(type: string, payload: Record<string, unknown> = {}, timeoutMs = SLOW_MS[type] ?? TIMEOUT_MS): Promise<T> {
     const socket = this.socket
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error('Not connected'))
     }
     const id = `c${this.nextId++}`
     return new Promise<T>((resolve, reject) => {
-      this.pending.set(id, { resolve: resolve as (payload: never) => void, reject })
+      // no answer in time: give up, the busy label ends; the server may still have done it, so the message does not say it failed
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`The server did not answer in ${Math.round(timeoutMs / 1000)} s. Check whether it went through before trying again.`))
+      }, timeoutMs)
+      this.pending.set(id, { resolve: resolve as (payload: never) => void, reject, timer })
       socket.send(JSON.stringify({ id, type, payload }))
     })
   }
