@@ -48,9 +48,10 @@ import { TableSeats } from './TableSeats'
 import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
 import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
+import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 
-// three.js is only downloaded by players who pick the 3D table
-const Table3D = lazy(() => import('./table3d/Table3D'))
+// three.js is only downloaded by players who pick the 3D table; a failed download is tried once more before giving up
+const Table3D = lazy(() => import('./table3d/Table3D').catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => import('./table3d/Table3D'))))
 
 /** The whole game: both battlefields, the hand and prompt along the bottom, the card inspector, stack and log on the side. */
 export function GameScreen() {
@@ -278,9 +279,20 @@ export function GameScreen() {
                 <PlayerPanel key={p.id} player={p} everyone={state.players} />
               ))}
             </div>
-            <Suspense fallback={<div className="center muted">Setting up the table…</div>}>
-              <Table3D />
-            </Suspense>
+            <ErrorBoundary
+              fallback={(error) => (
+                <CrashCard title="The 3D table could not load" text="Its files did not arrive, or the graphics card stopped drawing it. The game itself is fine and still running." error={error}>
+                  <button className="primary" onClick={() => setUi({ view: '2d' })}>
+                    Use the flat board
+                  </button>
+                  <button onClick={() => location.reload()}>Reload the page</button>
+                </CrashCard>
+              )}
+            >
+              <Suspense fallback={<div className="center muted">Setting up the table…</div>}>
+                <Table3D />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         ) : (
           <main

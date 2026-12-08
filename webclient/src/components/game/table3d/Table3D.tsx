@@ -679,6 +679,16 @@ const drop = (e: DragEvent) => {
 const NONE: Record<string, Spot> = {}
 const NO_TOYS: Toy[] = []
 
+/** A lost context usually comes back by itself within a moment (a driver reset); give up only when it does not. */
+function watchLost(canvas: HTMLCanvasElement, gone: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    timer = setTimeout(gone, 3000)
+  })
+  canvas.addEventListener('webglcontextrestored', () => clearTimeout(timer))
+}
+
 export default function Table3D() {
   const state = useStore((s) => s.game?.state ?? null)
   const prompt = useStore((s) => s.game?.prompt ?? null)
@@ -697,13 +707,16 @@ export default function Table3D() {
   const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n)), [n])
   const bounds = useMemo(() => tableBounds(n), [n])
   const face = useCamera((s) => viewAngle(s.view, n))
+  // the graphics card dropped the drawing and did not give it back: the error card around the table offers the flat board
+  const [lost, setLost] = useState(false)
+  if (lost) throw new Error('The graphics card stopped drawing the 3D table (WebGL context lost)')
   if (!state) return null
   const seats = seatOrder(state.players)
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
   const me = seats[0]?.you ? seats[0] : null
   return (
     <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
-      <Canvas frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)}>
+      <Canvas frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)} onCreated={({ gl }) => watchLost(gl.domElement, () => setLost(true))}>
         <color attach="background" args={['#0b1210']} />
         {/* only the dice have lit materials; everything else is flat */}
         <ambientLight intensity={1.6} />

@@ -265,3 +265,35 @@ kbd {
 .banner {
   top: 8px;
 }
+
+/* ---------- a crash: what happened and the ways out, in place of a blank page ---------- */
+.crash {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+.crash-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.crash h2 {
+  margin: 0;
+  font: 500 28px var(--display);
+  color: #f1e3bd;
+}
+.crash p {
+  margin: 0;
+}
+.crash code {
+  display: block;
+  margin-top: 8px;
+  color: #c79b8b;
+  font-size: 12px;
+  white-space: pre-wrap;
+}

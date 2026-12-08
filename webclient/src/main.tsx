@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { AskHost } from './components/ask/AskHost'
+import { CrashCard, ErrorBoundary } from './components/ErrorBoundary'
 import { loadImageTables } from './images/resolver'
 import './styles/base.css'
 import './styles/lobby.css'
@@ -24,7 +25,19 @@ useSettings.subscribe((s) => applyTheme(s.ui.theme))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    <AskHost />
+    <ErrorBoundary
+      fallback={(error) => (
+        <div className="crash-page">
+          <CrashCard title="Something went wrong" text="The page hit an error it could not get past. A game you were in keeps running on the server: reload to go back to it." error={error}>
+            <button className="primary" onClick={() => location.reload()}>
+              Reload the page
+            </button>
+          </CrashCard>
+        </div>
+      )}
+    >
+      <App />
+      <AskHost />
+    </ErrorBoundary>
   </StrictMode>,
 )
