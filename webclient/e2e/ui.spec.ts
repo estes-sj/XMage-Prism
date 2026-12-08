@@ -147,7 +147,9 @@ test.describe('reading cards', () => {
   test('? shows the keyboard help', async ({ page }) => {
     await open(page, 'board')
     await page.keyboard.press('?')
-    await expect(page.getByTestId('shortcuts')).toContainText('Skip to your turn')
+    // grouped: the skip keys under one heading
+    await expect(page.getByTestId('shortcuts')).toContainText('Skip ahead')
+    await expect(page.getByTestId('shortcuts')).toContainText('To your turn')
   })
 })
 
