@@ -21,6 +21,7 @@ import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
 import { BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
+import { confirmBox } from '../lib/ask'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -112,7 +113,7 @@ function SavedDecks() {
           <button className="small" onClick={() => editDeck(d)}>
             Edit
           </button>
-          <button className="small danger" onClick={() => window.confirm(`Delete the saved deck “${d.name}”?`) && run(remove(d.name))}>
+          <button className="small danger" onClick={async () => (await confirmBox('Delete this deck?', `Delete the saved deck “${d.name}”?`, 'Delete', { danger: true })) && run(remove(d.name))}>
             Delete
           </button>
         </div>

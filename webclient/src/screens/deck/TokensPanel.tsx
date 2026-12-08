@@ -8,6 +8,7 @@ import { tokenVariants, useCardTokens, type TokenMaker, type TokenVariant } from
 import { tokenCard, type Deck } from '../../lib/deckModel'
 import { toPicture } from '../../lib/feedbackImages'
 import { useStore } from '../../state/store'
+import { confirmBox } from '../../lib/ask'
 
 /** the gateway's limits, TokenArtStore */
 const MAX_ARTS = 20
@@ -64,7 +65,7 @@ export function MyTokenArt({ onClose }: { onClose: () => void }) {
           <div key={a.id} className="print" data-art={a.id}>
             <CardTile card={tokenCard(artPrint(a))} width={118} />
             <span className="small-text">{a.name}</span>
-            <button className="small danger" onClick={() => window.confirm(`Delete this ${a.name} art? Decks that use it show the token without art.`) && void remove(a.id)}>
+            <button className="small danger" onClick={async () => (await confirmBox('Delete this art?', `Delete this ${a.name} art? Decks that use it show the token without art.`, 'Delete', { danger: true })) && void remove(a.id)}>
               Delete
             </button>
           </div>
@@ -211,7 +212,7 @@ function TokenPicker({ token, chosen, onPick, onClose, onPreview }: { token: Tok
                 <CardTile card={tokenCard(p)} width={118} />
                 <span className="small-text">{label(p)}</span>
               </button>
-              <button className="small" onClick={() => window.confirm(`Delete this ${name} art? Decks that use it show the token without art.`) && void remove(a.id)} aria-label={`Delete this ${name} art`}>
+              <button className="small" onClick={async () => (await confirmBox('Delete this art?', `Delete this ${name} art? Decks that use it show the token without art.`, 'Delete', { danger: true })) && void remove(a.id)} aria-label={`Delete this ${name} art`}>
                 Delete
               </button>
             </div>

@@ -25,6 +25,11 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('Joining a table with a password, saving a deck with no name, and every "are you sure" question now use the client\'s own dialog. Before, the desktop app or a browser tab that blocks pop-ups showed nothing and took it as No'),
+      feature('Conceding the game or the match asks first'),
+      feature('Back in the deck editor asks when there are changes that are not saved: keep editing, leave without saving, or save and leave'),
+      fix('Saving a deck under a new name asks Rename or Save a copy, and Cancel now saves nothing (it used to save a copy)'),
+      fix('Escape closes only the top dialog when one dialog opens another'),
       feature('A game you play now opens with the summoning circle: a gold circle draws itself, each player takes their seat on it in turn while their commander flips into the middle, VS strikes, and the circle opens onto the table. Click or press Esc to skip it; it follows the animation settings'),
       feature('The end of a game plays out before the result: time stops, the final strike crosses the table, and the winner rises into a gold medallion under a Victory banner, or a steel circle shatters around you in defeat, each with its own sound'),
       feature('The result is one card beside the medallion: how the game ended, the match score with a pip per win, and each player\'s life, hand, library and board, with the winner marked'),

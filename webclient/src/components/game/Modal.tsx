@@ -14,11 +14,19 @@ interface Props {
   className?: string
 }
 
+/** open dialogs, newest last: only the top one answers keys, so Escape closes one dialog at a time and Tab traps don't fight */
+const stack: object[] = []
+
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
 export function Modal({ title, children, onClose, wide, footer, testId, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
+  const me = useRef({}).current
+  useEffect(() => {
+    stack.push(me)
+    return () => void stack.splice(stack.indexOf(me), 1)
+  }, [me])
   // the keyboard goes to the dialog (unless a field in it took the focus itself), and back where it was afterwards
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
@@ -27,6 +35,7 @@ export function Modal({ title, children, onClose, wide, footer, testId, classNam
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== me) return
       if (e.key === 'Escape' && onClose) onClose()
       if (e.key !== 'Tab' || !box.current) return
       // Tab stays in the dialog, as aria-modal promises: it wraps at either end, and a focus that fell out (the element
@@ -43,7 +52,7 @@ export function Modal({ title, children, onClose, wide, footer, testId, classNam
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, me])
 
   // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
   return createPortal(

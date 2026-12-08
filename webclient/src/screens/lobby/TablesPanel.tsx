@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
 import { useDeckConfirm } from './DeckConfirm'
+import { askText, confirmBox } from '../../lib/ask'
 
 /** The original's format buttons, matched on the deck type the same way. */
 const FORMATS: [string, RegExp][] = [
@@ -64,8 +65,8 @@ function TableRow({ table }: { table: Table }) {
   const ready = table.state === 'READY_TO_START'
   const active = stateGroup(table.state) === 'Active'
 
-  const join = () => {
-    const password = table.passworded ? (prompt('This table needs a password') ?? null) : ''
+  const join = async () => {
+    const password = table.passworded ? await askText(`Join ${table.name}`, 'This table needs a password.', { label: 'Password', type: 'password', ok: 'Join' }) : ''
     if (password !== null) void confirmDeck(table.deckType, () => void joinTable(table.id, useStore.getState().deckText, password))
   }
 
@@ -92,7 +93,7 @@ function TableRow({ table }: { table: Table }) {
       <td className="actions">
         <div className="row">
           {waiting && !mine && !full && (
-            <button className="small primary" disabled={!deckText.trim()} onClick={join}>
+            <button className="small primary" disabled={!deckText.trim()} onClick={() => void join()}>
               Join
             </button>
           )}
@@ -133,7 +134,7 @@ function TableRow({ table }: { table: Table }) {
             </button>
           )}
           {table.owned && (waiting || ready) && (
-            <button className="small" onClick={() => confirm('Remove this table?') && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
+            <button className="small" onClick={async () => (await confirmBox('Remove this table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true })) && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
               Remove
             </button>
           )}

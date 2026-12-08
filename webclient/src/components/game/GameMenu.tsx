@@ -11,7 +11,7 @@ export function GameMenu() {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
   // our own dialog, not window.confirm: a desktop shell or a blocked-dialogs tab shows nothing and answers no
-  const [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void } | null>(null)
+  const [ask, setAsk] = useState<{ title: string; text: string; yes: string; danger?: boolean; run: () => void } | null>(null)
   // a load that went through (or failed) closes the dialog, the notice at the bottom says how it went
   const loadedAt = useStore((s) => s.notice?.at)
   useEffect(() => {
@@ -141,10 +141,10 @@ export function GameMenu() {
             </button>
           ) : (
             <>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => send('CONCEDE')}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede" onClick={() => (setOpen(false), setAsk({ title: 'Concede this game?', text: 'You lose this game. If the match has more games, it goes on to the next one.', yes: 'Concede', danger: true, run: () => send('CONCEDE') }))}>
                 Concede the game
               </button>
-              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => (setOpen(false), void concedeMatch())}>
+              <button className="menu-item danger" disabled={game.over} data-testid="concede-match" onClick={() => (setOpen(false), setAsk({ title: 'Concede the match?', text: 'You lose the match, and every game left in it.', yes: 'Concede the match', danger: true, run: () => void concedeMatch() }))}>
                 Concede the match
               </button>
             </>
@@ -158,10 +158,10 @@ export function GameMenu() {
           testId="confirm-dialog"
           footer={
             <>
-              <button className="primary" data-testid="confirm-yes" onClick={() => (setAsk(null), ask.run())}>
+              <button onClick={() => setAsk(null)}>{ask.danger ? 'Keep playing' : 'Cancel'}</button>
+              <button className={ask.danger ? 'danger' : 'primary'} data-testid="confirm-yes" onClick={() => (setAsk(null), ask.run())}>
                 {ask.yes}
               </button>
-              <button onClick={() => setAsk(null)}>Cancel</button>
             </>
           }
         >

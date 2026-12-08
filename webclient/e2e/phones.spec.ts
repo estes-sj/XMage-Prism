@@ -39,6 +39,7 @@ test('lobby, deck editor, and a game against the computer to the end', async ({ 
   await expect(page.locator('.prompt[data-prompt=GAME_SELECT]')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('game-menu-button').tap()
   await page.getByTestId('concede-match').tap()
+  await page.getByTestId('confirm-yes').tap()
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
 })
 

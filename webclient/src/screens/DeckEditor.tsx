@@ -18,6 +18,7 @@ import { DeckView } from './deck/DeckView'
 import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 import { bracketName, useDeckBracket } from './lobby/Computers'
+import { askText, choose, confirmBox } from '../lib/ask'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
@@ -212,25 +213,51 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     setDirty(false)
   }
 
-  const save = async () => {
-    const name = deck.name.trim() || window.prompt('Name the deck')?.trim()
-    if (!name) return
+  /** true once saved */
+  const save = async (): Promise<boolean> => {
+    const name = deck.name.trim() || (await askText('Save the deck', 'Give the deck a name.', { label: 'Deck name', ok: 'Save' }))?.trim()
+    if (!name) return false
     const renaming = loadedName && loadedName !== name && saved.some((d) => d.name === loadedName)
-    const oldName = renaming && window.confirm(`Rename “${loadedName}” to “${name}”? Cancel saves a copy instead.`) ? loadedName : ''
+    let oldName = ''
+    if (renaming) {
+      const how = await choose('Rename or save a copy?', `This deck is saved as “${loadedName}”. Rename it to “${name}”, or keep it and save a copy as “${name}”?`, [
+        { label: 'Cancel', value: 'cancel' },
+        { label: 'Save a copy', value: 'copy' },
+        { label: 'Rename', value: 'rename', kind: 'primary' },
+      ])
+      if (!how || how === 'cancel') return false
+      if (how === 'rename') oldName = loadedName
+    }
     try {
       await saveDeck(savedOf(deck, name), oldName)
       setDeck({ ...deck, name })
       setLoadedName(name)
       setDirty(false)
       flash(`Saved “${name}”`)
+      return true
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e))
+      return false
     }
+  }
+
+  /** Back asks first when there are edits that are not saved */
+  const back = async () => {
+    if (dirty) {
+      const how = await choose('Leave the deck editor?', `${deck.name.trim() ? `“${deck.name.trim()}”` : 'This deck'} has changes that are not saved.`, [
+        { label: 'Keep editing', value: 'stay' },
+        { label: 'Leave without saving', value: 'leave' },
+        { label: 'Save and leave', value: 'save', kind: 'primary' },
+      ])
+      if (!how || how === 'stay') return
+      if (how === 'save' && !(await save())) return
+    }
+    onClose()
   }
 
   const load = async (value: string) => {
     if (!value) return
-    if (dirty && !window.confirm('Replace the deck you are editing?')) return
+    if (dirty && !(await confirmBox('Load another deck?', 'The deck you are editing has changes that are not saved. Replace it?', 'Replace it'))) return
     if (value.startsWith('saved:')) {
       const found = saved.find((d) => d.name === value.slice(6))
       if (found) await open(found.name, found.text)
@@ -246,8 +273,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     setDirty(false)
   }
 
-  const remove = () => {
-    if (!window.confirm(`Delete the saved deck “${deck.name}”?`)) return
+  const remove = async () => {
+    if (!(await confirmBox('Delete this deck?', `Delete the saved deck “${deck.name}”?`, 'Delete', { danger: true }))) return
     removeDeck(deck.name).then(() => setLoadedName(''), (e: unknown) => flash(e instanceof Error ? e.message : String(e)))
   }
 
@@ -266,7 +293,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <Menu label="Deck">
           {(close) => (
             <>
-              <button role="menuitem" onClick={() => (close(), (!dirty || window.confirm('Throw away this deck and start over?')) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
+              <button role="menuitem" onClick={async () => (close(), (!dirty || (await confirmBox('Start a new deck?', 'Throw away the changes to this deck and start over?', 'Start over', { danger: true }))) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
               <label className="menu-load">
                 <span>Load</span>
                 <select value="" onChange={(e) => (close(), void load(e.target.value))} aria-label="Load a deck">
@@ -294,7 +321,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                 Export
               </button>
               {saved.some((d) => d.name === deck.name) && (
-                <button role="menuitem" className="danger" onClick={() => (close(), remove())} title="Delete this saved deck">
+                <button role="menuitem" className="danger" onClick={() => (close(), void remove())} title="Delete this saved deck">
                   Delete
                 </button>
               )}
@@ -330,7 +357,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <button className="primary" onClick={done} title="Use this deck in the lobby">
           Use this deck
         </button>
-        <button className="ed-back" onClick={onClose}>
+        <button className="ed-back" onClick={() => void back()}>
           Back
         </button>
       </header>

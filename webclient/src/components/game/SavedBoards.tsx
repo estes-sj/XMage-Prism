@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../../state/store'
 import { Modal } from './Modal'
+import { confirmBox } from '../../lib/ask'
 
 interface SavedGame {
   gameId: string
@@ -36,10 +37,11 @@ export function SavedBoards({ gameId, onClose }: { gameId: string; onClose: () =
     )
   }, [rpc, gameId])
 
-  const load = (from: SavedGame, turn: number, active: string) => {
+  const load = async (from: SavedGame, turn: number, active: string) => {
     const wrongTurn = active && activeNow && active !== activeNow ? `\n\nIt was ${active}'s turn then, and it is ${activeNow}'s turn now. Loading it now gives a turn too many or too few.` : ''
     const rules = timerChange(from.timer, hasTimerNow)
-    if (!confirm(`Ask the other players to replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}? It loads once everyone agrees.\n\nThis cannot be undone except by Rollback, and some things do not come back (see the warning in this dialog).${wrongTurn}${rules && `\n\n${rules}`}`)) return
+    const text = `Ask the other players to replace this game's board with turn ${turn} of the game with ${from.players.join(', ')}? It loads once everyone agrees.\n\nThis cannot be undone except by Rollback, and some things do not come back (see the warning in this dialog).${wrongTurn}${rules && `\n\n${rules}`}`
+    if (!(await confirmBox('Load this board?', text, 'Ask to load'))) return
     rpc<{ restored: string }>('boardRestore', { gameId, fromGameId: from.gameId, turn }).then(
       (r) => setMessage(r.restored),
       (e: Error) => setMessage(e.message),

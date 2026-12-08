@@ -88,6 +88,8 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
   await page.keyboard.press('Enter')
   await tabTo(page, '[data-testid=concede-match], [data-testid=concede]', 'Concede in the Game menu', 200)
   await page.keyboard.press('Enter')
+  await tabTo(page, '[data-testid=confirm-yes]', 'Concede in the confirm', 10)
+  await page.keyboard.press('Enter')
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
 })
 
@@ -149,6 +151,8 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   await expect(all).toContainText('Your token art (1/20)')
   await tabTo(page, '[data-testid=my-token-art] button', 'Delete', 60, /Delete/)
   await focusShows(page, 'Delete')
+  await page.keyboard.press('Enter')
+  await tabTo(page, '[data-testid=confirm-yes]', 'Delete in the confirm', 10)
   await page.keyboard.press('Enter')
   await expect(all).toContainText('Your token art (0/20)')
 })

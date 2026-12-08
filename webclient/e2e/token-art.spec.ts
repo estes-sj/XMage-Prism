@@ -115,6 +115,7 @@ test('uploaded token art can be picked for a token, shows in Token art, and can 
   const all = page.getByTestId('my-token-art')
   await expect(all).toContainText('Your token art (1/20)')
   await all.locator(`[data-art="${id}"]`).getByRole('button', { name: 'Delete' }).click()
+  await page.getByTestId('confirm-yes').click()
   await expect(all).toContainText('Your token art (0/20)')
   expect((await page.request.get(`/token-art/${id}`)).status()).toBe(404)
 })

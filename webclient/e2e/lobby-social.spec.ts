@@ -6,7 +6,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   const a = await (await browser.newContext()).newPage()
   const b = await (await browser.newContext()).newPage()
   const c = await (await browser.newContext()).newPage()
-  for (const p of [a, b, c]) p.on('dialog', (d) => void (d.type() === 'prompt' ? d.accept('sesame') : d.accept()))
+  for (const p of [a, b, c]) p.on('dialog', (d) => void d.accept())
   const [na, nb, nc] = [uniqueName('lobA'), uniqueName('lobB'), uniqueName('lobC')]
   await login(a, na)
   await login(b, nb)
@@ -27,6 +27,8 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await a.getByTestId('create-table').click()
   await expect(b.getByTestId('table-row').filter({ hasText: na })).toContainText('🔒', { timeout: 15_000 })
   await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click()
+  await b.getByTestId('confirm-input').fill('sesame')
+  await b.getByTestId('confirm-yes').click()
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })
@@ -53,8 +55,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   // C stops watching, A concedes the whole match from the menu
   await c.getByTestId('stop-watching').click()
   await expect(c.getByTestId('board')).toHaveCount(0)
-  await a.getByTestId('game-menu-button').click()
-  await a.getByTestId('concede-match').click()
+  await concede(a, true)
   await expect(b.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })
 

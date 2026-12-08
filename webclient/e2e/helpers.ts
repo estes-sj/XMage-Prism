@@ -174,8 +174,9 @@ export async function skip(page: Page, name: RegExp) {
   await button.click()
 }
 
-/** Concedes the game from the Game menu, one click, no confirm. */
-export async function concede(page: Page) {
+/** Concedes the game (or with `match`, the match) from the Game menu, and says yes to the confirm. */
+export async function concede(page: Page, match = false) {
   await page.getByTestId('game-menu-button').click()
-  await page.getByTestId('concede').click()
+  await page.getByTestId(match ? 'concede-match' : 'concede').click()
+  await page.getByTestId('confirm-yes').click()
 }

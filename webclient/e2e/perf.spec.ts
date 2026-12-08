@@ -1,7 +1,7 @@
 import { type CDPSession, type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { cheat, cheatsEnabled, gameState, myCard, payAndResolve, seed } from './cheats'
-import { login, newDuel, uniqueName } from './helpers'
+import { concede, login, newDuel, uniqueName } from './helpers'
 
 // Page speed and memory (test plan 4). The numbers are printed so they can be written into the plan.
 test.describe.configure({ timeout: 1_500_000 })
@@ -30,8 +30,7 @@ test('the page does not grow over 30 games in a row', async ({ page, browserName
     await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
     // the game must have started for real before leaving: wait for its first question
     await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
-    await page.getByTestId('game-menu-button').click()
-    await page.getByTestId('concede-match').click()
+    await concede(page, true)
     await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 60_000 })
     await page.getByTestId('back-to-lobby').click()
     await expect(page.getByTestId('create-table')).toBeVisible()

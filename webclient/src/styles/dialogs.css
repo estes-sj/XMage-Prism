@@ -151,3 +151,26 @@
   color: var(--acc-hi);
 }
 .setup .avatar-opt.on { outline: 2px solid var(--acc-hi); outline-offset: 1px; color: var(--acc-hi); }
+
+/* our own confirm and prompt (lib/ask): above other dialogs and the zoomed card */
+.modal-backdrop.ask {
+  z-index: 380;
+}
+.ask .modal {
+  max-width: min(480px, calc(100vw - 32px));
+}
+.ask-text {
+  white-space: pre-line;
+  margin: 0;
+}
+.ask-field label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+/* a yes that cannot be undone (concede, delete) reads red, not as a plain button */
+.modal-foot button.danger {
+  background: #7a2020;
+  border-color: #b04a3f;
+  color: #fff;
+}

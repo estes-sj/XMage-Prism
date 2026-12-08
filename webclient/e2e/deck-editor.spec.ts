@@ -144,6 +144,7 @@ test.describe('deck editor', () => {
     await exp.getByRole('button', { name: 'Close' }).click()
 
     await editorMenu(page, 'New')
+    await page.getByTestId('confirm-yes').click()
     await editorMenu(page, 'Import')
     const imp = page.getByTestId('import-dialog')
     await imp.getByLabel('Decklist').fill(text)
