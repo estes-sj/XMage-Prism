@@ -18,7 +18,8 @@ export type FxEvent =
   | { kind: 'counter'; target: string; name: string; delta: number; count: number }
   /** an aura or equipment moved to another permanent, or was attached for the first time */
   | { kind: 'attach'; id: string; card: Card; from: string | null; to: string }
-  | { kind: 'life'; playerId: string; delta: number; life: number }
+  /** `you` when it is your life; `combat` when it changed in a combat damage step */
+  | { kind: 'life'; playerId: string; delta: number; life: number; you: boolean; combat: boolean }
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
@@ -91,7 +92,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   for (const p of next.players) {
     const before = prev.players.find((o) => o.id === p.id)
     if (!before) continue
-    if (p.life !== before.life) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life })
+    if (p.life !== before.life) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
     counterChanges(p.id, before.counters, p.counters, out)
     // cards left the library and the hand grew (or a hidden hand did): a draw
     const taken = before.libraryCount - p.libraryCount

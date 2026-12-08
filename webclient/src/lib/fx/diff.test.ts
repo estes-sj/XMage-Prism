@@ -85,7 +85,7 @@ describe('diffGame', () => {
     them.life -= 3
     const events = diffGame(base, next)
     expect(events).toContainEqual(expect.objectContaining({ kind: 'leave', id: dead.id, to: 'graveyard' }))
-    expect(events).toContainEqual({ kind: 'life', playerId: them.id, delta: -3, life: them.life })
+    expect(events).toContainEqual({ kind: 'life', playerId: them.id, delta: -3, life: them.life, you: false, combat: false })
   })
 
   it('plans the strikes when combat damage starts, from the groups before damage', () => {

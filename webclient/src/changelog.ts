@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('New sounds for the modern sound pack: softer cards, deeper casts, marimba notes, a brass fanfare for a win, and new sounds for a shuffle, a big hit, burn or drain, and your life dropping to 5'),
       feature('Done, Cancel and Undo show their key small in the corner: ↵ ␣ for Enter or Space, Esc, and U, which is new and takes back your last action'),
       fix('Enter or Space on a target prompt\'s Done no longer passes priority: it does what the Done button does'),
       fix('A computer that runs out of thinking time on one move stops working on it, instead of keeping the server busy and its memory growing for hours'),

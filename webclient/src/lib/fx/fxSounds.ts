@@ -14,7 +14,7 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
     case 'counter':
       return 'timer_tick'
     case 'life':
-      return e.delta > 0 ? 'life_gain' : 'life_loss'
+      return e.delta > 0 ? 'life_gain' : e.delta <= -5 ? 'impact_heavy' : 'life_loss'
     case 'tap':
       return 'tap'
     case 'strike':
@@ -29,12 +29,24 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
   }
 }
 
+/** Sounds that follow an event a moment later, with their delay in ms: a hit landing, your heart racing. */
+export function laterSoundsFor(e: FxEvent): [SoundKey, number][] {
+  if (e.kind !== 'life' || e.delta >= 0) return []
+  const out: [SoundKey, number][] = []
+  // combat has its own hit sound, at each strike
+  if (!e.combat) out.push(['projectile_impact', 120])
+  // once as your life drops to 5 or less; again only after it went back above 5
+  if (e.you && e.life <= 5 && e.life - e.delta > 5) out.push(['heartbeat', 350])
+  return out
+}
+
 /** Plays the sounds of one update's events, each sound once however many events share it. */
 export function playFx(events: FxEvent[], animated: boolean) {
-  const keys = new Set<SoundKey>()
+  const keys = new Map<SoundKey, number>()
   for (const e of events) {
     const key = soundFor(e, animated)
-    if (key) keys.add(key)
+    if (key) keys.set(key, 0)
+    for (const [later, ms] of laterSoundsFor(e)) if (!keys.has(later)) keys.set(later, ms)
   }
-  for (const key of keys) playKey(key)
+  for (const [key, ms] of keys) playKey(key, ms)
 }
