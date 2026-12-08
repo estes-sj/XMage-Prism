@@ -120,7 +120,7 @@ export function Login() {
         <Pips />
         <p className="muted">Name yourself, planeswalker, to join the server.</p>
         {(hosted || places.remoteServers.length > 0 || places.remoteCustom) && (
-          <label>
+          <label className="arrive">
             Server
             <select value={server} onChange={(e) => choose(e.target.value)} data-testid="server-choice">
               <option value="here">This server ({location.host})</option>

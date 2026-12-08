@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('The message of the day, the server\'s notice above the lobby and the server list on the sign-in page open their space smoothly when they arrive, instead of pushing the page down at once'),
       fix('The deck editor\'s legality badge stays in place, dimmed, while it checks a change, and its notes sit after the menus, so the top bar no longer jumps as you edit'),
       feature('The brass in the phase rail flows to the new step, the game mode pictures in the setup brighten softly, and the prompt bar\'s edge changes colour smoothly'),
       fix('The lobby keeps your choices (game type, deck rules, computers and their decks, table options, the table filters) when you come back from the deck editor or a game'),

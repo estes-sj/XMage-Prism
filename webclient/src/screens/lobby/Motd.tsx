@@ -12,7 +12,7 @@ export function Motd() {
   }, [rpc])
   if (messages.length === 0) return null
   return (
-    <div className="motd" data-testid="motd">
+    <div className="motd arrive" data-testid="motd">
       <strong>Message of the day: </strong>
       <Rich html={messages[i % messages.length]} />
       {messages.length > 1 && (

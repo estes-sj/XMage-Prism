@@ -839,7 +839,7 @@ export function Lobby() {
 
   return (
     <div className="lobby">
-      {notice && <div className="ip-note">{notice}</div>}
+      {notice && <div className="ip-note arrive">{notice}</div>}
       <header className="topbar">
         <h1 className="wordmark">XMage</h1>
         <Pips />

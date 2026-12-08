@@ -464,3 +464,21 @@ kbd {
     opacity: 0;
   }
 }
+
+/* lines that come after the page is drawn (message of the day, the server list) open their space instead of jumping */
+@keyframes arrive {
+  from {
+    max-height: 0;
+    opacity: 0;
+    padding-block: 0;
+    margin-block: 0;
+  }
+  to {
+    max-height: 8em;
+    opacity: 1;
+  }
+}
+:where([data-motion='on']) .arrive {
+  animation: arrive var(--dur-3) var(--ease-out);
+  overflow: hidden;
+}
