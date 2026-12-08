@@ -203,6 +203,21 @@ for (const view of ['2d', '3d'] as const) {
     await expect(page.getByTestId('board')).toHaveAttribute('data-night', 'true')
   })
 
+  test(`commander damage flies to a ring on the player it hit, which turns red from 18 (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    const hit = (n: number) => `const them = g.players.find((p) => !p.you); const c = g.players.find((p) => p.you).battlefield.find((c) => c.types.includes("Creature")); c.commanderInfo = { castCount: 1, tax: 2, damage: { [them.name]: ${n} } }`
+    await change(page, hit(14))
+    await expect.poll(() => played(page)).toContain(`commander damage 14${tag}`)
+    const badge = page.locator('.player-panel .cmdr-badge')
+    await expect(badge).toHaveCount(1)
+    await expect(badge).not.toHaveClass(/danger/)
+    await change(page, hit(18))
+    await expect.poll(() => played(page)).toContain(`commander damage 18${tag}`)
+    await expect(badge).toHaveClass(/danger/)
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

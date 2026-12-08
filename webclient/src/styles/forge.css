@@ -316,6 +316,77 @@
   color: #8f897c;
 }
 
+/* commander damage on the medallion: each commander's picture in a ring filling toward 21 */
+.cmdr-badges {
+  position: absolute;
+  right: -12px;
+  bottom: -8px;
+  display: flex;
+  gap: 1px;
+  pointer-events: auto;
+}
+.cmdr-badge {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0d0b08;
+  box-shadow: 0 1px 3px #000c;
+  color: var(--gold);
+}
+.cmdr-badge img {
+  position: absolute;
+  inset: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.cmdr-badge svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.cmdr-badge circle {
+  fill: none;
+  stroke-width: 3;
+}
+.cmdr-badge .bg {
+  stroke: #000a;
+}
+.cmdr-badge .run {
+  stroke: var(--acc-hi);
+  stroke-linecap: round;
+}
+.cmdr-badge.danger .run {
+  stroke: #ff5a3a;
+}
+:where([data-motion='on']) .cmdr-badge .run {
+  transition:
+    stroke-dasharray 0.6s var(--ease-out) 0.45s,
+    stroke 0.3s 0.45s;
+}
+.cmdr-badge b {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 13px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: #0d0b08;
+  font: 700 9px/12px var(--ui);
+  text-align: center;
+  color: #f1e3c0;
+  box-shadow: 0 0 0 1px #3a2f1c;
+}
+.cmdr-badge.danger b {
+  color: #ffb49a;
+  box-shadow: 0 0 0 1px #ff5a3a;
+}
+
 /* commander damage: 21 notches in groups of seven */
 .game .player-panel .cmdr-damage {
   flex-wrap: wrap;

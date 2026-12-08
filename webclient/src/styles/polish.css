@@ -262,14 +262,6 @@ textarea:focus-visible {
 .pool-btn.has {
   background: radial-gradient(circle at 50% 0, #4a3d20, #1c170d);
 }
-.cmdr-damage.danger {
-  animation: pulse-red 1.2s ease-in-out infinite alternate;
-}
-@keyframes pulse-red {
-  to {
-    text-shadow: 0 0 8px var(--red);
-  }
-}
 
 /* ---------- prompt and skip bar ---------- */
 .prompt {

@@ -1,7 +1,7 @@
 import { TAU, eBack, eIn, eIO, eOut, lerp, pr, seeded } from '../intro/kit'
 import type { Beat } from './runner'
 import { glow, glowText, hash, ring } from './paint'
-import { besidePlayer, playerAt, seatAt } from './where'
+import { besidePlayer, cardAt, playerAt, seatAt, spotOf } from './where'
 
 /** 1st, 2nd, 3rd, 4th… */
 export const nth = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`
@@ -210,4 +210,42 @@ function body(g: CanvasRenderingContext2D, x: number, y: number, moon: boolean, 
     g.fill()
   }
   g.restore()
+}
+
+/**
+ * A commander dealt combat damage: an ember flies from it to its badge on the player it hit, which pops as its ring
+ * fills (red from 18), with the damage beside it.
+ */
+export function cmdDamageBeat(id: string, name: string, to: string, delta: number, total: number, k: number): Beat {
+  const badge = () => {
+    const el = document.querySelector(`[data-player-id="${CSS.escape(to)}"] .cmdr-badge[data-commander="${CSS.escape(name)}"]`)
+    return el ? spotOf(el.getBoundingClientRect()) : null
+  }
+  const red = total >= 18
+  const color = red ? '#ff5a3a' : '#ffb347'
+  // the badge pops as the ember reaches it
+  setTimeout(() => {
+    const el = document.querySelector(`[data-player-id="${CSS.escape(to)}"] .cmdr-badge[data-commander="${CSS.escape(name)}"]`)
+    el?.animate([{ scale: '1' }, { scale: '1.35' }, { scale: '1' }], { duration: 500 * k, easing: 'ease-out' })
+  }, 450 * k)
+  return {
+    name: `commander damage ${total}`,
+    dur: 2.1,
+    draw(g, t) {
+      const b = badge()
+      if (!b) return
+      const from = cardAt(id) ?? b
+      const u = eIO(pr(t, 0.05, 0.5))
+      if (u > 0 && u < 1) {
+        for (let i = 0; i < 9; i++) {
+          const p = arc(from, b, Math.max(0, u - i * 0.03), 90)
+          glow(g, p.x, p.y, i ? 12 - i : 22, i ? color : '#ffd9b0', i ? 0.5 - i * 0.05 : 1)
+        }
+      }
+      const hit = pr(t, 0.45, 1.1)
+      ring(g, b.x, b.y, b.w / 2 + 2 + 22 * eOut(hit), 3, color, hit > 0 ? 1 - hit : 0)
+      const at = besidePlayer(to, 110) ?? { x: b.x + 100, y: b.y }
+      glowText(g, `+${delta} commander damage`, at.x, at.y + 24 - 16 * eOut(pr(t, 0.5, 1.6)), 17, red ? '#ffb49a' : '#ffd9a0', pr(t, 0.45, 0.6) * (1 - pr(t, 1.6, 2.1)))
+    },
+  }
 }

@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Commander damage shows on the medallion of the player it hit: the commander\'s picture in a ring that fills toward 21 and turns red from 18. Each hit sends an ember from the commander to it, which pops with the damage beside it, on the flat board and the 3D table'),
+      fix('Commander damage from 18 no longer pulses without end'),
       feature('The monarch\'s crown flies from its old holder to the new one (or comes down from above for the first), and the initiative does the same in steel, with a word beside who has it now, on the flat board and the 3D table'),
       feature('When day turns to night a band of light sweeps across the screen, stars come out and the moon rises by the Night tag, and a very faint blue stays over the board until it is day again (the sun rises the other way), on the flat board and the 3D table'),
       feature('A player who is out while the game goes on gets their own moment: their medallion flashes and cracks, a card over their seat says where they placed and on which turn, then their seat drains to grey and a line is drawn through their name in the turn order, on the flat board and the 3D table (where their seat now greys and their plate says Out)'),

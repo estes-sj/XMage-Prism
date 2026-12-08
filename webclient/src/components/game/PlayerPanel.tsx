@@ -15,6 +15,7 @@ import { ToyChips } from './ToysUi'
 import { MatchClock } from './MatchClock'
 import { useSeatColor } from '../../lib/seats'
 import { ATTACK_DRAG } from './declare'
+import { imageCandidates } from '../../images/resolver'
 
 /** The original's picture for a zone or counter. */
 const Info = ({ n, size = 16 }: { n: string; size?: number }) => <img className="info-icon" src={`${import.meta.env.BASE_URL}info/${n}.png`} alt="" width={size} height={size} draggable={false} />
@@ -113,11 +114,11 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const lifeFlash = useFlash(life)
 
   const damage = useMemo(() => {
-    const out: { commander: string; damage: number }[] = []
+    const out: { commander: string; damage: number; card: Card }[] = []
     for (const p of everyone) {
       for (const c of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile]) {
         const dealt = c.commanderInfo?.damage[player.name]
-        if (dealt) out.push({ commander: c.name, damage: dealt })
+        if (dealt) out.push({ commander: c.name, damage: dealt, card: c })
       }
     }
     return out
@@ -158,6 +159,13 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       <div className="pp-head">
         <span className="pp-medal">
           <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
+          {damage.length > 0 && (
+            <span className="cmdr-badges" aria-hidden="true">
+              {damage.map((d) => (
+                <CommanderBadge key={d.commander} card={d.card} damage={d.damage} />
+              ))}
+            </span>
+          )}
         </span>
         <span className="pp-id">
         <span className="pp-name" title={player.name}>
@@ -331,3 +339,18 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
     </div>
   )
 })
+
+/** the commander's picture in a ring that fills toward 21, on the player it has hit; red from 18 */
+function CommanderBadge({ card, damage }: { card: Card; damage: number }) {
+  const art = imageCandidates(card, 'art_crop')[0]
+  return (
+    <span className={`cmdr-badge ${damage >= 18 ? 'danger' : ''}`} data-commander={card.name} title={`${card.name}: ${damage} of 21 commander damage`}>
+      {art ? <img src={art} alt="" referrerPolicy="no-referrer" draggable={false} /> : <CommandIcon size={12} />}
+      <svg viewBox="0 0 30 30">
+        <circle cx="15" cy="15" r="13" className="bg" />
+        <circle cx="15" cy="15" r="13" className="run" pathLength="21" strokeDasharray={`${Math.min(damage, 21)} 21`} />
+      </svg>
+      <b>{damage}</b>
+    </span>
+  )
+}

@@ -26,6 +26,8 @@ export type FxEvent =
   | { kind: 'out'; playerId: string; name: string; place: number; of: number; turn: number }
   /** the monarch or the initiative went to `to`, from `from` when someone had it */
   | { kind: 'crown'; what: 'monarch' | 'initiative'; from: string | null; to: string }
+  /** a commander (`id`, named `name`) dealt `delta` more combat damage to player `to`, `total` in all */
+  | { kind: 'cmdDamage'; id: string; name: string; to: string; delta: number; total: number }
   /** it became day or night */
   | { kind: 'daynight'; to: 'day' | 'night' }
   /** a permanent became tapped */
@@ -172,6 +174,12 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (now && now !== was) out.push({ kind: 'crown', what, from: was, to: now })
   }
   if (next.dayNight && next.dayNight !== prev.dayNight) out.push({ kind: 'daynight', to: next.dayNight })
+  const before = commanderDamage(prev)
+  for (const [key, { card, victim, total }] of commanderDamage(next)) {
+    const delta = total - (before.get(key)?.total ?? 0)
+    const to = next.players.find((p) => p.name === victim)
+    if (delta > 0 && to) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
+  }
 
   // attackers and blockers as they are declared (one click at a time, or all at once for a computer)
   const attacking = new Set(prev.turn === next.turn ? prev.combat.flatMap((g) => g.attackers) : [])
@@ -279,6 +287,15 @@ function take(left: Map<string, string[]>, card: Card): string | null {
   if (!ids?.length) return null
   const at = ids.indexOf(card.id)
   return ids.splice(at >= 0 ? at : 0, 1)[0]
+}
+
+/** the commander damage each commander has dealt to each player (by name), keyed by its owner, name and victim */
+function commanderDamage(game: Game): Map<string, { card: Card; victim: string; total: number }> {
+  const out = new Map<string, { card: Card; victim: string; total: number }>()
+  for (const p of game.players)
+    for (const card of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile])
+      for (const [victim, total] of Object.entries(card.commanderInfo?.damage ?? {})) out.set(`${p.id}|${card.name}|${victim}`, { card, victim, total })
+  return out
 }
 
 function battlefieldIndex(players: Player[]): Map<string, { card: Card; player: Player }> {

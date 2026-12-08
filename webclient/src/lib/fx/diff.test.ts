@@ -164,6 +164,17 @@ describe('diffGame', () => {
     expect(kinds(diffGame(night, clone(night)))).not.toContain('daynight')
   })
 
+  it('sees commander damage go up, with how much and the total', () => {
+    const them = base.players.find((p) => !p.you)!
+    const start = clone(base)
+    const card = start.players.find((p) => p.you)!.battlefield[0]
+    card.commanderInfo = { castCount: 1, tax: 2, damage: { [them.name]: 14 } }
+    const next = clone(start)
+    next.players.find((p) => p.you)!.battlefield[0].commanderInfo!.damage[them.name] = 18
+    expect(diffGame(start, next)).toContainEqual({ kind: 'cmdDamage', id: card.id, name: card.name, to: them.id, delta: 4, total: 18 })
+    expect(kinds(diffGame(next, clone(next)))).not.toContain('cmdDamage')
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]

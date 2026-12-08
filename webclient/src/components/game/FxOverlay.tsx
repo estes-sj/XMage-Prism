@@ -13,7 +13,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
-import { crownBeat, dayNightBeat, outBeat } from './fx/players'
+import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -253,6 +253,10 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
     case 'daynight':
       addBeat(dayNightBeat(e.to), k)
+      return true
+    case 'cmdDamage':
+      if (out.busy) return true
+      addBeat(cmdDamageBeat(e.id, e.name, e.to, e.delta, e.total, k), k)
       return true
     case 'wipe':
       if (fx.wipe) addBeat(wipeBeat(e.cards, fx.wipe), k)
