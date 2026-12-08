@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('The lobby no longer says No tables match for a moment while you sign in: the list shimmers until the tables come'),
       feature('Your opening hand is dealt once the opening circle ends: one card after another flies off your library and turns face up in your hand. A mulligan sends the old hand back onto the library before the new one is dealt, on the flat board and the 3D table'),
       feature('Your untap step sends a band of light across your permanents, and each one that untaps glints as it passes, on the flat board and the 3D table'),
       feature('A match clock running low warns you: under a minute it turns amber, under ten seconds red and ticking, on the step rail and in the player box, with a tick as your own clock passes each mark and a red glow round the screen for your last ten seconds'),

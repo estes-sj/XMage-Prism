@@ -9,6 +9,7 @@ import { useBusy } from '../../lib/useBusy'
 import { useInvite } from '../../lib/invite'
 import { AddAi } from './AddAi'
 import { WaitingCard } from './WaitingCard'
+import { SkeletonRows } from '../../components/Skeleton'
 
 /** The original's format buttons, matched on the deck type the same way. */
 const FORMATS: [string, RegExp][] = [
@@ -210,7 +211,9 @@ export function TablesPanel() {
           {shown.map((t) => (
             <TableRow key={t.id} table={t} invited={t.id === invited} />
           ))}
-          {shown.length === 0 && (
+          {/* under the sign-in veil, which fades in late, the first tables are still on their way: not "no tables" */}
+          {shown.length === 0 && signingIn && <SkeletonRows cols={7} />}
+          {shown.length === 0 && !signingIn && (
             <tr>
               <td colSpan={7} className="muted">
                 No tables match. Create one to start playing.
