@@ -201,16 +201,20 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (now && now !== was) out.push({ kind: 'crown', what, from: was, to: now })
   }
   if (next.dayNight && next.dayNight !== prev.dayNight) out.push({ kind: 'daynight', to: next.dayNight })
+  // only a commander that was already out: one cast again comes back from the stack (or a hand) with all it has dealt
   const before = commanderDamage(prev)
-  for (const [key, { card, victim, total }] of commanderDamage(next)) {
+  const wasOut = new Set([...before.values()].map((d) => d.at))
+  for (const p of prev.players) for (const c of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile]) if (c.commanderInfo) wasOut.add(`${p.id}|${c.name}`)
+  for (const [key, { card, victim, total, at }] of commanderDamage(next)) {
     const delta = total - (before.get(key)?.total ?? 0)
     const to = next.players.find((p) => p.name === victim)
-    if (delta > 0 && to) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
+    if (delta > 0 && to && wasOut.has(at)) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
   }
 
   // your untap step: what untapped
   const me = next.players.find((p) => p.you)
-  if (me && next.activePlayerId === me.id && EARLY_STEPS.has(next.step)) {
+  // (the first update of your turn can already be past the untap step when its stops are off)
+  if (me && next.activePlayerId === me.id && (EARLY_STEPS.has(next.step) || prev.activePlayerId !== me.id)) {
     const ids = me.battlefield.filter((c) => !c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped).map((c) => c.id)
     if (ids.length) out.push({ kind: 'untap', playerId: me.id, ids })
   }
@@ -324,11 +328,11 @@ function take(left: Map<string, string[]>, card: Card): string | null {
 }
 
 /** the commander damage each commander has dealt to each player (by name), keyed by its owner, name and victim */
-function commanderDamage(game: Game): Map<string, { card: Card; victim: string; total: number }> {
-  const out = new Map<string, { card: Card; victim: string; total: number }>()
+function commanderDamage(game: Game): Map<string, { card: Card; victim: string; total: number; at: string }> {
+  const out = new Map<string, { card: Card; victim: string; total: number; at: string }>()
   for (const p of game.players)
     for (const card of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile])
-      for (const [victim, total] of Object.entries(card.commanderInfo?.damage ?? {})) out.set(`${p.id}|${card.name}|${victim}`, { card, victim, total })
+      for (const [victim, total] of Object.entries(card.commanderInfo?.damage ?? {})) out.set(`${p.id}|${card.name}|${victim}`, { card, victim, total, at: `${p.id}|${card.name}` })
   return out
 }
 

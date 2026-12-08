@@ -173,6 +173,15 @@ describe('diffGame', () => {
     next.players.find((p) => p.you)!.battlefield[0].commanderInfo!.damage[them.name] = 18
     expect(diffGame(start, next)).toContainEqual({ kind: 'cmdDamage', id: card.id, name: card.name, to: them.id, delta: 4, total: 18 })
     expect(kinds(diffGame(next, clone(next)))).not.toContain('cmdDamage')
+    // cast again: off the stack it comes back with all it has dealt, which is no new hit
+    const onStack = clone(next)
+    const mine = onStack.players.find((p) => p.you)!
+    const [cmd] = mine.battlefield.splice(0, 1)
+    onStack.stack = [{ ...cmd, id: 'recast' }]
+    const back = clone(onStack)
+    back.stack = []
+    back.players.find((p) => p.you)!.battlefield.unshift({ ...cmd, id: 'recast' })
+    expect(kinds(diffGame(onStack, back))).not.toContain('cmdDamage')
   })
 
   it('tells milled cards from discarded ones, and from creatures that died', () => {

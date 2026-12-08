@@ -68,9 +68,11 @@ export function mulliganBeat(playerId: string, cards: { spot: Spot; img: HTMLIma
 }
 
 /** your untap step: a band of light sweeps across your permanents, and each that untaps glows as it passes */
-export function untapBeat(ids: string[]): Beat {
+export function untapBeat(all: string[]): Beat {
+  // a board of a hundred tokens untaps every turn: the light runs over the first few dozen
+  const ids = all.slice(0, 24)
   return {
-    name: `untap ${ids.length}`,
+    name: `untap ${all.length}`,
     dur: 1.3,
     draw(g, t) {
       const spots = ids.map(cardAt).filter((s): s is Spot => !!s)

@@ -208,6 +208,8 @@ for (const view of ['2d', '3d'] as const) {
     await openView(page, view)
     const tag = view === '3d' ? ' 3d' : ''
     const hit = (n: number) => `const them = g.players.find((p) => !p.you); const c = g.players.find((p) => p.you).battlefield.find((c) => c.types.includes("Creature")); c.commanderInfo = { castCount: 1, tax: 2, damage: { [them.name]: ${n} } }`
+    // a commander on the battlefield, then its hits
+    await change(page, hit(0))
     await change(page, hit(14))
     await expect.poll(() => played(page)).toContain(`commander damage 14${tag}`)
     const badge = page.locator('.player-panel .cmdr-badge')

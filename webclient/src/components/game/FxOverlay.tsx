@@ -266,6 +266,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     case 'draw': {
       if (!e.opening || !e.ids.length) break
+      // the opening circle deals the hand when it ends: not under it as well
+      if (e.opening === 'deal' && document.querySelector('.game-intro')) return true
       // the opening hand is dealt on both views, instead of drawn: wait for the hand to show the new cards
       if (!e.ids.every((id) => document.querySelector(`.hand [data-card-id="${CSS.escape(id)}"]`)) && age < WAIT_MS) return false
       if (!out.busy) addBeat(dealBeat(e.playerId, e.ids, e.opening === 'redeal' ? 0.8 : 0, k), k)
