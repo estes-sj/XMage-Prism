@@ -9,7 +9,8 @@ import { Lobby } from './screens/Lobby'
 import { RecoveryCodeDialog } from './screens/Account'
 import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
-import { GAME_GONE, useStore } from './state/store'
+import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
+import { ReconnectBanner } from './components/ReconnectBanner'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -42,7 +43,7 @@ export default function App() {
   const clearError = useStore((s) => s.clearError)
   // the message sits over the bottom of the screen, where dialogs keep their buttons: it goes away by itself, except the
   // steps for carrying on after a restart, which stay until clicked
-  const sticky = error === GAME_GONE
+  const sticky = error === GAME_GONE || error === NO_RECONNECT
   useEffect(() => {
     if (!error || sticky) return
     const timer = setTimeout(clearError, 8000)
@@ -71,7 +72,7 @@ export default function App() {
       {signedIn && !inGame && setupOpen && <FirstSetup />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
-      {reconnecting && <div className="banner">Connection lost, reconnecting…</div>}
+      {reconnecting && <ReconnectBanner />}
       {notice && (
         <div className={`toast ${notice.ok ? 'ok' : ''}`} role="status" onClick={clearNotice} title="Click to close" data-testid="notice">
           {notice.text}

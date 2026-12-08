@@ -117,6 +117,10 @@ interface Store {
   status: ConnectionStatus
   /** true while the client is trying to get its connection back after losing it */
   reconnecting: boolean
+  /** which try it is on, and when the next one starts (0 while a try runs, or while the browser says it is offline) */
+  retry: { attempt: number; of: number; at: number; offline: boolean } | null
+  /** starts the next reconnect try now instead of waiting */
+  retryNow: () => void
   /** what the lobby waits for after a click (watching, starting, a replay), shown over it until the game opens */
   opening: string | null
   /** the other XMage server this player signed in on, null on this one */
@@ -201,6 +205,7 @@ const dropped: string[] = []
 ;(globalThis as unknown as { __xmageDropped: string[] }).__xmageDropped = dropped
 const DECK_KEY = 'xmage.deckText'
 /** Says how to carry on after a restart, so it stays until the player closes it. */
+export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page to try again.'
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
 const WAITING = /(^|\s-\s)Waiting for /
 
@@ -345,9 +350,18 @@ export const useStore = create<Store>((set, get) => {
   async function reconnect() {
     const username = get().username
     set({ reconnecting: true })
-    for (let attempt = 0; attempt < 8 && !signedOut; attempt++) {
-      await new Promise((resolve) => setTimeout(resolve, Math.min(1000 * 2 ** attempt, 15000)))
+    const TRIES = 8
+    for (let attempt = 0; attempt < TRIES && !signedOut; attempt++) {
+      const delay = Math.min(1000 * 2 ** attempt, 15000)
+      set({ retry: { attempt: attempt + 1, of: TRIES, at: Date.now() + delay, offline: false } })
+      await pause(delay)
+      // while the browser knows it is offline, wait for it to come back instead of using up the tries
+      while (typeof navigator !== 'undefined' && !navigator.onLine && !signedOut) {
+        set({ retry: { attempt: attempt + 1, of: TRIES, at: 0, offline: true } })
+        await pause(60_000)
+      }
       if (signedOut) break
+      set({ retry: { attempt: attempt + 1, of: TRIES, at: 0, offline: false } })
       try {
         await client.connect(gatewayUrl)
         const { connected, remoteSessionId } = await client.call<{ connected: boolean; remoteSessionId?: string }>('connect', {
@@ -359,7 +373,7 @@ export const useStore = create<Store>((set, get) => {
         })
         if (connected) {
           keepRemoteSession(username, loginRemote, remoteSessionId)
-          set({ reconnecting: false, error: null })
+          set({ reconnecting: false, retry: null, error: null })
           void get().refreshLobby()
           void joinRoomChat()
           void dropLostGame()
@@ -369,9 +383,17 @@ export const useStore = create<Store>((set, get) => {
         // still unreachable, try again
       }
     }
-    set({ reconnecting: false })
-    if (!signedOut) set({ error: 'Could not reconnect to the server. Reload the page to try again.' })
+    set({ reconnecting: false, retry: null })
+    if (!signedOut) set({ error: NO_RECONNECT })
   }
+  /** a wait between reconnect tries; Try now and the browser coming back online end it early */
+  let wake: (() => void) | null = null
+  const pause = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const timer = setTimeout(() => (wake = null, resolve()), ms)
+      wake = () => (clearTimeout(timer), (wake = null), resolve())
+    })
+  if (typeof window !== 'undefined') window.addEventListener('online', () => wake?.())
 
   /** After a server restart the game on screen is gone: the server would never send it again, leave it. */
   async function dropLostGame() {
@@ -646,6 +668,8 @@ export const useStore = create<Store>((set, get) => {
       if (demoEngine) applyDemo(demoEngine.dispatch(type, extra))
       return
     }
+    // offline: keep the question on screen, the server asks it again once the connection is back
+    if (get().reconnecting) return
     if (clearPrompt) updateGame((g) => ({ prompt: null, answered: g.prompt ?? g.answered, hint: null }))
     try {
       await client.call(type, { gameId: game.gameId, ...extra })
@@ -657,6 +681,8 @@ export const useStore = create<Store>((set, get) => {
   return {
     status: 'idle',
     reconnecting: false,
+    retry: null,
+    retryNow: () => wake?.(),
     opening: null,
     remote: null,
     demo: false,
@@ -753,7 +779,7 @@ export const useStore = create<Store>((set, get) => {
         keepRemoteSession('', null, undefined)
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
       } else client.close()
-      set({ status: 'idle', reconnecting: false, remote: null, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),

@@ -32,7 +32,11 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   await first.page.close()
 
   await expect(page.getByText(/reconnecting/i)).toBeVisible({ timeout: 10_000 })
+  // while it is down the board is veiled so no click is lost, and the question stays on screen
+  await expect(page.locator('.offline-lock')).toBeVisible()
+  await expect(page.getByTestId('prompt')).toBeVisible()
   await expect(page.getByText(/reconnecting/i)).toBeHidden({ timeout: 60_000 })
+  await expect(page.locator('.offline-lock')).toHaveCount(0)
 
   // the engine put this player back into the game and asked its pending question again
   expect(sockets.length).toBeGreaterThan(1)

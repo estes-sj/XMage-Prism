@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('When the connection drops, the banner shows which try it is on with a countdown and a Try now button, and waits for the network to come back instead of using up its tries while the computer is offline'),
+      fix('While the connection is down the screen is veiled and the question stays on screen, so a click or an answer is no longer lost on the way; the server asks again once it is back'),
+      fix('A connection that hangs while reconnecting gives up after 10 seconds and tries again, instead of waiting for ever'),
+      fix('"Could not reconnect" stays on screen until it is read'),
       fix('If the 3D table cannot load (its files did not arrive, or the graphics card stopped drawing), it tries once more and then offers the flat board or a reload, instead of a blank page. Any other crash shows a Reload button in place of a blank page too'),
       fix('A request the server never answers gives up after 20 seconds (a minute for slow ones such as checking a deck), so a button no longer stays busy forever. The message says to check whether it went through, since the server may still have done it'),
       fix('Joining a table with a password, saving a deck with no name, and every "are you sure" question now use the client\'s own dialog. Before, the desktop app or a browser tab that blocks pop-ups showed nothing and took it as No'),

@@ -297,3 +297,36 @@ kbd {
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+/* ---------- the connection is down: the banner above everything, a veil so clicks wait ---------- */
+.banner.reconnect {
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: #1b1610f5;
+  border-color: color-mix(in srgb, var(--amber) 70%, transparent);
+  color: #f1e3bd;
+}
+.offline-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 390;
+  background: #0b090699;
+  backdrop-filter: grayscale(0.6) blur(1px);
+}
+.offline-prompt {
+  position: fixed;
+  z-index: 391;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px dashed color-mix(in srgb, var(--amber) 70%, transparent);
+  background: #120e09e6;
+  color: #f1e3bd;
+  font-size: 14px;
+  text-align: center;
+}

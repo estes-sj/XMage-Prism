@@ -47,15 +47,20 @@ export class GatewayClient {
     return new Promise((resolve, reject) => {
       const socket = new WebSocket(url)
       this.socket = socket
+      // a connection that hangs, or closes before it opens, would otherwise leave this promise waiting for ever
+      const unreachable = () => (clearTimeout(timer), reject(new Error('Could not reach the server')))
+      const timer = setTimeout(() => (socket.close(), unreachable()), 10_000)
       socket.onopen = () => {
+        clearTimeout(timer)
         this.onStatus('open')
         resolve()
       }
       socket.onerror = () => {
         if (this.socket === socket) this.onStatus('closed')
-        reject(new Error('Could not reach the server'))
+        unreachable()
       }
       socket.onclose = () => {
+        unreachable()
         if (this.socket !== socket) return
         this.socket = null
         this.onStatus('closed')
