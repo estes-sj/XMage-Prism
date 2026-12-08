@@ -1,7 +1,7 @@
 import { eBack, eOut, pr, seeded } from '../intro/kit'
 import type { Beat } from './runner'
 import { glow, glowText, hash, ring } from './paint'
-import { cardAt, cardEl, in3d, playerAt, type Spot } from './where'
+import { besidePlayer, cardAt, cardEl, in3d, playerAt, type Spot } from './where'
 
 /** Declaring attackers and blockers: the attackers rear up with a horn blast toward what they attack, blockers brace. */
 
@@ -75,11 +75,9 @@ export function attackBeat(attackers: { id: string; defender: string }[], total:
         const r = Math.min(d.w, d.h) / 2
         ring(g, d.x, d.y, r + 6 + 10 * eOut(u), 4, '#dfe8f2', u > 0 ? 1 - u : 0)
         glow(g, d.x, d.y, r + 40, 'rgba(200,220,255,.8)', u > 0 ? 0.6 * (1 - u) : 0)
-        // on the flat board a player is their panel: the count goes past its edge, clear of the life total
-        const panel = in3d() ? null : document.querySelector(`[data-player-id="${CSS.escape(id)}"] .pp-avatar`)?.closest('[data-player-id]')?.getBoundingClientRect()
-        const side = d.x < innerWidth / 2 ? 1 : -1
-        const x = panel ? (side > 0 ? panel.right : panel.left) + side * 80 : d.x + side * (d.w / 2 + 70)
-        glowText(g, `${total[id] ?? 1} attacking`, x, d.y + 4, 20, '#ffd9a0', pr(t, 0.6, 0.8) * (1 - pr(t, 1.6, 2)))
+        // clear of a player's life total; above a planeswalker or battle
+        const at = besidePlayer(id) ?? { x: d.x, y: d.y - d.h / 2 - 22 }
+        glowText(g, `${total[id] ?? 1} attacking`, at.x, at.y + 4, 20, '#ffd9a0', pr(t, 0.6, 0.8) * (1 - pr(t, 1.6, 2)))
       }
     },
   }

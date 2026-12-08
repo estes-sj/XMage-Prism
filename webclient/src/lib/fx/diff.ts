@@ -24,6 +24,10 @@ export type FxEvent =
   | { kind: 'transform'; id: string; card: Card; playerId: string }
   /** a player is out while the game goes on: where they placed among `of`, on which turn */
   | { kind: 'out'; playerId: string; name: string; place: number; of: number; turn: number }
+  /** the monarch or the initiative went to `to`, from `from` when someone had it */
+  | { kind: 'crown'; what: 'monarch' | 'initiative'; from: string | null; to: string }
+  /** it became day or night */
+  | { kind: 'daynight'; to: 'day' | 'night' }
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
@@ -161,6 +165,13 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   if (playing >= 2)
     for (const p of next.players)
       if (p.left && !p.you && prev.players.some((o) => o.id === p.id && !o.left)) out.push({ kind: 'out', playerId: p.id, name: p.name, place: playing + 1, of: next.players.length, turn: next.turn })
+
+  for (const what of ['monarch', 'initiative'] as const) {
+    const was = prev.players.find((p) => p[what])?.id ?? null
+    const now = next.players.find((p) => p[what])?.id ?? null
+    if (now && now !== was) out.push({ kind: 'crown', what, from: was, to: now })
+  }
+  if (next.dayNight && next.dayNight !== prev.dayNight) out.push({ kind: 'daynight', to: next.dayNight })
 
   // attackers and blockers as they are declared (one click at a time, or all at once for a computer)
   const attacking = new Set(prev.turn === next.turn ? prev.combat.flatMap((g) => g.attackers) : [])

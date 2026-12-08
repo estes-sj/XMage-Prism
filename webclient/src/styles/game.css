@@ -1606,6 +1606,24 @@ button.chip.action:hover {
   --dock-h: clamp(250px, 34vh, 360px);
 }
 
+/* at night a very faint blue lies over the board, under its menus and dialogs */
+.game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(#26388a, #141c4a);
+  mix-blend-mode: multiply;
+  opacity: 0;
+}
+.game[data-night]::after {
+  opacity: 0.16;
+}
+:where([data-motion='on']) .game::after {
+  transition: opacity 1.6s var(--ease-in-out) 0.4s;
+}
+
 /* ---------- game menu, requests, sideboarding ---------- */
 .game-menu {
   position: relative;

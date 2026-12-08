@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('The monarch\'s crown flies from its old holder to the new one (or comes down from above for the first), and the initiative does the same in steel, with a word beside who has it now, on the flat board and the 3D table'),
+      feature('When day turns to night a band of light sweeps across the screen, stars come out and the moon rises by the Night tag, and a very faint blue stays over the board until it is day again (the sun rises the other way), on the flat board and the 3D table'),
       feature('A player who is out while the game goes on gets their own moment: their medallion flashes and cracks, a card over their seat says where they placed and on which turn, then their seat drains to grey and a line is drawn through their name in the turn order, on the flat board and the 3D table (where their seat now greys and their plate says Out)'),
       feature('A permanent that transforms or flips turns over to its other face, with light running down it and its new name above it, on the flat board and the 3D table'),
       feature('Declaring attackers makes them rear up with a horn blast toward what they attack, with how many come at each defender beside it, and blockers brace with a steel glint and sparks where they meet their attacker, on the flat board and the 3D table, with the attack and block sounds'),

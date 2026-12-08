@@ -191,6 +191,18 @@ for (const view of ['2d', '3d'] as const) {
     await expect(page.getByTestId('turn-strip').locator('.plaque.out')).toHaveCount(1)
   })
 
+  test(`the monarch's crown flies to its new holder, and night falls with a faint tint that stays (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, 'g.players.find((p) => !p.you).monarch = true')
+    await change(page, 'g.players.find((p) => !p.you).monarch = false; g.players.find((p) => p.you).monarch = true')
+    await expect.poll(async () => (await played(page)).filter((p) => p === `crown monarch${tag}`).length).toBe(2)
+    await change(page, 'g.dayNight = "night"')
+    await expect.poll(() => played(page)).toContain(`daynight night${tag}`)
+    await expect(page.getByTestId('board')).toHaveAttribute('data-night', 'true')
+  })
+
   test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)

@@ -147,6 +147,23 @@ describe('diffGame', () => {
     expect(kinds(diffGame(next, last))).not.toContain('out')
   })
 
+  it('sees the monarch and the initiative change hands, and day turn to night', () => {
+    const [a, b] = base.players.map((p) => p.id)
+    const first = clone(base)
+    first.players[0].monarch = true
+    expect(diffGame(base, first)).toContainEqual({ kind: 'crown', what: 'monarch', from: null, to: a })
+    const taken = clone(first)
+    taken.players[0].monarch = false
+    taken.players[1].monarch = true
+    taken.players[1].initiative = true
+    expect(diffGame(first, taken)).toEqual(expect.arrayContaining([{ kind: 'crown', what: 'monarch', from: a, to: b }, { kind: 'crown', what: 'initiative', from: null, to: b }]))
+    expect(kinds(diffGame(taken, clone(taken)))).not.toContain('crown')
+    const night = clone(base)
+    night.dayNight = 'night'
+    expect(diffGame({ ...base, dayNight: 'day' }, night)).toContainEqual({ kind: 'daynight', to: 'night' })
+    expect(kinds(diffGame(night, clone(night)))).not.toContain('daynight')
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]

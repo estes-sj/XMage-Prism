@@ -57,6 +57,16 @@ const isPlayer = (id: string) => !!useStore.getState().game?.state?.players.some
 
 export const playerAt = (id: string): Spot | null => (in3d() ? (isPlayer(id) ? at3d(id, 1.7, 1.05) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`) ?? q(`[data-player-id="${esc(id)}"]`)))
 
+/** where a word about a player goes: past the edge of their panel on the flat board, above their plate on the table */
+export function besidePlayer(id: string, gap = 80): { x: number; y: number } | null {
+  const d = playerAt(id)
+  if (!d) return null
+  if (in3d()) return { x: d.x, y: d.y - d.h / 2 - 26 }
+  const side = d.x < innerWidth / 2 ? 1 : -1
+  const panel = q(`[data-player-id="${esc(id)}"] .pp-avatar`)?.closest('[data-player-id]')?.getBoundingClientRect()
+  return { x: panel ? (side > 0 ? panel.right : panel.left) + side * gap : d.x + side * (d.w / 2 + gap), y: d.y }
+}
+
 /** a player's seat: their side of the board, or their place at the table */
 export const seatAt = (id: string): Spot | null =>
   in3d() ? (isPlayer(id) ? at3d(`seat:${id}`, 4, 3) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`)?.closest('.seat') ?? null)

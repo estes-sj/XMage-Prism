@@ -13,7 +13,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
-import { outBeat } from './fx/players'
+import { crownBeat, dayNightBeat, outBeat } from './fx/players'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -77,7 +77,7 @@ const BUSY = 6
 const FLOOD = 18
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens', 'out'])
+const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight'])
 
 /**
  * Plays the queue of table events as animations over the board: a cast lifts to the middle and flies to the stack, a
@@ -244,6 +244,15 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
     case 'out':
       addBeat(outBeat(e.playerId, e.name, e.place, e.of, e.turn), k)
+      return true
+    case 'crown': {
+      const p = game?.players.find((o) => o.id === e.to)
+      const label = e.what === 'monarch' ? (p?.you ? 'You are the monarch' : `${p?.name ?? 'They'} is the monarch`) : p?.you ? 'You take the initiative' : `${p?.name ?? 'They'} takes the initiative`
+      addBeat(crownBeat(e.what, e.from, e.to, label), k)
+      return true
+    }
+    case 'daynight':
+      addBeat(dayNightBeat(e.to), k)
       return true
     case 'wipe':
       if (fx.wipe) addBeat(wipeBeat(e.cards, fx.wipe), k)

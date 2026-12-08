@@ -25,6 +25,10 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'play_card'
     case 'out':
       return 'player_leave'
+    case 'crown':
+      return 'impact_epic'
+    case 'daynight':
+      return null
     case 'countered':
       return 'destroy'
     case 'attack':

@@ -207,7 +207,7 @@ export function GameScreen() {
   const rowsStyle = seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board">
+    <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
       <header className="topbar">
         <div className="turn" data-testid="turn">
