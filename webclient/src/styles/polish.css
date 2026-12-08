@@ -133,8 +133,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: 0;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent);
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc-hi) 35%, transparent);
 }
 .mini-menu {
   background: #17140ef5;
@@ -626,10 +626,6 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-height: 1.2em;
-}
-.prompt .prompt-buttons button:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 /* life flashes red when it drops and green when it rises, then fades back to its own colour */
