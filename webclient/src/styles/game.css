@@ -2187,3 +2187,20 @@ button.icon-btn.view-toggle {
   background: #7a2020;
   color: #fff;
 }
+/* the log read back up: how many lines came since, and a jump to them */
+.log-new {
+  position: sticky;
+  bottom: 6px;
+  display: block;
+  margin: 4px 6px 0 auto;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: var(--acc-hi);
+  border-color: transparent;
+  color: #221804;
+  font: 600 12px var(--ui);
+  box-shadow: 0 4px 12px #000a;
+}
+:where([data-motion='on']) .log-new {
+  animation: toast-in var(--dur-2) var(--ease-out) both;
+}

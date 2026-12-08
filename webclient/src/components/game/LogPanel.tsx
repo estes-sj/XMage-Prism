@@ -56,7 +56,11 @@ export function LogPanel() {
   const color = useSeatColor()
   const [text, setText] = useState('')
   const [find, setFind] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  // reading back up the log: new lines do not pull it down, a pill counts them instead
+  const pinned = useRef(true)
+  const [missed, setMissed] = useState(0)
+  const lastCount = useRef(0)
   const lastChat = useRef(chat.length)
   const [unread, setUnread] = useState(0)
 
@@ -64,9 +68,21 @@ export function LogPanel() {
   const tabs: [Tab, string][] = [['log', 'Last actions'], ['chat', 'Chat'], ...(commanders ? [['commander', 'Commander'] as [Tab, string]] : []), ['rules', 'Rules']]
   const shown: Tab = tabs.some(([t]) => t === tab) ? tab : 'log'
 
+  const count = shown === 'log' ? log.length : shown === 'chat' ? chat.length : 0
+  const toEnd = () => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight
+    pinned.current = true
+    setMissed(0)
+  }
   useEffect(() => {
-    if (shown === 'log' || shown === 'chat') end.current?.scrollIntoView({ block: 'end' })
-  }, [log.length, chat.length, shown, folded])
+    const added = count - lastCount.current
+    lastCount.current = count
+    if (shown !== 'log' && shown !== 'chat') return
+    if (pinned.current || folded || added <= 0) toEnd()
+    else setMissed((n) => n + added)
+  }, [count, shown, folded])
+  // a new tab or a fold starts at the newest line
+  useEffect(() => toEnd(), [shown, folded])
 
   useEffect(() => {
     if (chat.length > lastChat.current && shown !== 'chat') setUnread((n) => n + chat.length - lastChat.current)
@@ -188,9 +204,23 @@ export function LogPanel() {
           </svg>
         </button>
       </header>
-      <div className="log-lines" role="tabpanel" data-testid={shown === 'log' ? 'log' : shown}>
+      <div
+        className="log-lines"
+        role="tabpanel"
+        data-testid={shown === 'log' ? 'log' : shown}
+        ref={box}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          if (pinned.current && missed) setMissed(0)
+        }}
+      >
         {body}
-        <div ref={end} />
+        {missed > 0 && (
+          <button className="log-new" onClick={toEnd} data-testid="log-new">
+            {missed} new {missed === 1 ? 'line' : 'lines'} ↓
+          </button>
+        )}
       </div>
       {shown === 'chat' && !folded && (
         <form

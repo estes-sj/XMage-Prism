@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Reading back up the game log or chat no longer gets pulled to the bottom by every new line: a pill counts the new lines and jumps to them'),
+      feature('Lobby tables slide into their new places when the list changes, and new ones fade in'),
       fix('Buttons share one look for pressed, for unavailable and for the keyboard focus ring (in the theme\'s colour), instead of three different focus rings'),
       feature('Moving between the lobby, the deck editor and a game cross-fades: the old screen lifts away as the new one comes up, in browsers that support it and with animations on'),
       fix('The deck editor\'s card search no longer says "No cards match" for a moment before its first search has even started'),

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFlip } from '../../lib/useFlip'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
 import { useDeckConfirm } from './DeckConfirm'
@@ -73,7 +74,7 @@ function TableRow({ table, invited }: { table: Table; invited?: boolean }) {
   }
 
   return (
-    <tr data-testid="table-row" data-table={table.id} className={`row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
+    <tr data-testid="table-row" data-table={table.id} data-flip={table.id} className={`row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
       <td>
         {table.name}
         {table.passworded && <span title="Needs a password"> 🔒</span>}
@@ -170,6 +171,8 @@ export function TablesPanel() {
       }),
     [tables, states, formats, skills, rating, access, mine],
   )
+  const rows = useRef<HTMLTableSectionElement>(null)
+  useFlip(rows, [shown.map((t) => t.id).join(' ')])
 
   return (
     <>
@@ -202,7 +205,7 @@ export function TablesPanel() {
             <th />
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={rows}>
           {shown.map((t) => (
             <TableRow key={t.id} table={t} invited={t.id === invited} />
           ))}
