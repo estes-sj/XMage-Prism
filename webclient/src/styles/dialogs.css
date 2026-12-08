@@ -208,3 +208,8 @@
     scale: 0.96;
   }
 }
+/* a dialog with tabs keeps its top edge where it is when a tab of another height is picked, instead of re-centring */
+.modal-backdrop:has(.modal .tabs) {
+  align-items: start;
+  padding-top: 6vh;
+}

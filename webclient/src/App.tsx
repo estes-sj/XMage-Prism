@@ -11,6 +11,7 @@ import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
+import { Toasts } from './components/Toasts'
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -77,18 +78,12 @@ export default function App() {
       )}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
       {reconnecting && <ReconnectBanner />}
-      {notice && (
-        <div className={`toast ${notice.ok ? 'ok' : ''}`} role="status" onClick={clearNotice} title="Click to close" data-testid="notice">
-          {notice.text}
-          {!notice.ok && <span className="toast-close"> (click to close)</span>}
-        </div>
-      )}
-      {error && (
-        <div className="toast" role="alert" onClick={clearError} title="Click to close">
-          {error}
-          {sticky && <span className="toast-close"> (click to close)</span>}
-        </div>
-      )}
+      <Toasts
+        items={[
+          ...(notice ? [{ key: `n${notice.at}`, text: notice.text, kind: notice.ok ? ('ok' as const) : ('bad' as const), onClose: clearNotice, testId: 'notice', note: notice.ok ? undefined : 'click to close' }] : []),
+          ...(error ? [{ key: `e${error}`, text: error, kind: 'bad' as const, onClose: clearError, note: sticky ? 'click to close' : undefined }] : []),
+        ]}
+      />
     </>
   )
 }

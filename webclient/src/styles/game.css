@@ -1866,10 +1866,6 @@ button.icon-btn.view-toggle {
   z-index: 3;
 }
 .toast-close { opacity: 0.7; font-size: 0.9em; }
-/* a good outcome, such as a loaded board */
-.toast.ok {
-  border: 2px solid var(--green);
-}
 /* mana that can only pay for some things (Crucible of the Spirit Dragon): dashed, and a note under the pool says what for */
 .pool-btn.restricted,
 .pp-pool.paying .pool-btn.restricted {
