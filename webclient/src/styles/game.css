@@ -1574,6 +1574,23 @@ button.chip.action:hover {
   border-color: #c79a3a;
   color: #ffd98a;
 }
+/* the shortcut, faint and small at the bottom right of Done, Cancel and Undo */
+.prompt-buttons button kbd {
+  margin-left: 5px;
+  vertical-align: -3px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 9px/1 var(--ui);
+  opacity: 0.6;
+}
+@media (pointer: coarse) {
+  .prompt-buttons button kbd {
+    display: none;
+  }
+}
 .game {
   --dock-h: clamp(250px, 34vh, 360px);
 }

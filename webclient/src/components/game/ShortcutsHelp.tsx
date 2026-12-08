@@ -4,6 +4,7 @@ import { Modal } from './Modal'
 const ROWS: [string, string][] = [
   ['Enter · Space', 'Done / pass priority'],
   ['Esc', 'Cancel, or close a window'],
+  ['U', 'Undo your last action'],
   ['Z (hold)', 'Enlarge the card under the pointer'],
   ['F4 · N', 'Skip to the next turn'],
   ['F5 · E', 'Skip to the end step'],

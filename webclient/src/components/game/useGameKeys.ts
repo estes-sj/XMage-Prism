@@ -10,7 +10,7 @@ function typing(target: EventTarget | null): boolean {
 }
 
 /**
- * Keyboard for the game: the original's skip keys (F3 to F11) and the same on letters, Enter for Done, Escape to cancel,
+ * Keyboard for the game: the original's skip keys (F3 to F11) and the same on letters, Enter for Done, Escape to cancel, U to undo,
  * hold Z to enlarge a card, and keys for the zone viewers. Nothing fires while typing in the chat or with a modifier held.
  */
 export function useGameKeys() {
@@ -70,12 +70,19 @@ export function useGameKeys() {
         return
       }
 
+      // the Undo button holds when undo is allowed and what follows it, so the key presses that button
+      if (lower === 'u' && !e.shiftKey) {
+        document.querySelector<HTMLButtonElement>('[data-testid=undo]:not(:disabled)')?.click()
+        return
+      }
+
       const prompt = game.prompt
       if ((key === 'Enter' || key === ' ') && prompt) {
         const done = prompt.type === 'GAME_SELECT' || (prompt.type === 'GAME_TARGET' && prompt.event.flag === false && !prompt.event.cards?.length)
         if (done) {
           e.preventDefault()
-          void store.answerBoolean(true)
+          // a target prompt's Done sends false like its button: true passed priority instead
+          void store.answerBoolean(prompt.type === 'GAME_SELECT')
         }
         return
       }

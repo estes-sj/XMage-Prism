@@ -179,14 +179,17 @@ export function PromptBar() {
   const left = options['UI.left.btn.text']
   const right = options['UI.right.btn.text']
   // the primary button is always first and the escape button second, whatever the prompt
-  const primary = (label: string, testId: string, answer: () => void) => (
+  // key: the shortcut in useGameKeys that presses this button, shown small beside the label
+  const primary = (label: string, testId: string, answer: () => void, key?: string) => (
     <button className="primary" data-testid={testId} disabled={idle} onClick={answer}>
       {label}
+      {key && <kbd aria-hidden>{key}</kbd>}
     </button>
   )
-  const secondary = (label: string, answer: () => void, testId?: string) => (
+  const secondary = (label: string, answer: () => void, testId?: string, key?: string) => (
     <button data-testid={testId} disabled={idle} onClick={answer}>
       {label}
+      {key && <kbd aria-hidden>{key}</kbd>}
     </button>
   )
   const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
@@ -238,7 +241,7 @@ export function PromptBar() {
         <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
-            {primary('Done', 'done', () => void answerBoolean(true))}
+            {primary('Done', 'done', () => void answerBoolean(true), 'Enter · Space')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
           </>
         )}
@@ -253,8 +256,8 @@ export function PromptBar() {
         {shown.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
           <>
             {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
-            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false))}
-            {e.flag === false && secondary('Cancel', () => void answerBoolean(false))}
+            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false), 'Enter · Space')}
+            {e.flag === false && secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
             {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
               <span className="prompt-hint" data-testid="cannot-block">
@@ -266,7 +269,7 @@ export function PromptBar() {
 
         {shown.type === 'GAME_PLAY_MANA' && (
           <>
-            {secondary('Cancel', () => void answerBoolean(false))}
+            {secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
@@ -284,6 +287,7 @@ export function PromptBar() {
           }}
         >
           Undo
+          <kbd aria-hidden>U</kbd>
         </button>
       </div>
     </div>
