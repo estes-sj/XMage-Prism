@@ -467,18 +467,20 @@ kbd {
 
 /* lines that come after the page is drawn (message of the day, the server list) open their space instead of jumping */
 @keyframes arrive {
+  /* clipped only while it opens, so a focus ring inside is whole afterwards */
   from {
     max-height: 0;
     opacity: 0;
     padding-block: 0;
     margin-block: 0;
+    overflow: hidden;
   }
   to {
     max-height: 8em;
     opacity: 1;
+    overflow: hidden;
   }
 }
 :where([data-motion='on']) .arrive {
   animation: arrive var(--dur-3) var(--ease-out);
-  overflow: hidden;
 }
