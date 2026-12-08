@@ -137,6 +137,8 @@ export function FirstSetup() {
     }
   }, [])
   useEffect(() => {
+    // the whole setup scrolls (and its body on a short screen): a new step starts at the top of both
+    box.current?.scrollTo(0, 0)
     box.current?.querySelector('.setup-body')?.scrollTo(0, 0)
   }, [step])
   const skip = () => {

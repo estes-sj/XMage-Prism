@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('Escape closes an open menu (the Game menu, More stops, a sort or right-click menu) before it cancels the question on screen, and the Game menu now closes with Escape at all'),
+      fix('The pointer on the turn dial turns the short way round to the next player instead of nearly a full circle'),
+      fix('Each step of the first-time setup starts at the top, also when the whole window had scrolled'),
+      fix('The deck editor on a phone shows one column, the cards and then the deck, instead of two squeezed columns wider than the screen'),
       feature('Reading back up the game log or chat no longer gets pulled to the bottom by every new line: a pill counts the new lines and jumps to them'),
       feature('Lobby tables slide into their new places when the list changes, and new ones fade in'),
       fix('Buttons share one look for pressed, for unavailable and for the keyboard focus ring (in the theme\'s colour), instead of three different focus rings'),

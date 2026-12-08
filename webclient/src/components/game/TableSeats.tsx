@@ -46,7 +46,9 @@ function TurnDial({ state }: { state: Game }) {
     const b = panel.getBoundingClientRect()
     const dx = b.left + b.width / 2 - (a.left + a.width / 2)
     const dy = b.top + b.height / 2 - (a.top + a.height / 2)
-    setAngle((Math.atan2(dy, dx) * 180) / Math.PI + 90)
+    const to = (Math.atan2(dy, dx) * 180) / Math.PI + 90
+    // the short way round: from 170° to -170° turns 20°, not 340°
+    setAngle((from) => (from === null ? to : from + ((((to - from) % 360) + 540) % 360) - 180))
   }, [active, state.turn])
 
   return (

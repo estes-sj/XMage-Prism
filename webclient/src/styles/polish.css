@@ -1656,6 +1656,13 @@ kbd {
   gap: 18px;
   padding: 22px 18px 14px;
 }
+/* on a phone one column, as deck.css says; this rule is later and as strong, so it has to say it again */
+@media (max-width: 960px) {
+  .deck-editor .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 10px;
+  }
+}
 .deck-editor .browser,
 .deck-editor .deck-view,
 .ed-overview {

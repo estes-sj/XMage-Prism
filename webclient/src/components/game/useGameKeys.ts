@@ -86,7 +86,9 @@ export function useGameKeys() {
         }
         return
       }
-      if (key === 'Escape' && prompt && !ui.zone && !ui.settingsOpen && !ui.helpOpen) {
+      // an open menu takes the Escape first: it closes, the prompt stays
+      const menuOpen = !!document.querySelector('[data-testid="game-menu"], .context-menu, .skip-menu, .pile-popover, .mini-menu')
+      if (key === 'Escape' && prompt && !menuOpen && !ui.zone && !ui.settingsOpen && !ui.helpOpen) {
         if ((prompt.type === 'GAME_TARGET' && prompt.event.flag === false) || prompt.type === 'GAME_PLAY_MANA') {
           void store.answerBoolean(false)
         }
