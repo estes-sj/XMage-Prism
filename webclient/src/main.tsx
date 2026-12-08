@@ -16,6 +16,7 @@ import './styles/fonts.css'
 import './styles/forge.css'
 import './styles/intro.css'
 import { useSettings } from './lib/useSettings'
+import './lib/invite'
 
 void loadImageTables()
 

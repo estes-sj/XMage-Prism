@@ -33,24 +33,28 @@ test('More filters folds the rarely used table filters away', async ({ page }) =
   expect(await more.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(true)
 })
 
-test("a waiting table's Start, Leave and Remove buttons stay inside its row", async ({ page }) => {
+test('your waiting table is a card above the list with its seats, invite link and buttons inside it', async ({ page }) => {
   const me = uniqueName('row')
   await login(page, me)
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await newDuel(page)
   await page.getByLabel('Play against the computer').uncheck()
   await page.getByTestId('create-table').click()
-  const row = page.getByTestId('table-row').filter({ hasText: me })
-  await expect(row).toBeVisible({ timeout: 15_000 })
-  const box = (await row.boundingBox())!
-  for (const b of await row.getByRole('button').all()) {
+  const card = page.getByTestId('waiting-card')
+  await expect(card).toContainText(me, { timeout: 15_000 })
+  await expect(card).toContainText('Open seat')
+  await expect(page.getByTestId('table-row').filter({ hasText: me })).toHaveCount(0)
+  const box = (await card.boundingBox())!
+  for (const b of await card.getByRole('button').all()) {
     const r = (await b.boundingBox())!
     expect(r.x).toBeGreaterThanOrEqual(box.x - 1)
     expect(r.x + r.width).toBeLessThanOrEqual(box.x + box.width + 1)
     expect(r.y).toBeGreaterThanOrEqual(box.y - 1)
     expect(r.y + r.height).toBeLessThanOrEqual(box.y + box.height + 1)
   }
-  await row.getByRole('button', { name: /Remove|Leave/ }).first().click()
+  await card.getByRole('button', { name: 'Remove the table' }).click()
+  await page.getByTestId('confirm-yes').click()
+  await expect(card).toHaveCount(0, { timeout: 15_000 })
 })
 
 test('Settings is split into Game, Steps, Board, Look and Sound & motion', async ({ page }) => {

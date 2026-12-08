@@ -410,3 +410,104 @@ button.link {
   width: 80px;
   flex: none;
 }
+
+/* ---------- the table you sit at while it fills: a raised card above the list ---------- */
+.waiting-card {
+  border-color: color-mix(in srgb, var(--acc-hi) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc-hi) 30%, transparent), 0 16px 40px #000a;
+}
+:where([data-motion='on']) .waiting-card {
+  animation: waiting-in var(--dur-3) var(--ease-out) both;
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+.wait-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.wait-head h2 {
+  margin: 0 0 2px;
+}
+.wait-state {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #f1e3bd;
+  border: 1px solid var(--acc);
+  background: #0006;
+  white-space: nowrap;
+}
+.wait-state::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  animation: rune-breathe 1.4s ease-in-out infinite;
+}
+.wait-state.ready::before {
+  background: var(--green);
+  animation: none;
+}
+.wait-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 14px 0;
+}
+.wait-seat {
+  display: grid;
+  grid-template-columns: 44px auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  min-width: 200px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #0005;
+  border: 1px solid #ffffff14;
+}
+.wait-seat img,
+.wait-ring {
+  grid-row: span 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.wait-ring {
+  border: 2px dashed color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  animation: rune-spin 8s linear infinite;
+}
+.wait-seat b {
+  color: #f1e3bd;
+}
+.wait-seat i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+:where([data-motion='on']) .wait-seat.taken {
+  animation: waiting-in var(--dur-3) var(--ease-out) both;
+}
+/* the table an invite link points at */
+tr.invited td {
+  background: color-mix(in srgb, var(--acc-hi) 14%, transparent);
+}
+tr.invited td:first-child {
+  box-shadow: inset 3px 0 0 var(--acc-hi);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait-ring,
+  .wait-state::before {
+    animation: none;
+  }
+}

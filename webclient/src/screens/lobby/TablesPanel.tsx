@@ -1,9 +1,12 @@
-import { createPortal } from 'react-dom'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
 import { useDeckConfirm } from './DeckConfirm'
 import { askText, confirmBox } from '../../lib/ask'
+import { useBusy } from '../../lib/useBusy'
+import { useInvite } from '../../lib/invite'
+import { AddAi } from './AddAi'
+import { WaitingCard } from './WaitingCard'
 
 /** The original's format buttons, matched on the deck type the same way. */
 const FORMATS: [string, RegExp][] = [
@@ -45,18 +48,17 @@ function useSet<T>(initial: T[] = []) {
   return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n })] as const
 }
 
-function TableRow({ table }: { table: Table }) {
+function TableRow({ table, invited }: { table: Table; invited?: boolean }) {
   const username = useStore((s) => s.username)
   const deckText = useStore((s) => s.deckText)
-  const monteCarlo = useStore((s) => s.serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') ?? false)
   const joinTable = useStore((s) => s.joinTable)
   const { confirm: confirmDeck, dialog: deckDialog } = useDeckConfirm()
-  const addAi = useStore((s) => s.addAi)
   const startMatch = useStore((s) => s.startMatch)
   const watchTable = useStore((s) => s.watchTable)
   const rpc = useStore((s) => s.rpc)
-  // the table scrolls sideways, which clips anything inside it, so the menu is placed on the screen from the button's position
-  const [aiMenu, setAiMenu] = useState<{ top: number; right: number } | null>(null)
+  const refreshLobby = useStore((s) => s.refreshLobby)
+  // one click at a time: Join, Start, Leave and the rest wait for the server before they can be pressed again
+  const [busy, run] = useBusy()
 
   const seated = table.seats.filter((s) => s.name)
   const full = seated.length >= table.seats.length
@@ -67,11 +69,11 @@ function TableRow({ table }: { table: Table }) {
 
   const join = async () => {
     const password = table.passworded ? await askText(`Join ${table.name}`, 'This table needs a password.', { label: 'Password', type: 'password', ok: 'Join' }) : ''
-    if (password !== null) void confirmDeck(table.deckType, () => void joinTable(table.id, useStore.getState().deckText, password))
+    if (password !== null) void confirmDeck(table.deckType, () => void run(() => joinTable(table.id, useStore.getState().deckText, password)))
   }
 
   return (
-    <tr data-testid="table-row" className={`row-${stateGroup(table.state).toLowerCase()}`}>
+    <tr data-testid="table-row" data-table={table.id} className={`row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
       <td>
         {table.name}
         {table.passworded && <span title="Needs a password"> 🔒</span>}
@@ -93,53 +95,28 @@ function TableRow({ table }: { table: Table }) {
       <td className="actions">
         <div className="row">
           {waiting && !mine && !full && (
-            <button className="small primary" disabled={!deckText.trim()} onClick={() => void join()}>
+            <button className="small primary" disabled={!deckText.trim() || busy} onClick={() => void join()}>
               Join
             </button>
           )}
-          {waiting && table.owned && !full && (
-            <span className="menu-anchor">
-              <button
-                className="small"
-                disabled={!deckText.trim()}
-                onClick={(e) => {
-                  const r = e.currentTarget.getBoundingClientRect()
-                  setAiMenu(aiMenu ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })
-                }}
-              >
-                Add AI ▾
-              </button>
-              {aiMenu &&
-                // portalled: a panel with backdrop-filter is the containing block of fixed children
-                createPortal(
-                  <>
-                    <span className="menu-shield" onClick={() => setAiMenu(null)} />
-                    <span className="mini-menu" style={{ position: 'fixed', top: aiMenu.top, right: aiMenu.right, left: 'auto' }}>
-                      <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MAD'))}>Computer (mad)</button>
-                      {monteCarlo && <button onClick={() => (setAiMenu(null), void addAi(table.id, deckText, 'COMPUTER_MONTE_CARLO'))}>Computer (monte carlo)</button>}
-                    </span>
-                  </>,
-                  document.body,
-                )}
-            </span>
-          )}
+          {waiting && table.owned && !full && <AddAi table={table} />}
           {ready && table.owned && (
-            <button className="small primary" onClick={() => void startMatch(table.id)}>
+            <button className="small primary" disabled={busy} onClick={() => void run(() => startMatch(table.id))}>
               Start
             </button>
           )}
           {(waiting || ready) && mine && (
-            <button className="small" onClick={() => void rpc('leaveTable', { tableId: table.id })} title="Leave this table">
+            <button className="small" disabled={busy} onClick={() => void run(async () => (await rpc('leaveTable', { tableId: table.id }), await refreshLobby()))} title="Leave this table">
               Leave
             </button>
           )}
           {table.owned && (waiting || ready) && (
-            <button className="small" onClick={async () => (await confirmBox('Remove this table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true })) && void rpc('removeTable', { tableId: table.id })} title="Remove this table">
+            <button className="small" disabled={busy} onClick={async () => (await confirmBox('Remove this table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true })) && void run(async () => (await rpc('removeTable', { tableId: table.id }), await refreshLobby()))} title="Remove this table">
               Remove
             </button>
           )}
           {active && !mine && table.spectatorsAllowed && (
-            <button className="small" data-testid="watch" onClick={() => void watchTable(table.id)}>
+            <button className="small" data-testid="watch" disabled={busy} onClick={() => void run(() => watchTable(table.id))}>
               Watch
             </button>
           )}
@@ -153,6 +130,26 @@ function TableRow({ table }: { table: Table }) {
 /** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
 export function TablesPanel() {
   const tables = useStore((s) => s.tables)
+  const username = useStore((s) => s.username)
+  // the table you sit at while it fills is a card above the list, not a row in it
+  const mine = tables.find((t) => !t.tournament && WAITING.includes(t.state) && t.seats.some((s) => s.name === username))
+  // an invite link: point the table out once, or say it is gone
+  const invite = useInvite((s) => s.tableId)
+  const [invited, setInvited] = useState<string | null>(null)
+  // the lobby is drawn under the sign-in veil before its tables come: wait for them
+  const signingIn = useStore((s) => s.signIn !== null)
+  useEffect(() => {
+    if (!invite || signingIn) return
+    useInvite.setState({ tableId: null })
+    const table = tables.find((t) => t.id === invite)
+    const open = table && table.state === 'WAITING' && table.seats.some((s) => !s.name)
+    useStore.setState({
+      notice: { text: open ? `You were invited to “${table.name}”. Pick a deck, then press Join on its row.` : 'The table in that invite link is gone, full, or already playing.', ok: !!open, at: Date.now() },
+    })
+    if (!open) return
+    setInvited(invite)
+    requestAnimationFrame(() => document.querySelector(`[data-table="${invite}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  }, [invite, tables, signingIn])
   const [states, toggleState] = useSet<(typeof STATES)[number]>(['Waiting', 'Active'])
   const [formats, toggleFormat] = useSet<string>()
   const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>()
@@ -163,6 +160,7 @@ export function TablesPanel() {
     () =>
       tables.filter((t) => {
         if (t.tournament) return false // tournaments and drafts are not in the web client
+        if (t === mine) return false
         if (!states.has(stateGroup(t.state))) return false
         if (formats.size && ![...formats].some((f) => FORMATS.find(([n]) => n === f)![1].test(t.deckType))) return false
         if (skills.size && !skills.has(t.skillLevel as (typeof SKILLS)[number])) return false
@@ -170,10 +168,12 @@ export function TablesPanel() {
         if (access.size && !access.has(t.passworded ? 'Password' : 'Open')) return false
         return true
       }),
-    [tables, states, formats, skills, rating, access],
+    [tables, states, formats, skills, rating, access, mine],
   )
 
   return (
+    <>
+    {mine && <WaitingCard table={mine} />}
     <section className="card-panel wide">
       <h2>Tables</h2>
       <div className="filters">
@@ -204,7 +204,7 @@ export function TablesPanel() {
         </thead>
         <tbody>
           {shown.map((t) => (
-            <TableRow key={t.id} table={t} />
+            <TableRow key={t.id} table={t} invited={t.id === invited} />
           ))}
           {shown.length === 0 && (
             <tr>
@@ -217,5 +217,6 @@ export function TablesPanel() {
       </table>
       </div>
     </section>
+    </>
   )
 }
