@@ -30,6 +30,9 @@ export class Bot {
       return m.type === 'error' ? p.reject(new Error(m.payload.message)) : p.resolve(m.payload);
     }
     if (m.type === 'toys') { this.toys = m.payload; return; }
+    // an outside bot (signed in with a bot key) is invited to a table: sit down with the deck it was given
+    if (m.type === 'botInvite') { this.invite = m.payload; if (!this.ignoreInvites) await this.send('joinTable', { tableId: m.payload.tableId, deckText: m.payload.deckText, password: m.payload.password }); return; }
+    if (m.type === 'botMissing') { this.botMissing = m.payload; return; }
     if (m.type === 'boardLoaded') { this.loaded = m.payload; return; }
     // between the games of a match: keep the same deck
     if (m.type === 'SIDEBOARD' || m.type === 'CONSTRUCT') { await this.send('deckSubmit', { tableId: m.payload.tableId, main: m.payload.main, sideboard: m.payload.sideboard }); return; }
@@ -44,6 +47,8 @@ export class Bot {
     if (ev.game) { this.state = ev.game; this.maxTurn = Math.max(this.maxTurn, ev.game.turn); this.scan(); }
     const key = `${m.type}:${m.seq}`; if (this.handled.has(key)) return; this.handled.add(key);
     if (process.env.DEBUG) log(`[${this.name}] ${m.type}`, (ev.message ?? '').replace(/<[^>]*>/g, '').slice(0, 90), ev.targets ? `targets=${ev.targets.length}` : '', ev.flag === undefined ? '' : `flag=${ev.flag}`);
+    // a test may look at the question first, while the game waits (bot-sim.mjs simulates here)
+    if (this.beforeAnswer) await this.beforeAnswer(m.type, ev);
     await this.respond(m.type, ev);
   }
   me() { return this.state?.players.find((p) => p.you); }

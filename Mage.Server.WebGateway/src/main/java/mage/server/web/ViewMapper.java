@@ -288,7 +288,8 @@ final class ViewMapper {
                 str(p.getPlayerId()),
                 p.getName(),
                 p.getControlled(),
-                p.isHuman(),
+                // an outside bot plays a person's seat, show it as a computer
+                p.isHuman() && !BotRegistry.isBotName(p.getName()),
                 p.getLife(),
                 p.getLibraryCount(),
                 p.getHandCount(),

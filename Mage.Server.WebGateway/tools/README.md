@@ -25,7 +25,10 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `saved-board-extras.mjs url` | Saved boards keep an emblem, tokens, an exiled card and a planeswalker's loyalty. Needs the dev stack |
 | `saved-decks.mjs [url]` | Saved decks: save, list, rename, the ten deck cap, delete, and that an unregistered name is refused |
 | `token-art.mjs [url] [container]` | Uploaded token art: kinds, sizes, the per-name and server caps; with a container name also a restart and a kill during uploads. Fills the store, so use a throw-away stack |
-| `bot.mjs` | Not a check: the scripted player that `commander-duel.mjs` and `restore-board.mjs` use |
+| `bot.mjs` | Not a check: the scripted player that `commander-duel.mjs`, `restore-board.mjs` and the bot checks use; it accepts bot invites |
+| `bot-vs-mad.mjs [url] [games] [skill]` | Benchmark: the scripted bot plays Commander duels (precons) against mad and prints mad's seconds per turn, the winner and, with `CONTAINER=<name>`, the server's memory. `MAX_TURNS` (14) ends a game by conceding, `AI_TYPE` picks another computer |
+| `bot-invite.mjs [url]` | Outside bots (see the bot protocol docs): bot key sign-in, the `_bot` names, the invite to a `BOT` seat, the held seat, the start, the computer tag, conceding when the bot drops, and the table removed when no bot answers. Needs `BOT_KEYS=test-bot-key` on the server (or `BOT_KEY`) |
+| `bot-sim.mjs [url]` | The bots' fair look-ahead: `simOpen`/`simExpand` at real questions against mad, the limits, roots that are the bot's question, walks several decisions deep, worlds that differ in hidden cards, and the time per node. Same `BOT_KEYS` |
 | `CardViewSweep.java out.jsonl` | Maps every printing in the card database the way a card in a game is mapped and reports the ones that fail; its output feeds `webclient/scripts/check-card-images.mjs` |
 
 `url` defaults to `ws://localhost:8080/ws`.

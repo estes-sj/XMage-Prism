@@ -1,0 +1,322 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
+new file mode 100644
+index 0000000000..850bac7d05
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
+@@ -0,0 +1,316 @@
++package mage.player.ai;
++
++import mage.abilities.Ability;
++import mage.abilities.ActivatedAbility;
++import mage.abilities.common.PassAbility;
++import mage.cards.Card;
++import mage.constants.PhaseStep;
++import mage.constants.TurnPhase;
++import mage.constants.Zone;
++import mage.counters.Counter;
++import mage.counters.CounterType;
++import mage.game.Game;
++import mage.game.combat.CombatGroup;
++import mage.game.permanent.Permanent;
++import mage.players.Player;
++import mage.target.Target;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.atomic.AtomicLong;
++
++/**
++ * Fork (web gateway bots): a tree of future decisions an outside bot can walk, built on this plugin's fair game copies.
++ * Each root is a "world": a copy of the game where the asking player's library is shuffled and every opponent's hand is
++ * swapped for random cards of their library, as {@link ComputerPlayerMCTS#createMCTSGame} does, so a simulated draw or
++ * hand never shows a hidden card. A node is a decision point (priority, attackers, blockers) of any player; expanding it
++ * plays each option on its own copy and runs the game on to the next decision. Only JDK types cross this class, because
++ * the gateway calls it by reflection through this plugin's class loader. Calls on one tree must not overlap.
++ */
++public final class SimTree {
++
++    private static final Map<String, Tree> TREES = new ConcurrentHashMap<>();
++    private static final AtomicLong IDS = new AtomicLong();
++    /** attack and block options grow as a power set; only this many are tried */
++    private static final int MAX_COMBAT_OPTIONS = 32;
++
++    private SimTree() {
++    }
++
++    private static final class Node {
++        Game game;
++        final int depth;
++
++        Node(Game game, int depth) {
++            this.game = game;
++            this.depth = depth;
++        }
++    }
++
++    private static final class Tree {
++        final UUID me;
++        final int maxNodes;
++        final Map<String, Node> nodes = new ConcurrentHashMap<>();
++        int count;
++
++        Tree(UUID me, int maxNodes) {
++            this.me = me;
++            this.maxNodes = maxNodes;
++        }
++    }
++
++    /** Opens a tree with one root per world, run on to the decision the real game waits for. Returns the tree id. */
++    public static String open(Game game, UUID playerId, int worlds, int maxNodes) {
++        Tree tree = new Tree(playerId, maxNodes);
++        String id = "t" + IDS.incrementAndGet();
++        for (int w = 0; w < worlds; w++) {
++            Game sim = fairCopy(game, playerId);
++            sim.resume();
++            tree.nodes.put(id + ".w" + w, new Node(sim, 0));
++            tree.count++;
++        }
++        TREES.put(id, tree);
++        return id;
++    }
++
++    /** The roots of an open tree, one per world, each described like an expanded child. */
++    public static List<Map<String, Object>> roots(String treeId) {
++        Tree tree = tree(treeId);
++        List<Map<String, Object>> out = new ArrayList<>();
++        tree.nodes.entrySet().stream().filter(e -> e.getValue().depth == 0).sorted(Map.Entry.comparingByKey())
++                .forEach(e -> out.add(describe(tree, e.getKey(), e.getValue().game, null)));
++        return out;
++    }
++
++    /**
++     * The children of a node: each option of the deciding player played on its own copy, run on to the next decision.
++     * A node can be expanded once; its game is dropped afterwards to keep memory down.
++     */
++    public static List<Map<String, Object>> expand(String treeId, String nodeId) {
++        Tree tree = tree(treeId);
++        Node node = tree.nodes.get(nodeId);
++        if (node == null) throw new IllegalArgumentException("No such node: " + nodeId);
++        if (node.game == null) throw new IllegalArgumentException("That node was expanded already.");
++        Game game = node.game;
++        List<Map<String, Object>> out = new ArrayList<>();
++        if (game.checkIfGameIsOver()) return out;
++        UUID actor = actor(game);
++        MCTSPlayer player = (MCTSPlayer) game.getPlayer(actor);
++        MCTSPlayer.NextAction kind = player.getNextAction() == null ? MCTSPlayer.NextAction.PRIORITY : player.getNextAction();
++        int n = 0;
++        switch (kind) {
++            case PRIORITY:
++                for (Ability ability : player.getPlayableOptions(game)) {
++                    if (!room(tree)) break;
++                    Game sim = game.createSimulationForAI();
++                    MCTSPlayer simPlayer = (MCTSPlayer) sim.getPlayer(actor);
++                    simPlayer.activateAbility((ActivatedAbility) ability, sim);
++                    sim.resume();
++                    out.add(add(tree, nodeId, n++, node.depth, sim, priorityMove(ability, game)));
++                }
++                break;
++            case SELECT_ATTACKERS: {
++                List<List<UUID>> attacks = player.getAttacks(game);
++                UUID defender = game.getOpponents(actor, true).iterator().next();
++                for (List<UUID> attack : attacks.subList(0, Math.min(attacks.size(), MAX_COMBAT_OPTIONS))) {
++                    if (!room(tree)) break;
++                    Game sim = game.createSimulationForAI();
++                    MCTSPlayer simPlayer = (MCTSPlayer) sim.getPlayer(actor);
++                    for (UUID attacker : attack) simPlayer.declareAttacker(attacker, defender, sim, false);
++                    sim.resume();
++                    Map<String, Object> move = new LinkedHashMap<>();
++                    move.put("kind", "attack");
++                    move.put("attackers", ids(attack));
++                    move.put("defender", defender.toString());
++                    out.add(add(tree, nodeId, n++, node.depth, sim, move));
++                }
++                break;
++            }
++            case SELECT_BLOCKERS: {
++                List<List<List<UUID>>> blocks = player.getBlocks(game);
++                for (List<List<UUID>> block : blocks.subList(0, Math.min(blocks.size(), MAX_COMBAT_OPTIONS))) {
++                    if (!room(tree)) break;
++                    Game sim = game.createSimulationForAI();
++                    MCTSPlayer simPlayer = (MCTSPlayer) sim.getPlayer(actor);
++                    List<CombatGroup> groups = sim.getCombat().getGroups();
++                    List<Map<String, Object>> pairs = new ArrayList<>();
++                    for (int i = 0; i < groups.size() && i < block.size(); i++) {
++                        UUID attacker = groups.get(i).getAttackers().get(0);
++                        for (UUID blocker : block.get(i)) {
++                            simPlayer.declareBlocker(simPlayer.getId(), blocker, attacker, sim);
++                            Map<String, Object> pair = new LinkedHashMap<>();
++                            pair.put("blocker", blocker.toString());
++                            pair.put("attacker", attacker.toString());
++                            pairs.add(pair);
++                        }
++                    }
++                    sim.resume();
++                    Map<String, Object> move = new LinkedHashMap<>();
++                    move.put("kind", "block");
++                    move.put("blocks", pairs);
++                    out.add(add(tree, nodeId, n++, node.depth, sim, move));
++                }
++                break;
++            }
++        }
++        node.game = null;
++        return out;
++    }
++
++    public static void close(String treeId) {
++        TREES.remove(treeId);
++    }
++
++    /** open trees, for the gateway's limits and tests */
++    public static int openTrees() {
++        return TREES.size();
++    }
++
++    private static Tree tree(String treeId) {
++        Tree tree = TREES.get(treeId);
++        if (tree == null) throw new IllegalArgumentException("No such tree, it may have been closed: " + treeId);
++        return tree;
++    }
++
++    private static boolean room(Tree tree) {
++        return tree.count < tree.maxNodes;
++    }
++
++    private static Map<String, Object> add(Tree tree, String parent, int n, int depth, Game sim, Map<String, Object> move) {
++        String id = parent + "." + n;
++        tree.nodes.put(id, new Node(sim, depth + 1));
++        tree.count++;
++        return describe(tree, id, sim, move);
++    }
++
++    /** The same fair copy as ComputerPlayerMCTS.createMCTSGame, seen from playerId. */
++    static Game fairCopy(Game game, UUID playerId) {
++        Game sim = game.createSimulationForAI();
++        for (Player copyPlayer : sim.getState().getPlayers().values()) {
++            Player origPlayer = game.getState().getPlayers().get(copyPlayer.getId());
++            MCTSPlayer newPlayer = new MCTSPlayer(copyPlayer.getId());
++            newPlayer.restore(origPlayer);
++            newPlayer.setMatchPlayer(origPlayer.getMatchPlayer());
++            if (!newPlayer.getId().equals(playerId)) {
++                int handSize = newPlayer.getHand().size();
++                newPlayer.getLibrary().addAll(newPlayer.getHand().getCards(sim), sim);
++                newPlayer.getHand().clear();
++                newPlayer.getLibrary().shuffle();
++                for (int i = 0; i < handSize; i++) {
++                    Card card = newPlayer.getLibrary().drawFromTop(sim);
++                    card.setZone(Zone.HAND, sim);
++                    newPlayer.getHand().add(card);
++                }
++            } else {
++                newPlayer.getLibrary().shuffle();
++            }
++            sim.getState().getPlayers().put(copyPlayer.getId(), newPlayer);
++        }
++        return sim;
++    }
++
++    /** who decides at this point, the way MCTSNode reads it */
++    private static UUID actor(Game game) {
++        if (game.getStep().getStepPart() == mage.game.turn.Step.StepPart.PRIORITY) return game.getPriorityPlayerId();
++        if (game.getTurnStepType() == PhaseStep.DECLARE_BLOCKERS) return game.getCombat().getDefenders().iterator().next();
++        return game.getActivePlayerId();
++    }
++
++    private static Map<String, Object> priorityMove(Ability ability, Game game) {
++        Map<String, Object> move = new LinkedHashMap<>();
++        if (ability instanceof PassAbility) {
++            move.put("kind", "pass");
++            return move;
++        }
++        move.put("kind", "play");
++        move.put("sourceId", String.valueOf(ability.getSourceId()));
++        Card source = game.getCard(ability.getSourceId());
++        Permanent permanent = game.getPermanent(ability.getSourceId());
++        move.put("source", permanent != null ? permanent.getName() : source != null ? source.getName() : "");
++        move.put("zone", String.valueOf(game.getState().getZone(ability.getSourceId())));
++        move.put("text", ability.getRule());
++        move.put("cost", ability.getManaCostsToPay().getText());
++        List<String> targets = new ArrayList<>();
++        for (Target target : ability.getTargets()) {
++            for (UUID t : target.getTargets()) targets.add(t.toString());
++        }
++        move.put("targets", targets);
++        if (ability.getModes().size() > 1) move.put("mode", ability.getModes().getMode().getId().toString());
++        return move;
++    }
++
++    private static Map<String, Object> describe(Tree tree, String id, Game game, Map<String, Object> move) {
++        Map<String, Object> out = new LinkedHashMap<>();
++        out.put("nodeId", id);
++        if (move != null) out.put("move", move);
++        boolean over = game.checkIfGameIsOver();
++        out.put("terminal", over);
++        if (over) {
++            String winner = null;
++            for (Player p : game.getPlayers().values()) if (p.hasWon()) winner = p.getId().toString();
++            out.put("winner", winner);
++        } else {
++            UUID actor = actor(game);
++            MCTSPlayer.NextAction kind = ((MCTSPlayer) game.getPlayer(actor)).getNextAction();
++            out.put("actor", actor.toString());
++            out.put("decision", kind == null ? "PRIORITY" : kind.name());
++        }
++        out.put("turn", game.getTurnNum());
++        TurnPhase phase = game.getTurnPhaseType();
++        out.put("phase", phase == null ? "" : phase.name());
++        out.put("step", game.getTurnStepType() == null ? "" : game.getTurnStepType().name());
++        out.put("active", String.valueOf(game.getActivePlayerId()));
++        out.put("players", players(tree.me, game));
++        return out;
++    }
++
++    private static List<Map<String, Object>> players(UUID me, Game game) {
++        List<Map<String, Object>> out = new ArrayList<>();
++        for (Player p : game.getPlayers().values()) {
++            Map<String, Object> m = new LinkedHashMap<>();
++            m.put("id", p.getId().toString());
++            m.put("name", p.getName());
++            m.put("life", p.getLife());
++            m.put("poison", p.getCountersCount(CounterType.POISON));
++            m.put("hand", p.getHand().size());
++            m.put("library", p.getLibrary().size());
++            m.put("graveyard", p.getGraveyard().size());
++            m.put("lost", p.hasLost() || !p.isInGame());
++            if (p.getId().equals(me)) {
++                List<String> hand = new ArrayList<>();
++                for (Card c : p.getHand().getCards(game)) hand.add(c.getName());
++                m.put("handCards", hand);
++            }
++            List<Map<String, Object>> board = new ArrayList<>();
++            for (Permanent perm : game.getBattlefield().getAllActivePermanents(p.getId())) {
++                Map<String, Object> c = new LinkedHashMap<>();
++                c.put("id", perm.getId().toString());
++                c.put("name", perm.getName());
++                c.put("types", perm.getCardType(game).stream().map(Enum::name).collect(java.util.stream.Collectors.toList()));
++                c.put("manaValue", perm.getManaValue());
++                if (perm.isCreature(game)) {
++                    c.put("power", perm.getPower().getValue());
++                    c.put("toughness", perm.getToughness().getValue());
++                }
++                c.put("tapped", perm.isTapped());
++                Map<String, Integer> counters = new LinkedHashMap<>();
++                for (Counter counter : perm.getCounters(game).values()) counters.put(counter.getName(), counter.getCount());
++                if (!counters.isEmpty()) c.put("counters", counters);
++                board.add(c);
++            }
++            m.put("battlefield", board);
++            out.add(m);
++        }
++        return out;
++    }
++
++    private static List<String> ids(List<UUID> list) {
++        List<String> out = new ArrayList<>();
++        for (UUID u : list) out.add(u.toString());
++        return out;
++    }
++}

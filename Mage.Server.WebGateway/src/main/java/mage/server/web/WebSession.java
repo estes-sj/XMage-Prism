@@ -73,6 +73,14 @@ final class WebSession {
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
     private volatile UUID inGame;
     private volatile boolean toyPlayer;
+    /** signed in with a bot key (see BotRegistry): an outside computer player the engine sees as a person */
+    private volatile boolean bot;
+    /** the game whose question this bot has not answered yet: simulations are only allowed then, the game stands still */
+    private volatile UUID awaiting;
+    /** the bot's open simulation tree (BotSim), at most one */
+    private volatile String simTree;
+    /** how long a table waits for the bot it invited */
+    private static final long BOT_JOIN_MS = 10_000;
     /** replays the engine opened for this session and has not ended: it throws on its own thread for any other */
     private final java.util.Set<UUID> replays = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -98,7 +106,21 @@ final class WebSession {
     }
 
     void close() {
+        UUID playing = toyPlayer ? inGame : null;
         leaveToys();
+        if (bot) {
+            BotRegistry.BOTS.remove(this);
+            closeSim();
+            // shortcut: a bot that drops concedes at once, add a grace period if bots learn to reconnect
+            UUID game = playing;
+            if (game != null) {
+                try {
+                    server.sendPlayerAction(PlayerAction.CONCEDE, game, sessionId, null);
+                } catch (Exception e) {
+                    logger.warn("could not concede for bot " + userName, e);
+                }
+            }
+        }
         RemoteLink link = remote;
         if (link != null) {
             link.stop(true);
@@ -197,6 +219,11 @@ final class WebSession {
     }
 
     private void handle(String id, String type, JsonNode payload) throws Exception {
+        if (bot && type.startsWith("player")) {
+            // an answer: the game moves on, so the copies made for this question are stale
+            awaiting = null;
+            closeSim();
+        }
         switch (type) {
             case "connect": {
                 // a client built for another protocol version must not talk to this gateway, it would misread messages
@@ -207,6 +234,23 @@ final class WebSession {
                 }
                 String user = payload.path("username").asText("");
                 String password = payload.path("password").asText("");
+                boolean asBot = payload.hasNonNull("botKey");
+                if (asBot) {
+                    if (remote != null || !userName.isEmpty() || payload.path("remote").isObject()) {
+                        throw new IllegalArgumentException("A bot signs in on this server only, once per connection.");
+                    }
+                    Attempts.PASSWORDS.guard("bot key");
+                    if (!BotRegistry.keyValid(payload.path("botKey").asText(""), System.getenv("BOT_KEYS"))) {
+                        Attempts.PASSWORDS.miss("bot key");
+                        throw new IllegalArgumentException("Wrong bot key.");
+                    }
+                    Set<String> taken = new HashSet<>();
+                    managers.userManager().getUsers().forEach(u -> taken.add(u.getName()));
+                    user = BotRegistry.botName(user, taken);
+                    password = "";
+                } else if (BotRegistry.isBotName(user)) {
+                    throw new IllegalArgumentException("Names ending in " + BotRegistry.SUFFIX + " are for bots. Choose another.");
+                }
                 if (payload.path("remote").isObject()) {
                     connectRemote(id, payload, user, password);
                     break;
@@ -236,13 +280,20 @@ final class WebSession {
                 if (ok) {
                     userName = user;
                     registered = account != null;
+                    if (asBot) {
+                        bot = true;
+                        BotRegistry.BOTS.add(this);
+                    }
                     // the Swing client always follows connectUser with this call, it finishes the login. The
                     // client's own settings come with it, so a reconnect restores them
                     applySettings(payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null);
                 }
+                String name = user;
                 reply(id, p -> {
                     p.put("connected", ok);
                     p.put("registered", registered);
+                    p.put("userName", name);
+                    p.put("bot", bot);
                 });
                 break;
             }
@@ -307,7 +358,11 @@ final class WebSession {
                 break;
             }
             case "serverState":
-                reply(id, p -> p.set("state", Json.raw(server.getServerState())));
+                reply(id, p -> {
+                    JsonNode state = Json.raw(server.getServerState());
+                    if (state instanceof ObjectNode && remote == null) ((ObjectNode) state).put("botsIdle", BotRegistry.BOTS.idle());
+                    p.set("state", state);
+                });
                 break;
             case "serverMessages": {
                 // the message of the day, what the Swing client shows under the table list
@@ -592,10 +647,24 @@ final class WebSession {
             }
             case "joinTable": {
                 UUID table = uuid(payload, "tableId");
+                if (remote == null && !BotRegistry.BOTS.mayJoin(table, this)) {
+                    throw new IllegalArgumentException("That seat is held for a bot.");
+                }
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
+                if (ok && bot) {
+                    BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
+                    if (held != null && held.autoStart()) held.owner().startForBot(table);
+                }
                 reply(id, p -> p.put("joined", ok));
+                break;
+            }
+            case "botReady": {
+                // the bot is free for a new table (after a match, or a failed invite)
+                if (!bot) throw new IllegalArgumentException("Only a bot can say that.");
+                BotRegistry.BOTS.release(this);
+                reply(id, p -> p.put("ready", true));
                 break;
             }
             case "addAi": {
@@ -670,6 +739,44 @@ final class WebSession {
                 broadcastToys(game);
                 break;
             }
+            case "simOpen": {
+                UUID game = uuid(payload, "gameId");
+                requireQuestion(game);
+                closeSim();
+                int worlds = Math.min(BotSim.MAX_WORLDS, Math.max(1, payload.path("worlds").asInt(4)));
+                int maxNodes = Math.min(BotSim.MAX_NODES, Math.max(worlds, payload.path("maxNodes").asInt(400)));
+                mage.game.Game running = runningGame(game);
+                UUID me = running.getPlayers().values().stream().filter(p -> p.getName().equals(userName)).map(mage.players.Player::getId)
+                        .findFirst().orElseThrow(() -> new IllegalArgumentException("You do not play in that game."));
+                String tree = BotSim.open(running, me, worlds, maxNodes);
+                simTree = tree;
+                List<java.util.Map<String, Object>> roots = BotSim.roots(tree);
+                reply(id, p -> {
+                    p.put("treeId", tree);
+                    p.put("playerId", me.toString());
+                    p.set("roots", Json.MAPPER.valueToTree(roots));
+                });
+                break;
+            }
+            case "simExpand": {
+                String tree = payload.path("treeId").asText("");
+                if (!tree.equals(simTree)) throw new IllegalArgumentException("That tree is not open.");
+                requireQuestion(awaiting);
+                JsonNode nodes = payload.path("nodeIds");
+                if (!nodes.isArray() || nodes.size() == 0 || nodes.size() > BotSim.MAX_EXPAND) {
+                    throw new IllegalArgumentException("Give 1 to " + BotSim.MAX_EXPAND + " node ids.");
+                }
+                ObjectNode children = Json.MAPPER.createObjectNode();
+                for (JsonNode n : nodes) {
+                    children.set(n.asText(), Json.MAPPER.valueToTree(BotSim.expand(tree, n.asText())));
+                }
+                reply(id, p -> p.set("children", children));
+                break;
+            }
+            case "simClose":
+                closeSim();
+                reply(id, p -> p.put("closed", true));
+                break;
             case "playerUUID":
                 // a null value is valid: the trigger order dialog uses it to refresh the shown abilities
                 server.sendPlayerUUID(uuid(payload, "gameId"), sessionId, payload.path("value").isNull() || !payload.has("value") ? null : uuid(payload, "value"));
@@ -781,6 +888,64 @@ final class WebSession {
         return settings;
     }
 
+    /** Hands the table's bot seat to a free bot; with no join in time the table is removed and the creator told. */
+    private void inviteBot(UUID room, UUID tableId, DeckCardLists lists, int skill, String deckType, String gameType,
+                           String password, boolean autoStart) throws Exception {
+        WebSession invited = BotRegistry.BOTS.claim();
+        if (invited == null) {
+            server.tableRemove(sessionId, room, tableId);
+            throw new IllegalArgumentException("No bot is free right now.");
+        }
+        String deckText = DeckSupport.export(lists, "dck");
+        BotRegistry.BOTS.hold(tableId, invited, this, autoStart);
+        invited.send("botInvite", p -> {
+            p.put("tableId", tableId.toString());
+            p.put("gameType", gameType);
+            p.put("deckType", deckType);
+            p.put("deckText", deckText);
+            p.put("skill", skill);
+            p.put("password", password);
+            p.put("owner", userName);
+        });
+        DELAYED.schedule(() -> {
+            BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(tableId);
+            if (held == null) return; // joined
+            BotRegistry.BOTS.release(held.bot());
+            try {
+                server.tableRemove(sessionId, room, tableId);
+            } catch (Exception e) {
+                logger.warn("could not remove table " + tableId + " after its bot did not join", e);
+            }
+            send("botMissing", p -> {
+                p.put("tableId", tableId.toString());
+                p.put("message", "The bot did not join in time, so the table was removed.");
+            });
+        }, BOT_JOIN_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** Simulations need a bot with an unanswered question in this game. */
+    private void requireQuestion(UUID game) {
+        if (!bot) throw new IllegalArgumentException("Only bots can simulate.");
+        if (game == null || !game.equals(awaiting)) {
+            throw new IllegalArgumentException("Simulate only while the game waits for your answer.");
+        }
+    }
+
+    private void closeSim() {
+        String tree = simTree;
+        simTree = null;
+        BotSim.close(tree);
+    }
+
+    /** Called on the table's creator when its invited bot sat down. */
+    private void startForBot(UUID tableId) {
+        try {
+            server.matchStart(sessionId, mainRoom(), tableId);
+        } catch (Exception e) {
+            logger.warn("could not start table " + tableId + " after its bot joined", e);
+        }
+    }
+
     private static final List<String> AI_NAMES = List.of("Vorrik", "Ilsabet", "Grundle", "Maelis", "Tobbin", "Quenra", "Ostrik",
             "Zaradine", "Hollin", "Brakka", "Seraphel", "Dunmore", "Ysolde", "Korvath", "Nimbra", "Thadeus", "Wrenna", "Galdor");
 
@@ -831,9 +996,20 @@ final class WebSession {
         List<PlayerType> others = new ArrayList<>();
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
         List<JsonNode> seatOptions = new ArrayList<>();
+        JsonNode botSeat = null;
         if (payload.has("seats")) {
             for (JsonNode seat : payload.get("seats")) {
                 String kind = seat.isObject() ? seat.path("type").asText("COMPUTER_MAD") : seat.asText();
+                if ("BOT".equals(kind)) {
+                    // an outside bot: a person's seat for the engine, filled when the bot accepts the invite
+                    if (botSeat != null) throw new IllegalArgumentException("A table can have one bot for now.");
+                    if (remote != null) throw new IllegalArgumentException("Bots only play on this server.");
+                    if (BotRegistry.BOTS.idle() == 0) throw new IllegalArgumentException("No bot is free right now.");
+                    botSeat = seat.isObject() ? seat : Json.MAPPER.createObjectNode();
+                    others.add(PlayerType.HUMAN);
+                    seatOptions.add(null);
+                    continue;
+                }
                 others.add("HUMAN".equals(kind) ? PlayerType.HUMAN : aiType(kind));
                 seatOptions.add(seat.isObject() ? seat : null);
             }
@@ -905,8 +1081,21 @@ final class WebSession {
             throw new IllegalStateException("The table could not be filled: the server refused " + refused + " seat"
                     + (remote != null ? " (" + remote.host() + " may not allow computer players, or knows a card of the deck under another printing)" : ", its deck for " + deckType) + ".");
         }
-        // a table of only computers is full, so there is nobody to wait for
-        if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
+        if (botSeat != null) {
+            // the only HUMAN seat besides the creator's is the bot's: start as soon as it joins
+            long people = others.stream().filter(t -> t == PlayerType.HUMAN).count();
+            DeckCardLists botDeck;
+            try {
+                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck)
+                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+            } catch (Exception e) {
+                server.tableRemove(sessionId, room, table.getTableId());
+                throw e;
+            }
+            int skill = Math.min(10, Math.max(1, botSeat.path("skill").asInt(payload.path("skill").asInt(2))));
+            inviteBot(room, table.getTableId(), botDeck, skill, deckType, gameType, options.getPassword(), people == 1);
+        } else if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
+            // a table of only computers is full, so there is nobody to wait for
             server.matchStart(sessionId, room, table.getTableId());
         }
         boolean ok = joined;
@@ -1175,6 +1364,10 @@ final class WebSession {
     }
 
     private void sendCallback(ClientCallback call) {
+        if (bot && call.getMethod().getType() == mage.interfaces.callback.ClientCallbackType.DIALOG && call.getObjectId() != null) {
+            closeSim();
+            awaiting = call.getObjectId();
+        }
         // REPLAY_GAME opens a replay, before the page hears of it and asks replayStart; REPLAY_DONE ends it
         if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_GAME && call.getObjectId() != null) {
             replays.add(call.getObjectId());

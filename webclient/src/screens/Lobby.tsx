@@ -19,7 +19,7 @@ import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
-import { BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { confirmBox } from '../lib/ask'
 import { useKept } from '../lib/useKept'
@@ -366,6 +366,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }, [serverState, seeded])
   // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
   const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
+  // an outside bot such as Oxide, while one is signed in and free
+  if (serverState?.botsIdle) aiKinds.push('BOT')
   // games on another XMage server have no computer players here
   const remote = useStore((s) => s.remote)
   const hostedUrl = useSignInPlaces().hostedUrl
@@ -606,7 +608,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             setRows={setEach}
             commander={isCommander(gameType)}
             deckType={deckType}
-            kinds={aiKinds.map((k) => ({ value: k, label: k === 'COMPUTER_MAD' ? 'Computer (mad)' : 'Computer (monte carlo)' }))}
+            kinds={aiKinds.map((k) => ({ value: k, label: AI_LABELS[k] ?? k }))}
             saved={saved}
             minSkill={minSkillOf}
             onProblem={setProblem}
@@ -671,8 +673,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               </label>
               {vsAi && (
                 <select value={aiKind} aria-label="Kind of computer player" onChange={(e) => setAiKind(e.target.value)}>
-                  <option value="COMPUTER_MAD">Computer (mad)</option>
-                  {serverState?.playerTypes?.includes('COMPUTER_MONTE_CARLO') && <option value="COMPUTER_MONTE_CARLO">Computer (monte carlo)</option>}
+                  {aiKinds.map((k) => (
+                    <option key={k} value={k}>{AI_LABELS[k] ?? k}</option>
+                  ))}
                 </select>
               )}
             </div>
