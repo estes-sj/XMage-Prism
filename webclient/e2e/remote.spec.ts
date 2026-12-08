@@ -38,7 +38,7 @@ test('a remote game survives a reload', async ({ browser }) => {
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
 })
 
-test('with HOSTED_URL set, the sign-in page can send you to that Tabletop', async ({ page }) => {
+test('with HOSTED_URL set, the sign-in page can send you to that XMage Prism', async ({ page }) => {
   await page.route('https://tabletop.example.org/**', (r) => r.fulfill({ body: '<title>other tabletop</title>', contentType: 'text/html' }))
   await page.goto('/')
   const choice = page.getByTestId('server-choice')

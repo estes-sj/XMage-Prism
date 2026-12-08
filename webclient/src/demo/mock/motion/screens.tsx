@@ -83,7 +83,7 @@ export function Boot() {
     <Stage dark>
       <div className="mm-boot">
         <h1 className="wordmark">XMage</h1>
-        <span className="sub">Tabletop</span>
+        <span className="sub">Prism</span>
         <RuneMark size={56} />
       </div>
     </Stage>

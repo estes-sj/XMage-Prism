@@ -1,4 +1,4 @@
-# XMage Tabletop
+# XMage Prism
 
 A browser client for [XMage](https://github.com/magefree/mage), the open-source Magic rules engine, plus the server
 side it needs and a Docker setup to run both. Play 2 to 6 player games, Commander included, against people or the
@@ -75,6 +75,6 @@ original client. The fonts are Cormorant SC and Inter, under the SIL Open Font L
 
 Card images, symbols and card data come from [Scryfall](https://scryfall.com), fetched by each server and cached.
 
-XMage Tabletop is unofficial Fan Content permitted under the
+XMage Prism is unofficial Fan Content permitted under the
 [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not approved/endorsed by Wizards. Portions
 of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

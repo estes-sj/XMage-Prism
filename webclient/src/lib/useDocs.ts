@@ -8,7 +8,7 @@ interface ServerConfig {
   remoteCustom?: boolean
 }
 
-/** Where else a player may sign in: another XMage Tabletop (a link) and the XMage servers this one connects to. */
+/** Where else a player may sign in: another XMage Prism (a link) and the XMage servers this one connects to. */
 export interface SignInPlaces {
   hostedUrl: string
   remoteServers: { name: string; host: string; port: number }[]

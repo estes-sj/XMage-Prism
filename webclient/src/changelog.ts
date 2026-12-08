@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-08',
     items: [
+      feature('A new name and icon: XMage Prism, with the five colors set in gold'),
       fix("A hand played revealed, as with Zur's Weirding, no longer opens a window each time it changes: click that player's hand count to see it"),
       feature('On the 3D table a hand you may see, played revealed or shared with you, lies face up instead of as card backs'),
       feature('Your hand shows whole cards, smaller, by default. Settings, Hand view still offers the peek from the bottom edge'),
@@ -195,7 +196,7 @@ export const CHANGES: Version[] = [
       fix('The prompt bar no longer shows a blank "\'s turn" while the opening hands are kept: it says Opening hands'),
       feature('Cleaner turn and priority chips in the prompt bar, with the player\'s picture, and Your priority sits at the right end'),
       feature('The your-move sound only plays when you are idle: no mouse or keys for 8 s, or the tab in the background'),
-      feature('XMage Tabletop is open source: the code, a wiki with guides for running your own server, and the issue tracker are at [github.com/estes-sj/xmage-tabletop](https://github.com/estes-sj/xmage-tabletop)'),
+      feature('XMage Prism is open source: the code, a wiki with guides for running your own server, and the issue tracker are at [github.com/estes-sj/xmage-tabletop](https://github.com/estes-sj/xmage-tabletop)'),
       feature('What\'s changed lists versions instead of days'),
       feature('The Documentation links open the project wiki, or the address the server sets'),
       fix('The gallery link in What\'s changed opens this server\'s gallery instead of another site'),

@@ -11,7 +11,7 @@
   },
   "build": {
     "appId": "io.github.estes-sj.xmage-tabletop",
-    "productName": "XMage Tabletop",
+    "productName": "XMage Prism",
     "files": ["main.js"],
     "linux": { "target": "AppImage" },
     "win": { "target": "portable" },

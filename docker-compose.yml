@@ -24,7 +24,7 @@ services:
       WEB_ENABLED: "true"
       DOCS_URL: "${DOCS_URL:-}"   # where the page's Help links go; empty links to the project wiki
       LOBBY_NOTICE: "${LOBBY_NOTICE:-}"   # a line shown above the lobby, e.g. "IP whitelist is enabled"
-      HOSTED_URL: "${HOSTED_URL:-}"   # another XMage Tabletop the sign-in page offers, e.g. https://tabletop.example.org
+      HOSTED_URL: "${HOSTED_URL:-}"   # another XMage Prism the sign-in page offers, e.g. https://tabletop.example.org
       REMOTE_SERVERS: "${REMOTE_SERVERS:-}"   # other XMage servers players may sign in on: "Name=host:port,..." (empty: beta and XDHS)
       REMOTE_CUSTOM: "${REMOTE_CUSTOM:-}"   # true lets players type any public XMage server address
       SWING_BIND: "${SWING_BIND:-127.0.0.1}"   # the server refuses to start with these ports open and no ADMIN_PASSWORD

@@ -20,7 +20,7 @@ function savedServer(): string {
   }
 }
 
-/** the hosted Tabletop's address when it is somewhere else than this page */
+/** the hosted XMage Prism's address when it is somewhere else than this page */
 const elsewhere = (url: string) => {
   try {
     return url && new URL(url).origin !== location.origin ? new URL(url).origin : ''
@@ -106,7 +106,7 @@ export function Login() {
         className="card-panel login"
         onSubmit={(e) => {
           e.preventDefault()
-          // the hosted Tabletop is its own site, with its own sign-in
+          // the hosted XMage Prism is its own site, with its own sign-in
           if (server === 'hosted') return void location.assign(hosted)
           try {
             localStorage.setItem(NAME_KEY, name)
@@ -124,7 +124,7 @@ export function Login() {
             Server
             <select value={server} onChange={(e) => choose(e.target.value)} data-testid="server-choice">
               <option value="here">This server ({location.host})</option>
-              {hosted && <option value="hosted">XMage Tabletop at {new URL(hosted).host}</option>}
+              {hosted && <option value="hosted">XMage Prism at {new URL(hosted).host}</option>}
               {places.remoteServers.map((r) => (
                 <option key={`${r.host}:${r.port}`} value={`r:${r.host}:${r.port}`}>
                   {r.name} ({r.host})
@@ -146,7 +146,7 @@ export function Login() {
           </p>
         )}
         {server === 'hosted' ? (
-          <p className="muted small-text">That Tabletop opens in this window, sign in there.</p>
+          <p className="muted small-text">That XMage Prism opens in this window, sign in there.</p>
         ) : (
           <>
         <label>
