@@ -370,30 +370,6 @@ textarea:focus-visible {
   transform: translateY(-18px) scale(1.06);
 }
 
-/* ---------- game end ---------- */
-.end-banner {
-  display: grid;
-  place-items: center;
-  height: 150px;
-  margin-bottom: 8px;
-  border: 3px solid #0a0805;
-  outline: 2px solid var(--acc);
-  outline-offset: -5px;
-  border-radius: 12px / 9px;
-  background-size: cover;
-  background-position: center;
-  font: 700 44px/1 var(--display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-shadow: 0 3px 0 #000, 0 0 24px #000;
-}
-.end-banner.won {
-  color: #ffe9a0;
-}
-.end-banner.lost {
-  color: #e8a0a0;
-}
-
 /* ---------- deck editor ---------- */
 .deck-editor {
   background:

@@ -1,0 +1,459 @@
+/* The game start (summoning circle) and game end (the circle closes) animations, see components/game/intro */
+.game-intro,
+.game-outro {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  --gold-hi: #f1dfae;
+}
+/* above prompt dialogs (200) and the zoomed card (300): the first question waits behind the circle */
+.game-intro {
+  z-index: 350;
+  cursor: pointer;
+}
+/* the same dimmed table the circle starts from, while it waits for the commanders */
+.game-intro.waiting {
+  background: rgba(5, 7, 9, 0.9);
+  animation: intro-veil 0.35s ease-out both;
+}
+@keyframes intro-veil {
+  from { background: rgba(5, 7, 9, 0); }
+}
+/* below the results card */
+.game-outro {
+  z-index: 190;
+  cursor: pointer;
+}
+.game-outro.rest {
+  pointer-events: none;
+}
+.game-intro canvas,
+.game-outro canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.gi-cam {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.gi-fx {
+  z-index: 2;
+}
+.go-fx2 {
+  z-index: 4;
+}
+.gi-seal {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.game-outro .gi-seal {
+  z-index: 3;
+}
+.gi-seal .fr {
+  border-radius: 50%;
+  padding: 0.28em;
+  background: conic-gradient(from 200deg, #fff4cf, #c48f33, #6b4a12, #d9ac55, #fff4cf 50%, #a8762a, #5c3e0e, #e7c578, #fff4cf);
+  box-shadow: 0 0 0 0.1em #0d1013, 0 0 0 0.18em #6b4a12, 0 0.4em 1.2em rgba(0, 0, 0, 0.7), 0 0 2em rgba(216, 166, 63, 0.45);
+}
+.gi-seal .fr.steel {
+  background: conic-gradient(from 200deg, #f2f5f8, #8d96a0, #3b4148, #b9c1ca, #f2f5f8 50%, #7b848e, #30353b, #c9d0d8, #f2f5f8);
+  box-shadow: 0 0 0 0.1em #0d1013, 0 0 0 0.18em #3b4148, 0 0.4em 1.2em rgba(0, 0, 0, 0.7);
+}
+.gi-seal .fr img {
+  display: block;
+  border-radius: 50%;
+  border: 0.12em solid #0d1013;
+  object-fit: cover;
+}
+.gi-seal .tag,
+.gi-spot {
+  background: linear-gradient(180deg, rgba(20, 16, 10, 0.92), rgba(8, 9, 11, 0.92));
+  border-top: 1px solid #b8893a;
+  border-bottom: 1px solid #6b4a12;
+  border-radius: 3px;
+  box-shadow: 0 0.3em 1em rgba(0, 0, 0, 0.6);
+}
+.gi-seal .tag {
+  flex: none;
+  padding: 0.35em 1em 0.45em;
+}
+.gi-seal .nm {
+  font: 600 1.2em/1 var(--display);
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+.gi-seal .nm i,
+.gi-spot i {
+  font: 600 0.5em var(--font, Inter, sans-serif);
+  font-style: normal;
+  vertical-align: 0.3em;
+  margin-left: 0.5em;
+  padding: 0.15em 0.45em;
+  border-radius: 3px;
+  background: #4a3d26;
+  color: var(--gold-hi);
+}
+.gi-seal .cm {
+  margin-top: 0.3em;
+  font-size: 0.68em;
+  color: #cfc6b2;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.game-intro .pips {
+  display: inline-flex;
+  gap: 0.22em;
+}
+.game-intro .pips u {
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 50%;
+  box-shadow: inset 0 -0.1em 0.15em rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.gi-cmdr {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  perspective: 1000px;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.gi-cmdr .in {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.gi-cmdr .face,
+.gi-cmdr .back {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.6% / 3.3%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+.gi-cmdr .face {
+  display: grid;
+  place-items: center;
+  background: #15120d;
+}
+.gi-cmdr .face > span {
+  padding: 1em;
+  text-align: center;
+  font: 600 2.4em/1.1 var(--display);
+  color: var(--gold-hi);
+}
+.gi-cmdr .face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gi-cmdr .back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(circle at 50% 50%, transparent 21%, #d8a63f 21.5%, #d8a63f 23%, transparent 23.5%, transparent 29%, #8a6a2a 29.5%, #8a6a2a 30.5%, transparent 31%),
+    repeating-conic-gradient(from 0deg at 50% 50%, #1b150b 0 6deg, #110d07 6deg 12deg);
+  border: 0.35em solid #5c3e0e;
+  outline: 1px solid #d8a63f;
+  outline-offset: -0.7em;
+}
+.gi-cmdr .glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 250, 230, 0.6) 49%, transparent 60%) no-repeat;
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+}
+.gi-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  pointer-events: none;
+  padding: 0.45em 1.1em 0.55em;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+}
+.gi-spot b {
+  display: block;
+  font: 600 1.45em/1.05 var(--display);
+  color: var(--gold-hi);
+}
+.gi-spot > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin-top: 0.3em;
+  font-size: 0.78em;
+  color: #cfc6b2;
+}
+.gi-spot i {
+  vertical-align: 0;
+  margin: 0;
+}
+.gi-mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+}
+.gi-vs {
+  position: relative;
+  display: inline-block;
+  font: 600 1em/1 var(--display);
+  filter: drop-shadow(0 0 0.12em rgba(216, 166, 63, 0.65)) drop-shadow(0 0.035em 0 #2a1d08);
+}
+.gi-vs span,
+.go-word span {
+  display: block;
+  background: linear-gradient(180deg, #fffbe8 0%, #f6e3ae 34%, #d8a63f 56%, #9a6a22 78%, #e2b764 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gi-vs .sh {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%) no-repeat;
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.gi-sub {
+  margin-top: 0.5em;
+  font-weight: 500;
+  color: #e3d9c2;
+  text-shadow: 0 1px 6px #000;
+}
+.gi-lb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9%;
+  background: #000;
+  z-index: 8;
+  pointer-events: none;
+}
+.gi-lb.t {
+  top: 0;
+  transform: translateY(-100%);
+}
+.gi-lb.b {
+  bottom: 0;
+  transform: translateY(100%);
+}
+.game-intro canvas.gi-grain {
+  inset: -64px;
+  width: calc(100% + 128px);
+  height: calc(100% + 128px);
+  z-index: 7;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  image-rendering: pixelated;
+}
+.gi-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 9;
+  font-size: 13px;
+  color: #e3d9c2;
+  opacity: 0.75;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+.game-outro.rest .gi-hint {
+  display: none;
+}
+
+/* the end: the banner under the medallion */
+.go-ttl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+}
+.go-rib {
+  position: relative;
+  display: inline-block;
+  padding: 0.08em 0.9em 0.14em;
+  background: linear-gradient(180deg, #1c160c, #0b0a08);
+  border-top: 0.04em solid #c99a45;
+  border-bottom: 0.04em solid #6b4a12;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  box-shadow: 0 0.1em 0.4em #000;
+}
+.go-rib.steel {
+  border-top-color: #aab3bc;
+  border-bottom-color: #3b4148;
+  background: linear-gradient(180deg, #171a1e, #0a0b0d);
+}
+.go-word {
+  display: inline-block;
+  font: 600 1em/1 var(--display);
+  letter-spacing: 0.02em;
+}
+.go-word span {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+.go-rib.steel .go-word span {
+  background-image: linear-gradient(180deg, #f4f6f8 0%, #c3cad2 38%, #7f8892 60%, #4a5058 80%, #a9b1ba 100%);
+}
+.go-who {
+  margin-top: 0.35em;
+  font-size: 0.26em;
+  font-weight: 500;
+  color: #e3d9c2;
+  text-shadow: 0 1px 6px #000;
+}
+
+/* the results card, which replaces the result dialog */
+.end-card .modal {
+  border-top: 2px solid #d8a63f;
+  animation: end-card-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.end-card.lost .modal {
+  border-top-color: #9aa3ad;
+}
+.end-card .modal-head h2 {
+  font: 600 1.9em/1.05 var(--display);
+  color: #f1dfae;
+}
+.end-card.lost .modal-head h2 {
+  color: #c3cad2;
+}
+.end-card .modal-body > * {
+  animation: end-row-in 0.35s ease-out both;
+}
+.end-card .modal-body > :nth-child(2) { animation-delay: 0.08s; }
+.end-card .modal-body > :nth-child(3) { animation-delay: 0.16s; }
+.end-card .modal-body > :nth-child(4) { animation-delay: 0.24s; }
+.end-card .modal-body > :nth-child(5) { animation-delay: 0.32s; }
+@keyframes end-card-in {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes end-row-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+/* beside the medallion: right half on a wide screen, under it on a tall one */
+.modal-backdrop.end-card.aside {
+  background: transparent;
+  backdrop-filter: none;
+  justify-items: end;
+  padding-right: 4vw;
+}
+.end-card.aside .modal {
+  width: min(560px, 43vw);
+  max-height: 80vh;
+}
+@media (max-aspect-ratio: 5/4) {
+  .modal-backdrop.end-card.aside {
+    justify-items: center;
+    align-items: end;
+    padding: 0 4vw 3vh;
+  }
+  .end-card.aside .modal {
+    width: 92vw;
+    max-height: 55vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end-card .modal,
+  .end-card .modal-body > * {
+    animation: none;
+  }
+}
+.end-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1.2em;
+  padding: 0.6em 0.8em;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #2a2f35;
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+.end-match b {
+  font-weight: 600;
+  color: var(--muted, #a39c8c);
+}
+.end-match .mp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+.end-match .mp i {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  border: 1px solid #d8a63f;
+  display: inline-block;
+}
+.end-match .mp i.on {
+  background: #d8a63f;
+  box-shadow: 0 0 0.5em rgba(216, 166, 63, 0.6);
+}
+.end-card .stats td img {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 0.45em;
+  border: 1px solid #4a3d26;
+}
+.end-card .stats tr.win td {
+  color: #f1dfae;
+}
+.end-card .stats tr.out td {
+  color: #7d7768;
+}
+.end-card .stats tr.out td img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.end-card .stats em {
+  font-style: normal;
+  font-size: 0.75em;
+  margin-left: 0.4em;
+  padding: 0.05em 0.4em;
+  border-radius: 3px;
+  background: #2a2f35;
+  color: #a39c8c;
+}
+.end-card .stats tr.win em {
+  background: #4a3d26;
+  color: #f1dfae;
+}

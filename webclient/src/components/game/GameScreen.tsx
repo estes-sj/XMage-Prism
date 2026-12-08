@@ -21,6 +21,7 @@ import { GameMenu } from './GameMenu'
 import { RequestDialogs } from './RequestDialogs'
 import { SideboardDialog } from './SideboardDialog'
 import { GameEndDialog } from './GameEndDialog'
+import { GameIntro } from './GameIntro'
 import { Hand, HandWindow } from './Hand'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
@@ -389,6 +390,7 @@ export function GameScreen() {
       {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
       <AutoWindows />
       <GameEndDialog />
+      <GameIntro />
       <RequestDialogs />
       <SideboardDialog />
       <ToyEditor />

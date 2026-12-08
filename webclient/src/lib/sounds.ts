@@ -63,6 +63,14 @@ export function playKey(key: SoundKey, delayMs = 0) {
   }
 }
 
+/** The audio context and the effects channel, for a score made on the spot; null when sound is off or the pack is classic. */
+export function sfxBus(): { ctx: AudioContext; out: AudioNode } | null {
+  const ui = useSettings.getState().ui
+  if (!ui.sound || ui.soundPack !== 'modern') return null
+  const a = context()
+  return a ? { ctx: a.ctx, out: a.gains.sfx } : null
+}
+
 const lastPlayed = new Map<SoundKey, number>()
 const buffers = new Map<SoundKey, AudioBuffer>()
 let audio: { ctx: AudioContext; master: GainNode; gains: Record<Channel, GainNode> } | null = null

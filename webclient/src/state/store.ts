@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { diffGame } from '../lib/fx/diff'
-import { useFx } from '../lib/fx/useFx'
+import { motionOn, useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
@@ -57,6 +57,8 @@ export interface GameSession {
   watching: boolean
   /** a saved game played back from the server, the controls step through it */
   replay: boolean
+  /** this person plays it and it has just started: the summoning circle plays over the first look at the table */
+  intro?: boolean
   /** revealed and looked-at cards kept from the update that showed them: the engine clears them with its next update,
    *  the original keeps their windows open until closed */
   shown?: { revealed: CardGroup[]; lookedAt: CardGroup[] }
@@ -267,6 +269,9 @@ export function internGame(prev: Game | null, next: Game): Game {
   return merged
 }
 
+/** True when the start and end of a game play their animation, which brings its own sound instead of the pack's. */
+const scored = () => motionOn() && useSettings.getState().ui.soundPack === 'modern'
+
 export const useStore = create<Store>((set, get) => {
   // the offline demo: a small local engine answers the commands, see demo/engine.ts
   let demoEngine: DemoEngine | null = null
@@ -461,10 +466,11 @@ export const useStore = create<Store>((set, get) => {
         const e = env.payload as TableEvent
         set({
           opening: null,
-          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false, replay: false },
+          game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false, replay: false, intro: true },
           chat: [],
         })
-        play('OnGameStart')
+        // the summoning circle has its own score
+        if (!scored()) play('OnGameStart')
         void joinGame(e.gameId)
         return
       }
@@ -540,7 +546,8 @@ export const useStore = create<Store>((set, get) => {
         return
       }
       case 'END_GAME_INFO':
-        play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
+        // so has the end of the game, for a player
+        if (!scored() || get().game?.watching || get().game?.replay) play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
         updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null, answered: null }))
         return
       case 'GAME_ERROR':

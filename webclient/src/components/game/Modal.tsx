@@ -10,12 +10,14 @@ interface Props {
   wide?: boolean
   footer?: ReactNode
   testId?: string
+  /** extra classes on the backdrop, to restyle one kind of dialog */
+  className?: string
 }
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
-export function Modal({ title, children, onClose, wide, footer, testId }: Props) {
+export function Modal({ title, children, onClose, wide, footer, testId, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
   // the keyboard goes to the dialog (unless a field in it took the focus itself), and back where it was afterwards
   useEffect(() => {
@@ -45,7 +47,7 @@ export function Modal({ title, children, onClose, wide, footer, testId }: Props)
 
   // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className={`modal-backdrop ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
         <header className="modal-head">
           <h2>{title}</h2>

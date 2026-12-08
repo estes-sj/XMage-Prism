@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('A game you play now opens with the summoning circle: a gold circle draws itself, each player takes their seat on it in turn while their commander flips into the middle, VS strikes, and the circle opens onto the table. Click or press Esc to skip it; it follows the animation settings'),
+      feature('The end of a game plays out before the result: time stops, the final strike crosses the table, and the winner rises into a gold medallion under a Victory banner, or a steel circle shatters around you in defeat, each with its own sound'),
+      feature('The result is one card beside the medallion: how the game ended, the match score with a pip per win, and each player\'s life, hand, library and board, with the winner marked'),
       feature('New sounds for the modern sound pack: softer cards, deeper casts, marimba notes, a brass fanfare for a win, and new sounds for a shuffle, a big hit, burn or drain, and your life dropping to 5'),
       feature('Done, Cancel and Undo show their key small in the corner: ↵ ␣ for Enter or Space, Esc, and U, which is new and takes back your last action'),
       fix('Enter or Space on a target prompt\'s Done no longer passes priority: it does what the Done button does'),

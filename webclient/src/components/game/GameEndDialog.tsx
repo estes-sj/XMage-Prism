@@ -1,24 +1,94 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../../state/store'
 import { plain, Rich } from '../../lib/richText'
 import { useUi } from '../../lib/useUi'
+import { useSettings } from '../../lib/useSettings'
+import { motionOn } from '../../lib/fx/useFx'
+import { sfxBus } from '../../lib/sounds'
+import { avatarFor, avatarUrl } from '../../lib/looks'
+import type { GameEnd } from '../../protocol/dto'
 import { Modal } from './Modal'
+import { endCast, runOutro, type Outcome } from './intro/end'
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** "Bob has lost the game" and "Bob lost the game due to having 0 or less life", as the engine logs them. */
 export const lostPattern = (name: string) => new RegExp(`^${escape(name)} (has )?lost the game\\b`)
 
-/** The result and, on a second tab, how each player ended. */
+/** How the game ended for this person; the engine reports a draw only in its words. */
+export const outcome = (end: GameEnd): Outcome => (end.won ? 'won' : /\bdraw\b/i.test(end.gameInfo ?? '') ? 'draw' : 'lost')
+
+/** The players of a finished game by index, in the order the log says they lost. */
+export function lostOrder(names: string[], log: string[]): number[] {
+  const order: number[] = []
+  for (const line of log) {
+    const text = plain(line)
+    const i = names.findIndex((n) => lostPattern(n).test(text))
+    if (i >= 0) order.splice(0, order.length, ...order.filter((k) => k !== i), i)
+  }
+  return order
+}
+
+// games whose ending has played: shown again after Look at the table, it goes straight to its resting picture
+const ended = new Set<string>()
+
+/** The end of the game over the table; it calls card() when the results card should come in. */
+function GameOutro({ gameId, end, log, card }: { gameId: string; end: GameEnd; log: string[]; card: () => void }) {
+  const host = useRef<HTMLDivElement>(null)
+  const ctl = useRef<ReturnType<typeof runOutro> | null>(null)
+  const myAvatar = useSettings((s) => s.ui.avatar)
+  const speed = useSettings((s) => s.ui.animSpeed)
+  useEffect(() => {
+    if (!host.current) return
+    const how = outcome(end)
+    const cast = endCast(how, end.players, lostOrder(end.players.map((p) => p.name), log))
+    const winner = end.players[cast.winner]
+    const still = ended.has(gameId)
+    ctl.current = runOutro(host.current, {
+      players: end.players.map((p) => ({ id: p.id, name: p.name, avatar: avatarUrl(avatarFor(p.name, p.you ? myAvatar : null)) })),
+      outcome: how,
+      cast,
+      who: how === 'draw' ? 'No one wins this game' : winner ? `${winner.name} wins` : '',
+      speed: speed || 1,
+      sound: still ? null : sfxBus(),
+      card: () => {
+        ended.add(gameId)
+        card()
+      },
+      still,
+    })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !host.current?.classList.contains('rest')) {
+        e.stopPropagation()
+        ctl.current?.skip()
+      }
+    }
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => {
+      window.removeEventListener('keydown', onKey, { capture: true })
+      ctl.current?.stop()
+      ctl.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId])
+  return createPortal(<div ref={host} className="game-outro" aria-hidden="true" data-testid="game-outro" onClick={() => ctl.current?.skip()} />, document.body)
+}
+
+const pips = (on: number, of: number) =>
+  Array.from({ length: Math.min(Math.max(of, on, 1), 7) }, (_, k) => <i key={k} className={k < on ? 'on' : ''} />)
+
+/** The result, the match and how each player ended, after the end of game animation. */
 export function GameEndDialog() {
   const game = useStore((s) => s.game)
   const leave = useStore((s) => s.leaveGame)
   const demo = useStore((s) => s.demo)
   const restart = useStore((s) => s.restartDemo)
-  const [tab, setTab] = useState<'result' | 'stats'>('result')
   const [watchOn, setWatchOn] = useState(false)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
+  const myAvatar = useSettings((s) => s.ui.avatar)
+  const [cardFor, setCardFor] = useState<string | null>(null)
   const me = game?.state?.players.find((p) => p.you)
   // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
   // only while two others play on: in a duel the same line comes just before the end of the game
@@ -47,6 +117,11 @@ export function GameEndDialog() {
   }
   if (!game?.over || hiddenFor === game.gameId) return null
   const end = game.end
+  const animated = !!end && !game.watching && !game.replay && motionOn()
+  const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} />
+  // the same tree with or without the card, so the animation is not started over when the card comes in
+  const showCard = !animated || cardFor === game.gameId
+  const how = end ? outcome(end) : null
   const lookAtTable = (
     <button onClick={() => hide(game.gameId)} data-testid="look-at-table">
       Look at the table
@@ -54,89 +129,87 @@ export function GameEndDialog() {
   )
 
   return (
-    <Modal
-      title={end ? (end.won ? 'You won' : /\bdraw\b/i.test(end.gameInfo ?? '') ? 'A draw' : 'You lost') : 'Game over'}
-      testId="game-over"
-      footer={
-        demo ? (
-          <>
-            {lookAtTable}
-            <button className="primary" onClick={restart} data-testid="restart-demo">
-              Play the demo again
-            </button>
-          </>
-        ) : (
-          <>
-            {lookAtTable}
-            <button className="primary" onClick={leave} data-testid="back-to-lobby">
-              Back to the lobby
-            </button>
-          </>
-        )
-      }
-    >
-      {end ? (
-        <>
-          <div className="tabs inline">
-            <button className={tab === 'result' ? 'on' : ''} onClick={() => setTab('result')}>
-              Result
-            </button>
-            <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>
-              Statistics
-            </button>
-          </div>
-          {tab === 'result' ? (
-            <div className="result">
-              <div className={`end-banner ${end.won ? 'won' : 'lost'}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}ui/game_${end.won ? 'won' : 'lost'}.jpg)` }}>
-                {end.won ? 'Victory' : 'Defeat'}
-              </div>
+    <>
+      {outro}
+      {showCard && (
+        <Modal
+          title={how ? { won: 'You won', draw: 'A draw', lost: 'You lost' }[how] : 'Game over'}
+          testId="game-over"
+          className={`end-card ${how ?? ''} ${animated ? 'aside' : ''}`}
+          footer={
+            demo ? (
+              <>
+                {lookAtTable}
+                <button className="primary" onClick={restart} data-testid="restart-demo">
+                  Play the demo again
+                </button>
+              </>
+            ) : (
+              <>
+                {lookAtTable}
+                <button className="primary" onClick={leave} data-testid="back-to-lobby">
+                  Back to the lobby
+                </button>
+              </>
+            )
+          }
+        >
+          {end ? (
+            <>
               <p className="result-line">
                 <Rich html={end.gameInfo} />
               </p>
-              <p className="muted">
-                <Rich html={end.matchInfo} />
-              </p>
-              {end.additionalInfo && (
+              <div className="end-match">
+                <b>Match</b>
+                <span className="mp">You {pips(end.wins, end.winsNeeded)}</span>
+                <span className="mp">{end.players.length === 2 ? end.players.find((p) => !p.you)?.name : 'Others'} {pips(end.loses, end.winsNeeded)}</span>
+                <span>
+                  Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
+                </span>
+              </div>
+              {(end.matchInfo || end.additionalInfo) && (
                 <p className="muted">
-                  <Rich html={end.additionalInfo} />
+                  <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
               )}
-              <p className="muted">
-                Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
-              </p>
-            </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="stats">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th>Life</th>
+                      <th>Hand</th>
+                      <th>Library</th>
+                      <th>Board</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {end.players.map((p) => {
+                      const win = (how === 'won' && p.you) || (how === 'lost' && !p.you && !p.left && end.players.filter((q) => !q.you && !q.left).length === 1)
+                      const out = !win && how !== 'draw'
+                      return (
+                        <tr key={p.id} className={win ? 'win' : out ? 'out' : ''}>
+                          <td>
+                            <img src={avatarUrl(avatarFor(p.name, p.you ? myAvatar : null))} alt="" />
+                            {p.name}
+                            {win ? <em>Winner</em> : out ? <em>Out</em> : null}
+                          </td>
+                          <td>{p.life}</td>
+                          <td>{p.handCount}</td>
+                          <td>{p.libraryCount}</td>
+                          <td>{p.battlefield.length}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
-            <table className="stats">
-              <thead>
-                <tr>
-                  <th>Player</th>
-                  <th>Life</th>
-                  <th>Library</th>
-                  <th>Hand</th>
-                  <th>Graveyard</th>
-                  <th>Exile</th>
-                  <th>Permanents</th>
-                </tr>
-              </thead>
-              <tbody>
-                {end.players.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.name}</td>
-                    <td>{p.life}</td>
-                    <td>{p.libraryCount}</td>
-                    <td>{p.handCount}</td>
-                    <td>{p.graveyard.length}</td>
-                    <td>{p.exile.length}</td>
-                    <td>{p.battlefield.length}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <p className="muted">{game.info ? <Rich html={game.info} /> : 'The game has ended.'}</p>
           )}
-        </>
-      ) : (
-        <p className="muted">{game.info ? <Rich html={game.info} /> : 'The game has ended.'}</p>
+        </Modal>
       )}
-    </Modal>
+    </>
   )
 }
