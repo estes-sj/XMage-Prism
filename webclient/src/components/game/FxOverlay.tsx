@@ -11,6 +11,7 @@ import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, spotOf } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, exileBeat } from './fx/zones'
+import { attackBeat, blockBeat } from './fx/combat'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -204,6 +205,15 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       addBeat(resolveBeat({ id: e.id, card: e.card, look: e.look, mass: e.mass, from: fx.from ? spotOf(fx.from) : null, img: fx.img ?? null, targets: fx.targets ?? {}, caster, to: e.to, owner: e.owner }), k)
       return true
     }
+    case 'attack':
+      // wait for the attackers to be drawn where they now stand
+      if (!e.attackers.some((a) => cardAt(a.id)) && age < WAIT_MS) return false
+      addBeat(attackBeat(e.attackers, e.total, k), k)
+      return true
+    case 'block':
+      if (!e.blockers.some((b) => cardAt(b.id)) && age < WAIT_MS) return false
+      addBeat(blockBeat(e.blockers), k)
+      return true
     case 'leave': {
       if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command') break
       if (!fx.spot || out.busy) return true

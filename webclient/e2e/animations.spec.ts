@@ -171,4 +171,15 @@ for (const view of ['2d', '3d'] as const) {
     await change(page, TOKENS)
     await expect.poll(() => played(page)).toContain(`tokens 5${tag}`)
   })
+
+  test(`declared attackers charge at what they attack, and blockers brace (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, `const them = g.players.find((p) => !p.you); const me = g.players.find((p) => p.you); g.step = "DECLARE_ATTACKERS";
+      g.combat = [{ defenderId: them.id, defenderName: them.name, blocked: false, attackers: me.battlefield.filter((c) => c.types.includes("Creature")).slice(0, 2).map((c) => c.id), blockers: [] }]`)
+    await expect.poll(() => played(page)).toContain(`attack 2${tag}`)
+    await change(page, `const them = g.players.find((p) => !p.you); g.step = "DECLARE_BLOCKERS"; g.combat[0].blockers = [them.battlefield.find((c) => c.types.includes("Creature")).id]; g.combat[0].blocked = true`)
+    await expect.poll(() => played(page)).toContain(`block 1${tag}`)
+  })
 }

@@ -586,7 +586,11 @@ export const useStore = create<Store>((set, get) => {
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
-      if (!g.replay) useFx.getState().push(diffGame(g.state, state, g.log))
+      const events = g.replay ? [] : diffGame(g.state, state, g.log)
+      useFx.getState().push(events)
+      // the pack's attack and block sounds, which the original client played as creatures were declared
+      if (events.some((e) => e.kind === 'attack')) play('OnAttack')
+      if (events.some((e) => e.kind === 'block')) play('OnBlock')
       if (g.state && state) {
         if (state.stack.length > g.state.stack.length) play('OnStackNew')
         else if (state.hand.length > g.state.hand.length) play('OnDraw')

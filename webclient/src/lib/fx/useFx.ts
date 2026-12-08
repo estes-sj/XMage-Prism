@@ -113,6 +113,10 @@ function describe(e: FxEvent): string {
       return `${e.how} ${e.card.name}`
     case 'draw':
       return `draw ${e.count}`
+    case 'attack':
+      return `attack ${e.attackers.length}`
+    case 'block':
+      return `block ${e.blockers.length}`
     case 'resolve':
       return `resolve ${e.card.name} ${e.look}${e.mass ? ' mass' : ''}`
     case 'wipe':
@@ -176,7 +180,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null

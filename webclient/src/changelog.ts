@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('Declaring attackers makes them rear up with a horn blast toward what they attack, with how many come at each defender beside it, and blockers brace with a steel glint and sparks where they meet their attacker, on the flat board and the 3D table, with the attack and block sounds'),
       feature('Each way off the battlefield has its own look, on the flat board and the 3D table: an exiled card breaks into gold motes that drift to the exile pile, one returned to a hand flips over and flies there (to an opponent\'s hand count, which ticks up), and one sent to the command zone sinks into a rune ring and a spark carries it to its owner'),
       fix('A permanent of yours returned to your hand now counts as going to your hand for the table effects, although the hand gives it a new id'),
       feature('A spell or ability that resolves now shows what it does, on the flat board and the 3D table: it lifts off the stack in its colour, then lightning for damage, a dark slash for destroy, a pillar of light for exile, a swirl for a bounce, rising chevrons for a pump, motes for life, cards for a draw, a rune circle for a search, a ring across the table for "all" and "each", and a beam of its colour for the rest, before its card falls into the graveyard'),

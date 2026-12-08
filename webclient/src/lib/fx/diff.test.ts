@@ -127,6 +127,19 @@ describe('diffGame', () => {
     expect(diffGame(base, next)).toContainEqual(expect.objectContaining({ kind: 'leave', id: card.id, to: 'hand' }))
   })
 
+  it('sees attackers and blockers as they are declared, once each', () => {
+    const declared = block.game as unknown as Game
+    const group = declared.combat[0]
+    const none = clone(declared)
+    none.combat = []
+    const attacking = clone(none)
+    attacking.combat = [{ ...group, blockers: [], blocked: false }]
+    expect(diffGame(none, attacking)).toContainEqual({ kind: 'attack', attackers: group.attackers.map((id) => ({ id, defender: group.defenderId })), total: { [group.defenderId]: group.attackers.length } })
+    expect(kinds(diffGame(attacking, clone(attacking)))).not.toContain('attack')
+    expect(diffGame(attacking, declared)).toContainEqual({ kind: 'block', blockers: group.blockers.map((id) => ({ id, attacker: group.attackers[0] })) })
+    expect(kinds(diffGame(attacking, declared))).not.toContain('attack')
+  })
+
   it('plans the strikes when combat damage starts, from the groups before damage', () => {
     const before = block.game as unknown as Game
     const next = clone(before)

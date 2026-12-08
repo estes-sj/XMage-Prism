@@ -23,6 +23,10 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'tap'
     case 'countered':
       return 'destroy'
+    case 'attack':
+    case 'block':
+      // the pack's own attack and block sounds, played with the update
+      return null
     case 'resolve':
       return e.look === 'damage' ? 'projectile_impact' : e.look === 'destroy' ? 'destroy' : e.look === 'exile' ? 'exile' : null
     case 'wipe':

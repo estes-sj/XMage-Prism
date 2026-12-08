@@ -35,6 +35,10 @@ export type FxEvent =
   | { kind: 'resolve'; id: string; card: Card; look: Look; mass: boolean; targets: string[]; to: 'graveyard' | 'exile' | 'other'; owner: string | null }
   /** cards drawn: for you the new cards in hand, for others only how many */
   | { kind: 'draw'; playerId: string; ids: string[]; count: number }
+  /** creatures declared as attackers, each with what it attacks; `total` counts all the attackers on each defender now */
+  | { kind: 'attack'; attackers: { id: string; defender: string }[]; total: Record<string, number> }
+  /** creatures declared as blockers, each with the attacker it blocks */
+  | { kind: 'block'; blockers: { id: string; attacker: string }[] }
   /** many permanents left at once (a board wipe): one event, so a full board still plays */
   | { kind: 'wipe'; cards: Left[] }
   /** many tokens arrived at once */
@@ -144,6 +148,18 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
     if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count })
   }
+
+  // attackers and blockers as they are declared (one click at a time, or all at once for a computer)
+  const attacking = new Set(prev.turn === next.turn ? prev.combat.flatMap((g) => g.attackers) : [])
+  const attackers = next.combat.flatMap((g) => g.attackers.filter((id) => !attacking.has(id)).map((id) => ({ id, defender: g.defenderId })))
+  if (attackers.length) {
+    const total: Record<string, number> = {}
+    for (const g of next.combat) total[g.defenderId] = (total[g.defenderId] ?? 0) + g.attackers.length
+    out.push({ kind: 'attack', attackers, total })
+  }
+  const blocking = new Set(prev.turn === next.turn ? prev.combat.flatMap((g) => g.blockers) : [])
+  const blockers = next.combat.flatMap((g) => g.blockers.filter((id) => !blocking.has(id)).map((id) => ({ id, attacker: g.attackers[0] })))
+  if (blockers.length) out.push({ kind: 'block', blockers })
 
   if (DAMAGE_STEPS.has(next.step) && (next.step !== prev.step || next.turn !== prev.turn)) {
     // the combat groups of the step before damage: a creature that dies to the damage is gone from the new ones
