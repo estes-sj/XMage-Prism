@@ -89,6 +89,16 @@ export function GameEndDialog() {
   const hide = useUi((s) => s.setResultHiddenFor)
   const myAvatar = useSettings((s) => s.ui.avatar)
   const [cardFor, setCardFor] = useState<string | null>(null)
+  // the engine says the game is over a moment before it sends the result: a player waits for it, so the plain dialog does
+  // not flash up before the ending
+  const [waitedFor, setWaitedFor] = useState<string | null>(null)
+  const awaitResult = !!game?.over && !game.end && !game.watching && !game.replay && motionOn()
+  const gameId = game?.gameId
+  useEffect(() => {
+    if (!awaitResult || !gameId) return
+    const t = setTimeout(() => setWaitedFor(gameId), 1000)
+    return () => clearTimeout(t)
+  }, [awaitResult, gameId])
   const me = game?.state?.players.find((p) => p.you)
   // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
   // only while two others play on: in a duel the same line comes just before the end of the game
@@ -115,7 +125,7 @@ export function GameEndDialog() {
       </Modal>
     )
   }
-  if (!game?.over || hiddenFor === game.gameId) return null
+  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId)) return null
   const end = game.end
   const animated = !!end && !game.watching && !game.replay && motionOn()
   const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} />
