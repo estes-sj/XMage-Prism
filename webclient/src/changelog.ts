@@ -25,7 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
-      feature('Done, Cancel and Undo show their key small in the corner: Enter or Space, Esc, and U, which is new and takes back your last action'),
+      feature('Done, Cancel and Undo show their key small in the corner: ↵ ␣ for Enter or Space, Esc, and U, which is new and takes back your last action'),
       fix('Enter or Space on a target prompt\'s Done no longer passes priority: it does what the Done button does'),
       fix('A computer that runs out of thinking time on one move stops working on it, instead of keeping the server busy and its memory growing for hours'),
       fix('While you pay mana only what can pay is lit: creatures and other permanents without a mana ability stay unlit, so a board of tokens no longer glows as if they could pay'),

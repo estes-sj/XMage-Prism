@@ -241,7 +241,7 @@ export function PromptBar() {
         <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
-            {primary('Done', 'done', () => void answerBoolean(true), 'Enter · Space')}
+            {primary('Done', 'done', () => void answerBoolean(true), '↵ ␣')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
           </>
         )}
@@ -256,7 +256,7 @@ export function PromptBar() {
         {shown.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
           <>
             {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
-            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false), 'Enter · Space')}
+            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false), '↵ ␣')}
             {e.flag === false && secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
             {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
