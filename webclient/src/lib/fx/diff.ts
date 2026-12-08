@@ -13,7 +13,7 @@ export type FxEvent =
   | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null }
   /** a permanent arrived; `from` is the zone it was seen in last, `was` its id there */
   | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null }
-  | { kind: 'leave'; id: string; card: Card; playerId: string; to: 'graveyard' | 'exile' | 'hand' | 'command' | 'other' }
+  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo }
   /** a counter on a permanent (loyalty included) or a player went up or down */
   | { kind: 'counter'; target: string; name: string; delta: number; count: number }
   /** an aura or equipment moved to another permanent, or was attached for the first time */
@@ -30,6 +30,23 @@ export type FxEvent =
   | { kind: 'countered'; id: string; card: Card }
   /** cards drawn: for you the new cards in hand, for others only how many */
   | { kind: 'draw'; playerId: string; ids: string[]; count: number }
+  /** many permanents left at once (a board wipe): one event, so a full board still plays */
+  | { kind: 'wipe'; cards: Left[] }
+  /** many tokens arrived at once */
+  | { kind: 'tokens'; cards: { id: string; card: Card; playerId: string }[] }
+
+export type LeaveTo = 'graveyard' | 'exile' | 'hand' | 'command' | 'other'
+export interface Left {
+  id: string
+  card: Card
+  playerId: string
+  to: LeaveTo
+}
+
+/** this many permanents leaving (or tokens arriving) in one update is a wipe (a swarm), played as one */
+export const WIPE_AT = 4
+/** in a combat damage step the dead fall one by one after the strikes, unless there are this many */
+const COMBAT_WIPE_AT = 12
 
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
 
@@ -85,7 +102,10 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
           ? 'hand'
           : next.players.some((p) => p.command.some((c) => c.id === id))
             ? 'command'
-            : 'other'
+            : // an opponent's hand is only a count: a card gone while it grew went back to it (tokens just cease)
+              !card.token && owner && !owner.you && owner.handCount > player.handCount
+              ? 'hand'
+              : 'other'
     out.push({ kind: 'leave', id, card, playerId: player.id, to })
   }
 
@@ -115,7 +135,21 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
       out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
     }
   }
-  return out
+  return aggregate(out)
+}
+
+/** many leaving or many tokens arriving become one event each, which plays even on a full board */
+function aggregate(out: FxEvent[]): FxEvent[] {
+  const strike = out.some((e) => e.kind === 'strike')
+  const leaves = out.filter((e): e is Extract<FxEvent, { kind: 'leave' }> => e.kind === 'leave')
+  const tokens = out.filter((e): e is Extract<FxEvent, { kind: 'enter' }> => e.kind === 'enter' && e.card.token)
+  const wipe = leaves.length >= (strike ? COMBAT_WIPE_AT : WIPE_AT)
+  const swarm = tokens.length >= WIPE_AT
+  if (!wipe && !swarm) return out
+  const kept = out.filter((e) => !(wipe && e.kind === 'leave') && !(swarm && e.kind === 'enter' && e.card.token))
+  if (wipe) kept.push({ kind: 'wipe', cards: leaves.map(({ id, card, playerId, to }) => ({ id, card, playerId, to })) })
+  if (swarm) kept.push({ kind: 'tokens', cards: tokens.map(({ id, card, playerId }) => ({ id, card, playerId })) })
+  return kept
 }
 
 /**

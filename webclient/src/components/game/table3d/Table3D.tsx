@@ -22,6 +22,8 @@ import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
+import { setProjector } from '../fx/where'
+import { sinkAfter } from '../fx/table'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
 const ATTACK = '#ee6464'
@@ -199,22 +201,33 @@ interface SeatProps {
 const ACTIVE_FRAME = '#c99b35'
 const LEAVING_MS = 700
 
-/** The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. */
+/**
+ * The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. In a board
+ * wipe each one stays until the wave drawn over the table reaches it.
+ */
 function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
-  const [gone, setGone] = useState<{ card: Card; at: NonNullable<ReturnType<typeof cardPose>> }[]>([])
+  const [gone, setGone] = useState<{ card: Card; at: NonNullable<ReturnType<typeof cardPose>>; sinking: boolean }[]>([])
   const before = useRef({ player, layout })
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useEffect(() => {
     const was = before.current
     before.current = { player, layout }
     if (was.player === player || !motionOn()) return
     const left = was.player.battlefield.flatMap((card) => {
-      const went = player.graveyard.some((c) => c.id === card.id) || player.exile.some((c) => c.id === card.id)
+      const went = player.graveyard.some((c) => c.id === card.id) || player.exile.some((c) => c.id === card.id) || sinkAfter.has(card.id)
       const at = went && !player.battlefield.some((c) => c.id === card.id) ? cardPose(was.layout, card) : null
-      return at ? [{ card, at }] : []
+      const wait = sinkAfter.get(card.id) ?? 0
+      sinkAfter.delete(card.id)
+      return at ? [{ card, at, sinking: !wait, wait }] : []
     })
     if (!left.length) return
-    setGone((g) => [...g, ...left].slice(-12))
-    setTimeout(() => setGone((g) => g.filter((x) => !left.includes(x))), LEAVING_MS)
+    setGone((g) => [...g, ...left.map((x) => ({ card: x.card, at: x.at, sinking: x.sinking }))].slice(-40))
+    const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms))
+    for (const x of left) {
+      if (x.wait) later(x.wait, () => setGone((g) => g.map((y) => (y.card === x.card ? { ...y, sinking: true } : y))))
+      later(x.wait + LEAVING_MS, () => setGone((g) => g.filter((y) => y.card !== x.card)))
+    }
   }, [player, layout])
   return gone
 }
@@ -272,8 +285,9 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
         return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
+      {/* a card waiting for the wave sits just above the cards sliding into its place, and does not drop in */}
       {gone.map((g) => (
-        <CardMesh key={g.card.id} card={g.card} {...g.at} badges={false} glide leaving />
+        <CardMesh key={g.card.id} card={g.card} {...g.at} y={g.sinking ? g.at.y : g.at.y + 0.08} badges={false} glide={g.sinking} leaving={g.sinking} />
       ))}
 
       {toys.map((toy, k) => {
@@ -313,6 +327,13 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       })}
       <Label lines={['Command']} x={pileX(3)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
 
+      {/* places the effects over the table aim at */}
+      <group name={`zone:${player.id}:command`} position={[pileX(3), 0.05, strip - 0.15]} />
+      <group name={`zone:${player.id}:library`} position={[pileX(2), 0.05, strip - 0.15]} />
+      <group name={`zone:${player.id}:graveyard`} position={[pileX(1), 0.05, strip - 0.15]} />
+      <group name={`zone:${player.id}:exile`} position={[pileX(0), 0.05, strip - 0.15]} />
+      <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
+      <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
       {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} />}
       <Label lines={[`Library ${player.libraryCount}`]} x={pileX(2)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
 
@@ -609,14 +630,26 @@ function SlowNotice() {
 function ScreenProbe() {
   const get = useThree((s) => s.get)
   useEffect(() => {
+    // where a named object is on screen, and how many pixels one table unit is there, for the effects drawn over the table
+    const project = (name: string) => {
+      const { scene, camera, gl } = get()
+      const mesh = scene.getObjectByName(name)
+      if (!mesh) return null
+      const world = mesh.getWorldPosition(new Vector3())
+      const box = gl.domElement.getBoundingClientRect()
+      const toScreen = (v: Vector3) => {
+        const p = v.project(camera)
+        return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+      }
+      const side = toScreen(world.clone().add(new Vector3(1, 0, 0).applyQuaternion(camera.quaternion)))
+      const at = toScreen(world)
+      return { ...at, unit: Math.hypot(side.x - at.x, side.y - at.y) }
+    }
+    setProjector(project)
     window.__table3d = {
       screenOf(cardId) {
-        const { scene, camera, gl } = get()
-        const mesh = scene.getObjectByName(cardId)
-        if (!mesh) return null
-        const p = mesh.getWorldPosition(new Vector3()).project(camera)
-        const box = gl.domElement.getBoundingClientRect()
-        return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+        const p = project(cardId)
+        return p && { x: p.x, y: p.y }
       },
       dieFace(id) {
         const body = get().scene.getObjectByName(`toy:${id}`)?.getObjectByName('die-body')
@@ -633,7 +666,10 @@ function ScreenProbe() {
         return { frames: info.render.frame, textures: info.memory.textures, geometries: info.memory.geometries }
       },
     }
-    return () => void delete window.__table3d
+    return () => {
+      setProjector(null)
+      delete window.__table3d
+    }
   }, [get])
   return null
 }
@@ -656,11 +692,15 @@ function TableTop({ bounds }: { bounds: Bounds }) {
     [],
   )
   useEffect(() => () => texture.dispose(), [texture])
+  const mid: [number, number, number] = [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2]
   return (
-    <mesh rotation-x={FLAT} position={[(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2]}>
-      <planeGeometry args={[bounds.maxX - bounds.minX + 4, bounds.maxZ - bounds.minZ + 4]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
-    </mesh>
+    <>
+      <mesh rotation-x={FLAT} position={mid}>
+        <planeGeometry args={[bounds.maxX - bounds.minX + 4, bounds.maxZ - bounds.minZ + 4]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      <group name="table:middle" position={mid} />
+    </>
   )
 }
 

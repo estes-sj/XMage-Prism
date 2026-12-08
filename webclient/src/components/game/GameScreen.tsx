@@ -395,7 +395,7 @@ export function GameScreen() {
 
       {/* the 3D table draws its own arrows in the scene */}
       {view !== '3d' && <ArrowsOverlay root={root} />}
-      {view !== '3d' && <FxOverlay />}
+      <FxOverlay flat={view !== '3d'} />
       <ZoomOverlay />
       <CardPreview />
       <PromptDialogs />

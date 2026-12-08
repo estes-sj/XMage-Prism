@@ -110,6 +110,9 @@ test.describe('big boards', () => {
     const wipe = await during
     console.log('BIG WIPE', JSON.stringify({ idle, wipe }))
     expect(wipe.worstMs, 'longest frame while 300 tokens burn').toBeLessThan(2000)
+    // the whole board went as one wipe beat, which plays however full the board was
+    const played = await page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
+    expect(played.some((p) => /^wipe \d{3}/.test(p)), played.join(', ')).toBe(true)
     await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 30_000 })
   })
 })

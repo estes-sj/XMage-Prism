@@ -189,6 +189,8 @@ interface Store {
   loadFixture: (state: Game, prompt: Prompt | null) => void
   /** starts the demo over from its captured beginning */
   restartDemo: () => void
+  /** the demo only: shows the table changed by `change`, as an update from a server would, to try the table effects */
+  demoChange: (change: (g: Game) => void, log?: string[]) => void
 
   // answers to the engine's prompts
   answerBoolean: (value: boolean) => Promise<void>
@@ -1003,6 +1005,14 @@ export const useStore = create<Store>((set, get) => {
 
     restartDemo() {
       if (demoSource) get().loadFixture(demoSource.state, demoSource.prompt)
+    },
+
+    demoChange(change, log = []) {
+      const g = get().game
+      if (!get().demo || !g?.state) return
+      const state = structuredClone(g.state)
+      change(state)
+      applyDemo({ state, prompt: g.prompt, info: g.info, log, over: false, end: null })
     },
 
     answerBoolean: (value) => send('playerBoolean', { value }, true),

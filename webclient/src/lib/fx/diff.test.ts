@@ -88,6 +88,45 @@ describe('diffGame', () => {
     expect(events).toContainEqual({ kind: 'life', playerId: them.id, delta: -3, life: them.life, you: false, combat: false })
   })
 
+  it('turns many permanents leaving at once into one wipe, tokens included, so a full board still plays', () => {
+    const next = clone(base)
+    const gone = next.players.flatMap((p) => {
+      const dead = p.battlefield.filter((c) => c.types.includes('Creature'))
+      p.battlefield = p.battlefield.filter((c) => !c.types.includes('Creature'))
+      p.graveyard.push(...dead.filter((c) => !c.token))
+      return dead
+    })
+    expect(gone.length).toBeGreaterThanOrEqual(4)
+    const events = diffGame(base, next)
+    expect(kinds(events)).not.toContain('leave')
+    const wipe = events.find((e) => e.kind === 'wipe')
+    expect(wipe?.kind === 'wipe' && wipe.cards.map((c) => c.id).sort()).toEqual(gone.map((c) => c.id).sort())
+    expect(wipe?.kind === 'wipe' && wipe.cards.filter((c) => c.to === 'graveyard').length).toBe(gone.filter((c) => !c.token).length)
+  })
+
+  it('keeps three leaving as single events, and many tokens arriving as one swarm', () => {
+    const few = clone(base)
+    const them = few.players.find((p) => !p.you)!
+    them.graveyard.push(...them.battlefield.splice(0, 3))
+    expect(kinds(diffGame(base, few)).filter((k) => k === 'leave')).toHaveLength(3)
+
+    const swarm = clone(base)
+    const me = swarm.players.find((p) => p.you)!
+    const model = me.battlefield[0]
+    for (let i = 0; i < 5; i++) me.battlefield.push({ ...model, id: `token-${i}`, name: 'Soldier', token: true })
+    const events = diffGame(base, swarm)
+    expect(kinds(events)).toEqual(['tokens'])
+    expect(events[0].kind === 'tokens' && events[0].cards).toHaveLength(5)
+  })
+
+  it('sees an opponent\'s permanent going back to their hand by their hand count', () => {
+    const next = clone(base)
+    const them = next.players.find((p) => !p.you)!
+    const [card] = them.battlefield.splice(0, 1)
+    them.handCount += 1
+    expect(diffGame(base, next)).toContainEqual(expect.objectContaining({ kind: 'leave', id: card.id, to: 'hand' }))
+  })
+
   it('plans the strikes when combat damage starts, from the groups before damage', () => {
     const before = block.game as unknown as Game
     const next = clone(before)

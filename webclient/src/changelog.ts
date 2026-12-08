@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      feature('A board wipe plays as one wave, on the flat board and the 3D table: a rune circle opens in the middle, a shock wave rolls out, and each card burns away as it reaches it, exiled ones drifting off as gold motes, with the count rising off each graveyard. Before, a full board was too many changes and nothing played'),
+      feature('New tokens rise out of rune circles in a pillar of light and smoke, one after another for a swarm, on both the flat board and the 3D table'),
+      fix('A permanent of an opponent\'s that goes back to their hand now counts as going to their hand for the table effects, not as gone'),
       fix('The message of the day, the server\'s notice above the lobby and the server list on the sign-in page open their space smoothly when they arrive, instead of pushing the page down at once'),
       fix('The deck editor\'s legality badge stays in place, dimmed, while it checks a change, and its notes sit after the menus, so the top bar no longer jumps as you edit'),
       feature('The brass in the phase rail flows to the new step, the game mode pictures in the setup brighten softly, and the prompt bar\'s edge changes colour smoothly'),

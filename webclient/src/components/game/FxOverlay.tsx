@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Game } from '../../protocol/messages'
-import { useFx, animationsOn, type Fx } from '../../lib/fx/useFx'
+import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { playKey } from '../../lib/sounds'
+import { BeatCanvas } from './fx/Beats'
+import { addBeat, clearBeats } from './fx/runner'
+import { conjureBeat, wipeBeat } from './fx/table'
+import { cardAt } from './fx/where'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -67,12 +71,20 @@ const WAIT_MS = 500
 const BUSY = 6
 const FLOOD = 18
 
+// events that stand for many cards play even in a flood: they are one beat however big the board
+const BIG = new Set(['wipe', 'tokens'])
+
 /**
  * Plays the queue of table events as animations over the board: a cast lifts to the middle and flies to the stack, a
  * permanent lifts and drops onto its place, counters and life float up, attackers lunge at what they hit. It only
- * draws: the real cards stay where they are and can be clicked all the time, so no prompt ever waits on it.
+ * draws: the real cards stay where they are and can be clicked all the time, so no prompt ever waits on it. Over the
+ * 3D table, which moves its own cards, only the beats on the canvas play (a wipe, tokens, ...).
  */
-export function FxOverlay() {
+export function FxOverlay({ flat }: { flat: boolean }) {
+  const flatRef = useRef(flat)
+  useEffect(() => {
+    flatRef.current = flat
+  }, [flat])
   const [flights, setFlights] = useState<Flight[]>([])
   const [floats, setFloats] = useState<Float[]>([])
   const [sparks, setSparks] = useState<Spark[]>([])
@@ -88,7 +100,7 @@ export function FxOverlay() {
       const now = performance.now()
       for (const fx of useFx.getState().take()) pending.push({ fx, at: now })
       if (!pending.length) return
-      if (!animationsOn() || useSettings.getState().ui.view === '3d') {
+      if (!motionOn()) {
         pending = []
         useFx.getState().release()
         return
@@ -101,12 +113,12 @@ export function FxOverlay() {
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
-      const play: Played = { busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {} }
+      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {} }
       const waiting: typeof pending = []
       // the strike first, so the cards dying to it know when it is over
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
       for (const item of pending) {
-        if (flood) continue
+        if (flood && !BIG.has(item.fx.event.kind)) continue
         const done = playOne(item.fx, k, game, play, key, now - item.at)
         if (!done && now - item.at < WAIT_MS) waiting.push(item)
       }
@@ -130,6 +142,7 @@ export function FxOverlay() {
     const hidden = () => {
       if (!document.hidden) return
       pending = []
+      clearBeats()
       useFx.getState().take()
       useFx.getState().release()
     }
@@ -148,6 +161,7 @@ export function FxOverlay() {
 
   return (
     <div className="fx-layer" aria-hidden data-testid="fx-layer">
+      <BeatCanvas />
       {dim && <Dim key={dim.key} ms={dim.ms} onDone={() => setDim(null)} />}
       {flights.map((f) => (
         <FlightView key={f.key} flight={f} onDone={() => drop(setFlights, f.key)} />
@@ -163,6 +177,8 @@ export function FxOverlay() {
 }
 
 interface Played {
+  /** the flat board, where the cards themselves fly; else the 3D table, where only the canvas beats play */
+  flat: boolean
   /** a backlog: quicker flights, no dimming and no fading ghosts */
   busy: boolean
   flights: Flight[]
@@ -179,6 +195,22 @@ const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
 function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
   const e = fx.event
+  // the beats both views share
+  switch (e.kind) {
+    case 'wipe':
+      if (fx.wipe) addBeat(wipeBeat(e.cards, fx.wipe), k)
+      return true
+    case 'tokens':
+    case 'enter': {
+      const cards = e.kind === 'tokens' ? e.cards : e.card.token ? [e] : null
+      if (!cards) break
+      // wait for the new cards to be drawn, on the board or the table
+      if (!cards.every((c) => cardAt(c.id)) && age < WAIT_MS) return false
+      addBeat(conjureBeat(cards, k), k)
+      return true
+    }
+  }
+  if (!out.flat) return true
   switch (e.kind) {
     case 'cast': {
       const row = stackEl(e.id)
@@ -274,6 +306,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
     case 'tap':
     case 'damage':
+    case 'tokens':
       return true
     case 'countered': {
       if (!fx.from || out.busy) return true

@@ -3,6 +3,8 @@ import type { FxEvent } from './diff'
 import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
+import { planWipe, type WipePlan } from '../../components/game/fx/table'
+import { played } from '../../components/game/fx/runner'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
 export interface Fx {
@@ -11,6 +13,8 @@ export interface Fx {
   from: DOMRect | null
   /** for a strike: where each attacker and what it hits were, as a creature that dies to the damage is gone from the new board */
   rects?: Record<string, DOMRect>
+  /** for a wipe: where the cards that go were, on the board or the 3D table, and when the wave reaches each */
+  wipe?: WipePlan
 }
 
 interface FxStore {
@@ -43,7 +47,7 @@ export const useFx = create<FxStore>((set, get) => ({
     if (!events.length) return
     const { count, queue, held } = get()
     // the page still shows the board before this update, so this is where the cards were
-    const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined }))
+    const added = events.map((event, i): Fx => ({ seq: count + i + 1, event, from: startRect(event), rects: event.kind === 'strike' ? strikeRects(event.hits) : undefined, wipe: event.kind === 'wipe' && motionOn() && typeof document !== 'undefined' ? planWipe(event.cards, useSettings.getState().ui.animSpeed || 1) : undefined }))
     const recent = [...get().recent, ...events.map(describe)].slice(-30)
     const nextHeld = holdLife(events, held)
     const casts = events.flatMap((e) => (e.kind === 'cast' && e.by ? [[e.id, e.by]] : []))
@@ -94,6 +98,10 @@ function describe(e: FxEvent): string {
       return `countered ${e.card.name}`
     case 'draw':
       return `draw ${e.count}`
+    case 'wipe':
+      return `wipe ${e.cards.length}`
+    case 'tokens':
+      return `tokens ${e.cards.length}`
   }
 }
 
@@ -134,7 +142,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null
@@ -147,7 +155,7 @@ function startRect(event: FxEvent): DOMRect | null {
 
 declare global {
   interface Window {
-    __fx?: () => { count: number; queued: string[]; recent: string[] }
+    __fx?: () => { count: number; queued: string[]; recent: string[]; played: string[] }
   }
 }
-if (typeof window !== 'undefined') window.__fx = () => ({ count: useFx.getState().count, queued: useFx.getState().queue.map((f) => f.event.kind), recent: useFx.getState().recent })
+if (typeof window !== 'undefined') window.__fx = () => ({ count: useFx.getState().count, queued: useFx.getState().queue.map((f) => f.event.kind), recent: useFx.getState().recent, played: [...played] })

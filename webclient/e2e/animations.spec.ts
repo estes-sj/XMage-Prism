@@ -103,3 +103,41 @@ test('when the system asks for reduced motion nothing flies, even with the anima
   await page.waitForTimeout(300)
   await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0)
 })
+
+/** what the canvas effects played, with " 3d" on the 3D table */
+const played = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
+
+/** shows the demo table changed by `change`, as a server update would */
+const change = (page: Page, body: string) => page.evaluate((body) => (window as unknown as { __xmageStore: { getState: () => { demoChange: (f: (g: unknown) => void) => void } } }).__xmageStore.getState().demoChange(new Function('g', body) as (g: unknown) => void), body)
+
+const WIPE = 'for (const p of g.players) { const dead = p.battlefield.filter((c) => c.types.includes("Creature")); p.battlefield = p.battlefield.filter((c) => !c.types.includes("Creature")); p.graveyard.push(...dead.filter((c) => !c.token)) }'
+// after the wipe no creature is left to copy: the tokens are made from a land
+const TOKENS = 'const me = g.players.find((p) => p.you); const model = me.battlefield[0]; for (let i = 0; i < 5; i++) me.battlefield.push({ ...structuredClone(model), id: "token-" + i, name: "Soldier", types: ["Creature"], subtypes: ["Soldier"], power: "1", toughness: "1", token: true })'
+
+for (const view of ['2d', '3d'] as const) {
+  test(`a board wipe plays as one wave, and a swarm of tokens rises from runes (${view})`, async ({ page }) => {
+    await motion(page, true)
+    if (view === '3d') {
+      await page.addInitScript(() => {
+        localStorage.setItem('xmage.force3d', '1')
+        const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+        localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, view: '3d' } }))
+      })
+    }
+    if (view === '2d') await open(page)
+    else {
+      await page.goto('/#/demo/board?noprompt')
+      await page.reload()
+      await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible({ timeout: 30_000 })
+      // the table's cards are drawn and can be found on screen
+      await expect.poll(() => page.evaluate(() => !!(window as unknown as { __table3d?: { screenOf: (n: string) => unknown } }).__table3d?.screenOf('table:middle'))).toBe(true)
+    }
+    const tag = view === '3d' ? ' 3d' : ''
+    await change(page, WIPE)
+    await expect.poll(() => played(page)).toContainEqual(expect.stringMatching(new RegExp(`^wipe \\d+${tag}$`)))
+    // one wave, not a card at a time
+    expect((await played(page)).filter((p) => p.startsWith('leave'))).toEqual([])
+    await change(page, TOKENS)
+    await expect.poll(() => played(page)).toContain(`tokens 5${tag}`)
+  })
+}

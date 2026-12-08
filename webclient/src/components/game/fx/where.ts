@@ -1,0 +1,92 @@
+/**
+ * Where things are on screen, on the flat board or the 3D table, for the effects drawn over either. The 3D table
+ * registers how to project one of its named objects; the flat board is looked up in the page.
+ */
+
+/** a place on screen: its middle, its size, and on the 3D table how many pixels one table unit is there */
+export interface Spot {
+  x: number
+  y: number
+  w: number
+  h: number
+  /** turned sideways (a tapped card on the flat board) */
+  rot?: boolean
+}
+
+type Project = (name: string) => { x: number; y: number; unit: number } | null
+let project: Project | null = null
+
+/** set by the 3D table while it is drawn */
+export function setProjector(f: Project | null) {
+  project = f
+}
+
+export const in3d = () => project !== null
+
+const q = (sel: string) => document.querySelector<HTMLElement>(sel)
+const esc = (s: string) => CSS.escape(s)
+
+function rectSpot(el: Element | null): Spot | null {
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  if (!r.width && !r.height) return null
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, rot: r.width > r.height * 1.05 }
+}
+
+/** a 3D object of this name, as a spot `w` by `h` table units */
+function at3d(name: string, w: number, h: number): Spot | null {
+  const p = project?.(name)
+  return p ? { x: p.x, y: p.y, w: w * p.unit, h: h * p.unit * 0.55 } : null
+}
+
+export const cardEl = (id: string) => q(`.bf-canvas [data-card-id="${esc(id)}"]`)
+
+/** a permanent on the battlefield */
+export const cardAt = (id: string): Spot | null => (in3d() ? at3d(id, 1, 1.4) : rectSpot(cardEl(id)))
+
+/** a player: their panel on the flat board, their life plate on the table */
+export const playerAt = (id: string): Spot | null => (in3d() ? at3d(id, 1.7, 1.05) : rectSpot(q(`[data-player-id="${esc(id)}"]`)))
+
+export type Zone = 'library' | 'graveyard' | 'hand' | 'exile' | 'command'
+
+/** a player's pile: at the bottom of the board when it is yours, else the chip on their panel */
+export function zoneAt(playerId: string, zone: Zone): Spot | null {
+  if (in3d()) return at3d(`zone:${playerId}:${zone}`, 0.9, 1.26)
+  const pid = esc(playerId)
+  const el =
+    q(`.zone-piles[data-player="${pid}"] [data-zone="${zone}"]`) ??
+    q(`.zone-piles[data-player="${pid}"] [data-testid="pile-${zone}"]`) ??
+    q(`[data-player-id="${pid}"] [data-zone="${zone}"]`) ??
+    (zone === 'hand' ? q(`[data-player-id="${pid}"] [data-zone="hand"]`) : null)
+  return rectSpot(el) ?? (zone === 'command' ? playerAt(playerId) : null)
+}
+
+/** your hand along the bottom */
+export const handAt = (): Spot | null => rectSpot(q('.hand'))
+
+/** the middle of the battlefields, or of the 3D table */
+export function middle(): Spot {
+  if (in3d()) {
+    const p = at3d('table:middle', 1, 1)
+    if (p) return p
+  }
+  const fields = [...document.querySelectorAll('.bf-canvas')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0)
+  if (!fields.length) return { x: innerWidth / 2, y: innerHeight / 2, w: innerWidth, h: innerHeight }
+  const l = Math.min(...fields.map((f) => f.left))
+  const r = Math.max(...fields.map((f) => f.right))
+  const t = Math.min(...fields.map((f) => f.top))
+  const b = Math.max(...fields.map((f) => f.bottom))
+  return { x: (l + r) / 2, y: (t + b) / 2, w: r - l, h: b - t }
+}
+
+/** a stack item's picture */
+export const stackAt = (id: string): Spot | null => {
+  const row = q(`[data-stack-id="${esc(id)}"]`)
+  return rectSpot(row?.querySelector('.stack-art, .card-tile, .card-image, img') ?? row)
+}
+
+/** how flat circles on the table are drawn: squashed on the 3D table, round on the flat board */
+export const squash = () => (in3d() ? 0.42 : 1)
+
+/** a card's loaded picture on the page, kept to draw after the card has gone */
+export const pictureOf = (el: Element | null) => el?.querySelector<HTMLImageElement>('img.card-img.loaded') ?? null

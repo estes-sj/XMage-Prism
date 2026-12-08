@@ -1,0 +1,60 @@
+import { useEffect, useRef } from 'react'
+import { fitCanvas } from '../intro/kit'
+import { clearBeats, running } from './runner'
+
+/** The canvas the table effects are drawn on, over the flat board or the 3D table. */
+export function BeatCanvas() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const g = c.getContext('2d')
+    if (!g) return
+    let frame = 0
+    let size = ''
+    let dirty = false
+    const draw = (now: number) => {
+      frame = 0
+      const w = innerWidth
+      const h = innerHeight
+      if (`${w}x${h}` !== size) {
+        size = `${w}x${h}`
+        const dpr = fitCanvas(c, w, h)
+        g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+      g.clearRect(0, 0, w, h)
+      const live = running.live
+      for (let i = live.length - 1; i >= 0; i--) {
+        const l = live[i]
+        const t = (now - l.start) / l.scale
+        if (t > l.beat.dur) live.splice(i, 1)
+      }
+      for (const l of live) {
+        const t = (now - l.start) / l.scale
+        if (t < 0) continue
+        g.save()
+        try {
+          l.beat.draw(g, t, w, h)
+        } catch {
+          // a beat whose place has gone stops drawing; the game goes on
+          l.start = -Infinity
+        }
+        g.restore()
+      }
+      dirty = live.length > 0
+      if (dirty) frame = requestAnimationFrame(draw)
+    }
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(draw)
+    }
+    running.wake = wake
+    if (running.live.length) wake()
+    return () => {
+      running.wake = null
+      if (frame) cancelAnimationFrame(frame)
+      if (dirty) g.clearRect(0, 0, c.width, c.height)
+      clearBeats()
+    }
+  }, [])
+  return <canvas ref={ref} className="fx-canvas" aria-hidden="true" />
+}
