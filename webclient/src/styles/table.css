@@ -1105,6 +1105,10 @@ button.pile:focus-visible .pile-cards {
 .card-tile .exiled-chip:focus-visible {
   background-color: #3a2f12;
 }
+/* the shared button press sets `translate`, which would drop this chip's centring */
+.card-tile .exiled-chip:active:not(:disabled) {
+  translate: -50% 1px;
+}
 .card-tile.tapped .exiled-chip {
   rotate: -90deg;
 }

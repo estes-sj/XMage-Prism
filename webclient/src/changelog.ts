@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-07',
     items: [
+      fix('Clicking the exiled chip on a permanent no longer knocks it off centre'),
       fix('The lobby no longer says No tables match for a moment while you sign in: the list shimmers until the tables come'),
       feature('Your opening hand is dealt once the opening circle ends: one card after another flies off your library and turns face up in your hand. A mulligan sends the old hand back onto the library before the new one is dealt, on the flat board and the 3D table'),
       feature('Your untap step sends a band of light across your permanents, and each one that untaps glints as it passes, on the flat board and the 3D table'),
