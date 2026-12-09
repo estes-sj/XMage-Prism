@@ -30,6 +30,15 @@ final class BotSim {
     static final int MAX_NODES = 1200;
     static final int MAX_EXPAND = 16;
     private static final long CALL_MS = 8_000;
+    /**
+     * Every unexpanded node holds a game copy (measured: about 1.3 MB on Commander boards, 2 MB budgeted). All open
+     * trees together may hold half the heap in copies, so bots never run the server out of memory (production exits on
+     * an OutOfMemoryError). On a 4 GB heap that is 1024 copies.
+     */
+    static final long COPY_BYTES = 2L << 20;
+    static final int COPY_BUDGET = (int) Math.max(64, Runtime.getRuntime().maxMemory() / 2 / COPY_BYTES);
+    /** game copies held per open tree */
+    private static final Map<String, Integer> COPIES = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final AtomicInteger THREADS = new AtomicInteger();
     // the engine only lets known threads run a game (ThreadUtils.isRunGameThread) and stops an interrupted simulation
@@ -62,7 +71,26 @@ final class BotSim {
 
     static String open(Game game, UUID playerId, int worlds, int maxNodes) {
         load();
-        return (String) call(() -> open.invoke(null, game, playerId, worlds, maxNodes), null);
+        requireRoom();
+        String tree = (String) call(() -> open.invoke(null, game, playerId, worlds, maxNodes), null);
+        COPIES.put(tree, worlds);
+        return tree;
+    }
+
+    /** game copies held by all open trees */
+    static int copies() {
+        return COPIES.values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    private static void requireRoom() {
+        if (copies() >= COPY_BUDGET) {
+            throw new IllegalArgumentException("The server has no memory to spare for simulations right now.");
+        }
+    }
+
+    /** an expanded node drops its copy, each child holds one; a tree closed meanwhile stays closed */
+    private static void expanded(String treeId, int nodes, int children) {
+        COPIES.computeIfPresent(treeId, (k, v) -> Math.max(0, v - nodes + children));
     }
 
     @SuppressWarnings("unchecked")
@@ -74,7 +102,10 @@ final class BotSim {
     @SuppressWarnings("unchecked")
     static List<Map<String, Object>> expand(String treeId, String nodeId) {
         load();
-        return (List<Map<String, Object>>) call(() -> expand.invoke(null, treeId, nodeId), treeId);
+        requireRoom();
+        List<Map<String, Object>> out = (List<Map<String, Object>>) call(() -> expand.invoke(null, treeId, nodeId), treeId);
+        expanded(treeId, 1, out.size());
+        return out;
     }
 
     /**
@@ -84,6 +115,7 @@ final class BotSim {
     @SuppressWarnings("unchecked")
     static Map<String, List<Map<String, Object>>> expandAll(String treeId, List<String> nodeIds) {
         load();
+        requireRoom();
         Map<String, Future<Object>> running = new java.util.LinkedHashMap<>();
         for (String nodeId : nodeIds) running.put(nodeId, POOL.submit(() -> expand.invoke(null, treeId, nodeId)));
         long deadline = System.currentTimeMillis() + CALL_MS;
@@ -93,6 +125,7 @@ final class BotSim {
                 long left = Math.max(1, deadline - System.currentTimeMillis());
                 out.put(e.getKey(), (List<Map<String, Object>>) e.getValue().get(left, TimeUnit.MILLISECONDS));
             }
+            expanded(treeId, out.size(), out.values().stream().mapToInt(List::size).sum());
             return out;
         } catch (TimeoutException e) {
             running.values().forEach(f -> f.cancel(true));
@@ -111,7 +144,9 @@ final class BotSim {
     }
 
     static void close(String treeId) {
-        if (treeId == null || close == null) return;
+        if (treeId == null) return;
+        COPIES.remove(treeId);
+        if (close == null) return;
         try {
             close.invoke(null, treeId);
         } catch (Exception ignored) {
