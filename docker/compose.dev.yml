@@ -19,7 +19,7 @@ services:
 
   # .env turns on the bots profile for production; this stack never runs a bot with production's key
   oxide:
-    profiles: ["never"]
+    profiles: !override ["never"]
 
 volumes:
   xmage-dev-db:
