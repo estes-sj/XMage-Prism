@@ -89,14 +89,20 @@ final class BotSim {
         return COPIES.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    static boolean heapTight() {
+    /** MB the old generation held after its last collection, or -1 when unknown */
+    static long oldAfterGcMb() {
         java.lang.management.MemoryUsage after = OLD == null ? null : OLD.getCollectionUsage();
-        return after != null && after.getUsed() > Runtime.getRuntime().maxMemory() * 6 / 10;
+        return after == null ? -1 : after.getUsed() >> 20;
     }
 
     private static void requireRoom() {
-        if (copies() >= COPY_BUDGET || heapTight()) {
-            throw new IllegalArgumentException("The server has no memory to spare for simulations right now.");
+        long maxMb = Runtime.getRuntime().maxMemory() >> 20;
+        int copies = copies();
+        long old = oldAfterGcMb();
+        if (copies >= COPY_BUDGET || old > maxMb * 6 / 10) {
+            String why = copies >= COPY_BUDGET ? copies + " of " + COPY_BUDGET + " game copies"
+                    : "heap " + old + " of " + maxMb + " MB in use after collection";
+            throw new IllegalArgumentException("The server has no memory to spare for simulations right now (" + why + ").");
         }
     }
 
