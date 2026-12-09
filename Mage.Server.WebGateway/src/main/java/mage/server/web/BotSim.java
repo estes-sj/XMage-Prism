@@ -39,6 +39,13 @@ final class BotSim {
     static final int COPY_BUDGET = (int) Math.max(64, Runtime.getRuntime().maxMemory() / 2 / COPY_BYTES);
     /** game copies held per open tree */
     private static final Map<String, Integer> COPIES = new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * The old generation as the last collection of it left it: what is really live, mad's look-ahead included. Copies
+     * on late boards run bigger than budgeted, so past 60% of the heap no simulation grows either.
+     */
+    private static final java.lang.management.MemoryPoolMXBean OLD = java.lang.management.ManagementFactory.getMemoryPoolMXBeans()
+            .stream().filter(p -> p.getType() == java.lang.management.MemoryType.HEAP && p.getName().contains("Old"))
+            .findFirst().orElse(null);
 
     private static final AtomicInteger THREADS = new AtomicInteger();
     // the engine only lets known threads run a game (ThreadUtils.isRunGameThread) and stops an interrupted simulation
@@ -82,8 +89,13 @@ final class BotSim {
         return COPIES.values().stream().mapToInt(Integer::intValue).sum();
     }
 
+    static boolean heapTight() {
+        java.lang.management.MemoryUsage after = OLD == null ? null : OLD.getCollectionUsage();
+        return after != null && after.getUsed() > Runtime.getRuntime().maxMemory() * 6 / 10;
+    }
+
     private static void requireRoom() {
-        if (copies() >= COPY_BUDGET) {
+        if (copies() >= COPY_BUDGET || heapTight()) {
             throw new IllegalArgumentException("The server has no memory to spare for simulations right now.");
         }
     }
