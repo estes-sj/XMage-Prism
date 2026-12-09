@@ -17,6 +17,10 @@ services:
       FEEDBACK_WEBHOOK: ""
       OPENAI_API_KEY: ""
 
+  # .env turns on the bots profile for production; this stack never runs a bot with production's key
+  oxide:
+    profiles: ["never"]
+
 volumes:
   xmage-dev-db:
   xmage-dev-images:
