@@ -77,6 +77,39 @@ final class BotSim {
         return (List<Map<String, Object>>) call(() -> expand.invoke(null, treeId, nodeId), treeId);
     }
 
+    /**
+     * Expands several nodes at once on the simulation threads (each node has its own game copy). One deadline for the
+     * whole call; when it passes, every expansion still running is stopped and the tree closed.
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, List<Map<String, Object>>> expandAll(String treeId, List<String> nodeIds) {
+        load();
+        Map<String, Future<Object>> running = new java.util.LinkedHashMap<>();
+        for (String nodeId : nodeIds) running.put(nodeId, POOL.submit(() -> expand.invoke(null, treeId, nodeId)));
+        long deadline = System.currentTimeMillis() + CALL_MS;
+        Map<String, List<Map<String, Object>>> out = new java.util.LinkedHashMap<>();
+        try {
+            for (Map.Entry<String, Future<Object>> e : running.entrySet()) {
+                long left = Math.max(1, deadline - System.currentTimeMillis());
+                out.put(e.getKey(), (List<Map<String, Object>>) e.getValue().get(left, TimeUnit.MILLISECONDS));
+            }
+            return out;
+        } catch (TimeoutException e) {
+            running.values().forEach(f -> f.cancel(true));
+            close(treeId);
+            throw new IllegalArgumentException("The simulation took too long and was stopped.");
+        } catch (InterruptedException e) {
+            running.values().forEach(f -> f.cancel(true));
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted");
+        } catch (ExecutionException e) {
+            running.values().forEach(f -> f.cancel(true));
+            Throwable cause = e.getCause() instanceof InvocationTargetException ? e.getCause().getCause() : e.getCause();
+            if (cause instanceof IllegalArgumentException) throw (IllegalArgumentException) cause;
+            throw new IllegalStateException("simulation failed: " + cause, cause);
+        }
+    }
+
     static void close(String treeId) {
         if (treeId == null || close == null) return;
         try {

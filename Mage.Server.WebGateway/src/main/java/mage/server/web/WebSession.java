@@ -773,10 +773,10 @@ final class WebSession {
                 if (!nodes.isArray() || nodes.size() == 0 || nodes.size() > BotSim.MAX_EXPAND) {
                     throw new IllegalArgumentException("Give 1 to " + BotSim.MAX_EXPAND + " node ids.");
                 }
-                ObjectNode children = Json.MAPPER.createObjectNode();
-                for (JsonNode n : nodes) {
-                    children.set(n.asText(), Json.MAPPER.valueToTree(BotSim.expand(tree, n.asText())));
-                }
+                // distinct ids, expanded side by side on the simulation threads
+                java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+                for (JsonNode n : nodes) ids.add(n.asText());
+                ObjectNode children = Json.MAPPER.valueToTree(BotSim.expandAll(tree, new ArrayList<>(ids)));
                 reply(id, p -> p.set("children", children));
                 break;
             }

@@ -37,6 +37,18 @@ services:
       SUGGEST_DAILY_LIMIT: "${SUGGEST_DAILY_LIMIT:-300}"   # paid suggestion requests per day for the whole server, answers are cached
       BOT_KEYS: "${BOT_KEYS:-}"   # keys outside bots (such as Oxide) sign in with, comma separated, set them in .env; empty turns bots off
 
+  # Oxide, the outside computer player (the xmage-oxide repository next to this one), only with --profile bots:
+  # docker compose --profile bots up -d. It signs in with one of BOT_KEYS, set OXIDE_BOT_KEY to it in .env
+  oxide:
+    profiles: ["bots"]
+    build: "${OXIDE_DIR:-../xmage-oxide}"
+    image: xmage-prism/oxide:dev
+    restart: unless-stopped
+    depends_on: [server]
+    environment:
+      OXIDE_URL: "ws://server:8080/ws"
+      OXIDE_BOT_KEY: "${OXIDE_BOT_KEY:-}"
+
 volumes:
   xmage-db:
   xmage-saved:
