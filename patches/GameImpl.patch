@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 94dfd0afa4..110ef87fa2 100644
+index 4e48be91bf..1c26624dec 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -860,8 +860,11 @@ public abstract class GameImpl implements Game {
@@ -85,3 +85,13 @@ index 94dfd0afa4..110ef87fa2 100644
      }
  
      @Override
+@@ -4174,7 +4207,8 @@ public abstract class GameImpl implements Game {
+ 
+     @Override
+     public void saveRollBackGameState() {
+-        if (gameOptions.rollbackTurnsAllowed) {
++        // a simulated copy shares this map with the real game: its future turns would delete the real turns to go back to
++        if (gameOptions.rollbackTurnsAllowed && !simulation) {
+             int toDelete = getTurnNum() - ROLLBACK_TURNS_MAX;
+             if (toDelete > 0) {
+                 gameStatesRollBack.remove(toDelete);
