@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..55de0f2144
+index 0000000000..12b856eb73
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
-@@ -0,0 +1,479 @@
+@@ -0,0 +1,489 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -102,6 +102,16 @@ index 0000000000..55de0f2144
 +     * A node can be expanded once; its game is dropped afterwards to keep memory down.
 +     */
 +    public static List<Map<String, Object>> expand(String treeId, String nodeId) {
++        // every game here is a throwaway copy: the playability check need not copy its own copy again
++        mage.players.PlayerImpl.SHARE_PLAYABLE_COPY.set(true);
++        try {
++            return expandNode(treeId, nodeId);
++        } finally {
++            mage.players.PlayerImpl.SHARE_PLAYABLE_COPY.remove();
++        }
++    }
++
++    private static List<Map<String, Object>> expandNode(String treeId, String nodeId) {
 +        Tree tree = tree(treeId);
 +        Node node = tree.nodes.get(nodeId);
 +        if (node == null) throw new IllegalArgumentException("No such node: " + nodeId);
