@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..46854f7789
+index 0000000000..55de0f2144
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
-@@ -0,0 +1,470 @@
+@@ -0,0 +1,479 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -18,6 +18,7 @@ index 0000000000..46854f7789
 +import mage.game.Game;
 +import mage.game.combat.CombatGroup;
 +import mage.game.permanent.Permanent;
++import mage.player.ai.score.GameStateEvaluator2;
 +import mage.players.Player;
 +import mage.target.Target;
 +
@@ -425,6 +426,14 @@ index 0000000000..46854f7789
 +        // spells and abilities waiting to resolve: a node with a full stack is not settled yet
 +        out.put("stack", game.getStack().size());
 +        out.put("players", players(tree.me, game));
++        // mad's evaluator for the asking player, from this fair copy: public permanents and hand sizes only
++        if (!over) {
++            try {
++                out.put("madScore", GameStateEvaluator2.evaluate(tree.me, game).getTotalScore());
++            } catch (RuntimeException e) {
++                // a card the evaluator cannot read leaves the score out; Oxide falls back to its own
++            }
++        }
 +        return out;
 +    }
 +
