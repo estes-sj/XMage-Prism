@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..380d62b501
+index 0000000000..46854f7789
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
-@@ -0,0 +1,448 @@
+@@ -0,0 +1,470 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -44,6 +44,7 @@ index 0000000000..380d62b501
 +    private static final AtomicLong IDS = new AtomicLong();
 +    /** attack and block options grow as a power set; only this many are tried */
 +    private static final int MAX_COMBAT_OPTIONS = 32;
++    static final int MAX_PRIORITY_OPTIONS = 32, MAX_PER_SOURCE = 4;
 +
 +    private SimTree() {
 +    }
@@ -213,9 +214,30 @@ index 0000000000..380d62b501
 +     * search should weigh (spells pay for themselves), and with them no priority would ever have a single option.
 +     */
 +    static List<Ability> options(MCTSPlayer player, Game game) {
-+        List<Ability> out = new ArrayList<>();
++        Map<UUID, List<Ability>> bySource = new LinkedHashMap<>();
 +        for (Ability a : player.getPlayableOptions(game)) {
-+            if (!a.isManaActivatedAbility() && !a.isManaAbility()) out.add(a);
++            if (!a.isManaActivatedAbility() && !a.isManaAbility()) bySource.computeIfAbsent(a.getSourceId(), k -> new ArrayList<>()).add(a);
++        }
++        return capOptions(new ArrayList<>(bySource.values()));
++    }
++
++    /**
++     * At most 32 priority options, at most 4 per source (spread over its X values and targets), every source first
++     * once: an X spell with many targets gives hundreds of options, which one expansion cannot settle in time.
++     */
++    static <T> List<T> capOptions(List<List<T>> bySource) {
++        List<List<T>> picked = new ArrayList<>();
++        for (List<T> g : bySource) {
++            if (g.size() <= MAX_PER_SOURCE) { picked.add(g); continue; }
++            List<T> spread = new ArrayList<>();
++            for (int k = 0; k < MAX_PER_SOURCE; k++) spread.add(g.get(Math.round(k * (g.size() - 1f) / (MAX_PER_SOURCE - 1))));
++            picked.add(spread);
++        }
++        List<T> out = new ArrayList<>();
++        for (int k = 0; k < MAX_PER_SOURCE; k++) {
++            for (List<T> g : picked) {
++                if (k < g.size() && out.size() < MAX_PRIORITY_OPTIONS) out.add(g.get(k));
++            }
 +        }
 +        return out;
 +    }
