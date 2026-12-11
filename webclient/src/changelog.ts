@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-10',
     items: [
+      feature('Oxide (bot) looks at about twice as many positions in the same thinking time, so it plans further ahead at every skill'),
+      feature('Oxide (bot) uses its optional abilities (\u201cyou may\u201d) unless they cost a sacrifice, life or a discard'),
+      fix('Oxide (bot) pays mana with its lands and mana abilities, colors first, and no longer taps the same land over and over'),
+      fix('Oxide (bot) no longer keeps retrying a card the game would not let it play'),
       fix('Rolling back to an earlier turn now works in games against Oxide (bot): it accepts the request, and its look-ahead no longer erases the turns you can go back to'),
       feature('The shuffle sound is softer: a quiet, muffled riffle instead of a bright, loud one'),
       fix('A face-down card on top of your exile pile still shows its picture, with a small Face down label that fits the pile'),
