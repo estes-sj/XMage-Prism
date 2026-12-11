@@ -41,6 +41,7 @@ export const CHANGES: Version[] = [
       feature('Settings has Account and Keyboard pages of its own'),
       feature('The chat panel shows how many players are online and their faces, and the star counts what is new since you last looked'),
       fix('The players list fills the whole chat panel before it scrolls'),
+      feature('The XMage Prism logo at the top left takes you back to Play'),
       fix('The mouse wheel scrolls the What’s new page again with the pointer over the list'),
       fix('The server notice under the top bar spans the full width'),
       fix('The star, gear and avatar buttons in the top bar are full size'),

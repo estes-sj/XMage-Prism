@@ -1030,12 +1030,12 @@ export function Lobby() {
     <div className={`lobby page-${page}`}>
       {notice && <div className="ip-note arrive">{notice}</div>}
       <header className="topnav">
-        <span className="brand">
+        <a className="brand" href="./" onClick={(e) => (e.preventDefault(), go('play'))} title="Play">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
           <h1 className="wordmark">
             XMage <span>Prism</span>
           </h1>
-        </span>
+        </a>
         <nav aria-label="Lobby">
           {NAV.map((n) => (
             <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`}>
