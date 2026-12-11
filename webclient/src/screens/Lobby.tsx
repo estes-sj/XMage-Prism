@@ -972,8 +972,9 @@ export function Lobby() {
               {page === n.id && <Pill name="pill-nav" />}
               {n.name}
               {n.id === 'tables' && waiting > 0 && (
-                <b className="nb" aria-label={`, ${waiting} waiting`}>
+                <b className="nb">
                   {waiting}
+                  <span className="sr-only"> waiting</span>
                 </b>
               )}
             </button>
@@ -998,9 +999,12 @@ export function Lobby() {
           <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
             <TablesPanel />
           </div>
-          <div className="lp lp-decks" hidden={page !== 'decks'}>
-            <DecksPage />
-          </div>
+          {/* only while open: the Play page holds the same saved deck list */}
+          {page === 'decks' && (
+            <div className="lp lp-decks">
+              <DecksPage />
+            </div>
+          )}
           <div className="lp lp-replays" hidden={page !== 'replays'}>
             <FinishedMatches />
           </div>
