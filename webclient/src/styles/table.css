@@ -955,6 +955,16 @@
   color: #a3967a;
   font-size: 11.5px;
 }
+/* the name above its count, each pile the same width, so a count of two or three digits moves nothing */
+.zone-piles .pile {
+  width: 56px;
+}
+.zone-piles .pile-name {
+  display: grid;
+  justify-items: center;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 .zone-piles .pile-name b {
   color: #f1e3bd;
   font-variant-numeric: lining-nums tabular-nums;

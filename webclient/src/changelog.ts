@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-09',
     items: [
+      fix('A face-down card on top of your exile pile shows its back instead of a squeezed picture with a label'),
+      fix('Your library, graveyard and exile piles keep their places when a count reaches two digits'),
       fix('In a fight with first strike, only creatures with first or double strike swing in the first strike step, so the others no longer swing twice'),
       feature('Shift-click a pile of creatures while declaring attackers to send the whole pile. With more than one thing to attack, you pick the target once'),
       feature('New games against computers start with a precon matched to your deck’s bracket and a 120 minute clock'),
