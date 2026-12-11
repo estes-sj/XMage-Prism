@@ -286,6 +286,9 @@
   flex-direction: column;
   gap: 22px;
   min-width: 0;
+}
+/* the page fades and rises only when you change page: tabs, toggles and lists inside it move on their own */
+:root[data-vt='page'] .lobby-main {
   view-transition-name: lobby-page;
 }
 .lp {
@@ -2145,12 +2148,8 @@
   }
 }
 
-/* one part moves, the page keeps still: the pasted list unfolds in the play strip and the tables below glide down;
+/* one part moves: the pasted list unfolds in the play strip and the tables below glide down;
    cards or list only cross-fades the tables */
-:root[data-vt='paste'] .lobby-main,
-:root[data-vt='tables'] .lobby-main {
-  view-transition-name: none;
-}
 :root[data-vt='paste'] .play-strip {
   view-transition-name: paste-box;
 }

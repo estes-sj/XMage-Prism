@@ -1009,7 +1009,7 @@ export function Lobby() {
   const settingsOpen = useUi((s) => s.settingsOpen)
   const [account, setAccount] = useState(false)
   const notice = useLobbyNotice()
-  const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to))
+  const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
   const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
   const waiting = tables.filter((t) => !t.tournament && t.state === 'WAITING' && !t.seats.some((s) => s.name === username)).length
 

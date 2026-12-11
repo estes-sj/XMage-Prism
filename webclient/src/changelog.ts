@@ -46,7 +46,7 @@ export const CHANGES: Version[] = [
       fix('The tabs in Settings no longer shift when you switch pages, and the sound sliders line up'),
       feature('The game settings panel is wider and laid out in rows, and switching the kind of game with it open no longer jumps'),
       fix('Pasting a deck list no longer blows up the commander picture'),
-      fix('Switching tables between cards and list, or opening Paste a list, moves only that part: the rest of the Play page keeps still'),
+      fix('Switching tables between cards and list, chat and players, or Settings tabs, or opening Paste a list, moves only that part: the rest of the page keeps still'),
       fix('Edit in deck editor opens the saved deck you are playing, and the + tile starts an empty deck'),
       feature('The deck editor, Send feedback and About match the new look'),
       feature('The lobby fits a phone: the top bar scrolls sideways and your decks sit in one row'),
