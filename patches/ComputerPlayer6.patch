@@ -1,0 +1,60 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
+index ba691d3b00..78990d3a3b 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
+@@ -110,6 +110,28 @@ public class ComputerPlayer6 extends ComputerPlayer {
+         this.actionCache = player.actionCache;
+     }
+ 
++    /** the old generation's pool (G1 Old Gen and the like), null when the JVM has none */
++    private static final java.lang.management.MemoryPoolMXBean OLD_GEN = java.lang.management.ManagementFactory
++            .getMemoryPoolMXBeans().stream().filter(p -> p.getName().contains("Old Gen") || p.getName().contains("Tenured"))
++            .findFirst().orElse(null);
++
++    /**
++     * The node cap, or an old generation over 75% of the heap: each node holds a game copy, and 5000 copies of a big
++     * board (about 2 MB each) run a 4 GB server out of memory. Past it the search ends as at the node cap, with the best
++     * line so far. The old generation, not the whole heap: young garbage fills most of the heap before each collection.
++     */
++    private boolean overNodes() {
++        if (SimulationNode2.nodeCount > maxNodes) {
++            return true;
++        }
++        long max = Runtime.getRuntime().maxMemory();
++        if (OLD_GEN != null) {
++            return OLD_GEN.getUsage().getUsed() > max / 4 * 3;
++        }
++        Runtime rt = Runtime.getRuntime();
++        return rt.totalMemory() - rt.freeMemory() > max / 10 * 9;
++    }
++
+     /**
+      * Change simulation timeout - used for AI stability tests only
+      */
+@@ -219,7 +241,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+             throw new IllegalStateException("AI ERROR: too much nodes (possible actions)");
+         }
+         if (depth <= 0
+-                || SimulationNode2.nodeCount > maxNodes
++                || overNodes()
+                 || game.checkIfGameIsOver()) {
+             val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
+             if (logger.isTraceEnabled()) {
+@@ -340,7 +362,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+             if (SimulationNode2.nodeCount > MAX_SIMULATED_NODES_PER_ERROR) {
+                 throw new IllegalStateException("AI ERROR: too much nodes (possible actions)");
+             }
+-            if (SimulationNode2.nodeCount > maxNodes) {
++            if (overNodes()) {
+                 break;
+             }
+             int val = addActions(child, depth - 1, alpha, beta);
+@@ -720,7 +742,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+                 if (SimulationNode2.nodeCount > MAX_SIMULATED_NODES_PER_ERROR) {
+                     throw new IllegalStateException("AI ERROR: too many nodes (possible actions)");
+                 }
+-                if (SimulationNode2.nodeCount > maxNodes) {
++                if (overNodes()) {
+                     logger.debug("Sim Prio -- reached end-state");
+                     break;
+                 }
