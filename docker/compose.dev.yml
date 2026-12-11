@@ -16,6 +16,7 @@ services:
       SNAPSHOT_KEY: ""
       FEEDBACK_WEBHOOK: ""
       OPENAI_API_KEY: ""
+      DONORS: "*"   # the token art specs upload as guests
 
   # .env turns on the bots profile for production; this stack never runs a bot with production's key
   oxide:

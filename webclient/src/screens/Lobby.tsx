@@ -341,6 +341,8 @@ const DEFAULT_OPTIONS = {
   minRating: 0,
   edhPowerLevel: 100,
   skill: 2,
+  /** the brackets a commander table allows, as the classifier tells them (2 for 1-2, 3, 4 for 4-5); none is any */
+  brackets: [] as number[],
 }
 
 function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t: string) => void }) {
@@ -574,7 +576,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <dt>Against</dt>
             <dd>{against_text}</dd>
             <dt>Table</dt>
-            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, options.timeLimit === 'NONE' ? 'no time limit' : `${label(options.timeLimit)} each`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
+            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, options.timeLimit === 'NONE' ? 'no time limit' : `${label(options.timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
             <dt>Mulligan</dt>
             <dd>{(MULLIGANS.find(([v]) => v === options.mulligan)?.[1] ?? options.mulligan).toLowerCase()}, {options.freeMulligans} free</dd>
           </dl>
@@ -739,6 +741,19 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <section>
             <details className="table-options" data-testid="table-options">
               <summary>Table</summary>
+              {isCommander(deckType) && (
+                <div className="row-field bracket-rule" role="group" aria-label="Allowed brackets" data-testid="bracket-rule" title="Every deck at the table must be of a ticked bracket, yours and the computers’ too. None ticked allows any.">
+                  <span>Allowed brackets</span>
+                  <span className="bracket-checks">
+                    {[2, 3, 4].map((b) => (
+                      <label key={b} className="check-row">
+                        <input type="checkbox" checked={options.brackets.includes(b)} onChange={(e) => setOpt('brackets', e.target.checked ? [...options.brackets, b].sort() : options.brackets.filter((x) => x !== b))} />
+                        <span>{bracketName(b)}</span>
+                      </label>
+                    ))}
+                  </span>
+                </div>
+              )}
               <label className="row-field">
                 <span>Password</span>
                 <input value={options.password} onChange={(e) => setOpt('password', e.target.value)} autoComplete="off" />

@@ -94,6 +94,30 @@ final class WebSession {
         return sessionId;
     }
 
+    /**
+     * The player's address for the engine (admin console, bans). A socket from a private address is our own proxy
+     * (nginx, cloudflared), so its forwarded header names the player; anyone else could fake that header, so their
+     * socket address counts.
+     */
+    static String clientIp(java.net.InetAddress socket, String cfConnectingIp, String forwardedFor) {
+        if (socket == null) {
+            return "";
+        }
+        boolean proxy = socket.isLoopbackAddress() || socket.isSiteLocalAddress() || socket.isLinkLocalAddress()
+                || (socket.getAddress().length == 16 && (socket.getAddress()[0] & 0xfe) == 0xfc);
+        if (proxy) {
+            if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
+                return cfConnectingIp.trim();
+            }
+            if (forwardedFor != null && !forwardedFor.isBlank()) {
+                // nginx appends the address it saw, so the last entry is the one no client could write
+                String[] hops = forwardedFor.split(",");
+                return hops[hops.length - 1].trim();
+            }
+        }
+        return socket.getHostAddress();
+    }
+
     String userName() {
         return userName;
     }
@@ -101,7 +125,10 @@ final class WebSession {
     /** Registers this connection with the session manager, the same call the remoting listener makes. */
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
-        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ws.host()));
+        java.net.SocketAddress socket = ws.session.getRemoteAddress();
+        String ip = clientIp(socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null,
+                ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ip));
         send("hello", payload -> {
             payload.put("sessionId", sessionId);
             payload.put("serverVersion", Main.getVersion().toString());
@@ -301,6 +328,7 @@ final class WebSession {
                     p.put("registered", registered);
                     p.put("userName", name);
                     p.put("bot", bot);
+                    p.put("donor", donor());
                 });
                 break;
             }
@@ -451,6 +479,9 @@ final class WebSession {
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(TokenArtStore.list(player()))));
                 break;
             case "tokenArtPut": {
+                if (!donor()) {
+                    throw new IllegalArgumentException("Uploading your own token art is for donors.");
+                }
                 List<Dto.TokenArt> arts = TokenArtStore.put(player(), payload.path("name").asText(""), payload.path("data").asText(""));
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(arts)));
                 break;
@@ -623,6 +654,7 @@ final class WebSession {
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 ImageProxy.warm(lists);
+                if (remote == null) TableBrackets.check(TableBrackets.of(uuid(payload, "tableId")), lists, "Your deck");
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
                 reply(id, p -> p.put("submitted", ok));
                 break;
@@ -658,7 +690,8 @@ final class WebSession {
                     throw new IllegalArgumentException("That seat is held for a bot.");
                 }
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
-                if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+                if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
+                if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), donor());
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
                 if (ok && bot) {
                     BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
@@ -678,6 +711,7 @@ final class WebSession {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
+                if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -1003,7 +1037,10 @@ final class WebSession {
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
-        if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+        // the brackets this table allows, for every deck at it, this one first
+        List<Integer> allowed = remote == null && isCommanderType(deckType) ? TableBrackets.read(payload) : null;
+        TableBrackets.check(allowed, deck, "Your deck");
+        if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), donor());
 
         List<PlayerType> others = new ArrayList<>();
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
@@ -1061,6 +1098,7 @@ final class WebSession {
         if (table == null) {
             throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
+        TableBrackets.set(table.getTableId(), allowed);
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
@@ -1074,13 +1112,14 @@ final class WebSession {
             DeckCardLists aiDeck;
             try {
                 if (own != null && own.has("deck")) {
-                    aiDeck = seatDeck(own.get("deck"), deckType, deck);
+                    aiDeck = seatDeck(own.get("deck"), deckType, deck, allowed);
                 } else {
-                    aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                    aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
                     if (!aiText.isEmpty()) {
                         requireValid(aiDeck, deckType, "The computer's deck");
                     }
                 }
+                TableBrackets.check(allowed, aiDeck, "The computer's deck");
             } catch (Exception e) {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
@@ -1098,8 +1137,9 @@ final class WebSession {
             long people = others.stream().filter(t -> t == PlayerType.HUMAN).count();
             DeckCardLists botDeck;
             try {
-                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck)
-                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck, allowed)
+                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                TableBrackets.check(allowed, botDeck, "The bot's deck");
             } catch (Exception e) {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
@@ -1333,7 +1373,7 @@ final class WebSession {
      * A computer seat's deck from its `deck` object: source "same" (the creator's deck), "text" (a list the page sent),
      * "random" or "precon", with a bracket (0 any, 1 to 5, -1 the creator's deck's bracket) and colours for the last two.
      */
-    private static DeckCardLists seatDeck(JsonNode seat, String deckType, DeckCardLists mine) throws Exception {
+    private static DeckCardLists seatDeck(JsonNode seat, String deckType, DeckCardLists mine, List<Integer> allowed) throws Exception {
         String source = seat.path("source").asText("random");
         if ("same".equals(source)) return mine;
         if ("text".equals(source)) {
@@ -1344,7 +1384,14 @@ final class WebSession {
         if (!isCommanderType(deckType)) return randomDeck(deckType);
         int bracket = seat.path("bracket").asInt(0);
         if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(mine, false, false)).bracket();
+        bracket = TableBrackets.forComputer(allowed, bracket);
         return BotDecks.make(deckType, "precon".equals(source) ? "precon" : "random", bracket, seat.path("colors").asText("")).lists();
+    }
+
+    /** A random deck for a computer at a table with a bracket rule: made at a bracket the rule allows. */
+    private static DeckCardLists randomDeck(String deckType, List<Integer> allowed) {
+        if (allowed == null) return randomDeck(deckType);
+        return BotDecks.make(deckType, "random", TableBrackets.forComputer(allowed, 0), "").lists();
     }
 
     private static DeckCardLists randomDeck(String deckType) {
@@ -1440,6 +1487,13 @@ final class WebSession {
             throw new IllegalArgumentException("Log in first.");
         }
         return userName;
+    }
+
+    /** A registered name listed in DONORS (the env is read each time, so a restart is all an edit needs). */
+    private boolean donor() {
+        String donors = System.getenv("DONORS");
+        // "*" lets every name in, guests too: for test servers
+        return "*".equals(donors == null ? null : donors.trim()) ? !userName.isEmpty() : registered && TokenArtStore.donor(userName, donors);
     }
 
     private String account() {

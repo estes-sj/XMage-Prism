@@ -659,7 +659,8 @@ final class ViewMapper {
                 t.getSpectatorsAllowed(),
                 t.isLimited(),
                 t.getQuitRatio(),
-                t.getMinimumRating());
+                t.getMinimumRating(),
+                TableBrackets.of(t.getTableId()));
     }
 
     // ---- helpers ----

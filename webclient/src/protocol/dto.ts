@@ -474,6 +474,8 @@ export interface Table {
     limited: boolean;
     quitRatio: string;
     minimumRating: string;
+    /** the brackets a Commander table allows (2 for 1-2, 3, 4 for 4-5), null for any */
+    brackets?: number[] | null;
 }
 
 export interface TableEvent {

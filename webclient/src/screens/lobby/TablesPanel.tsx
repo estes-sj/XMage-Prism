@@ -11,6 +11,7 @@ import { useBusy } from '../../lib/useBusy'
 import { useInvite } from '../../lib/invite'
 import { AddAi } from './AddAi'
 import { WaitingCard } from './WaitingCard'
+import { bracketName } from './Computers'
 import { SkeletonRows } from '../../components/Skeleton'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { avatarFor, avatarUrl } from '../../lib/looks'
@@ -87,6 +88,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   const [busy, run] = useBusy()
 
   const seated = table.seats.filter((s) => s.name)
+  const rule = table.brackets?.length ? `Bracket ${table.brackets.map(bracketName).join(', ')}` : ''
   const full = seated.length >= table.seats.length
   const mine = table.seats.some((s) => s.name === username)
   const waiting = table.state === 'WAITING'
@@ -141,6 +143,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
         <div className="tc-top">
           {state}
           {table.passworded && <span className="tc-lock" title="Needs a password">🔒 password</span>}
+          {rule && <span className="tc-lock" title="Every deck must be of these brackets">{rule}</span>}
         </div>
         <h3>{table.name}</h3>
         <div className="muted small-text">
@@ -163,6 +166,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
       <td>
         {table.name}
         {table.passworded && <span title="Needs a password"> 🔒</span>}
+        {rule && <span className="muted small-text" title="Every deck must be of these brackets"> · {rule}</span>}
       </td>
       <td>{table.gameType}</td>
       <td className="small-text">{table.deckType}</td>

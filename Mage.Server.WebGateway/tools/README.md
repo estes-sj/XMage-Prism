@@ -24,7 +24,7 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `restore-timer.mjs url deck.txt [on\|off]` | A saved board brings its match timer: loading it turns the timer on (or off) in a game made the other way |
 | `saved-board-extras.mjs url` | Saved boards keep an emblem, tokens, an exiled card and a planeswalker's loyalty. Needs the dev stack |
 | `saved-decks.mjs [url]` | Saved decks: save, list, rename, the ten deck cap, delete, and that an unregistered name is refused |
-| `token-art.mjs [url] [container]` | Uploaded token art: kinds, sizes, the per-name and server caps; with a container name also a restart and a kill during uploads. Fills the store, so use a throw-away stack |
+| `token-art.mjs [url] [container]` | Uploaded token art: kinds, sizes, the per-name and server caps; with a container name also a restart and a kill during uploads. Fills the store, so use a throw-away stack started with `DONORS=*` (this and the token art specs upload as guests) |
 | `bot.mjs` | Not a check: the scripted player that `commander-duel.mjs`, `restore-board.mjs` and the bot checks use; it accepts bot invites |
 | `bot-vs-mad.mjs [url] [games] [skill]` | Benchmark: the scripted bot plays Commander duels (precons) against mad and prints mad's seconds per turn, the winner and, with `CONTAINER=<name>`, the server's memory. `MAX_TURNS` (14) ends a game by conceding, `AI_TYPE` picks another computer |
 | `bot-invite.mjs [url]` | Outside bots (see the bot protocol docs): bot key sign-in, the `_bot` names, the invite to a `BOT` seat, the held seat, the start, the computer tag, conceding when the bot drops, and the table removed when no bot answers. Needs `BOT_KEYS=test-bot-key` on the server (or `BOT_KEY`) |

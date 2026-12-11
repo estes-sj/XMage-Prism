@@ -173,7 +173,7 @@ export function Login() {
           )}
           {remote && (
             <p className="muted small-text" data-testid="remote-note">
-              You play on that server through this one. It must run the same XMage version; your saved boards, table toys, uploaded token art and registered name stay here.
+              You play on that server through this one. It must run the same XMage version. Games there follow that server's rules engine, without this server's fixes, and it may have no computer opponents. Your saved boards, table toys, token art and registered name stay here.
             </p>
           )}
           {server === 'hosted' ? (

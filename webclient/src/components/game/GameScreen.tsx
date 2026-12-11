@@ -153,6 +153,15 @@ export function GameScreen() {
     return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
   }, [state, tableSize.w, scale, shareRows, boardRows, compactCards])
 
+  // the rows change only once the boards have stayed put for a moment: a creature blinked out and back, or a token made
+  // and sacrificed, would otherwise resize every board in the row and back again
+  const [rowWeights, setRowWeights] = useState(seatWeights)
+  useEffect(() => {
+    if (!seatWeights || !rowWeights || seatWeights.length !== rowWeights.length) return setRowWeights(seatWeights)
+    const t = setTimeout(() => setRowWeights(seatWeights), 1500)
+    return () => clearTimeout(t)
+  }, [seatWeights])
+
   const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])
 
@@ -204,7 +213,7 @@ export function GameScreen() {
       <PlayerPanel player={o} everyone={state.players} focus={{ on: false, toggle: () => pick(o.id) }} />
     </section>
   )
-  const rowsStyle = seatWeights ? { gridTemplateRows: seatWeights.map((w, i) => `minmax(${seatFloor(i === seatWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
+  const rowsStyle = rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
     <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>

@@ -35,6 +35,9 @@ export function SkipBar() {
       window.removeEventListener('keydown', close)
     }
   }, [open])
+  // Skip stack while it runs is clicked again to stop it; the server's stops stay lit at a question mid-skip, where a
+  // click must carry on, so those are left alone
+  const stops = (s: (typeof SKIPS)[number]) => resolving && s.action === 'PASS_PRIORITY_UNTIL_STACK_RESOLVED'
   const [next, ...others] = SKIPS
   const button = (s: (typeof SKIPS)[number]) => (
     <button
@@ -42,10 +45,10 @@ export function SkipBar() {
       className={`skip-btn ${passed === s.action ? 'on' : ''}`}
       aria-pressed={passed === s.action}
       disabled={over}
-      title={`${s.title}\n${s.key} or ${s.letter}`}
+      title={stops(s) ? 'Stop skipping the stack' : `${s.title}\n${s.key} or ${s.letter}`}
       onClick={() => {
         setOpen(false)
-        void skipAction(s.action)
+        void skipAction(stops(s) ? 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' : s.action)
       }}
     >
       <span className="skip-label">{s.label}</span>
