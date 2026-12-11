@@ -137,7 +137,7 @@ export function Login() {
           </span>
         </div>
         <h1 className="ltitle">Play Magic in your browser.</h1>
-        <p className="lsub">Every card the XMage engine knows, against people or the computer. No install, no account needed.</p>
+        <p className="lsub">Web-based client for the XMage engine. Play against people or the computer with no account needed.</p>
         <form
           className="lform"
           aria-label="Sign in"
