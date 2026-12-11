@@ -102,15 +102,26 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
       console.log('A', JSON.stringify(await snapshot(a)), 'B', JSON.stringify(await snapshot(b)))
       throw e
     })
-  for (let i = 0; i < 2; i++) {
-    await b.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"].hl-playable').first().click()
-    // with one attacker the engine may take it as the blocked one at once, otherwise it asks which
-    await b.waitForTimeout(800)
-    if ((await snapshot(b)).type === 'GAME_TARGET') await b.locator('.seat.theirs .card-tile.hl-target[data-name="Lightning Elemental"]').click()
-    await b.waitForTimeout(800)
+  const blockArrows = b.locator('[data-testid=arrows] path.block')
+  const blockBoth = async () => {
+    for (let i = 0; i < 2; i++) {
+      await b.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"]:not(.blocking).hl-playable').first().click()
+      // with one attacker the engine may take it as the blocked one at once, otherwise it asks which
+      await b.waitForTimeout(800)
+      if ((await snapshot(b)).type === 'GAME_TARGET') await b.locator('.seat.theirs .card-tile.hl-target[data-name="Lightning Elemental"]').click()
+      await b.waitForTimeout(800)
+    }
+    await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(2)
+    await expect(blockArrows).toHaveCount(2)
   }
-  await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(2)
-  await expect(b.locator('[data-testid=arrows] .block, [data-testid=arrows] path.block, [data-testid=arrows] line.block').first()).toBeAttached()
+  await blockBoth()
+  // blocks have no undo; Reset blocks takes them all back, arrows too, and they can be set again
+  await expect(b.getByTestId('undo')).toBeDisabled()
+  await b.getByTestId('special').click()
+  await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(0)
+  await expect(blockArrows).toHaveCount(0)
+  await expect(b.getByTestId('special')).toHaveCount(0)
+  await blockBoth()
   await b.getByTestId('done').click()
 
   // A is asked how to order the two blockers for damage, or assigns the damage itself

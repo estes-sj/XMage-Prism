@@ -6,6 +6,7 @@ import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks
 import { CardImage } from '../CardImage'
 import { printCard } from '../../demo/mock/cards'
 import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
+import { Pill, viewSwap } from '../../lib/viewSwap'
 
 export const SETUP_DONE_KEY = 'xmage.setupDone'
 
@@ -62,8 +63,7 @@ function LookStep() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   return (
-    <div className="setup-grid">
-      <div className="setup-col">
+    <div className="setup-col">
         <Panel title="Theme" wide>
           <div className="mode-tiles">
             {THEMES.map((t) => (
@@ -85,25 +85,32 @@ function LookStep() {
             ))}
           </div>
         </Panel>
-      </div>
-      <Panel title="Your table">
-        <div className="setup-table" style={{ backgroundImage: `linear-gradient(#0b121066, #0b1210aa)${ui.arena === 'felt' ? '' : `, url(${arenaUrl(ui.arena)})`}` }}>
-          <div className="setup-row">
-            {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
-          </div>
-          <div className="setup-row">
-            {(['atraxa', 'baneslayer', 'study'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
-          </div>
-        </div>
-      </Panel>
     </div>
   )
 }
 
-const STEPS: { name: string; body: (name: string) => ReactNode }[] = [
+/** The player's table with a few cards on it, in the battlefield picked: beside the Look and Board steps. */
+function TablePreview() {
+  const ui = useSettings((s) => s.ui)
+  return (
+    <aside className="sprev" aria-label="Your table">
+      <div className="muted small-text">Your table</div>
+        <div className="setup-table" style={{ backgroundImage: `linear-gradient(#0b121066, #0b1210aa)${ui.arena === 'felt' ? '' : `, url(${arenaUrl(ui.arena)})`}` }}>
+        <div className="setup-row">
+          {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
+        </div>
+        <div className="setup-row">
+          {(['atraxa', 'baneslayer', 'study'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+const STEPS: { name: string; body: (name: string) => ReactNode; preview?: boolean }[] = [
   { name: 'You', body: (name) => <><p className="setup-hello">Welcome, <b>{name}</b>. Pick how your table looks and plays; every choice is in Settings later.</p><AvatarStep /></> },
-  { name: 'Look', body: () => <LookStep /> },
-  { name: 'Board', body: () => <Panel title="Board" wide><BoardSection /></Panel> },
+  { name: 'Look', body: () => <LookStep />, preview: true },
+  { name: 'Board', body: () => <Panel title="Board" wide><BoardSection /></Panel>, preview: true },
   { name: 'Sound & motion', body: () => <Panel title="Sound and motion" wide><MotionSoundSection /></Panel> },
   { name: 'Helpers', body: () => <><Panel title="Helpers" wide><GameSection /></Panel><Panel title="Stops" wide><StepsSection /></Panel></> },
   { name: 'Done', body: () => <Panel title="All set" wide><p>That is all. Open Settings in a game to change anything, or review this setup from there.</p></Panel> },
@@ -146,30 +153,47 @@ export function FirstSetup() {
     if (ui.avatar === '') setUi({ avatar: AVATAR_IDS[Math.floor(Math.random() * AVATAR_IDS.length)] })
     markDone()
   }
+  const go = (to: number) => to !== step && viewSwap(() => setStep(to), to < step)
   return (
     <div ref={box} tabIndex={-1} className="lobby setup" role="dialog" aria-modal="true" aria-label="First-time setup" data-testid="first-setup">
-      <header className="topbar">
-        <h1 className="wordmark">XMage</h1>
-        <span className="ip-note">First-time setup</span>
-        <span className="spacer" />
-        <ol className="chips setup-rail" aria-label="Setup steps">
-          {STEPS.map((s, i) => (
-            <li key={s.name} className={`chip ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} aria-current={i === step ? 'step' : undefined}>
-              {i + 1}. {s.name}
-            </li>
-          ))}
-        </ol>
-      </header>
-      <main className="setup-body">{STEPS[step].body(name)}</main>
-      <footer className="setup-foot">
-        <button className="link" onClick={skip} data-testid="setup-skip">Skip, use the defaults</button>
-        <span className="spacer" />
-        {step > 0 && <button className="small" onClick={() => setStep(step - 1)}>Back</button>}
-        {!last && <button className="small" onClick={markDone}>Save &amp; exit</button>}
-        <button className="primary" onClick={last ? markDone : () => setStep(step + 1)} data-testid="setup-next">
-          {last ? 'Finish' : `Next: ${STEPS[step + 1].name}`}
-        </button>
-      </footer>
+      <div className="sbox">
+        <nav className="ssteps" aria-label="Setup steps">
+          <span className="brand">
+            XMage <span>Prism</span>
+          </span>
+          <div className="muted small-text">First-time setup · about a minute</div>
+          <ol>
+            {STEPS.map((s, i) => (
+              <li key={s.name}>
+                <button className={`sst ${i === step ? 'on' : ''} ${i < step ? 'done' : ''}`} aria-current={i === step ? 'step' : undefined} onClick={() => go(i)}>
+                  {i === step && <Pill name="pill-setup" />}
+                  <span className="n" aria-hidden="true">{i < step ? '✓' : i + 1}</span>
+                  {s.name}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="prog" aria-hidden="true">
+            <i style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} />
+          </div>
+          <span className="spacer" />
+          <button className="link" onClick={skip} data-testid="setup-skip">
+            Skip, use the defaults
+          </button>
+        </nav>
+        <main className="setup-body">
+          <div className="scont">{STEPS[step].body(name)}</div>
+          {STEPS[step].preview && <TablePreview />}
+        </main>
+        <footer className="setup-foot">
+          {step > 0 && <button className="small" onClick={() => go(step - 1)}>Back</button>}
+          <span className="spacer" />
+          {!last && <button className="small" onClick={markDone}>Save &amp; exit</button>}
+          <button className="primary" onClick={last ? markDone : () => go(step + 1)} data-testid="setup-next">
+            {last ? 'Finish' : `Next: ${STEPS[step + 1].name}`}
+          </button>
+        </footer>
+      </div>
     </div>
   )
 }

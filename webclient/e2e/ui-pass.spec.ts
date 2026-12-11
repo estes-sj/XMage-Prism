@@ -16,7 +16,7 @@ test.describe('phone width', () => {
 
   test('the login page fits a phone without scrolling sideways', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Connect' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
     expect(await overflowX(page)).toBe(0)
   })
 

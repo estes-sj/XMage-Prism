@@ -251,13 +251,13 @@ export function mixer(ac: BaseAudioContext, out: AudioNode, t0: number, sp: numb
   return { ac, at, live, bus, gain, panner, route, osc, noise, filt, hitEnv, ping, bell, strike, curve: A.curve }
 }
 
-/** Fades a playing score out and lets it go. */
-export function fadeOut(ac: BaseAudioContext, bus: GainNode | null) {
+/** Fades a playing score out over `sec` seconds and lets it go. */
+export function fadeOut(ac: BaseAudioContext, bus: GainNode | null, sec = 0.12) {
   if (!bus) return
   const g = bus.gain
   const now = ac.currentTime
   g.cancelScheduledValues(now)
   g.setValueAtTime(g.value, now)
-  g.linearRampToValueAtTime(0, now + 0.12)
-  setTimeout(() => bus.disconnect(), 400)
+  g.linearRampToValueAtTime(0, now + sec)
+  setTimeout(() => bus.disconnect(), sec * 1000 + 300)
 }

@@ -233,3 +233,21 @@ export function tokenCard(t: TokenPrint): Card {
 export const chooseToken = (tokens: TokenPrint[] | undefined, t: TokenPrint): TokenPrint[] => [...(tokens ?? []).filter((x) => x.name !== t.name || (x.pt ?? null) !== (t.pt ?? null)), t]
 
 export const BASIC_LANDS: Record<string, string> = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest' }
+
+const BASICS = /^(Snow-Covered )?(Plains|Island|Swamp|Mountain|Forest|Wastes)$/
+/** The card that stands for a deck written as text: its commander (one or two cards after the blank line), else its most played spell. */
+export function faceOf(text: string): string {
+  // a .dck file marks its sideboard and commander with SB:, a pasted list puts them after a blank line
+  const lines = text.trim().split('\n')
+  const dck = lines.some((l) => l.startsWith('SB:'))
+  const [main = '', side = ''] = dck ? [lines.filter((l) => !l.startsWith('SB:')).join('\n'), lines.filter((l) => l.startsWith('SB:')).map((l) => l.slice(3)).join('\n')] : text.trim().split(/\n\s*\n/)
+  const rows = (part: string) =>
+    part.split('\n').flatMap((l) => {
+      // 4 Lightning Bolt, 4x Lightning Bolt (M10) 146, 4 [M10:146] Lightning Bolt
+      const m = /^\s*(\d+)x?\s+(?:\[[^\]]*\]\s*)?(.+?)\s*(?:\(.*)?$/.exec(l)
+      return m && !BASICS.test(m[2]) ? [{ count: Number(m[1]), name: m[2] }] : []
+    })
+  const commanders = rows(side)
+  if (commanders.length >= 1 && commanders.length <= 2) return commanders[0].name
+  return rows(main).sort((a, b) => b.count - a.count)[0]?.name ?? ''
+}

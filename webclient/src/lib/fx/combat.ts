@@ -27,7 +27,7 @@ function dies(after: { card: Card } | null): boolean {
 }
 
 /** whether this creature deals damage in this damage step */
-function hitsNow(c: Card, first: boolean): boolean {
+export function hitsNow(c: Card, first: boolean): boolean {
   const early = strikes(c, /\bfirst strike\b/i)
   const double = strikes(c, /\bdouble strike\b/i)
   return first ? early || double : !early || double

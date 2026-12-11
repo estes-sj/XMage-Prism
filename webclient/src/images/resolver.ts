@@ -128,3 +128,6 @@ function directCandidates(card: Card, size: ImageSize): string[] {
   }
   return out
 }
+
+/** A card's art by its name alone, for a deck known only by its text: Scryfall picks the printing. */
+export const artByName = (name: string) => (name ? viaGateway(sized(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`, 'art_crop', false)) : '')

@@ -6,7 +6,7 @@ import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { playKey } from '../../lib/sounds'
 import { BeatCanvas } from './fx/Beats'
-import { addBeat, clearBeats } from './fx/runner'
+import { addBeat, clearBeats, running } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, spotOf } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
@@ -78,7 +78,13 @@ const BUSY = 6
 const FLOOD = 18
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight'])
+const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap'])
+
+// what is on screen or waiting to play, for fxIdle
+let shown = 0
+let waitingFx = 0
+/** No table animation plays or waits: the end of the game waits for this, so the last hit lands first. */
+export const fxIdle = () => !shown && !waitingFx && !running.live.length && !useFx.getState().queue.length
 
 /**
  * Plays the queue of table events as animations over the board: a cast lifts to the middle and flies to the stack, a
@@ -108,6 +114,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       if (!pending.length) return
       if (!motionOn()) {
         pending = []
+        waitingFx = 0
         useFx.getState().release()
         return
       }
@@ -130,6 +137,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       }
       if (flood) useFx.getState().release()
       pending = waiting
+      waitingFx = pending.length
       if (play.flights.length) setFlights((f) => [...f, ...play.flights])
       if (play.floats.length) setFloats((f) => [...f, ...play.floats])
       if (play.sparks.length) setSparks((f) => [...f, ...play.sparks])
@@ -148,6 +156,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
     const hidden = () => {
       if (!document.hidden) return
       pending = []
+      waitingFx = 0
       clearBeats()
       useFx.getState().take()
       useFx.getState().release()
@@ -160,8 +169,12 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       unprompt()
       if (frame) cancelAnimationFrame(frame)
       useFx.getState().release()
+      shown = waitingFx = 0
     }
   }, [])
+  useEffect(() => {
+    shown = flights.length + floats.length + sparks.length + (dim ? 1 : 0)
+  }, [flights, floats, sparks, dim])
 
   const drop = <T extends { key: number }>(set: (f: (list: T[]) => T[]) => void, key: number) => set((list) => list.filter((x) => x.key !== key))
 
@@ -262,7 +275,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!out.busy && fx.cards?.length) addBeat(mulliganBeat(e.playerId, fx.cards), k)
       return true
     case 'untap':
-      if (!out.busy) addBeat(untapBeat(e.ids), k)
+      // one band of light however many untap, so it plays after a backlog too (the taps of the turn before often are one)
+      addBeat(untapBeat(e.ids), k)
       return true
     case 'draw': {
       if (!e.opening || !e.ids.length) break

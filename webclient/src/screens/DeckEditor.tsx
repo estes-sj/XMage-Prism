@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { imageCandidates } from '../images/resolver'
 import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 import { CardImage } from '../components/CardImage'
@@ -73,7 +74,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   // the deck the editor opens with is on its way from the server
-  const [opening, setOpening] = useState(() => !!editing || !!deckText.trim())
+  const [opening, setOpening] = useState(() => (editing ? !!editing.text : !!deckText.trim()))
   const [saving, setSaving] = useState(false)
   // hold Z to enlarge the card under the pointer, as in the game
   const zoomed = useZoom(shown)
@@ -86,8 +87,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let alive = true
     void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => alive && setSets(r.sets))
+    // an editing deck with no text is a new deck: start empty, not with the lobby's
     const opened = editing
-      ? open(editing.name, editing.text)
+      ? editing.text
+        ? open(editing.name, editing.text)
+        : null
       : deckText.trim()
         ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
             if (!alive) return
@@ -300,8 +304,16 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="deck-editor" data-testid="deck-editor">
-      <header className="topbar">
-        <h1 className="wordmark">Deck editor</h1>
+      <header className="topbar topnav">
+        <span className="brand">
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
+          <span className="wordmark" aria-hidden="true">
+            XMage <span>Prism</span>
+          </span>
+        </span>
+        <h1 className="ed-crumb">
+          <span className="muted">Decks ›</span> editing
+        </h1>
         <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
         <Menu label="Deck">
           {(close) => (
@@ -404,7 +416,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
               flash(`${m.count} ${c.name} in place of ${m.name}`)
             }}
           />
-          <section className="ed-overview" data-testid="deck-stats">
+          <section className="ed-overview" data-testid="deck-stats" style={face?.card ? ({ '--deck-art': `url("${imageCandidates(toCard(face.card), 'art_crop')[0]}")` } as CSSProperties) : undefined}>
             <h2>Overview</h2>
             <div className="ed-face" onMouseEnter={() => face?.card && setPreview(face.card)} onMouseLeave={() => setPreview(null)}>{face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}</div>
             <div className="ed-sum">

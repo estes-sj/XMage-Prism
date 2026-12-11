@@ -8,7 +8,7 @@ export function uniqueName(prefix: string): string {
 export async function login(page: Page, name: string) {
   await page.goto('/')
   await page.getByPlaceholder(/letters, digits/).fill(name)
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
   // the lobby hides this line in a narrow window
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
   // the server's game and deck type lists are loaded right after login, and the room chat is joined

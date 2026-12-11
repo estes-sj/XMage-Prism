@@ -1,5 +1,5 @@
 import type { Card, Game, Player } from '../../protocol/messages'
-import { combatSummary, type Summary } from './combat'
+import { combatSummary, hitsNow, type Summary } from './combat'
 
 /**
  * What changed on the table between two updates, as events the animations and sounds play. Worked out per update in
@@ -235,11 +235,17 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     // the combat groups of the step before damage: a creature that dies to the damage is gone from the new ones
     const groups = prev.combat.length ? prev.combat : next.combat
     // a blocked attacker hits its first blocker; one whose blockers are all gone deals no damage (barring trample)
-    const hits = groups.flatMap((g) => (g.blocked && !g.blockers.length ? [] : g.attackers.map((attacker) => ({ attacker, target: g.blocked ? g.blockers[0] : g.defenderId }))))
+    // only those that deal damage in this step strike: a first striker in the first step, the others in the second
+    const first = next.step === 'FIRST_COMBAT_DAMAGE'
+    const striking = (id: string) => {
+      const c = prevField.get(id)?.card
+      return !c || hitsNow(c, first)
+    }
+    const hits = groups.flatMap((g) => (g.blocked && !g.blockers.length ? [] : g.attackers.filter(striking).map((attacker) => ({ attacker, target: g.blocked ? g.blockers[0] : g.defenderId }))))
     // the attackers as they were, for one that dies to the damage
     const cards = Object.fromEntries(hits.flatMap((h) => (prevField.get(h.attacker) ? [[h.attacker, prevField.get(h.attacker)!.card]] : [])))
     if (hits.length) {
-      out.push({ kind: 'strike', first: next.step === 'FIRST_COMBAT_DAMAGE', hits, cards })
+      out.push({ kind: 'strike', first, hits, cards })
       out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
     }
   }

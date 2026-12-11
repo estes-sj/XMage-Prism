@@ -1,12 +1,14 @@
 import { expect, test } from './test'
 import { login, newDuel, playStep, uniqueName } from './helpers'
 
-test('the default table is a commander duel with a free mulligan against a random deck, and it starts by itself', async ({ page }) => {
+test('the default table is a commander duel with a free mulligan and a 120 minute clock against a precon of my deck’s bracket, and it starts by itself', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   await login(page, uniqueName('cmdr'))
   await expect(page.getByLabel('Game type')).toHaveValue('Commander Two Player Duel')
   await expect(page.getByLabel('Deck rules')).toHaveValue('Variant Magic - Commander')
-  await expect(page.getByLabel('The computer plays')).toHaveValue('random')
+  await expect(page.getByLabel('The computer plays')).toHaveValue('precon')
+  await expect(page.getByLabel('Computer bracket')).toHaveValue('-1')
+  await expect(page.getByTestId('table-options').locator('label', { hasText: 'Time limit' }).locator('select')).toHaveValue('MIN_120')
   await expect(page.getByTestId('table-options').getByLabel('Free mulligans')).toHaveValue('1')
   await expect(page.getByRole('button', { name: 'Commander Duel', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()

@@ -99,7 +99,7 @@ export default function App() {
       {shown === 'login' ? <Login /> : shown === 'game' ? <GameScreen /> : shown === 'editor' ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
       {/* the game draws its own; from the lobby and the editor they open here */}
-      {signedIn && shown !== 'game' && settingsOpen && <SettingsDialog />}
+      {signedIn && shown === 'editor' && settingsOpen && <SettingsDialog />}
       {signedIn && shown !== 'game' && helpOpen && <ShortcutsHelp />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signIn !== null && (

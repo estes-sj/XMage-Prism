@@ -1,5 +1,5 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
-index ae96117dfd..fadf1d3d4a 100644
+index ae96117dfd..0f6fc85543 100644
 --- a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
 @@ -1265,7 +1265,10 @@ public class HumanPlayer extends PlayerImpl {
@@ -24,3 +24,42 @@ index ae96117dfd..fadf1d3d4a 100644
  
                  prepareForResponse(game);
                  if (!isExecutingMacro()) {
+@@ -2142,12 +2146,20 @@ public class HumanPlayer extends PlayerImpl {
+                         .map(p -> p.getId())
+                         .collect(Collectors.toList());
+                 options.put(Constants.Option.POSSIBLE_BLOCKERS, (Serializable) possibleBlockers);
++                // fork: undo has no saved state for blocks, so offer to take them all back
++                if (!myBlockers(game, defendingPlayerId).isEmpty() && game.getStack().isEmpty()) {
++                    options.put(Constants.Option.SPECIAL_BUTTON, "Reset blocks");
++                }
+                 game.fireSelectEvent(playerId, "Select blockers", options);
+             }
+             waitForResponse(game);
+ 
+             UUID responseId = getFixedResponseUUID(game);
+-            if (response.getBoolean() != null) {
++            if ("special".equals(response.getString())) { // fork: Reset blocks
++                if (game.getStack().isEmpty()) {
++                    myBlockers(game, defendingPlayerId).forEach(id -> game.getCombat().removeBlocker(id, game));
++                }
++            } else if (response.getBoolean() != null) {
+                 return;
+             } else if (response.getInteger() != null) {
+                 return;
+@@ -2171,6 +2183,16 @@ public class HumanPlayer extends PlayerImpl {
+         }
+     }
+ 
++    /** fork: the creatures of this defender that block now */
++    private java.util.List<UUID> myBlockers(Game game, UUID defendingPlayerId) {
++        return game.getCombat().getBlockers().stream()
++                .filter(id -> {
++                    Permanent p = game.getPermanent(id);
++                    return p != null && p.isControlledBy(defendingPlayerId);
++                })
++                .collect(Collectors.toList());
++    }
++
+     protected void selectCombatGroup(UUID defenderId, UUID blockerId, Game game) {
+         if (!canCallFeedback(game)) {
+             return;

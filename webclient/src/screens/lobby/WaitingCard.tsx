@@ -26,49 +26,70 @@ export function WaitingCard({ table }: { table: Table }) {
       await rpc(table.owned ? 'removeTable' : 'leaveTable', { tableId: table.id })
       await useStore.getState().refreshLobby()
     })
+  const open = table.seats.length - seated
+  const details = [table.gameType, table.deckType.replace(/^(Constructed|Variant Magic) - /, ''), table.skillLevel?.toLowerCase(), table.passworded && 'password'].filter(Boolean).join(' · ')
   return (
     <section className="card-panel wide waiting-card" data-testid="waiting-card">
-      <div className="wait-head">
-        <div>
-          <h2>{table.owned ? 'Your table' : table.name}</h2>
-          <span className="muted">
-            {[table.owned && table.name, table.gameType, table.deckType.replace(/^(Constructed|Variant Magic) - /, ''), table.skillLevel?.toLowerCase(), table.passworded && 'password'].filter(Boolean).join(' · ')}
-          </span>
+      <div className="wait-main">
+        <span className="wait-label">{table.owned ? 'Your table' : 'Your seat'}</span>
+        <div className="wait-head">
+          <h2>{table.name}</h2>
+          <span className={`wait-state ${ready ? 'ready' : ''}`}>{ready ? 'Ready to start' : `Waiting for ${open} player${open === 1 ? '' : 's'}`}</span>
         </div>
-        <span className={`wait-state ${ready ? 'ready' : ''}`}>{ready ? 'Ready to start' : `Waiting for players · ${seated} of ${table.seats.length}`}</span>
-      </div>
-      <div className="wait-seats">
-        {table.seats.map((s, i) =>
-          s.name ? (
-            <span key={s.playerId || i} className="wait-seat taken">
-              <img src={avatarUrl(avatarFor(s.name, null))} alt="" />
-              <b>{s.name}</b>
-              <i>{s.name === username ? 'you' : s.playerType.startsWith('COMPUTER') ? 'computer' : 'seated'}</i>
-            </span>
-          ) : (
-            <span key={i} className="wait-seat open">
-              <span className="wait-ring" />
-              <b>Open seat</b>
-              <i>waiting</i>
-            </span>
-          ),
-        )}
-      </div>
-      <div className="row">
-        {ready && table.owned && (
-          <button className="primary" disabled={busy} onClick={() => void run(() => startMatch(table.id))}>
-            Start the game
+        <span className="muted">{details}</span>
+        <div className="wait-seats">
+          {table.seats.map((s, i) =>
+            s.name ? (
+              <span key={s.playerId || i} className="wait-seat taken">
+                <img src={avatarUrl(avatarFor(s.name, null))} alt="" />
+                <b>{s.name}</b>
+                <i>{s.name === username ? 'you · ready' : s.playerType.startsWith('COMPUTER') ? 'computer' : 'seated'}</i>
+              </span>
+            ) : (
+              <span key={i} className="wait-seat open">
+                <span className="wait-ring" />
+                <b>Open seat</b>
+                <i>waiting…</i>
+              </span>
+            ),
+          )}
+        </div>
+        <div className="row wrap">
+          {!full && table.owned && <AddAi table={table} label="+ Fill with a computer" className="" />}
+          <button onClick={leave} disabled={busy}>
+            {table.owned ? 'Remove the table' : 'Leave'}
           </button>
-        )}
-        {!full && table.owned && <AddAi table={table} label="Add a computer ▾" className="" />}
+        </div>
+      </div>
+      <div className="wait-side go">
         {!full && (
-          <button onClick={copy} disabled={busy}>
-            Copy invite link
-          </button>
+          <>
+            <span className="muted">Invite a friend</span>
+            <div className="row">
+              <input readOnly value={inviteLink(table.id)} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+              <button onClick={copy} disabled={busy}>
+                Copy
+              </button>
+            </div>
+            <span className="muted small-text">{table.owned ? "Start lights up once the last seat fills." : "The host starts the game once the last seat fills."}</span>
+          </>
         )}
-        <button onClick={leave} disabled={busy}>
-          {table.owned ? 'Remove the table' : 'Leave'}
-        </button>
+        <span className="spacer" />
+        {table.owned ? (
+          <button className="play" disabled={busy || !ready} onClick={() => void run(() => startMatch(table.id))}>
+            <span className="go-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M7 4.5v15l12-7.5z" />
+              </svg>
+            </span>
+            <span className="go-text">
+              <strong>{ready ? 'Start the game' : 'Start'}</strong>
+              <span>{ready ? 'everyone is seated' : `needs ${open} more player${open === 1 ? '' : 's'}`}</span>
+            </span>
+          </button>
+        ) : (
+          <span className="muted small-text">Waiting for the host to start.</span>
+        )}
       </div>
     </section>
   )

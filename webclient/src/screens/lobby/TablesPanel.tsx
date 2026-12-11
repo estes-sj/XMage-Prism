@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { imageCandidates } from '../../images/resolver'
+import type { Card } from '../../protocol/messages'
 import { useFlip } from '../../lib/useFlip'
 import { useKept } from '../../lib/useKept'
 import { useStore } from '../../state/store'
@@ -10,6 +12,20 @@ import { useInvite } from '../../lib/invite'
 import { AddAi } from './AddAi'
 import { WaitingCard } from './WaitingCard'
 import { SkeletonRows } from '../../components/Skeleton'
+import { Pill, viewSwap } from '../../lib/viewSwap'
+import { avatarFor, avatarUrl } from '../../lib/looks'
+
+const VIEW_KEY = 'xmage.tablesView'
+const GridGlyph = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <path fill="currentColor" d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9z" />
+  </svg>
+)
+const ListGlyph = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <path fill="currentColor" d="M2 3h12v2H2zm0 4h12v2H2zm0 4h12v2H2z" />
+  </svg>
+)
 
 /** The original's format buttons, matched on the deck type the same way. */
 const FORMATS: [string, RegExp][] = [
@@ -25,6 +41,12 @@ const FORMATS: [string, RegExp][] = [
   ['Tiny Leader', /Tiny Leaders/],
   ['Limited', /^Limited/],
 ]
+/** Art across the top of a table card, picked from the table's id so it stays put: set and collector number. */
+const TABLE_ART = ['C16 28', 'DOM 1', 'NEO 226', 'M13 139', 'C17 36', 'WOE 1', 'MH2 267', 'C15 49', 'LTR 246', 'RTR 206', 'ELD 151', 'ZNR 1'].map((k) => {
+  const [setCode, number] = k.split(' ')
+  return imageCandidates({ setCode, number } as Card, 'art_crop')[0] ?? ''
+})
+export const artFor = (id: string) => TABLE_ART[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TABLE_ART.length]
 const STATES = ['Waiting', 'Active', 'Finished'] as const
 const SKILLS = ['BEGINNER', 'CASUAL', 'SERIOUS'] as const
 const WAITING = ['WAITING', 'READY_TO_START', 'STARTING']
@@ -34,12 +56,13 @@ function stateGroup(state: string): (typeof STATES)[number] {
   return state === 'FINISHED' ? 'Finished' : 'Active'
 }
 
-function Chips<T extends string>({ label, all, on, toggle }: { label: string; all: readonly T[]; on: Set<T>; toggle: (v: T) => void }) {
+function Chips<T extends string>({ label, all, on, toggle, counts, names }: { label: string; all: readonly T[]; on: Set<T>; toggle: (v: T) => void; counts?: Record<string, number>; names?: Record<string, string> }) {
   return (
     <div className="chips" role="group" aria-label={label}>
       {all.map((v) => (
         <button key={v} className={`chip ${on.has(v) ? 'on' : ''}`} aria-pressed={on.has(v)} onClick={() => toggle(v)}>
-          {v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
+          {names?.[v] ?? v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
+          {counts && <b className="cnt">{counts[v] ?? 0}</b>}
         </button>
       ))}
     </div>
@@ -51,7 +74,7 @@ function useSet<T>(key: string, initial: T[] = []) {
   return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n })] as const
 }
 
-function TableRow({ table, invited }: { table: Table; invited?: boolean }) {
+function TableRow({ table, invited, card }: { table: Table; invited?: boolean; card?: boolean }) {
   const username = useStore((s) => s.username)
   const deckText = useStore((s) => s.deckText)
   const joinTable = useStore((s) => s.joinTable)
@@ -75,6 +98,66 @@ function TableRow({ table, invited }: { table: Table; invited?: boolean }) {
     if (password !== null) void confirmDeck(table.deckType, () => void run(() => joinTable(table.id, useStore.getState().deckText, password)))
   }
 
+  const actions = (
+    <div className="row">
+      {waiting && !mine && !full && (
+        <button className="small primary" disabled={!deckText.trim() || busy} onClick={() => void join()}>
+          Join
+        </button>
+      )}
+      {waiting && table.owned && !full && <AddAi table={table} />}
+      {ready && table.owned && (
+        <button className="small primary" disabled={busy} onClick={() => void run(() => startMatch(table.id))}>
+          Start
+        </button>
+      )}
+      {(waiting || ready) && mine && (
+        <button className="small" disabled={busy} onClick={() => void run(async () => (await rpc('leaveTable', { tableId: table.id }), await refreshLobby()))} title="Leave this table">
+          Leave
+        </button>
+      )}
+      {table.owned && (waiting || ready) && (
+        <button className="small" disabled={busy} onClick={async () => (await confirmBox('Remove this table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true })) && void run(async () => (await rpc('removeTable', { tableId: table.id }), await refreshLobby()))} title="Remove this table">
+          Remove
+        </button>
+      )}
+      {active && !mine && table.spectatorsAllowed && (
+        <button className="small" data-testid="watch" disabled={busy} onClick={() => void run(() => watchTable(table.id))}>
+          Watch
+        </button>
+      )}
+      {deckDialog}
+    </div>
+  )
+  const state = (
+    <span className={`state state-${stateGroup(table.state).toLowerCase()}`}>
+      <img src={`${import.meta.env.BASE_URL}ui/state_${stateGroup(table.state) === 'Waiting' ? 'waiting' : stateGroup(table.state) === 'Active' ? 'active' : 'finished'}.png`} alt="" width={16} height={16} />
+      {table.state.toLowerCase().replace(/_/g, ' ')}
+    </span>
+  )
+  if (card)
+    return (
+      <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`} style={{ '--tc-art': `url("${artFor(table.id)}")` } as CSSProperties}>
+        <div className="tc-top">
+          {state}
+          {table.passworded && <span className="tc-lock" title="Needs a password">🔒 password</span>}
+        </div>
+        <h3>{table.name}</h3>
+        <div className="muted small-text">
+          {table.gameType} · {table.skillLevel?.toLowerCase()}
+          {table.rated ? ', rated' : ''}
+        </div>
+        <div className="tc-foot">
+          <span className="tc-seats" title={seated.map((s) => s.name).join(', ')}>
+            {table.seats.map((s, i) => (s.name ? <img key={i} src={avatarUrl(avatarFor(s.name, null))} alt={s.name} /> : <i key={i} aria-hidden="true" />))}
+            <span className="muted small-text">
+              {seated.length}/{table.seats.length}
+            </span>
+          </span>
+          {actions}
+        </div>
+      </article>
+    )
   return (
     <tr data-testid="table-row" data-table={table.id} data-flip={table.id} className={`row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
       <td>
@@ -88,50 +171,16 @@ function TableRow({ table, invited }: { table: Table; invited?: boolean }) {
         {table.skillLevel?.toLowerCase()}
         {table.rated ? ', rated' : ''}
       </td>
-      <td>
-        <span className={`state state-${stateGroup(table.state).toLowerCase()}`}>
-          <img src={`${import.meta.env.BASE_URL}ui/state_${stateGroup(table.state) === 'Waiting' ? 'waiting' : stateGroup(table.state) === 'Active' ? 'active' : 'finished'}.png`} alt="" width={16} height={16} />
-          {table.state.toLowerCase().replace(/_/g, ' ')}
-        </span>
-      </td>
+      <td>{state}</td>
       {/* a flex td stops being a table cell, its buttons fell out of the table */}
-      <td className="actions">
-        <div className="row">
-          {waiting && !mine && !full && (
-            <button className="small primary" disabled={!deckText.trim() || busy} onClick={() => void join()}>
-              Join
-            </button>
-          )}
-          {waiting && table.owned && !full && <AddAi table={table} />}
-          {ready && table.owned && (
-            <button className="small primary" disabled={busy} onClick={() => void run(() => startMatch(table.id))}>
-              Start
-            </button>
-          )}
-          {(waiting || ready) && mine && (
-            <button className="small" disabled={busy} onClick={() => void run(async () => (await rpc('leaveTable', { tableId: table.id }), await refreshLobby()))} title="Leave this table">
-              Leave
-            </button>
-          )}
-          {table.owned && (waiting || ready) && (
-            <button className="small" disabled={busy} onClick={async () => (await confirmBox('Remove this table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true })) && void run(async () => (await rpc('removeTable', { tableId: table.id }), await refreshLobby()))} title="Remove this table">
-              Remove
-            </button>
-          )}
-          {active && !mine && table.spectatorsAllowed && (
-            <button className="small" data-testid="watch" disabled={busy} onClick={() => void run(() => watchTable(table.id))}>
-              Watch
-            </button>
-          )}
-          {deckDialog}
-        </div>
-      </td>
+      <td className="actions">{actions}</td>
     </tr>
   )
 }
 
 /** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
-export function TablesPanel() {
+/** join: the Play page's "Join a table" heading; showMine: the waiting card of your own table above the list. */
+export function TablesPanel({ join = false, showMine = true }: { join?: boolean; showMine?: boolean }) {
   const tables = useStore((s) => s.tables)
   const username = useStore((s) => s.username)
   // the table you sit at while it fills is a card above the list, not a row in it
@@ -158,6 +207,8 @@ export function TablesPanel() {
   const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>('skills')
   const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>('rating')
   const [access, toggleAccess] = useSet<'Open' | 'Password'>('access')
+  const [find, setFind] = useKept('tables.find', '')
+  const q = find.trim().toLowerCase()
 
   const shown = useMemo(
     () =>
@@ -169,20 +220,52 @@ export function TablesPanel() {
         if (skills.size && !skills.has(t.skillLevel as (typeof SKILLS)[number])) return false
         if (rating.size && !rating.has(t.rated ? 'Rated' : 'Unrated')) return false
         if (access.size && !access.has(t.passworded ? 'Password' : 'Open')) return false
+        if (q && ![t.name, t.gameType, t.deckType, ...t.seats.map((s) => s.name)].some((v) => v?.toLowerCase().includes(q))) return false
         return true
       }),
-    [tables, states, formats, skills, rating, access, mine],
+    [tables, states, formats, skills, rating, access, mine, q],
   )
+  const counts: Record<string, number> = {}
+  for (const t of tables) if (!t.tournament && t !== mine) counts[stateGroup(t.state)] = (counts[stateGroup(t.state)] ?? 0) + 1
   const rows = useRef<HTMLTableSectionElement>(null)
+  const cards = useRef<HTMLDivElement>(null)
+  // cards or a list, remembered in this browser
+  const [view, setView] = useState<'cards' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'))
+  const pickView = (v: 'cards' | 'list') => {
+    viewSwap(() => setView(v), v === 'cards', 'tables')
+    try {
+      localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // not remembered, fine
+    }
+  }
   useFlip(rows, [shown.map((t) => t.id).join(' ')])
+  useFlip(cards, [shown.map((t) => t.id).join(' ')])
 
   return (
     <>
-    {mine && <WaitingCard table={mine} />}
+    {mine && showMine && <WaitingCard table={mine} />}
     <section className="card-panel wide">
-      <h2>Tables</h2>
+      <div className="tables-head">
+        {join ? (
+          <h2>
+            Join a table <small className="muted">{counts.Waiting ?? 0} waiting</small>
+          </h2>
+        ) : (
+          <h2>Tables</h2>
+        )}
+        <div className="seg tables-view" role="group" aria-label="Show tables as">
+          {(['cards', 'list'] as const).map((v) => (
+            <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => pickView(v)} title={v === 'cards' ? 'Cards' : 'List'} aria-label={v === 'cards' ? 'Cards' : 'List'}>
+              {view === v && <Pill name="pill-tables-view" />}
+              {v === 'cards' ? <GridGlyph /> : <ListGlyph />}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="filters">
-        <Chips label="State" all={STATES} on={states} toggle={toggleState} />
+        <Chips label="State" all={STATES} on={states} toggle={toggleState} counts={counts} names={{ Active: 'Playing' }} />
+        <input type="search" className="tables-find" placeholder="Filter by name, player or game" aria-label="Filter tables" value={find} onChange={(e) => setFind(e.target.value)} />
         {/* the rest is rarely needed: behind a disclosure that says how many are on */}
         <details className="more-filters">
           <summary>
@@ -194,6 +277,15 @@ export function TablesPanel() {
           <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
         </details>
       </div>
+      {view === 'cards' ? (
+        <div className="table-cards" ref={cards}>
+          {shown.map((t) => (
+            <TableRow key={t.id} table={t} invited={t.id === invited} card />
+          ))}
+          {shown.length === 0 && signingIn && <div className="skel table-card" />}
+          {shown.length === 0 && !signingIn && <p className="muted tables-none">No tables match. Create one to start playing.</p>}
+        </div>
+      ) : (
       <div className="table-scroll">
       <table className="tables">
         <thead>
@@ -223,6 +315,7 @@ export function TablesPanel() {
         </tbody>
       </table>
       </div>
+      )}
     </section>
     </>
   )

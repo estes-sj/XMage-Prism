@@ -87,7 +87,7 @@ test.describe('deck editor', () => {
     await login(page, uniqueName('deckz'))
     await page.locator('.deck-chip', { hasText: 'Krenko' }).first().click()
     await expect(page.getByTestId('deck-card')).toContainText('Krenko')
-    await page.locator('.deck-face').hover()
+    await page.locator('.ps-deck .deck-title').hover()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
     await tiltsBothWays(page)
@@ -95,6 +95,8 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByTestId('open-editor').click()
     await expect(page.locator('.ed-face').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
+    // the editor can open with the card right under the pointer, which then never enters it
+    await page.mouse.move(0, 0)
     await page.locator('.ed-face').hover()
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')

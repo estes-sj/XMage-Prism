@@ -107,7 +107,8 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await page.getByTestId('back-to-lobby').click()
 
   // the list holds every finished match on the server, take this player's
-  const replay = page.getByTestId('finished-matches').locator('tr', { hasText: me }).getByTestId('replay').first()
+  await page.getByTestId('nav-replays').click()
+  const replay = page.getByTestId('finished-matches').locator('.replay-row', { hasText: me }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()
   await expect(page.getByTestId('replay-bar')).toBeVisible({ timeout: 30_000 })
