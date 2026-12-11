@@ -20,10 +20,9 @@ const GROUPS: [string, [string, string][]][] = [
   ['3D table', [['H', 'Back to your seat'], ['V · B', 'Look from above · at your battlefield'], ['F', 'Look at the next opponent'], ['O', 'Free orbit on or off'], ['Middle drag', 'Turn the camera anywhere, H to go back']]],
 ]
 
-export function ShortcutsHelp() {
-  const close = () => useUi.getState().setHelpOpen(false)
+/** The keys in their groups: in the help window, and on the Keyboard page of the lobby's settings. */
+export function KeyGroups() {
   return (
-    <Modal title="Keyboard" onClose={close} testId="shortcuts" wide>
       <div className="key-groups">
         {GROUPS.map(([name, rows]) => (
           <section key={name}>
@@ -48,6 +47,14 @@ export function ShortcutsHelp() {
           </section>
         ))}
       </div>
+  )
+}
+
+export function ShortcutsHelp() {
+  const close = () => useUi.getState().setHelpOpen(false)
+  return (
+    <Modal title="Keyboard" onClose={close} testId="shortcuts" wide>
+      <KeyGroups />
       <p className="muted">Your browser may keep some F keys for itself (F11 is fullscreen). The letters always work. Keys are ignored while you type in the chat.</p>
     </Modal>
   )

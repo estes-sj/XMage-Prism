@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { imageCandidates } from '../../images/resolver'
+import type { Card } from '../../protocol/messages'
 import { useFlip } from '../../lib/useFlip'
 import { useKept } from '../../lib/useKept'
 import { useStore } from '../../state/store'
@@ -39,6 +41,12 @@ const FORMATS: [string, RegExp][] = [
   ['Tiny Leader', /Tiny Leaders/],
   ['Limited', /^Limited/],
 ]
+/** Art across the top of a table card, picked from the table's id so it stays put: set and collector number. */
+const TABLE_ART = ['C16 28', 'DOM 1', 'NEO 226', 'M13 139', 'C17 36', 'WOE 1', 'MH2 267', 'C15 49', 'LTR 246', 'RTR 206', 'ELD 151', 'ZNR 1'].map((k) => {
+  const [setCode, number] = k.split(' ')
+  return imageCandidates({ setCode, number } as Card, 'art_crop')[0] ?? ''
+})
+export const artFor = (id: string) => TABLE_ART[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TABLE_ART.length]
 const STATES = ['Waiting', 'Active', 'Finished'] as const
 const SKILLS = ['BEGINNER', 'CASUAL', 'SERIOUS'] as const
 const WAITING = ['WAITING', 'READY_TO_START', 'STARTING']
@@ -48,12 +56,13 @@ function stateGroup(state: string): (typeof STATES)[number] {
   return state === 'FINISHED' ? 'Finished' : 'Active'
 }
 
-function Chips<T extends string>({ label, all, on, toggle }: { label: string; all: readonly T[]; on: Set<T>; toggle: (v: T) => void }) {
+function Chips<T extends string>({ label, all, on, toggle, counts, names }: { label: string; all: readonly T[]; on: Set<T>; toggle: (v: T) => void; counts?: Record<string, number>; names?: Record<string, string> }) {
   return (
     <div className="chips" role="group" aria-label={label}>
       {all.map((v) => (
         <button key={v} className={`chip ${on.has(v) ? 'on' : ''}`} aria-pressed={on.has(v)} onClick={() => toggle(v)}>
-          {v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
+          {names?.[v] ?? v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
+          {counts && <b className="cnt">{counts[v] ?? 0}</b>}
         </button>
       ))}
     </div>
@@ -128,7 +137,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   )
   if (card)
     return (
-      <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
+      <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`} style={{ '--tc-art': `url("${artFor(table.id)}")` } as CSSProperties}>
         <div className="tc-top">
           {state}
           {table.passworded && <span className="tc-lock" title="Needs a password">🔒 password</span>}
@@ -170,7 +179,8 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
 }
 
 /** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
-export function TablesPanel() {
+/** join: the Play page's "Join a table" heading; showMine: the waiting card of your own table above the list. */
+export function TablesPanel({ join = false, showMine = true }: { join?: boolean; showMine?: boolean }) {
   const tables = useStore((s) => s.tables)
   const username = useStore((s) => s.username)
   // the table you sit at while it fills is a card above the list, not a row in it
@@ -197,6 +207,8 @@ export function TablesPanel() {
   const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>('skills')
   const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>('rating')
   const [access, toggleAccess] = useSet<'Open' | 'Password'>('access')
+  const [find, setFind] = useKept('tables.find', '')
+  const q = find.trim().toLowerCase()
 
   const shown = useMemo(
     () =>
@@ -208,10 +220,13 @@ export function TablesPanel() {
         if (skills.size && !skills.has(t.skillLevel as (typeof SKILLS)[number])) return false
         if (rating.size && !rating.has(t.rated ? 'Rated' : 'Unrated')) return false
         if (access.size && !access.has(t.passworded ? 'Password' : 'Open')) return false
+        if (q && ![t.name, t.gameType, t.deckType, ...t.seats.map((s) => s.name)].some((v) => v?.toLowerCase().includes(q))) return false
         return true
       }),
-    [tables, states, formats, skills, rating, access, mine],
+    [tables, states, formats, skills, rating, access, mine, q],
   )
+  const counts: Record<string, number> = {}
+  for (const t of tables) if (!t.tournament && t !== mine) counts[stateGroup(t.state)] = (counts[stateGroup(t.state)] ?? 0) + 1
   const rows = useRef<HTMLTableSectionElement>(null)
   const cards = useRef<HTMLDivElement>(null)
   // cards or a list, remembered in this browser
@@ -229,10 +244,16 @@ export function TablesPanel() {
 
   return (
     <>
-    {mine && <WaitingCard table={mine} />}
+    {mine && showMine && <WaitingCard table={mine} />}
     <section className="card-panel wide">
       <div className="tables-head">
-        <h2>Tables</h2>
+        {join ? (
+          <h2>
+            Join a table <small className="muted">{counts.Waiting ?? 0} waiting</small>
+          </h2>
+        ) : (
+          <h2>Tables</h2>
+        )}
         <div className="seg tables-view" role="group" aria-label="Show tables as">
           {(['cards', 'list'] as const).map((v) => (
             <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => pickView(v)} title={v === 'cards' ? 'Cards' : 'List'} aria-label={v === 'cards' ? 'Cards' : 'List'}>
@@ -243,7 +264,8 @@ export function TablesPanel() {
         </div>
       </div>
       <div className="filters">
-        <Chips label="State" all={STATES} on={states} toggle={toggleState} />
+        <Chips label="State" all={STATES} on={states} toggle={toggleState} counts={counts} names={{ Active: 'Playing' }} />
+        <input type="search" className="tables-find" placeholder="Filter by name, player or game" aria-label="Filter tables" value={find} onChange={(e) => setFind(e.target.value)} />
         {/* the rest is rarely needed: behind a disclosure that says how many are on */}
         <details className="more-filters">
           <summary>

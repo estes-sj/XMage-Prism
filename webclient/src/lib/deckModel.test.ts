@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, chooseToken, deckColors, groupDeck, entryKey, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
+import { addCard, chooseToken, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -85,5 +85,15 @@ describe('groupDeck by name', () => {
   it('keeps each letter in alphabetical order, whatever the cost', () => {
     const groups = groupDeck([entry(1, card({ name: 'Ancient Tomb', manaValue: 0 })), entry(1, card({ name: 'Aatchik', manaValue: 5 })), entry(1, card({ name: 'Abrade', manaValue: 2 }))], 'name')
     expect(groups.map((g) => g.entries.map((e) => e.name))).toEqual([['Aatchik', 'Abrade', 'Ancient Tomb']])
+  })
+})
+
+describe('faceOf', () => {
+  it('takes the commander after the blank line, else the most played spell', () => {
+    expect(faceOf('1 Sol Ring\n99 Forest\n\n1 Atraxa, Praetors\' Voice')).toBe("Atraxa, Praetors' Voice")
+    expect(faceOf('24 Mountain\n4 Lightning Bolt\n2 Shock (M21) 159')).toBe('Lightning Bolt')
+    expect(faceOf('20 [M10:230] Mountain\n4 [M10:146] Lightning Bolt')).toBe('Lightning Bolt')
+    expect(faceOf('NAME:Goblins\n1 [M10:146] Lightning Bolt\nSB: 1 [DDT:1] Krenko, Mob Boss')).toBe('Krenko, Mob Boss')
+    expect(faceOf('')).toBe('')
   })
 })

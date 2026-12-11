@@ -4,6 +4,7 @@ import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { Rich } from '../../lib/richText'
 import { SkeletonRows } from '../../components/Skeleton'
+import { artFor } from './TablesPanel'
 
 /** The main room's chat, shared by everyone signed in. */
 export function RoomChat() {
@@ -60,8 +61,10 @@ function usePolled<T>(type: string, key: string, every: number): T[] | null {
   return rows
 }
 
-export function Players() {
-  const polled = usePolled<RoomUser>('roomUsers', 'users', 10000)
+/** Who is in the lobby, asked again every 10 s. */
+export const useRoomUsers = () => usePolled<RoomUser>('roomUsers', 'users', 10000)
+
+export function Players({ polled }: { polled: RoomUser[] | null }) {
   const users = polled ?? []
   return (
     <section className="card-panel" data-testid="room-users">
@@ -96,57 +99,68 @@ export function Players() {
   )
 }
 
+/** Finished matches as rows with art, filtered to mine or commander and found by player or table name; each game has a replay button. */
 export function FinishedMatches() {
   const polled = usePolled<FinishedMatch>('finishedMatches', 'matches', 15000)
-  const matches = (polled ?? []).filter((m) => !m.tournament)
+  const username = useStore((s) => s.username)
   const startReplay = useStore((s) => s.startReplay)
-  const fmt = (t: number) => (t ? new Date(t).toLocaleString() : '')
+  const [kind, setKind] = useState<'all' | 'mine' | 'commander'>('all')
+  const [find, setFind] = useState('')
+  const matches = (polled ?? []).filter((m) => !m.tournament)
+  const mine = (m: FinishedMatch) => m.players.split(/,\s*/).includes(username)
+  const commander = (m: FinishedMatch) => /Commander|Brawl|Oathbreaker/i.test(m.gameType)
+  const pass = (m: FinishedMatch, k: typeof kind) => k === 'all' || (k === 'mine' ? mine(m) : commander(m))
+  const q = find.trim().toLowerCase()
+  const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players}`.toLowerCase().includes(q)))
+  const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
+  const took = (m: FinishedMatch) => (m.started && m.ended ? `${Math.max(1, Math.round((m.ended - m.started) / 60000))} min` : '')
   return (
-    <section className="card-panel wide" data-testid="finished-matches">
-      <h2>Finished matches</h2>
-      <div className="table-scroll">
-      <table className="tables">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Game</th>
-            <th>Players</th>
-            <th>Result</th>
-            <th>Started</th>
-            <th>Ended</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {!polled && <SkeletonRows cols={7} />}
-          {matches.map((m) => (
-            <tr key={m.id}>
-              <td>{m.name}</td>
-              <td>{m.gameType}</td>
-              <td className="small-text">{m.players}</td>
-              <td className="small-text">{m.result}</td>
-              <td className="small-text">{fmt(m.started)}</td>
-              <td className="small-text">{fmt(m.ended)}</td>
-              <td className="row">
-                {m.replayAvailable &&
-                  m.games.map((g, i) => (
-                    <button key={g} className="small" data-testid="replay" onClick={() => void startReplay(g)}>
-                      {m.games.length > 1 ? `Replay game ${i + 1}` : 'Replay'}
-                    </button>
-                  ))}
-              </td>
-            </tr>
+    <section className="replays" data-testid="finished-matches">
+      <div className="decks-head">
+        <div className="seg" role="group" aria-label="Show matches">
+          {(['all', 'mine', 'commander'] as const).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {{ all: 'All', mine: 'Mine', commander: 'Commander' }[k]}
+              <b className="cnt">{matches.filter((m) => pass(m, k)).length}</b>
+            </button>
           ))}
-          {polled && matches.length === 0 && (
-            <tr>
-              <td colSpan={7} className="muted">
-                Nothing has finished since the server started.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+        </div>
+        <input type="search" placeholder="Find by player or table" aria-label="Find by player or table" value={find} onChange={(e) => setFind(e.target.value)} />
       </div>
+      <h2 className="sr-only">Finished matches</h2>
+      {!polled && [0, 1, 2].map((i) => <div key={i} className="replay-row skel" />)}
+      {shown.map((m) => (
+        <article key={m.id} className="replay-row">
+          <img src={artFor(m.tableId || m.id)} alt="" loading="lazy" draggable={false} />
+          <div className="rr-name">
+            <b>
+              {m.name}
+              {mine(m) && <span className="rr-yours">yours</span>}
+            </b>
+            <span className="muted small-text">{[m.gameType, when(m.started), took(m)].filter(Boolean).join(' · ')}</span>
+          </div>
+          <span className="rr-faces" title={m.players}>
+            {m.players
+              .split(/,\s*/)
+              .slice(0, 4)
+              .map((p) => (
+                <img key={p} src={avatarUrl(avatarFor(p, null))} alt="" width={22} height={22} draggable={false} />
+              ))}
+          </span>
+          <span className="muted small-text rr-players">{m.players}</span>
+          <b className="rr-result">{m.result}</b>
+          <span className="row">
+            {m.replayAvailable &&
+              m.games.map((g, i) => (
+                <button key={g} className="small" data-testid="replay" onClick={() => void startReplay(g)}>
+                  ▸ {m.games.length > 1 ? `Game ${i + 1}` : 'Replay'}
+                </button>
+              ))}
+          </span>
+        </article>
+      ))}
+      {polled && shown.length === 0 && <p className="muted tables-none">{matches.length ? 'No match fits.' : 'Nothing has finished since the server started.'}</p>}
+      <p className="muted small-text">Replays play in the game view with a timeline: step, jump to a turn, change speed.</p>
     </section>
   )
 }

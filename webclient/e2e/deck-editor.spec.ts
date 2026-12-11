@@ -87,7 +87,7 @@ test.describe('deck editor', () => {
     await login(page, uniqueName('deckz'))
     await page.locator('.deck-chip', { hasText: 'Krenko' }).first().click()
     await expect(page.getByTestId('deck-card')).toContainText('Krenko')
-    await page.locator('.deck-face').hover()
+    await page.locator('.ps-deck .deck-title').hover()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
     await tiltsBothWays(page)

@@ -101,6 +101,6 @@ test.describe('a server restart', () => {
     await expect(page.getByText(/reconnecting/i)).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.toast')).toContainText('this game is gone', { timeout: 150_000 })
     await expect(page.getByTestId('board')).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Tables' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^(Tables|Join a table)/ })).toBeVisible()
   })
 })

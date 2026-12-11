@@ -4,16 +4,17 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
-import { toText, count, statsOf, deckColors, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
-import { imageCandidates } from '../images/resolver'
-import { CardImage } from '../components/CardImage'
+import { toText, faceOf, count, statsOf, deckColors, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
+import { artByName, imageCandidates } from '../images/resolver'
 import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import type { DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
-import { FinishedMatches, Players, RoomChat } from './lobby/RoomPanels'
+import { WaitingCard } from './lobby/WaitingCard'
+import { FinishedMatches, Players, RoomChat, useRoomUsers } from './lobby/RoomPanels'
+import { CHANGES } from '../changelog'
 import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
@@ -176,12 +177,10 @@ function DeckBox({ deckType }: { deckType: string }) {
       <h2>Your deck</h2>
       {deckText.trim() && (
         <div className="deck-card" data-testid="deck-card">
-          <div className="deck-face" onMouseEnter={() => setOverFace(true)} onMouseLeave={() => setOverFace(false)}>
-            {face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}
-          </div>
           {zoomed && <CardZoom card={toCard(zoomed)} />}
           <div className="deck-info">
-            <div className="deck-title">
+            {/* hold Z over the name to see the card */}
+            <div className="deck-title" onMouseEnter={() => setOverFace(true)} onMouseLeave={() => setOverFace(false)}>
               {commander?.name ?? (preview ? `${total(main)} card deck` : 'Checking the deck…')}
               <span className="pips" aria-label={colors ? `Colours: ${colors}` : 'Colourless'}>
                 {[...colors].map((c) => (
@@ -229,34 +228,32 @@ function DeckBox({ deckType }: { deckType: string }) {
                 )}
               </>
             )}
-            <div className="deck-links">
-              <button className="link" aria-expanded={showList} onClick={() => setEditOpen(!editOpen)}>
-                {editOpen ? 'Hide the list' : 'Edit list'}
-              </button>
-              <button className="link" onClick={() => setEditorOpen(true)} data-testid="open-editor">
-                Deck editor
-              </button>
-            </div>
           </div>
         </div>
       )}
-      <div className="deck-chips">
-        {saved.slice(0, 6).map((d) => (
-          <button key={d.name} className="deck-chip" onClick={() => setDeckText(d.text)} title="Play this saved deck">
-            {d.name}
+      <div className="deck-chips shelf">
+        {[...saved.slice(0, 6), ...SAMPLE_DECKS].map((d) => (
+          <button key={d.name} className={`deck-chip ${d.text === deckText ? 'on' : ''}`} onClick={() => setDeckText(d.text)} title={d.name}>
+            <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <span>
+              <span className="sr-only">Load: </span>
+              {d.name}
+            </span>
           </button>
         ))}
-        {SAMPLE_DECKS.map((d) => (
-          <button key={d.name} className="deck-chip" onClick={() => setDeckText(d.text)}>
-            <span className="sr-only">Load: </span>
-            {d.name}
-          </button>
-        ))}
-        {!deckText.trim() && (
-          <button className="deck-chip" onClick={() => setEditorOpen(true)} data-testid="open-editor">
-            Deck editor
-          </button>
-        )}
+        <button className="deck-chip add" onClick={() => setEditorOpen(true)} aria-label="Build a new deck in the deck editor" title="Build a new deck">
+          +
+        </button>
+      </div>
+      <div className="deck-links muted small-text">
+        <span>Click a deck to play it</span>·
+        <button className="link" onClick={() => setEditorOpen(true)} data-testid="open-editor">
+          Edit in deck editor
+        </button>
+        ·
+        <button className="link" aria-expanded={showList} onClick={() => setEditOpen(!editOpen)}>
+          {editOpen ? 'Hide the list' : 'Paste a list'}
+        </button>
       </div>
       {showList && (
         <div className="deck-edit">
@@ -535,6 +532,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }
   const seatChoices = Array.from({ length: Math.max(1, (type?.maxPlayers ?? 2) - Math.max(1, (type?.minPlayers ?? 2) - 1)) }, (_, i) => i + Math.max(1, (type?.minPlayers ?? 2) - 1)).slice(0, 9)
   const modeName = MODES.find((m) => m.gameType === gameType)?.name ?? gameType
+  const against_text = vsAi
+    ? [`${computers} computer${computers > 1 ? 's' : ''}`, !each && `skill ${Math.max(options.skill, minSkill)}`, !each && { precon: 'precon', random: 'random deck', same: 'same deck as mine', generated: 'generated deck', saved: 'a saved deck' }[aiDeck], humans > 0 && `${humans} open seat${humans > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
+    : `${humans} open seat${humans > 1 ? 's' : ''} for people`
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
     : `${modeName}, ${humans} open seat${humans > 1 ? 's' : ''}`
@@ -553,8 +553,60 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </button>
           ))}
         </div>
-        {aiAllowed && <PresetBar current={presetNow} apply={applyPreset} />}
-        <div className="quick">
+        <div className="game-sum">
+          <dl>
+            <dt>Against</dt>
+            <dd>{against_text}</dd>
+            <dt>Table</dt>
+            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, options.timeLimit === 'NONE' ? 'no time limit' : `${label(options.timeLimit)} each`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
+            <dt>Mulligan</dt>
+            <dd>{(MULLIGANS.find(([v]) => v === options.mulligan)?.[1] ?? options.mulligan).toLowerCase()}, {options.freeMulligans} free</dd>
+          </dl>
+          <button className="link" aria-expanded={allOpen} aria-controls="game-drawer" onClick={() => toggleAll(!allOpen)} data-testid="all-options-toggle">
+            Edit
+          </button>
+        </div>
+        <aside className="game-drawer" id="game-drawer" hidden={!allOpen} aria-label="Game settings" data-testid="all-options" onKeyDown={(e) => e.key === 'Escape' && toggleAll(false)}>
+          <header>
+            <h2>Game settings</h2>
+            <span className="muted">{modeName}</span>
+            <button className="icon-btn" aria-label="Hide the game settings" onClick={() => toggleAll(false)}>
+              ×
+            </button>
+          </header>
+          <div className="gd-body">
+            <section>
+              <h3>Game</h3>
+            <label>
+              Game type
+              <select value={gameType} onChange={(e) => chooseType(e.target.value)}>
+                {(serverState?.gameTypes ?? []).map((g) => (
+                  <option key={g.name}>{g.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Deck rules
+              <select value={deckType} onChange={(e) => setDeckType(e.target.value)}>
+                {(serverState?.deckTypes ?? []).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+            </label>
+              <div className="gd-row">
+                <span>Seats</span>
+              <div className="gd-seats" role="group" aria-label="Players at the table">
+                {Array.from({ length: Math.min(6, type?.maxPlayers ?? 2) - Math.max(1, (type?.minPlayers ?? 2) - 1) }, (_, i) => i + Math.max(2, type?.minPlayers ?? 2)).map((n) => (
+                  <button key={n} className={players === n ? 'on' : ''} aria-pressed={players === n} onClick={() => against(`${vsAi ? 'c' : 'h'}${n - 1}`)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              </div>
+            </section>
+            <section>
+              <h3>Opponents</h3>
+              <div className="quick">
           <label>
             Against
             <select aria-label="Opponents" value={vsAi && humans === 0 ? `c${computers}` : !vsAi ? `h${humans}` : 'mixed'} onChange={(e) => against(e.target.value)}>
@@ -604,67 +656,46 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               {each ? 'Same settings for every computer' : computers > 1 ? 'Set each computer…' : 'More computer settings…'}
             </button>
           )}
-          <button className="link" aria-expanded={allOpen} onClick={() => toggleAll(!allOpen)} data-testid="all-options-toggle">
-            {allOpen ? 'Fewer options' : 'All options'}
-          </button>
-        </div>
-        {vsAi && each && (
-          <ComputerRows
-            rows={each}
-            setRows={setEach}
-            commander={isCommander(gameType)}
-            deckType={deckType}
-            kinds={aiKinds.map((k) => ({ value: k, label: AI_LABELS[k] ?? k }))}
-            saved={saved}
-            minSkill={minSkillOf}
-            onProblem={setProblem}
-          />
-        )}
-        {vsAi && !each && (
-          <div className="ai-deck" data-testid="ai-deck">
-            {(aiDeck === 'random' || aiDeck === 'precon') && (
-              <div className="row wrap">
-                <button className="small" onClick={() => void previewRandom()}>{aiText ? 'Another random deck' : 'Look at the deck first'}</button>
-                <span className="muted small-text">{aiText ? `${aiSummary}. Every computer plays this deck.` : aiDeck === 'precon' ? 'Each computer gets its own precon' : 'Each computer gets its own random deck'}</span>
+              </div>
+            {vsAi && each && (
+              <ComputerRows
+                rows={each}
+                setRows={setEach}
+                commander={isCommander(gameType)}
+                deckType={deckType}
+                kinds={aiKinds.map((k) => ({ value: k, label: AI_LABELS[k] ?? k }))}
+                saved={saved}
+                minSkill={minSkillOf}
+                onProblem={setProblem}
+              />
+            )}
+            {vsAi && !each && (
+              <div className="ai-deck" data-testid="ai-deck">
+                {(aiDeck === 'random' || aiDeck === 'precon') && (
+                  <div className="row wrap">
+                    <button className="small" onClick={() => void previewRandom()}>{aiText ? 'Another random deck' : 'Look at the deck first'}</button>
+                    <span className="muted small-text">{aiText ? `${aiSummary}. Every computer plays this deck.` : aiDeck === 'precon' ? 'Each computer gets its own precon' : 'Each computer gets its own random deck'}</span>
+                  </div>
+                )}
+                {aiDeck === 'generated' && (
+                  <div className="row wrap">
+                    <button className="small" onClick={openGenerator}>
+                      {aiText ? 'Generate another…' : 'Choose colours and options…'}
+                    </button>
+                    <span className="muted small-text">{aiText ? aiSummary : 'Pick colours first'}</span>
+                  </div>
+                )}
+                {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
+                {aiDeck === 'saved' && (
+                  <select value="" aria-label="The computer's saved deck" onChange={(e) => pickSaved(e.target.value)}>
+                    <option value="">{aiSummary || 'Pick a saved deck…'}</option>
+                    {saved.map((d) => (
+                      <option key={d.name}>{d.name}</option>
+                    ))}
+                  </select>
+                )}
               </div>
             )}
-            {aiDeck === 'generated' && (
-              <div className="row wrap">
-                <button className="small" onClick={openGenerator}>
-                  {aiText ? 'Generate another…' : 'Choose colours and options…'}
-                </button>
-                <span className="muted small-text">{aiText ? aiSummary : 'Pick colours first'}</span>
-              </div>
-            )}
-            {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
-            {aiDeck === 'saved' && (
-              <select value="" aria-label="The computer's saved deck" onChange={(e) => pickSaved(e.target.value)}>
-                <option value="">{aiSummary || 'Pick a saved deck…'}</option>
-                {saved.map((d) => (
-                  <option key={d.name}>{d.name}</option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
-        {allOpen && (
-          <div className="all-options" data-testid="all-options">
-            <label>
-              Game type
-              <select value={gameType} onChange={(e) => chooseType(e.target.value)}>
-                {(serverState?.gameTypes ?? []).map((g) => (
-                  <option key={g.name}>{g.name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Deck rules
-              <select value={deckType} onChange={(e) => setDeckType(e.target.value)}>
-                {(serverState?.deckTypes ?? []).map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
-            </label>
             <label className="check" title={noAiWhy}>
               <input type="checkbox" checked={vsAi} disabled={!aiAllowed} onChange={(e) => { setComputers(e.target.checked ? Math.max(1, (type?.minPlayers ?? 2) - 1) : 0); setHumans(e.target.checked ? 0 : Math.max(1, (type?.minPlayers ?? 2) - 1)) }} /> Play against the computer (turn off to open the table for other people)
             </label>
@@ -685,8 +716,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 </select>
               )}
             </div>
+              {aiAllowed && <PresetBar current={presetNow} apply={applyPreset} />}
+            </section>
+            <section>
             <details className="table-options" data-testid="table-options">
-              <summary>Table options</summary>
+              <summary>Table</summary>
               <label className="row-field">
                 <span>Password</span>
                 <input value={options.password} onChange={(e) => setOpt('password', e.target.value)} autoComplete="off" />
@@ -776,8 +810,16 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 <span>Rated</span>
               </label>
             </details>
+            </section>
           </div>
-        )}
+          <footer>
+            <button onClick={() => setOptions(DEFAULT_OPTIONS)}>Reset</button>
+            <span className="spacer" />
+            <button className="primary" onClick={() => toggleAll(false)}>
+              Done
+            </button>
+          </footer>
+        </aside>
       </div>
       <DeckBox deckType={deckType} />
       <div className="go">
@@ -909,21 +951,34 @@ function SocialPanel() {
     { id: 'chat', name: 'Chat' },
     { id: 'players', name: 'Players' },
   ] as const
+  const users = useRoomUsers()
+  const faces = (users ?? []).slice(0, 6)
   return (
     <aside className="social card-panel" aria-label="Chat and players">
+      <div className="social-head">
       <div className="seg social-tabs" role="tablist">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => viewSwap(() => setTab(t.id), t.id === 'chat')}>
             {tab === t.id && <Pill name="pill-social" />}
             {t.name}
+            {t.id === 'players' && users && <b className="cnt">{users.length}</b>}
           </button>
         ))}
+      </div>
+        {faces.length > 0 && (
+          <button className="faces" onClick={() => viewSwap(() => setTab('players'))} title="Players online" aria-label={`${users!.length} players online`}>
+            {faces.map((u) => (
+              <img key={u.name} src={avatarUrl(avatarFor(u.name, null))} alt="" width={22} height={22} draggable={false} />
+            ))}
+            {users!.length > faces.length && <span>+{users!.length - faces.length}</span>}
+          </button>
+        )}
       </div>
       <div className="social-body" hidden={tab !== 'chat'}>
         <RoomChat />
       </div>
       <div className="social-body" hidden={tab !== 'players'}>
-        <Players />
+        <Players polled={users} />
       </div>
     </aside>
   )
@@ -943,8 +998,11 @@ export function Lobby() {
   const [account, setAccount] = useState(false)
   const notice = useLobbyNotice()
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to))
+  const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
   const waiting = tables.filter((t) => !t.tournament && t.state === 'WAITING' && !t.seats.some((s) => s.name === username)).length
 
+  // bullets added since What's new was last opened: a count on its star
+  const unseen = useUnseenChanges(page === 'new')
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
     return () => clearInterval(timer)
@@ -983,6 +1041,12 @@ export function Lobby() {
         <span className="spacer" />
         <button className={`icon-btn ${page === 'new' ? 'on' : ''}`} onClick={() => go('new')} title="What's new" aria-label="What's new" data-testid="nav-new">
           <StarIcon />
+          {unseen > 0 && (
+            <b className="nb">
+              {unseen}
+              <span className="sr-only"> new</span>
+            </b>
+          )}
         </button>
         <button className={`icon-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings" aria-label="Settings" data-testid="settings-button">
           <GearIcon />
@@ -994,15 +1058,19 @@ export function Lobby() {
           {/* every page stays mounted, hidden when not on show: the play form, filters and lists keep their state */}
           <div className="lp lp-play" hidden={page !== 'play'}>
             <Motd />
-            <NewGame deckType={deckType} setDeckType={setDeckType} />
+            {/* your own table while it fills takes the place of the play form, which keeps its state underneath */}
+            {mine && <WaitingCard table={mine} />}
+            <div hidden={!!mine}>
+              <NewGame deckType={deckType} setDeckType={setDeckType} />
+            </div>
           </div>
           <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
-            <TablesPanel />
+            <TablesPanel join={page === 'play'} showMine={page === 'tables'} />
           </div>
           {/* only while open: the Play page holds the same saved deck list */}
           {page === 'decks' && (
             <div className="lp lp-decks">
-              <DecksPage />
+              <DecksPage onPlay={() => go('play')} />
             </div>
           )}
           <div className="lp lp-replays" hidden={page !== 'replays'}>
@@ -1023,19 +1091,98 @@ export function Lobby() {
   )
 }
 
-/** The Decks page: the saved decks, and the way into the deck editor. */
-function DecksPage() {
+const SEEN_KEY = 'xmage.seenChanges'
+const CHANGE_COUNT = CHANGES.reduce((n, v) => n + v.items.length, 0)
+/** How many changelog bullets came since What's new was last open; a first visit counts as having seen them all. */
+function useUnseenChanges(open: boolean) {
+  const [seen, setSeen] = useState(() => {
+    const kept = Number(localStorage.getItem(SEEN_KEY) ?? NaN)
+    if (Number.isFinite(kept)) return kept
+    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    return CHANGE_COUNT
+  })
+  useEffect(() => {
+    if (!open || seen === CHANGE_COUNT) return
+    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    setSeen(CHANGE_COUNT)
+  }, [open, seen])
+  return Math.max(0, CHANGE_COUNT - seen)
+}
+
+/** The Decks page: saved and sample decks as cards with their art, to play, edit or delete, and a way to start a new one. */
+function DecksPage({ onPlay }: { onPlay: () => void }) {
+  const { decks, refresh, remove } = useDecks()
+  const registered = useStore((s) => s.registered)
+  const deckText = useStore((s) => s.deckText)
+  const setDeckText = useStore((s) => s.setDeckText)
+  const editDeck = useUi((s) => s.editDeck)
   const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
+  const [kind, setKind] = useState<'all' | 'commander' | 'other'>('all')
+  const [find, setFind] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  useEffect(() => void refresh().catch(() => undefined), [refresh, registered])
+  const size = (text: string) => text.split('\n').reduce((n, l) => n + (Number(/^(?:SB:)?\s*(\d+)/.exec(l)?.[1]) || 0), 0)
+  const all = [...decks.map((d) => ({ name: d.name, text: d.text, saved: d as typeof d | null })), ...SAMPLE_DECKS.map((d) => ({ ...d, saved: null }))].map((d) => ({ ...d, cards: size(d.text) }))
+  const commander = (cards: number) => cards >= 99
+  const count = (k: typeof kind) => all.filter((d) => k === 'all' || commander(d.cards) === (k === 'commander')).length
+  const shown = all.filter((d) => (kind === 'all' || commander(d.cards) === (kind === 'commander')) && d.name.toLowerCase().includes(find.trim().toLowerCase()))
   return (
-    <section className="card-panel decks-page">
-      <div className="shead">
-        <h2>Decks</h2>
+    <section className="decks-page">
+      <div className="decks-head">
+        <div className="seg" role="group" aria-label="Show decks">
+          {(['all', 'commander', 'other'] as const).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {{ all: 'All', commander: 'Commander', other: '60 card' }[k]}
+              <b className="cnt">{count(k)}</b>
+            </button>
+          ))}
+        </div>
+        <input type="search" placeholder="Find a deck" aria-label="Find a deck" value={find} onChange={(e) => setFind(e.target.value)} />
         <span className="spacer" />
         <button className="primary" onClick={() => setEditorOpen(true)}>
           Open the deck editor
         </button>
       </div>
-      <SavedDecks />
+      {problem && <div className="bad small-text">{problem}</div>}
+      <div className="deck-grid">
+        {shown.map((d) => (
+          <article key={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
+            <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            {d.text === deckText && <span className="dt-use">In use</span>}
+            <h3>{d.name}</h3>
+            <span className="muted small-text">
+              {d.cards} cards · {commander(d.cards) ? 'Commander' : 'Constructed'}
+              {!d.saved && ' · sample'}
+            </span>
+            <div className="row">
+              <button className="small primary" onClick={() => (setDeckText(d.text), onPlay())}>
+                Play
+              </button>
+              {d.saved && (
+                <>
+                  <button className="small" onClick={() => editDeck(d.saved!)}>
+                    Edit
+                  </button>
+                  <button
+                    className="small danger"
+                    onClick={async () => {
+                      if (!(await confirmBox('Delete this deck?', `Delete the saved deck “${d.name}”?`, 'Delete', { danger: true }))) return
+                      remove(d.name).then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))
+                    }}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+            </div>
+          </article>
+        ))}
+        <button className="deck-tile add" onClick={() => setEditorOpen(true)}>
+          <b>+</b>
+          New deck
+          <span className="muted small-text">build, paste or import one</span>
+        </button>
+      </div>
     </section>
   )
 }

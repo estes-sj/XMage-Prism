@@ -23,7 +23,7 @@ test('play a duel against the computer and concede', async ({ page }) => {
   await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()
-  await expect(page.getByRole('heading', { name: 'Tables' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Tables|Join a table)/ })).toBeVisible()
 })
 
 test('Undo is offered after tapping a land and asks the engine to undo', async ({ page }) => {
