@@ -31,17 +31,19 @@ final class BotSim {
     static final int MAX_EXPAND = 16;
     private static final long CALL_MS = 8_000;
     /**
-     * Every unexpanded node holds a game copy (measured: about 1.3 MB on Commander boards, 2 MB budgeted). All open
-     * trees together may hold half the heap in copies, so bots never run the server out of memory (production exits on
-     * an OutOfMemoryError). On a 4 GB heap that is 1024 copies.
+     * Every unexpanded node holds a game copy (measured at skill 5 from turn 10: live heap against open nodes over three
+     * full collections, about 2.5 MB each; 3 MB budgeted). All open trees together may hold half the heap in copies, so
+     * bots never run the server out of memory (production exits on an OutOfMemoryError). On a 4 GB heap: 682 copies.
      */
-    static final long COPY_BYTES = 2L << 20;
+    static final long COPY_BYTES = 3L << 20;
     static final int COPY_BUDGET = (int) Math.max(64, Runtime.getRuntime().maxMemory() / 2 / COPY_BYTES);
     /** game copies held per open tree */
     private static final Map<String, Integer> COPIES = new java.util.concurrent.ConcurrentHashMap<>();
     /**
-     * The old generation as the last collection of it left it: what is really live, mad's look-ahead included. Copies
-     * on late boards run bigger than budgeted, so past 60% of the heap no simulation grows either.
+     * The old generation as the last collection left it, mad's look-ahead included. After a young collection that still
+     * counts garbage only a mixed or full collection frees (1.9-2.3 GB read while 0.4-0.5 GB was live), so it is only a
+     * backstop: past 80% of the heap no simulation grows. (The out-of-memory exits seen in benches were mad's own
+     * look-ahead: about 1700 game copies live with no bot tree open.)
      */
     private static final java.lang.management.MemoryPoolMXBean OLD = java.lang.management.ManagementFactory.getMemoryPoolMXBeans()
             .stream().filter(p -> p.getType() == java.lang.management.MemoryType.HEAP && p.getName().contains("Old"))
@@ -99,7 +101,7 @@ final class BotSim {
         long maxMb = Runtime.getRuntime().maxMemory() >> 20;
         int copies = copies();
         long old = oldAfterGcMb();
-        if (copies >= COPY_BUDGET || old > maxMb * 6 / 10) {
+        if (copies >= COPY_BUDGET || old > maxMb * 8 / 10) {
             String why = copies >= COPY_BUDGET ? copies + " of " + COPY_BUDGET + " game copies"
                     : "heap " + old + " of " + maxMb + " MB in use after collection";
             throw new IllegalArgumentException("The server has no memory to spare for simulations right now (" + why + ").");
