@@ -278,12 +278,12 @@ export function PromptBar() {
           className="undo"
           data-testid="undo"
           title="Take back your last action"
-          disabled={idle || shown.type !== 'GAME_SELECT' || !canUndo}
+          disabled={idle || shown.type !== 'GAME_SELECT' || !canUndo || !!shown.event.options?.possibleBlockers}
           onClick={async () => {
             await playerAction('UNDO', null, true)
-            // the engine keeps waiting on the attack or block prompt it sent before the undo, whose list of creatures no
-            // longer fits the board; an empty answer makes it ask again with a fresh one
-            if (state?.step === 'DECLARE_ATTACKERS' || state?.step === 'DECLARE_BLOCKERS') await useStore.getState().answerUuid(null)
+            // the engine keeps waiting on the attack prompt it sent before the undo, whose list of creatures no longer fits
+            // the board; an empty answer makes it ask again with a fresh one. Blocks have no undo, Reset blocks takes them back
+            if (state?.step === 'DECLARE_ATTACKERS') await useStore.getState().answerUuid(null)
           }}
         >
           Undo

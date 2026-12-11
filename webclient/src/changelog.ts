@@ -23,8 +23,10 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-08',
+    date: '2026-12-09',
     items: [
+      feature('Reset blocks: while you choose blockers, one button takes back every block you set so you can start over'),
+      fix('Undo is grayed out while you choose blockers: the server cannot undo a block, so the button did nothing'),
       feature('A new computer opponent, Oxide (bot): pick it in New game, Computer opponents. It looks a few moves ahead in shuffled copies of the game, so it never sees your hand or its next draws. Skill 1 to 10 sets how long it thinks'),
       feature('Long lists in the lobby, like players online and finished matches, scroll in their own box with the column names kept in view, so the chat stays on screen'),
       feature('A new name and icon: XMage Prism, with the five colors set in gold'),
