@@ -261,22 +261,22 @@ const GEN: Record<SoundKey, Gen> = {
       return Math.tanh((ring + cl) * 1.2) * 0.8
     }), sr, 60)
   },
-  // a quick riffle with a squared-up tap
+  // a muffled riffle with a felt tap
   shuffle: (sr) => {
     const flicks: number[] = []
-    for (let at = 0.02, n = 0; at < 0.3; n++) {
+    for (let at = 0.03, n = 0; at < 0.38; n++) {
       flicks.push(at)
-      at += 0.02 - 0.011 * Math.min(1, n / 14)
+      at += 0.026 - 0.01 * Math.min(1, n / 14)
     }
-    const b = band(sr, 1500, 6000)
-    const l = lp(sr, 500)
-    return fade(make(sr, 0.45, (t) => {
+    const b = band(sr, 250, 1100)
+    const l = lp(sr, 250)
+    return fade(make(sr, 0.6, (t) => {
       let e = 0
-      for (const at of flicks) if (t >= at && t - at < 0.03) e += Math.exp(-(t - at) * 220)
+      for (const at of flicks) if (t >= at && t - at < 0.06) e += Math.min(1, (t - at) / 0.005) * Math.exp(-(t - at) * 85)
       const n = rnd()
-      const tap = t >= 0.34 ? (l(n) * 5 + Math.sin(TAU * 110 * (t - 0.34))) * Math.exp(-(t - 0.34) * 40) * 0.35 : 0
-      return b(n) * e * 1.4 + tap
-    }), sr)
+      const tap = t >= 0.45 ? (l(n) * 4 + Math.sin(TAU * 80 * (t - 0.45))) * Math.exp(-(t - 0.45) * 30) * 0.4 : 0
+      return b(n) * e + tap
+    }), sr, 60)
   },
   // a quick dense rattle that skitters to a stop
   dice_roll: (sr) => {
@@ -296,9 +296,9 @@ const GEN: Record<SoundKey, Gen> = {
 }
 
 /** peak level of each sound, so a new design is as loud as the one it replaced */
-const LEVEL: Record<SoundKey, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, exile: 0.2, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.5, dice_roll: 0.55 }
+const LEVEL: Record<SoundKey, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, exile: 0.2, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.2, dice_roll: 0.55 }
 /** last touch: shift by semitones (length moves too) or soften the top */
-const AFTER: Partial<Record<SoundKey, number | 'mellow'>> = { tap: -3, combat_hit: -3, life_gain: 'mellow', victory: 3, defeat: -3, ui_click: -3, prompt_open: 'mellow', whisper: -3, player_join: -3, player_leave: -3, impact_heavy: 3, impact_epic: 'mellow', heartbeat: 'mellow', exile: -3, projectile_impact: -3, shuffle: -3, dice_roll: 'mellow' }
+const AFTER: Partial<Record<SoundKey, number | 'mellow'>> = { tap: -3, combat_hit: -3, life_gain: 'mellow', victory: 3, defeat: -3, ui_click: -3, prompt_open: 'mellow', whisper: -3, player_join: -3, player_leave: -3, impact_heavy: 3, impact_epic: 'mellow', heartbeat: 'mellow', exile: -3, projectile_impact: -3, dice_roll: 'mellow' }
 
 export function synthesizeSound(ctx: AudioContext, key: SoundKey): AudioBuffer {
   const sr = ctx.sampleRate

@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-09',
     items: [
+      feature('The shuffle sound is softer: a quiet, muffled riffle instead of a bright, loud one'),
       fix('A face-down card on top of your exile pile still shows its picture, with a small Face down label that fits the pile'),
       fix('Your library, graveyard and exile piles keep their places when a count reaches two digits'),
       fix('In a fight with first strike, only creatures with first or double strike swing in the first strike step, so the others no longer swing twice'),
