@@ -5,6 +5,8 @@ services:
       dockerfile: docker/Dockerfile
     image: xmage-prism/server:dev
     restart: unless-stopped
+    # a ceiling above the heap (XMAGE_HEAP) for thread stacks and buffers, so a busy server cannot starve the rest of the machine
+    mem_limit: "${XMAGE_MEM_LIMIT:-6g}"
     # the original client opens a second connection to the name the server gives it, which is this host name: set
     # SWING_HOST to the address other machines use with SWING_BIND=0.0.0.0, the default works on this machine
     hostname: "${SWING_HOST:-localhost}"
