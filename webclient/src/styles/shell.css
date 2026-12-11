@@ -656,6 +656,9 @@
 .lobby .lp-new .wc-body {
   height: auto;
   max-height: none;
+  /* the page scrolls, not the list: as a box that keeps the wheel it stopped the page under the pointer */
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 
 /* ---------- sign-in: a landing page, the form on the left, a wall of cards on the right ---------- */
