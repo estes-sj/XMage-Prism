@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('Oxide (bot) looks at about twice as many positions in the same thinking time, so it plans further ahead at every skill'),
       feature('Oxide (bot) uses its optional abilities (\u201cyou may\u201d) unless they cost a sacrifice, life or a discard'),
+      fix('Oxide (bot) no longer freezes a game when a spell with multikicker asks how many times to kick it')
       fix('Oxide (bot) pays mana with its lands and mana abilities, colors first, and no longer taps the same land over and over'),
       fix('Oxide (bot) no longer keeps retrying a card the game would not let it play'),
       fix('Rolling back to an earlier turn now works in games against Oxide (bot): it accepts the request, and its look-ahead no longer erases the turns you can go back to'),
