@@ -25,6 +25,12 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-09',
     items: [
+      feature('A new lobby: Play, Tables, Decks and Replays along the top, What’s new and Settings as pages of their own, and chat and players sharing one panel on the right. Account, shortcuts, feedback and sign out sit in the menu under your avatar'),
+      feature('The Play page shows your deck over its own art, next to the kind of game and the Play button'),
+      feature('Tables show as cards or as a list, your pick is remembered'),
+      feature('A new sign-in page: the servers as tiles, the password folded away until you need it, and a slow wall of cards beside it'),
+      feature('The first-time setup is one window with its steps down the side, a progress bar, and a preview of your table beside Look and Board'),
+      feature('Pages, tabs and setup steps change smoothly: the highlight glides to the new choice, the setup window grows or shrinks to fit, and nothing moves with motion turned off'),
       feature('Reset blocks: while you choose blockers, one button takes back every block you set so you can start over'),
       fix('Undo is grayed out while you choose blockers: the server cannot undo a block, so the button did nothing'),
       feature('A new computer opponent, Oxide (bot): pick it in New game, Computer opponents. It looks a few moves ahead in shuffled copies of the game, so it never sees your hand or its next draws. Skill 1 to 10 sets how long it thinks'),
