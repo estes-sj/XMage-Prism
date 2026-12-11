@@ -94,6 +94,30 @@ final class WebSession {
         return sessionId;
     }
 
+    /**
+     * The player's address for the engine (admin console, bans). A socket from a private address is our own proxy
+     * (nginx, cloudflared), so its forwarded header names the player; anyone else could fake that header, so their
+     * socket address counts.
+     */
+    static String clientIp(java.net.InetAddress socket, String cfConnectingIp, String forwardedFor) {
+        if (socket == null) {
+            return "";
+        }
+        boolean proxy = socket.isLoopbackAddress() || socket.isSiteLocalAddress() || socket.isLinkLocalAddress()
+                || (socket.getAddress().length == 16 && (socket.getAddress()[0] & 0xfe) == 0xfc);
+        if (proxy) {
+            if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
+                return cfConnectingIp.trim();
+            }
+            if (forwardedFor != null && !forwardedFor.isBlank()) {
+                // nginx appends the address it saw, so the last entry is the one no client could write
+                String[] hops = forwardedFor.split(",");
+                return hops[hops.length - 1].trim();
+            }
+        }
+        return socket.getHostAddress();
+    }
+
     String userName() {
         return userName;
     }
@@ -101,7 +125,10 @@ final class WebSession {
     /** Registers this connection with the session manager, the same call the remoting listener makes. */
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
-        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ws.host()));
+        java.net.SocketAddress socket = ws.session.getRemoteAddress();
+        String ip = clientIp(socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null,
+                ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ip));
         send("hello", payload -> {
             payload.put("sessionId", sessionId);
             payload.put("serverVersion", Main.getVersion().toString());
