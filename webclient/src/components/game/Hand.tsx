@@ -163,8 +163,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
           {name} <b>{cards.length}</b>
         </span>
         <span className={`pile-cards ${cards.length ? '' : 'empty'}`} data-zone={z}>
-          {/* a face-down card shows its back: its picture with a "Face down" label does not fit a pile this small */}
-          {cards.length > 0 && (cards[cards.length - 1].faceDown ? <span className="card-back" /> : <CardImage card={cards[cards.length - 1]} />)}
+          {cards.length > 0 && <CardImage card={cards[cards.length - 1]} />}
         </span>
       </button>
     )
