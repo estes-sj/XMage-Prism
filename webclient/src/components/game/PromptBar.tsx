@@ -243,6 +243,7 @@ export function PromptBar() {
           <>
             {primary('Done', 'done', () => void answerBoolean(true), '↵ ␣')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
+            {e.specialButton === 'All attack' && <span className="prompt-hint">Shift-click a pile to send all of it</span>}
           </>
         )}
 

@@ -251,6 +251,18 @@ describe('diffGame', () => {
     expect(diffGame(before, next)).toContainEqual(expect.objectContaining({ kind: 'strike', first: false, hits: [{ attacker: group.attackers[0], target: group.blockers[0] }] }))
     expect(kinds(diffGame(next, clone(next)))).not.toContain('strike')
   })
+
+  it('strikes only with first strikers in the first strike step, and with the others after', () => {
+    const before = block.game as unknown as Game
+    const first = clone(before)
+    first.step = 'FIRST_COMBAT_DAMAGE'
+    expect(kinds(diffGame(before, first))).not.toContain('strike')
+    const swift = clone(before)
+    const attacker = swift.players.flatMap((p) => p.battlefield).find((c) => c.id === before.combat[0].attackers[0])!
+    attacker.rules = [...attacker.rules, 'First strike']
+    expect(diffGame(swift, { ...clone(swift), step: 'FIRST_COMBAT_DAMAGE' })).toContainEqual(expect.objectContaining({ kind: 'strike', first: true }))
+    expect(kinds(diffGame({ ...clone(swift), step: 'FIRST_COMBAT_DAMAGE' }, { ...clone(swift), step: 'COMBAT_DAMAGE' }))).not.toContain('strike')
+  })
 })
 
 describe('wasCountered', () => {

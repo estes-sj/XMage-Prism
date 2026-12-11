@@ -328,7 +328,7 @@ const DEFAULT_OPTIONS = {
   password: '',
   winsNeeded: 1,
   skillLevel: 'CASUAL',
-  timeLimit: 'NONE',
+  timeLimit: 'MIN_120',
   bufferTime: 'NONE',
   attackOption: 'MULTIPLE',
   range: 'ALL',
@@ -357,9 +357,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   // the gateway's MONTE_CARLO_MIN_SKILL: Monte Carlo plays badly on short think times
   const minSkill = aiKind === 'COMPUTER_MONTE_CARLO' ? 4 : 1
   const rpc = useStore((s) => s.rpc)
-  const [aiDeck, setAiDeck] = useKept<'random' | 'precon' | 'same' | 'generated' | 'saved'>('lobby.aiDeck', 'random')
+  const [aiDeck, setAiDeck] = useKept<'random' | 'precon' | 'same' | 'generated' | 'saved'>('lobby.aiDeck', 'precon')
   /** the bracket of the computers' random deck or precon in a commander game: 0 any, -1 that of my deck */
-  const [bracket, setBracket] = useKept('lobby.bracket', 0)
+  const [bracket, setBracket] = useKept('lobby.bracket', -1)
   /** each computer's own settings, or null when they all share the ones above */
   const [each, setEach] = useKept<BotSetup[] | null>('lobby.each', null)
   const minSkillOf = (kind: string) => (kind === 'COMPUTER_MONTE_CARLO' ? 4 : 1)

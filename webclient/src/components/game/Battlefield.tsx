@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from 'react'
+import { memo, useMemo, useRef, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { layoutBattlefield, type Layout } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
@@ -24,6 +24,8 @@ interface CellProps {
   attacking: boolean
   blocking: boolean
   stacked: number
+  /** the ids of the cards in this card's pile, top last */
+  pile: string[] | undefined
   compact: boolean
   /** your creature while you declare attackers */
   declares: boolean
@@ -36,7 +38,7 @@ interface CellProps {
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
@@ -55,7 +57,10 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       style={{ transform: `translate(${x + shift}px, ${y}px)${turn}`, zIndex: z + (uuid ? 10000 : 0), transitionDelay: ripple && !tapped ? `${Math.round(x / 4)}ms` : undefined }}
       onClick={
         uuid
-          ? () => {
+          ? (e: MouseEvent) => {
+              // shift-click a pile while declaring: every creature in it attacks, the clicked one first
+              const rest = declares && e.shiftKey && pile && !attacking ? pile.filter((id) => id !== uuid) : []
+              useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
               if (declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
               void useStore.getState().answerUuid(uuid)
             }
@@ -109,6 +114,12 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     return map
   }, [layout])
 
+  const pileOf = useMemo(() => {
+    const map = new Map<string, string[]>()
+    layout?.stacks.forEach((s) => s.ids.length > 1 && s.ids.forEach((id) => map.set(id, s.ids)))
+    return map
+  }, [layout])
+
   const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')
 
   const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
@@ -152,6 +163,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 attacking={attackers.has(card.id)}
                 blocking={blockers.has(card.id)}
                 stacked={stackSize.get(card.id) ?? 1}
+                pile={pileOf.get(card.id)}
                 compact={tiles}
                 ripple={untapping}
                 declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}

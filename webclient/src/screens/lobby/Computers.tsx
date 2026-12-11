@@ -28,7 +28,7 @@ const COLORS: { c: string; name: string; bg: string }[] = [
   { c: 'G', name: 'Green', bg: '#4f9a62' },
 ]
 
-export const newBot = (kind: string, skill: number): BotSetup => ({ kind, skill, deck: 'precon', bracket: 0, colors: '', text: '', summary: '' })
+export const newBot = (kind: string, skill: number): BotSetup => ({ kind, skill, deck: 'precon', bracket: -1, colors: '', text: '', summary: '' })
 
 /** The seat as the server takes it: a deck made ahead or a saved deck goes as its list. */
 /** how each kind of computer player is named in the lobby */

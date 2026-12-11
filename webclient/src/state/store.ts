@@ -1036,6 +1036,9 @@ export const useStore = create<Store>((set, get) => {
       const g = get().game
       if (g?.prompt?.type === 'GAME_SELECT' && value && useUi.getState().holdPriority && !g.watching) await send('playerAction', { action: 'HOLD_PRIORITY', data: null }, false)
       if (value) noteTarget(g?.state, g?.prompt, value)
+      // the defender picked for the first creature of a shift-clicked pile is reused for the rest
+      const q = useUi.getState().attackQueue
+      if (q && !q.defender && value && g?.prompt?.type === 'GAME_TARGET') useUi.setState({ attackQueue: { ...q, defender: value } })
       return send('playerUUID', { value }, true)
     },
     answerInteger: (value) => send('playerInteger', { value }, true),

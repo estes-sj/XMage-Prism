@@ -36,7 +36,7 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
 }
 
 /** Ids from one of the engine's prompt options, which the gateway passes as text, "[id, id]". */
-const optionIds = (prompt: Pick<Prompt, 'event'>, key: string): string[] => prompt.event.options?.[key]?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? []
+export const optionIds = (prompt: Pick<Prompt, 'event'>, key: string): string[] => prompt.event.options?.[key]?.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? []
 
 /** The targets already picked in a multi-target prompt. */
 export const chosenTargets = (prompt: Pick<Prompt, 'event'>) => optionIds(prompt, 'chosenTargets')
