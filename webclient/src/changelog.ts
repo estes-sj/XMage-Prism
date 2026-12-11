@@ -23,8 +23,9 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-09',
+    date: '2026-12-10',
     items: [
+      fix('Rolling back to an earlier turn now works in games against Oxide (bot): it accepts the request, and its look-ahead no longer erases the turns you can go back to'),
       feature('The shuffle sound is softer: a quiet, muffled riffle instead of a bright, loud one'),
       fix('A face-down card on top of your exile pile still shows its picture, with a small Face down label that fits the pile'),
       fix('Your library, graveyard and exile piles keep their places when a count reaches two digits'),
