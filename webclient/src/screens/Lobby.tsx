@@ -1,6 +1,6 @@
 import { WhatsChanged } from './lobby/WhatsChanged'
 import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
@@ -169,8 +169,10 @@ function DeckBox({ deckType }: { deckType: string }) {
   const [overFace, setOverFace] = useState(false)
   const zoomed = useZoom(overFace && face?.card ? face.card : null)
 
+  // the deck's own art fills the panel behind it
+  const art = face?.card ? imageCandidates(toCard(face.card), 'art_crop')[0] : undefined
   return (
-    <div className="ps-deck">
+    <div className="ps-deck" style={art ? ({ '--deck-art': `url("${art}")` } as CSSProperties) : undefined}>
       <h2>Your deck</h2>
       {deckText.trim() && (
         <div className="deck-card" data-testid="deck-card">

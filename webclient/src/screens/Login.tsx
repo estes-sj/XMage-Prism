@@ -1,9 +1,9 @@
 import { Spinner } from '../components/Loading'
-import { ManaSymbol } from '../lib/richText'
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
 import { useDocsUrl, useSignInPlaces } from '../lib/useDocs'
-import { avatarUrl } from '../lib/looks'
+import { imageCandidates } from '../images/resolver'
+import type { Card } from '../protocol/messages'
 import { defaultGatewayUrl } from '../net/gateway'
 import { ForgotPassword } from './Account'
 import { useStore } from '../state/store'
@@ -45,28 +45,32 @@ function savedName(): string {
   }
 }
 
-export function Pips() {
-  return (
-    <span className="pips" aria-hidden="true">
-      {['W', 'U', 'B', 'R', 'G'].map((c) => (
-        <ManaSymbol key={c} symbol={c} size={20} />
-      ))}
-    </span>
-  )
-}
+/** Cards for the wall beside the sign-in: set and collector number, each a well known printing. */
+const WALL = [
+  ['C16', '28', 'LEA', '161', 'DOM', '1', 'NEO', '226'],
+  ['M13', '139', '2XM', '2', 'C17', '36', 'WOE', '1'],
+  ['MH2', '267', 'C15', '49', 'MKM', '1', 'LTR', '246'],
+  ['RTR', '206', 'ONE', '1', 'ELD', '151', 'ZNR', '1'],
+].map((col) => Array.from({ length: col.length / 2 }, (_, i) => imageCandidates({ setCode: col[2 * i], number: col[2 * i + 1] } as Card, 'normal')[0] ?? ''))
 
-const FAN = ['10', '14', '18', '22', '26', '30', '12']
-
-/** A fan of portraits along the bottom of the page, like a hand of cards held at the table. */
-export function Portraits() {
+/** A tilted wall of cards drifting slowly up and down beside the sign-in. Still when motion is off, gone on a phone. */
+function CardWall() {
   return (
-    <div className="portraits" aria-hidden="true">
-      {FAN.map((id, i) => (
-        <img key={id} src={avatarUrl(id)} alt="" draggable={false} style={{ ['--i' as string]: i - (FAN.length - 1) / 2 }} />
-      ))}
+    <div className="lwall" aria-hidden="true">
+      <div className="tilt">
+        {WALL.map((col, j) => (
+          <div key={j} className="col">
+            {[...col, ...col].map((src, i) => (
+              <img key={i} src={src} alt="" draggable={false} loading="lazy" className={j === 1 && i === 1 ? 'hot' : undefined} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
+
+const PW_KEY = 'xmage.pwOpen'
 
 export function Login() {
   const docs = useDocsUrl()
@@ -78,6 +82,22 @@ export function Login() {
   const [name, setName] = useState(savedName)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
+  // the password folds away: most players never register a name
+  const [pwOpen, setPwOpen] = useState(() => {
+    try {
+      return localStorage.getItem(PW_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  const togglePw = (open: boolean) => {
+    setPwOpen(open)
+    try {
+      localStorage.setItem(PW_KEY, open ? '1' : '0')
+    } catch {
+      // not remembered, fine
+    }
+  }
   const [forgot, setForgot] = useState(false)
   const places = useSignInPlaces()
   const hosted = elsewhere(places.hostedUrl)
@@ -99,104 +119,122 @@ export function Login() {
     }
   }
 
+  const servers = [
+    { value: 'here', name: 'This server', detail: location.host },
+    ...(hosted ? [{ value: 'hosted', name: 'XMage Prism', detail: new URL(hosted).host }] : []),
+    ...places.remoteServers.map((r) => ({ value: `r:${r.host}:${r.port}`, name: r.name, detail: r.host })),
+    ...(places.remoteCustom ? [{ value: 'custom', name: 'Another server', detail: 'type its address' }] : []),
+  ]
+
   return (
-    <div className="center">
-      <Portraits />
-      <form
-        className="card-panel login"
-        onSubmit={(e) => {
-          e.preventDefault()
-          // the hosted XMage Prism is its own site, with its own sign-in
-          if (server === 'hosted') return void location.assign(hosted)
-          try {
-            localStorage.setItem(NAME_KEY, name)
-          } catch {
-            // not remembering the name is fine
-          }
-          void (creating ? register(defaultGatewayUrl(), name, password) : connect(defaultGatewayUrl(), name, password, remote))
-        }}
-      >
-        <h1 className="wordmark">XMage</h1>
-        <Pips />
-        <p className="muted">Name yourself, planeswalker, to join the server.</p>
-        {(hosted || places.remoteServers.length > 0 || places.remoteCustom) && (
-          <label className="arrive">
-            Server
-            <select value={server} onChange={(e) => choose(e.target.value)} data-testid="server-choice">
-              <option value="here">This server ({location.host})</option>
-              {hosted && <option value="hosted">XMage Prism at {new URL(hosted).host}</option>}
-              {places.remoteServers.map((r) => (
-                <option key={`${r.host}:${r.port}`} value={`r:${r.host}:${r.port}`}>
-                  {r.name} ({r.host})
-                </option>
-              ))}
-              {places.remoteCustom && <option value="custom">Another XMage server…</option>}
-            </select>
-          </label>
-        )}
-        {server === 'custom' && (
-          <span className="row login-custom">
-            <input aria-label="Server address" value={customHost} onChange={(e) => setCustomHost(e.target.value)} placeholder="xmage.example.org" />
-            <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
+    <div className="login-page">
+      <CardWall />
+      <div className="lcol">
+        <div className="lbrand">
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={44} height={44} />
+          <span className="wordmark">
+            XMage <span>Prism</span>
           </span>
-        )}
-        {remote && (
-          <p className="muted small-text" data-testid="remote-note">
-            You play on that server through this one. It must run the same XMage version; your saved boards, table toys, uploaded token art and registered name stay here.
-          </p>
-        )}
-        {server === 'hosted' ? (
-          <p className="muted small-text">That XMage Prism opens in this window, sign in there.</p>
-        ) : (
-          <>
-        <label>
-          Username
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} />
-        </label>
-        <label>
-          Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
-        </label>
-        {!remote && (
-          <label className="row">
-            <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
-          </label>
-        )}
-          </>
-        )}
-        <button className="primary" disabled={!valid || busy}>
-          {busy ? (
-            <>
-              <Spinner />
-              Connecting…
-            </>
-          ) : server === 'hosted' ? (
-            'Go there'
-          ) : (
-            'Connect'
+        </div>
+        <h1 className="ltitle">Play Magic in your browser.</h1>
+        <p className="lsub">Every card the XMage engine knows, against people or the computer. No install, no account needed.</p>
+        <form
+          className="lform"
+          aria-label="Sign in"
+          onSubmit={(e) => {
+            e.preventDefault()
+            // the hosted XMage Prism is its own site, with its own sign-in
+            if (server === 'hosted') return void location.assign(hosted)
+            try {
+              localStorage.setItem(NAME_KEY, name)
+            } catch {
+              // not remembering the name is fine
+            }
+            void (creating ? register(defaultGatewayUrl(), name, password) : connect(defaultGatewayUrl(), name, password, remote))
+          }}
+        >
+          {servers.length > 1 && (
+            <fieldset className="srv arrive" data-testid="server-choice">
+              <legend className="lbl">Server</legend>
+              {servers.map((o) => (
+                <label key={o.value} className={server === o.value ? 'on' : ''}>
+                  <input type="radio" name="server" value={o.value} checked={server === o.value} onChange={() => choose(o.value)} />
+                  <b>{o.name}</b>
+                  <small>{o.detail}</small>
+                </label>
+              ))}
+            </fieldset>
           )}
-        </button>
-        {!remote && server !== 'hosted' && (
-          <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
-            Forgot password?
+          {server === 'custom' && (
+            <span className="row login-custom">
+              <input aria-label="Server address" value={customHost} onChange={(e) => setCustomHost(e.target.value)} placeholder="xmage.example.org" />
+              <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
+            </span>
+          )}
+          {remote && (
+            <p className="muted small-text" data-testid="remote-note">
+              You play on that server through this one. It must run the same XMage version; your saved boards, table toys, uploaded token art and registered name stay here.
+            </p>
+          )}
+          {server === 'hosted' ? (
+            <p className="muted small-text">That XMage Prism opens in this window, sign in there.</p>
+          ) : (
+            <>
+              <label className="lname">
+                <span className="lbl">Your name</span>
+                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} autoComplete="username" />
+              </label>
+              <details className="lpw" open={pwOpen || creating} onToggle={(e) => togglePw((e.currentTarget as HTMLDetailsElement).open)}>
+                <summary>{remote ? 'That server wants a password' : 'I have a registered name'} <span className="muted">(password)</span></summary>
+                <label>
+                  <span className="lbl">Password</span>
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
+                </label>
+                {!remote && (
+                  <label className="row check">
+                    <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
+                  </label>
+                )}
+                {!remote && (
+                  <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
+                    Forgot password?
+                  </button>
+                )}
+              </details>
+            </>
+          )}
+          <button className="play lgo" disabled={!valid || busy}>
+            <span className="go-icon" aria-hidden="true">
+              {busy ? (
+                <Spinner />
+              ) : (
+                <svg viewBox="0 0 24 24">
+                  <path d="M7 4.5v15l12-7.5z" />
+                </svg>
+              )}
+            </span>
+            <strong>{busy ? 'Connecting…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
           </button>
-        )}
-        <div className="demo-links" data-testid="demo-links">
+          {server === 'here' && !creating && <div className="muted small-text lhint">Register a name later to keep your decks on the server</div>}
+        </form>
+        <div className="loff" data-testid="demo-links">
           <span className="muted small-text">No server? Play a captured game offline:</span>
-          <span className="row wrap">
-            {fixtureNames().filter((n) => !n.includes('-')).map((n) => (
-              <a key={n} href={`#/demo/${n}`}>
+          {fixtureNames()
+            .filter((n) => !n.includes('-'))
+            .map((n) => (
+              <a key={n} className="chip" href={`#/demo/${n}`}>
                 {DEMO_TITLES[n] ?? n}
               </a>
             ))}
-          </span>
-          {docs && (
+        </div>
+        {docs && (
+          <div className="lfoot small-text">
             <a href={docs} target="_blank" rel="noopener noreferrer" data-testid="docs-link">
               Documentation
             </a>
-          )}
-        </div>
-      </form>
+          </div>
+        )}
+      </div>
       {forgot && <ForgotPassword onClose={() => setForgot(false)} />}
     </div>
   )

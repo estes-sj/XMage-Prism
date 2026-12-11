@@ -47,7 +47,7 @@ test('signing in names its steps, and the lobby lists shimmer until their first 
   const me = uniqueName('load')
   await page.goto('/')
   await page.getByPlaceholder(/letters, digits/).fill(me)
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
 
   // the tables are on their way: the veil says which step it is on, the earlier ones ticked off
   const veil = page.getByTestId('loading')
@@ -77,7 +77,8 @@ test('signing in names its steps, and the lobby lists shimmer until their first 
   await expect(finished.locator('tr.skel-row')).toHaveCount(0)
   // the count comes with the list, and this player is in it
   await expect(players.locator('h2')).toHaveText(/Players online \(\d+\)/)
-  await expect(players).toContainText(me)
+  // the list is polled every 10 s and the server's own copy lags a little
+  await expect(players).toContainText(me, { timeout: 15_000 })
 })
 
 test('a request the server never answers gives up with a message, and the button works again', async ({ page }) => {

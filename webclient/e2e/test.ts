@@ -40,6 +40,10 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
           // the lobby's full table form and decklist open, as most specs fill them in
           localStorage.setItem('xmage.allOptions', '1')
           localStorage.setItem('xmage.editList', '1')
+          // the tables as the list most specs read rows from; the lobby's own default is cards
+          localStorage.setItem('xmage.tablesView', 'list')
+          // the sign-in's password field unfolded, as the account specs type into it
+          localStorage.setItem('xmage.pwOpen', '1')
           // the board changes at once, as the specs expect; the animation specs turn it back on
           const settings = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
           localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false } }))

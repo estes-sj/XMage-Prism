@@ -9,7 +9,7 @@ async function register(page: Page, name: string, password: string) {
   await page.getByPlaceholder(/letters, digits/).fill(name)
   await page.getByPlaceholder('at least 8 characters').or(page.getByPlaceholder('only if the name is registered')).fill(password)
   await page.getByLabel('Register this name with that password').check()
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
   const dialog = page.getByTestId('recovery-code')
   await expect(dialog).toBeVisible()
   const code = (await page.getByTestId('recovery-code-value').textContent())!
@@ -25,7 +25,7 @@ async function register(page: Page, name: string, password: string) {
 async function signOut(page: Page) {
   await page.getByTestId('user-menu').click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
-  await expect(page.getByRole('button', { name: 'Connect' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
 }
 
 async function forgot(page: Page, name: string, code: string, password: string) {
@@ -60,10 +60,10 @@ test('a registered name resets its password with the recovery code, which works 
   // the old password no longer works, the new one does
   await page.getByPlaceholder(/letters, digits/).fill(name)
   await page.getByPlaceholder('only if the name is registered').fill('first-password')
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByRole('alert')).toContainText('Wrong password')
   await page.getByPlaceholder('only if the name is registered').fill('second-password')
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
   await signOut(page)
 
@@ -117,12 +117,12 @@ test('after five wrong passwords the name is locked for a while, even for the ri
   await page.getByPlaceholder(/letters, digits/).fill(name)
   for (let i = 0; i < 5; i++) {
     await page.getByPlaceholder('only if the name is registered').fill(`wrong-password-${i}`)
-    await page.getByRole('button', { name: 'Connect' }).click()
+    await page.getByRole('button', { name: 'Enter the lobby' }).click()
     await expect(page.getByRole('alert')).toContainText('Wrong password')
     await page.getByRole('alert').click()
   }
   await page.getByPlaceholder('only if the name is registered').fill('first-password')
-  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByRole('alert')).toContainText('Too many wrong passwords')
 })
 

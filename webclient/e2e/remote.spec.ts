@@ -9,9 +9,9 @@ test.describe.configure({ timeout: 300_000 })
 
 async function selfLogin(p: Page, name: string) {
   await p.goto('/')
-  await p.getByTestId('server-choice').selectOption({ label: 'Self (localhost)' })
+  await p.getByTestId('server-choice').getByRole('radio', { name: /Self/ }).check()
   await p.getByPlaceholder(/letters, digits/).fill(name)
-  await p.getByRole('button', { name: 'Connect' }).click()
+  await p.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(p.getByText(`Signed in as ${name} on localhost`)).toBeAttached({ timeout: 40_000 })
 }
 
@@ -42,11 +42,11 @@ test('with HOSTED_URL set, the sign-in page can send you to that XMage Prism', a
   await page.route('https://tabletop.example.org/**', (r) => r.fulfill({ body: '<title>other tabletop</title>', contentType: 'text/html' }))
   await page.goto('/')
   const choice = page.getByTestId('server-choice')
-  const hosted = choice.locator('option[value=hosted]')
-  await expect(choice.locator('option').last()).toBeAttached()
+  const hosted = choice.locator('input[value=hosted]')
+  await expect(choice.getByRole('radio').last()).toBeAttached()
   await page.waitForTimeout(500) // the server's list arrives with config.json
   test.skip(!(await hosted.count()), 'needs a test server with HOSTED_URL=https://tabletop.example.org')
-  await choice.selectOption('hosted')
-  await page.getByRole('button', { name: /Go|Open|Connect/ }).first().click()
+  await hosted.check()
+  await page.getByRole('button', { name: /Go there|Enter the lobby/ }).first().click()
   await expect(page).toHaveURL(/tabletop\.example\.org/)
 })

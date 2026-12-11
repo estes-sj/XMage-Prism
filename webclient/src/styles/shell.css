@@ -465,3 +465,479 @@
     display: none;
   }
 }
+
+/* ---------- the Play page: your deck on the left over its own art, the game and Play on the right ---------- */
+.lobby .play-strip {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: 'deck mode' 'deck go';
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.lobby .play-strip > .ps-deck {
+  grid-area: deck;
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 26px;
+  border-right: 1px solid #ffffff12;
+}
+.lobby .play-strip > .ps-deck::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #0b0907f2 0%, #0b0907cc 50%, #0b090788 100%),
+    var(--deck-art, none) center 25% / cover;
+  transition: opacity 0.4s;
+}
+.lobby .play-strip > .ps-mode {
+  grid-area: mode;
+  padding: 20px 22px 0;
+}
+.lobby .play-strip > .go {
+  grid-area: go;
+  align-self: end;
+  padding: 16px 22px 22px;
+}
+.lobby .play-strip .mode-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.lobby .play-strip .mode-tiles .art {
+  height: 54px;
+}
+.lobby .ps-deck .deck-card {
+  grid-template-columns: 150px minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.lobby .ps-deck .deck-title {
+  font-size: 26px;
+}
+.lobby .ps-deck .deck-chips {
+  margin-top: auto;
+}
+@media (max-width: 1280px) {
+  .lobby .play-strip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'deck' 'mode' 'go';
+  }
+  .lobby .play-strip > .ps-deck {
+    border-right: 0;
+    border-bottom: 1px solid #ffffff12;
+  }
+}
+.lobby .ps-deck .mini-curve {
+  max-width: 320px;
+}
+
+/* ---------- tables: cards or a list ---------- */
+.tables-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tables-view button {
+  display: grid;
+  place-items: center;
+  padding: 5px 8px;
+}
+.table-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 140px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff1a;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff08, #00000040);
+  transition: border-color 0.15s, translate 0.15s;
+}
+.table-card:hover {
+  translate: 0 -1px;
+  border-color: color-mix(in srgb, var(--acc-hi) 45%, transparent);
+}
+.table-card.row-waiting {
+  border-left: 3px solid color-mix(in srgb, var(--acc-hi) 70%, transparent);
+}
+.table-card.invited {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 1px var(--acc-hi), 0 0 24px color-mix(in srgb, var(--acc-hi) 35%, transparent);
+}
+.table-card h3 {
+  margin: 4px 0 0;
+  font: 700 15px var(--ui);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.tc-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.tc-lock {
+  color: var(--muted);
+}
+.tc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.tc-foot .row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.tc-seats {
+  display: flex;
+  align-items: center;
+}
+.tc-seats img,
+.tc-seats i {
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
+  border: 2px solid #15110b;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tc-seats i {
+  border: 1.5px dashed #ffffff40;
+  background: #0006;
+}
+.tc-seats .small-text {
+  margin-left: 12px;
+}
+.tables-none {
+  grid-column: 1 / -1;
+  padding: 24px;
+  border: 1px dashed #ffffff1f;
+  border-radius: 10px;
+  text-align: center;
+}
+
+/* a page of its own: the list runs the page's length, the nav stays on top */
+.lobby .lp-replays .table-scroll,
+.lobby .lp-tables .table-scroll {
+  max-height: none;
+}
+.page-tables .lp-tables > .card-panel {
+  min-height: 60vh;
+}
+.lobby .lp-new .whats-changed {
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 18%, transparent);
+  border-radius: 12px;
+  background: #0d0a07d9;
+}
+.lobby .lp-new .wc-body {
+  height: auto;
+  max-height: none;
+}
+
+/* ---------- sign-in: a landing page, the form on the left, a wall of cards on the right ---------- */
+.login-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 560px) 1fr;
+  align-items: center;
+  min-height: 100vh;
+  padding: 0 6vw;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #060504f5 0%, #060504c8 38%, #06050440 70%, #06050490 100%),
+    var(--lobby-bg) center / cover;
+}
+.lcol {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 40px 0;
+}
+.lbrand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.lbrand .wordmark {
+  font: 700 26px var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acc-hi);
+}
+.lbrand .wordmark span {
+  font-weight: 400;
+  color: var(--text);
+}
+.ltitle {
+  margin: 6px 0 0;
+  font-variant: normal;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font: 600 clamp(34px, 4.2vw, 54px) / 1.04 var(--display);
+  color: #f3e7c9;
+  text-wrap: balance;
+}
+.lsub {
+  max-width: 44ch;
+  margin: 0;
+  color: #cfc4ac;
+  font-size: 16px;
+}
+.lform {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 28%, transparent);
+  border-radius: 14px;
+  background: #0d0b07e6;
+  box-shadow: 0 20px 50px #000a;
+  view-transition-name: vt-box;
+}
+.lbl,
+.lform legend {
+  color: #8f8470;
+  font: 600 11px var(--ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.srv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.srv legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.srv label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 11px;
+  border: 1px solid #ffffff1f;
+  border-radius: 9px;
+  background: #0006;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.srv label:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 45%, transparent);
+}
+.srv label.on {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 8%, transparent);
+}
+.srv label:has(input:focus-visible) {
+  outline: 2px solid var(--acc-hi);
+  outline-offset: 2px;
+}
+.srv input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.srv b {
+  font-size: 13px;
+}
+.srv small {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.lform label:not(.srv label) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lform label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.lform input:not([type='checkbox']):not([type='radio']) {
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 45%, transparent);
+  border-radius: 9px;
+  background: #0b0907;
+  color: var(--text);
+  font: 16px var(--ui);
+}
+.lpw {
+  display: flex;
+  flex-direction: column;
+}
+.lpw summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lpw[open] {
+  gap: 10px;
+}
+.lpw[open] > :not(summary) {
+  animation: vt-rise 0.3s var(--ease-out) both;
+}
+.lpw .link {
+  align-self: flex-start;
+}
+.lform button.lgo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 18px;
+  border: 1px solid color-mix(in srgb, var(--acc-lo) 60%, #000);
+  border-radius: 12px;
+  color: #221804;
+  background:
+    linear-gradient(115deg, transparent 30%, #fff5 45%, transparent 60%) -200% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 85%, #fff) 0%, var(--acc-hi) 48%, var(--acc-lo) 100%);
+  box-shadow: inset 0 1px 0 #fffb, inset 0 -2px 0 #0003, 0 12px 30px color-mix(in srgb, var(--acc-lo) 30%, transparent);
+  font: 700 21px var(--display);
+  transition: background-position 0.7s, transform 0.15s;
+}
+.lform button.lgo:hover:not(:disabled) {
+  background-position: 200% 0, 0 0;
+  transform: translateY(-1px);
+}
+.lform button.lgo:disabled {
+  filter: grayscale(0.6) brightness(0.7);
+}
+.lgo strong {
+  font-variant: normal;
+  font-weight: 700;
+}
+.lgo .go-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #221804;
+  color: var(--acc-hi);
+}
+.lgo .go-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.lhint {
+  text-align: center;
+}
+.loff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.loff .chip {
+  padding: 3px 10px;
+  border: 1px solid #ffffff24;
+  border-radius: 99px;
+  color: #d8ccb0;
+  font-size: 12px;
+  text-decoration: none;
+}
+.loff .chip:hover {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+}
+.lfoot a {
+  color: var(--acc-hi);
+}
+
+/* the wall: four columns of cards leaning back, drifting the other way from their neighbours */
+.lwall {
+  position: absolute;
+  inset: -10% -4% -10% 46%;
+  perspective: 1400px;
+  pointer-events: none;
+  mask:
+    linear-gradient(90deg, #0000, #000 22%, #000 85%, #0000),
+    linear-gradient(#0000, #000 15%, #000 85%, #0000);
+  mask-composite: intersect;
+}
+.lwall .tilt {
+  display: flex;
+  gap: 18px;
+  height: 100%;
+  transform: rotateY(-24deg) rotateX(6deg) rotateZ(4deg);
+  transform-origin: 0 50%;
+}
+.lwall .col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: wall-drift 70s linear infinite alternate;
+}
+.lwall .col:nth-child(2n) {
+  margin-top: -140px;
+  animation-direction: alternate-reverse;
+}
+.lwall img {
+  width: 190px;
+  aspect-ratio: 488 / 680;
+  border-radius: 10px;
+  background: #ffffff0a;
+  box-shadow: 0 18px 36px #000b;
+  filter: saturate(0.9) brightness(0.85);
+}
+.lwall img.hot {
+  filter: none;
+  box-shadow: 0 0 0 2px var(--acc-hi), 0 0 40px color-mix(in srgb, var(--acc-hi) 55%, transparent), 0 18px 36px #000b;
+}
+@keyframes wall-drift {
+  to {
+    translate: 0 -40%;
+  }
+}
+:root[data-motion='off'] .lwall .col {
+  animation: none;
+}
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 0 18px;
+  }
+  .lwall {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .topnav .wordmark {
+    display: none;
+  }
+  .lobby > .topnav {
+    gap: 4px;
+  }
+}
