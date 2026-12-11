@@ -776,8 +776,13 @@ final class WebSession {
                 // distinct ids, expanded side by side on the simulation threads
                 java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
                 for (JsonNode n : nodes) ids.add(n.asText());
-                ObjectNode children = Json.MAPPER.valueToTree(BotSim.expandAll(tree, new ArrayList<>(ids)));
-                reply(id, p -> p.set("children", children));
+                long[] ms = new long[2];
+                ObjectNode children = Json.MAPPER.valueToTree(BotSim.expandAll(tree, new ArrayList<>(ids), ms));
+                reply(id, p -> {
+                    p.set("children", children);
+                    p.put("wallMs", ms[0]);
+                    p.put("nodeMs", ms[1]);
+                });
                 break;
             }
             case "simClose":

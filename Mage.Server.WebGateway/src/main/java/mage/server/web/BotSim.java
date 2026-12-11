@@ -128,14 +128,24 @@ final class BotSim {
 
     /**
      * Expands several nodes at once on the simulation threads (each node has its own game copy). One deadline for the
-     * whole call; when it passes, every expansion still running is stopped and the tree closed.
+     * whole call; when it passes, every expansion still running is stopped and the tree closed. ms gets the call's wall
+     * time and the sum of the expansions' own times, in milliseconds.
      */
     @SuppressWarnings("unchecked")
-    static Map<String, List<Map<String, Object>>> expandAll(String treeId, List<String> nodeIds) {
+    static Map<String, List<Map<String, Object>>> expandAll(String treeId, List<String> nodeIds, long[] ms) {
         load();
         requireRoom();
+        long start = System.nanoTime();
+        java.util.concurrent.atomic.AtomicLong nodeNanos = new java.util.concurrent.atomic.AtomicLong();
         Map<String, Future<Object>> running = new java.util.LinkedHashMap<>();
-        for (String nodeId : nodeIds) running.put(nodeId, POOL.submit(() -> expand.invoke(null, treeId, nodeId)));
+        for (String nodeId : nodeIds) running.put(nodeId, POOL.submit(() -> {
+            long t = System.nanoTime();
+            try {
+                return expand.invoke(null, treeId, nodeId);
+            } finally {
+                nodeNanos.addAndGet(System.nanoTime() - t);
+            }
+        }));
         long deadline = System.currentTimeMillis() + CALL_MS;
         Map<String, List<Map<String, Object>>> out = new java.util.LinkedHashMap<>();
         try {
@@ -144,6 +154,8 @@ final class BotSim {
                 out.put(e.getKey(), (List<Map<String, Object>>) e.getValue().get(left, TimeUnit.MILLISECONDS));
             }
             expanded(treeId, out.size(), out.values().stream().mapToInt(List::size).sum());
+            ms[0] = (System.nanoTime() - start) / 1_000_000;
+            ms[1] = nodeNanos.get() / 1_000_000;
             return out;
         } catch (TimeoutException e) {
             running.values().forEach(f -> f.cancel(true));
