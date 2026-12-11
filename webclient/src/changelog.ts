@@ -26,6 +26,7 @@ export const CHANGES: Version[] = [
     date: '2026-12-09',
     items: [
       fix('The opening animation’s music fades out gently under your opening hand instead of stopping short'),
+      fix('Your untap step glints even right after a busy turn'),
       fix('The sign-in page now calls this a web client for the XMage engine'),
       fix('The end of the game waits for the last attack or spell to finish playing before it starts'),
       feature('A new lobby: Play, Tables, Decks and Replays along the top, What’s new and Settings as pages of their own, and chat and players sharing one panel on the right. Account, shortcuts, feedback and sign out sit in the menu under your avatar'),

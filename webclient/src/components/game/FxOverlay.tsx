@@ -78,7 +78,7 @@ const BUSY = 6
 const FLOOD = 18
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight'])
+const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap'])
 
 // what is on screen or waiting to play, for fxIdle
 let shown = 0
@@ -275,7 +275,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!out.busy && fx.cards?.length) addBeat(mulliganBeat(e.playerId, fx.cards), k)
       return true
     case 'untap':
-      if (!out.busy) addBeat(untapBeat(e.ids), k)
+      // one band of light however many untap, so it plays after a backlog too (the taps of the turn before often are one)
+      addBeat(untapBeat(e.ids), k)
       return true
     case 'draw': {
       if (!e.opening || !e.ids.length) break
