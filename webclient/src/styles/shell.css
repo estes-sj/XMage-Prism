@@ -1134,3 +1134,8 @@
     padding: 12px 16px;
   }
 }
+
+/* under the first-time setup the lobby keeps still: its named parts would be drawn over the setup while it moves */
+:root:has(.lobby.setup) .lobby:not(.setup) :is(.topnav, .lobby-main, .social, .spanel, .pill-hl) {
+  view-transition-name: none !important;
+}
