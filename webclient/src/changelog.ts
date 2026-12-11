@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-09',
     items: [
+      fix('The opening animation’s music fades out gently under your opening hand instead of stopping short'),
+      fix('The end of the game waits for the last attack or spell to finish playing before it starts'),
       feature('A new lobby: Play, Tables, Decks and Replays along the top, What’s new and Settings as pages of their own, and chat and players sharing one panel on the right. Account, shortcuts, feedback and sign out sit in the menu under your avatar'),
       feature('The Play page shows your deck over its own art, next to the kind of game and the Play button'),
       feature('Tables show as cards or as a list, your pick is remembered'),

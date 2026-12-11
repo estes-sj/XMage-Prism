@@ -752,12 +752,13 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
         playFrom(OPEN)
       }
     },
-    /** stops at once: the picture goes, the sound fades */
+    /** stops: the picture goes; the sound fades quickly if cut short, else its ring and hall tail off under the deal */
     stop() {
+      const whole = ended
       ended = true
       ro.disconnect()
       clock.stop()
-      if (o.sound) fadeOut(o.sound.ctx, bus)
+      if (o.sound) fadeOut(o.sound.ctx, bus, whole ? 2.5 : 0.12)
     },
   }
 }

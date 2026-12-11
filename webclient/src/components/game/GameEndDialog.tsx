@@ -9,6 +9,7 @@ import { sfxBus } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import type { GameEnd } from '../../protocol/dto'
 import { Modal } from './Modal'
+import { fxIdle } from './FxOverlay'
 import { endCast, runOutro, type Outcome } from './intro/end'
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -29,6 +30,8 @@ export function lostOrder(names: string[], log: string[]): number[] {
   }
   return order
 }
+
+const SETTLE_MS = 4000
 
 // games whose ending has played: shown again after Look at the table, it goes straight to its resting picture
 const ended = new Set<string>()
@@ -99,6 +102,20 @@ export function GameEndDialog() {
     const t = setTimeout(() => setWaitedFor(gameId), 1000)
     return () => clearTimeout(t)
   }, [awaitResult, gameId])
+  // the last attack or spell plays out before the ending starts, at most SETTLE_MS
+  const [settledFor, setSettledFor] = useState<string | null>(null)
+  const settle = !!game?.over && !game.watching && !game.replay && motionOn() && settledFor !== gameId
+  useEffect(() => {
+    if (!settle || !gameId) return
+    const start = performance.now()
+    let idle = 0
+    const t = setInterval(() => {
+      idle = fxIdle() ? idle + 1 : 0
+      // idle twice in a row: a strike's damage can queue a death right after the lunge
+      if (idle >= 2 || performance.now() - start > SETTLE_MS) setSettledFor(gameId)
+    }, 100)
+    return () => clearInterval(t)
+  }, [settle, gameId])
   const me = game?.state?.players.find((p) => p.you)
   // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
   // only while two others play on: in a duel the same line comes just before the end of the game
@@ -125,7 +142,7 @@ export function GameEndDialog() {
       </Modal>
     )
   }
-  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId)) return null
+  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId) || settle) return null
   const end = game.end
   const animated = !!end && !game.watching && !game.replay && motionOn()
   const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} />
