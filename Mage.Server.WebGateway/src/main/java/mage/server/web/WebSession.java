@@ -623,6 +623,7 @@ final class WebSession {
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 ImageProxy.warm(lists);
+                if (remote == null) TableBrackets.check(TableBrackets.of(uuid(payload, "tableId")), lists, "Your deck");
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
                 reply(id, p -> p.put("submitted", ok));
                 break;
@@ -658,6 +659,7 @@ final class WebSession {
                     throw new IllegalArgumentException("That seat is held for a bot.");
                 }
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
+                if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
                 if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
                 if (ok && bot) {
@@ -678,6 +680,7 @@ final class WebSession {
                 UUID table = uuid(payload, "tableId");
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
+                if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -1003,6 +1006,9 @@ final class WebSession {
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
+        // the brackets this table allows, for every deck at it, this one first
+        List<Integer> allowed = remote == null && isCommanderType(deckType) ? TableBrackets.read(payload) : null;
+        TableBrackets.check(allowed, deck, "Your deck");
         if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
 
         List<PlayerType> others = new ArrayList<>();
@@ -1061,6 +1067,7 @@ final class WebSession {
         if (table == null) {
             throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
+        TableBrackets.set(table.getTableId(), allowed);
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
@@ -1074,13 +1081,14 @@ final class WebSession {
             DeckCardLists aiDeck;
             try {
                 if (own != null && own.has("deck")) {
-                    aiDeck = seatDeck(own.get("deck"), deckType, deck);
+                    aiDeck = seatDeck(own.get("deck"), deckType, deck, allowed);
                 } else {
-                    aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                    aiDeck = payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
                     if (!aiText.isEmpty()) {
                         requireValid(aiDeck, deckType, "The computer's deck");
                     }
                 }
+                TableBrackets.check(allowed, aiDeck, "The computer's deck");
             } catch (Exception e) {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
@@ -1098,8 +1106,9 @@ final class WebSession {
             long people = others.stream().filter(t -> t == PlayerType.HUMAN).count();
             DeckCardLists botDeck;
             try {
-                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck)
-                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck, allowed)
+                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                TableBrackets.check(allowed, botDeck, "The bot's deck");
             } catch (Exception e) {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
@@ -1333,7 +1342,7 @@ final class WebSession {
      * A computer seat's deck from its `deck` object: source "same" (the creator's deck), "text" (a list the page sent),
      * "random" or "precon", with a bracket (0 any, 1 to 5, -1 the creator's deck's bracket) and colours for the last two.
      */
-    private static DeckCardLists seatDeck(JsonNode seat, String deckType, DeckCardLists mine) throws Exception {
+    private static DeckCardLists seatDeck(JsonNode seat, String deckType, DeckCardLists mine, List<Integer> allowed) throws Exception {
         String source = seat.path("source").asText("random");
         if ("same".equals(source)) return mine;
         if ("text".equals(source)) {
@@ -1344,7 +1353,14 @@ final class WebSession {
         if (!isCommanderType(deckType)) return randomDeck(deckType);
         int bracket = seat.path("bracket").asInt(0);
         if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(mine, false, false)).bracket();
+        bracket = TableBrackets.forComputer(allowed, bracket);
         return BotDecks.make(deckType, "precon".equals(source) ? "precon" : "random", bracket, seat.path("colors").asText("")).lists();
+    }
+
+    /** A random deck for a computer at a table with a bracket rule: made at a bracket the rule allows. */
+    private static DeckCardLists randomDeck(String deckType, List<Integer> allowed) {
+        if (allowed == null) return randomDeck(deckType);
+        return BotDecks.make(deckType, "random", TableBrackets.forComputer(allowed, 0), "").lists();
     }
 
     private static DeckCardLists randomDeck(String deckType) {

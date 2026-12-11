@@ -5,6 +5,7 @@ import { confirmBox } from '../../lib/ask'
 import { inviteLink } from '../../lib/invite'
 import { useBusy } from '../../lib/useBusy'
 import { AddAi } from './AddAi'
+import { bracketName } from './Computers'
 
 /** The table you sit at while it fills: its seats, a computer to add, a link to send, Start once it is full, Leave. */
 export function WaitingCard({ table }: { table: Table }) {
@@ -27,7 +28,7 @@ export function WaitingCard({ table }: { table: Table }) {
       await useStore.getState().refreshLobby()
     })
   const open = table.seats.length - seated
-  const details = [table.gameType, table.deckType.replace(/^(Constructed|Variant Magic) - /, ''), table.skillLevel?.toLowerCase(), table.passworded && 'password'].filter(Boolean).join(' · ')
+  const details = [table.gameType, table.deckType.replace(/^(Constructed|Variant Magic) - /, ''), table.skillLevel?.toLowerCase(), table.brackets?.length && `bracket ${table.brackets.map(bracketName).join(', ')} only`, table.passworded && 'password'].filter(Boolean).join(' · ')
   return (
     <section className="card-panel wide waiting-card" data-testid="waiting-card">
       <div className="wait-main">

@@ -31,6 +31,7 @@ export const CHANGES: Version[] = [
       fix('Oxide (bot) pays mana with its lands and mana abilities, colors first, and no longer taps the same land over and over'),
       fix('Oxide (bot) no longer keeps retrying a card the game would not let it play'),
       fix('Rolling back to an earlier turn now works in games against Oxide (bot): it accepts the request, and its look-ahead no longer erases the turns you can go back to'),
+      feature('Commander tables can allow only some brackets (1–2, 3, 4–5) under Table options. Every deck at the table is checked, yours, the computers’ and each player who joins, and the table list shows the rule'),
       fix('Boards beside each other no longer grow and shrink back when a creature is blinked out and returned, or a token comes and goes. The rows resize once things settle'),
       feature('Click Skip stack again while it runs to stop it'),
       feature('The shuffle sound is softer: a quiet, muffled riffle instead of a bright, loud one'),

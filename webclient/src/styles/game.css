@@ -1215,6 +1215,13 @@ button.chip.action:hover {
 .row-field select {
   width: 160px;
 }
+.bracket-checks {
+  display: flex;
+  gap: 10px;
+}
+.row-field .bracket-checks input {
+  width: auto;
+}
 .pile-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;

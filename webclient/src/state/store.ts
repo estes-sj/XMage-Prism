@@ -111,6 +111,8 @@ export interface CreateTableOptions {
   quitRatio?: number
   minRating?: number
   edhPowerLevel?: number
+  /** the brackets a commander table allows: 2 for 1-2, 3, 4 for 4-5 */
+  brackets?: number[]
 }
 
 interface Store {

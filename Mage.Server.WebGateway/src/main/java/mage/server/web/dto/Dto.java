@@ -241,7 +241,9 @@ public final class Dto {
             boolean spectatorsAllowed,
             boolean limited,
             String quitRatio,
-            String minimumRating) {
+            String minimumRating,
+            /** the brackets a Commander table allows (2 for 1-2, 3, 4 for 4-5), null for any */
+            List<Integer> brackets) {
     }
 
     /** A card from the database, as the deck editor and the card search show it. */
