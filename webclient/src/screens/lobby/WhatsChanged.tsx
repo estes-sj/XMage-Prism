@@ -30,8 +30,8 @@ function Bullet({ text }: { text: string }) {
 const when = (day: string) => new Date(`${day}T12:00:00-05:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
 
 /** The changes players can notice: a closed bar with the current version, newest version first when opened, a few to a page. */
-export function WhatsChanged() {
-  const [open, setOpen] = useState(false)
+export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen)
   const [page, setPage] = useState(0)
   const pages = Math.max(1, Math.ceil(CHANGES.length / VERSIONS_PER_PAGE))
   const versions = CHANGES.slice(page * VERSIONS_PER_PAGE, (page + 1) * VERSIONS_PER_PAGE)

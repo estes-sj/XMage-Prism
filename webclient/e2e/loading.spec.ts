@@ -70,13 +70,13 @@ test('signing in names its steps, and the lobby lists shimmer until their first 
   const finished = page.getByTestId('finished-matches')
   await expect(players.locator('tr.skel-row')).toHaveCount(3)
   await expect(finished.locator('tr.skel-row')).toHaveCount(3)
-  await expect(players.getByRole('heading')).toHaveText('Players online')
+  await expect(players.locator('h2')).toHaveText('Players online')
 
   g.release('roomUsers', 'finishedMatches')
   await expect(players.locator('tr.skel-row')).toHaveCount(0, { timeout: 15_000 })
   await expect(finished.locator('tr.skel-row')).toHaveCount(0)
   // the count comes with the list, and this player is in it
-  await expect(players.getByRole('heading')).toHaveText(/Players online \(\d+\)/)
+  await expect(players.locator('h2')).toHaveText(/Players online \(\d+\)/)
   await expect(players).toContainText(me)
 })
 

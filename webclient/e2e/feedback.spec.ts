@@ -11,7 +11,8 @@ const file = (name: string) => path.join(import.meta.dirname, 'files', name)
 
 test('feedback with a name and three pictures, a big one shrunk, and a fake picture refused', async ({ page }) => {
   await login(page, uniqueName('fb'))
-  await page.getByRole('button', { name: 'Feedback' }).click()
+  await page.getByTestId('user-menu').click()
+  await page.getByRole('menuitem', { name: 'Send feedback' }).click()
   const dialog = page.getByTestId('feedback')
   await dialog.getByLabel('Title').fill('The 3D table is great')
   await dialog.getByLabel('Name or email (optional)').fill('Tester')

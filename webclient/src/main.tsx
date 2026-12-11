@@ -15,6 +15,7 @@ import './styles/dialogs.css'
 import './styles/fonts.css'
 import './styles/forge.css'
 import './styles/intro.css'
+import './styles/shell.css'
 import { useSettings } from './lib/useSettings'
 import './lib/invite'
 

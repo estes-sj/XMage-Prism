@@ -125,6 +125,7 @@ test('a replay shows uploaded token art', async ({ page }) => {
   // a turn later, so the replay record holds the board with the goblins
   await storeCall(page, 'playerAction', 'CONCEDE')
   await page.getByTestId('back-to-lobby').click({ timeout: 30_000 })
+  await page.getByTestId('nav-replays').click()
   const replay = page.getByTestId('finished-matches').locator('tr', { hasText: me }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()

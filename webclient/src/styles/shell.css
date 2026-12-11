@@ -1,0 +1,467 @@
+/* Loaded last. The lobby's frame since 0.9: a top nav with pages, chat and players in one panel on the right, and the
+   motion between pages, tabs and setup steps (view transitions, see lib/viewSwap.tsx). */
+
+/* ---------- motion ---------- */
+:root[data-vt='inner']::view-transition-old(root),
+:root[data-vt='inner']::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-out);
+}
+/* a page: the old one fades, the new one rises a little */
+::view-transition-old(lobby-page) {
+  animation: vt-fade 0.16s ease-in both;
+}
+::view-transition-new(lobby-page) {
+  animation: vt-rise 0.36s 0.06s var(--ease-out) both;
+}
+/* a section or step: slides the way you went, back is the other way */
+::view-transition-old(vt-slide) {
+  animation: vt-out 0.18s ease-in both;
+}
+::view-transition-new(vt-slide) {
+  animation: vt-in 0.34s 0.08s var(--ease-out) both;
+}
+:root[data-dir='back']::view-transition-old(vt-slide) {
+  animation-name: vt-out-back;
+}
+:root[data-dir='back']::view-transition-new(vt-slide) {
+  animation-name: vt-in-back;
+}
+/* a box that changes size keeps its picture unstretched and cut at its edge while it grows or shrinks */
+::view-transition-old(vt-box),
+::view-transition-new(vt-box) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: 0 0;
+}
+::view-transition-image-pair(vt-box) {
+  overflow: hidden;
+  border-radius: 14px;
+}
+@keyframes vt-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 32px 0;
+  }
+}
+@keyframes vt-out-back {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes vt-in-back {
+  from {
+    opacity: 0;
+    translate: -32px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* the highlight behind a chosen nav item, tab or step, which glides to the next one */
+.pill-hl {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- frame ---------- */
+.lobby:not(.setup) {
+  min-height: 100vh;
+  padding: 0 clamp(12px, 2.4vw, 40px) 24px;
+}
+.lobby > .topnav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 calc(-1 * clamp(12px, 2.4vw, 40px)) 18px;
+  padding: 10px clamp(12px, 2.4vw, 40px);
+  border-bottom: 1px solid color-mix(in srgb, var(--acc) 40%, transparent);
+  background: #0b0907e6;
+  backdrop-filter: blur(6px);
+  view-transition-name: topnav;
+}
+.topnav .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topnav .wordmark {
+  margin: 0;
+  font: 700 19px var(--display);
+  font-variant: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--acc-hi);
+  white-space: nowrap;
+}
+.topnav .wordmark span {
+  font-weight: 400;
+  color: var(--text);
+}
+.topnav nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 14px;
+}
+.topnav nav button,
+.topnav .icon-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 14px var(--ui);
+  letter-spacing: 0;
+  transition: color 0.15s;
+}
+.topnav nav button:hover,
+.topnav .icon-btn:hover {
+  color: var(--text);
+}
+.topnav nav button.on {
+  color: var(--acc-hi);
+}
+.topnav .icon-btn {
+  padding: 8px;
+}
+.topnav .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.topnav .icon-btn.on {
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+}
+.nb {
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--acc-hi);
+  color: #1d1406;
+  font: 700 11px/17px var(--ui);
+  text-align: center;
+}
+.topnav .me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+  padding: 3px 12px 3px 3px;
+  border: 1px solid #ffffff14;
+  border-radius: 99px;
+  background: #ffffff0a;
+  box-shadow: none;
+  color: var(--text);
+  font: 500 14px var(--ui);
+}
+.topnav .me:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 45%, transparent);
+}
+.lobby .av,
+.user-menu .av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* the avatar menu, a popover placed under its button */
+.user-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 250px;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--acc) 50%, transparent);
+  border-radius: 12px;
+  background: #15110b;
+  box-shadow: 0 18px 40px #000b;
+  color: var(--text);
+  flex-direction: column;
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.16s, translate 0.2s var(--ease-out), display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+}
+.user-menu:popover-open {
+  display: flex;
+}
+@starting-style {
+  .user-menu:popover-open {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+.user-menu:not(:popover-open) {
+  opacity: 0;
+  translate: 0 -6px;
+}
+.user-menu .mh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #ffffff12;
+}
+.user-menu .mh .av {
+  width: 40px;
+  height: 40px;
+}
+.user-menu button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  text-align: left;
+  font: 14px var(--ui);
+}
+.user-menu button:hover,
+.user-menu button:focus-visible {
+  background: #ffffff0f;
+}
+.user-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid #ffffff12;
+}
+
+/* ---------- pages ---------- */
+.lobby-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+.page-settings .lobby-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lobby-main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  view-transition-name: lobby-page;
+}
+.lp {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+.lp[hidden],
+.social-body[hidden] {
+  display: none;
+}
+
+/* chat and players: one panel that stays beside every page but Settings */
+.lobby .social {
+  position: sticky;
+  top: 74px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100vh - 98px);
+  margin: 0;
+  padding: 12px;
+  view-transition-name: social;
+}
+.seg {
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  padding: 3px;
+  border-radius: 9px;
+  background: #0007;
+}
+.seg button {
+  position: relative;
+  isolation: isolate;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 13px var(--ui);
+  letter-spacing: 0;
+}
+.seg button.on {
+  color: var(--text);
+}
+.seg button.on .pill-hl {
+  background: #ffffff16;
+}
+.social-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.social-body > .card-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.social-body > .card-panel > h2 {
+  display: none;
+}
+.social-body .chat-log,
+.social-body .table-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+.social-body form.row {
+  margin-top: 8px;
+}
+.social-body form.row input {
+  flex: 1;
+}
+
+/* settings as a page: the sections down the side */
+.settings-page {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.snav {
+  position: sticky;
+  top: 74px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.snav button {
+  position: relative;
+  isolation: isolate;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  text-align: left;
+  font: 500 14px var(--ui);
+  letter-spacing: 0;
+}
+.snav button:hover {
+  color: var(--text);
+}
+.snav button.on {
+  color: var(--acc-hi);
+}
+.snav button.gold {
+  color: var(--acc-hi);
+}
+.snav hr {
+  width: 100%;
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid #ffffff14;
+}
+.lobby .spanel {
+  margin: 0;
+  padding: 20px 24px;
+  view-transition-name: vt-slide;
+}
+.shead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.shead h2 {
+  margin: 0;
+}
+.shead .spacer {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .lobby-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lobby .social {
+    position: static;
+    height: 520px;
+  }
+}
+@media (max-width: 760px) {
+  .topnav .wordmark span,
+  .topnav .me-name {
+    display: none;
+  }
+  .topnav nav {
+    margin-left: 4px;
+    overflow-x: auto;
+  }
+  .topnav nav button {
+    padding: 7px 9px;
+  }
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .snav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .snav button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .snav hr {
+    display: none;
+  }
+}

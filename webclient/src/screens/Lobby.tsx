@@ -1,9 +1,8 @@
 import { WhatsChanged } from './lobby/WhatsChanged'
 import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
-import { Pips } from './Login'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
 import { toText, count, statsOf, deckColors, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
 import { imageCandidates } from '../images/resolver'
@@ -23,6 +22,11 @@ import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, 
 import type { BotSetup, PresetData } from '../lib/presets'
 import { confirmBox } from '../lib/ask'
 import { useKept } from '../lib/useKept'
+import { Pill, isBack, viewSwap } from '../lib/viewSwap'
+import { SettingsPage } from './lobby/SettingsPage'
+import { GearIcon, StarIcon } from '../components/icons'
+import { avatarFor, avatarUrl } from '../lib/looks'
+import { useSettings } from '../lib/useSettings'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
@@ -821,70 +825,211 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   )
 }
 
+type LobbyPage = 'play' | 'tables' | 'decks' | 'replays' | 'new' | 'settings'
+const NAV: { id: LobbyPage; name: string }[] = [
+  { id: 'play', name: 'Play' },
+  { id: 'tables', name: 'Tables' },
+  { id: 'decks', name: 'Decks' },
+  { id: 'replays', name: 'Replays' },
+]
+const PAGES: LobbyPage[] = ['play', 'tables', 'decks', 'replays', 'new', 'settings']
+
+/** The avatar button at the right of the nav, and its menu: account, shortcuts, feedback, about, sign out. */
+function UserMenu({ onAccount }: { onAccount: () => void }) {
+  const username = useStore((s) => s.username)
+  const remote = useStore((s) => s.remote)
+  const registered = useStore((s) => s.registered)
+  const disconnect = useStore((s) => s.disconnect)
+  const avatar = useSettings((s) => s.ui.avatar)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const face = avatarUrl(avatarFor(username, avatar))
+  const pick = (f: () => void) => () => {
+    menu.current?.hidePopover()
+    f()
+  }
+  return (
+    <>
+      <button ref={button} className="me" popoverTarget="user-menu" aria-haspopup="menu" data-testid="user-menu">
+        <img className="av" src={face} alt="" />
+        <span className="me-name">{username}</span>
+        <span aria-hidden="true">▾</span>
+        <span className="sr-only">Signed in as {username}{remote ? ` on ${remote}` : ''}</span>
+      </button>
+      <div
+        ref={menu}
+        id="user-menu"
+        className="user-menu"
+        popover="auto"
+        role="menu"
+        onToggle={(e) => {
+          // a popover sits in the top layer: place it under its button
+          if (e.newState !== 'open' || !button.current || !menu.current) return
+          const r = button.current.getBoundingClientRect()
+          menu.current.style.top = `${r.bottom + 6}px`
+          menu.current.style.right = `${Math.max(8, innerWidth - r.right)}px`
+        }}
+      >
+        <div className="mh">
+          <img className="av" src={face} alt="" />
+          <div>
+            <b>{username}</b>
+            <div className="muted small-text">{registered ? 'registered name' : 'guest, register to keep your decks'}{remote ? ` · on ${remote}` : ''}</div>
+          </div>
+        </div>
+        {registered && (
+          <button role="menuitem" onClick={pick(onAccount)} data-testid="account-button">
+            Account
+          </button>
+        )}
+        <button role="menuitem" onClick={pick(() => useUi.getState().setHelpOpen(true))}>
+          Keyboard shortcuts
+        </button>
+        <button role="menuitem" onClick={pick(() => useUi.getState().setFeedbackOpen(true))}>
+          Send feedback
+        </button>
+        <button role="menuitem" onClick={pick(() => useUi.getState().setAboutOpen(true))}>
+          About XMage Prism
+        </button>
+        <hr />
+        <button role="menuitem" onClick={pick(disconnect)}>
+          Sign out
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** Chat and the players online share one panel, with tabs. Both stay mounted, so neither list starts over. */
+function SocialPanel() {
+  const [tab, setTab] = useKept<'chat' | 'players'>('lobby.social', 'chat')
+  const tabs = [
+    { id: 'chat', name: 'Chat' },
+    { id: 'players', name: 'Players' },
+  ] as const
+  return (
+    <aside className="social card-panel" aria-label="Chat and players">
+      <div className="seg social-tabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => viewSwap(() => setTab(t.id), t.id === 'chat')}>
+            {tab === t.id && <Pill name="pill-social" />}
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <div className="social-body" hidden={tab !== 'chat'}>
+        <RoomChat />
+      </div>
+      <div className="social-body" hidden={tab !== 'players'}>
+        <Players />
+      </div>
+    </aside>
+  )
+}
+
 export function Lobby() {
   const refresh = useStore((s) => s.refreshLobby)
   const username = useStore((s) => s.username)
-  const remote = useStore((s) => s.remote)
-  const disconnect = useStore((s) => s.disconnect)
+  const tables = useStore((s) => s.tables)
   const [deckType, setDeckType] = useKept('lobby.deckType', COMMANDER_DECK)
+  const [page, setPage] = useKept<LobbyPage>('lobby.page', 'play')
   const about = useUi((s) => s.aboutOpen)
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
   const setFeedback = useUi((s) => s.setFeedbackOpen)
-  const registered = useStore((s) => s.registered)
+  const settingsOpen = useUi((s) => s.settingsOpen)
   const [account, setAccount] = useState(false)
   const notice = useLobbyNotice()
+  const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to))
+  const waiting = tables.filter((t) => !t.tournament && t.state === 'WAITING' && !t.seats.some((s) => s.name === username)).length
 
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
     return () => clearInterval(timer)
   }, [refresh])
+  // in the lobby Settings is a page: anything asking for the settings window lands there
+  useEffect(() => {
+    if (!settingsOpen) return
+    useUi.getState().setSettingsOpen(false)
+    setPage('settings')
+  }, [settingsOpen, setPage])
 
   return (
-    <div className="lobby">
+    <div className={`lobby page-${page}`}>
       {notice && <div className="ip-note arrive">{notice}</div>}
-      <header className="topbar">
-        <h1 className="wordmark">XMage</h1>
-        <Pips />
-        <span className="muted">Signed in as {username}{remote ? ` on ${remote}` : ''}</span>
+      <header className="topnav">
+        <span className="brand">
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
+          <h1 className="wordmark">
+            XMage <span>Prism</span>
+          </h1>
+        </span>
+        <nav aria-label="Lobby">
+          {NAV.map((n) => (
+            <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`}>
+              {page === n.id && <Pill name="pill-nav" />}
+              {n.name}
+              {n.id === 'tables' && waiting > 0 && (
+                <b className="nb" aria-label={`, ${waiting} waiting`}>
+                  {waiting}
+                </b>
+              )}
+            </button>
+          ))}
+        </nav>
         <span className="spacer" />
-        {registered && (
-          <button className="small" onClick={() => setAccount(true)} data-testid="account-button">
-            Account
-          </button>
-        )}
-        <button className="small" onClick={() => useUi.getState().setHelpOpen(true)} title="Keyboard shortcuts">
-          Keyboard
+        <button className={`icon-btn ${page === 'new' ? 'on' : ''}`} onClick={() => go('new')} title="What's new" aria-label="What's new" data-testid="nav-new">
+          <StarIcon />
         </button>
-        <button className="small" onClick={() => useUi.getState().setSettingsOpen(true)} data-testid="settings-button">
-          Settings
+        <button className={`icon-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings" aria-label="Settings" data-testid="settings-button">
+          <GearIcon />
         </button>
-        <button className="small" onClick={() => setAbout(true)}>
-          About
-        </button>
-        <button className="small" onClick={() => setFeedback(true)}>
-          Feedback
-        </button>
-        <button className="small" onClick={disconnect}>
-          Sign out
-        </button>
+        <UserMenu onAccount={() => setAccount(true)} />
       </header>
-      <WhatsChanged />
-      <Motd />
-      <div className="lobby-grid">
-        <NewGame deckType={deckType} setDeckType={setDeckType} />
-        <div className="lobby-col lobby-tables">
-          <TablesPanel />
-          <FinishedMatches />
-        </div>
-        <div className="lobby-col lobby-social">
-          <Players />
-          <RoomChat />
-        </div>
+      <div className="lobby-body">
+        <main className="lobby-main">
+          {/* every page stays mounted, hidden when not on show: the play form, filters and lists keep their state */}
+          <div className="lp lp-play" hidden={page !== 'play'}>
+            <Motd />
+            <NewGame deckType={deckType} setDeckType={setDeckType} />
+          </div>
+          <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
+            <TablesPanel />
+          </div>
+          <div className="lp lp-decks" hidden={page !== 'decks'}>
+            <DecksPage />
+          </div>
+          <div className="lp lp-replays" hidden={page !== 'replays'}>
+            <FinishedMatches />
+          </div>
+          <div className="lp lp-new" hidden={page !== 'new'}>
+            {/* closed while hidden: its bullets would match text the specs look for elsewhere */}
+            <WhatsChanged key={page === 'new' ? 'open' : 'shut'} startOpen={page === 'new'} />
+          </div>
+          {page === 'settings' && <SettingsPage onAccount={useStore.getState().registered ? () => setAccount(true) : undefined} />}
+        </main>
+        {page !== 'settings' && <SocialPanel />}
       </div>
       {account && <AccountDialog onClose={() => setAccount(false)} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
+  )
+}
+
+/** The Decks page: the saved decks, and the way into the deck editor. */
+function DecksPage() {
+  const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
+  return (
+    <section className="card-panel decks-page">
+      <div className="shead">
+        <h2>Decks</h2>
+        <span className="spacer" />
+        <button className="primary" onClick={() => setEditorOpen(true)}>
+          Open the deck editor
+        </button>
+      </div>
+      <SavedDecks />
+    </section>
   )
 }
