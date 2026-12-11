@@ -73,7 +73,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   // the deck the editor opens with is on its way from the server
-  const [opening, setOpening] = useState(() => !!editing || !!deckText.trim())
+  const [opening, setOpening] = useState(() => (editing ? !!editing.text : !!deckText.trim()))
   const [saving, setSaving] = useState(false)
   // hold Z to enlarge the card under the pointer, as in the game
   const zoomed = useZoom(shown)
@@ -86,8 +86,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     let alive = true
     void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => alive && setSets(r.sets))
+    // an editing deck with no text is a new deck: start empty, not with the lobby's
     const opened = editing
-      ? open(editing.name, editing.text)
+      ? editing.text
+        ? open(editing.name, editing.text)
+        : null
       : deckText.trim()
         ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
             if (!alive) return

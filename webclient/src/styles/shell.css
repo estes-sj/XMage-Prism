@@ -1695,3 +1695,157 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- round 3 fixes ---------- */
+/* the players list fills the panel (an older rule capped it at 300px) */
+.lobby .social-body .table-scroll {
+  max-height: none;
+}
+/* the notice over the top bar runs the full width, like the bar */
+.lobby > .ip-note {
+  margin: 0 calc(-1 * clamp(12px, 2.4vw, 40px));
+}
+.topnav .icon-btn {
+  padding: 8px 9px;
+}
+/* the section list stands still while the page beside it changes size */
+.snav {
+  view-transition-name: snav;
+}
+/* settings rows: label, control, value in fixed columns, so the sliders line up */
+.spanel .row-field {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 340px) 56px;
+  justify-content: start;
+  align-items: center;
+  gap: 16px;
+}
+.spanel .row-field > input[type='range'] {
+  width: 100%;
+}
+.spanel .row-field > output {
+  text-align: right;
+  color: var(--muted);
+}
+/* the game settings panel: a title over the game's name, then label | control rows in one column */
+.game-drawer {
+  width: 440px;
+}
+.game-drawer > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.game-drawer > header h2 {
+  white-space: nowrap;
+}
+.game-drawer > header .icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+.gd-body label:not(.check):not(.check-row):not(.inline),
+.gd-row,
+.gd-body .table-options .row-field {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) !important;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #b9ad94;
+}
+.gd-body label > select,
+.gd-body label > input:not([type='checkbox']),
+.gd-body .row-field > input,
+.gd-body .row-field > select {
+  width: 100%;
+  min-width: 0;
+}
+.gd-body .table-options[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.gd-body .check,
+.gd-body .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #d8ccb2;
+}
+.gd-body .seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.gd-body .seats label.inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #b9ad94;
+}
+.gd-body .seats > select {
+  grid-column: 1 / -1;
+}
+.gd-seats {
+  grid-template-columns: repeat(5, 44px);
+}
+@media (max-width: 1500px) {
+  .game-drawer {
+    width: 400px;
+  }
+}
+/* the deck's art keeps its size when the list opens below: a fixed band that fades out, not a cover that stretches */
+.lobby .play-strip > .ps-deck::before {
+  inset: 0 0 auto;
+  height: 600px;
+  background:
+    linear-gradient(90deg, #0b0907f2 0%, #0b0907cc 50%, #0b090788 100%),
+    var(--deck-art, none) center 20% / cover;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+/* the curve: evenly spaced bars over a baseline */
+.lobby .ps-deck .mini-curve {
+  max-width: 400px;
+  height: 96px;
+  gap: 6px;
+  margin-top: 14px;
+  padding-bottom: 2px;
+}
+.lobby .ps-deck .mini-curve div {
+  position: relative;
+}
+.lobby .ps-deck .mini-curve span {
+  min-height: 2px;
+  opacity: 0.95;
+}
+.lobby .ps-deck .type-legend {
+  margin-top: 8px;
+}
+.lobby .ps-deck .deck-edit {
+  margin-top: 4px;
+}
+/* the base rule's 28px box minus padding left the icons 12px wide */
+.topnav .icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+}
+.topnav .icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.spanel .row-field > select {
+  width: 100%;
+}
+.lobby input[type='range'],
+.game-drawer input[type='checkbox'],
+.spanel input[type='checkbox'] {
+  accent-color: var(--acc-hi);
+}

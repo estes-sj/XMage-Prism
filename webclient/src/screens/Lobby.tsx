@@ -143,6 +143,13 @@ function DeckBox({ deckType }: { deckType: string }) {
   const saved = useDecks((s) => s.decks)
   const total = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
   const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
+  const editDeck = useUi((s) => s.editDeck)
+  // the saved deck you are playing opens as itself, so Save keeps its name and slot
+  const openEditor = () => {
+    const mine = saved.find((d) => d.text === deckText)
+    if (mine) editDeck(mine)
+    else setEditorOpen(true)
+  }
   const [editOpen, setEditOpen] = useRemembered('xmage.editList')
   // checked a moment after each change, quietly: a half typed list is not an error worth a message
   useEffect(() => {
@@ -241,17 +248,17 @@ function DeckBox({ deckType }: { deckType: string }) {
             </span>
           </button>
         ))}
-        <button className="deck-chip add" onClick={() => setEditorOpen(true)} aria-label="Build a new deck in the deck editor" title="Build a new deck">
+        <button className="deck-chip add" onClick={() => editDeck(NEW_DECK)} aria-label="Build a new deck in the deck editor" title="Build a new deck">
           +
         </button>
       </div>
       <div className="deck-links muted small-text">
         <span>Click a deck to play it</span>·
-        <button className="link" onClick={() => setEditorOpen(true)} data-testid="open-editor">
+        <button className="link" onClick={openEditor} data-testid="open-editor">
           Edit in deck editor
         </button>
         ·
-        <button className="link" aria-expanded={showList} onClick={() => setEditOpen(!editOpen)}>
+        <button className="link" aria-expanded={showList} onClick={() => viewSwap(() => setEditOpen(!editOpen), editOpen)}>
           {editOpen ? 'Hide the list' : 'Paste a list'}
         </button>
       </div>
@@ -295,6 +302,9 @@ function DeckBox({ deckType }: { deckType: string }) {
     </div>
   )
 }
+
+/** An empty deck to start the editor on, not the one in the lobby. */
+const NEW_DECK = { name: '', text: '', cards: 0, updated: 0 }
 
 const TIME_LIMITS = ['NONE', 'MIN___5', 'MIN__10', 'MIN__15', 'MIN__20', 'MIN__25', 'MIN__30', 'MIN__35', 'MIN__40', 'MIN__45', 'MIN__50', 'MIN__55', 'MIN__60', 'MIN__90', 'MIN_120']
 const BUFFERS = ['NONE', 'SEC__01', 'SEC__02', 'SEC__03', 'SEC__05', 'SEC__10', 'SEC__15', 'SEC__20', 'SEC__25', 'SEC__30']
@@ -568,8 +578,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         </div>
         <aside className="game-drawer" id="game-drawer" hidden={!allOpen} aria-label="Game settings" data-testid="all-options" onKeyDown={(e) => e.key === 'Escape' && toggleAll(false)}>
           <header>
-            <h2>Game settings</h2>
-            <span className="muted">{modeName}</span>
+            <div>
+              <h2>Game settings</h2>
+              <span className="muted small-text">{modeName}</span>
+            </div>
             <button className="icon-btn" aria-label="Hide the game settings" onClick={() => toggleAll(false)}>
               ×
             </button>
@@ -1040,7 +1052,7 @@ export function Lobby() {
         </nav>
         <span className="spacer" />
         <button className={`icon-btn ${page === 'new' ? 'on' : ''}`} onClick={() => go('new')} title="What's new" aria-label="What's new" data-testid="nav-new">
-          <StarIcon />
+          <StarIcon size={19} />
           {unseen > 0 && (
             <b className="nb">
               {unseen}
@@ -1049,7 +1061,7 @@ export function Lobby() {
           )}
         </button>
         <button className={`icon-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings" aria-label="Settings" data-testid="settings-button">
-          <GearIcon />
+          <GearIcon size={19} />
         </button>
         <UserMenu onAccount={() => setAccount(true)} />
       </header>
@@ -1177,7 +1189,7 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
             </div>
           </article>
         ))}
-        <button className="deck-tile add" onClick={() => setEditorOpen(true)}>
+        <button className="deck-tile add" onClick={() => editDeck(NEW_DECK)}>
           <b>+</b>
           New deck
           <span className="muted small-text">build, paste or import one</span>
