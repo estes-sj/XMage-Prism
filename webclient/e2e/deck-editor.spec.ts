@@ -95,6 +95,8 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByTestId('open-editor').click()
     await expect(page.locator('.ed-face').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
+    // the editor can open with the card right under the pointer, which then never enters it
+    await page.mouse.move(0, 0)
     await page.locator('.ed-face').hover()
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')

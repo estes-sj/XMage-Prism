@@ -179,11 +179,17 @@ function DeckBox({ deckType }: { deckType: string }) {
 
   // the deck's own art fills the panel behind it
   const art = face?.card ? imageCandidates(toCard(face.card), 'art_crop')[0] : undefined
+  // the last deck's art stays underneath while the new one fades in over it
+  const prevArt = useRef(art)
+  useEffect(() => {
+    prevArt.current = art
+  }, [art])
   return (
-    <div className="ps-deck" style={art ? ({ '--deck-art': `url("${art}")` } as CSSProperties) : undefined}>
+    <div className="ps-deck" style={prevArt.current ? ({ '--deck-art': `url("${prevArt.current}")` } as CSSProperties) : undefined}>
+      {art && <i key={art} className="ps-art" aria-hidden="true" style={{ '--deck-art': `url("${art}")` } as CSSProperties} />}
       <h2>Your deck</h2>
       {deckText.trim() && (
-        <div className="deck-card" data-testid="deck-card">
+        <div className="deck-card" data-testid="deck-card" key={face?.name ?? ''}>
           {zoomed && <CardZoom card={toCard(zoomed)} />}
           <div className="deck-info">
             {/* hold Z over the name to see the card */}
