@@ -1,8 +1,20 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 4e48be91bf..1c26624dec 100644
+index 4e48be91bf..19bf0f205b 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
-@@ -860,8 +860,11 @@ public abstract class GameImpl implements Game {
+@@ -299,6 +299,11 @@ public abstract class GameImpl implements Game {
+         return checkPlayableState;
+     }
+ 
++    /** Fork: lets an outside bot's simulation run a playability check on a throwaway game itself (see PlayerImpl). */
++    public void setCheckPlayableState(boolean checkPlayableState) {
++        this.checkPlayableState = checkPlayableState;
++    }
++
+     @Override
+     public UUID getId() {
+         return id;
+@@ -860,8 +865,11 @@ public abstract class GameImpl implements Game {
      @Override
      public void saveState(boolean bookmark) {
          if (!simulation && gameStates != null) {
@@ -15,7 +27,7 @@ index 4e48be91bf..1c26624dec 100644
              }
          }
      }
-@@ -957,6 +960,21 @@ public abstract class GameImpl implements Game {
+@@ -957,6 +965,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -37,7 +49,7 @@ index 4e48be91bf..1c26624dec 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1034,14 +1052,20 @@ public abstract class GameImpl implements Game {
+@@ -1034,14 +1057,20 @@ public abstract class GameImpl implements Game {
      private GameState restoreState(int bookmark, String context, boolean keepStack) {
          if (!simulation && !this.hasEnded()) { // if player left or game is over no undo is possible - this could lead to wrong winner
              if (bookmark != 0) {
@@ -60,7 +72,7 @@ index 4e48be91bf..1c26624dec 100644
                      GameState restore = gameStates.rollback(stateNum);
                      if (restore != null) {
                          state.restore(restore, keepStack);
-@@ -1061,7 +1085,9 @@ public abstract class GameImpl implements Game {
+@@ -1061,7 +1090,9 @@ public abstract class GameImpl implements Game {
                  while (savedStates.size() > bookmark) {
                      savedStates.pop();
                  }
@@ -71,7 +83,7 @@ index 4e48be91bf..1c26624dec 100644
              }
          }
      }
-@@ -1104,6 +1130,13 @@ public abstract class GameImpl implements Game {
+@@ -1104,6 +1135,13 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -85,7 +97,7 @@ index 4e48be91bf..1c26624dec 100644
      }
  
      @Override
-@@ -4174,7 +4207,8 @@ public abstract class GameImpl implements Game {
+@@ -4174,7 +4212,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

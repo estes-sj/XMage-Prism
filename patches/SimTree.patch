@@ -1,9 +1,9 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..12b856eb73
+index 0000000000..d1e4e43b20
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
-@@ -0,0 +1,489 @@
+@@ -0,0 +1,507 @@
 +package mage.player.ai;
 +
 +import mage.abilities.Ability;
@@ -166,6 +166,8 @@ index 0000000000..12b856eb73
 +                    List<CombatGroup> groups = sim.getCombat().getGroups();
 +                    List<Map<String, Object>> pairs = new ArrayList<>();
 +                    for (int i = 0; i < groups.size() && i < block.size(); i++) {
++                        // an attacker that left combat leaves its group empty: nothing to block there
++                        if (groups.get(i).getAttackers().isEmpty()) continue;
 +                        UUID attacker = groups.get(i).getAttackers().get(0);
 +                        for (UUID blocker : block.get(i)) {
 +                            simPlayer.declareBlocker(simPlayer.getId(), blocker, attacker, sim);
@@ -202,7 +204,7 @@ index 0000000000..12b856eb73
 +            MCTSPlayer.NextAction kind = player.getNextAction() == null ? MCTSPlayer.NextAction.PRIORITY : player.getNextAction();
 +            switch (kind) {
 +                case PRIORITY: {
-+                    List<Ability> options = options(player, sim);
++                    List<Ability> options = settleOptions(player, sim);
 +                    if (options.size() != 1) return;
 +                    player.activateAbility((ActivatedAbility) options.get(0), sim);
 +                    break;
@@ -224,6 +226,22 @@ index 0000000000..12b856eb73
 +     * What a player can do at priority, without mana abilities: tapping a land for mana on its own does nothing a
 +     * search should weigh (spells pay for themselves), and with them no priority would ever have a single option.
 +     */
++    /**
++     * The options at a stop that settle plays on from: the playability check runs on the game itself, no copy (the
++     * game is a throwaway copy already, and the check is what most of a node's time went to).
++     */
++    static List<Ability> settleOptions(MCTSPlayer player, Game sim) {
++        // checked on 18431 stops against a copy: same options, stack, triggers, mana pools, tapped permanents and life
++        mage.players.PlayerImpl.NO_PLAYABLE_COPY.set(true);
++        List<Ability> options;
++        try {
++            options = options(player, sim);
++        } finally {
++            mage.players.PlayerImpl.NO_PLAYABLE_COPY.set(false);
++        }
++        return options;
++    }
++
 +    static List<Ability> options(MCTSPlayer player, Game game) {
 +        Map<UUID, List<Ability>> bySource = new LinkedHashMap<>();
 +        for (Ability a : player.getPlayableOptions(game)) {

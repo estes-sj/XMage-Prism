@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/players/PlayerImpl.java b/Mage/src/main/java/mage/players/PlayerImpl.java
-index fab6d5b99b..f38c30bb48 100644
+index fab6d5b99b..ea9fe50df9 100644
 --- a/Mage/src/main/java/mage/players/PlayerImpl.java
 +++ b/Mage/src/main/java/mage/players/PlayerImpl.java
 @@ -2007,6 +2007,10 @@ public abstract class PlayerImpl implements Player, Serializable {
@@ -13,7 +13,7 @@ index fab6d5b99b..f38c30bb48 100644
      }
  
      @Override
-@@ -3630,10 +3634,18 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -3630,10 +3634,24 @@ public abstract class PlayerImpl implements Player, Serializable {
       * @param originalGame
       * @return
       */
@@ -22,6 +22,12 @@ index fab6d5b99b..f38c30bb48 100644
 +     * copy: getManaAvailable then works on getPlayable's playable copy instead of copying the game a second time.
 +     */
 +    public static final ThreadLocal<Boolean> SHARE_PLAYABLE_COPY = ThreadLocal.withInitial(() -> false);
++
++    /**
++     * Fork: set by SimTree only while it asks whether a player can do anything but pass on a simulated game that it
++     * plays on afterwards: getPlayable then runs on that game itself, with no copy at all.
++     */
++    public static final ThreadLocal<Boolean> NO_PLAYABLE_COPY = ThreadLocal.withInitial(() -> false);
 +
      @Override
      public ManaOptions getManaAvailable(Game originalGame) {
@@ -33,3 +39,23 @@ index fab6d5b99b..f38c30bb48 100644
  
          ManaOptions availableMana = new ManaOptions();
          availableMana.addMana(manaPool.getMana());
+@@ -4369,7 +4387,18 @@ public abstract class PlayerImpl implements Player, Serializable {
+             return playable;
+         }
+ 
+-        Game game = originalGame.createSimulationForPlayableCalc();
++        if (NO_PLAYABLE_COPY.get() && originalGame.isSimulation() && !originalGame.inCheckPlayableState()
++                && originalGame instanceof GameImpl) {
++            ((GameImpl) originalGame).setCheckPlayableState(true);
++            try {
++                return getPlayable(originalGame, hidden, fromZone, hideDuplicatedAbilities);
++            } finally {
++                ((GameImpl) originalGame).setCheckPlayableState(false);
++            }
++        }
++        // fork: an outside bot's simulation threads reuse a playable copy instead of copying it again
++        Game game = SHARE_PLAYABLE_COPY.get() && originalGame.inCheckPlayableState()
++                ? originalGame : originalGame.createSimulationForPlayableCalc();
+         ManaOptions availableMana = getManaAvailable(game); // get available mana options (mana pool and conditional mana added (but conditional still lose condition))
+         if (hidden && fromZone.match(Zone.HAND)) {
+             for (Card card : hand.getCards(game)) {
