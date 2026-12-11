@@ -2,8 +2,8 @@
    motion between pages, tabs and setup steps (view transitions, see lib/viewSwap.tsx). */
 
 /* ---------- motion ---------- */
-:root[data-vt='inner']::view-transition-old(root),
-:root[data-vt='inner']::view-transition-new(root) {
+:root[data-vt]::view-transition-old(root),
+:root[data-vt]::view-transition-new(root) {
   animation: none;
 }
 ::view-transition-group(*) {
@@ -32,13 +32,16 @@
 }
 /* a box that changes size keeps its picture unstretched and cut at its edge while it grows or shrinks */
 ::view-transition-old(vt-box),
-::view-transition-new(vt-box) {
+::view-transition-new(vt-box),
+::view-transition-old(paste-box),
+::view-transition-new(paste-box) {
   height: 100%;
   width: 100%;
   object-fit: none;
   object-position: 0 0;
 }
-::view-transition-image-pair(vt-box) {
+::view-transition-image-pair(vt-box),
+::view-transition-image-pair(paste-box) {
   overflow: hidden;
   border-radius: 14px;
 }
@@ -2140,4 +2143,20 @@
   .game-sum dl {
     gap: 4px 12px;
   }
+}
+
+/* one part moves, the page keeps still: the pasted list unfolds in the play strip and the tables below glide down;
+   cards or list only cross-fades the tables */
+:root[data-vt='paste'] .lobby-main,
+:root[data-vt='tables'] .lobby-main {
+  view-transition-name: none;
+}
+:root[data-vt='paste'] .play-strip {
+  view-transition-name: paste-box;
+}
+:root[data-vt='paste'] .lp-tables {
+  view-transition-name: vt-below;
+}
+:root[data-vt='tables'] .lp-tables {
+  view-transition-name: tables-view;
 }

@@ -258,7 +258,7 @@ function DeckBox({ deckType }: { deckType: string }) {
           Edit in deck editor
         </button>
         ·
-        <button className="link" aria-expanded={showList} onClick={() => viewSwap(() => setEditOpen(!editOpen), editOpen)}>
+        <button className="link" aria-expanded={showList} onClick={() => viewSwap(() => setEditOpen(!editOpen), editOpen, 'paste')}>
           {editOpen ? 'Hide the list' : 'Paste a list'}
         </button>
       </div>

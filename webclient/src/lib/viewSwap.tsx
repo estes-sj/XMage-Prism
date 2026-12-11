@@ -2,14 +2,15 @@ import { flushSync } from 'react-dom'
 
 /**
  * Runs a state change as a view transition when the player's motion setting is on: the parts named in shell.css
- * glide, resize or slide instead of jumping. `back` reverses the slide, for a step or tab earlier in its row.
+ * glide, resize or slide instead of jumping. `back` reverses the slide, for a step or tab earlier in its row. `part`
+ * keeps the page still and moves only the parts shell.css names for it (`:root[data-vt='<part>']`).
  */
-export function viewSwap(update: () => void, back = false) {
+export function viewSwap(update: () => void, back = false, part = 'inner') {
   const root = document.documentElement
   if (!('startViewTransition' in document) || root.dataset.motion !== 'on') return update()
   root.dataset.dir = back ? 'back' : 'fwd'
   // the screen itself stays put: only the named parts move (the root fade is for changing screens, see base.css)
-  root.dataset.vt = 'inner'
+  root.dataset.vt = part
   document.startViewTransition(() => flushSync(update)).finished.finally(() => delete root.dataset.vt)
 }
 

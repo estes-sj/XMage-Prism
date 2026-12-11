@@ -232,7 +232,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   // cards or a list, remembered in this browser
   const [view, setView] = useState<'cards' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'))
   const pickView = (v: 'cards' | 'list') => {
-    viewSwap(() => setView(v), v === 'cards')
+    viewSwap(() => setView(v), v === 'cards', 'tables')
     try {
       localStorage.setItem(VIEW_KEY, v)
     } catch {
