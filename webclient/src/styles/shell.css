@@ -1849,3 +1849,295 @@
 .spanel input[type='checkbox'] {
   accent-color: var(--acc-hi);
 }
+
+/* ---------- the deck editor in the lobby's look: the same top bar, plain panels, the deck's art behind the overview ---------- */
+.deck-editor {
+  background:
+    radial-gradient(90% 60% at 50% 0%, #00000055 0%, #0d0a06ee 80%),
+    url('/arenas/nebula.webp') center / cover fixed,
+    #0d0a06;
+}
+.deck-editor > .topbar.topnav {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px clamp(12px, 2.4vw, 40px);
+}
+.ed-crumb {
+  margin: 0 6px 0 10px;
+  font: 500 14px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+  white-space: nowrap;
+}
+/* the editor bar carries many tools: drop the name and crumb before it grows past a small window */
+@media (max-width: 1200px) {
+  .deck-editor .topnav .wordmark,
+  .ed-crumb {
+    display: none;
+  }
+}
+.deck-editor .browser,
+.deck-editor .deck-view,
+.ed-overview {
+  margin-top: 0;
+  padding: 16px;
+  background: #17140ed9;
+  border: 1px solid #ffffff17;
+  border-radius: 12px;
+}
+.deck-editor .missing-cards {
+  margin-top: 0;
+}
+.deck-editor .editor-body > .right {
+  gap: 16px;
+}
+/* panel names as the lobby writes them: small capitals over the content, not tabs on the border */
+.panel-tab,
+.deck-editor .deck-view-head h3 {
+  position: static;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+  font: 600 11px var(--ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.ed-overview > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ed-overview {
+  isolation: isolate;
+  overflow: hidden;
+}
+.ed-overview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #17140ef5 0%, #17140ecc 45%, #17140e88 100%),
+    var(--deck-art, none) center 25% / cover;
+}
+.ed-title {
+  font-size: 28px;
+}
+.ed-overview,
+.deck-editor .missing-cards {
+  flex: none;
+}
+.deck-editor .deck-view-head h3 {
+  white-space: nowrap;
+}
+.deck-editor .deck-view-head {
+  flex-wrap: wrap;
+}
+
+/* ---------- every dialog in the new look: the title as a heading inside the panel, a plain close button ---------- */
+.modal {
+  padding-top: 0;
+  border: 1px solid #ffffff1f;
+  border-radius: 14px;
+  background: #17140ef7;
+}
+.modal-head {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px 6px;
+  pointer-events: auto;
+}
+.modal-head h2 {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #f3e6c4;
+  font: 700 22px/1.2 var(--display);
+  letter-spacing: 0.02em;
+}
+.modal-head .icon-btn {
+  margin-top: 0;
+  width: 32px;
+  height: 32px;
+}
+.modal-foot {
+  align-items: center;
+}
+/* feedback: the kind as four tiles, then label | field rows */
+.fb-form {
+  display: grid;
+  gap: 12px;
+}
+.fb-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-kinds button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border: 1px solid #ffffff1c;
+  border-radius: 10px;
+  background: #0000003d;
+  box-shadow: none;
+  color: #e8dcc0;
+  text-align: center;
+}
+.fb-kinds button > span {
+  font-size: 20px;
+}
+.fb-kinds button small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.fb-kinds button.on {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 10%, transparent);
+}
+.fb-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  font-size: 13px;
+  color: #b9ad94;
+}
+.fb-row > span {
+  padding-top: 8px;
+}
+.fb-row input,
+.fb-row textarea {
+  width: 100%;
+}
+.fb-row .feedback-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fb-note {
+  margin-right: auto;
+}
+@media (max-width: 560px) {
+  .fb-kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fb-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+/* about: the name over card art, then three facts */
+.about-modal .modal-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.about-modal .modal-head {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+}
+.about-hero {
+  display: flex;
+  align-items: flex-end;
+  height: 170px;
+  margin: -14px -22px 16px;
+  padding: 18px 22px;
+  border-radius: 14px 14px 0 0;
+  background: center 30% / cover;
+  box-shadow: inset 0 -90px 60px -20px #17140e;
+}
+.about-hero .wordmark {
+  font: 700 34px var(--display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--acc-hi);
+}
+.about-hero .wordmark span {
+  color: #f3e6c4;
+  font-weight: 400;
+}
+.about-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.about-tiles > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff17;
+  border-radius: 8px;
+  background: #0000003d;
+}
+.about-modal .modal-head {
+  left: auto;
+  padding: 12px;
+}
+.about-hero {
+  margin: -12px -14px 4px;
+}
+.about-modal .modal-body p {
+  margin: 0;
+}
+.about-modal a.button {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid #ffffff1c;
+  border-radius: 8px;
+  background: #ffffff0a;
+  color: #d8ccb2;
+  text-decoration: none;
+}
+.about-modal a.button:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 55%, transparent);
+}
+/* phone: the nav scrolls sideways, the deck block is shorter, the shelf is one sliding row */
+@media (max-width: 560px) {
+  .lobby > .topnav nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lobby .ps-deck .deck-title {
+    font-size: 24px;
+  }
+  .lobby .ps-deck .mini-curve {
+    height: 56px;
+  }
+  .lobby .ps-deck .type-legend {
+    display: none;
+  }
+  .lobby .ps-deck .deck-chips.shelf {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shelf .deck-chip {
+    flex: 0 0 96px;
+    height: 72px;
+  }
+  .game-sum dl {
+    gap: 4px 12px;
+  }
+}
