@@ -966,7 +966,7 @@ function SocialPanel() {
         ))}
       </div>
         {faces.length > 0 && (
-          <button className="faces" onClick={() => viewSwap(() => setTab('players'))} title="Players online" aria-label={`${users!.length} players online`}>
+          <button className="faces" onClick={() => viewSwap(() => setTab('players'))} title="Players online" aria-label={`Show all ${users!.length} players online${users!.length > faces.length ? ` +${users!.length - faces.length}` : ''}`}>
             {faces.map((u) => (
               <img key={u.name} src={avatarUrl(avatarFor(u.name, null))} alt="" width={22} height={22} draggable={false} />
             ))}
