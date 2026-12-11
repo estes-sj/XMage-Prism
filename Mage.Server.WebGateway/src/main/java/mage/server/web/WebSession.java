@@ -301,6 +301,7 @@ final class WebSession {
                     p.put("registered", registered);
                     p.put("userName", name);
                     p.put("bot", bot);
+                    p.put("donor", donor());
                 });
                 break;
             }
@@ -451,6 +452,9 @@ final class WebSession {
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(TokenArtStore.list(player()))));
                 break;
             case "tokenArtPut": {
+                if (!donor()) {
+                    throw new IllegalArgumentException("Uploading your own token art is for donors.");
+                }
                 List<Dto.TokenArt> arts = TokenArtStore.put(player(), payload.path("name").asText(""), payload.path("data").asText(""));
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(arts)));
                 break;
@@ -660,7 +664,7 @@ final class WebSession {
                 }
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
-                if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+                if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), donor());
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
                 if (ok && bot) {
                     BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
@@ -1009,7 +1013,7 @@ final class WebSession {
         // the brackets this table allows, for every deck at it, this one first
         List<Integer> allowed = remote == null && isCommanderType(deckType) ? TableBrackets.read(payload) : null;
         TableBrackets.check(allowed, deck, "Your deck");
-        if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""));
+        if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), donor());
 
         List<PlayerType> others = new ArrayList<>();
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
@@ -1456,6 +1460,13 @@ final class WebSession {
             throw new IllegalArgumentException("Log in first.");
         }
         return userName;
+    }
+
+    /** A registered name listed in DONORS (the env is read each time, so a restart is all an edit needs). */
+    private boolean donor() {
+        String donors = System.getenv("DONORS");
+        // "*" lets every name in, guests too: for test servers
+        return "*".equals(donors == null ? null : donors.trim()) ? !userName.isEmpty() : registered && TokenArtStore.donor(userName, donors);
     }
 
     private String account() {

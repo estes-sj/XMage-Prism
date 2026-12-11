@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-10',
     items: [
+      feature('Uploading your own token art is now for donors: their art shows in games, and art from other names falls back to a printed token'),
       feature('Oxide (bot) looks at about twice as many positions in the same thinking time, so it plans further ahead at every skill'),
       feature('Oxide (bot) uses its optional abilities (\u201cyou may\u201d) unless they cost a sacrifice, life or a discard'),
       fix('Oxide (bot) no longer freezes a game when a spell with multikicker asks how many times to kick it'),

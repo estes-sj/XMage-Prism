@@ -268,9 +268,13 @@ final class DeckSupport {
     }
 
     /** The engine uses these token printings for what this player's cards make, until they join with another deck. */
-    static void useTokenPrints(String player, String text) {
+    /** customArt false drops the deck's uploaded art (set CUSTOM): only donors use it. */
+    static void useTokenPrints(String player, String text, boolean customArt) {
         Map<String, TokenInfo> chosen = new LinkedHashMap<>();
         for (Dto.TokenPrint t : tokens(text)) {
+            if (!customArt && TokenArtStore.SET.equals(t.setCode())) {
+                continue;
+            }
             // the engine looks for "Name P/T" first, then "Name" (patched TokenImpl.chosenPrint)
             chosen.put(t.pt() == null ? t.name() : t.name() + " " + t.pt(), new TokenInfo(TokenType.TOKEN, t.name(), t.setCode(), t.imageNumber()));
         }

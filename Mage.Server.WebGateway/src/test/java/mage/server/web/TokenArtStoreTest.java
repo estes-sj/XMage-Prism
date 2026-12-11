@@ -39,6 +39,14 @@ class TokenArtStoreTest {
     }
 
     @Test
+    void donorList() {
+        assertThat(TokenArtStore.donor("Ann", " bob, ann ")).isTrue();
+        assertThat(TokenArtStore.donor("an", "ann")).isFalse();
+        assertThat(TokenArtStore.donor("ann", null)).isFalse();
+        assertThat(TokenArtStore.donor("", ",")).isFalse();
+    }
+
+    @Test
     void idsAreNotReused() throws Exception {
         int first = TokenArtStore.put("ann", "Goblin", PNG).get(0).id();
         TokenArtStore.delete("ann", first);

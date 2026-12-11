@@ -40,6 +40,8 @@ function useTokenArts() {
 
 function UploadButton({ count, onFile }: { count: number; onFile: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null)
+  const donor = useStore((s) => s.donor)
+  if (!donor) return <span className="muted small-text">Uploading your own token art is for donors</span>
   if (count >= MAX_ARTS) return <span className="muted small-text">You have {MAX_ARTS} pictures, delete one to upload another</span>
   // a button, not a label around the hidden input: a label cannot take the keyboard focus
   return (
