@@ -1,8 +1,8 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-index ba691d3b00..78990d3a3b 100644
+index ba691d3b00..b96c1e2766 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer6.java
-@@ -110,6 +110,28 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -110,6 +110,47 @@ public class ComputerPlayer6 extends ComputerPlayer {
          this.actionCache = player.actionCache;
      }
  
@@ -10,51 +10,70 @@ index ba691d3b00..78990d3a3b 100644
 +    private static final java.lang.management.MemoryPoolMXBean OLD_GEN = java.lang.management.ManagementFactory
 +            .getMemoryPoolMXBeans().stream().filter(p -> p.getName().contains("Old Gen") || p.getName().contains("Tenured"))
 +            .findFirst().orElse(null);
++    /** share of the heap the old generation may hold before the look-ahead stops going deeper */
++    private static final double MEMORY_BOUND = Double.parseDouble(System.getProperty("xmage.ai.memoryBound", "0.75"));
++    /** the bound stopped this decision's look-ahead (logged once per decision) */
++    private boolean memoryTripped;
 +
 +    /**
-+     * The node cap, or an old generation over 75% of the heap: each node holds a game copy, and 5000 copies of a big
-+     * board (about 2 MB each) run a 4 GB server out of memory. Past it the search ends as at the node cap, with the best
-+     * line so far. The old generation, not the whole heap: young garbage fills most of the heap before each collection.
++     * The node cap, or (below the first level) an old generation over MEMORY_BOUND of the heap: each node holds a game
++     * copy, and 5000 copies of a big board (about 2 MB each) run a 4 GB server out of memory. Past it the search scores
++     * positions instead of going deeper, once the stack has resolved (a spell scored on the stack looks like a lost card,
++     * so a bound checked earlier stopped mad casting anything); the first level is always looked at, so a move is still
++     * chosen from all the moves at hand. The old generation, not the whole heap: young garbage fills most of the heap
++     * before each collection.
 +     */
-+    private boolean overNodes() {
++    private boolean overNodes(int depth) {
 +        if (SimulationNode2.nodeCount > maxNodes) {
 +            return true;
 +        }
-+        long max = Runtime.getRuntime().maxMemory();
-+        if (OLD_GEN != null) {
-+            return OLD_GEN.getUsage().getUsed() > max / 4 * 3;
++        if (depth >= maxDepth) {
++            return false;
 +        }
-+        Runtime rt = Runtime.getRuntime();
-+        return rt.totalMemory() - rt.freeMemory() > max / 10 * 9;
++        long max = Runtime.getRuntime().maxMemory();
++        long used;
++        if (OLD_GEN != null) {
++            used = OLD_GEN.getUsage().getUsed();
++        } else {
++            Runtime rt = Runtime.getRuntime();
++            used = rt.totalMemory() - rt.freeMemory();
++        }
++        boolean full = used > max * MEMORY_BOUND;
++        if (full && !memoryTripped) {
++            memoryTripped = true;
++            logger.warn("AI look-ahead stopped by memory: old generation " + (used >> 20) + " of " + (max >> 20)
++                    + " MB, " + SimulationNode2.nodeCount + " nodes");
++        }
++        return full;
 +    }
 +
      /**
       * Change simulation timeout - used for AI stability tests only
       */
-@@ -219,7 +241,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
-             throw new IllegalStateException("AI ERROR: too much nodes (possible actions)");
-         }
-         if (depth <= 0
--                || SimulationNode2.nodeCount > maxNodes
-+                || overNodes()
-                 || game.checkIfGameIsOver()) {
-             val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
-             if (logger.isTraceEnabled()) {
-@@ -340,7 +362,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
-             if (SimulationNode2.nodeCount > MAX_SIMULATED_NODES_PER_ERROR) {
-                 throw new IllegalStateException("AI ERROR: too much nodes (possible actions)");
+@@ -283,6 +324,9 @@ public class ComputerPlayer6 extends ComputerPlayer {
+                     logger.debug(sb);
+                 }
+                 val = minimaxAB(node, depth - 1, alpha, beta);
++            } else if (overNodes(depth)) {
++                // the stack has resolved: score this position instead of looking further
++                val = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
+             } else {
+                 val = simulatePriority(node, game, depth, alpha, beta);
              }
--            if (SimulationNode2.nodeCount > maxNodes) {
-+            if (overNodes()) {
-                 break;
-             }
-             int val = addActions(child, depth - 1, alpha, beta);
-@@ -720,7 +742,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+@@ -439,6 +483,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
+         // TODO: all actions added and calculated one by one,
+         //  multithreading do not supported here
+         // run new game simulation in parallel thread
++        memoryTripped = false;
+         FutureTask<Integer> task = new FutureTask<>(() -> addActions(root, maxDepth, Integer.MIN_VALUE, Integer.MAX_VALUE));
+         threadPoolSimulations.execute(task);
+         try {
+@@ -720,7 +765,7 @@ public class ComputerPlayer6 extends ComputerPlayer {
                  if (SimulationNode2.nodeCount > MAX_SIMULATED_NODES_PER_ERROR) {
                      throw new IllegalStateException("AI ERROR: too many nodes (possible actions)");
                  }
 -                if (SimulationNode2.nodeCount > maxNodes) {
-+                if (overNodes()) {
++                if (overNodes(depth)) {
                      logger.debug("Sim Prio -- reached end-state");
                      break;
                  }
