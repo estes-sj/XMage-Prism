@@ -31,6 +31,8 @@ export const CHANGES: Version[] = [
       fix('Oxide (bot) pays mana with its lands and mana abilities, colors first, and no longer taps the same land over and over'),
       fix('Oxide (bot) no longer keeps retrying a card the game would not let it play'),
       fix('Rolling back to an earlier turn now works in games against Oxide (bot): it accepts the request, and its look-ahead no longer erases the turns you can go back to'),
+      fix('Boards beside each other no longer grow and shrink back when a creature is blinked out and returned, or a token comes and goes. The rows resize once things settle'),
+      feature('Click Skip stack again while it runs to stop it'),
       feature('The shuffle sound is softer: a quiet, muffled riffle instead of a bright, loud one'),
       fix('A face-down card on top of your exile pile still shows its picture, with a small Face down label that fits the pile'),
       fix('Your library, graveyard and exile piles keep their places when a count reaches two digits'),
