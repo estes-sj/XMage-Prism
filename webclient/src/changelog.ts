@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('In the deck editor the mana curve and type bars grow and shrink when the deck changes, a picked-up card lifts and tilts and glides home on Reset view, menus and open sections rise in, and tiles, toggles and tabs ease between their states'),
       feature('The 3D table plays more of the same beats as the flat one: the cast flight, life and counter floats, drawn cards, combat hits and the ring when a card arrives; a card under the pointer lifts, and its tap labels turn with it'),
       feature('The stack’s rows slide to their new places, target arrows stay on cards while they glide, any permanent that dies flies to the graveyard (not only creatures), the log scrolls smoothly, and battlefield cards change size smoothly when the boards make room'),
       feature('Power and toughness, loyalty, damage, counters on cards and players, and the mana in your pool bump green or red when they change, new counter chips pop in, and life totals count to their new number (in the turn bar too, which waits for the strike like the panel)'),

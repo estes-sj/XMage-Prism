@@ -154,3 +154,34 @@
   background-repeat: no-repeat;
   animation: sheen 2.4s linear infinite;
 }
+
+/* C1: editor bars grow and shrink when the deck changes */
+:where([data-motion='on']) :is(.ed-curve span, .bar-col .bar) {
+  transition: height var(--dur-3) var(--ease-out);
+}
+:where([data-motion='on']) :is(.type-bar, .color-counts) > * {
+  transition: flex-grow var(--dur-3) var(--ease-out), width var(--dur-3) var(--ease-out);
+}
+
+/* C3: a picked-up card lifts and tilts, a card sent home glides (the drag itself must not lag) */
+:where([data-motion='on']) .dpile-card {
+  transition: margin-top 0.12s ease-out, transform var(--dur-3) var(--ease-out), scale var(--dur-2) var(--ease-out), rotate var(--dur-2) var(--ease-out), box-shadow var(--dur-2);
+}
+:where([data-motion='on']) .dpile-card.dragging {
+  scale: 1.05;
+  rotate: -2deg;
+  box-shadow: 0 18px 30px #000c;
+}
+
+/* C8: menus and collapsibles open with a rise */
+:where([data-motion='on']) .mini-menu {
+  animation: menu-in var(--dur-2) var(--ease-out);
+}
+:where([data-motion='on']) details[open] > :not(summary) {
+  animation: vt-rise var(--dur-2) var(--ease-out);
+}
+
+/* C9: tiles, toggles and tabs ease between their states */
+:where([data-motion='on']) :is(.tog, .chip, .seg button, .snav button, .topnav button, .replay-row) {
+  transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
