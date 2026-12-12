@@ -1,6 +1,6 @@
-import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
-import type { Texture } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import type { Mesh, Object3D, Texture } from 'three'
 import { canvasTexture, drawLabel } from './textures'
 
 /** turns a plane, which faces the viewer, to lie on the table */
@@ -22,11 +22,16 @@ export function useCursor() {
   return (on: boolean) => void (get().gl.domElement.style.cursor = on ? 'pointer' : '')
 }
 
-export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, name, onClick }: { name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
+export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, follow, name, onClick }: { /** the group this label rides on: while it turns (a card tapping), the text turns back with it */ follow?: RefObject<Object3D | null>; name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
   const texture = useLabel(lines, bg, fg, border, Math.round(w * 200), Math.round(h * 200))
   const cursor = useCursor()
+  const mesh = useRef<Mesh>(null)
+  useFrame(() => {
+    if (follow?.current && mesh.current) mesh.current.rotation.z = turn - follow.current.rotation.y
+  })
   return (
     <mesh
+      ref={mesh}
       name={name}
       position={[x, y, z]}
       rotation={[FLAT, 0, turn]}

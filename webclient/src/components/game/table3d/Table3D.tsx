@@ -1,8 +1,8 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { Box3, DoubleSide, Matrix4, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type PerspectiveCamera, type Texture } from 'three'
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react'
+import { Box3, DoubleSide, Matrix4, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
@@ -14,7 +14,7 @@ import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
-import { useGlide, useTurnOver } from './motion'
+import { useGlide, useLift, useTurnOver } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -72,7 +72,7 @@ function Hourglass({ size }: { size: number }) {
 }
 
 /** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
-function Badges({ card, w, h, turn }: { card: Card; w: number; h: number; turn: number }) {
+function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number; turn: number; follow?: RefObject<Object3D | null> }) {
   const perm = card.permanent
   const lw = w * 0.46
   const lh = w * 0.22
@@ -83,9 +83,9 @@ function Badges({ card, w, h, turn }: { card: Card; w: number; h: number; turn: 
   return (
     <>
       {sick && <Hourglass size={w * 0.42} />}
-      {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} />}
-      {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} />}
-      {counter && <Label lines={[`${counter.count} ${counter.name}${card.counters.length > 1 ? ' +' : ''}`]} x={-w / 2 + lw / 2 + 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lw * 1.3} h={lh} bg="#2a1d07e6" fg="#f3d68a" turn={turn} />}
+      {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
+      {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
+      {counter && <Label lines={[`${counter.count} ${counter.name}${card.counters.length > 1 ? ' +' : ''}`]} x={-w / 2 + lw / 2 + 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lw * 1.3} h={lh} bg="#2a1d07e6" fg="#f3d68a" turn={turn} follow={follow} />}
     </>
   )
 }
@@ -122,6 +122,8 @@ interface CardMeshProps {
 const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false }: CardMeshProps) {
   // a card that arrives drops onto its place from above
   const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : { y: y + 1.6 })
+  // the card under the pointer lifts a little
+  const lift = useLift(useHover((s) => s.cardId === card.id && !leaving))
   const texture = useCardTexture(card)
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
@@ -144,34 +146,36 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   }
   return (
     <group ref={place} rotation-x={tilt}>
-      <group rotation-x={FLAT}>
-        {tilt === 0 && (
-          <mesh position={[0.05, -0.06, -0.001]}>
-            <planeGeometry args={[w, h]} />
-            <meshBasicMaterial color="#000" transparent opacity={0.35} />
-          </mesh>
-        )}
-        <group ref={turning}>
-          {border && (
-            <mesh position-z={-0.0005}>
-              <planeGeometry args={[w + 0.12, h + 0.12]} />
-              {/* pushed back in depth: seen from far, the outline would otherwise show through the card */}
-              <meshBasicMaterial color={border} toneMapped={false} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={4} />
+      <group ref={lift}>
+        <group rotation-x={FLAT}>
+          {tilt === 0 && (
+            <mesh position={[0.05, -0.06, -0.001]}>
+              <planeGeometry args={[w, h]} />
+              <meshBasicMaterial color="#000" transparent opacity={0.35} />
             </mesh>
           )}
-          <mesh
-            name={leaving ? undefined : card.id}
-            onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
-            onPointerOver={over}
-            onPointerOut={out}
-          >
-            <planeGeometry args={[w, h]} />
-            {/* keyed: three only rebuilds the shader for a map when the material is new */}
-            <meshBasicMaterial key={face?.uuid ?? 'none'} map={face} color={leaving ? '#5a4038' : !face ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
-          </mesh>
+          <group ref={turning}>
+            {border && (
+              <mesh position-z={-0.0005}>
+                <planeGeometry args={[w + 0.12, h + 0.12]} />
+                {/* pushed back in depth: seen from far, the outline would otherwise show through the card */}
+                <meshBasicMaterial color={border} toneMapped={false} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={4} />
+              </mesh>
+            )}
+            <mesh
+              name={leaving ? undefined : card.id}
+              onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
+              onPointerOver={over}
+              onPointerOut={out}
+            >
+              <planeGeometry args={[w, h]} />
+              {/* keyed: three only rebuilds the shader for a map when the material is new */}
+              <meshBasicMaterial key={face?.uuid ?? 'none'} map={face} color={leaving ? '#5a4038' : !face ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
+            </mesh>
+        </group>
         </group>
       </group>
-      {badges && <Badges card={card} w={w} h={h} turn={turn + (tapped ? Math.PI / 2 : 0)} />}
+      {badges && <Badges card={card} w={w} h={h} turn={tilt === 0 ? turn : turn + (tapped ? Math.PI / 2 : 0)} follow={tilt === 0 ? place : undefined} />}
     </group>
   )
 })

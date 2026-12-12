@@ -97,3 +97,23 @@ export function useTurnOver<T>(face: string, shown: T, seconds: number) {
   })
   return [ref, old] as const
 }
+
+/** A group that rises by `height` while `active` (the card under the pointer) and settles back; the table draws only while it moves. */
+export function useLift(active: boolean, height = 0.18) {
+  const ref = useRef<Group>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  useLayoutEffect(() => invalidate(), [active, invalidate])
+  useFrame((_, delta) => {
+    const g = ref.current
+    if (!g) return
+    const goal = active && motionOn() ? height : 0
+    const d = goal - g.position.y
+    if (Math.abs(d) < 0.002) {
+      g.position.y = goal
+      return
+    }
+    g.position.y += d * ease(delta, 1)
+    invalidate()
+  })
+  return ref
+}

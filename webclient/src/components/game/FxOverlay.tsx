@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
+import type { FxEvent } from '../../lib/fx/diff'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
@@ -8,7 +9,7 @@ import { playKey } from '../../lib/sounds'
 import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats, running } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
-import { cardAt, spotOf } from './fx/where'
+import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, exileBeat, millBeat, shuffleBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
@@ -76,6 +77,9 @@ const WAIT_MS = 500
 // more than this many events waiting at once (a computer's turn): flights play quicker, and past the second number not at all
 const BUSY = 6
 const FLOOD = 18
+
+// the beats over the page that play on the 3D table too
+const ALSO_3D = new Set(['cast', 'draw', 'life', 'counter', 'strike', 'enter'])
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
 const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap'])
@@ -310,7 +314,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
   }
-  if (!out.flat) return true
+  // the 3D table moves its own cards, but a cast flight, a draw, a float and a hit are drawn over it from the same events
+  if (!out.flat && !ALSO_3D.has(e.kind)) return true
   switch (e.kind) {
     case 'cast': {
       const row = stackEl(e.id)
@@ -340,6 +345,13 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'enter': {
+      if (!out.flat) {
+        // on the table the card drops by itself: a ring of light where it lands
+        const at3 = cardAt(e.id)
+        if (!at3) return age >= WAIT_MS
+        out.sparks.push({ key: key(), x: at3.x, y: at3.y, delay: 380 * k })
+        return true
+      }
       const el = boardEl(e.id)
       if (!el) return false
       const to = boxOf(el)
@@ -389,8 +401,10 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     }
     case 'counter': {
       const el = boardEl(e.target) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(e.target)}"] [data-testid=life]`)
-      if (!el) return true
-      const r = el.getBoundingClientRect()
+      // a permanent on the 3D table is not in the page: float from where the table puts it
+      const spot = el ? null : cardAt(e.target)
+      if (!el && !spot) return true
+      const r = el ? el.getBoundingClientRect() : new DOMRect(spot!.x - spot!.w / 2, spot!.y - spot!.h / 2, spot!.w, spot!.h)
       const name = e.name.toLowerCase() === 'loyalty' ? '' : ` ${e.name}`
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top + r.height * 0.3, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}${name}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1100 * k, delay: 0 })
       return true
@@ -413,6 +427,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       // yours fly from the library to their place in the hand, an opponent's only flick from library to hand count
       const library = zoneEl(e.playerId, 'library')
       if (!library) return true
+      // on the 3D table the cards leave the pile on the table
+      const pile = out.flat ? null : zoneAt(e.playerId, 'library')
       if (!e.ids.length) {
         const hand = zoneEl(e.playerId, 'hand')
         if (hand) {
@@ -425,7 +441,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       }
       const cards = e.ids.slice(0, 7).map((id) => ({ id, el: document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`), card: useStore.getState().game?.state?.hand.find((c) => c.id === id) }))
       if (cards.some((c) => !c.el)) return false
-      const from = rectBox(library.getBoundingClientRect())
+      const from = pile ? ({ cx: pile.x, cy: pile.y, w: pile.w, h: pile.h, rot: 0 } as Box) : rectBox(library.getBoundingClientRect())
       cards.forEach(({ el, card }, i) => {
         if (!el || !card) return
         const to = boxOf(el)
@@ -436,6 +452,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'strike': {
       const gap = 240 * k
       const lunge = 420 * k
+      if (!out.flat) return strike3d(e, k, out, key, game)
       e.hits.forEach((hit, i) => {
         const el = boardEl(hit.attacker)
         const card = findCard(game, hit.attacker) ?? e.cards[hit.attacker]
@@ -475,6 +492,32 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
   }
+}
+
+/** A strike on the 3D table: the attackers stay on the table, the hit is a flash at each impact and the loss floats from the target. */
+function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Played, key: () => number, game: Game | null) {
+  const gap = 240 * k
+  const lunge = 420 * k
+  e.hits.forEach((hit, i) => {
+    const from = cardAt(hit.attacker)
+    const target = cardAt(hit.target) ?? playerAt(hit.target)
+    if (!target) return
+    const impact = i * gap + lunge * 0.45
+    playKey('combat_hit', impact)
+    // the attacker's place if it is still on the table, else the target alone
+    out.sparks.push({ key: key(), x: from ? from.x + (target.x - from.x) * 0.9 : target.x, y: from ? from.y + (target.y - from.y) * 0.9 : target.y, delay: impact })
+    const held = useFx.getState().held[hit.target]
+    if (held === undefined) return
+    // the last attacker on a player shows the whole loss
+    if (e.hits.findLastIndex((h) => h.target === hit.target) !== i) return
+    setTimeout(() => useFx.getState().release(hit.target), impact)
+    const life = findLife(game, hit.target)
+    const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
+    if (lifeBox && life !== null && life !== held)
+      out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+  })
+  setTimeout(() => useFx.getState().release(), e.hits.length * gap + lunge)
+  return true
 }
 
 /** A creature dying: it flashes red, drains to grey, breaks into embers and what is left flies to the graveyard. */

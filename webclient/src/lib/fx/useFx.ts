@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
+import type { Card } from '../../protocol/messages'
 import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 import { planWipe, type WipePlan } from '../../components/game/fx/table'
 import { cardAt, cardEl, in3d, pictureOf, playerAt, spotOf, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
+import { imageCandidates } from '../../images/resolver'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
 export interface Fx {
@@ -148,6 +150,15 @@ function describe(e: FxEvent): string {
   }
 }
 
+/** the table does not put cards in the page: a picture to draw over it comes from the same address the page uses (cached by now) */
+function pictureFor(card: Card | null): HTMLImageElement | null {
+  const url = card ? imageCandidates(card)[0] : null
+  if (!url) return null
+  const img = new Image()
+  img.src = url
+  return img
+}
+
 /** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
 function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards'> {
   if (typeof document === 'undefined' || !motionOn()) return {}
@@ -160,7 +171,7 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
   }
   if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) || event.kind === 'transform') {
     const spot = cardAt(event.id)
-    return spot ? { spot, img: in3d() ? null : pictureOf(cardEl(event.id)) } : {}
+    return spot ? { spot, img: in3d() ? pictureFor(event.kind === 'leave' || event.kind === 'transform' ? event.card : null) : pictureOf(cardEl(event.id)) } : {}
   }
   if (event.kind !== 'resolve' && event.kind !== 'countered') return {}
   const img = pictureOf(document.querySelector(`[data-stack-id="${CSS.escape(event.id)}"]`))
@@ -178,9 +189,9 @@ export function motionOn(): boolean {
   return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 
-/** True when the flat board's animations play over it (the 3D table moves its own cards). */
+/** True when the table's animations play over it: the flat board's, and the beats drawn over the 3D table. */
 export function animationsOn(): boolean {
-  return useSettings.getState().ui.view !== '3d' && motionOn()
+  return motionOn()
 }
 
 /** a player losing life to a combat strike keeps showing the old total until the attacker lands */
