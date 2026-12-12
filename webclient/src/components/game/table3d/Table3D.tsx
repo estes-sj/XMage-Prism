@@ -265,6 +265,9 @@ const LEAVING_MS = 700
  * The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. In a board
  * wipe each one stays until the wave drawn over the table reaches it.
  */
+/** where each permanent last sat on the table, so one that changes control glides over from its old seat */
+const lastSeat = new Map<string, { seat: string; x: number; z: number }>()
+
 function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
   const [gone, setGone] = useState<{ card: Card; at: NonNullable<ReturnType<typeof cardPose>>; sinking: boolean }[]>([])
   const before = useRef({ player, layout })
@@ -306,6 +309,20 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   useEffect(() => void (drawn.current = true), [])
   const fromLibrary = drawn.current ? { x: pileX(2), y: 0.4, z: strip - 0.15 } : undefined
   const top = (cards: Card[]) => cards[cards.length - 1]
+  const cos = Math.cos(pose.angle)
+  const sin = Math.sin(pose.angle)
+  const placed: [string, number, number][] = []
+  useEffect(() => {
+    for (const [id, x, z] of placed) lastSeat.set(id, { seat: player.id, x: pose.x + x * cos + z * sin, z: pose.z - x * sin + z * cos })
+  })
+  // a card another seat held a moment ago starts from there, in this seat's frame
+  const fromOtherSeat = (id: string): Partial<Pose> | undefined => {
+    const was = lastSeat.get(id)
+    if (!was || was.seat === player.id) return undefined
+    const dx = was.x - pose.x
+    const dz = was.z - pose.z
+    return { x: dx * cos - dz * sin, y: 0.6, z: dx * sin + dz * cos }
+  }
   // labels read the right way up from the side the camera looks from, whichever way this seat faces
   const turn = face - pose.angle
 
@@ -340,8 +357,9 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         if (attackers.has(card.id)) at.z -= 0.9
         else if (blockers.has(card.id)) at.z -= 0.45
         placedAt.set(card.id, at)
+        placed.push([card.id, at.x, at.z])
         const i = cardInteraction(prompt, card, mine, step)
-        const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn }
+        const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
         return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
