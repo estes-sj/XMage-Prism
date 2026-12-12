@@ -1,5 +1,5 @@
 import { Loading } from '../Loading'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type BoardLayout } from '../../lib/useSettings'
@@ -162,8 +162,25 @@ export function GameScreen() {
     return () => clearTimeout(t)
   }, [seatWeights])
 
-  const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, true, step), [prompt, step])
-  const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => cardInteraction(prompt, card, false, step), [prompt, step])
+  // after an answer the rings of that question stay, not clickable, until the next question comes: they do not blink off
+  const answered = !prompt && !game?.over ? (game?.answered ?? null) : null
+  const [holding, setHolding] = useState(false)
+  useLayoutEffect(() => {
+    setHolding(!!answered)
+    if (!answered) return
+    const t = setTimeout(() => setHolding(false), 700)
+    return () => clearTimeout(t)
+  }, [answered])
+  const held = holding ? answered : null
+  const interact = useCallback(
+    (card: Parameters<typeof cardInteraction>[1], mine: boolean) => {
+      const i = cardInteraction(prompt ?? held, card, mine, step)
+      return i && !prompt ? { ...i, uuid: '' } : i
+    },
+    [prompt, held, step],
+  )
+  const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => interact(card, true), [interact])
+  const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => interact(card, false), [interact])
 
   if (!game || !state) {
     return <GameLoad />

@@ -431,7 +431,8 @@
   transition:
     transform 0.34s cubic-bezier(0.34, 1.4, 0.5, 1),
     translate 0.2s ease-out,
-    filter 0.3s;
+    filter 0.3s,
+    box-shadow var(--dur-2) var(--ease-out);
 }
 .bf-canvas > .card-tile.tapped {
   box-shadow: 0 6px 12px #0009;
@@ -443,6 +444,10 @@
 }
 .hand-row > .hand-card.hl-playable {
   transform: translateY(-5px);
+}
+/* the playable rest position outranks the plain hover, so a playable card would not lift */
+.hand-row > .hand-card.hl-playable:hover {
+  transform: translateY(-18px) scale(1.06);
 }
 .fx-embers {
   position: absolute;
@@ -896,7 +901,7 @@
 /* rises whole: --rise is how much of it is below the edge */
 .hand.peek .hand-row > .hand-card:hover,
 .hand.peek .hand-row > .hand-card:focus-visible {
-  transform: translateY(calc(var(--rise) * -1)) scale(1.04);
+  transform: translateY(calc(var(--rise, 18px) * -1)) scale(1.04);
 }
 .zone-piles {
   flex: none;
