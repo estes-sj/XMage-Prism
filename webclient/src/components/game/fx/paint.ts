@@ -1,5 +1,6 @@
 import { TAU, drawRune, eOut, goldStroke, makeRunes, pr, seeded } from '../intro/kit'
 import type { Spot } from './where'
+import { CARD_BACK } from '../../../images/resolver'
 
 /** Canvas painters the table effects share. Every one is cheap enough to call for dozens of cards a frame. */
 
@@ -147,11 +148,22 @@ export function cardPicture(g: CanvasRenderingContext2D, b: Spot, img: HTMLImage
 }
 
 /** the back of a card: dark leather, a gold frame and an oval in the middle */
+// started when the fx code loads, so the first deal already has it
+const backImg = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: CARD_BACK })
 export function cardBack(g: CanvasRenderingContext2D, b: Spot, alpha = 1) {
   if (alpha <= 0) return
   const { x, y, w, h } = b
   g.save()
   g.globalAlpha = alpha
+  if (backImg?.complete && backImg.naturalWidth) {
+    // the real Magic card back, clipped to rounded corners; the drawn one below shows until it loads
+    g.beginPath()
+    g.roundRect(x - w / 2, y - h / 2, w, h, w * 0.045)
+    g.clip()
+    g.drawImage(backImg, x - w / 2, y - h / 2, w, h)
+    g.restore()
+    return
+  }
   const grd = g.createLinearGradient(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
   grd.addColorStop(0, '#4a3020')
   grd.addColorStop(1, '#24160c')
