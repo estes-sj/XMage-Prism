@@ -43,7 +43,7 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
   const shift = tapped && !compact ? Math.round((Math.round(width * 1.4) - width) / 2) : 0
-  const turn = tapped ? (compact ? ' rotate(8deg)' : ' rotate(90deg)') : ''
+  const turn = tapped ? (compact ? '8deg' : '90deg') : undefined
   return (
     <CardTile
       card={card}
@@ -54,7 +54,9 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       stacked={stacked}
       compact={compact}
       // a card that can be clicked is raised above the rest of its stack, so the part of a pile you see is the part you can use
-      style={{ transform: `translate(${x + shift}px, ${y}px)${turn}`, zIndex: z + (uuid ? 10000 : 0), transitionDelay: ripple && !tapped ? `${Math.round(x / 4)}ms` : undefined }}
+      // the turn is its own property, so tapping can overshoot while moving to a new place does not; the origin moves with
+      // the place, so the card still turns and scales about its own centre
+      style={{ transform: `translate(${x + shift}px, ${y}px)`, rotate: turn, transformOrigin: `calc(50% + ${x + shift}px) calc(50% + ${y}px)`, zIndex: z + (uuid ? 10000 : 0), transitionDelay: ripple && !tapped ? `${Math.round(x / 4)}ms` : undefined }}
       onClick={
         uuid
           ? (e: MouseEvent) => {

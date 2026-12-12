@@ -26,7 +26,8 @@ export function RailClock() {
   const h = useHolder()
   const color = useSeatColor()
   if (!h) return <div className="rail-clock" />
-  return <Ring key={h.who.id} who={h.who} face={h.face} since={h.since} color={color(h.who.id)} />
+  // keyed by the hold too: a new hold starts a full ring at once instead of sweeping back
+  return <Ring key={`${h.who.id}:${h.since}`} who={h.who} face={h.face} since={h.since} color={color(h.who.id)} />
 }
 
 function Ring({ who, face, since, color }: { who: Player; face: string; since: number; color: string }) {

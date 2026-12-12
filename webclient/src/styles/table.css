@@ -429,7 +429,9 @@
 /* ---------- movement ---------- */
 .game.fx-on .bf-canvas > .card-tile {
   transition:
-    transform 0.34s cubic-bezier(0.34, 1.4, 0.5, 1),
+    transform 0.34s var(--ease-out),
+    transform-origin 0.34s var(--ease-out),
+    rotate 0.34s cubic-bezier(0.34, 1.4, 0.5, 1),
     translate 0.2s ease-out,
     filter 0.3s,
     box-shadow var(--dur-2) var(--ease-out),
