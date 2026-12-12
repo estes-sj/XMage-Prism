@@ -12,7 +12,7 @@ import { addBeat, clearBeats, running } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
-import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat } from './fx/zones'
+import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
@@ -236,6 +236,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       addBeat(blockBeat(e.blockers), k)
       return true
     case 'leave': {
+      if (e.sacrificed && !out.busy) addBeat(tagBeat('sacrifice', () => zoneAt(e.playerId, 'graveyard'), 'Sacrificed', 500 * k), k)
       if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command') break
       if (!fx.spot || out.busy) return true
       const you = useStore.getState().game?.state?.players.find((p) => p.you)?.id
@@ -284,6 +285,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       addBeat(untapBeat(e.ids), k)
       return true
     case 'draw': {
+      if (e.tutor && !out.busy) addBeat(tagBeat('tutor', () => zoneAt(e.playerId, 'library'), 'Searched'), k)
       if (!e.opening || !e.ids.length) break
       // the opening circle deals the hand when it ends: not under it as well
       if (e.opening === 'deal' && document.querySelector('.game-intro')) return true
@@ -293,8 +295,29 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'mill':
-      if (!out.busy) addBeat(millBeat(e.playerId, e.cards), k)
+      if (!out.busy) addBeat(millBeat(e.playerId, e.cards, e.surveil), k)
       return true
+    case 'scry':
+      if (!out.busy) addBeat(tagBeat('scry', () => zoneAt(e.playerId, 'library'), `${e.surveil ? 'Surveil' : 'Scry'} ${e.count}`), k)
+      return true
+    case 'command': {
+      const label = e.what === 'ring' ? 'The Ring tempts' : e.what === 'dungeon' ? (e.room ?? e.card.name) : e.card.name
+      addBeat(tagBeat(e.what, () => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), label), k)
+      return true
+    }
+    case 'control': {
+      // wait for the card on its new side of the table
+      if (!cardAt(e.id) && age < WAIT_MS) return false
+      const p = game?.players.find((o) => o.id === e.to)
+      addBeat(tagBeat('control', () => cardAt(e.id), p?.you ? 'You take control' : `${p?.name ?? 'They'} takes control`, 300 * k), k)
+      // the 3D table glides its own card across; the flat board draws it on the other board at once, so fly it there
+      const el = out.flat && fx.from && !out.busy ? boardEl(e.id) : null
+      if (!el || !fx.from) return true
+      const from = rectBox(fx.from)
+      const to = boxOf(el)
+      out.flights.push({ ...flight(key(), e.card, to.w, to.h, [at(from, to.w), at(to, to.w)], 650 * k, 'cubic-bezier(.4,0,.2,1)', el), track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
+      return true
+    }
     case 'discard':
       if (!out.busy) addBeat(discardBeat(e.playerId, e.cards.map((c) => c.card), fx.cards ?? []), k)
       return true

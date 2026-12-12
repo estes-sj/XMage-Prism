@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import block from '../../fixtures/block.json'
 import type { Card, Game } from '../../protocol/messages'
-import { counteredHow, diffGame, resolveLook, wasCountered, type FxEvent } from './diff'
+import { counteredHow, diffGame, resolveLook, scryLine, wasCountered, type FxEvent } from './diff'
 
 const base = board.game as unknown as Game
 const clone = (g: Game): Game => structuredClone(g)
@@ -209,6 +209,77 @@ describe('diffGame', () => {
     const [gone] = theirs.battlefield.splice(theirs.battlefield.indexOf(theirs.battlefield.find((c) => c.types.includes('Creature'))!), 1)
     theirs.graveyard.push(gone)
     expect(kinds(diffGame(base, died))).not.toContain('mill')
+  })
+
+  it('tells a sacrifice from a death, by the log', () => {
+    const next = clone(base)
+    const them = next.players.find((p) => !p.you)!
+    const [dead] = them.battlefield.splice(0, 1)
+    them.graveyard.push(dead)
+    expect(diffGame(base, next, [`<font color="#fff">${them.name}</font> sacrificed <b>${dead.name}</b>`])).toContainEqual(expect.objectContaining({ kind: 'leave', id: dead.id, sacrificed: true }))
+    expect(diffGame(base, next, [`${dead.name} is destroyed`]).find((e) => e.kind === 'leave')).not.toHaveProperty('sacrificed')
+  })
+
+  it('tells surveil from mill, and a searched card from a draw, by the log', () => {
+    const next = clone(base)
+    const them = next.players.find((p) => !p.you)!
+    const model = them.battlefield[0]
+    them.libraryCount -= 1
+    them.graveyard.push({ ...model, id: 's0' })
+    expect(diffGame(base, next, [`${them.name} surveils 2`]).find((e) => e.kind === 'mill')).toMatchObject({ surveil: true })
+    expect(diffGame(base, next).find((e) => e.kind === 'mill')).not.toHaveProperty('surveil')
+
+    const tutor = clone(base)
+    const opp = tutor.players.find((p) => !p.you)!
+    opp.libraryCount -= 1
+    opp.handCount += 1
+    expect(diffGame(base, tutor, [`${opp.name} searches their library`]).find((e) => e.kind === 'draw')).toMatchObject({ count: 1, tutor: true })
+    expect(diffGame(base, tutor).find((e) => e.kind === 'draw')).not.toHaveProperty('tutor')
+  })
+
+  it('reads a scry or a surveil from its log line', () => {
+    const players = base.players
+    const p = players[1]
+    expect(scryLine(`<font color="#abc">${p.name}</font> scries 2 (source: Opt)`, players)).toEqual({ kind: 'scry', playerId: p.id, count: 2, surveil: false })
+    expect(scryLine(`${p.name} surveils 1`, players)).toEqual({ kind: 'scry', playerId: p.id, count: 1, surveil: true })
+    expect(scryLine(`${p.name} draws a card`, players)).toBeNull()
+  })
+
+  it('sees a permanent change control, and a face-down card turn face up', () => {
+    const next = clone(base)
+    const [a, b] = next.players
+    const [card] = a.battlefield.splice(0, 1)
+    b.battlefield.push(card)
+    const events = diffGame(base, next)
+    expect(events).toContainEqual({ kind: 'control', id: card.id, card, from: a.id, to: b.id })
+    expect(kinds(events)).not.toContain('leave')
+    expect(kinds(events)).not.toContain('enter')
+
+    const down = clone(base)
+    down.players[0].battlefield[0].faceDown = true
+    const up = clone(down)
+    up.players[0].battlefield[0].faceDown = false
+    expect(diffGame(down, up)).toContainEqual(expect.objectContaining({ kind: 'transform', id: up.players[0].battlefield[0].id }))
+    expect(kinds(diffGame(up, down))).not.toContain('transform')
+  })
+
+  it('sees the Ring, a dungeon and an emblem in the command zone, but not a commander', () => {
+    const blank = (id: string, name: string, rules: string[]) => ({ ...base.players[0].battlefield[0], id, name, rules, types: [], subtypes: [], supertypes: [], commanderInfo: null, zone: 'COMMAND' }) as unknown as Card
+    const next = clone(base)
+    const p = next.players[0]
+    p.command.push(blank('ring', 'The Ring', ['Your Ring-bearer is legendary.']), blank('dg', 'Lost Mine of Phandelver', ['<i>(Currently in Cave Entrance)</i>']), blank('em', 'Emblem Chandra', ['x']))
+    p.command.push({ ...base.players[0].battlefield[0], id: 'cmdr', zone: 'COMMAND' })
+    const events = diffGame(base, next).filter((e) => e.kind === 'command')
+    expect(events).toEqual([
+      expect.objectContaining({ what: 'ring', fresh: true }),
+      expect.objectContaining({ what: 'dungeon', fresh: true, room: 'Cave Entrance' }),
+      expect.objectContaining({ what: 'emblem', fresh: true }),
+    ])
+    // a second tempt adds a Ring ability; nothing new is nothing
+    const tempt = clone(next)
+    tempt.players[0].command[tempt.players[0].command.findIndex((c) => c.id === 'ring')].rules.push('Whenever your Ring-bearer attacks, draw a card.')
+    expect(diffGame(next, tempt)).toEqual([expect.objectContaining({ kind: 'command', what: 'ring', fresh: false })])
+    expect(diffGame(next, clone(next))).toEqual([])
   })
 
   it('deals your opening hand, sends it back for a mulligan, and sees your untap step', () => {

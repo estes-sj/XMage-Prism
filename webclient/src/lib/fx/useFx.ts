@@ -101,7 +101,13 @@ function describe(e: FxEvent): string {
     case 'enter':
       return `enter ${e.card.name} from ${e.from}`
     case 'leave':
-      return `leave ${e.card.name} to ${e.to}`
+      return `leave ${e.card.name} to ${e.to}${e.sacrificed ? ' sacrificed' : ''}`
+    case 'control':
+      return `control ${e.card.name}`
+    case 'scry':
+      return `${e.surveil ? 'surveil' : 'scry'} ${e.count}`
+    case 'command':
+      return `command ${e.what}${e.fresh ? '' : ' changed'}`
     case 'counter':
       return `counter ${e.name} ${e.delta > 0 ? '+' : ''}${e.delta}`
     case 'attach':
@@ -127,7 +133,7 @@ function describe(e: FxEvent): string {
     case 'untap':
       return `untap ${e.ids.length}`
     case 'mill':
-      return `mill ${e.cards.length}`
+      return `${e.surveil ? 'surveil' : 'mill'} ${e.cards.length}`
     case 'discard':
       return `discard ${e.cards.length}`
     case 'daynight':
@@ -137,7 +143,7 @@ function describe(e: FxEvent): string {
     case 'countered':
       return `${e.how} ${e.card.name}`
     case 'draw':
-      return `draw ${e.count}`
+      return `${e.tutor ? 'tutor' : 'draw'} ${e.count}`
     case 'attack':
       return `attack ${e.attackers.length}`
     case 'block':
@@ -225,7 +231,7 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage' || event.kind === 'mill' || event.kind === 'discard' || event.kind === 'shuffle' || event.kind === 'mulligan' || event.kind === 'untap') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage' || event.kind === 'mill' || event.kind === 'discard' || event.kind === 'shuffle' || event.kind === 'mulligan' || event.kind === 'untap' || event.kind === 'scry' || event.kind === 'command') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null

@@ -481,3 +481,19 @@ hand:Human:Wrath of God:1
 battlefield:Human:Zur's Weirding:1
 hand:Opponent:Grizzly Bears:2
 hand:Opponent:Llanowar Elves:1
+
+[table-events]
+battlefield:Human:Island:3
+battlefield:Human:Swamp:4
+battlefield:Human:Mountain:3
+battlefield:Human:Plains:3
+battlefield:Human:Raging Goblin:1
+hand:Human:Opt:1
+hand:Human:Consider:1
+hand:Human:Village Rites:1
+hand:Human:Demonic Tutor:1
+hand:Human:Act of Treason:1
+hand:Human:Claim the Precious:1
+hand:Human:Cloister Gargoyle:1
+hand:Human:Ainok Tracker:1
+battlefield:Opponent:Grizzly Bears:3

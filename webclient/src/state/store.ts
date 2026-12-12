@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
-import { diffGame } from '../lib/fx/diff'
+import { diffGame, scryLine } from '../lib/fx/diff'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
@@ -509,11 +509,14 @@ export const useStore = create<Store>((set, get) => {
     setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.filter((t) => !ids.has(t.id)) } : {})), CARD_ROLL_MS)
   }
 
-  /** what a game log line plays besides the log: a card's die or coin, a library shuffled */
+  /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil */
   function gameLine(line: string) {
     showCardRoll(line)
     const g = get().game
-    if (!g?.state || g.replay || !/'s library is shuffled/.test(line)) return
+    if (!g?.state || g.replay) return
+    const scry = scryLine(line, g.state.players)
+    if (scry) useFx.getState().push([scry])
+    if (!/'s library is shuffled/.test(line)) return
     playKey('shuffle')
     const text = line.replace(/<[^>]*>/g, '')
     const p = g.state.players.find((o) => text.includes(`${o.name}'s library is shuffled`))
@@ -635,7 +638,9 @@ export const useStore = create<Store>((set, get) => {
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
       const state = event.game ? internGame(g.state, event.game) : g.state
-      const events = g.replay ? [] : diffGame(g.state, state, g.log)
+      // the engine logs some changes after making them ("Ann sacrificed Bear"): this update's own line counts too
+      const told = env.type === 'GAME_UPDATE_AND_INFORM' && event.message ? [...g.log, event.message] : g.log
+      const events = g.replay ? [] : diffGame(g.state, state, told)
       useFx.getState().push(events)
       // the pack's attack and block sounds, which the original client played as creatures were declared
       if (events.some((e) => e.kind === 'attack')) play('OnAttack')

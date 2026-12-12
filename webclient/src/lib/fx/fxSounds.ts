@@ -34,7 +34,11 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       // the shuffle sounds with its log line, played or not
       return null
     case 'untap':
+    case 'scry':
+    case 'command':
       return null
+    case 'control':
+      return 'card_land'
     case 'mill':
     case 'discard':
       return 'draw'

@@ -157,7 +157,7 @@ function flyTurn(g: CanvasRenderingContext2D, a: Spot, b: Spot, k: number, w: nu
 }
 
 /** milled: the cards riffle off the library into the graveyard, turning face up on the way */
-export function millBeat(playerId: string, cards: Card[]): Beat {
+export function millBeat(playerId: string, cards: Card[], surveil = false): Beat {
   const shown = cards.slice(0, 6).map((c) => ({ img: pictureFor(c) }))
   return {
     name: `mill ${cards.length}`,
@@ -172,7 +172,7 @@ export function millBeat(playerId: string, cards: Card[]): Beat {
         const u = eIO(pr(t, 0.1 + i * 0.14, 0.62 + i * 0.14))
         if (u > 0 && u < 1) flyTurn(g, from, to, u, w, h, c.img, true, (i - 1.5) * 0.1)
       })
-      pilePulse(g, to, t, 0.55 + shown.length * 0.14, `+${cards.length} milled`)
+      pilePulse(g, to, t, 0.55 + shown.length * 0.14, `+${cards.length} ${surveil ? 'surveilled' : 'milled'}`)
     },
   }
 }
@@ -240,6 +240,18 @@ export function graveBeat(id: string, playerId: string, delay: number): Beat {
       if (!G) return
       embers(g, G, hash(id), 0.1, t, 18)
       pilePulse(g, G, t, 0.25, '')
+    },
+  }
+}
+
+/** a short word over a pile, a card or a player, with a ring round it: a scry, a sacrifice, a search, a new emblem */
+export function tagBeat(name: string, where: () => Spot | null, label: string, delay = 0): Beat {
+  return {
+    name,
+    dur: 1.5,
+    delay,
+    draw(g, t) {
+      pilePulse(g, where(), t, 0, label)
     },
   }
 }

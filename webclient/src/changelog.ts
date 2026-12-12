@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('On the 3D table the seated camera leans toward the seat being attacked or whose turn it is (Follow the active player, on by default), and stays put once you move it.'),
+      feature('More table events show in both views: a sacrifice, a surveil and a searched card are labelled as such instead of a death, a mill and a draw; a scry marks the library; a permanent changing control flies to its new side; a face-down card turns over as it is turned face up; the Ring, emblems and dungeon rooms show by the command zone.'),
       feature('A card you tap turns with a little overshoot while cards moving to new places glide without it, the summoning hourglass fades in and the art brightens back when it wears off, the turn dial and the hand filter ease, and the clock ring under the phase rail starts full for each new wait'),
       feature('On the 3D table attackers lunge at what they hit, equipment and auras hop onto their host, a dying permanent sends embers off its owner’s graveyard, a card rises a little as it taps, drawn cards fly into the hand from the library, a permanent that changes control glides over from its old seat, your battlefield lights up while you drag a card onto it, and exiled or bounced cards show their picture straight away'),
       feature('In the lobby and deck editor a +1 rises where you add a card and new entries fade in, the game settings drawer slides away, filters and tabs get the gliding highlight, section arrows turn, picker tiles ease, a theme change cross-fades, Copied, Saved and Feedback sent wear a tick, the printing and token pickers shimmer while loading, count badges pop, and the drop target glows in and out'),

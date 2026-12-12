@@ -7,7 +7,7 @@ import { login, newDuel, uniqueName } from './helpers'
 
 export const cheatsEnabled = !!process.env.CHEATS
 
-interface Snapshot {
+export interface Snapshot {
   type: string | null
   step: string | null
   mine: boolean

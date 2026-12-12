@@ -13,14 +13,21 @@ export type FxEvent =
   | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null }
   /** a permanent arrived; `from` is the zone it was seen in last, `was` its id there */
   | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null }
-  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo }
+  /** `sacrificed` when the log says its controller sacrificed it */
+  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean }
+  /** a permanent went to another player's battlefield (control changed), keeping its id */
+  | { kind: 'control'; id: string; card: Card; from: string; to: string }
+  /** a player scried or surveilled (from the game log: a scry changes nothing the table shows) */
+  | { kind: 'scry'; playerId: string; count: number; surveil: boolean }
+  /** an emblem, the Ring or a dungeon showed up in a player's command zone (`fresh`), or changed (a tempt, a new room) */
+  | { kind: 'command'; playerId: string; card: Card; what: 'ring' | 'dungeon' | 'emblem'; fresh: boolean; room: string | null }
   /** a counter on a permanent (loyalty included) or a player went up or down */
   | { kind: 'counter'; target: string; name: string; delta: number; count: number }
   /** an aura or equipment moved to another permanent, or was attached for the first time */
   | { kind: 'attach'; id: string; card: Card; from: string | null; to: string }
   /** `you` when it is your life; `combat` when it changed in a combat damage step */
   | { kind: 'life'; playerId: string; delta: number; life: number; you: boolean; combat: boolean }
-  /** a permanent turned to its other face (transformed, or a flip card flipped) */
+  /** a permanent turned to its other face (transformed, a flip card flipped, or a face-down card turned face up) */
   | { kind: 'transform'; id: string; card: Card; playerId: string }
   /** a player is out while the game goes on: where they placed among `of`, on which turn */
   | { kind: 'out'; playerId: string; name: string; place: number; of: number; turn: number }
@@ -28,8 +35,8 @@ export type FxEvent =
   | { kind: 'crown'; what: 'monarch' | 'initiative'; from: string | null; to: string }
   /** a commander (`id`, named `name`) dealt `delta` more combat damage to player `to`, `total` in all */
   | { kind: 'cmdDamage'; id: string; name: string; to: string; delta: number; total: number }
-  /** cards went from a player's library straight to their graveyard */
-  | { kind: 'mill'; playerId: string; cards: Card[] }
+  /** cards went from a player's library straight to their graveyard; `surveil` when the log says they surveilled */
+  | { kind: 'mill'; playerId: string; cards: Card[]; surveil?: boolean }
   /** cards went from a player's hand to their graveyard; `was` the id it had in your hand */
   | { kind: 'discard'; playerId: string; cards: { card: Card; was: string | null }[] }
   /** a player's library was shuffled (from the game log, not the table) */
@@ -50,7 +57,7 @@ export type FxEvent =
    */
   | { kind: 'resolve'; id: string; card: Card; look: Look; mass: boolean; targets: string[]; to: 'graveyard' | 'exile' | 'other'; owner: string | null }
   /** cards drawn: for you the new cards in hand, for others only how many; your opening hand is `deal`t (`redeal` after a mulligan in the same update) */
-  | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal' }
+  | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal'; tutor?: boolean }
   /** your hand went back to the library for a mulligan: the ids it had */
   | { kind: 'mulligan'; playerId: string; was: string[] }
   /** your permanents that untapped in your untap step */
@@ -118,13 +125,14 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
       out.push({ kind: 'enter', id, card, playerId: player.id, from, legendary: card.supertypes.includes('Legendary'), was: onStack ?? inHand })
       continue
     }
+    if (before.player.id !== player.id) out.push({ kind: 'control', id, card, from: before.player.id, to: player.id })
     counterChanges(id, before.card.counters, card.counters, out)
     if (card.permanent?.tapped && !before.card.permanent?.tapped) out.push({ kind: 'tap', id, playerId: player.id })
     const was = before.card.permanent?.attachedTo || null
     const now = card.permanent?.attachedTo || null
     if (now && now !== was) out.push({ kind: 'attach', id, card, from: was, to: now })
     const face = (c: Card) => `${!!c.permanent?.transformed}${!!c.permanent?.flipped}`
-    if (face(card) !== face(before.card)) out.push({ kind: 'transform', id, card, playerId: player.id })
+    if (face(card) !== face(before.card) || (before.card.faceDown && !card.faceDown)) out.push({ kind: 'transform', id, card, playerId: player.id })
   }
 
   // what is left of the stack's leavers did not become a permanent: it resolved (unless taken back by Undo, to the hand)
@@ -155,7 +163,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
               !card.token && owner && !owner.you && owner.handCount > player.handCount
               ? 'hand'
               : 'other'
-    out.push({ kind: 'leave', id, card, playerId: player.id, to })
+    const sacrificed = to === 'graveyard' && said(log, player.name, ` sacrificed ${card.name}`)
+    out.push({ kind: 'leave', id, card, playerId: player.id, to, ...(sacrificed && { sacrificed }) })
   }
 
   for (const p of next.players) {
@@ -173,7 +182,19 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
     const back = opening ? prev.hand.filter((c) => !next.hand.some((n) => n.id === c.id)).map((c) => c.id) : []
     if (back.length) out.push({ kind: 'mulligan', playerId: p.id, was: back })
-    if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count, ...(opening && { opening: back.length ? 'redeal' : 'deal' }) })
+    // a card searched for and put in the hand left the library too
+    const tutor = !opening && said(log, p.name, ' searches ')
+    if (count > 0) out.push({ kind: 'draw', playerId: p.id, ids, count, ...(opening && { opening: back.length ? 'redeal' : 'deal' }), ...(tutor && { tutor }) })
+
+    // emblems, the Ring and dungeons have no card behind them (no types), unlike a commander
+    for (const c of p.command) {
+      if (c.types.length || c.commanderInfo) continue
+      const was = before.command.find((o) => o.id === c.id)
+      if (was && was.rules.join() === c.rules.join()) continue
+      const what = c.name === 'The Ring' ? 'ring' : DUNGEONS.has(c.name) ? 'dungeon' : 'emblem'
+      const room = /Currently in ([^)<]+)/.exec(c.rules[0] ?? '')?.[1]?.trim() ?? null
+      out.push({ kind: 'command', playerId: p.id, card: c, what, fresh: !was, room })
+    }
 
     // cards new in the graveyard that were not on the battlefield or the stack: from the hand (what is left of the
     // hand's leavers, by name) a discard, else from the library (what it lost beyond the draw) milled
@@ -183,7 +204,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const discarded: { card: Card; was: string | null }[] = p.you ? fresh.flatMap((card) => { const was = take(leftHand, card); return was ? [{ card, was }] : [] }) : []
     const rest = fresh.filter((c) => !discarded.some((d) => d.card === c))
     const milled = rest.slice(0, Math.max(0, taken - Math.max(0, count)))
-    if (milled.length) out.push({ kind: 'mill', playerId: p.id, cards: milled })
+    const surveil = said(log, p.name, ' surveils ')
+    if (milled.length) out.push({ kind: 'mill', playerId: p.id, cards: milled, ...(surveil && { surveil }) })
     if (!p.you) discarded.push(...rest.slice(milled.length, milled.length + Math.max(0, before.handCount - p.handCount)).map((card) => ({ card, was: null })))
     if (discarded.length) out.push({ kind: 'discard', playerId: p.id, cards: discarded })
   }
@@ -276,6 +298,20 @@ export function casterOf(prev: Game, next: Game, card: Card): string | null {
   const holds = (p: Player) => !!source && [p.battlefield, p.graveyard, p.exile, p.command].some((zone) => zone.some((c) => c.id === source))
   const by = next.players.find(holds) ?? next.players.find((p) => handShrank(prev, p)) ?? prev.players.find((p) => p.name === prev.priorityPlayerName)
   return by?.id ?? null
+}
+
+const DUNGEONS = new Set(['Tomb of Annihilation', 'Undercity', 'Lost Mine of Phandelver', 'Dungeon of the Mad Mage'])
+
+/** one of the last few lines of the log (tags stripped) has this player doing this: "Ann sacrificed Bear" */
+function said(log: string[], who: string, what: string): boolean {
+  return log.slice(-4).some((line) => line.replace(/<[^>]*>/g, '').includes(`${who}${what}`))
+}
+
+/** a log line where a player scried or surveilled, else null */
+export function scryLine(line: string, players: Pick<Player, 'id' | 'name'>[]): Extract<FxEvent, { kind: 'scry' }> | null {
+  const m = /(scries|surveils) (\d+)/.exec(line.replace(/<[^>]*>/g, ''))
+  const p = m && players.find((o) => line.replace(/<[^>]*>/g, '').startsWith(`${o.name} ${m[1]}`))
+  return m && p ? { kind: 'scry', playerId: p.id, count: Number(m[2]), surveil: m[1] === 'surveils' } : null
 }
 
 /** one of the last lines of the log says this spell was countered or fizzled */
