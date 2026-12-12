@@ -273,3 +273,24 @@
 :where([data-motion='on']) .chat-log > .chat-line:nth-last-child(-n + 3) {
   animation: slide-in 0.28s var(--ease-out);
 }
+
+/* A14: the hourglass fades in and the art eases back when sickness ends; the turn dial's arc eases (the chosen-card ring already eases with .card-tile's box-shadow) */
+@keyframes glass-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+:where([data-motion='on']) .sick-glass {
+  animation: glass-in var(--dur-3) var(--ease-back);
+}
+:where([data-motion='on']) .card-tile .card-art {
+  transition: filter var(--dur-3) var(--ease-out);
+}
+:where([data-motion='on']) .dial-arc {
+  transition: stroke var(--dur-3) var(--ease-out), filter var(--dur-3) var(--ease-out);
+}
+:where([data-motion='on']) .hand-window .hand-dim,
+:where([data-motion='on']) .modal .hand-dim {
+  transition: filter var(--dur-2) var(--ease-out);
+}
