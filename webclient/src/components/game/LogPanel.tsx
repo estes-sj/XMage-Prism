@@ -4,6 +4,7 @@ import { plain, Rich, RulesLine } from '../../lib/richText'
 import { nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
 import { cardByRef, clockTime, readLogLine, type LogKind } from '../../lib/logLine'
+import { stableKeys } from '../../lib/stableKeys'
 import { useCardIndex } from '../../lib/useCardIndex'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
@@ -92,11 +93,13 @@ export function LogPanel() {
   const cards = (ref: string) => cardByRef(ref, index.keys())
   // the times line up from the end: both lists are trimmed alike, but the times may have started later
   const timeOf = (i: number) => logAt[logAt.length - (log.length - i)]
+  // a key that survives the list being trimmed from the front, so only a new line mounts
+  const keys = stableKeys(log, (h, i) => `${timeOf(i) ?? 0}|${h}`)
   const line = (html: string, i: number) => {
     const isTurn = /^turn \d+/i.test(plain(html).trim())
     if (style === 'text') {
       return (
-        <div key={i} className={`log-line ${isTurn ? 'turn' : ''}`}>
+        <div key={keys[i]} className={`log-line ${isTurn ? 'turn' : ''}`}>
           <Rich html={html} />
         </div>
       )
@@ -107,7 +110,7 @@ export function LogPanel() {
     // the longest name first, so "Ann" does not take the lines of "Annie"
     const who = [...players].sort((a, b) => b.name.length - a.name.length).find((p) => text.startsWith(`${p.name} `))
     return (
-      <div key={i} className={`log-line visual k-${info.kind} ${isTurn ? 'turn' : ''} ${who ? 'seated' : ''}`} style={who ? ({ '--seat': color(who.id) } as CSSProperties) : undefined}>
+      <div key={keys[i]} className={`log-line visual k-${info.kind} ${isTurn ? 'turn' : ''} ${who ? 'seated' : ''}`} style={who ? ({ '--seat': color(who.id) } as CSSProperties) : undefined}>
         <svg className="log-glyph" viewBox="0 0 24 24" aria-hidden>
           <path d={GLYPH[info.kind]} />
         </svg>
@@ -120,11 +123,12 @@ export function LogPanel() {
     )
   }
 
+  const chatKeys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
   let body: ReactNode = null
   if (shown === 'log') body = folded ? log.slice(-1).map((h) => line(h, log.length - 1)) : log.map(line)
   else if (shown === 'chat')
     body = (folded ? chat.slice(-1) : chat).map((m, i) => (
-      <div key={i} className="chat-line">
+      <div key={chatKeys[folded ? chat.length - 1 : i]} className="chat-line">
         {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
         <Rich html={m.message ?? ''} />
       </div>

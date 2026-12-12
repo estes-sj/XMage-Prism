@@ -3,6 +3,7 @@ import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { Rich } from '../../lib/richText'
+import { stableKeys } from '../../lib/stableKeys'
 import { SkeletonRows } from '../../components/Skeleton'
 import { artFor } from './TablesPanel'
 
@@ -12,6 +13,7 @@ export function RoomChat() {
   const send = useStore((s) => s.sendRoomChat)
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)
+  const keys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
   // only the chat's own box scrolls to the new line, never the page around it
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -21,7 +23,7 @@ export function RoomChat() {
       <h2>Lobby chat</h2>
       <div className="chat-log" ref={log}>
         {chat.map((m, i) => (
-          <div key={i} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
+          <div key={keys[i]} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
             {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
             <Rich html={m.message} />
           </div>
