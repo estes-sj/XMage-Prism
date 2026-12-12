@@ -18,11 +18,14 @@ test('the hand spreads around the card under the pointer, so it shows whole', as
   await seed(page, 'big-hand')
   const tiles = page.locator('.hand .card-tile')
   expect(await tiles.count()).toBeGreaterThan(25)
+  // the row is taller than the cards (room for the risen hand), so aim at the cards themselves
   const row = (await page.locator('.hand-row').boundingBox())!
-  await page.mouse.move(row.x + row.width * 0.5, row.y + row.height * 0.7)
+  const card = (await tiles.first().boundingBox())!
+  const [px, py] = [row.x + row.width * 0.5, card.y + card.height * 0.7]
+  await page.mouse.move(px, py)
   await page.waitForTimeout(400)
   // the card under the pointer is on top across its whole width, not only along a sliver
-  const under = await topCardAt(page, row.x + row.width * 0.5, row.y + row.height * 0.7)
+  const under = await topCardAt(page, px, py)
   expect(under).not.toBeNull()
   const box = (await page.locator(`.hand [data-card-id="${under}"]`).boundingBox())!
   for (const fx of [0.1, 0.5, 0.9]) expect(await topCardAt(page, box.x + box.width * fx, box.y + box.height * 0.6)).toBe(under)
