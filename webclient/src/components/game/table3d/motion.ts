@@ -23,8 +23,11 @@ export function useGlide({ x, y, z, turn }: Pose, glide: boolean, from?: Partial
   const goal = useRef({ x, y, z, turn })
   const moving = useRef(false)
   const first = useRef(true)
+  // the height without the little rise a card makes while it turns (tapping), which is added on top
+  const baseY = useRef(y)
   const invalidate = useThree((s) => s.invalidate)
   const put = (p: Pose) => {
+    baseY.current = p.y
     ref.current?.position.set(p.x, p.y, p.z)
     if (ref.current) ref.current.rotation.y = p.turn
   }
@@ -45,10 +48,13 @@ export function useGlide({ x, y, z, turn }: Pose, glide: boolean, from?: Partial
     const t = ease(delta, useSettings.getState().ui.animSpeed || 1)
     const to = goal.current
     g.position.x += (to.x - g.position.x) * t
-    g.position.y += (to.y - g.position.y) * t
+    baseY.current += (to.y - baseY.current) * t
     g.position.z += (to.z - g.position.z) * t
     g.rotation.y += (to.turn - g.rotation.y) * t
-    if (Math.abs(to.x - g.position.x) + Math.abs(to.y - g.position.y) + Math.abs(to.z - g.position.z) + Math.abs(to.turn - g.rotation.y) < 0.004) {
+    // a quarter turn lifts the card a little at its middle
+    const d = Math.min(1, Math.abs(to.turn - g.rotation.y) / (Math.PI / 2))
+    g.position.y = baseY.current + d * (1 - d) * 0.6
+    if (Math.abs(to.x - g.position.x) + Math.abs(to.y - baseY.current) + Math.abs(to.z - g.position.z) + Math.abs(to.turn - g.rotation.y) < 0.004) {
       put(to)
       moving.current = false
     }

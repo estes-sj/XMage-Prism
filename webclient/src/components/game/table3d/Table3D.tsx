@@ -15,7 +15,7 @@ import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
-import { ease, useGlide, useLift, useTurnOver } from './motion'
+import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -117,6 +117,8 @@ interface CardMeshProps {
   declares?: boolean
   /** a card on its way out: it sinks into the table and fades */
   leaving?: boolean
+  /** where a gliding card starts when it first appears, in place of the drop from above */
+  from?: Partial<Pose>
 }
 
 /** The frame of the seat whose turn it is: it fades in and out as the turn passes on. */
@@ -141,9 +143,9 @@ function ActiveFrame({ on }: { on: boolean }) {
 }
 
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
-const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false }: CardMeshProps) {
+const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, from }: CardMeshProps) {
   // a card that arrives drops onto its place from above, coming from its owner's edge where the hand is
-  const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : { y: y + 1.6, z: z + 1.4 })
+  const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : (from ?? { y: y + 1.6, z: z + 1.4 }))
   // the card under the pointer lifts a little
   const lift = useLift(useHover((s) => s.cardId === card.id && !leaving))
   const shadow = useRef<MeshBasicMaterial>(null)
@@ -224,14 +226,18 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
 })
 
 /** A face-down card of an opponent's hand: just the back, seen from either side. */
-const BackCard = memo(function BackCard({ x, z }: { x: number; z: number }) {
+const BackCard = memo(function BackCard({ x, z, from }: { x: number; z: number; from?: Partial<Pose> }) {
   const card = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
   const texture = useCardTexture(card)
+  // slides along when the hand closes up, and a new one comes from the library
+  const place = useGlide({ x, y: HAND_Y, z, turn: 0 }, true, from)
   return (
-    <mesh position={[x, HAND_Y, z]} rotation-x={FLAT + HAND_TILT}>
-      <planeGeometry args={[HAND_W, HAND_W * 1.4]} />
-      <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} side={DoubleSide} toneMapped={false} />
-    </mesh>
+    <group ref={place}>
+      <mesh rotation-x={FLAT + HAND_TILT}>
+        <planeGeometry args={[HAND_W, HAND_W * 1.4]} />
+        <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} side={DoubleSide} toneMapped={false} />
+      </mesh>
+    </group>
   )
 })
 
@@ -294,6 +300,10 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const strip = areaD / 2 + STRIP_D / 2
   const targetable = playerIsTargetable(prompt, player)
   const pileX = (i: number) => areaW / 2 - 0.6 - i * 1.2
+  // a card that comes into the hand after the seat is first drawn flies there from the library
+  const drawn = useRef(false)
+  useEffect(() => void (drawn.current = true), [])
+  const fromLibrary = drawn.current ? { x: pileX(2), y: 0.4, z: strip - 0.15 } : undefined
   const top = (cards: Card[]) => cards[cards.length - 1]
   // labels read the right way up from the side the camera looks from, whichever way this seat faces
   const turn = face - pose.angle
@@ -367,12 +377,12 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       {mine
         ? handCards.map((card, i) => {
             const it = cardInteraction(prompt, card, true, step)
-            return <HandCard key={card.id} card={card} x={handX(i)} z={strip + i * 0.0001} seat={pose} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} />
+            return <HandCard key={card.id} card={card} x={handX(i)} z={strip + i * 0.0001} seat={pose} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} from={fromLibrary} />
           })
         : hand
           ? // a hand you may see (played revealed, or shared) lies face up, read from your side
             handCards.map((card, i) => <CardMesh key={card.id} card={card} x={handX(i)} y={0.03} z={strip} w={HAND_W} h={HAND_W * 1.4} badges={false} turn={turn} />)
-          : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} />)}
+          : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} from={fromLibrary} />)}
 
       {player.command.map((card, i) => {
         const it = cardInteraction(prompt, card, mine, step)
@@ -454,18 +464,24 @@ function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolea
  * A card in your hand at your seat. A playable card lifts when pointed at. Click it, or drag it onto the battlefield, to
  * play it: both send the same answer. A card that is not played goes back, because its place comes from the store.
  */
-const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid }: { card: Card; x: number; z: number; seat: SeatPose; highlight: Highlight; uuid: string | null }) {
+const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid, from }: { card: Card; x: number; z: number; seat: SeatPose; highlight: Highlight; uuid: string | null; from?: Partial<Pose> }) {
   const [hot, setHot] = useState(false)
   const { drag, handlers } = useCardDrag(seat, !!uuid, (moved, at) => {
     if (uuid && (!moved || (at && at.z < areaD / 2))) void useStore.getState().answerUuid(uuid)
   })
   return (
     <group {...handlers}>
-      {drag ? (
-        <CardMesh card={card} x={drag.x} y={0.5} z={drag.z} w={HAND_W * 1.3} h={HAND_W * 1.3 * 1.4} highlight={highlight} badges={false} />
-      ) : (
-        <CardMesh card={card} x={x} y={HAND_Y + (hot && uuid ? 0.3 : 0)} z={z - (hot && uuid ? 0.2 : 0)} w={HAND_W} h={HAND_W * 1.4} tilt={HAND_TILT} highlight={highlight} badges={false} pointer={!!uuid} onHot={setHot} />
-      )}
+      {/* one mesh whether dragged or not, so picking a card up does not build it again */}
+      <CardMesh
+        card={card}
+        {...(drag ? { x: drag.x, y: 0.5, z: drag.z, w: HAND_W * 1.3, h: HAND_W * 1.3 * 1.4 } : { x, y: HAND_Y + (hot && uuid ? 0.3 : 0), z: z - (hot && uuid ? 0.2 : 0), w: HAND_W, h: HAND_W * 1.4, tilt: HAND_TILT })}
+        highlight={highlight}
+        badges={false}
+        pointer={!!uuid}
+        onHot={setHot}
+        glide={!drag}
+        from={from}
+      />
     </group>
   )
 })
