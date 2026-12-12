@@ -133,7 +133,7 @@ function describe(e: FxEvent): string {
     case 'untap':
       return `untap ${e.ids.length}`
     case 'mill':
-      return `${e.surveil ? 'surveil' : 'mill'} ${e.cards.length}`
+      return `mill ${e.cards.length}${e.surveil ? ' surveilled' : ''}`
     case 'discard':
       return `discard ${e.cards.length}`
     case 'daynight':

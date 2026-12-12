@@ -285,7 +285,6 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       addBeat(untapBeat(e.ids), k)
       return true
     case 'draw': {
-      if (e.tutor && !out.busy) addBeat(tagBeat('tutor', () => zoneAt(e.playerId, 'library'), 'Searched'), k)
       if (!e.opening || !e.ids.length) break
       // the opening circle deals the hand when it ends: not under it as well
       if (e.opening === 'deal' && document.querySelector('.game-intro')) return true
@@ -462,7 +461,10 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!library) return true
       // on the 3D table the cards leave the pile on the table
       const pile = out.flat ? null : zoneAt(e.playerId, 'library')
+      // a searched card: the word once, on a path that does not wait for the hand
+      const searched = () => e.tutor && addBeat(tagBeat('tutor', () => zoneAt(e.playerId, 'library'), 'Searched'), k)
       if (!e.ids.length) {
+        searched()
         const hand = zoneEl(e.playerId, 'hand')
         if (hand) {
           const from = rectBox(library.getBoundingClientRect())
@@ -474,6 +476,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       }
       const cards = e.ids.slice(0, 7).map((id) => ({ id, el: document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`), card: useStore.getState().game?.state?.hand.find((c) => c.id === id) }))
       if (cards.some((c) => !c.el)) return false
+      searched()
       const from = pile ? ({ cx: pile.x, cy: pile.y, w: pile.w, h: pile.h, rot: 0 } as Box) : rectBox(library.getBoundingClientRect())
       cards.forEach(({ el, card }, i) => {
         if (!el || !card) return

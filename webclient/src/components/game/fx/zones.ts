@@ -172,7 +172,7 @@ export function millBeat(playerId: string, cards: Card[], surveil = false): Beat
         const u = eIO(pr(t, 0.1 + i * 0.14, 0.62 + i * 0.14))
         if (u > 0 && u < 1) flyTurn(g, from, to, u, w, h, c.img, true, (i - 1.5) * 0.1)
       })
-      pilePulse(g, to, t, 0.55 + shown.length * 0.14, `+${cards.length} ${surveil ? 'surveilled' : 'milled'}`)
+      pilePulse(g, to, t, 0.55 + shown.length * 0.14, surveil ? `+${cards.length} to graveyard` : `+${cards.length} milled`)
     },
   }
 }

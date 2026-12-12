@@ -168,8 +168,8 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
   const perm = card.permanent
-  // a permanent that transforms or flips turns over to its other face
-  const [turning, oldFace] = useTurnOver(perm ? `${!!perm.transformed}${!!perm.flipped}` : '', texture, TURN_S)
+  // a permanent that transforms, flips or is turned face up turns over to its other face
+  const [turning, oldFace] = useTurnOver(perm ? `${!!perm.transformed}${!!perm.flipped}${!!card.faceDown}` : '', texture, TURN_S)
   const face = oldFace ?? texture
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
   const phased = (!!perm && !perm.phasedIn) || leaving
