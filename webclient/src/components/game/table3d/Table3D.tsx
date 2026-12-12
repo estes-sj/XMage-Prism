@@ -265,6 +265,9 @@ const LEAVING_MS = 700
  * The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. In a board
  * wipe each one stays until the wave drawn over the table reaches it.
  */
+/** a hand card is being dragged: your battlefield lights up where dropping it plays it */
+const useDropHint = create<{ on: boolean }>(() => ({ on: false }))
+
 /** where each permanent last sat on the table, so one that changes control glides over from its old seat */
 const lastSeat = new Map<string, { seat: string; x: number; z: number }>()
 
@@ -309,6 +312,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   useEffect(() => void (drawn.current = true), [])
   const fromLibrary = drawn.current ? { x: pileX(2), y: 0.4, z: strip - 0.15 } : undefined
   const top = (cards: Card[]) => cards[cards.length - 1]
+  const dropHint = useDropHint((s) => s.on) && mine
   const cos = Math.cos(pose.angle)
   const sin = Math.sin(pose.angle)
   const placed: [string, number, number][] = []
@@ -346,7 +350,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <ActiveFrame on={player.active} />
       <mesh rotation-x={FLAT} position-y={0.01}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
-        <meshBasicMaterial color={player.left ? '#1b1e1f' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
+        <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
       </mesh>
       {player.battlefield.map((card) => {
         const at = cardPose(layout, card)
@@ -488,6 +492,12 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid, fro
   const { drag, handlers } = useCardDrag(seat, !!uuid, (moved, at) => {
     if (uuid && (!moved || (at && at.z < areaD / 2))) void useStore.getState().answerUuid(uuid)
   })
+  const dragging = !!drag
+  useEffect(() => {
+    if (!dragging) return
+    useDropHint.setState({ on: true })
+    return () => useDropHint.setState({ on: false })
+  }, [dragging])
   return (
     <group {...handlers}>
       {/* one mesh whether dragged or not, so picking a card up does not build it again */}
@@ -794,9 +804,16 @@ function TableTop({ bounds }: { bounds: Bounds }) {
 
 /** A card dragged from the hand bar below the table: dropping it anywhere on the table plays it. */
 const dragOver = (e: DragEvent) => {
-  if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault()
+  if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
+  e.preventDefault()
+  if (!useDropHint.getState().on) useDropHint.setState({ on: true })
+}
+// leaving the table for one of its own children is not leaving it
+const dragLeave = (e: DragEvent) => {
+  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) useDropHint.setState({ on: false })
 }
 const drop = (e: DragEvent) => {
+  useDropHint.setState({ on: false })
   const uuid = e.dataTransfer.getData(DRAG_TYPE)
   if (!uuid) return
   e.preventDefault()
@@ -845,7 +862,7 @@ export default function Table3D() {
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
   const me = seats[0]?.you ? seats[0] : null
   return (
-    <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDrop={drop}>
+    <div className="table3d" data-testid="table3d" onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       <Canvas frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)} onCreated={({ gl }) => watchLost(gl.domElement, () => setLost(true))}>
         <color attach="background" args={['#0b1210']} />
         {/* only the dice have lit materials; everything else is flat */}
