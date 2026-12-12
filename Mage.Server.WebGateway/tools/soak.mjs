@@ -3,6 +3,7 @@
 // wide spread of cards and prompts.
 // usage: node soak.mjs [ws://localhost:8080/ws] [games=50] [turns=12] [players=2]
 // SOAK_DECK='24 Forest\n36 Nomadic Elf' plays every game with that deck instead of a generated one.
+// SOAK_KIND=COMPUTER_MONTE_CARLO plays against that kind of computer instead of mad.
 // SOAK_PARALLEL=n plays n games at the same time. SOAK_DUMP=dir saves the deck and the last prompts of every game that
 // had a problem, so a game that went wrong can be played again from its deck.
 import { Bot } from './bot.mjs';
@@ -132,7 +133,7 @@ async function oneGame(n) {
   const colors = ['R', 'G', 'W', 'U', 'B'].sort(() => Math.random() - 0.5).slice(0, 2).join('');
   const { deck } = await bot.call('deckGenerate', { options: { colors, format: 'all', size: 60, singleton: false, artifacts: true, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } });
   const deckText = process.env.SOAK_DECK ?? deck.main.map((e) => `${e.count} ${e.name}`).join('\n');
-  const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill('COMPUTER_MAD'), aiRandom: true, name: bot.name });
+  const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill(process.env.SOAK_KIND ?? 'COMPUTER_MAD'), aiRandom: true, name: bot.name });
   await bot.call('startMatch', { tableId: created.table.id });
   bot.concedeWhen = () => (bot.state?.turn ?? 0) >= turns;
   const started = Date.now();

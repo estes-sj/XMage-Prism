@@ -12,7 +12,7 @@ replayStart replayNext replayPrevious replaySkip replayStop swapSeats deckSubmit
 startMatch leaveTable removeTable gameJoin toyAdd toyMove toyUpdate toyRemove diceRoll playerUUID playerBoolean
 playerInteger playerString playerMana playerAction cheat boardSnapshots boardRestore matchQuit chatFindByGame
 chatFindByTable chatJoin chatSend cardPrints cardSuggest tokenPrints tokenArts tokenArtPut tokenArtDelete
-deckBracket botDeck presets presetPut presetDelete signOut`.split(/\s+/);
+deckBracket botDeck presets presetPut presetDelete botReady simOpen simExpand simClose signOut`.split(/\s+/);
 const FIELDS = ['tableId', 'gameId', 'playerId', 'chatId', 'roomId', 'deckText', 'text', 'message', 'name', 'username',
   'password', 'action', 'data', 'aiType', 'skill', 'manaType', 'value', 'id', 'kind', 'x', 'y', 'query', 'format', 'snapshot',
   'images', 'code', 'newPassword', 'oldPassword', 'settings', 'seat', 'count', 'sides', 'toyId', 'host', 'port', 'server',
