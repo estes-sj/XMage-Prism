@@ -445,6 +445,14 @@ kbd {
   }
 }
 
+/* the Animations setting off (or reduced motion asked): nothing eases or loops in CSS, except what says something is working */
+:root[data-motion='off'] *:not(.rune-mark, .rune-mark *, .loading-block *, .loading-veil *, .card-back),
+:root[data-motion='off'] *:not(.rune-mark, .rune-mark *, .loading-block *, .loading-veil *, .card-back)::before,
+:root[data-motion='off'] *:not(.rune-mark, .rune-mark *, .loading-block *, .loading-veil *, .card-back)::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* ---------- moving between the lobby, the deck editor and a game: the old screen lifts away as the new one comes up ---------- */
 ::view-transition-old(root) {
   animation: screen-out 0.36s var(--ease-in-out) both;

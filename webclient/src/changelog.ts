@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      fix('With Animations off (or reduced motion asked for) nothing in the page eases or loops any more, cards no longer glide when tapped'),
       fix('Cards in your hand lift under the pointer in every hand view, playable ones too, and the rings on cards you can click stay a moment after you answer instead of blinking off and back'),
       fix('The deck shelf in the lobby lights up and lifts under the pointer again'),
       fix('The tables list no longer slides every row in from the top of the window when you come back from another page'),
