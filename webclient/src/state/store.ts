@@ -160,7 +160,7 @@ interface Store {
   /** signs in on this server, or with `remote` on another XMage server through it */
   connect: (url: string, username: string, password?: string, remote?: RemoteServer | null) => Promise<boolean>
   /** reserves a name behind a password, then signs in with it */
-  register: (url: string, username: string, password: string) => Promise<boolean>
+  register: (url: string, username: string, password: string, turnstile?: string) => Promise<boolean>
   resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
   disconnect: () => void
   clearError: () => void
@@ -730,11 +730,11 @@ export const useStore = create<Store>((set, get) => {
     requests: [],
     deckRequest: null,
 
-    async register(url, username, password) {
+    async register(url, username, password, turnstile) {
       let recoveryCode: string | null = null
       try {
         await client.connect(url)
-        recoveryCode = (await client.call<{ recoveryCode: string }>('register', { username, password })).recoveryCode
+        recoveryCode = (await client.call<{ recoveryCode: string }>('register', { username, password, turnstile })).recoveryCode
         client.close()
       } catch (e) {
         client.close()

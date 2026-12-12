@@ -68,6 +68,8 @@ final class WebSession {
     private String userName = "";
     /** logged in with a registered name's password, so the name is really this player's */
     private boolean registered;
+    /** the player's address, see clientIp */
+    private String ip = "";
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
@@ -126,7 +128,7 @@ final class WebSession {
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
         java.net.SocketAddress socket = ws.session.getRemoteAddress();
-        String ip = clientIp(socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null,
+        ip = clientIp(socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null,
                 ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
         managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ip));
         send("hello", payload -> {
@@ -341,6 +343,9 @@ final class WebSession {
                     throw new IllegalArgumentException("Names are 3 to 14 letters, digits or _.");
                 }
                 checkNewPassword(password);
+                if (!Turnstile.siteKey().isEmpty() && !Turnstile.verify(payload.path("turnstile").asText(""), ip)) {
+                    throw new IllegalArgumentException("The check that you are a person failed. Try it again.");
+                }
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null

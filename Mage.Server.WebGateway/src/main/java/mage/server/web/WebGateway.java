@@ -68,7 +68,8 @@ public final class WebGateway {
                 "notice", java.util.Objects.requireNonNullElse(System.getenv("LOBBY_NOTICE"), ""),
                 "hostedUrl", java.util.Objects.requireNonNullElse(System.getenv("HOSTED_URL"), ""),
                 "remoteServers", RemoteServers.listed(),
-                "remoteCustom", RemoteServers.customAllowed())));
+                "remoteCustom", RemoteServers.customAllowed(),
+                "turnstileSiteKey", Turnstile.siteKey())));
         // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
         ScryfallPrints prints = ScryfallPrints.fromSettings();
         ImageProxy images = ImageProxy.fromSettings(prints);
