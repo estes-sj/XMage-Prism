@@ -382,6 +382,9 @@ button.small:has(> .pill-hl) {
 }
 
 /* C12: a count badge pops when its number changes (it is keyed by the number, so a change draws it anew) */
+.cnt.pop {
+  display: inline-block;
+}
 :where([data-motion='on']) .cnt.pop {
   animation: pop-in var(--dur-3) var(--ease-back);
 }
