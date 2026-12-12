@@ -24,7 +24,13 @@ void loadImageTables()
 
 const applyTheme = (t: string) => (document.documentElement.dataset.theme = t)
 applyTheme(useSettings.getState().ui.theme)
-useSettings.subscribe((s) => applyTheme(s.ui.theme))
+// a new theme cross-fades over the old one (the page's own view transition), when things may move
+useSettings.subscribe((s) => {
+  const root = document.documentElement
+  if (root.dataset.theme === s.ui.theme) return
+  if (root.dataset.motion === 'on' && 'startViewTransition' in document) document.startViewTransition(() => applyTheme(s.ui.theme))
+  else applyTheme(s.ui.theme)
+})
 // data-motion="on" when things may move (the Animations setting, and no reduced motion asked by the system): new CSS motion keys off it
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const applyMotion = () => (document.documentElement.dataset.motion = useSettings.getState().ui.animations && !reduced.matches ? 'on' : 'off')

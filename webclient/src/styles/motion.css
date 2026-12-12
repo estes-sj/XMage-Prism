@@ -364,3 +364,24 @@ button.small:has(> .pill-hl) {
   position: relative;
   isolation: isolate;
 }
+
+/* C10: another server's fields and its note rise in on the sign-in page */
+:where([data-motion='on']) :is(.login-custom, .lform [data-testid='remote-note']) {
+  animation: rise-in var(--dur-2) var(--ease-out);
+}
+
+/* C11: Copied, Saved and Feedback sent wear a tick that pops in */
+.done-mark::before {
+  content: '✓';
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--acc-hi);
+}
+:where([data-motion='on']) .done-mark::before {
+  animation: pop-in var(--dur-3) var(--ease-back);
+}
+
+/* C12: a count badge pops when its number changes (it is keyed by the number, so a change draws it anew) */
+:where([data-motion='on']) .cnt.pop {
+  animation: pop-in var(--dur-3) var(--ease-back);
+}

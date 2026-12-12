@@ -128,7 +128,7 @@ export function FinishedMatches() {
             <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'mine', 'commander'], kind, k), 'pill')}>
               {kind === k && <Pill name="pill-replays" />}
               {{ all: 'All', mine: 'Mine', commander: 'Commander' }[k]}
-              <b className="cnt">{matches.filter((m) => pass(m, k)).length}</b>
+              <b key={matches.filter((m) => pass(m, k)).length} className="cnt pop">{matches.filter((m) => pass(m, k)).length}</b>
             </button>
           ))}
         </div>

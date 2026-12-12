@@ -177,7 +177,7 @@ export function ExportDialog({ deck, onClose }: { deck: Deck; onClose: () => voi
       testId="export-dialog"
       footer={
         <>
-          <button onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
+          <button onClick={() => void copy()}>{copied ? <span className="done-mark">Copied</span> : 'Copy'}</button>
           <button className="primary" onClick={download} disabled={!text}>
             Download .{ext}
           </button>

@@ -1005,7 +1005,7 @@ function SocialPanel() {
           <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => viewSwap(() => setTab(t.id), t.id === 'chat')}>
             {tab === t.id && <Pill name="pill-social" />}
             {t.name}
-            {t.id === 'players' && users && <b className="cnt">{users.length}</b>}
+            {t.id === 'players' && users && <b key={users.length} className="cnt pop">{users.length}</b>}
           </button>
         ))}
       </div>
@@ -1180,7 +1180,7 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
             <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'commander', 'other'], kind, k), 'pill')}>
               {kind === k && <Pill name="pill-decks" />}
               {{ all: 'All', commander: 'Commander', other: '60 card' }[k]}
-              <b className="cnt">{count(k)}</b>
+              <b key={count(k)} className="cnt pop">{count(k)}</b>
             </button>
           ))}
         </div>

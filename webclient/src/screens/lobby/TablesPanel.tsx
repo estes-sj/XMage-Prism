@@ -63,7 +63,7 @@ function Chips<T extends string>({ label, all, on, toggle, counts, names }: { la
       {all.map((v) => (
         <button key={v} className={`chip ${on.has(v) ? 'on' : ''}`} aria-pressed={on.has(v)} onClick={() => toggle(v)}>
           {names?.[v] ?? v.charAt(0) + v.slice(1).toLowerCase().replace('_', ' ')}
-          {counts && <b className="cnt">{counts[v] ?? 0}</b>}
+          {counts && <b key={counts[v] ?? 0} className="cnt pop">{counts[v] ?? 0}</b>}
         </button>
       ))}
     </div>

@@ -243,7 +243,14 @@ function TokenPicker({ token, chosen, onPick, onClose, onPreview }: { token: Tok
       {error && <p className="bad small-text">{error}</p>}
       <h4 className="token-art-head">Printings</h4>
       {failed && <p className="bad small-text">{failed}</p>}
-      {!prints && !failed && <p className="muted">Loading…</p>}
+      {!prints && !failed && (
+        <div className="print-grid" aria-busy="true">
+          <span className="sr-only">Loading…</span>
+          {Array.from({ length: 8 }, (_, i) => (
+            <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} aria-hidden="true" />
+          ))}
+        </div>
+      )}
       <div className="print-grid" onMouseLeave={() => onPreview(null)}>
         {prints?.map((p) => (
           <button key={`${p.setCode}|${p.imageNumber}`} className={`print ${isChosen(p) ? 'current' : ''}`} data-print={`${p.setCode}:${p.imageNumber}`} onMouseEnter={() => onPreview(tokenCard(p))} onClick={() => onPick(p)}>

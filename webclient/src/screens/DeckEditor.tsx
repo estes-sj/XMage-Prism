@@ -374,7 +374,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           )}
         </Menu>
         {/* after the menus, so a note coming and going does not push them along */}
-        <span className="muted ed-state">{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
+        <span className={`muted ed-state ${!note && !dirty && loadedName ? 'done-mark' : ''}`}>{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
         <span className="spacer" />
         {badge && (
           <button className={`ed-badge ${badge.ok ? 'ok' : 'bad'} ${checking ? 'checking' : ''}`} onClick={() => setDialog('legality')} title={checking ? 'Checking the changes…' : 'See every deck type'}>

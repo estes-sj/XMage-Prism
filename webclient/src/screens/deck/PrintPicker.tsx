@@ -123,7 +123,14 @@ export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: 
       <PrintFilterControls sets={sets} />
       <p className="muted small-text">Click a printing to {action}.</p>
       {failed && <p className="bad small-text">{failed}</p>}
-      {!prints && !failed && <p className="muted">Loading…</p>}
+      {!prints && !failed && (
+        <div className="print-grid" aria-busy="true">
+          <span className="sr-only">Loading…</span>
+          {Array.from({ length: 8 }, (_, i) => (
+            <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} aria-hidden="true" />
+          ))}
+        </div>
+      )}
       <div className="print-grid" onMouseLeave={() => onPreview(null)}>
         {visible.slice(0, shown).map((p) => {
           const current = isCurrent(p)

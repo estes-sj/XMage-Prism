@@ -122,7 +122,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       }
     >
       {done ? (
-        <p data-testid="feedback-done">Thank you. Your feedback was sent to the people who run this server.</p>
+        <p className="done-mark" data-testid="feedback-done">Thank you. Your feedback was sent to the people who run this server.</p>
       ) : (
         <div className="fb-form">
           <div className="fb-kinds" role="radiogroup" aria-label="Kind">
