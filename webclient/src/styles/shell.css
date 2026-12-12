@@ -933,6 +933,11 @@
   background: #ffffff0a;
   box-shadow: 0 18px 36px #000b;
   filter: saturate(0.9) brightness(0.85);
+  opacity: 0;
+  transition: opacity 0.6s ease-out;
+}
+.lwall img.in {
+  opacity: 1;
 }
 .lwall img.hot {
   filter: none;

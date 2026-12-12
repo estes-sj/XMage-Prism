@@ -46,13 +46,16 @@ function savedName(): string {
   }
 }
 
+/** the one card of the wall that is lit, shown sharp; the others are small pictures (220 KB for all, not 1.7 MB), dimmed and tilted */
+const hot = (col: number, i: number) => col === 1 && i === 1
+
 /** Cards for the wall beside the sign-in: set and collector number, each a well known printing. */
 const WALL = [
   ['C16', '28', 'LEA', '161', 'DOM', '1', 'NEO', '226'],
   ['M13', '139', '2XM', '2', 'C17', '36', 'WOE', '1'],
   ['MH2', '267', 'C15', '49', 'MKM', '1', 'LTR', '246'],
   ['RTR', '206', 'ONE', '1', 'ELD', '151', 'ZNR', '1'],
-].map((col) => Array.from({ length: col.length / 2 }, (_, i) => imageCandidates({ setCode: col[2 * i], number: col[2 * i + 1] } as Card, 'normal')[0] ?? ''))
+].map((col, j) => Array.from({ length: col.length / 2 }, (_, i) => imageCandidates({ setCode: col[2 * i], number: col[2 * i + 1] } as Card, hot(j, i) ? 'normal' : 'small')[0] ?? ''))
 
 /** A tilted wall of cards drifting slowly up and down beside the sign-in. Still when motion is off, gone on a phone. */
 function CardWall() {
@@ -62,7 +65,7 @@ function CardWall() {
         {WALL.map((col, j) => (
           <div key={j} className="col">
             {[...col, ...col].map((src, i) => (
-              <img key={i} src={src} alt="" draggable={false} loading="lazy" className={j === 1 && i === 1 ? 'hot' : undefined} />
+              <img key={i} src={src} alt="" draggable={false} loading="lazy" onLoad={(e) => e.currentTarget.classList.add('in')} className={hot(j, i) ? 'hot' : undefined} />
             ))}
           </div>
         ))}
