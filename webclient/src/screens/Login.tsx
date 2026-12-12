@@ -1,7 +1,8 @@
 import { Spinner } from '../components/Loading'
 import { useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
-import { useDocsUrl, useSignInPlaces } from '../lib/useDocs'
+import { useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
+import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
 import type { Card } from '../protocol/messages'
 import { defaultGatewayUrl } from '../net/gateway'
@@ -82,6 +83,11 @@ export function Login() {
   const [name, setName] = useState(savedName)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
+  const turnstileKey = useTurnstileKey()
+  const [turnstile, setTurnstile] = useState('')
+  // a token works once, so every try at registering gets a fresh widget
+  const [tries, setTries] = useState(0)
+  const checking = creating && !!turnstileKey
   // the password folds away: most players never register a name
   const [pwOpen, setPwOpen] = useState(() => {
     try {
@@ -108,7 +114,7 @@ export function Login() {
   const listed = places.remoteServers.find((r) => `r:${r.host}:${r.port}` === picked)
   const server = picked === 'hosted' && hosted ? 'hosted' : listed ? picked : picked === 'custom' && places.remoteCustom ? 'custom' : 'here'
   const remote = listed && server === picked ? { host: listed.host, port: listed.port } : server === 'custom' ? { host: customHost.trim(), port: Number(customPort) || 17171 } : null
-  const valid = server === 'hosted' || (/^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8) && (server !== 'custom' || /^[A-Za-z0-9.-]+$/.test(customHost.trim())))
+  const valid = server === 'hosted' || (/^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || (password.length >= 8 && (!checking || !!turnstile))) && (server !== 'custom' || /^[A-Za-z0-9.-]+$/.test(customHost.trim())))
   const choose = (value: string) => {
     setPicked(value)
     if (value !== 'here') setCreating(false)
@@ -150,7 +156,11 @@ export function Login() {
             } catch {
               // not remembering the name is fine
             }
-            void (creating ? register(defaultGatewayUrl(), name, password) : connect(defaultGatewayUrl(), name, password, remote))
+            if (!creating) return void connect(defaultGatewayUrl(), name, password, remote)
+            void register(defaultGatewayUrl(), name, password, turnstile || undefined).then(() => {
+              setTurnstile('')
+              setTries((t) => t + 1)
+            })
           }}
         >
           {servers.length > 1 && (
@@ -195,6 +205,7 @@ export function Login() {
                     <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
                   </label>
                 )}
+                {checking && !remote && <Turnstile key={tries} siteKey={turnstileKey} action="register" onToken={setTurnstile} />}
                 {!remote && (
                   <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
                     Forgot password?
