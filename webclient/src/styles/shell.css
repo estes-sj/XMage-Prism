@@ -821,6 +821,11 @@
 }
 .lpw .link {
   align-self: flex-start;
+  padding: 0;
+  box-shadow: none;
+}
+.lpw label.check input {
+  margin: 0;
 }
 .lform button.lgo {
   display: flex;

@@ -45,6 +45,7 @@ export function Turnstile({ siteKey, action, onToken }: { siteKey: string; actio
           sitekey: siteKey,
           action,
           theme: 'dark',
+          size: 'flexible',
           callback: (token: string) => report.current(token),
           'expired-callback': () => report.current(''),
           'error-callback': () => report.current(''),
