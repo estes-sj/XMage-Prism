@@ -138,8 +138,8 @@ interface Store {
   username: string
   /** logged in with a registered name's password, so decks are kept on the server */
   registered: boolean
-  /** a name in the server's DONORS list, so it may upload its own token art */
-  donor: boolean
+  /** a name in the server's TOKEN_ART_NAMES list, so it may upload its own token art */
+  tokenArt: boolean
   /** a recovery code to show once and then forget, after registering, resetting or changing a password */
   recoveryCode: string | null
   clearRecoveryCode: () => void
@@ -752,7 +752,7 @@ export const useStore = create<Store>((set, get) => {
     clearNotice: () => set({ notice: null }),
     username: '',
     registered: false,
-    donor: false,
+    tokenArt: false,
     recoveryCode: null,
     clearRecoveryCode: () => set({ recoveryCode: null }),
     serverState: null,
@@ -811,7 +811,7 @@ export const useStore = create<Store>((set, get) => {
         set({ signIn: { step: 0, name: username } })
         await client.connect(url)
         set({ signIn: { step: 1, name: username } })
-        const { connected, registered, donor, remote: on, remoteSessionId, pass } = await client.call<{ connected: boolean; registered: boolean; donor?: boolean; remote?: string; remoteSessionId?: string; pass?: string | null }>('connect', {
+        const { connected, registered, tokenArt, remote: on, remoteSessionId, pass } = await client.call<{ connected: boolean; registered: boolean; tokenArt?: boolean; remote?: string; remoteSessionId?: string; pass?: string | null }>('connect', {
           username,
           password,
           turnstile,
@@ -828,7 +828,7 @@ export const useStore = create<Store>((set, get) => {
           return false
         }
         signedOut = false
-        set({ username, registered: !!registered, donor: !!donor, remote: on ?? null, error: null, signIn: { step: 2, name: username } })
+        set({ username, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name: username } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
         keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)
@@ -854,7 +854,7 @@ export const useStore = create<Store>((set, get) => {
         keepRemoteSession('', null, undefined)
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
       } else client.close()
-      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, donor: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
     },
 
     clearError: () => set({ error: null }),

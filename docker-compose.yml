@@ -32,7 +32,8 @@ services:
       SWING_BIND: "${SWING_BIND:-127.0.0.1}"   # the server refuses to start with these ports open and no ADMIN_PASSWORD
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"   # the original client's admin console, set it in .env
       TOKEN_ART_LIMIT: "${TOKEN_ART_LIMIT:-2000}"   # uploaded token pictures for the whole server, up to 2 MB each
-      DONORS: "${DONORS:-}"   # registered names that may upload and use their own token art, comma separated; "*" lets every name in (test servers)
+      TOKEN_ART_NAMES: "${TOKEN_ART_NAMES:-}"   # registered names that may upload and use their own token art, comma separated; "*" lets every name in (test servers)
+      DONORS: "${DONORS:-}"   # the old name of TOKEN_ART_NAMES, still read when that is empty
       SNAPSHOT_KEY: "${SNAPSHOT_KEY:-}"   # encrypts the saved boards, set it in .env. Changing it makes older saves unreadable
       FEEDBACK_WEBHOOK: "${FEEDBACK_WEBHOOK:-}"   # a Discord webhook the Feedback dialog posts to, set it in .env; empty keeps feedback on the server only
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"   # the deck editor's replacements for cards XMage lacks, set it in .env; empty shows only Scryfall's card

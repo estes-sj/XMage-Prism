@@ -39,11 +39,11 @@ class TokenArtStoreTest {
     }
 
     @Test
-    void donorList() {
-        assertThat(TokenArtStore.donor("Ann", " bob, ann ")).isTrue();
-        assertThat(TokenArtStore.donor("an", "ann")).isFalse();
-        assertThat(TokenArtStore.donor("ann", null)).isFalse();
-        assertThat(TokenArtStore.donor("", ",")).isFalse();
+    void nameList() {
+        assertThat(TokenArtStore.listed("Ann", " bob, ann ")).isTrue();
+        assertThat(TokenArtStore.listed("an", "ann")).isFalse();
+        assertThat(TokenArtStore.listed("ann", null)).isFalse();
+        assertThat(TokenArtStore.listed("", ",")).isFalse();
     }
 
     @Test

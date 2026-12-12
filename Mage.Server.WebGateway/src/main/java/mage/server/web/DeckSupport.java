@@ -268,7 +268,7 @@ final class DeckSupport {
     }
 
     /** The engine uses these token printings for what this player's cards make, until they join with another deck. */
-    /** customArt false drops the deck's uploaded art (set CUSTOM): only donors use it. */
+    /** customArt false drops the deck's uploaded art (set CUSTOM): only names in TOKEN_ART_NAMES use it. */
     static void useTokenPrints(String player, String text, boolean customArt) {
         Map<String, TokenInfo> chosen = new LinkedHashMap<>();
         for (Dto.TokenPrint t : tokens(text)) {

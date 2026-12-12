@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * The token art players upload, under saved/tokens: one index and one file per picture. A deck picks one with the line
  * "TOKEN: [CUSTOM:id] Name", so the engine stamps the set code CUSTOM and the id on the token and every client fetches
- * /token-art/id. Ids never repeat, so a picture's address never shows another one. Only donors upload and use custom
+ * /token-art/id. Ids never repeat, so a picture's address never shows another one. Only names in TOKEN_ART_NAMES upload and use custom
  * art; besides the cap per name there is one for everybody.
  */
 final class TokenArtStore {
@@ -38,12 +38,12 @@ final class TokenArtStore {
     private TokenArtStore() {
     }
 
-    /** Whether the name is in the DONORS list (comma separated, any case). */
-    static boolean donor(String name, String donors) {
-        if (donors == null || name == null || name.isEmpty()) {
+    /** Whether the name is in the TOKEN_ART_NAMES list (comma separated, any case). */
+    static boolean listed(String name, String names) {
+        if (names == null || name == null || name.isEmpty()) {
             return false;
         }
-        for (String d : donors.split(",")) {
+        for (String d : names.split(",")) {
             String t = d.trim();
             if (t.equalsIgnoreCase(name)) {
                 return true;
