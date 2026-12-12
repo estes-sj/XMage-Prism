@@ -50,7 +50,8 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
           </button>
         )}
       </header>
-      <div className="float-body">{children}</div>
+      {/* focusable, so a keyboard can scroll a long list in it */}
+      <div className="float-body" tabIndex={0}>{children}</div>
       {footer && <footer className="modal-foot">{footer}</footer>}
     </div>
   )

@@ -1,0 +1,14 @@
+diff --git a/Mage.Sets/src/mage/cards/t/TheAesirEscapeValhalla.java b/Mage.Sets/src/mage/cards/t/TheAesirEscapeValhalla.java
+index e786416165..49ea23d2ec 100644
+--- a/Mage.Sets/src/mage/cards/t/TheAesirEscapeValhalla.java
++++ b/Mage.Sets/src/mage/cards/t/TheAesirEscapeValhalla.java
+@@ -164,7 +164,8 @@ class TheAesirEscapeValhallaThreeEffect extends OneShotEffect {
+         controller.moveCards(
+             Stream.concat(
+                 (sourcePermanent != null) ? Stream.of(sourcePermanent) : Stream.of(),
+-                exileZone.getCards(game).stream()
++                // chapter I exiled nothing (an empty graveyard): there is no exile zone
++                (exileZone != null) ? exileZone.getCards(game).stream() : Stream.of()
+             ).collect(Collectors.toSet()),
+         Zone.HAND, source, game);
+         return true;

@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      fix('The Aesir Escape Valhalla no longer ends the game in chapter III when chapter I found nothing to exile'),
+      fix('A card window’s list (a graveyard, the stack’s triggers on a phone) can be scrolled from the keyboard'),
       fix('The sign-in page’s card wall loads about 190 KB of pictures instead of 1.7 MB, each card fading in as it arrives'),
       feature('On the 3D table the seated camera leans toward the seat being attacked or whose turn it is (Follow the active player, on by default), and stays put once you move it.'),
       feature('More table events show in both views: a sacrifice, a surveil and a searched card are labelled as such instead of a death, a mill and a draw; a scry marks the library; a permanent changing control flies to its new side; a face-down card turns over as it is turned face up; the Ring, emblems and dungeon rooms show by the command zone.'),

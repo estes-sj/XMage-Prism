@@ -117,7 +117,8 @@ test('the 0.8 table: six player boxes, every Settings tab, More stops and the lo
   await scan(page, 'more stops')
   await page.getByTestId('more-stops').click()
   await page.goto('/#/demo/swarm?noprompt')
-  await expect(page.locator('.stack-panel')).toBeVisible()
+  // a phone hides the stack panel and shows its chip instead
+  await expect(page.locator('.stack-panel, [data-testid=stack-chip]').filter({ visible: true }).first()).toBeVisible()
   for (const id of LOOKS) {
     await look(page, id)
     await scan(page, `stack with triggers ${id || 'default'}`)
