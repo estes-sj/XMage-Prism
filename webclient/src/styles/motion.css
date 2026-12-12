@@ -345,3 +345,22 @@ details[open] > summary::before {
 :where([data-motion='on']) :is(.dpile-card, .deck-list .row-line).fresh {
   animation: rise-in var(--dur-3) var(--ease-out);
 }
+
+/* C5: the lobby's game settings drawer slides away before it is hidden */
+@keyframes drawer-out {
+  to {
+    translate: 40px 0;
+    opacity: 0;
+  }
+}
+:where([data-motion='on']) .game-drawer.closing {
+  animation: drawer-out var(--dur-2) var(--ease-in-out) both;
+  pointer-events: none;
+}
+
+/* C6: the editor's tabs and view switches carry the gliding highlight too */
+.deck-stats .tabs button,
+button.small:has(> .pill-hl) {
+  position: relative;
+  isolation: isolate;
+}

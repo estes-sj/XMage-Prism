@@ -1,3 +1,4 @@
+import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useFlip } from '../../lib/useFlip'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
@@ -124,7 +125,8 @@ export function FinishedMatches() {
       <div className="decks-head">
         <div className="seg" role="group" aria-label="Show matches">
           {(['all', 'mine', 'commander'] as const).map((k) => (
-            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'mine', 'commander'], kind, k), 'pill')}>
+              {kind === k && <Pill name="pill-replays" />}
               {{ all: 'All', mine: 'Mine', commander: 'Commander' }[k]}
               <b className="cnt">{matches.filter((m) => pass(m, k)).length}</b>
             </button>

@@ -1,4 +1,4 @@
-import { viewSwap } from '../../lib/viewSwap'
+import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
@@ -149,9 +149,11 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
         </label>
         <span className="spacer" />
         <button className={`small ${images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(true), true)} title="Show the cards as pictures">
+          {images && <Pill name="pill-cards" />}
           Cards
         </button>
         <button className={`small ${!images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(false))} title="Show the cards as a list">
+          {!images && <Pill name="pill-cards" />}
           List
         </button>
       </div>

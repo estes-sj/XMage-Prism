@@ -1,5 +1,5 @@
 import { FlashNum } from '../../components/FlashNum'
-import { isBack, viewSwap } from '../../lib/viewSwap'
+import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useState } from 'react'
 import type { Stats } from '../../lib/deckModel'
 import { COLOR_NAMES } from '../../lib/deckModel'
@@ -71,6 +71,7 @@ export function DeckStats({ stats }: { stats: Stats }) {
       <div className="tabs inline" role="tablist">
         {TABS.map(([id, name]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => viewSwap(() => setTab(id), isBack(TABS.map((t) => t[0]), tab, id))}>
+            {tab === id && <Pill name="pill-stats" />}
             {name}
           </button>
         ))}

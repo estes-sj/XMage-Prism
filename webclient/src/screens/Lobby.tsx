@@ -538,6 +538,16 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     else setHumans(seats - 1)
   }
   const [allOpen, toggleAll] = useRemembered('xmage.allOptions')
+  // the drawer slides away before it is hidden
+  const [closing, setClosing] = useState(false)
+  const closeAll = () => {
+    if (document.documentElement.dataset.motion !== 'on') return toggleAll(false)
+    setClosing(true)
+    setTimeout(() => {
+      toggleAll(false)
+      setClosing(false)
+    }, 200)
+  }
   /** The Against choice: c3 is three computers, h1 one open seat for a person. */
   const against = (v: string) => {
     const n = Number(v.slice(1))
@@ -581,17 +591,17 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <dt>Mulligan</dt>
             <dd>{(MULLIGANS.find(([v]) => v === options.mulligan)?.[1] ?? options.mulligan).toLowerCase()}, {options.freeMulligans} free</dd>
           </dl>
-          <button className="link" aria-expanded={allOpen} aria-controls="game-drawer" onClick={() => toggleAll(!allOpen)} data-testid="all-options-toggle">
+          <button className="link" aria-expanded={allOpen} aria-controls="game-drawer" onClick={() => (allOpen ? closeAll() : toggleAll(true))} data-testid="all-options-toggle">
             Edit
           </button>
         </div>
-        <aside className="game-drawer" id="game-drawer" hidden={!allOpen} aria-label="Game settings" data-testid="all-options" onKeyDown={(e) => e.key === 'Escape' && toggleAll(false)}>
+        <aside className={`game-drawer ${closing ? 'closing' : ''}`} id="game-drawer" hidden={!allOpen} aria-label="Game settings" data-testid="all-options" onKeyDown={(e) => e.key === 'Escape' && closeAll()}>
           <header>
             <div>
               <h2>Game settings</h2>
               <span className="muted small-text">{modeName}</span>
             </div>
-            <button className="icon-btn" aria-label="Hide the game settings" onClick={() => toggleAll(false)}>
+            <button className="icon-btn" aria-label="Hide the game settings" onClick={() => closeAll()}>
               ×
             </button>
           </header>
@@ -849,7 +859,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           <footer>
             <button onClick={() => setOptions(DEFAULT_OPTIONS)}>Reset</button>
             <span className="spacer" />
-            <button className="primary" onClick={() => toggleAll(false)}>
+            <button className="primary" onClick={() => closeAll()}>
               Done
             </button>
           </footer>
@@ -1167,7 +1177,8 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
       <div className="decks-head">
         <div className="seg" role="group" aria-label="Show decks">
           {(['all', 'commander', 'other'] as const).map((k) => (
-            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => setKind(k)}>
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'commander', 'other'], kind, k), 'pill')}>
+              {kind === k && <Pill name="pill-decks" />}
               {{ all: 'All', commander: 'Commander', other: '60 card' }[k]}
               <b className="cnt">{count(k)}</b>
             </button>
