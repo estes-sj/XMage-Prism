@@ -8,7 +8,8 @@ import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { playKey } from '../../lib/sounds'
 import { BeatCanvas } from './fx/Beats'
-import { addBeat, clearBeats, running } from './fx/runner'
+import { addBeat, clearBeats, played, running } from './fx/runner'
+import { shakeFor } from '../../lib/fx/shake'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
@@ -214,11 +215,25 @@ interface Played {
   lunged: Record<string, number>
 }
 
+const shaken = new WeakSet<Fx>()
+
+/** shakes the whole board (the flat board or the 3D table, with the hand and the prompt), dying away */
+function shake(how: 'big' | 'small' | null, delay: number, k: number, busy: boolean) {
+  if (!how || busy || !motionOn() || !useSettings.getState().ui.screenShake) return
+  const a = how === 'big' ? 8 : 4
+  const frames = [0, -1, 0.9, -0.7, 0.5, -0.3, 0.15, 0].map((f, i) => ({ translate: `${(f * a).toFixed(1)}px ${((i % 2 ? 0.5 : -0.4) * f * a).toFixed(1)}px` }))
+  document.querySelector('[data-testid=board]')?.animate(frames, { duration: (how === 'big' ? 520 : 320) * k, delay, easing: 'ease-out' })
+  played.push(`shake ${how}`)
+  if (played.length > 30) played.shift()
+}
+
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
 function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
   const e = fx.event
+  // only on the first try: an event waiting for its cards comes back here on later frames
+  if (!shaken.has(fx) && shaken.add(fx)) shake(shakeFor(e), e.kind === 'wipe' ? 550 * k : e.kind === 'life' && e.combat ? out.strikeMs : 0, k, out.busy)
   // the beats both views share
   switch (e.kind) {
     case 'resolve': {

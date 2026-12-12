@@ -497,3 +497,10 @@ hand:Human:Claim the Precious:1
 hand:Human:Cloister Gargoyle:1
 hand:Human:Ainok Tracker:1
 battlefield:Opponent:Grizzly Bears:3
+
+// five creatures for Wrath of God: a board wipe, which shakes the table (webclient/e2e/cheat-table-events.spec.ts)
+[shake]
+battlefield:Human:Plains:4
+hand:Human:Wrath of God:1
+battlefield:Human:Grizzly Bears:2
+battlefield:Opponent:Grizzly Bears:3

@@ -338,6 +338,13 @@ export function MotionSoundSection() {
             </div>
           </div>
           <label className="check-row">
+            <input type="checkbox" checked={ui.screenShake} disabled={!ui.animations} onChange={() => setUi({ screenShake: !ui.screenShake })} data-testid="screen-shake" />
+            <span>
+              Screen shake
+              <small>The table shakes on a board wipe, a big hit to you and a player knocked out.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} data-testid="sound-on" />
             <span>Play sounds</span>
           </label>

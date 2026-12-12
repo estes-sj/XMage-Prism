@@ -142,3 +142,38 @@ test('on the 3D table a face-down creature turned face up turns over', async ({ 
     return (await played()).includes('transform 3d')
   }, { timeout: 60_000, intervals: [700] }).toBe(true)
 })
+
+for (const [what, view, on] of [
+  ['shakes', '2d', true],
+  ['shakes', '3d', true],
+  ['does not shake with Screen shake off', '2d', false],
+] as const) {
+  test(`a board wipe ${what} (${view})`, async ({ page }) => {
+    await page.addInitScript(([v, s]) => {
+      if (location.protocol === 'about:') return
+      if (v === '3d') localStorage.setItem('xmage.force3d', '1')
+      const st = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...st, ui: { ...st.ui, animations: true, screenShake: s } }))
+    }, [view, on] as const)
+    await seed(page, 'shake')
+    if (view === '3d') await storeCall(page, 'playerAction', 'HOLD_PRIORITY', null, true)
+    await myCard(page, 'hand', 'Wrath of God').click()
+    const played = () => page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
+    const table = page.getByTestId('table3d')
+    await payAndResolve(page, async () => (await played()).some((b) => b.startsWith('wipe ')), 90_000, async (s) => {
+      if (view !== '3d' || s.type !== 'GAME_SELECT' || (await table.isVisible()) || !(await page.getByTestId('stack-chip').isVisible().catch(() => false))) return answer(page, s)
+      await page.getByTestId('view-toggle').click()
+      await expect(table.locator('canvas')).toBeVisible()
+      return true
+    })
+    if (on) {
+      await expect.poll(played).toContain('shake big')
+      // the shake waits for the shock wave, then dies away: let it play out (and show on a recording)
+      await page.waitForTimeout(2500)
+    }
+    else {
+      await page.waitForTimeout(1500)
+      expect(await played()).not.toContain('shake big')
+    }
+  })
+}
