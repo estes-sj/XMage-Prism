@@ -1,5 +1,5 @@
 diff --git a/pom.xml b/pom.xml
-index 68b7f7f318..0bca1472b9 100644
+index f9cfc1a12d..1b63938ce6 100644
 --- a/pom.xml
 +++ b/pom.xml
 @@ -251,6 +251,19 @@
@@ -21,4 +21,4 @@ index 68b7f7f318..0bca1472b9 100644
 +
      <repositories>
          <repository>
-             <id>jboss-public-repository</id>
+             <id>google-maven-central</id>

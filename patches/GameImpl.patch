@@ -1,8 +1,8 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 4e48be91bf..19bf0f205b 100644
+index 563c72ef8b..4a84c5c2f2 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
-@@ -299,6 +299,11 @@ public abstract class GameImpl implements Game {
+@@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
          return checkPlayableState;
      }
  
@@ -14,20 +14,16 @@ index 4e48be91bf..19bf0f205b 100644
      @Override
      public UUID getId() {
          return id;
-@@ -860,8 +865,11 @@ public abstract class GameImpl implements Game {
-     @Override
-     public void saveState(boolean bookmark) {
-         if (!simulation && gameStates != null) {
--            if (bookmark || saveGame) {
-+            if (bookmark) {
-                 gameStates.save(state);
-+            } else if (saveGame) {
-+                // fork fix: replay states went into the bookmark list, which every priority empties
-+                gameStates.record(state);
-             }
+@@ -890,7 +895,7 @@ public abstract class GameImpl implements Game {
+         if (bookmark) {
+             bookmarkStates.save(state);
+         } else if (!simulation && saveGame && gameStates != null) {
+-            gameStates.save(state);
++            gameStates.record(state); // fork: the replay record (GameStates.history), which GameReplay reads
          }
      }
-@@ -957,6 +965,21 @@ public abstract class GameImpl implements Game {
+ 
+@@ -991,6 +996,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -49,41 +45,7 @@ index 4e48be91bf..19bf0f205b 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1034,14 +1057,20 @@ public abstract class GameImpl implements Game {
-     private GameState restoreState(int bookmark, String context, boolean keepStack) {
-         if (!simulation && !this.hasEnded()) { // if player left or game is over no undo is possible - this could lead to wrong winner
-             if (bookmark != 0) {
--                if (!savedStates.contains(bookmark - 1)) {
-+                // fork fix: savedStates holds indexes into gameStates, the bookmark is a 1-based position in it, so it
-+                // exists when that position does (contains() compared the bookmark with the stored state indexes)
-+                if (bookmark < 1 || bookmark > savedStates.size()) {
-                     if (!savedStates.isEmpty()) { // empty if rollback to a turn was requested before, otherwise unclear why
-                         logger.error("It was not possible to do the requested undo operation (bookmark " + (bookmark - 1) + " does not exist) context: " + context);
-                         logger.info("Saved states: " + savedStates.toString());
-                     }
-                 } else {
-                     int stateNum = savedStates.get(bookmark - 1);
--                    removeBookmark(bookmark);
-+                    // fork fix: removeBookmark() also cut gameStates at the bookmark number, which is not a state index
-+                    // and dropped the state to restore; rollback() below already cuts gameStates after stateNum
-+                    while (savedStates.size() > bookmark) {
-+                        savedStates.pop();
-+                    }
-                     GameState restore = gameStates.rollback(stateNum);
-                     if (restore != null) {
-                         state.restore(restore, keepStack);
-@@ -1061,7 +1090,9 @@ public abstract class GameImpl implements Game {
-                 while (savedStates.size() > bookmark) {
-                     savedStates.pop();
-                 }
--                gameStates.remove(bookmark);
-+                // fork fix: keep the states up to the one this bookmark points at (the bookmark number is only its
-+                // position, cutting gameStates there dropped states that later bookmarks, and Undo, still needed)
-+                gameStates.remove(bookmark >= 1 && bookmark <= savedStates.size() ? savedStates.get(bookmark - 1) + 1 : bookmark);
-             }
-         }
-     }
-@@ -1104,6 +1135,13 @@ public abstract class GameImpl implements Game {
+@@ -1108,6 +1128,13 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -92,12 +54,12 @@ index 4e48be91bf..19bf0f205b 100644
 +        // game is over, so nothing can go back to them, and the replay was written to its file already
 +        gameStates.clear();
 +        gameStates.clearHistory();
-+        savedStates.clear();
++        bookmarkStates.clear();
 +        gameStatesRollBack.clear();
      }
  
      @Override
-@@ -4174,7 +4212,8 @@ public abstract class GameImpl implements Game {
+@@ -4347,7 +4374,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

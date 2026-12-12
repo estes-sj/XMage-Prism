@@ -1,6 +1,6 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 new file mode 100644
-index 0000000000..d1e4e43b20
+index 0000000000..addd2202d2
 --- /dev/null
 +++ b/Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/SimTree.java
 @@ -0,0 +1,507 @@
@@ -20,6 +20,7 @@ index 0000000000..d1e4e43b20
 +import mage.game.permanent.Permanent;
 +import mage.player.ai.score.GameStateEvaluator2;
 +import mage.players.Player;
++import mage.players.PlayerImpl;
 +import mage.target.Target;
 +
 +import java.util.ArrayList;
@@ -370,10 +371,9 @@ index 0000000000..d1e4e43b20
 +    static Game fairCopy(Game game, UUID playerId) {
 +        Game sim = game.createSimulationForAI();
 +        for (Player copyPlayer : sim.getState().getPlayers().values()) {
-+            Player origPlayer = game.getState().getPlayers().get(copyPlayer.getId());
-+            MCTSPlayer newPlayer = new MCTSPlayer(copyPlayer.getId());
-+            newPlayer.restore(origPlayer);
-+            newPlayer.setMatchPlayer(origPlayer.getMatchPlayer());
++            // built from the copy's own player, as upstream does: restore() only takes a player of its own class
++            MCTSPlayer newPlayer = new MCTSPlayer((PlayerImpl) copyPlayer.getRealPlayer());
++            newPlayer.setMatchPlayer(copyPlayer.getMatchPlayer());
 +            if (!newPlayer.getId().equals(playerId)) {
 +                int handSize = newPlayer.getHand().size();
 +                newPlayer.getLibrary().addAll(newPlayer.getHand().getCards(sim), sim);

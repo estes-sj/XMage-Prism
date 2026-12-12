@@ -496,7 +496,7 @@ final class ViewMapper {
         return BACK_FACES.computeIfAbsent(set + "|" + c.getCardNumber() + "|" + c.getName(), k -> {
             CardInfo front = CardRepository.instance.findCard(set, c.getCardNumber());
             return front != null && !front.getName().equals(c.getName())
-                    && (c.getName().equals(front.getSecondSideName()) || c.getName().equals(front.getDoubleFacedSecondSideName()));
+                    && c.getName().equals(front.getDoubleFacedSecondSideName());
         });
     }
 
@@ -510,7 +510,7 @@ final class ViewMapper {
         }
         return TWO_FACED.computeIfAbsent(set + "|" + c.getCardNumber(), k -> {
             CardInfo front = CardRepository.instance.findCard(set, c.getCardNumber());
-            return front != null && !front.isMeldCard() && (front.isDoubleFaced() || front.isDoubleFacedCard());
+            return front != null && !front.isMeldCard() && front.isDoubleFacedCard();
         });
     }
 

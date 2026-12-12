@@ -1,8 +1,8 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index f8cf1c42fb..8cab04f156 100644
+index 69ab32fda8..ad546c8908 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
-@@ -500,7 +500,16 @@ public class GameController implements GameCallback {
+@@ -502,7 +502,16 @@ public class GameController implements GameCallback {
          }
          managerFactory.userManager().getUser(userId).ifPresent(user -> {
              GameSessionWatcher gameWatcher = new GameSessionWatcher(managerFactory.userManager(), userId, game, false);
@@ -20,7 +20,7 @@ index f8cf1c42fb..8cab04f156 100644
              final Lock w = gameWatchersLock.writeLock();
              w.lock();
              try {
-@@ -557,6 +566,8 @@ public class GameController implements GameCallback {
+@@ -559,6 +568,8 @@ public class GameController implements GameCallback {
          switch (playerAction) {
              case UNDO:
                  game.undo(getPlayerId(userId));
@@ -29,7 +29,7 @@ index f8cf1c42fb..8cab04f156 100644
                  break;
              case ROLLBACK_TURNS: // basic request of a player to rollback
                  if (data instanceof Integer) {
-@@ -857,6 +868,13 @@ public class GameController implements GameCallback {
+@@ -859,6 +870,13 @@ public class GameController implements GameCallback {
          }
      }
  
@@ -43,46 +43,27 @@ index f8cf1c42fb..8cab04f156 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1052,25 +1070,28 @@ public class GameController implements GameCallback {
+@@ -1054,7 +1072,22 @@ public class GameController implements GameCallback {
      }
  
      public boolean saveGame() {
--        OutputStream file = null;
--        ObjectOutput output = null;
--        OutputStream buffer = null;
--        try {
--            file = new FileOutputStream("saved/" + game.getId().toString() + ".game");
--            buffer = new BufferedOutputStream(file);
--            output = new ObjectOutputStream(new GZIPOutputStream(buffer));
+-        return saveGame(game, Paths.get("saved", game.getId().toString() + ".game"));
 +        // fork fix: written beside its place and moved there once complete, so a replay asked for as the game ends never
-+        // reads half a file. Closing the outer stream closes the gzip stream before the file under it, which writes the
-+        // gzip trailer (upstream closed the file first and wrote truncated saved games)
-+        java.nio.file.Path target = java.nio.file.Paths.get("saved", game.getId().toString() + ".game");
-+        java.nio.file.Path partial = java.nio.file.Paths.get("saved", game.getId().toString() + ".game.part");
-+        try (ObjectOutputStream output = new ObjectOutputStream(new GZIPOutputStream(new BufferedOutputStream(new FileOutputStream(partial.toFile()))))) {
-             output.writeObject(game);
-             output.writeObject(game.getGameStates());
--            logger.debug("Saved game:" + game.getId());
--            return true;
-         } catch (IOException ex) {
-             logger.fatal("Cannot save game.", ex);
--        } finally {
--            StreamUtils.closeQuietly(file);
--            StreamUtils.closeQuietly(output);
--            StreamUtils.closeQuietly(buffer);
++        // reads half a file
++        Path target = Paths.get("saved", game.getId().toString() + ".game");
++        Path partial = Paths.get("saved", game.getId().toString() + ".game.part");
++        if (!saveGame(game, partial)) {
 +            return false;
-         }
--        return false;
++        }
 +        try {
-+            java.nio.file.Files.move(partial, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
++            Files.move(partial, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 +        } catch (IOException ex) {
 +            logger.fatal("Cannot save game.", ex);
 +            return false;
 +        }
-+        logger.debug("Saved game:" + game.getId());
 +        // fork fix: the match keeps finished games in memory while saving is on, replay reads the file instead
 +        game.getGameStates().clearHistory();
 +        return true;
      }
  
-     /**
+     static boolean saveGame(Game game, Path filePath) {
