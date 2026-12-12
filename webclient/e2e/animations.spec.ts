@@ -154,6 +154,17 @@ test.beforeEach(({ browserName }, testInfo) => {
 })
 
 for (const view of ['2d', '3d'] as const) {
+  test(`a cast flies to the stack, and a loss of life floats over the player (${view})`, async ({ page }) => {
+    await motion(page, true)
+    await openView(page, view)
+    // a card from the hand onto the stack, as the server shows a cast
+    await change(page, 'const i = g.hand.findIndex((c) => c.name === "Lightning Bolt"); const [c] = g.hand.splice(i, 1); const them = g.players.find((p) => !p.you); g.stack = [{ ...c, id: "cast-1", zone: "STACK", targets: [them.id] }]')
+    await expect(page.getByTestId('stack-item')).toHaveCount(1)
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(1)
+    await change(page, 'g.stack = []; g.players.find((p) => !p.you).life -= 3')
+    await expect(page.locator('.fx-layer .fx-float').filter({ hasText: /3/ }).first()).toBeVisible()
+  })
+
   test(`a spell resolves with its look, a countered one shatters, one without its targets fizzles (${view})`, async ({ page }) => {
     await motion(page, true)
     await openView(page, view)
@@ -317,3 +328,19 @@ for (const view of ['2d', '3d'] as const) {
     await expect.poll(() => played(page)).toContain(`block 1${tag}`)
   })
 }
+
+test('a tapped card turns on its own rotate and stays in its place, and the transform only places it', async ({ page }) => {
+  await motion(page, true)
+  await open(page)
+  const tile = page.locator('.battlefield .bf-canvas > .card-tile').first()
+  const id = await tile.getAttribute('data-card-id')
+  const before = await tile.boundingBox()
+  await change(page, `for (const p of g.players) for (const c of p.battlefield) if (c.id === ${JSON.stringify(id)}) c.permanent.tapped = true`)
+  const tapped = page.locator(`.bf-canvas > .card-tile[data-card-id="${id}"]`)
+  await expect(tapped).toHaveClass(/tapped/)
+  await expect.poll(() => tapped.evaluate((e) => getComputedStyle(e).rotate)).toBe('90deg')
+  expect(await tapped.evaluate((e) => e.style.transform)).not.toContain('rotate')
+  // turned about its own centre: the middle of the card stays put
+  const after = (await tapped.boundingBox())!
+  expect(Math.abs(after.y + after.height / 2 - (before!.y + before!.height / 2))).toBeLessThan(2)
+})

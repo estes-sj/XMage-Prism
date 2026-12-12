@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('A card you tap turns with a little overshoot while cards moving to new places glide without it, the summoning hourglass fades in and the art brightens back when it wears off, the turn dial and the hand filter ease, and the clock ring under the phase rail starts full for each new wait'),
+      feature('On the 3D table attackers lunge at what they hit, equipment and auras hop onto their host, a dying permanent sends embers off its owner’s graveyard, a card rises a little as it taps, drawn cards fly into the hand from the library, a permanent that changes control glides over from its old seat, your battlefield lights up while you drag a card onto it, and exiled or bounced cards show their picture straight away'),
+      feature('In the lobby and deck editor a +1 rises where you add a card and new entries fade in, the game settings drawer slides away, filters and tabs get the gliding highlight, section arrows turn, picker tiles ease, a theme change cross-fades, Copied, Saved and Feedback sent wear a tick, the printing and token pickers shimmer while loading, count badges pop, and the drop target glows in and out'),
       feature('Lobby chat lines slide in and the chat scrolls smoothly'),
       feature('On the 3D table a card’s shadow stays on the felt and thins as the card lifts, new permanents slide in from their owner’s edge, and the frame of the seat whose turn it is fades in and out'),
       feature('Dialogs and messages leave with a short fade instead of vanishing, the deck grid and finished matches slide when filtered, the deck editor’s card preview and zoom fade in, and search results arrive one after another'),
