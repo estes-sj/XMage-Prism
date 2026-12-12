@@ -2629,12 +2629,15 @@ kbd {
   stroke-width: 1;
 }
 .rune-mark .core {
-  fill: none;
-  stroke: var(--acc-hi);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
   transform-origin: 32px 32px;
-  animation: rune-breathe 2.2s ease-in-out infinite;
+  animation: rune-spin 12s linear infinite;
+}
+.rune-mark .core circle {
+  stroke: color-mix(in srgb, var(--acc-hi) 75%, transparent);
+  stroke-width: 0.7;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rune-orb 1.2s ease-in-out infinite;
 }
 button .rune-mark.small {
   margin-right: 7px;
@@ -2651,12 +2654,27 @@ button .rune-mark.small {
     scale: 0.86;
   }
 }
+/* one orb at a time swells and glows: 0.24s apart over 1.2s, so the light walks round the five */
+@keyframes rune-orb {
+  0%,
+  40%,
+  100% {
+    opacity: 0.75;
+    scale: 0.85;
+  }
+  20% {
+    opacity: 1;
+    scale: 1.2;
+    filter: drop-shadow(0 0 2.5px #ffe9a8);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .rune-mark .sweep {
     animation-duration: 3.2s;
   }
   .rune-mark .ticks,
   .rune-mark .core,
+  .rune-mark .core circle,
   .loading-steps .now .dot {
     animation: none;
   }

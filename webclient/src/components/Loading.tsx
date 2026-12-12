@@ -1,6 +1,9 @@
 import { useId, type ReactNode } from 'react'
 
-/** The house mark for a wait: a gold sweep round a rune circle, ticks turning the other way, a breathing triangle. SVG and CSS only. */
+/** white, blue, black, red, green: the colour wheel's order, clockwise from the top */
+const MANA = ['#f3e7c4', '#3d7bd8', '#4a4052', '#d8452f', '#2f9a55']
+
+/** The house mark for a wait: a gold sweep round a rune circle, ticks turning the other way, the five mana colours lighting in turn. SVG and CSS only. */
 export function RuneMark({ size = 64, small }: { size?: number; small?: boolean }) {
   const gold = useId()
   return (
@@ -22,7 +25,11 @@ export function RuneMark({ size = 64, small }: { size?: number; small?: boolean 
             ))}
           </g>
           <circle cx="32" cy="32" r="18" className="inner" />
-          <path className="core" d="M32 22 L40 36 L24 36 Z" />
+          <g className="core">
+            {MANA.map((c, i) => (
+              <circle key={c} cx={32 + 9 * Math.cos(((i * 72 - 90) * Math.PI) / 180)} cy={32 + 9 * Math.sin(((i * 72 - 90) * Math.PI) / 180)} r="3.4" fill={c} style={{ animationDelay: `${i * 0.24}s` }} />
+            ))}
+          </g>
         </>
       )}
     </svg>

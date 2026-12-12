@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('The loading mark shows the five mana colours lighting up in turn instead of a triangle'),
       fix('The Register this name checkbox on the sign-in sits beside its text again, not above it'),
       feature('Signing in and registering ask Cloudflare\u2019s quick check that you are a person, once in 12 hours per browser, so scripts cannot fill the server with players or names'),
       feature('The sign-in note for another XMage server says that games there run on that server\u2019s engine, without this server\u2019s fixes, and may have no computer opponents'),
