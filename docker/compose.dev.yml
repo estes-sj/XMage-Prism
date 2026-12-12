@@ -17,6 +17,13 @@ services:
       FEEDBACK_WEBHOOK: ""
       OPENAI_API_KEY: ""
       TOKEN_ART_NAMES: "*"   # the token art specs upload as guests
+      # production's .env turns these on; a test stack must not ask for the human check or accept its bot keys
+      TURNSTILE_SITEKEY: ""
+      TURNSTILE_SECRET: ""
+      TURNSTILE_HOSTNAMES: ""
+      BOT_KEYS: ""
+      REMOTE_SERVERS: ""
+      HOSTED_URL: ""
 
   # .env turns on the bots profile for production; this stack never runs a bot with production's key
   oxide:
