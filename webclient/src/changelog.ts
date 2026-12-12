@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      fix('The deck shelf in the lobby lights up and lifts under the pointer again'),
       fix('The tables list no longer slides every row in from the top of the window when you come back from another page'),
       feature('The loading mark shows the five mana colours lighting up in turn instead of a triangle'),
       fix('The Register this name checkbox on the sign-in sits beside its text again, not above it'),

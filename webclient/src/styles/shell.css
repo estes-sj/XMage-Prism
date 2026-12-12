@@ -1428,6 +1428,20 @@
   border: 1px solid #ffffff1f;
   background: #000a;
 }
+/* this rule sets the border after the plain chip's hover, so the shelf needs a hover of its own */
+:where([data-motion='on']) .shelf .deck-chip {
+  transition: border-color var(--dur-1), translate var(--dur-2) var(--ease-out), filter var(--dur-2), box-shadow var(--dur-2);
+}
+.shelf .deck-chip:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 65%, transparent);
+  translate: 0 -2px;
+  filter: brightness(1.12);
+  box-shadow: 0 8px 18px #0009;
+}
+.shelf .deck-chip.on:hover {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 1px var(--acc-hi), 0 8px 18px #0009;
+}
 .shelf .deck-chip img {
   position: absolute;
   inset: 0;
