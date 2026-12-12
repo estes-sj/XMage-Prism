@@ -228,3 +228,18 @@ export function shuffleBeat(playerId: string): Beat {
     },
   }
 }
+
+/** a permanent dies on the 3D table (which sinks its own card): embers rise off its owner's graveyard and the pile pulses */
+export function graveBeat(id: string, playerId: string, delay: number): Beat {
+  return {
+    name: 'grave',
+    dur: 1.6,
+    delay,
+    draw(g, t) {
+      const G = zoneAt(playerId, 'graveyard')
+      if (!G) return
+      embers(g, G, hash(id), 0.1, t, 18)
+      pilePulse(g, G, t, 0.25, '')
+    },
+  }
+}

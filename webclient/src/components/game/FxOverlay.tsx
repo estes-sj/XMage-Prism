@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
+import { useNudge } from '../../lib/fx/nudge'
 import type { FxEvent } from '../../lib/fx/diff'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -11,7 +12,7 @@ import { addBeat, clearBeats, running } from './fx/runner'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
-import { bounceBeat, commandBeat, discardBeat, exileBeat, millBeat, shuffleBeat } from './fx/zones'
+import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
@@ -314,6 +315,15 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
   }
+  if (!out.flat && e.kind === 'attach') {
+    // an attached card hops onto its host while the table glides it there
+    useNudge.getState().nudge(e.id, 'hop', 0, 480 * k)
+    return true
+  }
+  if (!out.flat && e.kind === 'leave' && e.to === 'graveyard') {
+    addBeat(graveBeat(e.id, e.playerId, out.strikeMs), k)
+    return true
+  }
   // the 3D table moves its own cards, but a cast flight, a draw, a float and a hit are drawn over it from the same events
   if (!out.flat && !ALSO_3D.has(e.kind)) return true
   switch (e.kind) {
@@ -503,6 +513,7 @@ function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Playe
     const target = cardAt(hit.target) ?? playerAt(hit.target)
     if (!target) return
     const impact = i * gap + lunge * 0.45
+    useNudge.getState().nudge(hit.attacker, 'lunge', i * gap, lunge)
     playKey('combat_hit', impact)
     // the attacker's place if it is still on the table, else the target alone
     out.sparks.push({ key: key(), x: from ? from.x + (target.x - from.x) * 0.9 : target.x, y: from ? from.y + (target.y - from.y) * 0.9 : target.y, delay: impact })

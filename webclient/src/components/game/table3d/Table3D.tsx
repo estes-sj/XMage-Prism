@@ -2,9 +2,10 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react'
-import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
+import { nudgeOffset, useNudge } from '../../../lib/fx/nudge'
 import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
 import { knownHand } from '../../../lib/knownHand'
@@ -146,6 +147,18 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   // the card under the pointer lifts a little
   const lift = useLift(useHover((s) => s.cardId === card.id && !leaving))
   const shadow = useRef<MeshBasicMaterial>(null)
+  // a lunge or hop the page effects asked for, in the seat's frame so a tapped card still lunges forwards
+  const nudged = useNudge((s) => s.at[card.id])
+  const nudge = useRef<Group>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  useFrame(() => {
+    const g = nudge.current
+    if (!g || !nudged) return
+    const u = (performance.now() - nudged.start) / nudged.ms
+    const { y, z } = nudgeOffset(nudged.kind, motionOn() ? u : 1)
+    g.position.set(0, y, z)
+    if (u < 1) invalidate()
+  })
   useFrame(() => {
     if (shadow.current && lift.current) shadow.current.opacity = 0.35 * (1 - Math.min(1, lift.current.position.y / 0.18) * 0.5)
   })
@@ -170,6 +183,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
     onHot?.(false)
   }
   return (
+    <group ref={nudge}>
     <group ref={place} rotation-x={tilt}>
       {tilt === 0 && (
         // stays on the table when the card lifts, and thins out as the card rises
@@ -204,6 +218,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
         </group>
       </group>
       {badges && <Badges card={card} w={w} h={h} turn={tilt === 0 ? turn : turn + (tapped ? Math.PI / 2 : 0)} follow={tilt === 0 ? place : undefined} />}
+    </group>
     </group>
   )
 })
