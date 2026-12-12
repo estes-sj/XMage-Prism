@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      fix('Play and Start keep their gold when they light up (they had turned dark and see-through); a Play that cannot start yet is a calm dark button that says what is missing'),
+      fix('The settings button is a gear again, not a sun'),
       fix('The Aesir Escape Valhalla no longer ends the game in chapter III when chapter I found nothing to exile'),
       fix('A card window’s list (a graveyard, the stack’s triggers on a phone) can be scrolled from the keyboard'),
       fix('The sign-in page’s card wall loads about 190 KB of pictures instead of 1.7 MB, each card fading in as it arrives'),

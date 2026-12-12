@@ -1479,8 +1479,24 @@ kbd {
   transform: translateY(-1px);
 }
 .go button.play:disabled {
-  filter: grayscale(0.7) brightness(0.6);
+  /* solid and calm, not a see-through dimmed gold: the second line says what is missing */
+  opacity: 1;
   cursor: default;
+  color: #b9ab8c;
+  background: #17140f;
+  border-color: color-mix(in srgb, var(--acc-lo) 35%, #2a241a);
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 0 0 1px #0008;
+}
+.go button.play:disabled .go-icon {
+  background: #2a241a;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc-lo) 40%, transparent);
+}
+.go button.play:disabled .go-icon svg {
+  fill: #8c7f63;
+}
+.go button.play:disabled .go-text span,
+.go button.play:disabled .go-arrow {
+  color: #8c7f63;
 }
 .go-icon {
   width: 46px;

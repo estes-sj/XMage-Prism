@@ -567,6 +567,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
     : `${modeName}, ${humans} open seat${humans > 1 ? 's' : ''}`
+  // what Play waits for, shown on it in place of the summary
+  const missing = !deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText && !each ? 'Pick the computer’s deck first' : undefined
 
   return (
     <section className="play-strip" data-testid="new-game">
@@ -880,7 +882,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         <button
           className="play"
           disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && !each && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
-          title={!deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText ? 'Pick the computer’s deck first' : undefined}
+          title={missing}
           onClick={() => create()}
           data-testid="create-table"
         >
@@ -891,7 +893,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </span>
           <span className="go-text">
             <strong>{creating ? 'Creating…' : vsAi ? 'Play' : 'Open table'}</strong>
-            <span>{summary}</span>
+            <span>{missing ?? summary}</span>
           </span>
           <span className="go-arrow" aria-hidden="true">›</span>
         </button>

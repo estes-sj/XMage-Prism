@@ -195,13 +195,19 @@
   animation: shake 0.34s ease-in-out;
 }
 
-/* C4: Start lights up with one sheen when the table is full */
+/* C4: Play, and Start once the table is full, shine once: their own shine layer over the gold (polish.css) runs
+   across, the gold stays */
 :where([data-motion='on']) .waiting-card .play:not(:disabled),
 :where([data-motion='on']) .play-strip .play:not(:disabled) {
-  background-image: linear-gradient(100deg, transparent 30%, #fff4 50%, transparent 70%);
-  background-size: 60% 100%;
-  background-repeat: no-repeat;
-  animation: sheen 1.2s var(--ease-out) 1;
+  animation: play-sheen 1.2s var(--ease-out) 1;
+}
+@keyframes play-sheen {
+  from {
+    background-position: -200% 0, 0 0;
+  }
+  to {
+    background-position: 120% 0, 0 0;
+  }
 }
 
 /* C2: the deck's card count flashes when it changes (the keyframes are the life total's) */
