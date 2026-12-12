@@ -1,0 +1,115 @@
+/* Motion round 2: the proposed CSS, only on a plate's mock and only without &before (root class r2-<plate>). */
+
+/* F3: the hand card lifts under the pointer in every hand view, playable or not */
+.r2-f3 .hand .hand-card:hover,
+.r2-f3 .hand-row > .hand-card.hl-playable:hover {
+  transform: translateY(calc(var(--rise, 18px) * -1)) scale(1.05);
+}
+
+/* F4 and A4: rings fade in and out instead of blinking; held rings of an answered question are dimmed */
+.r2-f4 .card-tile,
+.r2-a4 .card-tile {
+  transition: box-shadow 0.22s var(--ease-out), filter 0.22s, scale 0.18s var(--ease-out);
+}
+.r2-f4 .card-tile.hl-held {
+  filter: saturate(0.6) brightness(0.92);
+}
+
+/* A1: the prompt bar's tint and the priority glow ease across */
+.r2-a1 .prompt {
+  transition: border-color 0.34s var(--ease-out), box-shadow 0.34s var(--ease-out), background-color 0.34s;
+}
+.r2-a1 .game .pp-frame {
+  transition: filter 0.34s var(--ease-out);
+}
+.r2-a1 .player-panel .pp-avatar {
+  transition: box-shadow 0.34s var(--ease-out);
+}
+
+/* A4: valid targets breathe; any card you can click answers the pointer */
+@keyframes r2-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--red), 0 0 10px 0 #ee646466;
+  }
+  50% {
+    box-shadow: 0 0 0 2px #ff9a8a, 0 0 22px 4px #ee6464aa;
+  }
+}
+.r2-a4 .bf-canvas > .card-tile.hl-target {
+  animation: r2-breathe 1.8s ease-in-out infinite;
+}
+.r2-a4 .bf-canvas > .card-tile.clickable:hover {
+  scale: 1.04;
+  filter: brightness(1.12);
+  animation-play-state: paused;
+}
+.r2-a4 .pp-frame:has(> .hl-target) {
+  animation: r2-frame 1.8s ease-in-out infinite;
+}
+@keyframes r2-frame {
+  50% {
+    filter: drop-shadow(0 0 10px #ff8a7a99) drop-shadow(0 6px 10px #000b);
+  }
+}
+
+/* A8: the board making room settles without the overshoot; the overshoot stays for the turn itself */
+.r2-a8 .game.fx-on .bf-canvas > .card-tile {
+  transition:
+    transform 0.34s var(--ease-out),
+    translate 0.2s ease-out,
+    filter 0.3s;
+}
+
+/* polish: the active skip shines while it runs */
+@keyframes r2-sheen {
+  from {
+    background-position: -120% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+.r2-polish .skip-btn.on {
+  background-image: linear-gradient(100deg, transparent 30%, #fff3 50%, transparent 70%);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: r2-sheen 2.4s linear infinite;
+}
+
+/* C1: curve and type bars grow and shrink */
+.r2-ed .ed-curve span,
+.r2-ed .bar-col .bar {
+  transition: height 0.34s var(--ease-out), flex-grow 0.34s var(--ease-out);
+}
+.r2-ed .type-bar,
+.r2-ed .type-bar > * {
+  transition: flex-grow 0.34s var(--ease-out), width 0.34s var(--ease-out);
+}
+/* C3: a picked-up card lifts; cards glide home */
+.r2-ed .dpile-card {
+  transition: margin-top 0.22s var(--ease-out), transform 0.3s var(--ease-out), box-shadow 0.2s;
+}
+.r2-ed .dpile-card.dragging {
+  transform: scale(1.05) rotate(-2deg);
+  box-shadow: 0 18px 30px #000c;
+  opacity: 1;
+}
+
+/* F2 and C9: the deck shelf answers the pointer again; tiles and toggles ease */
+.r2-lob .shelf .deck-chip {
+  transition: border-color 0.12s, translate 0.18s var(--ease-out), filter 0.18s, box-shadow 0.18s;
+}
+.r2-lob .shelf .deck-chip:hover {
+  border-color: color-mix(in srgb, var(--acc-hi) 65%, transparent);
+  translate: 0 -2px;
+  filter: brightness(1.12);
+  box-shadow: 0 8px 18px #0009;
+}
+.r2-lob :is(.tog, .chip, .seg button, .snav button, .topnav button, .replay-row) {
+  transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+/* C8: collapsibles open with a rise */
+.r2-lob details[open] > :not(summary) {
+  animation: vt-rise 0.22s var(--ease-out);
+}

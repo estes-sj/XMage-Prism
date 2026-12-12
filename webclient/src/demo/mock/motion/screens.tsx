@@ -73,7 +73,7 @@ export function Loader2({ label, detail, items, at, children }: { label: string;
 }
 
 /** A full-window stage over the demo board. */
-function Stage({ children, dark }: { children?: ReactNode; dark?: boolean }) {
+export function Stage({ children, dark }: { children?: ReactNode; dark?: boolean }) {
   return <div className={`mm-stage ${dark ? 'dark' : ''}`}>{children}</div>
 }
 
@@ -202,7 +202,7 @@ function useFakeLobby(tables: Table[], answer: 'never' | 'data') {
   return ready
 }
 
-function LobbyStage({ tables, answer, children }: { tables: Table[]; answer: 'never' | 'data'; children?: ReactNode }) {
+export function LobbyStage({ tables, answer, children }: { tables: Table[]; answer: 'never' | 'data'; children?: ReactNode }) {
   const ready = useFakeLobby(tables, answer)
   return (
     <Stage>
