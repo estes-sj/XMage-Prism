@@ -265,3 +265,11 @@
 :where([data-motion='on']) .results > :nth-child(10) { --i: 9; }
 :where([data-motion='on']) .results > :nth-child(11) { --i: 10; }
 :where([data-motion='on']) .results > :nth-child(12) { --i: 11; }
+
+/* C7: new chat lines slide in and the chat scrolls smoothly */
+:where([data-motion='on']) .chat-log {
+  scroll-behavior: smooth;
+}
+:where([data-motion='on']) .chat-log > .chat-line:nth-last-child(-n + 3) {
+  animation: slide-in 0.28s var(--ease-out);
+}

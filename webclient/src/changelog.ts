@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('Lobby chat lines slide in and the chat scrolls smoothly'),
       feature('On the 3D table a card’s shadow stays on the felt and thins as the card lifts, new permanents slide in from their owner’s edge, and the frame of the seat whose turn it is fades in and out'),
       feature('Dialogs and messages leave with a short fade instead of vanishing, the deck grid and finished matches slide when filtered, the deck editor’s card preview and zoom fade in, and search results arrive one after another'),
       feature('The deck editor’s card count flashes when it changes and its tabs and Piles / List switches slide, Start shows a spinner while it works and shines once the table is full, and a refused sign-in shakes the form'),
