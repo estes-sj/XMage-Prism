@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index 69ab32fda8..ad546c8908 100644
+index 69ab32fda8..456401d73e 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
 @@ -502,7 +502,16 @@ public class GameController implements GameCallback {
@@ -62,7 +62,7 @@ index 69ab32fda8..ad546c8908 100644
 +            return false;
 +        }
 +        // fork fix: the match keeps finished games in memory while saving is on, replay reads the file instead
-+        game.getGameStates().clearHistory();
++        game.getGameStates().clear();
 +        return true;
      }
  

@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 563c72ef8b..4a84c5c2f2 100644
+index 563c72ef8b..d79c6f2ba7 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
@@ -14,16 +14,19 @@ index 563c72ef8b..4a84c5c2f2 100644
      @Override
      public UUID getId() {
          return id;
-@@ -890,7 +895,7 @@ public abstract class GameImpl implements Game {
+@@ -890,7 +895,10 @@ public abstract class GameImpl implements Game {
          if (bookmark) {
              bookmarkStates.save(state);
          } else if (!simulation && saveGame && gameStates != null) {
 -            gameStates.save(state);
-+            gameStates.record(state); // fork: the replay record (GameStates.history), which GameReplay reads
++            // fork: a replay of a very long game ends at 1000 states rather than holding more in memory
++            if (gameStates.getSize() < 1000) {
++                gameStates.save(state);
++            }
          }
      }
  
-@@ -991,6 +996,21 @@ public abstract class GameImpl implements Game {
+@@ -991,6 +999,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -45,7 +48,7 @@ index 563c72ef8b..4a84c5c2f2 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1108,6 +1128,13 @@ public abstract class GameImpl implements Game {
+@@ -1108,6 +1131,12 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -53,13 +56,12 @@ index 563c72ef8b..4a84c5c2f2 100644
 +        // states (undo bookmarks, turn rollbacks) were most of its size: about 1 GB for 25 games in a long soak run. The
 +        // game is over, so nothing can go back to them, and the replay was written to its file already
 +        gameStates.clear();
-+        gameStates.clearHistory();
 +        bookmarkStates.clear();
 +        gameStatesRollBack.clear();
      }
  
      @Override
-@@ -4347,7 +4374,8 @@ public abstract class GameImpl implements Game {
+@@ -4347,7 +4376,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {
