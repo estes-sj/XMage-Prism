@@ -191,10 +191,10 @@ export function BoardSection() {
             </div>
           </div>
           <label className="check-row">
-            <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus'} onChange={() => setUi({ followActive: !ui.followActive })} />
+            <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus' && ui.view !== '3d'} onChange={() => setUi({ followActive: !ui.followActive })} />
             <span>
               Follow the active player
-              <small>In Focus, the board of the opponent whose turn it is, or whom you attack, comes to the front. Clicking a board keeps it there for the rest of the turn.</small>
+              <small>In Focus, the board of the opponent whose turn it is, or whom you attack, comes to the front. Clicking a board keeps it there for the rest of the turn. On the 3D table, the seated camera leans toward the seat being attacked or whose turn it is, until you move it.</small>
             </span>
           </label>
           <div className="pick-field">

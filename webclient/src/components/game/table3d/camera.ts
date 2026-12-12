@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { PerspectiveCamera } from 'three'
 import { Vector3 } from 'three'
-import { seatPose, type Bounds } from './seats'
+import { seatOrder, seatPose, type Bounds } from './seats'
+import type { Game } from '../../../protocol/messages'
 
 /** Where the camera looks. An opponent is counted from 0 in seat order, after you. */
 export type View = { kind: 'seat' } | { kind: 'overhead' } | { kind: 'board' } | { kind: 'opponent'; index: number }
@@ -60,3 +61,20 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
 export function viewAngle(view: View, n: number): number {
   return view.kind === 'opponent' && n > 1 ? seatPose(1 + (view.index % (n - 1)), n).angle : 0
 }
+
+/**
+ * The seat the seated camera leans toward, counted as in seatOrder (0 is yours): the player being attacked (you, to
+ * block, when it is you), else the player whose turn it is.
+ */
+export function followSeat(state: Pick<Game, 'players' | 'combat' | 'activePlayerId'>): number {
+  const seats = seatOrder(state.players)
+  const owner = (id: string) => seats.findIndex((p) => p.id === id || p.battlefield.some((c) => c.id === id))
+  for (const g of state.combat) {
+    const i = owner(g.defenderId)
+    if (i >= 0) return i
+  }
+  return Math.max(0, seats.findIndex((p) => p.id === state.activePlayerId))
+}
+
+/** how far toward the followed seat the seated camera moves, of the way from the table's middle */
+export const LEAN = 0.3

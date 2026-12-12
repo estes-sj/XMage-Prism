@@ -17,7 +17,7 @@ import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
-import { fitBox, useCamera, viewAngle, type View } from './camera'
+import { LEAN, fitBox, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
@@ -574,6 +574,22 @@ function CameraRig({ n }: { n: number }) {
   const [loose, setLoose] = useState(false)
   const free = orbit || loose
   useEffect(() => setLoose(false), [view, nonce])
+  // seated, the camera leans toward the seat being attacked or whose turn it is, until you move it yourself
+  const follow = useSettings((s) => s.ui.followActive)
+  const seat = useStore((s) => (s.game?.state ? followSeat(s.game.state) : 0))
+  const moved = useRef(false)
+  const freeNow = useRef(free)
+  useEffect(() => {
+    freeNow.current = free
+  }, [free])
+  useEffect(() => {
+    moved.current = false
+  }, [view, nonce])
+  useEffect(() => {
+    const hold = () => (moved.current = true)
+    controls.addEventListener('controlstart', hold)
+    return () => controls.removeEventListener('controlstart', hold)
+  }, [controls])
 
   useEffect(() => {
     const el = gl.domElement
@@ -630,7 +646,13 @@ function CameraRig({ n }: { n: number }) {
     controls.maxAzimuthAngle = free ? Infinity : angle
   }, [controls, orbit, free, view, n])
 
+  const fitted = useRef('')
   useEffect(() => {
+    // only the followed seat changed: leave a camera you moved, or one held still while a card is dragged
+    const key = JSON.stringify([size.width, size.height, n, view, nonce])
+    const leanOnly = key === fitted.current
+    fitted.current = key
+    if (leanOnly && (moved.current || freeNow.current || !controls.enabled || !follow || view.kind !== 'seat')) return
     const scratch = camera.clone()
     scratch.aspect = size.width / Math.max(1, size.height)
     scratch.updateProjectionMatrix()
@@ -642,10 +664,13 @@ function CameraRig({ n }: { n: number }) {
           : view.kind === 'opponent' && n > 1
             ? fitBox(scratch, seatBounds(1 + (view.index % (n - 1)), n), 30, viewAngle(view, n))
             : fitBox(scratch, tableBounds(n), 30)
-    void controls.setLookAt(fit.position.x, fit.position.y, fit.position.z, fit.target.x, fit.target.y, fit.target.z, nonce > 0)
+    const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 ? seatPose(seat, n) : null
+    const dx = to ? (to.x - fit.target.x) * LEAN : 0
+    const dz = to ? (to.z - fit.target.z) * LEAN : 0
+    void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : nonce > 0)
     invalidate()
     // nonce: choosing the same view again moves back to it
-  }, [controls, camera, size, n, view, nonce, invalidate])
+  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat])
 
   return null
 }
