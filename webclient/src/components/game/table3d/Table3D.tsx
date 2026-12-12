@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react'
-import { Box3, DoubleSide, Matrix4, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { useSettings } from '../../../lib/useSettings'
@@ -14,7 +14,7 @@ import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
-import { useGlide, useLift, useTurnOver } from './motion'
+import { ease, useGlide, useLift, useTurnOver } from './motion'
 import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { fitBox, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -118,12 +118,37 @@ interface CardMeshProps {
   leaving?: boolean
 }
 
+/** The frame of the seat whose turn it is: it fades in and out as the turn passes on. */
+function ActiveFrame({ on }: { on: boolean }) {
+  const mat = useRef<MeshBasicMaterial>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  useFrame((_, delta) => {
+    const m = mat.current
+    if (!m) return
+    const goal = on ? 1 : 0
+    const d = goal - m.opacity
+    if (Math.abs(d) < 0.01 || !motionOn()) m.opacity = goal
+    else (m.opacity += d * ease(delta, 0.5)), invalidate()
+    m.visible = m.opacity > 0
+  })
+  return (
+    <mesh rotation-x={FLAT} position-y={0.005} raycast={() => null}>
+      <planeGeometry args={[areaW + 0.52, areaD + 0.52]} />
+      <meshBasicMaterial ref={mat} color={ACTIVE_FRAME} toneMapped={false} transparent opacity={on ? 1 : 0} />
+    </mesh>
+  )
+}
+
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
 const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false }: CardMeshProps) {
-  // a card that arrives drops onto its place from above
-  const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : { y: y + 1.6 })
+  // a card that arrives drops onto its place from above, coming from its owner's edge where the hand is
+  const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : { y: y + 1.6, z: z + 1.4 })
   // the card under the pointer lifts a little
   const lift = useLift(useHover((s) => s.cardId === card.id && !leaving))
+  const shadow = useRef<MeshBasicMaterial>(null)
+  useFrame(() => {
+    if (shadow.current && lift.current) shadow.current.opacity = 0.35 * (1 - Math.min(1, lift.current.position.y / 0.18) * 0.5)
+  })
   const texture = useCardTexture(card)
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
@@ -146,14 +171,17 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   }
   return (
     <group ref={place} rotation-x={tilt}>
+      {tilt === 0 && (
+        // stays on the table when the card lifts, and thins out as the card rises
+        <group rotation-x={FLAT}>
+          <mesh position={[0.05, -0.06, -0.001]}>
+            <planeGeometry args={[w, h]} />
+            <meshBasicMaterial ref={shadow} color="#000" transparent opacity={0.35} />
+          </mesh>
+        </group>
+      )}
       <group ref={lift}>
         <group rotation-x={FLAT}>
-          {tilt === 0 && (
-            <mesh position={[0.05, -0.06, -0.001]}>
-              <planeGeometry args={[w, h]} />
-              <meshBasicMaterial color="#000" transparent opacity={0.35} />
-            </mesh>
-          )}
           <group ref={turning}>
             {border && (
               <mesh position-z={-0.0005}>
@@ -272,12 +300,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   return (
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
       {/* the active seat's battlefield is framed */}
-      {player.active && (
-        <mesh rotation-x={FLAT} position-y={0.005} raycast={() => null}>
-          <planeGeometry args={[areaW + 0.52, areaD + 0.52]} />
-          <meshBasicMaterial color={ACTIVE_FRAME} toneMapped={false} />
-        </mesh>
-      )}
+      <ActiveFrame on={player.active} />
       <mesh rotation-x={FLAT} position-y={0.01}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
         <meshBasicMaterial color={player.left ? '#1b1e1f' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
