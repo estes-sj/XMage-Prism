@@ -149,6 +149,10 @@ const TOKENS = 'const me = g.players.find((p) => p.you); const model = me.battle
 const ON_STACK = (id: string, rules: string) => `const c = g.hand[0]; const them = g.players.find((p) => !p.you); g.stack = [{ ...c, id: "${id}", name: "Spell ${id}", types: ["Instant"], rules: ["${rules}"], zone: "STACK", targets: [them.id] }]`
 const OFF_STACK = 'const me = g.players.find((p) => p.you); me.graveyard.push({ ...g.stack[0], id: g.stack[0].id + "-gy" }); g.stack = []'
 
+test.beforeEach(({ browserName }, testInfo) => {
+  test.skip(testInfo.title.endsWith('(3d)') && browserName !== 'chromium', 'headless Firefox cannot draw 3D')
+})
+
 for (const view of ['2d', '3d'] as const) {
   test(`a spell resolves with its look, a countered one shatters, one without its targets fizzles (${view})`, async ({ page }) => {
     await motion(page, true)

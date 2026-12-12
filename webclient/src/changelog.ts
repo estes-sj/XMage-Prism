@@ -275,6 +275,7 @@ export const CHANGES: Version[] = [
       feature('Computer turns play out more smoothly: a burst of their moves is drawn in steady steps instead of flickering, and new permanents fade in'),
       feature('The game log has an expand button: the log and chat take the whole right column, and the same button gives the card viewer and the stack their place back'),
       fix('Undo after choosing attackers lets you choose them again: the creatures could no longer be selected'),
+      fix('A computer that looks ahead (Monte Carlo) no longer breaks card lookups for the whole server: its search could be cut off in the middle of reading the card list'),
     ],
   },
   {
