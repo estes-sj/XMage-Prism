@@ -8,7 +8,8 @@ test('two players play a Commander duel, with an attack and commander damage', a
   const b = await (await browser.newContext()).newPage()
   a.on('dialog', (d) => void d.accept())
 
-  await login(a, uniqueName('cmdrA'))
+  const na = uniqueName('cmdrA')
+  await login(a, na)
   await login(b, uniqueName('cmdrB'))
 
   // both load a 100-card Commander deck and the server accepts it
@@ -23,7 +24,8 @@ test('two players play a Commander duel, with an attack and commander damage', a
   // A opens a table for a second human, B finds it and joins, A starts
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  // A's table by name: an earlier spec's table can still be waiting in the list
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })

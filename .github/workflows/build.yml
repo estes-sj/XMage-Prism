@@ -41,7 +41,7 @@ jobs:
 
       - name: Start the server
         run: |
-          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g xmage-prism/server:ci
+          docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g -e 'DONORS=*' xmage-prism/server:ci
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
           curl -fs localhost:8080/healthz
 
