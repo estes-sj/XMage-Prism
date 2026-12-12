@@ -1,5 +1,5 @@
 import { viewSwap } from '../../lib/viewSwap'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
@@ -30,6 +30,10 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
   // cards dragged out of their pile, by entry key; Reset view puts them back
   const [moved, setMoved] = useState<Record<string, { x: number; y: number }>>({})
   const [dragging, setDragging] = useState<string | null>(null)
+  // an entry this list has not shown before fades in; the first draw (and a switch of view) shows all at once
+  const seen = useRef<Set<string> | null>(null)
+  const fresh = (key: string) => (seen.current && !seen.current.has(key) ? ' fresh' : '')
+  useEffect(() => void (seen.current = new Set(entries.map(entryKey))))
   const drag = useRef<{ key: string; x: number; y: number; from: { x: number; y: number }; started: boolean } | null>(null)
   const startDrag = (key: string) => (e: PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
@@ -130,7 +134,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
                 {g.entries.map((e) => (
                   <div
                     key={entryKey(e)}
-                    className={`dpile-card ${moved[entryKey(e)] ? 'moved' : ''} ${dragging === entryKey(e) ? 'dragging' : ''}`}
+                    className={`dpile-card ${moved[entryKey(e)] ? 'moved' : ''} ${dragging === entryKey(e) ? 'dragging' : ''}${fresh(entryKey(e))}`}
                     style={moved[entryKey(e)] && { transform: `translate(${moved[entryKey(e)].x}px, ${moved[entryKey(e)].y}px)` }}
                     title={`Drag to move this card around, or onto the ${zone === 'main' ? 'sideboard' : 'deck'} to move every copy there`}
                     onMouseEnter={() => e.card && onPreview(e.card)}
@@ -156,7 +160,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
                 {g.title} <span className="muted">{count(g.entries)}</span>
               </h4>
               {g.entries.map((e) => (
-                <div key={entryKey(e)} className={`row-line ${e.card ? '' : 'unknown'}`} onMouseEnter={() => e.card && onPreview(e.card)}>
+                <div key={entryKey(e)} className={`row-line ${e.card ? '' : 'unknown'}${fresh(entryKey(e))}`} onMouseEnter={() => e.card && onPreview(e.card)}>
                   <b className="qty">{e.count}</b>
                   <span className="n">{e.name}</span>
                   {e.card && <ManaCost cost={e.card.manaCost} size={13} />}

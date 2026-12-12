@@ -39,7 +39,26 @@ function flip(list: string[], all: string[], value: string, e: React.MouseEvent)
 }
 
 /** The original's card selector: search by text with name, type and rules switches, filter by colour, type, rarity and set. */
+/** A "+1" that rises off the pointer where a card was added, and goes. Only with motion on. */
+function plusOne(x: number, y: number) {
+  if (document.documentElement.dataset.motion !== 'on') return
+  const chip = document.createElement('span')
+  chip.className = 'plus-one'
+  chip.textContent = '+1'
+  chip.setAttribute('aria-hidden', 'true')
+  chip.style.left = `${x}px`
+  chip.style.top = `${y}px`
+  chip.addEventListener('animationend', () => chip.remove())
+  document.body.append(chip)
+}
+
 export function CardBrowser({ onAdd, onPreview, sets }: Props) {
+  const add = (c: CardResult, side: boolean, e: React.MouseEvent) => {
+    onAdd(c, side)
+    // a key press has no pointer: rise off the button instead
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    plusOne(e.clientX || r.left + r.width / 2, e.clientY || r.top)
+  }
   const rpc = useStore((s) => s.rpc)
   const [text, setText] = useState('')
   const [fields, setFields] = useState({ names: true, types: false, rules: false })
@@ -178,30 +197,30 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
         {busy && !cards.length && Array.from({ length: images ? 12 : 10 }, (_, i) => (images ? <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} /> : <Skel key={i} w={`${50 + ((i * 17) % 40)}%`} />))}
         {images
           ? cards.map((c) => (
-              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)} title="Double-click to add to the deck, alt + double-click for the sideboard">
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => add(c, e.altKey, e)} title="Double-click to add to the deck, alt + double-click for the sideboard">
                 <CardTile card={toCard(c)} width={118} />
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
                 <div className="result-buttons">
-                  <button className="small" onClick={() => onAdd(c, false)}>
+                  <button className="small" onClick={(e) => add(c, false, e)}>
                     + Deck
                   </button>
-                  <button className="small" onClick={() => onAdd(c, true)}>
+                  <button className="small" onClick={(e) => add(c, true, e)}>
                     + Side
                   </button>
                 </div>
               </div>
             ))
           : cards.map((c) => (
-              <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => onAdd(c, e.altKey)}>
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => add(c, e.altKey, e)}>
                 <span className="n">{c.name}</span>
                 <ManaCost cost={c.manaCost} size={13} />
                 <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
                 <span className="muted">{c.setCode}</span>
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
-                <button className="small" onClick={() => onAdd(c, false)}>
+                <button className="small" onClick={(e) => add(c, false, e)}>
                   +
                 </button>
-                <button className="small" onClick={() => onAdd(c, true)}>
+                <button className="small" onClick={(e) => add(c, true, e)}>
                   SB
                 </button>
               </div>

@@ -182,8 +182,8 @@
 }
 
 /* C9: tiles, toggles and tabs ease between their states */
-:where([data-motion='on']) :is(.tog, .chip, .seg button, .snav button, .topnav button, .replay-row) {
-  transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
+:where([data-motion='on']) :is(.tog, .chip, .seg button, .snav button, .topnav button, .replay-row, .avatar-opt, .arena-opt, .setup-arena, .print-grid .print) {
+  transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s, outline-color 0.12s, filter 0.12s;
 }
 
 /* C10: a refused sign-in shakes the form once */
@@ -293,4 +293,55 @@
 :where([data-motion='on']) .hand-window .hand-dim,
 :where([data-motion='on']) .modal .hand-dim {
   transition: filter var(--dur-2) var(--ease-out);
+}
+
+/* C8: a section's caret is drawn here (the native marker cannot turn) and turns as the section opens */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: 1px;
+  border-left: 5px solid currentColor;
+  border-block: 4px solid transparent;
+}
+details[open] > summary::before {
+  rotate: 90deg;
+}
+:where([data-motion='on']) summary::before {
+  transition: rotate var(--dur-2) var(--ease-out);
+}
+
+/* C2: a "+1" rises off the pointer where a card was added to the deck */
+.plus-one {
+  position: fixed;
+  z-index: 1000;
+  translate: -50% -50%;
+  pointer-events: none;
+  font: 700 15px var(--ui);
+  color: var(--acc-hi);
+  text-shadow: 0 1px 3px #000;
+  animation: plus-one 0.7s var(--ease-out) both;
+}
+@keyframes plus-one {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  25% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  to {
+    opacity: 0;
+    translate: -50% -180%;
+  }
+}
+:where([data-motion='on']) :is(.dpile-card, .deck-list .row-line).fresh {
+  animation: rise-in var(--dur-3) var(--ease-out);
 }
