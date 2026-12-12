@@ -275,7 +275,8 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
     before.current = { player, layout }
     if (was.player === player || !motionOn()) return
     const left = was.player.battlefield.flatMap((card) => {
-      const went = player.graveyard.some((c) => c.id === card.id) || player.exile.some((c) => c.id === card.id) || sinkAfter.has(card.id)
+      // a token that goes anywhere is gone, and a card put into its library has no picture to fly to: both sink too
+      const went = player.graveyard.some((c) => c.id === card.id) || player.exile.some((c) => c.id === card.id) || sinkAfter.has(card.id) || !!card.token || player.libraryCount > was.player.libraryCount
       const at = went && !player.battlefield.some((c) => c.id === card.id) ? cardPose(was.layout, card) : null
       const wait = sinkAfter.get(card.id) ?? 0
       sinkAfter.delete(card.id)

@@ -3,6 +3,7 @@
  * the last card using it leaves the table. A texture starts as the card drawn as text, the same fallback the 2D
  * client shows, and becomes the picture once one of the image addresses loads.
  */
+import { loadedPictures } from '../../../lib/fx/pictures'
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
 import type { Card } from '../../../protocol/messages'
 import { CARD_BACK, imageCandidates } from '../../../images/resolver'
@@ -65,6 +66,7 @@ function load(entry: Entry, key: string, candidates: string[], index = 0) {
   img.referrerPolicy = 'no-referrer'
   img.decoding = 'async'
   img.onload = () => {
+    loadedPictures.set(src, img)
     if (!cache.has(key)) return
     const swap = () => {
       // the picture has another size than the text face: free the old upload so it is created again at the new size

@@ -1,3 +1,4 @@
+import { loadedPictures } from './pictures'
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
 import type { Card } from '../../protocol/messages'
@@ -152,7 +153,11 @@ function describe(e: FxEvent): string {
 
 /** the table does not put cards in the page: a picture to draw over it comes from the same address the page uses (cached by now) */
 function pictureFor(card: Card | null): HTMLImageElement | null {
-  const url = card ? imageCandidates(card)[0] : null
+  const urls = card ? imageCandidates(card) : []
+  // the one the table already shows, else the first address (cached by the browser, but it may take a frame to decode)
+  const shown = urls.map((u) => loadedPictures.get(u)).find((img) => img)
+  if (shown) return shown
+  const url = urls[0]
   if (!url) return null
   const img = new Image()
   img.src = url
