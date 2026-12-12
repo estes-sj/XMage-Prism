@@ -80,12 +80,14 @@ test('with movement on, a board wipe sends the creatures burning to the graveyar
   })
   await seed(page, 'wrath')
   await myCard(page, 'hand', 'Wrath of God').click()
+  // three dying burn one by one; four or more (a creature the computer played first) burn in one wave on the canvas
+  const burnt = async () => (await page.locator('.fx-layer .fx-embers').count()) > 0 || (await page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played.some((b) => b.startsWith('wipe '))))
   let embers = false
   await payAndResolve(page, async () => {
-    if (!embers && (await page.locator('.fx-layer .fx-embers').count())) embers = true
+    if (!embers && (await burnt())) embers = true
     return (await count(page, false, 'battlefield', 'Grizzly Bears')) === 0
   }, 60_000)
-  await expect.poll(async () => embers || (await page.locator('.fx-layer .fx-embers').count()) > 0, { timeout: 5_000 }).toBe(true)
+  await expect.poll(async () => embers || (await burnt()), { timeout: 5_000 }).toBe(true)
   await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 10_000 })
   expect(await count(page, false, 'graveyard', 'Grizzly Bears')).toBe(2)
 })
