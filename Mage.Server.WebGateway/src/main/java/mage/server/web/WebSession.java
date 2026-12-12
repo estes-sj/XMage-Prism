@@ -70,6 +70,8 @@ final class WebSession {
     private boolean registered;
     /** the player's address, see clientIp */
     private String ip = "";
+    /** see direct: the server's own tools (deploy checks, smoke tests) need no Turnstile check */
+    private boolean direct;
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
@@ -105,9 +107,7 @@ final class WebSession {
         if (socket == null) {
             return "";
         }
-        boolean proxy = socket.isLoopbackAddress() || socket.isSiteLocalAddress() || socket.isLinkLocalAddress()
-                || (socket.getAddress().length == 16 && (socket.getAddress()[0] & 0xfe) == 0xfc);
-        if (proxy) {
+        if (privateAddress(socket)) {
             if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
                 return cfConnectingIp.trim();
             }
@@ -120,6 +120,16 @@ final class WebSession {
         return socket.getHostAddress();
     }
 
+    static boolean privateAddress(java.net.InetAddress socket) {
+        return socket != null && (socket.isLoopbackAddress() || socket.isSiteLocalAddress() || socket.isLinkLocalAddress()
+                || (socket.getAddress().length == 16 && (socket.getAddress()[0] & 0xfe) == 0xfc));
+    }
+
+    /** From this machine or the LAN straight to the port: no proxy in between (nginx and Cloudflare always add a header). */
+    static boolean direct(java.net.InetAddress socket, String cfConnectingIp, String forwardedFor) {
+        return privateAddress(socket) && (cfConnectingIp == null || cfConnectingIp.isBlank()) && (forwardedFor == null || forwardedFor.isBlank());
+    }
+
     String userName() {
         return userName;
     }
@@ -128,8 +138,9 @@ final class WebSession {
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
         java.net.SocketAddress socket = ws.session.getRemoteAddress();
-        ip = clientIp(socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null,
-                ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        java.net.InetAddress address = socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null;
+        ip = clientIp(address, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        direct = direct(address, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
         managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ip));
         send("hello", payload -> {
             payload.put("sessionId", sessionId);
@@ -170,7 +181,7 @@ final class WebSession {
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
      * for the socket is closed, and the name is never a registered one here.
      */
-    private void connectRemote(String id, JsonNode payload, String user, String password) throws Exception {
+    private void connectRemote(String id, JsonNode payload, String user, String password, String pass) throws Exception {
         if (remote != null || !userName.isEmpty()) {
             throw new IllegalArgumentException("Already signed in, reload the page to change servers.");
         }
@@ -191,6 +202,7 @@ final class WebSession {
             p.put("registered", false);
             p.put("remote", link.host());
             p.put("remoteSessionId", link.sessionId());
+            p.put("pass", pass);
             p.put("serverVersion", server.getServerState().getVersion().toString());
         });
     }
@@ -230,6 +242,11 @@ final class WebSession {
             throw new IllegalArgumentException("No replay of this game is open.");
         }
         return game;
+    }
+
+    /** Turnstile's check for this sign-in, see Turnstile.check: the pass to hand back, null when the check is off. */
+    private String human(JsonNode payload) {
+        return direct ? null : Turnstile.check(payload.path("pass").asText(""), payload.path("turnstile").asText(""), ip);
     }
 
     private static String placeholderEmail(String user) {
@@ -287,8 +304,10 @@ final class WebSession {
                     // a name registered before bots existed keeps working
                     throw new IllegalArgumentException("Names ending in " + BotRegistry.SUFFIX + " are for bots. Choose another.");
                 }
+                // bots signed in with their key above; everyone else shows they are a person (or a pass from earlier)
+                String pass = asBot ? null : human(payload);
                 if (payload.path("remote").isObject()) {
-                    connectRemote(id, payload, user, password);
+                    connectRemote(id, payload, user, password, pass);
                     break;
                 }
                 // the server runs without authentication so anyone may join by name. A registered name is the
@@ -331,6 +350,7 @@ final class WebSession {
                     p.put("userName", name);
                     p.put("bot", bot);
                     p.put("donor", donor());
+                    p.put("pass", pass);
                 });
                 break;
             }
@@ -343,9 +363,7 @@ final class WebSession {
                     throw new IllegalArgumentException("Names are 3 to 14 letters, digits or _.");
                 }
                 checkNewPassword(password);
-                if (!Turnstile.siteKey().isEmpty() && !Turnstile.verify(payload.path("turnstile").asText(""), ip)) {
-                    throw new IllegalArgumentException("The check that you are a person failed. Try it again.");
-                }
+                String pass = human(payload);
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
@@ -360,6 +378,7 @@ final class WebSession {
                 reply(id, p -> {
                     p.put("registered", true);
                     p.put("recoveryCode", code);
+                    p.put("pass", pass);
                 });
                 break;
             }
@@ -373,7 +392,10 @@ final class WebSession {
                 }
                 setPassword(user, newPassword);
                 String code = RecoveryStore.issue(user);
-                reply(id, p -> p.put("recoveryCode", code));
+                reply(id, p -> {
+                    p.put("recoveryCode", code);
+                    p.put("pass", Turnstile.grant(ip));
+                });
                 break;
             }
             case "changePassword": {

@@ -26,7 +26,7 @@ export const CHANGES: Version[] = [
     date: '2026-12-11',
     items: [
       fix('The Register this name checkbox on the sign-in sits beside its text again, not above it'),
-      feature('Registering a name asks Cloudflare\u2019s quick check that you are a person, so scripts cannot fill the server with names'),
+      feature('Signing in and registering ask Cloudflare\u2019s quick check that you are a person, once in 12 hours per browser, so scripts cannot fill the server with players or names'),
       feature('The sign-in note for another XMage server says that games there run on that server\u2019s engine, without this server\u2019s fixes, and may have no computer opponents'),
       feature('Uploading your own token art is now for donors: their art shows in games, and art from other names falls back to a printed token'),
       feature('Oxide (bot) looks at about twice as many positions in the same thinking time, so it plans further ahead at every skill'),

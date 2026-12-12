@@ -158,7 +158,7 @@ interface Store {
   deckRequest: DeckRequest | null
 
   /** signs in on this server, or with `remote` on another XMage server through it */
-  connect: (url: string, username: string, password?: string, remote?: RemoteServer | null) => Promise<boolean>
+  connect: (url: string, username: string, password?: string, remote?: RemoteServer | null, turnstile?: string) => Promise<boolean>
   /** reserves a name behind a password, then signs in with it */
   register: (url: string, username: string, password: string, turnstile?: string) => Promise<boolean>
   resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
@@ -214,6 +214,35 @@ let keepAlive: ReturnType<typeof setInterval> | undefined
 const dropped: string[] = []
 ;(globalThis as unknown as { __xmageDropped: string[] }).__xmageDropped = dropped
 const DECK_KEY = 'xmage.deckText'
+const PASS_KEY = 'xmage.humanPass'
+
+/** The server's pass after a Turnstile check: reconnects and later sign-ins send it instead of a new check. */
+export function humanPass(): string {
+  try {
+    return localStorage.getItem(PASS_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+/** keeps the pass a reply brings; a refused check means the pass is stale, so it goes */
+function keepPass(pass: string | null | undefined) {
+  try {
+    if (pass) localStorage.setItem(PASS_KEY, pass)
+  } catch {
+    // not remembered: the next sign-in checks again
+  }
+}
+function dropPassIfRefused(e: unknown) {
+  if (e instanceof Error && e.message.includes('check that you are a person')) {
+    try {
+      localStorage.removeItem(PASS_KEY)
+    } catch {
+      // nothing kept
+    }
+    return true
+  }
+  return false
+}
 /** Says how to carry on after a restart, so it stays until the player closes it. */
 export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page to try again.'
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
@@ -377,6 +406,7 @@ export const useStore = create<Store>((set, get) => {
         const { connected, remoteSessionId } = await client.call<{ connected: boolean; remoteSessionId?: string }>('connect', {
           username,
           password: loginPassword,
+          pass: humanPass(),
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
           ...(loginRemote ? { remote: loginRemote, restoreSessionId: remoteRestore(username, loginRemote) } : {}),
@@ -389,7 +419,13 @@ export const useStore = create<Store>((set, get) => {
           void dropLostGame()
           return
         }
-      } catch {
+      } catch (e) {
+        // the pass ran out or the address changed: only a new check at the sign-in helps
+        if (dropPassIfRefused(e)) {
+          get().disconnect()
+          set({ error: 'Sign in again to get back to your game.' })
+          return
+        }
         // still unreachable, try again
       }
     }
@@ -734,10 +770,13 @@ export const useStore = create<Store>((set, get) => {
       let recoveryCode: string | null = null
       try {
         await client.connect(url)
-        recoveryCode = (await client.call<{ recoveryCode: string }>('register', { username, password, turnstile })).recoveryCode
+        const reply = await client.call<{ recoveryCode: string; pass?: string | null }>('register', { username, password, turnstile, pass: humanPass() })
+        recoveryCode = reply.recoveryCode
+        keepPass(reply.pass)
         client.close()
       } catch (e) {
         client.close()
+        dropPassIfRefused(e)
         fail(e)
         return false
       }
@@ -750,7 +789,9 @@ export const useStore = create<Store>((set, get) => {
       let recoveryCode: string | null = null
       try {
         await client.connect(url)
-        recoveryCode = (await client.call<{ recoveryCode: string }>('resetPassword', { username, code, newPassword })).recoveryCode
+        const reply = await client.call<{ recoveryCode: string; pass?: string | null }>('resetPassword', { username, code, newPassword })
+        recoveryCode = reply.recoveryCode
+        keepPass(reply.pass)
         client.close()
       } catch (e) {
         client.close()
@@ -762,7 +803,7 @@ export const useStore = create<Store>((set, get) => {
       return ok
     },
 
-    async connect(url, username, password = '', remote = null) {
+    async connect(url, username, password = '', remote = null, turnstile) {
       try {
         gatewayUrl = url
         loginPassword = password
@@ -770,14 +811,17 @@ export const useStore = create<Store>((set, get) => {
         set({ signIn: { step: 0, name: username } })
         await client.connect(url)
         set({ signIn: { step: 1, name: username } })
-        const { connected, registered, donor, remote: on, remoteSessionId } = await client.call<{ connected: boolean; registered: boolean; donor?: boolean; remote?: string; remoteSessionId?: string }>('connect', {
+        const { connected, registered, donor, remote: on, remoteSessionId, pass } = await client.call<{ connected: boolean; registered: boolean; donor?: boolean; remote?: string; remoteSessionId?: string; pass?: string | null }>('connect', {
           username,
           password,
+          turnstile,
+          pass: humanPass(),
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
           ...(remote ? { remote, restoreSessionId: remoteRestore(username, remote) } : {}),
         })
         keepRemoteSession(username, remote, remoteSessionId)
+        keepPass(pass)
         if (!connected) {
           client.close()
           set({ error: 'The server refused this username', signIn: null })
@@ -795,6 +839,7 @@ export const useStore = create<Store>((set, get) => {
         void joinRoomChat()
         return true
       } catch (e) {
+        dropPassIfRefused(e)
         fail(e)
         set({ signIn: null })
         return false

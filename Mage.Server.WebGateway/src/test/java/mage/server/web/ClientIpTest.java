@@ -19,4 +19,14 @@ class ClientIpTest {
         assertThat(WebSession.clientIp(InetAddress.getByName("fd00::1"), "198.51.100.1", null)).isEqualTo("198.51.100.1");
         assertThat(WebSession.clientIp(null, "1.2.3.4", null)).isEmpty();
     }
+
+    @Test
+    void directOnlyFromPrivateAddressesWithoutProxyHeaders() throws Exception {
+        assertThat(WebSession.direct(InetAddress.getByName("172.22.0.1"), null, "")).isTrue();
+        assertThat(WebSession.direct(InetAddress.getByName("127.0.0.1"), "", null)).isTrue();
+        assertThat(WebSession.direct(InetAddress.getByName("172.22.0.1"), null, "198.51.100.2")).isFalse();
+        assertThat(WebSession.direct(InetAddress.getByName("172.22.0.1"), "198.51.100.1", null)).isFalse();
+        assertThat(WebSession.direct(InetAddress.getByName("203.0.113.7"), null, null)).isFalse();
+        assertThat(WebSession.direct(null, null, null)).isFalse();
+    }
 }
