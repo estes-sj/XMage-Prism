@@ -211,7 +211,7 @@ export function PromptBar() {
       <div className="prompt-title">
         {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
         {turnChip}
-        <span className="prompt-text">{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
+        <span className="prompt-text" key={idle ? 'idle' : String(e.message || e.choice?.message || '')}>{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
         {respond && (
           <span className="respond-chip" data-testid="respond-chip">
             <span className="dot" />

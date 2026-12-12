@@ -1,0 +1,156 @@
+/*
+ * Motion round 2: small CSS motion for the game's chrome. Everything sits under [data-motion='on'] (the Animations
+ * setting and no reduced motion); with it off the base.css rule stops every transition and animation anyway.
+ * Cards in the battlefield use `transform` and `translate` for their places: lifts and pulses here use scale, rotate,
+ * filter and box-shadow only.
+ */
+@keyframes pop-in {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.25;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: -8px 0;
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.97;
+  }
+}
+@keyframes bump {
+  30% {
+    scale: 1.28;
+    filter: drop-shadow(0 0 6px var(--bump, #ffe7a6)) brightness(1.5);
+  }
+}
+@keyframes stamp {
+  from {
+    scale: 1.8;
+    opacity: 0;
+  }
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--red), 0 0 10px 0 #ee646466;
+  }
+  50% {
+    box-shadow: 0 0 0 2px #ff9a8a, 0 0 22px 4px #ee6464aa;
+  }
+}
+@keyframes frame-breathe {
+  50% {
+    filter: drop-shadow(0 0 10px #ff8a7a99) drop-shadow(0 6px 10px #000b);
+  }
+}
+@keyframes sheen {
+  from {
+    background-position: -120% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+
+/* a number that changed: green up, red down (scale needs a box, an inline number has none) */
+.pool-btn b.bump,
+.turn-strip .lf {
+  display: inline-block;
+}
+.bump.gain {
+  --bump: #8ff0b0;
+}
+.bump.loss {
+  --bump: #ff9a8a;
+}
+:where([data-motion='on']) .bump,
+:where([data-motion='on']) .turn-strip .lf.flash-gain,
+:where([data-motion='on']) .turn-strip .lf.flash-loss {
+  animation: bump 0.52s var(--ease-back);
+}
+.turn-strip .lf.flash-gain {
+  --bump: #8ff0b0;
+}
+.turn-strip .lf.flash-loss {
+  --bump: #ff9a8a;
+}
+:where([data-motion='on']) .pt-box .dmg {
+  display: inline-block;
+  animation: stamp 0.36s var(--ease-back);
+}
+:where([data-motion='on']) .counter-chip {
+  animation: pop-in 0.42s var(--ease-back);
+}
+
+/* the prompt bar: the text rises in, the tint and border ease across, the priority glow and ring fade */
+:where([data-motion='on']) .dock .prompt {
+  transition: border-color var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out), outline-color 0.3s;
+}
+:where([data-motion='on']) .prompt-text {
+  display: inline-block;
+  animation: rise-in var(--dur-2) var(--ease-out);
+}
+:where([data-motion='on']) .game .pp-frame {
+  transition: filter var(--dur-3) var(--ease-out);
+}
+:where([data-motion='on']) .player-panel .pp-avatar {
+  transition: box-shadow var(--dur-3) var(--ease-out);
+}
+:where([data-motion='on']) .turn-strip .prio-mark {
+  animation: pop-in 0.38s var(--ease-back);
+}
+
+/* valid targets breathe, a card you can click answers the pointer */
+:where([data-motion='on']) .bf-canvas > .card-tile.hl-target {
+  animation: breathe 1.8s ease-in-out infinite;
+}
+:where([data-motion='on']) .game .pp-frame:has(> .hl-target) {
+  animation: frame-breathe 1.8s ease-in-out infinite;
+}
+:where([data-motion='on']) .bf-canvas > .card-tile.clickable:hover {
+  scale: 1.04;
+  filter: brightness(1.12);
+  animation-play-state: paused;
+}
+
+/* the mana tray opens */
+:where([data-motion='on']) .pp-pool {
+  animation: tray-in 0.28s var(--ease-out);
+}
+
+/* menus, windows and the combat summary come in; the last log lines slide in */
+:where([data-motion='on']) :is(.menu, .skip-menu, .context-menu, .float-win, .combat-summary) {
+  animation: menu-in var(--dur-2) var(--ease-out);
+}
+:where([data-motion='on']) .log-line:nth-last-child(-n + 3) {
+  animation: slide-in 0.28s var(--ease-out);
+}
+
+/* a skip that is running shines */
+:where([data-motion='on']) .skip-btn.on {
+  background-image: linear-gradient(100deg, transparent 30%, #fff3 50%, transparent 70%);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: sheen 2.4s linear infinite;
+}
