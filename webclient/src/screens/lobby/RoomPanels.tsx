@@ -1,3 +1,4 @@
+import { useFlip } from '../../lib/useFlip'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
@@ -114,10 +115,12 @@ export function FinishedMatches() {
   const pass = (m: FinishedMatch, k: typeof kind) => k === 'all' || (k === 'mine' ? mine(m) : commander(m))
   const q = find.trim().toLowerCase()
   const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players}`.toLowerCase().includes(q)))
+  const list = useRef<HTMLElement>(null)
+  useFlip(list, [shown.map((m) => m.id).join(' ')])
   const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
   const took = (m: FinishedMatch) => (m.started && m.ended ? `${Math.max(1, Math.round((m.ended - m.started) / 60000))} min` : '')
   return (
-    <section className="replays" data-testid="finished-matches">
+    <section className="replays" data-testid="finished-matches" ref={list}>
       <div className="decks-head">
         <div className="seg" role="group" aria-label="Show matches">
           {(['all', 'mine', 'commander'] as const).map((k) => (
@@ -132,7 +135,7 @@ export function FinishedMatches() {
       <h2 className="sr-only">Finished matches</h2>
       {!polled && [0, 1, 2].map((i) => <div key={i} className="replay-row skel" />)}
       {shown.map((m) => (
-        <article key={m.id} className="replay-row">
+        <article key={m.id} data-flip={m.id} className="replay-row">
           <img src={artFor(m.tableId || m.id)} alt="" loading="lazy" draggable={false} />
           <div className="rr-name">
             <b>

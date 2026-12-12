@@ -22,9 +22,17 @@ let lastClose = 0
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
-export function Modal({ title, children, onClose, wide, footer, testId, className }: Props) {
+export function Modal({ title, children, onClose: close, wide, footer, testId, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [me] = useState(() => ({}))
+  // the X, Escape and a click outside play a short exit before the dialog is taken away
+  const [leaving, setLeaving] = useState(false)
+  const onClose = close && (() => {
+    if (leaving) return
+    if (document.documentElement.dataset.motion !== 'on') return close()
+    setLeaving(true)
+    setTimeout(close, 160)
+  })
   const [chained] = useState(() => performance.now() - lastClose < 700)
   useEffect(() => {
     stack.push(me)
@@ -62,7 +70,7 @@ export function Modal({ title, children, onClose, wide, footer, testId, classNam
 
   // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
   return createPortal(
-    <div className={`modal-backdrop ${chained ? 'chained' : ''} ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className={`modal-backdrop ${chained ? 'chained' : ''} ${leaving ? 'leaving' : ''} ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
         <header className="modal-head">
           <h2>{title}</h2>

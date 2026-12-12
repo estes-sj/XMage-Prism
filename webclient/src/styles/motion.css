@@ -211,3 +211,57 @@
 :where([data-motion='on']) .cnt.flash-loss {
   animation: life-loss 0.7s ease-out;
 }
+
+/* C5: a closed toast slides out (its place in the stack closes up at once) */
+:where([data-motion='on']) .toast.out {
+  animation: toast-out var(--dur-2) var(--ease-in-out) both;
+  pointer-events: none;
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+
+/* C5: a dialog closed with its X, Escape or a click outside fades and sinks before it goes */
+:where([data-motion='on']) .modal-backdrop.leaving {
+  animation: backdrop-out var(--dur-2) ease-in both;
+  pointer-events: none;
+}
+:where([data-motion='on']) .modal-backdrop.leaving .modal {
+  animation: modal-out var(--dur-2) ease-in both;
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.97;
+  }
+}
+
+/* C8: the editor's preview and the Z zoom fade in */
+:where([data-motion='on']) .card-preview {
+  animation: rise-in var(--dur-2) var(--ease-out);
+}
+:where([data-motion='on']) .zoom-overlay {
+  animation: backdrop-in var(--dur-2) var(--ease-out);
+}
+
+/* C12: search results arrive one after the other (the first dozen only) */
+:where([data-motion='on']) .results > :nth-child(-n + 12):not(.skel) {
+  animation: rise-in var(--dur-2) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+:where([data-motion='on']) .results > :nth-child(1) { --i: 0; }
+:where([data-motion='on']) .results > :nth-child(2) { --i: 1; }
+:where([data-motion='on']) .results > :nth-child(3) { --i: 2; }
+:where([data-motion='on']) .results > :nth-child(4) { --i: 3; }
+:where([data-motion='on']) .results > :nth-child(5) { --i: 4; }
+:where([data-motion='on']) .results > :nth-child(6) { --i: 5; }
+:where([data-motion='on']) .results > :nth-child(7) { --i: 6; }
+:where([data-motion='on']) .results > :nth-child(8) { --i: 7; }
+:where([data-motion='on']) .results > :nth-child(9) { --i: 8; }
+:where([data-motion='on']) .results > :nth-child(10) { --i: 9; }
+:where([data-motion='on']) .results > :nth-child(11) { --i: 10; }
+:where([data-motion='on']) .results > :nth-child(12) { --i: 11; }

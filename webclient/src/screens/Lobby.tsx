@@ -1,5 +1,6 @@
 import { WhatsChanged } from './lobby/WhatsChanged'
 import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
+import { useFlip } from '../lib/useFlip'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
@@ -1159,6 +1160,8 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
   const commander = (cards: number) => cards >= 99
   const count = (k: typeof kind) => all.filter((d) => k === 'all' || commander(d.cards) === (k === 'commander')).length
   const shown = all.filter((d) => (kind === 'all' || commander(d.cards) === (kind === 'commander')) && d.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const grid = useRef<HTMLDivElement>(null)
+  useFlip(grid, [shown.map((d) => d.name).join('\n')])
   return (
     <section className="decks-page">
       <div className="decks-head">
@@ -1177,9 +1180,9 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
         </button>
       </div>
       {problem && <div className="bad small-text">{problem}</div>}
-      <div className="deck-grid">
+      <div className="deck-grid" ref={grid}>
         {shown.map((d) => (
-          <article key={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
+          <article key={(d.saved ? 's:' : 'x:') + d.name} data-flip={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
             <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
             {d.text === deckText && <span className="dt-use">In use</span>}
             <h3>{d.name}</h3>

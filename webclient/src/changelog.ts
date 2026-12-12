@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('Dialogs and messages leave with a short fade instead of vanishing, the deck grid and finished matches slide when filtered, the deck editor’s card preview and zoom fade in, and search results arrive one after another'),
       feature('The deck editor’s card count flashes when it changes and its tabs and Piles / List switches slide, Start shows a spinner while it works and shines once the table is full, and a refused sign-in shakes the form'),
       fix('The opening hand’s flight from the library, and other card-back flights, now show the real Magic card back instead of a drawn one'),
       feature('In the deck editor the mana curve and type bars grow and shrink when the deck changes, a picked-up card lifts and tilts and glides home on Reset view, menus and open sections rise in, and tiles, toggles and tabs ease between their states'),
