@@ -1,3 +1,5 @@
+import { FlashNum } from '../../components/FlashNum'
+import { isBack, viewSwap } from '../../lib/viewSwap'
 import { useState } from 'react'
 import type { Stats } from '../../lib/deckModel'
 import { COLOR_NAMES } from '../../lib/deckModel'
@@ -64,11 +66,11 @@ export function DeckStats({ stats }: { stats: Stats }) {
   return (
     <div className="deck-stats">
       <div className="stat-totals">
-        <b>{stats.total}</b> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
+        <FlashNum value={stats.total} /> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
       </div>
       <div className="tabs inline" role="tablist">
         {TABS.map(([id, name]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => viewSwap(() => setTab(id), isBack(TABS.map((t) => t[0]), tab, id))}>
             {name}
           </button>
         ))}

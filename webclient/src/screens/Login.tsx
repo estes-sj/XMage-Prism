@@ -1,5 +1,5 @@
 import { Spinner } from '../components/Loading'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
 import { useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
 import { Turnstile } from '../components/Turnstile'
@@ -80,6 +80,13 @@ export function Login() {
   const status = useStore((s) => s.status)
   // busy until the lobby has its lists, not only until the socket opens
   const busy = useStore((s) => s.signIn !== null) || status === 'connecting'
+  // a try that ends with this screen still showing was refused: the form shakes once
+  const [shake, setShake] = useState(false)
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    if (wasBusy.current && !busy) setShake(true)
+    wasBusy.current = busy
+  }, [busy])
   const [name, setName] = useState(savedName)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
@@ -146,8 +153,9 @@ export function Login() {
         <h1 className="ltitle">Play Magic in your browser.</h1>
         <p className="lsub">Web-based client for the XMage engine. Play against people or the computer with no account needed.</p>
         <form
-          className="lform"
+          className={`lform ${shake ? 'shake' : ''}`}
           aria-label="Sign in"
+          onAnimationEnd={(e) => e.animationName === 'shake' && setShake(false)}
           onSubmit={(e) => {
             e.preventDefault()
             // the hosted XMage Prism is its own site, with its own sign-in

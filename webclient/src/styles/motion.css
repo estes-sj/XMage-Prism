@@ -185,3 +185,29 @@
 :where([data-motion='on']) :is(.tog, .chip, .seg button, .snav button, .topnav button, .replay-row) {
   transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
+
+/* C10: a refused sign-in shakes the form once */
+@keyframes shake {
+  20%, 60% { translate: -6px 0; }
+  40%, 80% { translate: 6px 0; }
+}
+:where([data-motion='on']) .lform.shake {
+  animation: shake 0.34s ease-in-out;
+}
+
+/* C4: Start lights up with one sheen when the table is full */
+:where([data-motion='on']) .waiting-card .play:not(:disabled),
+:where([data-motion='on']) .play-strip .play:not(:disabled) {
+  background-image: linear-gradient(100deg, transparent 30%, #fff4 50%, transparent 70%);
+  background-size: 60% 100%;
+  background-repeat: no-repeat;
+  animation: sheen 1.2s var(--ease-out) 1;
+}
+
+/* C2: the deck's card count flashes when it changes (the keyframes are the life total's) */
+:where([data-motion='on']) .cnt.flash-gain {
+  animation: life-gain 0.7s ease-out;
+}
+:where([data-motion='on']) .cnt.flash-loss {
+  animation: life-loss 0.7s ease-out;
+}

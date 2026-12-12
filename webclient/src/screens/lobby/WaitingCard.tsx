@@ -1,3 +1,4 @@
+import { Spinner } from '../../components/Loading'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
 import { avatarFor, avatarUrl } from '../../lib/looks'
@@ -79,9 +80,13 @@ export function WaitingCard({ table }: { table: Table }) {
         {table.owned ? (
           <button className="play" disabled={busy || !ready} onClick={() => void run(() => startMatch(table.id))}>
             <span className="go-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M7 4.5v15l12-7.5z" />
-              </svg>
+              {busy ? (
+                <Spinner />
+              ) : (
+                <svg viewBox="0 0 24 24">
+                  <path d="M7 4.5v15l12-7.5z" />
+                </svg>
+              )}
             </span>
             <span className="go-text">
               <strong>{ready ? 'Start the game' : 'Start'}</strong>

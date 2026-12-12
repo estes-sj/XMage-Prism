@@ -1,3 +1,4 @@
+import { viewSwap } from '../../lib/viewSwap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
@@ -128,10 +129,10 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
           <input type="checkbox" checked={unique} onChange={() => setUnique(!unique)} /> Unique
         </label>
         <span className="spacer" />
-        <button className={`small ${images ? 'on' : ''}`} onClick={() => setImages(true)} title="Show the cards as pictures">
+        <button className={`small ${images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(true), true)} title="Show the cards as pictures">
           Cards
         </button>
-        <button className={`small ${!images ? 'on' : ''}`} onClick={() => setImages(false)} title="Show the cards as a list">
+        <button className={`small ${!images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(false))} title="Show the cards as a list">
           List
         </button>
       </div>

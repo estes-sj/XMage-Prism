@@ -1,3 +1,4 @@
+import { viewSwap } from '../../lib/viewSwap'
 import { useRef, useState, type PointerEvent } from 'react'
 import type { CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
@@ -110,10 +111,10 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
             Reset view
           </button>
         )}
-        <button className={`small ${images ? 'on' : ''}`} onClick={() => setImages(true)}>
+        <button className={`small ${images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(true), true)}>
           Piles
         </button>
-        <button className={`small ${!images ? 'on' : ''}`} onClick={() => setImages(false)}>
+        <button className={`small ${!images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(false))}>
           List
         </button>
       </header>

@@ -1,3 +1,4 @@
+import { FlashNum } from '../components/FlashNum'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { imageCandidates } from '../images/resolver'
 import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
@@ -435,7 +436,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                   </span>
                 )}
                 {commanders.length ? 'Commander · ' : ''}
-                <b>{stats.total}</b> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
+                <FlashNum value={stats.total} /> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
               </div>
               {stats.total > 0 && (
                 <>
