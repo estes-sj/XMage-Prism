@@ -388,3 +388,8 @@ button.small:has(> .pill-hl) {
 :where([data-motion='on']) .cnt.pop {
   animation: pop-in var(--dur-3) var(--ease-back);
 }
+
+/* C3: the deck or sideboard you can drop on lights up and dims smoothly */
+:where([data-motion='on']) .deck-view {
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
