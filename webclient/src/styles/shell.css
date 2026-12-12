@@ -816,6 +816,10 @@
 .lpw[open] {
   gap: 10px;
 }
+/* the open part sits in the details' own content box, where the flex gap above does not reach */
+.lpw[open] > :not(summary) + :not(summary) {
+  margin-top: 10px;
+}
 .lpw[open] > :not(summary) {
   animation: vt-rise 0.3s var(--ease-out) both;
 }
