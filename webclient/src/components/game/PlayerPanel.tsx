@@ -1,4 +1,5 @@
 import { useFlash } from '../../lib/useFlash'
+import { useCount } from '../../lib/useCount'
 import { useFx } from '../../lib/fx/useFx'
 import { memo, useMemo, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
@@ -113,6 +114,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const held = useFx((s) => s.held[player.id])
   const life = held ?? player.life
   const lifeFlash = useFlash(life)
+  const shownLife = useCount(life)
 
   const damage = useMemo(() => {
     const out: { commander: string; damage: number; card: Card }[] = []
@@ -218,7 +220,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         <span className="pp-life" aria-label="life" title="Life">
           <LifeShield out={player.left || life <= 0} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
-            {life}
+            {shownLife}
           </b>
         </span>
       </div>
@@ -252,9 +254,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       {player.counters.length > 0 && (
         <div className="pp-counters">
           {player.counters.map((c: Counter) => (
-            <span className="chip" key={c.name} title={`${c.name}: ${c.count}`}>
-              {counterIcon(c.name) ?? <span className="counter-name">{c.name}</span>} {c.count}
-            </span>
+            <PlayerCounter key={c.name} c={c} />
           ))}
         </div>
       )}
@@ -276,7 +276,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
               }}
             >
               <ManaSymbol symbol={symbol} size={20} />
-              <b>{player.mana[key]}</b>
+              <Bump n={player.mana[key]} />
             </button>
           )
         })}
@@ -360,6 +360,21 @@ function CommanderBadge({ card, damage }: { card: Card; damage: number }) {
         <circle cx="15" cy="15" r="13" className="run" pathLength="21" strokeDasharray={`${Math.min(damage, 21)} 21`} />
       </svg>
       <b>{damage}</b>
+    </span>
+  )
+}
+
+/** a number that bumps green or red for a moment when it changes */
+function Bump({ n }: { n: number }) {
+  const flash = useFlash(n, 600)
+  return <b className={flash ? `bump ${flash}` : undefined}>{n}</b>
+}
+
+function PlayerCounter({ c }: { c: Counter }) {
+  const flash = useFlash(c.count, 700)
+  return (
+    <span className={`chip ${flash ? `bump ${flash}` : ''}`} title={`${c.name}: ${c.count}`}>
+      {counterIcon(c.name) ?? <span className="counter-name">{c.name}</span>} {c.count}
     </span>
   )
 }

@@ -46,6 +46,9 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const perm = card.permanent
   const creature = card.types.includes('Creature')
   const showPt = creature && card.power !== '' && card.power !== null
+  // the numbers on a card bump when they change: power and toughness together, damage, loyalty
+  const ptFlash = useFlash((Number.parseInt(card.power) || 0) + (Number.parseInt(card.toughness) || 0), 600)
+  const loyaltyFlash = useFlash(Number.parseInt(card.loyalty) || 0, 600)
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -90,12 +93,12 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         </span>
       )}
       {showPt && (
-        <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''}`} title="Power / toughness">
+        <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">
           {card.power}/{card.toughness}
-          {perm && perm.damage > 0 ? <span className="dmg">−{perm.damage}</span> : null}
+          {perm && perm.damage > 0 ? <span className="dmg" key={perm.damage}>−{perm.damage}</span> : null}
         </span>
       )}
-      {card.loyalty && !card.faceDown && <span className="pt-box loyalty">{card.loyalty}</span>}
+      {card.loyalty && !card.faceDown && <span className={`pt-box loyalty ${loyaltyFlash ? `bump ${loyaltyFlash}` : ''}`}>{card.loyalty}</span>}
       {card.counters.length > 0 && (
         <span className="counter-stack">
           {card.counters.slice(0, 4).map((c) => (
