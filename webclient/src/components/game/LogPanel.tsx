@@ -4,6 +4,7 @@ import { plain, Rich, RulesLine } from '../../lib/richText'
 import { nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
 import { cardByRef, clockTime, readLogLine, type LogKind } from '../../lib/logLine'
+import { motionOn } from '../../lib/fx/useFx'
 import { stableKeys } from '../../lib/stableKeys'
 import { useCardIndex } from '../../lib/useCardIndex'
 import { useSettings } from '../../lib/useSettings'
@@ -70,8 +71,8 @@ export function LogPanel() {
   const shown: Tab = tabs.some(([t]) => t === tab) ? tab : 'log'
 
   const count = shown === 'log' ? log.length : shown === 'chat' ? chat.length : 0
-  const toEnd = () => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight
+  const toEnd = (smooth = false) => {
+    if (box.current) box.current.scrollTo({ top: box.current.scrollHeight, behavior: smooth && motionOn() ? 'smooth' : 'auto' })
     pinned.current = true
     setMissed(0)
   }
@@ -79,7 +80,7 @@ export function LogPanel() {
     const added = count - lastCount.current
     lastCount.current = count
     if (shown !== 'log' && shown !== 'chat') return
-    if (pinned.current || folded || added <= 0) toEnd()
+    if (pinned.current || folded || added <= 0) toEnd(added > 0 && added < 4)
     else setMissed((n) => n + added)
   }, [count, shown, folded])
   // a new tab or a fold starts at the newest line
@@ -221,7 +222,7 @@ export function LogPanel() {
       >
         {body}
         {missed > 0 && (
-          <button className="log-new" onClick={toEnd} data-testid="log-new">
+          <button className="log-new" onClick={() => toEnd()} data-testid="log-new">
             {missed} new {missed === 1 ? 'line' : 'lines'} ↓
           </button>
         )}

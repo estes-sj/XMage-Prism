@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
-import { useFx } from '../../lib/fx/useFx'
+import { motionOn, useFx } from '../../lib/fx/useFx'
 import { useSeatColor } from '../../lib/seats'
 import { stackOwner } from '../../lib/stackOwner'
 import { isDefenderPrompt } from './declare'
@@ -105,8 +105,15 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       frame.current = requestAnimationFrame(compute)
     }
     compute()
-    // cards glide into place for a moment after an update, measure again once they have settled
-    const settle = window.setTimeout(schedule, 320)
+    // cards glide into place for a moment after an update: measure every frame meanwhile so the arrows stay pinned to them
+    let glide = 0
+    const until = performance.now() + 450
+    const follow = () => {
+      compute()
+      if (performance.now() < until) glide = requestAnimationFrame(follow)
+    }
+    if (motionOn()) glide = requestAnimationFrame(follow)
+    const settle = window.setTimeout(schedule, 480)
     const observer = new ResizeObserver(schedule)
     observer.observe(host)
     window.addEventListener('resize', schedule)
@@ -115,6 +122,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     return () => {
       host.removeEventListener('scroll', schedule, true)
       window.clearTimeout(settle)
+      cancelAnimationFrame(glide)
       cancelAnimationFrame(frame.current)
       observer.disconnect()
       window.removeEventListener('resize', schedule)

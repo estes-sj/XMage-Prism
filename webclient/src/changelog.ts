@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-11',
     items: [
+      feature('The stack’s rows slide to their new places, target arrows stay on cards while they glide, any permanent that dies flies to the graveyard (not only creatures), the log scrolls smoothly, and battlefield cards change size smoothly when the boards make room'),
       feature('Power and toughness, loyalty, damage, counters on cards and players, and the mana in your pool bump green or red when they change, new counter chips pop in, and life totals count to their new number (in the turn bar too, which waits for the strike like the panel)'),
       feature('Targets breathe softly and a card you can click grows a little under the pointer, the prompt bar’s text rises in and its colour, the priority glow and the priority ring ease across, menus and windows fade in, new log lines slide in, and a running skip shines'),
       fix('With Animations off (or reduced motion asked for) nothing in the page eases or loops any more, cards no longer glide when tapped'),

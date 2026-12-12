@@ -432,7 +432,10 @@
     transform 0.34s cubic-bezier(0.34, 1.4, 0.5, 1),
     translate 0.2s ease-out,
     filter 0.3s,
-    box-shadow var(--dur-2) var(--ease-out);
+    box-shadow var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-out),
+    width var(--dur-3) var(--ease-out),
+    height var(--dur-3) var(--ease-out);
 }
 .bf-canvas > .card-tile.tapped {
   box-shadow: 0 6px 12px #0009;

@@ -360,7 +360,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       if (!fx.from || out.busy) return true
       const from = rectBox(fx.from)
       const w = from.w
-      const grave = e.to === 'graveyard' && e.card.types.includes('Creature') ? zoneEl(e.playerId, 'graveyard') : null
+      const grave = e.to === 'graveyard' ? zoneEl(e.playerId, 'graveyard') : null
       if (grave) {
         // a blocker that dies stands still until the strikes are over; an attacker that dies waits for its lunge
         const wait = out.lunged[e.id] ?? out.strikeMs

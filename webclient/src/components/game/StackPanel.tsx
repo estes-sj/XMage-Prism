@@ -1,4 +1,5 @@
-import { memo, useEffect, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useFlip } from '../../lib/useFlip'
 import type { Card } from '../../protocol/messages'
 import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
@@ -41,6 +42,7 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
       onClick={pick?.onClick}
       style={{ '--seat': color } as CSSProperties}
       data-stack-id={card.id}
+      data-flip={card.id}
       data-card-id={card.id}
       data-testid="stack-item"
       title={first ? undefined : `${text.replace(/<[^>]*>/g, '')}${targets.length ? `\n→ ${targets.map((t) => t.name).join(', ')}` : ''}`}
@@ -95,6 +97,9 @@ export function StackPanel() {
   const stop = useUi((s) => s.stopChain)
   const start = (count: number) => useUi.setState({ resolveUntil: Math.max(0, (stack?.length ?? 0) - count) })
   const [count, setCount] = useState(1)
+  // a response pushes the rows down: they slide to their new places
+  const list = useRef<HTMLOListElement>(null)
+  useFlip(list, [stack?.map((c) => c.id).join(' ')])
   const color = useSeatColor()
   const seen = useFx((s) => s.owners)
   const myAvatar = useSettings((s) => s.ui.avatar)
@@ -146,7 +151,7 @@ export function StackPanel() {
         )}
       </header>
       {stack.length > 0 && (
-        <ol className="stack-list" tabIndex={0} aria-label="Stack">
+        <ol className="stack-list" tabIndex={0} aria-label="Stack" ref={list}>
           {stack.map((card, i) => {
             const owner = stackOwner(board, card, seen)
             const pickIt = watching ? null : cardInteraction(prompt, card, !!owner?.you, board.step)
