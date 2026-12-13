@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 563c72ef8b..d79c6f2ba7 100644
+index 563c72ef8b..75f414a509 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
@@ -61,7 +61,50 @@ index 563c72ef8b..d79c6f2ba7 100644
      }
  
      @Override
-@@ -4347,7 +4376,8 @@ public abstract class GameImpl implements Game {
+@@ -1837,6 +1866,8 @@ public abstract class GameImpl implements Game {
+         int priorityErrorsCount = 0;
+         infiniteLoopCounter = 0;
+         int rollbackBookmarkOnPriorityStart = 0;
++        // fork: a pass changes nothing but who holds priority, so the replay skips the state after it
++        boolean replayChanged = true;
+         clearAllBookmarks();
+         try {
+             applyEffects();
+@@ -1864,12 +1895,15 @@ public abstract class GameImpl implements Game {
+                                 if (state.getStack().isEmpty()) {
+                                     resetLKI();
+                                 }
+-                                saveState(false);
++                                if (replayChanged) {
++                                    saveState(false);
++                                }
+                                 if (isPaused() || checkIfGameIsOver()) {
+                                     return;
+                                 }
+                                 // resetPassed should be called if player performs any action
+-                                if (player.priority(this)) {
++                                replayChanged = player.priority(this);
++                                if (replayChanged) {
+                                     if (executingRollback()) {
+                                         return;
+                                     }
+@@ -1891,6 +1925,7 @@ public abstract class GameImpl implements Game {
+                             if (!state.getStack().isEmpty()) {
+                                 //20091005 - 115.4
+                                 resolve();
++                                replayChanged = true;
+                                 checkConcede();
+                                 applyEffects();
+                                 state.getPlayers().resetPassed();
+@@ -1926,6 +1961,7 @@ public abstract class GameImpl implements Game {
+                         // rollback to prev state
+                         GameState restoredState = restoreState(rollbackBookmarkOnPriorityStart, "Game error: " + e);
+                         rollbackBookmarkOnPriorityStart = 0;
++                        replayChanged = true;
+                         if (restoredState != null) {
+                             this.informPlayers(String.format("Auto-restored to %s due game error: %s", restoredState, e));
+                         } else {
+@@ -4347,7 +4383,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

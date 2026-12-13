@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      fix('Each game takes about a fifth less server memory, so more games fit at once; a replay now keeps one moment per step instead of one per player passing'),
       feature('XMage Prism now lives at xmageprism.com; the old address points you there'),
       feature('Game menu: View my deck list shows the deck you play this game with, sorted by name (never in library order)'),
       fix('In games of three or more, the players at the top and around the table now follow the real turn order (they ran backwards)'),
