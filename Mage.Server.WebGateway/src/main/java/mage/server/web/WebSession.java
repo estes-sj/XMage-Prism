@@ -603,10 +603,11 @@ final class WebSession {
                 break;
             }
             case "finishedMatches": {
-                List<Dto.FinishedMatch> matches = new ArrayList<>();
+                List<Dto.FinishedMatch> live = new ArrayList<>();
                 for (mage.view.MatchView m : server.roomGetFinishedMatches(mainRoom())) {
-                    matches.add(ViewMapper.finishedMatch(m));
+                    live.add(ViewMapper.finishedMatch(m));
                 }
+                List<Dto.FinishedMatch> matches = FinishedStore.merge(live);
                 reply(id, p -> p.set("matches", Json.MAPPER.valueToTree(matches)));
                 break;
             }

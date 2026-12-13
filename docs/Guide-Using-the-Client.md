@@ -145,7 +145,7 @@ The bar at the top of the lobby has four pages:
   **Start** once every seat is taken.
 - **Tables:** every table, with the original's filters. A running game that allows spectators can be watched with **Watch**.
 - **Decks:** your saved decks and the samples, to play, edit or remove.
-- **Replays:** your finished matches.
+- **Replays:** finished matches of the last week (up to 100), kept over server restarts.
 
 The star button shows **What's new**, the gear opens **Settings**, and your avatar opens a menu with **Account** (registered
 names), **Keyboard shortcuts**, **Send feedback**, **About XMage Prism** and **Sign out**. The chat shared by everyone

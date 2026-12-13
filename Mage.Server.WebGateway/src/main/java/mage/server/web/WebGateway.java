@@ -4,10 +4,13 @@ import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
 import mage.interfaces.MageServer;
 import mage.server.managers.ManagerFactory;
+import mage.server.web.dto.Dto;
 import org.apache.log4j.Logger;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -125,6 +128,22 @@ public final class WebGateway {
                 logger.warn("could not watch games for snapshots", e);
             }
         }, 1, 1, java.util.concurrent.TimeUnit.SECONDS);
+
+        // keep the finished matches on disk even when nobody opens the Replays page before a restart, see FinishedStore
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "web-gateway-finished");
+            t.setDaemon(true);
+            return t;
+        }).scheduleWithFixedDelay(() -> {
+            try {
+                List<Dto.FinishedMatch> live = new ArrayList<>();
+                managers.gamesRoomManager().getRoom(managers.gamesRoomManager().getMainRoomId())
+                        .ifPresent(room -> room.getFinished().forEach(m -> live.add(ViewMapper.finishedMatch(m))));
+                FinishedStore.merge(live);
+            } catch (Exception e) {
+                logger.warn("could not keep the finished matches", e);
+            }
+        }, 30, 30, java.util.concurrent.TimeUnit.SECONDS);
 
         // where each printing's picture lives, read again from Scryfall's bulk file once a week, see ScryfallPrints.
         // Checked daily, so a failed read is tried again the next day instead of a week later

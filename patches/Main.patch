@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/Main.java b/Mage.Server/src/main/java/mage/server/Main.java
-index c14888361e..71ad24d105 100644
+index c14888361e..4aa5d3bc56 100644
 --- a/Mage.Server/src/main/java/mage/server/Main.java
 +++ b/Mage.Server/src/main/java/mage/server/Main.java
 @@ -298,14 +298,16 @@ public final class Main {
@@ -42,4 +42,27 @@ index c14888361e..71ad24d105 100644
 +
      static void initStatistics() {
          ServerMessagesUtil.instance.setStartDate(System.currentTimeMillis());
+     }
+@@ -519,12 +537,20 @@ public final class Main {
+         if (!directory.exists()) {
+             directory.mkdirs();
+         }
++        // fork: replays survive a restart; only those older than a week, past the newest 100 or half written go
+         File[] files = directory.listFiles(
+-                (dir, name) -> name.endsWith(".game")
++                (dir, name) -> name.endsWith(".game") || name.endsWith(".game.part")
+         );
+         if (files != null) {
++            Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
++            long weekAgo = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000;
++            int kept = 0;
+             for (File file : files) {
+-                file.delete();
++                if (file.getName().endsWith(".game") && file.lastModified() > weekAgo && kept < 100) {
++                    kept++;
++                } else {
++                    file.delete();
++                }
+             }
+         }
      }
