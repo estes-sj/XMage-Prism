@@ -181,6 +181,9 @@ final class ViewMapper {
         for (PlayerView p : g.getPlayers()) {
             players.add(player(p, m));
         }
+        // the engine's turn list adds each player at the front (CircularList.add), so turns run backwards through
+        // the order the view lists: send them in turn order. shortcut: ignores Aeon Engine's reversed turn order
+        java.util.Collections.reverse(players);
         List<Dto.CombatGroup> combat = new ArrayList<>();
         for (CombatGroupView c : g.getCombat()) {
             combat.add(new Dto.CombatGroup(
