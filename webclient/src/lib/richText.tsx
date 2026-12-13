@@ -80,9 +80,12 @@ const ENTITIES: Record<string, string> = {
 
 const entities = (text: string) =>
   // the engine writes some without the semicolon ("&bull Return target..."), as browsers accept
-  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e: string) =>
-    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? m),
-  )
+  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (m, e: string) => {
+    if (e[0] !== '#') return ENTITIES[e.toLowerCase()] ?? m
+    const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1))
+    // fromCodePoint throws past U+10FFFF, and a throw here takes the whole page down for everyone who sees the line
+    return code <= 0x10ffff ? String.fromCodePoint(code) : m
+  })
 
 /** The engine's hint lines start with a marker that the Swing client swaps for a picture. */
 const HINT_ICONS: Record<string, string> = { ICON_GOOD: '✔', ICON_BAD: '✖', ICON_RESTRICT: '⛔', ICON_REQUIRE: '❗', ICON_DUNGEON_ROOM_CURRENT: '▶', ICON_DUNGEON_ROOM_NEXT: '▷' }
