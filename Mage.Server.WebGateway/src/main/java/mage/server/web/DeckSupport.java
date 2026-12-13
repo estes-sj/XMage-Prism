@@ -36,6 +36,8 @@ final class DeckSupport {
     /** the importers the web client may use, each is also the extension the engine picks its importer by */
     static final List<String> IMPORT_FORMATS = List.of("dck", "dec", "txt", "mtga", "cod", "o8d", "mwdeck", "dek", "json");
     private static final int MAX_TEXT = 200_000;
+    /** the card-line patterns backtrack on long lines and runs of spaces, no card line comes near this */
+    static final int MAX_LINE = 300;
 
     /**
      * Parses a decklist in any format the engine imports. `format` is one of IMPORT_FORMATS, or empty to recognise it from
@@ -46,13 +48,23 @@ final class DeckSupport {
         if (text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("The decklist is too long (over " + MAX_TEXT / 1000 + " KB)");
         }
+        text = SPACE_RUN.matcher(text).replaceAll(" ");
+        int longLine = longLine(text);
+        // a JSON or XML file may be one long line: it is imported as it is, the card-line rewrites never apply to it
+        boolean structured = text.stripLeading().startsWith("{") || text.stripLeading().startsWith("<");
+        if (longLine > 0 && !structured) {
+            throw new IllegalArgumentException("Line " + longLine + " is too long (over " + MAX_LINE + " characters)");
+        }
         // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
-        text = frontFaces(text);
+        if (longLine == 0) {
+            text = frontFaces(text);
+        }
         if (text.toLowerCase(Locale.ENGLISH).contains("<!doctype")) {
             throw new IllegalArgumentException("Deck files with a DOCTYPE are not accepted");
         }
-        String extension = format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(trimAll(text));
+        String extension = longLine > 0 ? sniff(text)
+                : format != null && IMPORT_FORMATS.contains(format.toLowerCase(Locale.ENGLISH)) ? format.toLowerCase(Locale.ENGLISH) : sniff(trimAll(text));
         if ((extension.equals("txt") || extension.equals("mtga")) && looksLikeSite(text)) {
             text = siteToDck(text);
             extension = "dck";
@@ -90,8 +102,26 @@ final class DeckSupport {
         }
     }
 
+    private static final Pattern SPACE_RUN = Pattern.compile("[ \\t\\x0B\\f\\r]{2,}");
+
+    /** the number of the first line longer than MAX_LINE, 0 when there is none */
+    static int longLine(String text) {
+        int number = 1;
+        int start = 0;
+        for (int i = 0; i <= text.length(); i++) {
+            if (i == text.length() || text.charAt(i) == '\n') {
+                if (i - start > MAX_LINE) {
+                    return number;
+                }
+                number++;
+                start = i + 1;
+            }
+        }
+        return 0;
+    }
+
     /** a card line naming both faces: count (and printing), the front, the back, then set, number or marks */
-    private static final Pattern TWO_FACES = Pattern.compile("^(\\s*(?:SB:\\s*)?\\d+x?\\s+(?:\\[[^\\]]*\\]\\s*)?)(.+?)\\s+//\\s+(.+?)(\\s+[(\\[*^].*)?$");
+    private static final Pattern TWO_FACES = Pattern.compile("^(\\s*+(?:SB:\\s*+)?\\d++x?\\s++(?:\\[[^\\]]*+\\]\\s*+)?)(.+?)\\s++//\\s++(.+?)(\\s+[(\\[*^].*)?$");
 
     /**
      * XMage names an adventure, omen or double-faced card by its front face, other sites write both ("Witch Enchanter //
@@ -256,7 +286,7 @@ final class DeckSupport {
      * "TOKEN: [M21:2] Goblin": the token art chosen in the deck editor, the second Goblin token of Core Set 2021.
      * "TOKEN: [MH3:9] Elephant 3/3": the same, only for the Elephants that are 3/3.
      */
-    private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^TOKEN:\\s*\\[([^\\]:]+):(\\d+)\\]\\s*(.+?)(?:\\s+([0-9X*+-]+/[0-9X*+-]+))?\\s*$");
+    private static final Pattern TOKEN_LINE = Pattern.compile("(?m)^TOKEN:(?=.{0," + MAX_LINE + "}$)[ \\t]*+\\[([^\\]:\\n]+):(\\d+)\\][ \\t]*+(\\S(?:.*?\\S)?)(?:[ \\t]++([0-9X*+-]+/[0-9X*+-]+))?[ \\t]*+$");
 
     static List<Dto.TokenPrint> tokens(String text) {
         List<Dto.TokenPrint> out = new ArrayList<>();
@@ -326,7 +356,7 @@ final class DeckSupport {
             "^(SB:\\s*)?(\\d+)x?\\s+(.+?)(?:\\s+\\(([A-Za-z0-9]{2,6})\\)(?:\\s+([^\\s\\[*^]+))?)?(?:\\s+\\*[A-Za-z]+\\*)?(?:\\s+\\[([^\\]]*)\\])?(?:\\s+\\^[^^]*\\^)?\\s*$");
     /** what Arena never writes: a lower case set code, a set code with no number, or a category, foil or tag after the card */
     private static final Pattern SITE_MARK = Pattern.compile(
-            "(?m)^(SB:\\s*)?\\d+x?\\s+[^\\[].*?(\\s\\([a-z0-9]{2,6}\\)|\\s\\([A-Za-z0-9]{2,6}\\)\\s*$|\\s\\[[^\\]:]*\\]\\s*(\\^[^^]*\\^)?\\s*$|\\s\\*[A-Za-z]+\\*|\\s\\^[^^]*\\^\\s*$)");
+            "(?m)^(SB:\\s*)?\\d+x?\\s+[^\\[].*?(\\s\\([a-z0-9]{2,6}\\)|\\s\\([A-Za-z0-9]{2,6}\\)\\s*$|\\s\\[[^\\]:\\n]*\\]\\s*(\\^[^^\\n]*\\^)?\\s*$|\\s\\*[A-Za-z]+\\*|\\s\\^[^^\\n]*\\^\\s*$)");
 
     static boolean looksLikeSite(String text) {
         return SITE_MARK.matcher(text).find();

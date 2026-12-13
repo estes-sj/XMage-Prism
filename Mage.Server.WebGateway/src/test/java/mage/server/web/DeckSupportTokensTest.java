@@ -26,4 +26,30 @@ class DeckSupportTokensTest {
                     .isInstanceOf(IllegalArgumentException.class).hasMessage("This deck file is not valid JSON");
         }
     }
+
+    @Test
+    void tokenLinesEndAtTheirLineAndIgnoreTrailingSpace() {
+        assertThat(DeckSupport.tokens("TOKEN: [M21:2] Goblin \t\r\nTOKEN:\t[MH3:9]  Elf Warrior\t1/1\r\n1 Forest"))
+                .containsExactly(new Dto.TokenPrint("Goblin", "M21", 2, null), new Dto.TokenPrint("Elf Warrior", "MH3", 9, "1/1"));
+    }
+
+    @Test
+    void backtrackingInputsStayFast() {
+        String spaces = " ".repeat(DeckSupport.MAX_LINE - 20);
+        String tokens = ("TOKEN: [a:1] x" + spaces + "y\n").repeat(50_000) + ("TOKEN: [aaaa\n").repeat(50_000);
+        String brackets = ("1 a" + " [".repeat(140) + "\n").repeat(600);
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+            assertThat(DeckSupport.tokens(tokens)).hasSize(50_000);
+            assertThat(DeckSupport.looksLikeSite(brackets)).isFalse();
+        });
+    }
+
+    @Test
+    void aLongLineIsRefusedUnlessTheFileIsJsonOrXml() {
+        String line = "1 Island" + " x".repeat(DeckSupport.MAX_LINE);
+        assertThatThrownBy(() -> DeckSupport.parse("4 Forest\n" + line, "txt", new java.util.ArrayList<>()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Line 2 is too long");
+        assertThat(DeckSupport.longLine("{\"a\": \"" + "x".repeat(1000) + "\"}")).isEqualTo(1);
+        assertThat(DeckSupport.longLine("4 Forest\r\n" + " ".repeat(DeckSupport.MAX_LINE) + "\n")).isZero();
+    }
 }
