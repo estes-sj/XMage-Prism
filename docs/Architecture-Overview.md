@@ -17,8 +17,10 @@ flowchart LR
     ENG[Engine, cards, AI]
   end
   SWING[Swing client]
+  BOT[Oxide bot]
 
   SPA <-->|WebSocket, JSON| GW
+  BOT <-->|WebSocket, JSON, bot key| GW
   SWING <-->|JBoss Remoting :17171| MSI
   GW -->|commands| MSI
   GW -->|createSession| SMG

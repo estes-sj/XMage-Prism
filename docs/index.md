@@ -37,6 +37,7 @@ The engine is changed only by a handful of small fixes and one opt-in hook, list
 |---|---|
 | Play, or try the screen with no server | [The offline demo](Guide-Offline-Demo), [Using the game screen](Guide-Using-the-Client) |
 | Run the server | [Running with Docker](Guide-Running-with-Docker) |
+| Play the computer | [Computer opponents](Guide-Computer-Opponents) |
 | Work on the client | [Developing the client](Guide-Developing-the-Client), [Battlefield layout](Architecture-Client-Layout) |
 | Understand the protocol | [Wire protocol](Architecture-Wire-Protocol), [Engine quirks](Architecture-Engine-Quirks) |
 | Run the tests | [Testing](Guide-Testing) |

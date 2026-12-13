@@ -25,7 +25,7 @@ Maven cache.
 If port 8080 is already used on your machine, pick another one: `WEB_PORT=9090 docker compose up --build`
 and open `http://localhost:9090`.
 
-The game shows a *Documentation* link on its login page and in a game. It opens this wiki, or `DOCS_URL` when set.
+The game shows a *Documentation* link on its login page and in a game. It opens this documentation site, or `DOCS_URL` when set.
 
 State lives in three volumes: `xmage-db` (card database and user data), `xmage-saved`, and `xmage-images` (card pictures,
 see below). The first start is slow because the server indexes every card into the
@@ -36,6 +36,8 @@ database, and the `xmage-db` volume keeps that work for later starts.
 The server gets a 4 GB Java heap (`XMAGE_HEAP`), which held 50 games against the computer at once in a load test (two-player
 duels, median 40 s for 12 turns). Set `XMAGE_HEAP=6g` or more for more games, and leave room for the rest of the process:
 the server uses about 1 GB more than its heap.
+The container itself is capped at 6 GB (`XMAGE_MEM_LIMIT`), so a busy server cannot starve the rest of the machine:
+keep the cap about 2 GB above the heap when you raise either.
 
 The image also passes `JAVA_GC`, which lets an allocation wait longer for the GC locker. The engine zips every message it
 sends, zipping holds that lock, and with many games at once Java 17 gave up after two waits and stopped the server with an
@@ -79,6 +81,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 |---|---|
 | `WEB_PORT` | The host port of the web client and gateway, 8080 when unset |
 | `XMAGE_HEAP` | The Java heap, `4g` when unset, see Memory above |
+| `XMAGE_MEM_LIMIT` | The container's memory cap, `6g` when unset, see Memory above |
 | `SWING_BIND` | Where the original client's ports listen, `127.0.0.1` when unset. Set `0.0.0.0` to let original clients on other machines connect; this needs `ADMIN_PASSWORD` |
 | `SWING_HOST` | The address original clients reach the server at, `localhost` when unset. The original client opens a second connection to the name the server gives it, which is the container's host name, so set this to the server's address or DNS name with `SWING_BIND=0.0.0.0` |
 | `ADMIN_PASSWORD` | The password of the original client's admin console. With `SWING_BIND` open and no password the server refuses to start, because an empty password lets anyone in |
@@ -87,9 +90,49 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `OPENAI_API_KEY` | Turns on suggested replacements in the deck editor for cards XMage does not have. The card's name, colours and deck type are sent to OpenAI. Without it, only Scryfall's card is shown |
 | `OPENAI_MODEL` | The model for those suggestions, `gpt-4.1-mini` when unset |
 | `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
-| `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB, guests can upload too |
-| `DOCS_URL` | Where the Documentation links go, this wiki when unset |
+| `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB |
+| `TOKEN_ART_NAMES` | Registered names that may upload and use their own token art, comma separated. Restart the server after a change. `*` lets every name in, guests too, which is meant for test servers. Empty: nobody. `DONORS` is the old name and is still read while this one is empty |
+| `DOCS_URL` | Where the Documentation links go, this documentation site when unset |
 | `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
+| `HOSTED_URL` | Another XMage Prism the sign-in page offers as a choice, for example `https://prism.example.org`. Choosing it opens that site |
+| `REMOTE_SERVERS` | Other XMage servers players may sign in on through this one, as `Name=host:port,Name=host:port`. Unset: the public beta server and XDHS. `none` offers no other server |
+| `REMOTE_CUSTOM` | `true` lets players type the address of any other public XMage server. Addresses on this machine or a private network are always refused |
+| `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` | Cloudflare Turnstile on the sign-in and on registering a name, see below. On only when both are set |
+| `TURNSTILE_HOSTNAMES` | The page hosts a Turnstile token may come from, comma separated. Empty allows any |
+| `BOT_KEYS` | Keys that outside computer players such as Oxide sign in with, comma separated. Empty: no outside bots |
+| `OXIDE_BOT_KEY`, `OXIDE_DIR` | For the `oxide` service: its key (one of `BOT_KEYS`), and the folder of the Oxide repository, `../xmage-oxide` when unset |
+
+## Signing in on other servers
+
+The sign-in page has a **Server** choice. Besides this server it lists `REMOTE_SERVERS`, and with `REMOTE_CUSTOM=true` a
+field for any address. A player on another XMage server still uses this page: the gateway connects to that server for
+them over the original client's protocol. That server must run the same XMage version, its games follow its own engine
+without this server's fixes, and it may have no computer players. Saved boards, table toys, token art and the registered
+name stay on this server.
+
+## Behind a proxy or Cloudflare
+
+The gateway records each web player's address for the sign-in limits and Turnstile. Behind nginx, Cloudflare or another
+proxy it reads `CF-Connecting-IP` or `X-Forwarded-For`, but only when the connection itself comes from a private address,
+so a player who reaches the port directly cannot fake one. Do not publish port 8080 to the internet next to the proxy.
+
+**Turnstile:** with `TURNSTILE_SITEKEY` and `TURNSTILE_SECRET` set, the sign-in page shows Cloudflare's check for guests
+and for registering a name. A passed check earns a signed pass for that address that lasts 12 hours, which reconnects and
+later sign-ins use. Connections from this machine or the local network without proxy headers (health checks, the smoke
+test), bots with a key and a recovery code reset need no check. Cloudflare's test keys do not pass the server's check of
+the token, so try it with real keys.
+
+## Computer players from outside
+
+Oxide, a computer player written in Rust, lives in its own repository. Clone it next to this one (or set `OXIDE_DIR`), put
+a key in `BOT_KEYS` and the same key in `OXIDE_BOT_KEY`, then start it with the `bots` profile:
+
+```bash
+docker compose --profile bots up -d --build
+```
+
+The lobby offers **Oxide (bot)** while it is signed in and free. Any program can be a bot the same way, see
+[Bots](Architecture-Wire-Protocol#bots).
 
 ## Message of the day
 

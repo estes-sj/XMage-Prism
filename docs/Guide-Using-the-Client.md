@@ -30,9 +30,11 @@ The inspector keeps the last card, so you can move away and still read it.
 
 - Identical lands and tokens **stack** (five at most) with a count badge. The newest card of a pile is on top.
 - Cards **shrink on their own** until everything fits without scrolling, and grow back when there is room. Below a minimum size
-  the battlefield scrolls. *Settings → Display* sets the largest size.
+  the battlefield scrolls. *Settings → Board → Battlefield card size* sets the largest size.
 - Lands and other permanents **share rows** with the creatures when the window is wide, which fits larger cards. Turn it off in
-  *Settings → Display* for the original client's rows.
+  *Settings → Board* for the original client's rows.
+- *Settings → Board → Board layout* arranges the opponents' boards. In **Focus**, the board of the opponent whose turn it
+  is, or whom you attack, comes to the front.
 - Auras and equipment sit behind the permanent they are attached to.
 - Tapped cards are turned, attackers carry a sword and a red outline, blockers a shield and a blue one.
 - Seats get height in proportion to what is on them, so a crowded board is not squeezed into half the screen.
@@ -42,7 +44,7 @@ amber. In a pile, the cards you can use are raised above the rest.
 
 ## The 3D table
 
-Press **3D** at the top of a game, or pick *Settings → Display → Table (3D)*, to see the game as a table instead of the flat
+Press **3D** at the top of a game, or pick *Settings → Board → Table (3D)*, to see the game as a table instead of the flat
 board. Press **2D** to go back. The choice is remembered in this browser. On a phone there is no 3D button. In a browser
 without WebGL 2, or when the browser draws without the graphics card, the 3D button is greyed out and says why.
 
@@ -134,14 +136,46 @@ Browsers keep some F keys (F11 is fullscreen), so every F key also has a letter.
 
 ## The lobby and the game menu
 
-The lobby has the table list with the original's filters, a chat shared by everyone signed in, the list of players, and the finished matches. **New game** has a **Table options** section with the same options as the original's New table dialog, and quick starts for two and four players.
+The bar at the top of the lobby has four pages:
 
-In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see Recovering a broken game), asking to see a hand, viewing sideboards, and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. Tables with spectators allowed can be watched from the **Watch** button, and a spectator can switch between the hands players shared.
+- **Play:** the kind of game (Duel, Commander Duel, Free For All, Commander Free For All), the deck you play and the
+  **Play** button. **Edit** next to the game summary opens every option of the original's New table dialog, the
+  computer opponents (see [Computer opponents](Guide-Computer-Opponents)) and presets. Below, **Join a table** lists the
+  tables waiting for players. While your own table fills, it takes the place of the form, with a link to send and
+  **Start** once every seat is taken.
+- **Tables:** every table, with the original's filters. A running game that allows spectators can be watched with **Watch**.
+- **Decks:** your saved decks and the samples, to play, edit or remove.
+- **Replays:** your finished matches.
+
+The star button shows **What's new**, the gear opens **Settings**, and your avatar opens a menu with **Account** (registered
+names), **Keyboard shortcuts**, **Send feedback**, **About XMage Prism** and **Sign out**. The chat shared by everyone
+signed in and the list of players sit on the right.
+
+In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
+
+## Settings
+
+The gear in the lobby, or in a game, opens the settings. They are kept in your browser, and the skip settings are sent to
+the server too. The first visit offers a short setup with the most used ones.
+
+| Section | What it holds |
+|---|---|
+| Game | Automatic mana payment, passing after a cast, trigger ordering, who may ask to see your hand, and when skipping stops |
+| Steps | The step stops on your turn and on opponents' turns, with three presets |
+| Board | Flat board or 3D table, the largest card size, the board layout, piles and shared rows, token art, dice toys, arrows, the last actions and player colours |
+| Look | The theme, the arena behind the table and your avatar |
+| Sound & motion | Animations and their speed, **Screen shake** (a board wipe, a big hit to you, a player knocked out), the sounds (Modern, made in the browser, or Classic, the original's recordings), their volume, and the your-move sound |
+| Account | Your name, password and recovery code, and where your decks are kept |
+| Keyboard | Every key, see below |
+
+Your system's reduced motion setting turns the animations off too. They never hold up a question.
 
 ## Accounts and the recovery code
 
-You do not need an account. Anyone can sign in with a name and play. Tick **Register this name with that password** on the sign-in screen to keep the name for yourself and to keep saved decks on the server.
+You do not need an account. Anyone can sign in with a name and play. To keep the name for yourself and your saved decks on the server, open **I have a registered name** on the sign-in screen, type a password and tick **Register this name with that password**. A server can ask for a Cloudflare check on the sign-in page before it lets a guest in or registers a name.
+
+The **Server** choice on the sign-in page can also sign you in on another XMage server through this one, when the server offers that. Games there follow that server's engine, without this server's fixes, and may have no computer opponents.
 
 Registering shows a **recovery code**, once. It looks like `ABCD-EFGH-JKMN-PQRS-TUVW`. The server keeps only a salted hash of it, so nobody can read it back, and the page asks you to confirm that you saved it. If you forget your password, choose **Forgot password?** on the sign-in screen. Enter the name, the code and a new password. You are signed in and get a new code, because each code works once.
 
-Registered players also have an **Account** button in the lobby. It changes the password, or makes a new recovery code (a name registered before recovery codes existed needs this). Both ask for the current password, and both make the old code stop working. After five wrong passwords, or five wrong recovery codes, for a name, the server refuses that kind of guess for that name for 15 minutes, even when the next one is right. Playing without a registered name is not affected.
+Registered players also have **Account** in the avatar menu and in Settings. It changes the password, or makes a new recovery code (a name registered before recovery codes existed needs this). Both ask for the current password, and both make the old code stop working. After five wrong passwords, or five wrong recovery codes, for a name, the server refuses that kind of guess for that name for 15 minutes, even when the next one is right. Playing without a registered name is not affected.

@@ -5,8 +5,9 @@ nav_order: 5
 
 # Decks and the deck editor
 
-Open **Deck editor** in the lobby. It follows the original client's editor: a card selector on the left, the deck and its
-sideboard on the right.
+Open the deck editor from the lobby: **Edit in deck editor** under the deck you play, the **+** chip to build a new
+deck, or a deck on the **Decks** page. It follows the original client's editor: a card selector on the left, the deck and
+its sideboard on the right.
 
 ## Building a deck
 
@@ -20,6 +21,8 @@ sideboard on the right.
   every card back. The deck shows as piles or a
   list, sorted by card type, casting cost, colour, rarity or name.
 - The panel above the deck shows the totals, the mana curve, the cards and mana symbols per colour, and the card types.
+- A Commander deck shows its **bracket** (1-2, 3 or 4-5), read from its Game Changers, tutors, fast mana, mass land
+  denial and extra turns. Point at it for the reasons. The lobby shows the same bracket next to the deck you play.
 
 ## Printings
 
@@ -50,10 +53,11 @@ picker, to see it in the card viewer, and hold **Z** to enlarge it. Randomize pr
 choice is saved with the deck as `TOKEN: [SET:n] Name` lines, and in a game every player sees your tokens with that art.
 Tokens cannot be added to a deck as cards: a token line in an imported list is left out.
 
-**Your own art.** A token's picker also has **Upload your own art**: choose a PNG, JPEG, GIF or WebP picture (a big one
+**Your own art.** For the names the server allows (`TOKEN_ART_NAMES`, see
+[Running with Docker](Guide-Running-with-Docker#settings-in-env)), a token's picker also has **Upload your own art**: choose a PNG, JPEG, GIF or WebP picture (a big one
 is shrunk to under 2 MB first) and it shows under **Your art**, ready to pick like any printing. The deck keeps it as
 `TOKEN: [CUSTOM:id] Name`, and everyone in the game sees it. Each picture belongs to the token name it was uploaded for.
-You can keep 20, guests too; **Token art** in the editor's toolbar lists them all with a **Delete** button. A deck that
+Each name can keep 20; **Token art** in the editor's toolbar lists them all with a **Delete** button. A deck that
 uses a deleted picture shows that token without art.
 
 ## Lands, generating, validating
@@ -98,8 +102,10 @@ Imports are limited to 200 KB, the importer is picked from a fixed list of forma
 
 ## Saving
 
-**Save** keeps the deck in this browser, under its name. **Load** lists your saved decks and the samples, and the lobby's
-**Saved decks** box uses them too. Saved decks live in this browser only; use **Export** to keep or share one.
+**Save** keeps the deck under its name, up to 10 decks. With a registered name they are kept on the server, so they follow
+you to any browser; a guest's decks stay in this browser. After you register, **Copy to the server** on the lobby's
+**Saved decks** list moves the browser's decks over. **Load** lists your saved decks and the samples, and the lobby's
+deck chips and **Decks** page use them too. Use **Export** to keep a copy elsewhere or to share one.
 
 **Use this deck** puts the deck in the lobby's box, ready for a table, in the `.dck` form so each card keeps its printing.
 

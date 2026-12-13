@@ -13,7 +13,7 @@ Refreshing the page, or the **Restart** button in the top bar, starts over from 
 
 ## Opening it
 
-- From the login page, under the Connect button: *A normal board*, *Zombie swarm*, *An attack*, *An attack, blocked*, *A spell on the stack*.
+- From the sign-in page, under *No server? Play a captured game offline*: *A normal board*, *Zombie swarm*, *An attack*, *An attack, blocked*, *A spell on the stack*.
 - Or by address: `/#/demo/board`, `/#/demo/swarm`, `/#/demo/attack`, `/#/demo/block`, `/#/demo/target`.
 - `?noprompt` hides the pending trigger prompt of the swarm (its 80 abilities are then already on the stack).
 

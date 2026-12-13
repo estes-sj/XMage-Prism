@@ -16,6 +16,8 @@ npx playwright install chromium
 BASE_URL=http://localhost:8080 npm run e2e
 ```
 
+There are about fifty specs in `webclient/e2e/`. These are the main ones:
+
 | Spec | What it covers |
 |---|---|
 | `vs-ai.spec.ts` | Sign in, load a deck, play against the computer, concede |
@@ -24,6 +26,10 @@ BASE_URL=http://localhost:8080 npm run e2e
 | `protocol.spec.ts` | The server announces its protocol version and refuses a mismatched client |
 | `demo-play.spec.ts` | The offline demo is playable: lands, spells with targets, the stack, attacking and blocking, the trigger swarm, concede, restart |
 | `ui.spec.ts` | Layout at three screen sizes, hover and zoom, zone viewers, the trigger dialog, arrows and settings, on captured games with no server play |
+| `computers.spec.ts`, `bracket-rule.spec.ts` | Your deck's bracket, a precon for the computer at a bracket, two computers with their own brackets, presets, the computers' names and AI tag, and a table that allows only some brackets |
+| `account.spec.ts`, `servers.spec.ts` | Registering, the recovery code and password changes; the server choice on the sign-in page |
+| `deck-editor.spec.ts`, `token-art.spec.ts` | The deck editor, printings and token art. The token art specs upload, so the server needs `TOKEN_ART_NAMES=*` |
+| `a11y.spec.ts`, `phones.spec.ts` | Accessibility checks of every screen and window, and the lobby, deck editor and a game at phone size |
 
 Every spec imports `test` from `e2e/test.ts`, which fails a test when a page throws, logs a console error, gets an
 HTTP error (other than the 404s of the card picture fallbacks), or receives a server callback the client has no
@@ -58,7 +64,7 @@ Layout rules are also unit tested: `npm test` in `webclient/`.
 ## Gateway scripts
 
 `Mage.Server.WebGateway/tools/` has Node scripts that talk to the gateway directly, and a Java client that
-checks the classic remoting protocol still works. See its README. Two of them are for test stacks only:
+checks the classic remoting protocol still works. Its README lists them all, the bot checks included. Two of them are for test stacks only:
 
 - `soak.mjs [url] [games] [turns]` plays many games against the computer with random decks and counts error replies,
   `GAME_ERROR`, unmapped callbacks and prompts that never end.
@@ -67,6 +73,6 @@ checks the classic remoting protocol still works. See its README. Two of them ar
 
 ## Continuous integration
 
-`.github/workflows/build.yml` builds the docs, the image, and runs the scripts and browser tests against
-the running container. `upstream-drift.yml` checks every week that `patches/` still applies to the newest
+`.github/workflows/build.yml` builds the image, and runs the scripts and browser tests against the running container.
+GitHub Pages builds this site from `docs/` on its own. `upstream-drift.yml` checks every week that `patches/` still applies to the newest
 `magefree/mage` master, and fails when a patch does not.

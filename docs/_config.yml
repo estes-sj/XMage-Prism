@@ -1,10 +1,13 @@
 # GitHub Pages (Settings > Pages: deploy from branch master, folder /docs)
 title: XMage Prism
 description: Play Magic in the browser on the XMage engine
-remote_theme: just-the-docs/just-the-docs
+remote_theme: just-the-docs/just-the-docs@v0.12.0
 color_scheme: dark
 plugins: [jekyll-remote-theme]
 aux_links:
   "GitHub": https://github.com/estes-sj/xmage-prism
   "Play": https://xmageprism.com
 exclude: [media]
+# draws ```mermaid blocks (the theme leaves them as plain code without this)
+mermaid:
+  version: "11.4.1"

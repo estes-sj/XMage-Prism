@@ -7,8 +7,8 @@ nav_order: 13
 
 All messages are JSON text frames on `ws://<host>:8080/ws`. The Java records in
 `Mage.Server.WebGateway/.../dto/Dto.java` define every payload, and the web client's
-`webclient/src/protocol/dto.ts` is generated from them by the Maven build. Do not edit
-the generated file by hand.
+`webclient/src/protocol/dto.ts` is generated from them by the Maven build. A few optional fields and comments in it are
+written by hand and the generator drops them, so check its diff after a build.
 
 ## Envelope
 
@@ -63,6 +63,7 @@ Anything that changes the meaning of an existing message bumps it.
 | `CHATMESSAGE`, `SERVER_MESSAGE` | `Chat` | Chat and server notices |
 | `boardLoaded` | `gameId`, `ok`, `message` | A saved board was put into the game (`ok` true), or failed part way. Sent to every web client in the game, the same line also goes to the game log |
 | `toys` | `Toys`: `gameId`, `toys` (a list of `Toy`) | The table toys of a game changed, and once to a session when it joins or watches a game. The whole list each time |
+| `botInvite` | `tableId`, `gameType`, `deckType`, `deckText`, `skill`, `password`, `owner` | Only to a bot: a person added it to a table, see Bots below |
 
 ## Client to server
 
@@ -71,7 +72,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 
 | `type` | Payload | Server call |
 |---|---|---|
-| `connect` | `username`, `protocol`, optional `password`, `restoreSessionId` | `connectUser`, then `connectSetUserData`. The reply says `connected` and `registered` (logged in with a registered name's password) |
+| `connect` | `username`, `protocol`, optional `password`, `restoreSessionId`, `remote` (another XMage server, `host:port`), `turnstile` or `pass`, `botKey` | `connectUser`, then `connectSetUserData`. The reply says `connected` and `registered` (logged in with a registered name's password). With Turnstile on, a sign-in from outside needs a `turnstile` token or the signed `pass` an earlier reply gave, valid 12 hours for that address. `botKey` signs in an outside bot, see Bots below |
 | `register` | `username`, `password` (8+ characters) | adds a row to `AuthorizedUserRepository`. A registered name then needs its password in `connect`, an unregistered one stays open to anyone |
 | `serverState` | none | `getServerState` |
 | `ping` | optional `info` | `ping` |
@@ -79,7 +80,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `savedDecks` | none | The registered player's saved decks (`SavedDeck`: `name`, `text` in the .dck format, `cards`, `updated`), kept in `saved/decks`. Refused for an unregistered name, the web client keeps those in the browser |
 | `savedDeckPut` | `name`, `text`, `cards`, optional `oldName` | Saves or replaces the deck of that name, `oldName` renames. At most 10 decks, an 11th is refused. Replies with the list |
 | `savedDeckDelete` | `name` | Deletes it, replies with the list |
-| `tokenArts` | none | The token pictures this name uploaded (`TokenArt`: `id`, `name` of the token, `created`). Guests too: pictures belong to the name, registered or not |
+| `tokenArts` | none | The token pictures this name uploaded (`TokenArt`: `id`, `name` of the token, `created`). Only names in `TOKEN_ART_NAMES` may upload and use them; the `connect` reply says `tokenArt` |
 | `tokenArtPut` | `name` (token name, up to 60 characters), `data` (base64, 2 MB at most, PNG, JPEG, GIF or WebP by their bytes) | Keeps the picture in `saved/tokens` under a new id that is never used again. At most 20 per name and 2,000 in all. Replies with the list |
 | `tokenArtDelete` | `id` | Deletes one of this name's pictures (another name's id does nothing), replies with the list |
 | `lobby` | none | `serverGetMainRoomId`, `roomGetAllTables` |
@@ -101,12 +102,40 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `toyMove` | `gameId`, `id`, `on`, `x`, `z` | Moves a toy to another card or seat |
 | `toyUpdate` | `gameId`, `id`, optional `value`, `text` | A counter's number or label, a note's text. A die only changes by rolling |
 | `toyRemove` | `gameId`, `id` | Takes a toy off the table |
+| `diceRoll` | `gameId`, `id` | Rolls a die (a coin is a die with 2 sides), replies with `value` |
 
 A deck picks an uploaded picture with the line `TOKEN: [CUSTOM:id] Name`: the engine stamps the set code `CUSTOM` and
 the id as the image number on the token, like any other token printing, and every client loads the picture from
 `GET /token-art/{id}` (an HTTP route beside `/img`, cached for a year since ids never repeat, served with
 `X-Content-Type-Options: nosniff`, 404 for an unknown or deleted id).
-| `diceRoll` | `gameId`, `id` | Rolls a die (a coin is a die with 2 sides), replies with `value` |
+
+### More commands
+
+These follow the same pattern. Their payloads are the records in `Dto.java`, and `WebSession.java` holds the dispatch.
+
+| Area | Commands |
+|---|---|
+| Accounts | `resetPassword` (name, recovery code, new password), `changePassword`, `newRecoveryCode`, `signOut` |
+| Settings | `setSettings` (the skip and stop settings, sent again after a reconnect) |
+| Lobby | `chatFindByRoom`, `chatLeave`, `roomUsers`, `serverMessages`, `finishedMatches`, `swapSeats`, `watchTable`, `gameWatchStart`, `gameWatchStop` |
+| Decks | `deckLegality` (every deck type), `deckBracket` (the Commander bracket of a list), `deckExport`, `deckGenerate`, `deckSave` and `deckSubmit` (sideboarding), `cardSearch`, `cardSets`, `cardPrints`, `tokenPrints`, `cardSuggest` (a replacement for a card XMage lacks, needs `OPENAI_API_KEY`) |
+| Computers | `botDeck` (a precon or random deck at a bracket, to look at before the game), `presets`, `presetPut`, `presetDelete` (saved lobby setups of a registered name) |
+| Replays | `replayInit`, `replayStart`, `replayNext`, `replayPrevious`, `replaySkip`, `replayStop` |
+| Saved boards | `boardSnapshots`, `boardRestore`, see [Recovering a broken game](Guide-Recovering-a-Game) |
+| Test mode | `cheat` runs the cheats in `config/init.txt`; the engine ignores it unless the server runs in test mode |
+
+## Bots
+
+An outside computer player, such as Oxide (the separate `xmage-oxide` project, written in Rust), is a WebSocket client like the
+browser. It signs in with `connect` and a `botKey` from the server's `BOT_KEYS`, and the engine sees it as a person. The
+lobby offers it as **Oxide (bot)** while one is signed in and free. When a person picks it, the gateway sends it
+`botInvite` and the bot joins the table; it sends `botReady` when it is free again.
+
+To look ahead without cheating, a bot asks the gateway for a search tree over copies of the current game: `simOpen`
+(while it has a question to answer) gives a `treeId`, `simExpand` plays moves on the copies and replies with what it
+found plus `wallMs` and `nodeMs`, and `simClose` drops the tree. Hidden cards in the copies are shuffled, so the bot
+never sees a hand or the order of a library. `Mage.Server.WebGateway/tools/bot-invite.mjs` and `bot-sim.mjs` check
+both halves against a server with `BOT_KEYS` set.
 
 ## Table toys
 
