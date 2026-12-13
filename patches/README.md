@@ -61,5 +61,5 @@ If an upstream update changes one of these, re-check the gateway:
 - `mage.interfaces.callback.ClientCallback` (zipped payloads, `decompressData`)
 - `GameController#sendFreshGameViews`, `Game#cheat` and `TableEvent` UPDATE, used by `GameSnapshots` to save and load boards
 
-Why each of these is fragile, and what the gateway does about it, is in the wiki page
-[Engine quirks](https://github.com/estes-sj/xmage-prism/wiki/Architecture-Engine-Quirks).
+Why each of these is fragile, and what the gateway does about it, is in the docs page
+[Engine quirks](https://estes-sj.github.io/xmage-prism/Architecture-Engine-Quirks).

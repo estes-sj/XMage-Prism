@@ -23,8 +23,10 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-11',
+    date: '2026-12-13',
     items: [
+      feature('XMage Prism now lives at xmageprism.com; the old address points you there'),
+      fix('Help links open the new docs site'),
       feature('The table shakes on a board wipe, a big hit to you and a player knocked out (Screen shake in Sound & motion, on by default)'),
       fix('Play and Start keep their gold when they light up (they had turned dark and see-through); a Play that cannot start yet is a calm dark button that says what is missing'),
       fix('The settings button is a gear again, not a sun'),

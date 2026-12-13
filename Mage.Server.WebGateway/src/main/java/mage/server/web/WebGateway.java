@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  * <li>{@code xmage.web.port} - listen port, default 8080</li>
  * <li>{@code xmage.web.static} - optional directory with the built web client, served at /</li>
- * <li>{@code xmage.web.docsUrl} - where the page's Help links go; empty uses the project wiki</li>
+ * <li>{@code xmage.web.docsUrl} - where the page's Help links go; empty uses the project's docs site</li>
  * <li>{@code xmage.web.imageCache} - where fetched card images are kept, default {@code imagecache}</li>
  * <li>{@code xmage.web.scryfallSync} - false stops the weekly read of Scryfall's bulk file, see ScryfallPrints</li>
  * </ul>

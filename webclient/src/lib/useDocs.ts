@@ -30,7 +30,7 @@ export function useSignInPlaces(): SignInPlaces {
 
 let loaded: Promise<ServerConfig> | null = null
 
-const WIKI = 'https://github.com/estes-sj/xmage-prism/wiki'
+const DOCS = 'https://estes-sj.github.io/xmage-prism/'
 
 /** The server's /config.json, empty when it cannot be asked (the page is then probably served by the dev server). */
 function loadConfig(): Promise<ServerConfig> {
@@ -42,8 +42,8 @@ function loadConfig(): Promise<ServerConfig> {
   return loaded
 }
 
-/** Where the documentation is: the server's DOCS_URL, else the project wiki. */
-const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || WIKI)
+/** Where the documentation is: the server's DOCS_URL, else the project's docs site. */
+const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || DOCS)
 
 /** The server's LOBBY_NOTICE, a line shown above the lobby; empty for none. */
 export function useLobbyNotice(): string {

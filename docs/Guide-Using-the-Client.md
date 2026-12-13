@@ -1,0 +1,147 @@
+---
+title: "Using the game screen"
+nav_order: 4
+---
+
+# Using the game screen
+
+To try it without a server, open a demo from the login page: a captured game that you can play, with a small stand-in for the
+rules. See [the offline demo](Guide-Offline-Demo) for a walkthrough and what it does and does not simulate.
+
+The screen follows the original client: your battlefield at the bottom, your opponent's at the top, each next to a panel
+with their life and zones, the hand along the bottom, and the card, stack and log on the right.
+
+## Card pictures
+
+Pictures are fetched through the server and cached, see [running with Docker](Guide-Running-with-Docker#card-images). While a
+picture is on its way, or when none exists, the card is drawn as text with its mana cost, type and rules.
+
+## Reading cards
+
+| Do | Result |
+|---|---|
+| Point at any card | It appears large in the **inspector** at the top right, with its text, counters, attachments and commander tax |
+| Hold **Z** | The card under the pointer fills the middle of the screen, like picking it up off a table. Move to another card to swap it |
+| Point at a stack item | The inspector shows the card the ability comes from, like the original |
+
+The inspector keeps the last card, so you can move away and still read it.
+
+## The table
+
+- Identical lands and tokens **stack** (five at most) with a count badge. The newest card of a pile is on top.
+- Cards **shrink on their own** until everything fits without scrolling, and grow back when there is room. Below a minimum size
+  the battlefield scrolls. *Settings → Display* sets the largest size.
+- Lands and other permanents **share rows** with the creatures when the window is wide, which fits larger cards. Turn it off in
+  *Settings → Display* for the original client's rows.
+- Auras and equipment sit behind the permanent they are attached to.
+- Tapped cards are turned, attackers carry a sword and a red outline, blockers a shield and a blue one.
+- Seats get height in proportion to what is on them, so a crowded board is not squeezed into half the screen.
+
+Cards that you can act on glow green (cast, activate, attack, block), cards you can target glow red, and sources you can pay with glow
+amber. In a pile, the cards you can use are raised above the rest.
+
+## The 3D table
+
+Press **3D** at the top of a game, or pick *Settings → Display → Table (3D)*, to see the game as a table instead of the flat
+board. Press **2D** to go back. The choice is remembered in this browser. On a phone there is no 3D button. In a browser
+without WebGL 2, or when the browser draws without the graphics card, the 3D button is greyed out and says why.
+
+- Seats go around the table in turn order, with you at the bottom and the next player to your left. Up to four
+  players sit at a long table, two to a side: with four, the next player sits beside you and the other two across.
+- Click cards, a player's life plate, and the graveyard and exile piles the same way as on the flat board. The prompts,
+  the panels on the left, the inspector and every key work the same.
+- Your hand stands at your seat and stays in the bar below. Click a playable card, or drag it onto the table from
+  either place, to play it.
+- Drag your own permanents to arrange them. Only you see it, it lasts for this game, and **Reset layout** puts them back.
+  Sharing the arrangement with opponents may come later.
+- **Camera:** drag to pan, scroll to zoom. **H** your seat, **V** from above, **B** your battlefield, **F** the next
+  opponent, **O** free orbit (drag to turn around the table, right drag to pan). The same are buttons at the top right.
+- **Toys** (top left, players only): a d6, a d20, a coin, a counter and a note, seen by everyone in the game, spectators
+  included. Click a die to roll it (the roll goes in the chat), click a counter for +1 and right click for −1, click a
+  note to edit it, shift-click any toy to remove it, and drag a toy onto a card or another seat. Toys are not part of
+  the game, the engine's counters stay the real ones. They reset with each game and after a server restart. In the
+  flat board they show in the player panels and work the same.
+- **Card dice and coins:** a card that rolls a die or flips a coin is rolled by the engine, and the result is in the log.
+  Turn on **Show the dice and coins cards roll as table toys** in Settings to also see each result as a toy for a few
+  seconds: a real die or coin on the 3D table, large at the top of the flat board. The toy only shows the engine's
+  result, nobody can roll it again.
+- If the table draws too slowly, it offers to switch to the flat board.
+
+## Screenshots
+
+The camera button at the top right of a game, next to the keyboard help, saves a picture of the screen as a PNG named
+after the turn and the time (`xmage-turn-7-2026-11-20-1530.png`). It includes open dialogs and the 3D table.
+
+## Player panels
+
+Each panel shows life, the match clock, hand, library, graveyard, exile and command zone counts, the player's counters (poison,
+energy, experience, rad, tickets and others), the mana pool, monarch and initiative. Beyond the original it also shows:
+
+- **Untapped lands and the mana they can make**, read from their abilities. It is a guide: it counts a source once per colour it
+  offers and knows nothing about costs.
+- **Commander damage** taken from each commander, in red close to 21.
+- The commander and its **tax** in the command zone.
+
+Click the graveyard, exile or command count to open a viewer with the cards large enough to read. The mana pool buttons pay with
+that colour while a payment is pending.
+
+## Prompts
+
+- The bar above the hand says what the game wants, and uses the engine's own button labels (for example *Mulligan* and *Keep*).
+  It is blue when the game waits for you and green when it waits for someone else.
+- Choices, numbers, piles and lists of cards open as dialogs. The page behind stays visible and hover still works.
+- **Triggered abilities to order** show each ability with the card it comes from. Identical ones are grouped with a count, any of
+  them is a valid choice. Right-click one for the original's automatic ordering: always first or last, for this ability or for every
+  ability with the same text, and reset.
+
+## Skipping and stops
+
+The skip buttons are the original's, with its keys. The phase column shows the current step; the dot under a step shows whether the
+game stops there on your turn, and clicking toggles it (shift-click for opponents' turns). *Settings → Steps* has the whole table
+and three presets. Settings are sent to the server and kept in your browser, so they come back after a reconnect.
+
+## Keyboard
+
+| Keys | |
+|---|---|
+| Enter, Space | Done |
+| Esc | Cancel, or close a window |
+| Z (hold) | Enlarge the hovered card |
+| F4 or N | Skip to the next turn |
+| F5 or E | Skip to the end step |
+| F7 or M | Skip to the next main phase |
+| F9 or T | Skip to your turn |
+| F10 or S | Skip until the stack is resolved |
+| F11 or P | Skip to the end step before your turn |
+| F3 or X | Cancel skipping |
+| G, Shift+G | Your graveyard, the opponent's |
+| K, Shift+K | Your exile, the opponent's |
+| C | Your command zone |
+| L | Switch between log and chat |
+| ? | Show this list |
+
+Browsers keep some F keys (F11 is fullscreen), so every F key also has a letter. Keys are ignored while typing in the chat.
+
+## Like the original
+
+- A creature with **summoning sickness** wears the original's hourglass.
+- The prompt box is tinted by step, as in the original: **blue** in the main phases, **red** in combat, **green** in the other steps.
+- **Undo** appears in the prompt box while the engine holds a state to go back to and the stack is empty (for example after
+  tapping a land for mana). It sends the engine's own undo. The engine's code calls undo from the network thread a "critical
+  bug", and in testing it did not always take the tap back, so treat it as best effort.
+- Cards the engine shows you (a revealed hand, **Glasses of Urza**, a named exile zone) open in their own movable windows. Close
+  one and it stays closed until its cards change. Graveyard, exile and command zone windows open from the counts on a player's panel.
+
+## The lobby and the game menu
+
+The lobby has the table list with the original's filters, a chat shared by everyone signed in, the list of players, and the finished matches. **New game** has a **Table options** section with the same options as the original's New table dialog, and quick starts for two and four players.
+
+In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see Recovering a broken game), asking to see a hand, viewing sideboards, and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. Tables with spectators allowed can be watched from the **Watch** button, and a spectator can switch between the hands players shared.
+
+## Accounts and the recovery code
+
+You do not need an account. Anyone can sign in with a name and play. Tick **Register this name with that password** on the sign-in screen to keep the name for yourself and to keep saved decks on the server.
+
+Registering shows a **recovery code**, once. It looks like `ABCD-EFGH-JKMN-PQRS-TUVW`. The server keeps only a salted hash of it, so nobody can read it back, and the page asks you to confirm that you saved it. If you forget your password, choose **Forgot password?** on the sign-in screen. Enter the name, the code and a new password. You are signed in and get a new code, because each code works once.
+
+Registered players also have an **Account** button in the lobby. It changes the password, or makes a new recovery code (a name registered before recovery codes existed needs this). Both ask for the current password, and both make the old code stop working. After five wrong passwords, or five wrong recovery codes, for a name, the server refuses that kind of guess for that name for 15 minutes, even when the next one is right. Playing without a registered name is not affected.

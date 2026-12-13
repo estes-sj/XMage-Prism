@@ -1,0 +1,142 @@
+---
+title: "Wire protocol"
+nav_order: 13
+---
+
+# Wire protocol
+
+All messages are JSON text frames on `ws://<host>:8080/ws`. The Java records in
+`Mage.Server.WebGateway/.../dto/Dto.java` define every payload, and the web client's
+`webclient/src/protocol/dto.ts` is generated from them by the Maven build. Do not edit
+the generated file by hand.
+
+## Envelope
+
+Every server message carries the same envelope:
+
+```json
+{"v": 1, "seq": 12, "type": "GAME_UPDATE", "payload": {}}
+```
+
+| Field | Meaning |
+|---|---|
+| `v` | Protocol version |
+| `seq` | Per-connection counter. Strictly increasing in the order messages were written |
+| `type` | A message type, see below |
+| `id` | Only on `reply` and `error`: echoes the `id` of the command |
+| `messageId`, `objectId` | Only on forwarded engine callbacks |
+| `unmapped` | `true` when the gateway has no DTO for this callback yet, `payload` is then a raw dump the client ignores |
+| `payload` | Type-specific body |
+
+Fields that can be absent in the engine are `null` in JSON. The generated TypeScript types
+do not mark them optional, so check for `null` before use (for example `Card.permanent`).
+
+## Versioning
+
+The gateway announces `protocolVersion` in `hello`, and a client declares its own in `connect`.
+A mismatch is refused on both sides: the server answers `connect` with an `error`, and the web
+client signs out with a message asking the user to reload.
+
+Additive changes keep the number: a new optional field, a new message type, a new command.
+Anything that changes the meaning of an existing message bumps it.
+
+## Server to client
+
+| `type` | Payload | When |
+|---|---|---|
+| `hello` | `sessionId`, `serverVersion`, `protocolVersion` | Right after the socket opens |
+| `reply` | command specific | Result of a command |
+| `error` | `message` | A command failed |
+| `GAME_INIT`, `GAME_UPDATE` | `GameEvent` with `game` | The board changed |
+| `GAME_UPDATE_AND_INFORM` | `GameEvent` with `game`, `message` | A game event, or a status line such as "Main - Waiting for Bob" |
+| `GAME_INFORM_PERSONAL` | `GameEvent` | A message for this player only |
+| `GAME_ASK` | `GameEvent` | Yes or no, for example a mulligan |
+| `GAME_SELECT` | `GameEvent`, optional `specialButton` | The player has priority, or must declare attackers or blockers. Cards with `playable`, `canAttack` or `canBlock` can be clicked |
+| `GAME_TARGET` | `GameEvent` with `targets`, optional `cards`, `flag` (required) | Choose a target, discard a card, pick who goes first |
+| `GAME_PLAY_MANA` | `GameEvent` | Pay a cost by tapping sources or using the mana pool |
+| `GAME_PLAY_XMANA`, `GAME_GET_AMOUNT`, `GAME_GET_MULTI_AMOUNT` | `GameEvent` with `min`, `max`, `amountLabels` | Numbers |
+| `GAME_CHOOSE_CHOICE` | `GameEvent` with `choice` | Pick one option |
+| `GAME_CHOOSE_ABILITY` | `GameEvent` with `abilities` | Pick which ability to use |
+| `GAME_CHOOSE_PILE` | `GameEvent` | Pick one of two piles |
+| `GAME_OVER`, `END_GAME_INFO` | `GameEvent`, `GameEnd` | The game finished |
+| `START_GAME`, `JOINED_TABLE` | `TableEvent` | A table started, or the user joined one |
+| `CHATMESSAGE`, `SERVER_MESSAGE` | `Chat` | Chat and server notices |
+| `boardLoaded` | `gameId`, `ok`, `message` | A saved board was put into the game (`ok` true), or failed part way. Sent to every web client in the game, the same line also goes to the game log |
+| `toys` | `Toys`: `gameId`, `toys` (a list of `Toy`) | The table toys of a game changed, and once to a session when it joins or watches a game. The whole list each time |
+
+## Client to server
+
+Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exactly one `reply` or
+`error` with the same `id`.
+
+| `type` | Payload | Server call |
+|---|---|---|
+| `connect` | `username`, `protocol`, optional `password`, `restoreSessionId` | `connectUser`, then `connectSetUserData`. The reply says `connected` and `registered` (logged in with a registered name's password) |
+| `register` | `username`, `password` (8+ characters) | adds a row to `AuthorizedUserRepository`. A registered name then needs its password in `connect`, an unregistered one stays open to anyone |
+| `serverState` | none | `getServerState` |
+| `ping` | optional `info` | `ping` |
+| `deckPreview` | `text`, optional `deckType` | Imports the text, validates it for the deck type |
+| `savedDecks` | none | The registered player's saved decks (`SavedDeck`: `name`, `text` in the .dck format, `cards`, `updated`), kept in `saved/decks`. Refused for an unregistered name, the web client keeps those in the browser |
+| `savedDeckPut` | `name`, `text`, `cards`, optional `oldName` | Saves or replaces the deck of that name, `oldName` renames. At most 10 decks, an 11th is refused. Replies with the list |
+| `savedDeckDelete` | `name` | Deletes it, replies with the list |
+| `tokenArts` | none | The token pictures this name uploaded (`TokenArt`: `id`, `name` of the token, `created`). Guests too: pictures belong to the name, registered or not |
+| `tokenArtPut` | `name` (token name, up to 60 characters), `data` (base64, 2 MB at most, PNG, JPEG, GIF or WebP by their bytes) | Keeps the picture in `saved/tokens` under a new id that is never used again. At most 20 per name and 2,000 in all. Replies with the list |
+| `tokenArtDelete` | `id` | Deletes one of this name's pictures (another name's id does nothing), replies with the list |
+| `lobby` | none | `serverGetMainRoomId`, `roomGetAllTables` |
+| `createTable` | `gameType`, `deckType`, `deckText`, `vsAi`, optional `name`, `aiDeckText`, `skill`, `winsNeeded` | `roomCreateTable`, then `roomJoinTable` for each seat |
+| `joinTable` | `tableId`, `deckText` | `roomJoinTable` |
+| `addAi` | `tableId`, `deckText`, optional `skill` | `roomJoinTable` with an AI player type |
+| `startMatch` | `tableId` | `matchStart` |
+| `leaveTable`, `removeTable` | `tableId` | `roomLeaveTableOrTournament`, `tableRemove` |
+| `gameJoin` | `gameId` | `gameJoin` |
+| `playerUUID` | `gameId`, `value` | `sendPlayerUUID` |
+| `playerBoolean`, `playerInteger`, `playerString` | `gameId`, `value` | `sendPlayerBoolean`, `sendPlayerInteger`, `sendPlayerString` |
+| `playerMana` | `gameId`, `playerId`, `manaType` | `sendPlayerManaType` |
+| `playerAction` | `gameId`, `action` (a `PlayerAction` name such as `CONCEDE`) | `sendPlayerAction` |
+| `matchQuit` | `gameId` | `matchQuit` |
+| `chatFindByGame`, `chatFindByTable` | `gameId` or `tableId` | Returns `chatId` |
+| `feedback` | `type`, `title`, `message`, optional `contact` (name or email), `images` (up to 3, each `{data}` in base64, 3 MB at most, PNG, JPEG, GIF or WebP by their bytes) | `serverAddFeedbackMessage`, and a post to the Discord webhook in `FEEDBACK_WEBHOOK` when it is set. One per player every 30 seconds. Messages on the socket can be up to 14 MB for this |
+| `chatJoin`, `chatSend` | `chatId`, `message` | `chatJoin`, `chatSendMessage` |
+| `toyAdd` | `gameId`, `kind` (`die`, `counter` or `note`), `on`, `x`, `z`, optional `sides`, `value`, `text` | Adds a table toy, see below. A die is rolled as it lands. Replies with its `id` |
+| `toyMove` | `gameId`, `id`, `on`, `x`, `z` | Moves a toy to another card or seat |
+| `toyUpdate` | `gameId`, `id`, optional `value`, `text` | A counter's number or label, a note's text. A die only changes by rolling |
+| `toyRemove` | `gameId`, `id` | Takes a toy off the table |
+
+A deck picks an uploaded picture with the line `TOKEN: [CUSTOM:id] Name`: the engine stamps the set code `CUSTOM` and
+the id as the image number on the token, like any other token printing, and every client loads the picture from
+`GET /token-art/{id}` (an HTTP route beside `/img`, cached for a year since ids never repeat, served with
+`X-Content-Type-Options: nosniff`, 404 for an unknown or deleted id).
+| `diceRoll` | `gameId`, `id` | Rolls a die (a coin is a die with 2 sides), replies with `value` |
+
+## Table toys
+
+Dice, counters and notes on the 3D table (`TableToys` in the gateway). They are not part of the game: the engine never
+sees them, so nothing here depends on the Java engine and a Rust engine can serve the same messages.
+
+- A `Toy` is `id`, `kind`, `on`, `x`, `z`, `sides`, `value`, `text`, `owner` (the name of the player who added it) and `rolls` (how often a die was rolled, so a client can show a roll that came up with the same number).
+  `on` is a card id, and the toy sits on that card and moves with it, or a player id, and the toy sits in that
+  player's seat at `x`, `z` in the seat's own frame (x to the owner's right, z towards the owner). Every viewer sits at
+  the bottom of their own table, so a position in table coordinates would differ between viewers.
+- Every player and spectator of the game receives `toys`. Only a session that joined the game as a player may change
+  them. A spectator's command gets an error.
+- The gateway rolls dice with `SecureRandom`, and posts each roll in the game chat ("rolled a d20: 14", "flipped a
+  coin: heads"), so the log and the Swing client see it too.
+- Limits: 60 toys per game, notes up to 200 characters, counter labels up to 24, counter values from -999 to 999, dice
+  with 2, 4, 6, 8, 10, 12 or 20 sides.
+- Toys live in memory per game id. They are gone after a server restart, they are dropped when nobody is in the game
+  any more, and the next game of a match (a new game id) starts with none.
+
+`tools/table-toys.mjs` checks all of this against a running gateway with two players and a spectator.
+
+## Reconnecting
+
+When a socket closes, the gateway disconnects the session with the reason *lost connection*.
+The engine keeps the player's seat. Logging in again with the same name puts the player back into
+their game: the server sends `START_GAME`, `GAME_INIT` and the question that was pending.
+The web client does this on its own, retrying with a growing delay.
+
+## Smoke test
+
+```bash
+node Mage.Server.WebGateway/tools/smoke.mjs ws://localhost:8080/ws
+```

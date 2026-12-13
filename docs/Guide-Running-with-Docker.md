@@ -1,0 +1,126 @@
+---
+title: "Running with Docker"
+nav_order: 3
+---
+
+# Running with Docker
+
+```bash
+git clone --recurse-submodules <this repository>
+cd <its folder>
+docker compose up --build
+```
+
+The build needs upstream XMage in `mage/`. In a clone made without `--recurse-submodules`, run
+`git submodule update --init` first. The build applies `patches/` to it by itself.
+
+The first build compiles the whole engine and takes a while. Later builds reuse the
+Maven cache.
+
+| Port | Use |
+|---|---|
+| 17171, 17172 | The stock server, for the Swing client. Published on `127.0.0.1` only by default, because the original client speaks Java serialization. An original client on the same machine connects to `localhost`. Set `SWING_BIND=0.0.0.0`, `SWING_HOST` and `ADMIN_PASSWORD` to let original clients on other machines connect |
+| 8080 | The web client, the gateway's WebSocket at `/ws`, and a health check at `/healthz` |
+
+If port 8080 is already used on your machine, pick another one: `WEB_PORT=9090 docker compose up --build`
+and open `http://localhost:9090`.
+
+The game shows a *Documentation* link on its login page and in a game. It opens this wiki, or `DOCS_URL` when set.
+
+State lives in three volumes: `xmage-db` (card database and user data), `xmage-saved`, and `xmage-images` (card pictures,
+see below). The first start is slow because the server indexes every card into the
+database, and the `xmage-db` volume keeps that work for later starts.
+
+## Memory
+
+The server gets a 4 GB Java heap (`XMAGE_HEAP`), which held 50 games against the computer at once in a load test (two-player
+duels, median 40 s for 12 turns). Set `XMAGE_HEAP=6g` or more for more games, and leave room for the rest of the process:
+the server uses about 1 GB more than its heap.
+
+The image also passes `JAVA_GC`, which lets an allocation wait longer for the GC locker. The engine zips every message it
+sends, zipping holds that lock, and with many games at once Java 17 gave up after two waits and stopped the server with an
+out of memory error while the heap was far from full. Keep it when you change the Java options. A server that really runs
+out of memory exits, Docker starts it again, and the saved boards bring the games back.
+
+## Why the build runs in a container
+
+XMage compiles with `release 8`, and the host JDK may be much newer. The Dockerfile
+builds with Maven on JDK 17 and runs the server on a JRE 17.
+
+## Classpath
+
+The server jar's manifest lists only the server's own dependencies. The image starts
+`mage.server.Main` with a `lib/*` classpath so that the gateway jar and its libraries
+are picked up too.
+
+## Java 17 flags
+
+The Swing client's protocol (JBoss Remoting 2) needs reflective access into `java.base`. The image passes
+`--add-opens` flags for it in `JAVA_OPENS`. They are kept apart from `JAVA_OPTS` so that setting the heap size
+does not drop them. See [engine quirks](Architecture-Engine-Quirks).
+
+## The web client
+
+The image builds `webclient/` in its own stage and serves it from `/opt/xmage/web`, so
+`http://localhost:8080` is the whole game. For client development, run the Vite dev server against a running
+gateway:
+
+```bash
+cd webclient
+GATEWAY=localhost:8080 npm run dev
+```
+
+## Settings in .env
+
+docker compose reads these from `.env` next to `docker-compose.yml`. Copy `.env.example` to `.env` to start. Git
+ignores `.env`, so secrets stay out of the repository. Every setting is optional.
+
+| Variable | What it does |
+|---|---|
+| `WEB_PORT` | The host port of the web client and gateway, 8080 when unset |
+| `XMAGE_HEAP` | The Java heap, `4g` when unset, see Memory above |
+| `SWING_BIND` | Where the original client's ports listen, `127.0.0.1` when unset. Set `0.0.0.0` to let original clients on other machines connect; this needs `ADMIN_PASSWORD` |
+| `SWING_HOST` | The address original clients reach the server at, `localhost` when unset. The original client opens a second connection to the name the server gives it, which is the container's host name, so set this to the server's address or DNS name with `SWING_BIND=0.0.0.0` |
+| `ADMIN_PASSWORD` | The password of the original client's admin console. With `SWING_BIND` open and no password the server refuses to start, because an empty password lets anyone in |
+| `SNAPSHOT_KEY` | Encrypts the saved boards, see [Recovering a broken game](Guide-Recovering-a-Game). Keep it the same across redeploys. Without it they are written as plain text |
+| `FEEDBACK_WEBHOOK` | A Discord webhook address. The Feedback dialog in the lobby posts each message there, with its pictures, the player's name and the contact they typed. Without it, feedback only goes to the server's own list |
+| `OPENAI_API_KEY` | Turns on suggested replacements in the deck editor for cards XMage does not have. The card's name, colours and deck type are sent to OpenAI. Without it, only Scryfall's card is shown |
+| `OPENAI_MODEL` | The model for those suggestions, `gpt-4.1-mini` when unset |
+| `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
+| `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB, guests can upload too |
+| `DOCS_URL` | Where the Documentation links go, this wiki when unset |
+| `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
+
+## Message of the day
+
+The lobby shows the server's `server.msg.txt`, which the image copies from upstream XMage. To show your own, mount a file
+over it: add `- ./motd.txt:/opt/xmage/server.msg.txt:ro` to the server's `volumes`. The lines are shown as HTML.
+
+## Card images
+
+Card pictures and mana symbols come from Scryfall, but the browser never asks Scryfall itself. It asks the gateway
+(`/img?u=<address>`), which fetches each image once, keeps it in the `xmage-images` volume and serves it from disk after that.
+
+Scryfall's API allows about ten requests a second. A board of sixty cards would go over that on its first view and the
+pictures would silently fall back to plain text faces, which is what happened before the proxy existed. The gateway spaces its
+requests, identifies itself with a User-Agent as Scryfall asks, and waits as long as Scryfall says when it is told to slow down.
+
+Only Scryfall's own hosts are accepted, anything else gets a 400. The first game with a new deck fills in pictures over a few
+seconds, later games show them at once. The server needs to reach `api.scryfall.com`, `cards.scryfall.io` and
+`svgs.scryfall.io`; when it cannot, cards are drawn as text.
+
+Once a week the gateway also reads Scryfall's card list (its Default Cards bulk file, about 81 MB) and keeps where each
+printing's picture lives in `scryfall/prints.tsv.gz` in the same volume. A picture of a printing in that list is fetched
+from `cards.scryfall.io` directly, which has no rate limit, so a new deck's board fills in about a second and a half
+instead of eight. A printing it does not know yet still goes through the API. The first read happens a minute after the
+first start and needs `data.scryfall.io` too. Add `-Dxmage.web.scryfallSync=false` to `JAVA_OPTS` to turn it off. See
+[ADR-002](ADR-0002-Scryfall-Bulk-Data).
+
+## How many games run at once
+
+The image sets `maxGameThreads` to 40 in the server's `config.xml` (upstream's default is 10). Each running game holds one of those
+threads, also a game whose player closed the tab: it waits for them until the server drops the user, which takes several
+minutes. With ten, ten abandoned games kept every new game from starting. A game that still has a player who is waiting for
+an answer costs almost no processor time, the computers' thinking does.
+
+When the last person in a game has lost or left, the game ends, also when computers are still in it.
