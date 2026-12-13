@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      fix('Deck import: a line longer than 300 characters is refused with its line number, and decks saved by the original XMage client still load'),
       feature('Replays are kept for a week (the newest 100) and survive a server restart; they used to vanish at every restart'),
       fix('Each game takes much less server memory, so more games fit at once; a replay keeps one moment per step and the last 300 moments (10 to 20 turns), so a long game\'s replay starts late'),
       feature('XMage Prism now lives at xmageprism.com; the old address points you there'),
