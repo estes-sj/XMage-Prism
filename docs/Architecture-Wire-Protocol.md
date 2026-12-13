@@ -60,7 +60,12 @@ Anything that changes the meaning of an existing message bumps it.
 | `GAME_CHOOSE_PILE` | `GameEvent` | Pick one of two piles |
 | `GAME_OVER`, `END_GAME_INFO` | `GameEvent`, `GameEnd` | The game finished |
 | `START_GAME`, `JOINED_TABLE` | `TableEvent` | A table started, or the user joined one |
-| `CHATMESSAGE`, `SERVER_MESSAGE` | `Chat` | Chat and server notices |
+| `CHATMESSAGE`, `SERVER_MESSAGE`, `SHOW_USERMESSAGE` | `Chat` | Chat, server notices and messages for this user |
+| `GAME_ERROR` | `message` | The engine refused an action or failed |
+| `USER_REQUEST_DIALOG` | the request | Another player asks for a rollback, a saved board load or to see your hand |
+| `SIDEBOARD`, `CONSTRUCT` | the deck and a time limit | Sideboarding between games of a match |
+| `WATCHGAME` | `TableEvent` | Watching a game started |
+| `REPLAY_INIT`, `REPLAY_UPDATE`, `REPLAY_GAME`, `REPLAY_DONE` | `GameEvent` | A replay of a finished match |
 | `boardLoaded` | `gameId`, `ok`, `message` | A saved board was put into the game (`ok` true), or failed part way. Sent to every web client in the game, the same line also goes to the game log |
 | `toys` | `Toys`: `gameId`, `toys` (a list of `Toy`) | The table toys of a game changed, and once to a session when it joins or watches a game. The whole list each time |
 | `botInvite` | `tableId`, `gameType`, `deckType`, `deckText`, `skill`, `password`, `owner` | Only to a bot: a person added it to a table, see Bots below |
@@ -84,9 +89,9 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `tokenArtPut` | `name` (token name, up to 60 characters), `data` (base64, 2 MB at most, PNG, JPEG, GIF or WebP by their bytes) | Keeps the picture in `saved/tokens` under a new id that is never used again. At most 20 per name and 2,000 in all. Replies with the list |
 | `tokenArtDelete` | `id` | Deletes one of this name's pictures (another name's id does nothing), replies with the list |
 | `lobby` | none | `serverGetMainRoomId`, `roomGetAllTables` |
-| `createTable` | `gameType`, `deckType`, `deckText`, `vsAi`, optional `name`, `aiDeckText`, `skill`, `winsNeeded` | `roomCreateTable`, then `roomJoinTable` for each seat |
-| `joinTable` | `tableId`, `deckText` | `roomJoinTable` |
-| `addAi` | `tableId`, `deckText`, optional `skill` | `roomJoinTable` with an AI player type |
+| `createTable` | `gameType`, `deckType`, `deckText`, `seats` (each other seat: a kind such as `HUMAN`, `COMPUTER_MAD` or `BOT`, or `{type, skill, deck}` for a computer with its own settings), optional `name`, `password`, `skill`, `aiDeckText`, `winsNeeded`, `brackets`, and the original's table options (`timeLimit`, `bufferTime`, `attackOption`, `range`, `skillLevel`, `freeMulligans`, `rollbacks`, `spectators`, `rated`, `minRating`, `quitRatio`, `edhPowerLevel`). The older `vsAi` still works without `seats` | `roomCreateTable`, then `roomJoinTable` for each seat. A `BOT` seat waits for the bot's invite, see Bots |
+| `joinTable` | `tableId`, `deckText`, optional `password` | `roomJoinTable`. A table with `brackets` refuses a deck outside them |
+| `addAi` | `tableId`, `deckText`, optional `aiType`, `skill` | `roomJoinTable` with that computer player type |
 | `startMatch` | `tableId` | `matchStart` |
 | `leaveTable`, `removeTable` | `tableId` | `roomLeaveTableOrTournament`, `tableRemove` |
 | `gameJoin` | `gameId` | `gameJoin` |

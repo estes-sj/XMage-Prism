@@ -14,7 +14,7 @@ its sideboard on the right.
 - **Search** by name, type or rules text. The **Names / Types / Rules** switches choose where to look; with none on, all three
   are searched. **Unique** shows one card per name. Mana symbols like `{W}` are searched in the rules text.
 - **Filters** for colour, rarity, card type and set. Alt-click a filter to keep only it, ctrl-click to keep all the others.
-- **Cards / List** shows the results as pictures or lines. Point at any card to read it large above the selector.
+- The picture and list buttons show the results as pictures or lines. Point at any card to read it large above the selector.
 - **Double-click** a card to add it to the deck, **alt + double-click** to add it to the sideboard (or use the buttons).
 - In the deck, point at a card for **−**, **+** and **⇄** (move between deck and sideboard). The card under the pointer
   opens its pile: it shows whole and the cards below move down. Drag a card to move it out of its pile; **Reset view** puts

@@ -13,3 +13,7 @@ changes in `patches/` causes them.
   If you open them with `SWING_BIND`, set `ADMIN_PASSWORD`.
 - Never expose the test-mode stack (`docker/compose.dev.yml`): it lets every player run cheats.
 - Keep `.env` out of git and out of images. It holds your keys and webhook.
+- Behind a proxy or Cloudflare, do not also publish port 8080 to the internet: a direct connection skips the proxy's
+  TLS and limits. The gateway trusts forwarded addresses only when the connection comes from a private address.
+- Treat `BOT_KEYS` like passwords: a bot key signs in without the human check.
+- `TOKEN_ART_NAMES=*` lets anyone upload pictures to your server. Use it only on test servers.

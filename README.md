@@ -46,7 +46,7 @@ Then open <http://localhost:8080>.
 - The first start indexes every card into the database, so it is slow too. Later starts are quick.
 - If port 8080 is taken, start with `WEB_PORT=9090 docker compose up --build`.
 - The Swing client can still connect on port 17171.
-- Optional settings (ports, heap, feedback webhook, admin password, deck suggestions) go in `.env`: copy
+- Optional settings (ports, memory, feedback webhook, admin password, deck suggestions, Turnstile, other servers, outside bots) go in `.env`: copy
   [`.env.example`](.env.example) and see [Running with Docker](https://estes-sj.github.io/xmage-prism/Guide-Running-with-Docker).
 
 The login page also links to an offline demo that needs no server.

@@ -6,8 +6,8 @@ nav_order: 7
 # Computer opponents
 
 The **Play** page plays against the computer unless you open the table to other players. **Edit** next to the game summary
-opens the game settings, where **Opponents** sets how many computers, **Computer skill** goes from 1 to 10, and **The
-computer plays** picks its deck. **Set each computer…** (or **More computer settings…** with one computer) gives every
+opens the game settings, where **Opponents** sets how many computers, **Computer skill** goes from 1 to 10, and **The computer plays**
+picks its deck. **Set each computer…** (or **More computer settings…** with one computer) gives every
 computer its own kind, skill, deck, bracket and colours. On a table waiting for players, a computer can also be added to
 an open seat.
 
