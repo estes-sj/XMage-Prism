@@ -504,3 +504,104 @@ battlefield:Human:Plains:4
 hand:Human:Wrath of God:1
 battlefield:Human:Grizzly Bears:2
 battlefield:Opponent:Grizzly Bears:3
+
+// GIFs for the README, cards from three Commander decks (webclient/e2e/zz-gifs.local.spec.ts)
+[gif-tokens]
+battlefield:Human:Anointed Procession:1
+battlefield:Human:Parallel Lives:1
+battlefield:Human:Forest:7
+battlefield:Human:Plains:3
+hand:Human:Avenger of Zendikar:1
+battlefield:Computer:Zombie Master:1
+battlefield:Computer:Death Baron:1
+battlefield:Computer:Swamp:5
+
+[gif-crusade]
+battlefield:Human:Cathars' Crusade:1
+battlefield:Human:Intangible Virtue:1
+battlefield:Human:Forest:5
+battlefield:Human:Plains:4
+token:Human:SoldierToken:5
+hand:Human:Hornet Queen:1
+battlefield:Computer:Shivan Dragon:1
+battlefield:Computer:Mountain:6
+
+[gif-aristocrats]
+battlefield:Human:Blood Artist:1
+battlefield:Human:Grave Pact:1
+battlefield:Human:Ghoulcaller Gisa:1
+battlefield:Human:Swamp:6
+token:Human:ZombieToken:4
+hand:Human:Village Rites:1
+battlefield:Computer:Hypersonic Dragon:1
+battlefield:Computer:Thunderbreak Regent:1
+battlefield:Computer:Mountain:6
+
+[gif-wipe]
+battlefield:Human:Swamp:6
+battlefield:Human:Zombie Master:1
+battlefield:Human:Death Baron:1
+token:Human:ZombieToken:3
+hand:Human:Damnation:1
+battlefield:Computer:Shivan Dragon:1
+battlefield:Computer:Hypersonic Dragon:1
+battlefield:Computer:Thunderbreak Regent:1
+battlefield:Computer:Mountain:6
+
+[gif-pings]
+battlefield:Human:Niv-Mizzet, Parun:1
+battlefield:Human:Island:5
+battlefield:Human:Mountain:3
+hand:Human:Brainstorm:1
+battlefield:Computer:Soul Warden:1
+battlefield:Computer:Llanowar Elves:1
+battlefield:Computer:Birds of Paradise:1
+
+[gif-burn]
+battlefield:Human:Sapphire Dragon:1
+battlefield:Human:Mountain:6
+hand:Human:Lightning Bolt:1
+hand:Human:Breath Weapon:1
+battlefield:Computer:Mentor of the Meek:1
+battlefield:Computer:Soul Warden:1
+battlefield:Computer:Elvish Mystic:1
+battlefield:Computer:Birds of Paradise:1
+battlefield:Computer:Wood Elves:1
+
+[gif-dragons]
+battlefield:Human:Shivan Dragon:1
+battlefield:Human:Hypersonic Dragon:1
+battlefield:Human:Thunderbreak Regent:1
+battlefield:Human:Crucible of Fire:1
+battlefield:Human:Mountain:6
+battlefield:Human:Island:3
+battlefield:Computer:Wood Elves:1
+battlefield:Computer:Eternal Witness:1
+battlefield:Computer:Forest:5
+
+[gif-elspeth]
+battlefield:Human:Plains:6
+hand:Human:Elspeth, Sun's Champion:1
+battlefield:Computer:Shivan Dragon:1
+battlefield:Computer:Thunderbreak Regent:1
+battlefield:Computer:Mountain:6
+
+[gif-commander]
+battlefield:Human:Forest:5
+battlefield:Human:Plains:3
+token:Human:SoldierToken:3
+hand:Human:Second Harvest:1
+
+[gif-knockout]
+battlefield:Human:Forest:8
+battlefield:Human:Elvish Mystic:1
+battlefield:Human:Llanowar Elves:1
+battlefield:Human:Wood Elves:1
+battlefield:Human:Eternal Witness:1
+battlefield:Human:Mentor of the Meek:1
+battlefield:Human:Sakura-Tribe Elder:1
+battlefield:Human:Beast Whisperer:1
+battlefield:Human:Birds of Paradise:1
+hand:Human:Craterhoof Behemoth:1
+battlefield:Computer:Wood Elves:1
+battlefield:Computer:Forest:4
