@@ -24,4 +24,16 @@ class ImageProxyTest {
         assertThat(prints.direct(URI.create(ImageProxy.cardAddress("M21", "1")))).isEqualTo(front);
         assertThat(prints.direct(URI.create(ImageProxy.cardAddress("SLD", "7*")))).isEqualTo(front);
     }
+
+    @Test
+    void trimDeletesTheOldestFilesPastTheCap(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        ImageProxy proxy = new ImageProxy(dir, ScryfallPrints.of(Map.of()));
+        for (int i = 0; i < 10; i++) {
+            java.nio.file.Path f = java.nio.file.Files.write(dir.resolve("f" + i), new byte[100]);
+            java.nio.file.Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(1_000_000L * (i + 1)));
+        }
+        proxy.trim(500);
+        assertThat(java.nio.file.Files.list(dir).map(p -> p.getFileName().toString()).sorted())
+                .containsExactly("f6", "f7", "f8", "f9");
+    }
 }

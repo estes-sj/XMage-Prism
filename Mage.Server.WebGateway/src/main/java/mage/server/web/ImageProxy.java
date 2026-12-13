@@ -50,6 +50,9 @@ final class ImageProxy {
     private static final int DIRECT_AT_ONCE = 6;
     private static final long NOT_FOUND_MEMORY_MS = 10 * 60 * 1000;
     private static final long MAX_BYTES = 8L * 1024 * 1024;
+    /** every address string is its own file, so the cache is bounded by size: past this the oldest files go */
+    static final long MAX_CACHE_BYTES = Long.getLong("xmage.web.imageCacheMaxBytes", 5L * 1024 * 1024 * 1024);
+    private static final int MAX_NOT_FOUND = 10_000;
     private static final String USER_AGENT = "XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop; image cache)";
 
     // every request to Scryfall's API from this server, pictures and card names, takes turns here
@@ -62,6 +65,8 @@ final class ImageProxy {
     private final Semaphore direct = new Semaphore(DIRECT_AT_ONCE, true);
     private final ConcurrentHashMap<Path, Object> fetching = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> notFound = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicLong cached = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicBoolean trimming = new java.util.concurrent.atomic.AtomicBoolean();
 
     ImageProxy(Path dir, ScryfallPrints prints) {
         this.dir = dir;
@@ -71,6 +76,7 @@ final class ImageProxy {
         } catch (IOException e) {
             logger.warn("image cache directory " + dir + " is not writable, images will be fetched every time", e);
         }
+        WARM.submit(() -> trim(MAX_CACHE_BYTES));
     }
 
     static ImageProxy fromSettings(ScryfallPrints prints) {
@@ -170,7 +176,7 @@ final class ImageProxy {
             if (!Files.isRegularFile(file) || !Files.isRegularFile(type)) {
                 String upstream = prints.direct(URI.create(address));
                 if (ScryfallPrints.NOT_ENGLISH.equals(upstream) || !fetchOrRetry(upstream == null ? address : upstream, file, type)) {
-                    notFound.put(address, System.currentTimeMillis());
+                    rememberNotFound(address);
                     ctx.status(404);
                     return;
                 }
@@ -260,10 +266,66 @@ final class ImageProxy {
             }
             Files.write(type, contentType.getBytes(StandardCharsets.UTF_8));
             Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            if (cached.addAndGet(copied) > MAX_CACHE_BYTES && trimming.compareAndSet(false, true)) {
+                WARM.submit(() -> trim(MAX_CACHE_BYTES));
+            }
         } finally {
             Files.deleteIfExists(partial);
         }
         return true;
+    }
+
+    private void rememberNotFound(String address) {
+        long now = System.currentTimeMillis();
+        if (notFound.size() >= MAX_NOT_FOUND) {
+            notFound.values().removeIf(at -> now - at >= NOT_FOUND_MEMORY_MS);
+            if (notFound.size() >= MAX_NOT_FOUND) {
+                notFound.clear();
+            }
+        }
+        notFound.put(address, now);
+    }
+
+    /**
+     * Counts the cache and, past MAX_CACHE_BYTES, deletes the oldest written files until it is at 90 %.
+     * shortcut: oldest by write time, not by last use, so a popular old picture is fetched again; track reads if that shows.
+     */
+    private record Cached(Path file, long written, long size) {
+    }
+
+    void trim(long max) {
+        try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+            List<Cached> all = new java.util.ArrayList<>();
+            long total = 0;
+            for (Path f : (Iterable<Path>) files::iterator) {
+                try {
+                    java.nio.file.attribute.BasicFileAttributes a = Files.readAttributes(f, java.nio.file.attribute.BasicFileAttributes.class);
+                    if (a.isRegularFile()) {
+                        all.add(new Cached(f, a.lastModifiedTime().toMillis(), a.size()));
+                        total += a.size();
+                    }
+                } catch (IOException gone) {
+                    // deleted meanwhile
+                }
+            }
+            if (total > max) {
+                all.sort(java.util.Comparator.comparingLong(Cached::written));
+                for (Cached c : all) {
+                    if (total <= max * 9 / 10) {
+                        break;
+                    }
+                    if (Files.deleteIfExists(c.file())) {
+                        total -= c.size();
+                    }
+                }
+                logger.info("image cache trimmed to " + total / (1024 * 1024) + " MB");
+            }
+            cached.set(total);
+        } catch (IOException e) {
+            logger.warn("image cache " + dir + " could not be trimmed: " + e);
+        } finally {
+            trimming.set(false);
+        }
     }
 
     /**
