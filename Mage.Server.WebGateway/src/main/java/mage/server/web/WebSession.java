@@ -921,6 +921,21 @@ final class WebSession {
                         "gameId", g.gameId, "players", g.players, "turns", g.turns, "active", g.active, "saved", g.saved, "timer", g.timer)).collect(java.util.stream.Collectors.toList()))));
                 break;
             }
+            case "myDeck": {
+                // the deck I play this game with, after sideboarding; a deck list, never the library's order
+                mage.game.Game game = runningGame(uuid(payload, "gameId"));
+                UUID me = game.getPlayers().values().stream().filter(p -> p.getName().equals(userName)).map(mage.players.Player::getId)
+                        .findFirst().orElseThrow(() -> new IllegalArgumentException("Only a player of this game can see their deck"));
+                mage.game.match.MatchPlayer mine = runningMatch(game.getId()).getPlayer(me);
+                if (mine == null || mine.getDeck() == null) throw new IllegalArgumentException("Your deck is not known for this game");
+                List<Dto.Card> main = ViewMapper.deckCards(mine.getDeck().getMaindeckCards());
+                List<Dto.Card> side = ViewMapper.deckCards(mine.getDeck().getSideboard());
+                reply(id, p -> {
+                    p.set("main", Json.MAPPER.valueToTree(main));
+                    p.set("sideboard", Json.MAPPER.valueToTree(side));
+                });
+                break;
+            }
             case "boardRestore": {
                 reply(id, p -> p.put("restored", requestLoad(uuid(payload, "gameId"), uuid(payload, "fromGameId"), payload.path("turn").asInt())));
                 break;
@@ -1289,13 +1304,18 @@ final class WebSession {
     }
 
     private mage.game.Game runningGame(UUID gameId) {
+        return runningMatch(gameId).getGame();
+    }
+
+    private mage.game.match.Match runningMatch(UUID gameId) {
         mage.server.game.GameController controller = managers.gameManager().getGameController().get(gameId);
         mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
-        mage.game.Game game = table == null || table.getMatch() == null ? null : table.getMatch().getGame();
+        mage.game.match.Match match = table == null ? null : table.getMatch();
+        mage.game.Game game = match == null ? null : match.getGame();
         if (game == null || game.hasEnded()) {
             throw new IllegalArgumentException("That game is not running");
         }
-        return game;
+        return match;
     }
 
     /** the people still playing the game, they are the ones who must agree to a load */

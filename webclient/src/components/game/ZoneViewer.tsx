@@ -5,6 +5,7 @@ import { isRevealedHand, knownHand } from '../../lib/knownHand'
 import { CardTile } from '../CardTile'
 import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
+import type { Card } from '../../protocol/dto'
 
 // where each window was last dragged to, so a window opens again where it was closed (for this page load)
 const lastPlace = new Map<string, { x: number; y: number }>()
@@ -57,7 +58,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   )
 }
 
-const TITLES = { hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
+const TITLES = { deck: 'Deck list', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
 
 /** A zone's cards laid out large enough to read. Opened from the counts on a player's panel or with a key. */
 export function ZoneViewer() {
@@ -68,6 +69,7 @@ export function ZoneViewer() {
   const answerUuid = useStore((s) => s.answerUuid)
   const shown = useStore((s) => s.game?.shown)
   if (!zone || !state) return null
+  if (zone.zone === 'deck') return <DeckList onClose={() => close(null)} />
 
   const player = state.players.find((p) => p.id === zone.playerId)
   let cards = [] as typeof state.hand
@@ -131,6 +133,51 @@ export function ZoneViewer() {
             </div>
           ))}
         </div>
+      )}
+    </FloatingWindow>
+  )
+}
+
+/** The deck I play this game with, as a list sorted by name: what is in it, never the library's order. */
+function DeckList({ onClose }: { onClose: () => void }) {
+  const gameId = useStore((s) => s.game?.gameId)
+  const rpc = useStore((s) => s.rpc)
+  const [deck, setDeck] = useState<{ main: Card[]; sideboard: Card[] } | string | null>(null)
+  useEffect(() => {
+    let alive = true
+    void rpc<{ main: Card[]; sideboard: Card[] }>('myDeck', { gameId }).then(
+      (d) => alive && setDeck(d),
+      (e: unknown) => alive && setDeck(e instanceof Error ? e.message : String(e)),
+    )
+    return () => void (alive = false)
+  }, [rpc, gameId])
+  const grid = (cards: Card[]) => (
+    <div className="card-grid">
+      {cards.map((card) => (
+        <div key={card.id} className="grid-card">
+          <CardTile card={card} width={150} />
+        </div>
+      ))}
+    </div>
+  )
+  const count = typeof deck === 'object' && deck ? deck.main.length : null
+  return (
+    <FloatingWindow title={`Deck list${count === null ? '' : ` (${count})`}`} onClose={onClose} testId="deck-list">
+      {deck === null ? (
+        <p className="muted">Loading…</p>
+      ) : typeof deck === 'string' ? (
+        <p className="bad">{deck}</p>
+      ) : (
+        <>
+          <p className="muted small-text">Sorted by name, not in library order.</p>
+          {grid(deck.main)}
+          {deck.sideboard.length > 0 && (
+            <>
+              <h3>Sideboard and commander ({deck.sideboard.length})</h3>
+              {grid(deck.sideboard)}
+            </>
+          )}
+        </>
       )}
     </FloatingWindow>
   )

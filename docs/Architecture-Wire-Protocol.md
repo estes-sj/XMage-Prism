@@ -126,6 +126,7 @@ These follow the same pattern. Their payloads are the records in `Dto.java`, and
 | Decks | `deckLegality` (every deck type), `deckBracket` (the Commander bracket of a list), `deckExport`, `deckGenerate`, `deckSave` and `deckSubmit` (sideboarding), `cardSearch`, `cardSets`, `cardPrints`, `tokenPrints`, `cardSuggest` (a replacement for a card XMage lacks, needs `OPENAI_API_KEY`) |
 | Computers | `botDeck` (a precon or random deck at a bracket, to look at before the game), `presets`, `presetPut`, `presetDelete` (saved lobby setups of a registered name) |
 | Replays | `replayInit`, `replayStart`, `replayNext`, `replayPrevious`, `replaySkip`, `replayStop` |
+| Games | `myDeck` (`gameId`: the deck this player plays the game with, `main` and `sideboard` as cards sorted by name) |
 | Saved boards | `boardSnapshots`, `boardRestore`, see [Recovering a broken game](Guide-Recovering-a-Game) |
 | Test mode | `cheat` runs the cheats in `config/init.txt`; the engine ignores it unless the server runs in test mode |
 

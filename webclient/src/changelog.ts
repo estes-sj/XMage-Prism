@@ -26,6 +26,7 @@ export const CHANGES: Version[] = [
     date: '2026-12-13',
     items: [
       feature('XMage Prism now lives at xmageprism.com; the old address points you there'),
+      feature('Game menu: View my deck list shows the deck you play this game with, sorted by name (never in library order)'),
       fix('In games of three or more, the players at the top and around the table now follow the real turn order (they ran backwards)'),
       fix('Help links open the new docs site'),
       feature('The table shakes on a board wipe, a big hit to you and a player knocked out (Screen shake in Sound & motion, on by default)'),

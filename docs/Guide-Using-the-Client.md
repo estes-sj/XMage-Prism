@@ -151,7 +151,7 @@ The star button shows **What's new**, the gear opens **Settings**, and your avat
 names), **Keyboard shortcuts**, **Send feedback**, **About XMage Prism** and **Sign out**. The chat shared by everyone
 signed in and the list of players sit on the right.
 
-In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
+In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, **View my deck list** (the deck you play this game with, after sideboarding, sorted by name and never in library order), and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
 
 ## Settings
 

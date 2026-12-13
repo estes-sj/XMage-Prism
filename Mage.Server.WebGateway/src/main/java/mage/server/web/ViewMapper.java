@@ -331,6 +331,12 @@ final class ViewMapper {
         return card(c, marks, true);
     }
 
+    /** cards of a deck list, sorted by name so nothing tells their order in the library */
+    static List<Dto.Card> deckCards(java.util.Collection<mage.cards.Card> cards) {
+        return cards.stream().map(c -> card(new CardView(c), Marks.NONE, false))
+                .sorted(java.util.Comparator.comparing(Dto.Card::name)).collect(java.util.stream.Collectors.toList());
+    }
+
     private static Dto.Card card(CardView c, Marks marks, boolean withSource) {
         Dto.PermanentState state = null;
         if (c instanceof PermanentView) {

@@ -125,6 +125,17 @@ export function GameMenu() {
               </button>
             ),
           )}
+          {!watching && !remote && (
+            <button
+              className="menu-item"
+              onClick={() => {
+                setOpen(false)
+                openZone({ playerId: state.players.find((p) => p.you)?.id ?? '', zone: 'deck' })
+              }}
+            >
+              View my deck list
+            </button>
+          )}
           {state.players
             .filter((p) => (p.sideboard?.length ?? 0) > 0)
             .map((p) => (

@@ -58,3 +58,23 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   // and the engine takes the tap back (upstream's restoreState refused this before the fork's fix)
   await expect(mine).not.toHaveClass(/tapped/, { timeout: 10_000 })
 })
+
+test('the Game menu shows my deck list, sorted by name and not in library order', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('decklist'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+
+  await page.getByTestId('game-menu-button').click()
+  await page.getByRole('button', { name: 'View my deck list' }).click()
+  const list = page.getByTestId('deck-list')
+  await expect(list.getByRole('heading', { name: 'Deck list (60)' })).toBeVisible({ timeout: 15_000 })
+  await expect(list.locator('.card-tile')).toHaveCount(60)
+  const names = await list.locator('.card-tile').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-name') ?? ''))
+  expect(names).toEqual([...names].sort())
+  expect(names.filter((n) => n === 'Mountain')).toHaveLength(24)
+  await list.getByRole('button', { name: 'Close' }).click()
+  await expect(list).toHaveCount(0)
+})
