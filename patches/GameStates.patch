@@ -1,0 +1,17 @@
+diff --git a/Mage/src/main/java/mage/game/GameStates.java b/Mage/src/main/java/mage/game/GameStates.java
+index f8ab70c111..c5aef6f9c4 100644
+--- a/Mage/src/main/java/mage/game/GameStates.java
++++ b/Mage/src/main/java/mage/game/GameStates.java
+@@ -55,6 +55,12 @@ public class GameStates implements Serializable {
+         return null;
+     }
+ 
++    public void dropOldest() {
++        if (!states.isEmpty()) {
++            states.remove(0);
++        }
++    }
++
+     public void clear() {
+         states.clear();
+     }

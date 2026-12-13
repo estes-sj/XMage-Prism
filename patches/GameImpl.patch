@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 563c72ef8b..75f414a509 100644
+index 563c72ef8b..6d3c4116a5 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
@@ -14,19 +14,18 @@ index 563c72ef8b..75f414a509 100644
      @Override
      public UUID getId() {
          return id;
-@@ -890,7 +895,10 @@ public abstract class GameImpl implements Game {
+@@ -890,6 +895,10 @@ public abstract class GameImpl implements Game {
          if (bookmark) {
              bookmarkStates.save(state);
          } else if (!simulation && saveGame && gameStates != null) {
--            gameStates.save(state);
-+            // fork: a replay of a very long game ends at 1000 states rather than holding more in memory
-+            if (gameStates.getSize() < 1000) {
-+                gameStates.save(state);
++            // fork: a replay keeps the last 300 states (10 to 20 turns of a duel), each one a whole copy of the game
++            if (gameStates.getSize() >= 300) {
++                gameStates.dropOldest();
 +            }
+             gameStates.save(state);
          }
      }
- 
-@@ -991,6 +999,21 @@ public abstract class GameImpl implements Game {
+@@ -991,6 +1000,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -48,7 +47,7 @@ index 563c72ef8b..75f414a509 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1108,6 +1131,12 @@ public abstract class GameImpl implements Game {
+@@ -1108,6 +1132,12 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -61,7 +60,7 @@ index 563c72ef8b..75f414a509 100644
      }
  
      @Override
-@@ -1837,6 +1866,8 @@ public abstract class GameImpl implements Game {
+@@ -1837,6 +1867,8 @@ public abstract class GameImpl implements Game {
          int priorityErrorsCount = 0;
          infiniteLoopCounter = 0;
          int rollbackBookmarkOnPriorityStart = 0;
@@ -70,7 +69,7 @@ index 563c72ef8b..75f414a509 100644
          clearAllBookmarks();
          try {
              applyEffects();
-@@ -1864,12 +1895,15 @@ public abstract class GameImpl implements Game {
+@@ -1864,12 +1896,15 @@ public abstract class GameImpl implements Game {
                                  if (state.getStack().isEmpty()) {
                                      resetLKI();
                                  }
@@ -88,7 +87,7 @@ index 563c72ef8b..75f414a509 100644
                                      if (executingRollback()) {
                                          return;
                                      }
-@@ -1891,6 +1925,7 @@ public abstract class GameImpl implements Game {
+@@ -1891,6 +1926,7 @@ public abstract class GameImpl implements Game {
                              if (!state.getStack().isEmpty()) {
                                  //20091005 - 115.4
                                  resolve();
@@ -96,7 +95,7 @@ index 563c72ef8b..75f414a509 100644
                                  checkConcede();
                                  applyEffects();
                                  state.getPlayers().resetPassed();
-@@ -1926,6 +1961,7 @@ public abstract class GameImpl implements Game {
+@@ -1926,6 +1962,7 @@ public abstract class GameImpl implements Game {
                          // rollback to prev state
                          GameState restoredState = restoreState(rollbackBookmarkOnPriorityStart, "Game error: " + e);
                          rollbackBookmarkOnPriorityStart = 0;
@@ -104,7 +103,7 @@ index 563c72ef8b..75f414a509 100644
                          if (restoredState != null) {
                              this.informPlayers(String.format("Auto-restored to %s due game error: %s", restoredState, e));
                          } else {
-@@ -4347,7 +4383,8 @@ public abstract class GameImpl implements Game {
+@@ -4347,7 +4384,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

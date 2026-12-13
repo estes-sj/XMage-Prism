@@ -1,9 +1,9 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/serverside/ReplayStatesTest.java b/Mage.Tests/src/test/java/org/mage/test/serverside/ReplayStatesTest.java
 new file mode 100644
-index 0000000000..8b9dff847b
+index 0000000000..31d984db7f
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/serverside/ReplayStatesTest.java
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,52 @@
 +package org.mage.test.serverside;
 +
 +import mage.constants.PhaseStep;
@@ -43,5 +43,16 @@ index 0000000000..8b9dff847b
 +        }
 +        Assert.assertTrue("Grizzly Bears on the stack in the replay", onStack);
 +        Assert.assertTrue("Grizzly Bears on the battlefield in the replay", resolved);
++    }
++
++    @Test
++    public void test_LongGameKeepsTheLastStates() {
++        currentGame.setSaveGame(true);
++        setStopAt(30, PhaseStep.END_TURN);
++        execute();
++
++        GameStates states = currentGame.getGameStates();
++        Assert.assertEquals(300, states.getSize());
++        Assert.assertEquals("the replay ends at the last turn", 30, states.get(299).getTurnNum());
 +    }
 +}
