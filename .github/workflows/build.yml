@@ -60,6 +60,8 @@ jobs:
       - name: Browser tests
         working-directory: webclient
         run: |
+          # the runner's Microsoft apt source answers 403 and fails apt-get update; the browser needs nothing from it
+          sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npx playwright install --with-deps chromium
           BASE_URL=http://localhost:8080 npm run e2e
 
