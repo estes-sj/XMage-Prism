@@ -29,11 +29,13 @@ class ImageProxyTest {
     void trimDeletesTheOldestFilesPastTheCap(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
         ImageProxy proxy = new ImageProxy(dir, ScryfallPrints.of(Map.of()));
         for (int i = 0; i < 10; i++) {
-            java.nio.file.Path f = java.nio.file.Files.write(dir.resolve("f" + i), new byte[100]);
+            java.nio.file.Path f = java.nio.file.Files.write(dir.resolve(String.valueOf(i).repeat(64)), new byte[100]);
             java.nio.file.Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime.fromMillis(1_000_000L * (i + 1)));
         }
+        java.nio.file.Files.write(dir.resolve("0".repeat(64) + ".type"), new byte[0]);
+        java.nio.file.Files.write(dir.resolve("other.json"), new byte[1000]);
         proxy.trim(500);
-        assertThat(java.nio.file.Files.list(dir).map(p -> p.getFileName().toString()).sorted())
-                .containsExactly("f6", "f7", "f8", "f9");
+        assertThat(java.nio.file.Files.list(dir).map(p -> p.getFileName().toString().substring(0, 5)).sorted())
+                .containsExactly("66666", "77777", "88888", "99999", "other");
     }
 }

@@ -45,7 +45,7 @@ public final class WebGateway {
      */
     static final String SERIAL_FILTER = "!org.apache.commons.collections.**;!org.apache.commons.collections4.**;!org.apache.commons.beanutils.**;"
             + "!com.sun.org.apache.xalan.**;!java.rmi.server.*;!sun.rmi.**;!javax.management.**;!com.sun.jndi.**;"
-            + "!org.codehaus.groovy.**;!org.springframework.**;!com.mchange.**;!org.hibernate.**";
+            + "!org.codehaus.groovy.**;!org.springframework.**;!com.mchange.**;!org.hibernate.**;!com.sun.rowset.**";
 
     /** Called reflectively by the server's startup code. */
     public static synchronized void start(ManagerFactory managers, MageServer server) {

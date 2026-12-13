@@ -290,6 +290,9 @@ final class ImageProxy {
      * Counts the cache and, past MAX_CACHE_BYTES, deletes the oldest written files until it is at 90 %.
      * shortcut: oldest by write time, not by last use, so a popular old picture is fetched again; track reads if that shows.
      */
+    /** only the pictures and their .type files, never anything else kept in the folder */
+    private static final java.util.regex.Pattern CACHED_NAME = java.util.regex.Pattern.compile("[0-9a-f]{64}(\\.type)?");
+
     private record Cached(Path file, long written, long size) {
     }
 
@@ -300,7 +303,7 @@ final class ImageProxy {
             for (Path f : (Iterable<Path>) files::iterator) {
                 try {
                     java.nio.file.attribute.BasicFileAttributes a = Files.readAttributes(f, java.nio.file.attribute.BasicFileAttributes.class);
-                    if (a.isRegularFile()) {
+                    if (a.isRegularFile() && CACHED_NAME.matcher(f.getFileName().toString()).matches()) {
                         all.add(new Cached(f, a.lastModifiedTime().toMillis(), a.size()));
                         total += a.size();
                     }
@@ -314,8 +317,13 @@ final class ImageProxy {
                     if (total <= max * 9 / 10) {
                         break;
                     }
-                    if (Files.deleteIfExists(c.file())) {
-                        total -= c.size();
+                    // an image without its .type (or the other way round) is fetched again, so the pair goes together
+                    Path picture = dir.resolve(c.file().getFileName().toString().replace(".type", ""));
+                    for (Path f : List.of(picture, dir.resolve(picture.getFileName() + ".type"))) {
+                        long size = Files.isRegularFile(f) ? Files.size(f) : 0;
+                        if (Files.deleteIfExists(f)) {
+                            total -= size;
+                        }
                     }
                 }
                 logger.info("image cache trimmed to " + total / (1024 * 1024) + " MB");

@@ -48,7 +48,7 @@ final class DeckSupport {
         if (text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("The decklist is too long (over " + MAX_TEXT / 1000 + " KB)");
         }
-        text = SPACE_RUN.matcher(text).replaceAll(" ");
+        text = withoutLayouts(SPACE_RUN.matcher(text).replaceAll(" "));
         int longLine = longLine(text);
         // a JSON or XML file may be one long line: it is imported as it is, the card-line rewrites never apply to it
         boolean structured = text.stripLeading().startsWith("{") || text.stripLeading().startsWith("<");
@@ -100,6 +100,13 @@ final class DeckSupport {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    /** the Swing client's .dck files list its piles on one LAYOUT line of 1000 characters and more, the web never uses them */
+    private static final Pattern LAYOUT_LINE = Pattern.compile("(?m)^LAYOUT [^\\n]*");
+
+    static String withoutLayouts(String text) {
+        return LAYOUT_LINE.matcher(text).replaceAll("// layout");
     }
 
     private static final Pattern SPACE_RUN = Pattern.compile("[ \\t\\x0B\\f\\r]{2,}");

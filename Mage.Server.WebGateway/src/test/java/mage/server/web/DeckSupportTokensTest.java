@@ -52,4 +52,14 @@ class DeckSupportTokensTest {
         assertThat(DeckSupport.longLine("{\"a\": \"" + "x".repeat(1000) + "\"}")).isEqualTo(1);
         assertThat(DeckSupport.longLine("4 Forest\r\n" + " ".repeat(DeckSupport.MAX_LINE) + "\n")).isZero();
     }
+
+    @Test
+    void aSwingDeckFileKeepsItsLinesButNotItsPileLayout() throws Exception {
+        String dck = java.nio.file.Files.readString(java.nio.file.Path.of("../mage/Mage.Tests/CMDNorinTheWary.dck"));
+        assertThat(DeckSupport.longLine(dck)).isPositive();
+        String out = DeckSupport.withoutLayouts(dck);
+        assertThat(DeckSupport.longLine(out)).isZero();
+        assertThat(out.split("\n", -1)).hasSameSizeAs(dck.split("\n", -1));
+        assertThat(out).contains("// layout").doesNotContain("LAYOUT ");
+    }
 }
