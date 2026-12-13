@@ -38,10 +38,22 @@ public final class WebGateway {
     private WebGateway() {
     }
 
+    /**
+     * Callbacks from remote servers are Java-deserialized in this JVM (RemoteLink), so the classes of known gadget chains
+     * are refused process-wide: commons-beanutils and commons-collections ship with the engine. java.rmi.RemoteException
+     * stays allowed, the remoting answers carry it. A filter set with -Djdk.serialFilter wins.
+     */
+    static final String SERIAL_FILTER = "!org.apache.commons.collections.**;!org.apache.commons.collections4.**;!org.apache.commons.beanutils.**;"
+            + "!com.sun.org.apache.xalan.**;!java.rmi.server.*;!sun.rmi.**;!javax.management.**;!com.sun.jndi.**;"
+            + "!org.codehaus.groovy.**;!org.springframework.**;!com.mchange.**;!org.hibernate.**";
+
     /** Called reflectively by the server's startup code. */
     public static synchronized void start(ManagerFactory managers, MageServer server) {
         if (app != null) {
             return;
+        }
+        if (java.io.ObjectInputFilter.Config.getSerialFilter() == null) {
+            java.io.ObjectInputFilter.Config.setSerialFilter(java.io.ObjectInputFilter.Config.createFilter(SERIAL_FILTER));
         }
         int port = Integer.getInteger("xmage.web.port", 8080);
         String staticDir = System.getProperty("xmage.web.static", "");
