@@ -304,11 +304,17 @@ final class DeckSupport {
         return out;
     }
 
+    static final int MAX_TOKEN_PRINTS = 50;
+
     /** The engine uses these token printings for what this player's cards make, until they join with another deck. */
     /** customArt false drops the deck's uploaded art (set CUSTOM): only names in TOKEN_ART_NAMES use it. */
     static void useTokenPrints(String player, String text, boolean customArt) {
         Map<String, TokenInfo> chosen = new LinkedHashMap<>();
         for (Dto.TokenPrint t : tokens(text)) {
+            // kept per player name until the server restarts, so a deck's choices are bounded (no deck makes 50 kinds of token)
+            if (chosen.size() >= MAX_TOKEN_PRINTS) {
+                break;
+            }
             if (!customArt && TokenArtStore.SET.equals(t.setCode())) {
                 continue;
             }

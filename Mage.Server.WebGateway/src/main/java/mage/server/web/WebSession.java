@@ -391,6 +391,7 @@ final class WebSession {
                     throw new IllegalArgumentException("That name and recovery code do not match.");
                 }
                 setPassword(user, newPassword);
+                signOutOthers(user);
                 String code = RecoveryStore.issue(user);
                 reply(id, p -> {
                     p.put("recoveryCode", code);
@@ -403,6 +404,7 @@ final class WebSession {
                 checkNewPassword(newPassword);
                 requireOwnPassword(payload.path("password").asText(""));
                 setPassword(userName, newPassword);
+                signOutOthers(userName);
                 String code = RecoveryStore.issue(userName);
                 reply(id, p -> p.put("recoveryCode", code));
                 break;
@@ -1090,6 +1092,12 @@ final class WebSession {
         List<JsonNode> seatOptions = new ArrayList<>();
         JsonNode botSeat = null;
         if (payload.has("seats")) {
+            // checked before any seat is made: each computer seat builds a player and a deck
+            int maxPlayers = server.getServerState().getGameTypes().stream().filter(g -> g.getName().equals(gameType))
+                    .mapToInt(mage.view.GameTypeView::getMaxPlayers).findFirst().orElse(2);
+            if (payload.get("seats").size() + 1 > maxPlayers) {
+                throw new IllegalArgumentException("This game type takes at most " + maxPlayers + " players.");
+            }
             for (JsonNode seat : payload.get("seats")) {
                 String kind = seat.isObject() ? seat.path("type").asText("COMPUTER_MAD") : seat.asText();
                 if ("BOT".equals(kind)) {
@@ -1309,6 +1317,10 @@ final class WebSession {
     }
 
     private mage.game.match.Match runningMatch(UUID gameId) {
+        // a remote sign-in's name was never proven here, so it must not match a player of this server's games
+        if (remote != null) {
+            throw new IllegalArgumentException("That game is not running");
+        }
         mage.server.game.GameController controller = managers.gameManager().getGameController().get(gameId);
         mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
         mage.game.match.Match match = table == null ? null : table.getMatch();
@@ -1526,6 +1538,15 @@ final class WebSession {
         synchronized (AuthorizedUserRepository.getInstance()) {
             AuthorizedUserRepository.getInstance().remove(user);
             AuthorizedUserRepository.getInstance().add(user, password, user + "@web.invalid");
+        }
+    }
+
+    /** A new password must also shut out whoever signed in with the old one: their other connections of the name end. */
+    private void signOutOthers(String user) {
+        for (WebSession s : WebGateway.sessions.values()) {
+            if (s != this && s.remote == null && user.equals(s.userName)) {
+                s.ws.closeSession(4001, "The password of this name was changed");
+            }
         }
     }
 

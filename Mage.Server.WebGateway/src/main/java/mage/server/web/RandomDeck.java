@@ -81,6 +81,10 @@ final class RandomDeck {
 
         int creatures, nonCreatures, lands;
         if (o.customDistribution()) {
+            int[] percents = {o.creaturePercent(), o.nonCreaturePercent(), o.landPercent()};
+            if (java.util.Arrays.stream(percents).anyMatch(p -> p < 0 || p > 100) || java.util.Arrays.stream(percents).sum() > 100) {
+                throw new IllegalArgumentException("Each share must be 0 to 100 percent, and together at most 100.");
+            }
             creatures = (int) Math.ceil(size / 100.0 * o.creaturePercent());
             nonCreatures = (int) Math.ceil(size / 100.0 * o.nonCreaturePercent());
             lands = (int) Math.ceil(size / 100.0 * o.landPercent());
