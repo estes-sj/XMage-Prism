@@ -5,12 +5,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Wrong guesses per name, so a password or a recovery code cannot be tried again and again. Kept in memory, a restart forgives them. */
+/**
+ * Guesses per name and address, so a password or a recovery code cannot be tried again and again. One address gets
+ * MAX_WRONG guesses at a name, all addresses together MAX_PER_NAME, so a stranger alone cannot lock the owner out.
+ * Kept in memory, a restart forgives them.
+ */
 final class Attempts {
 
     static final Attempts PASSWORDS = new Attempts("Too many wrong passwords for this name. Try again in a few minutes.");
     static final Attempts CODES = new Attempts("Too many wrong codes. Try again in a few minutes.");
     static final int MAX_WRONG = 5;
+    static final int MAX_PER_NAME = 50;
     static final long WINDOW_MS = 15 * 60_000L;
     private static final int SWEEP_AT = 10_000;
     /** past this many names the oldest is forgotten, so a flood of names costs at most a few megabytes */
@@ -31,14 +36,26 @@ final class Attempts {
         this.message = message;
     }
 
-    /** Throws when the name has had too many wrong guesses in the last 15 minutes, whatever it tries next. */
-    synchronized void guard(String name) {
-        if (recent(name) >= MAX_WRONG) {
+    /**
+     * Counts a guess before it is checked, so parallel guesses cannot all pass, and throws when the name has had too many
+     * in the last 15 minutes from this address or from all of them. A right guess is taken back with {@link #success}.
+     */
+    synchronized void attempt(String name, String ip) {
+        String fromHere = name + "\n" + ip;
+        if (recent(fromHere) >= MAX_WRONG || recent(name) >= MAX_PER_NAME) {
             throw new IllegalArgumentException(message);
         }
+        miss(fromHere);
+        miss(name);
     }
 
-    synchronized void miss(String name) {
+    /** The guess was right (or the owner proved the name another way): the name starts over. */
+    synchronized void success(String name, String ip) {
+        misses.remove(name + "\n" + ip);
+        misses.remove(name);
+    }
+
+    private void miss(String name) {
         // a flood of different names would keep every one of them, so names whose guesses are all old are dropped,
         // at most once a minute because the sweep reads every name
         long now = System.currentTimeMillis();
@@ -47,10 +64,6 @@ final class Attempts {
             new ArrayList<>(misses.keySet()).forEach(this::recent);
         }
         misses.computeIfAbsent(name, k -> new ArrayDeque<>()).addLast(System.currentTimeMillis());
-    }
-
-    synchronized void clear(String name) {
-        misses.remove(name);
     }
 
     /** names that are kept at the moment, for the tests */

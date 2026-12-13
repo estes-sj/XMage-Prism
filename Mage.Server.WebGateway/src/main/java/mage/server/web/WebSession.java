@@ -289,17 +289,21 @@ final class WebSession {
                     if (remote != null || !userName.isEmpty() || payload.path("remote").isObject()) {
                         throw new IllegalArgumentException("A bot signs in on this server only, once per connection.");
                     }
-                    Attempts.PASSWORDS.guard("bot key");
+                    // per address only: one sender's wrong keys must not lock every bot out
+                    Attempts.PASSWORDS.attempt("bot key " + ip, ip);
                     if (!BotRegistry.keyValid(payload.path("botKey").asText(""), System.getenv("BOT_KEYS"))) {
-                        Attempts.PASSWORDS.miss("bot key");
                         throw new IllegalArgumentException("Wrong bot key.");
                     }
+                    Attempts.PASSWORDS.success("bot key " + ip, ip);
                     // names of bots signed in now; a name left by a bot that dropped (its user lingers a few minutes) is taken over
                     Set<String> taken = new HashSet<>(BotRegistry.BOTS.names(WebSession::userName));
                     user = BotRegistry.botName(user, taken);
                     password = "";
-                    managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
-                            .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
+                    // a registered name is refused below, so its player is never signed out by a bot
+                    if (AuthorizedUserRepository.getInstance().getByName(user) == null) {
+                        managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
+                                .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
+                    }
                 } else if (BotRegistry.isBotName(user) && AuthorizedUserRepository.getInstance().getByName(user) == null) {
                     // a name registered before bots existed keeps working
                     throw new IllegalArgumentException("Names ending in " + BotRegistry.SUFFIX + " are for bots. Choose another.");
@@ -318,15 +322,14 @@ final class WebSession {
                     throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
                 }
                 if (account != null) {
-                    Attempts.PASSWORDS.guard(user);
+                    if (password.isEmpty()) {
+                        throw new IllegalArgumentException("This name is registered. Enter its password.");
+                    }
+                    Attempts.PASSWORDS.attempt(user, ip);
                     if (!account.doCredentialsMatch(user, password)) {
-                        if (password.isEmpty()) {
-                            throw new IllegalArgumentException("This name is registered. Enter its password.");
-                        }
-                        Attempts.PASSWORDS.miss(user);
                         throw new IllegalArgumentException("Wrong password for this name.");
                     }
-                    Attempts.PASSWORDS.clear(user);
+                    Attempts.PASSWORDS.success(user, ip);
                     managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
                             .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
                 }
@@ -387,9 +390,11 @@ final class WebSession {
                 String newPassword = payload.path("newPassword").asText("");
                 checkNewPassword(newPassword);
                 // one message for a wrong code, an unknown name and a name without a code, so names cannot be probed
-                if (!RecoveryStore.check(user, payload.path("code").asText(""))) {
+                if (!RecoveryStore.check(user, payload.path("code").asText(""), ip)) {
                     throw new IllegalArgumentException("That name and recovery code do not match.");
                 }
+                // the code proves the name, so a lockout by wrong passwords ends too
+                Attempts.PASSWORDS.success(user, ip);
                 setPassword(user, newPassword);
                 signOutOthers(user);
                 String code = RecoveryStore.issue(user);
@@ -1525,12 +1530,11 @@ final class WebSession {
     /** the signed in registered player proves it is them before an account change */
     private void requireOwnPassword(String password) {
         AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(account());
-        Attempts.PASSWORDS.guard(userName);
+        Attempts.PASSWORDS.attempt(userName, ip);
         if (account == null || !account.doCredentialsMatch(userName, password)) {
-            Attempts.PASSWORDS.miss(userName);
             throw new IllegalArgumentException("Wrong password.");
         }
-        Attempts.PASSWORDS.clear(userName);
+        Attempts.PASSWORDS.success(userName, ip);
     }
 
     /** the engine's table has no password update, the placeholder email is the one register gave */

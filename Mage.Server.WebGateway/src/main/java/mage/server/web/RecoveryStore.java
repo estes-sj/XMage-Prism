@@ -15,7 +15,7 @@ import java.util.Base64;
 
 /**
  * The recovery code of a registered name, one file per name under saved/recovery. It holds a salted hash, the code itself is
- * shown once and never kept. Wrong guesses are counted per name, see Attempts.
+ * shown once and never kept. Wrong guesses are counted per name and address, see Attempts.
  */
 final class RecoveryStore {
 
@@ -76,8 +76,8 @@ final class RecoveryStore {
     }
 
     /** True for the name's current code. Throws once the name has had too many wrong guesses lately. */
-    static synchronized boolean check(String user, String code) throws IOException {
-        Attempts.CODES.guard(user);
+    static synchronized boolean check(String user, String code, String ip) throws IOException {
+        Attempts.CODES.attempt(user, ip);
         Path f = file(user);
         boolean ok = false;
         if (Files.exists(f)) {
@@ -85,9 +85,7 @@ final class RecoveryStore {
             ok = MessageDigest.isEqual(Base64.getDecoder().decode(parts[1]), hash(code, Base64.getDecoder().decode(parts[0])));
         }
         if (ok) {
-            Attempts.CODES.clear(user);
-        } else {
-            Attempts.CODES.miss(user);
+            Attempts.CODES.success(user, ip);
         }
         return ok;
     }
