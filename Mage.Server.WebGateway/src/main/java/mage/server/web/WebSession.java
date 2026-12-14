@@ -1360,15 +1360,13 @@ final class WebSession {
         return game == null || !game.hasDayNight() ? null : game.checkDayNight(true) ? "day" : "night";
     }
 
-    /** The engine lets anyone watch: a table with spectators off or a password is only for its owner and its players. */
+    /** The engine lets anyone watch: a table with spectators off is only for its owner and its players (a password guards joining, not watching). */
     private void requireMayWatch(mage.game.Table table) throws mage.MageException {
         mage.game.match.Match match = table == null ? null : table.getMatch();
         if (match == null) {
             return;
         }
-        MatchOptions o = match.getOptions();
-        boolean open = o.isSpectatorsAllowed() && (o.getPassword() == null || o.getPassword().isEmpty());
-        if (open || server.tableIsOwner(sessionId, table.getRoomId(), table.getId())
+        if (match.getOptions().isSpectatorsAllowed() || server.tableIsOwner(sessionId, table.getRoomId(), table.getId())
                 || match.getPlayers().stream().anyMatch(p -> p.getName().equals(userName))) {
             return;
         }
