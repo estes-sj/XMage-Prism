@@ -602,6 +602,7 @@ final class WebSession {
                 break;
             }
             case "deckGenerate": {
+                player();
                 Dto.GenOptions options = Json.MAPPER.treeToValue(payload.path("options"), Dto.GenOptions.class);
                 Dto.GeneratedDeck generated = RandomDeck.generate(options);
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(generated)));
@@ -614,6 +615,7 @@ final class WebSession {
                 break;
             }
             case "cardPrints": {
+                player();
                 List<Dto.CardResult> prints = CardSearch.prints(payload.path("name").asText("")).stream()
                         .map(CardSearch::toResult).collect(java.util.stream.Collectors.toList());
                 reply(id, p -> p.set("cards", Json.MAPPER.valueToTree(prints)));
