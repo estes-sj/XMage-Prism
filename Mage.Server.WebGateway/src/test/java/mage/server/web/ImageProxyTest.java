@@ -38,4 +38,15 @@ class ImageProxyTest {
         assertThat(java.nio.file.Files.list(dir).map(p -> p.getFileName().toString().substring(0, 5)).sorted())
                 .containsExactly("66666", "77777", "88888", "99999", "other");
     }
+
+    @Test
+    void onePictureHasOneAddress() {
+        String card = ImageProxy.cardAddress("M21", "123");
+        assertThat(ImageProxy.canonical(card)).isEqualTo(card);
+        assertThat(ImageProxy.canonical(card + "&n=1&version=large")).isEqualTo(card);
+        assertThat(ImageProxy.canonical("https://api.scryfall.com/cards/m21/1?format=image&version=normal&include_variations=true"))
+                .endsWith("?format=image&version=normal&include_variations=true");
+        assertThat(ImageProxy.canonical("https://Cards.scryfall.io:443/normal/front/a/b/ab.jpg?1562&x=2"))
+                .isEqualTo("https://cards.scryfall.io/normal/front/a/b/ab.jpg");
+    }
 }

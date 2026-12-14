@@ -162,12 +162,37 @@ final class ImageProxy {
         }
     }
 
+    /** the query keys the page sends to the API (resolver.ts); any other key would only make another file of the same picture */
+    private static final Set<String> API_KEYS = Set.of("format", "version", "face", "exact", "include_variations");
+
+    /**
+     * The address a picture is cached and fetched under: on the API only API_KEYS (each once), on the picture hosts no
+     * query at all (Scryfall's number there only breaks browser caches). Same picture, same file.
+     */
+    static String canonical(String address) {
+        URI uri = URI.create(address);
+        String base = "https://" + uri.getHost().toLowerCase(Locale.ROOT) + uri.getRawPath();
+        if (!"api.scryfall.com".equalsIgnoreCase(uri.getHost()) || uri.getRawQuery() == null) {
+            return base;
+        }
+        Set<String> seen = new java.util.HashSet<>();
+        StringBuilder query = new StringBuilder();
+        for (String part : uri.getRawQuery().split("&")) {
+            String name = part.split("=", 2)[0];
+            if (API_KEYS.contains(name) && seen.add(name)) {
+                query.append(query.length() == 0 ? '?' : '&').append(part);
+            }
+        }
+        return base + query;
+    }
+
     void handle(Context ctx) {
-        String address = ctx.queryParam("u");
-        if (address == null || !allowed(address)) {
+        String asked = ctx.queryParam("u");
+        if (asked == null || !allowed(asked)) {
             ctx.status(400).result("not an image address we serve");
             return;
         }
+        String address = canonical(asked);
         Long missing = notFound.get(address);
         if (missing != null && System.currentTimeMillis() - missing < NOT_FOUND_MEMORY_MS) {
             ctx.status(404);
