@@ -2469,3 +2469,12 @@
     transform: scaleY(0);
   }
 }
+
+/* Play against computers: the deck's art carried from the Play page to your seal in the opening (deckLift.ts) */
+.deck-lift {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  background: #1b1710 center 25% / cover;
+  box-shadow: 0 0 0 2px var(--acc-hi), 0 0 40px color-mix(in srgb, var(--acc-hi) 45%, transparent), 0 20px 50px #000c;
+}

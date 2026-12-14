@@ -11,6 +11,7 @@ import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
+import { liftDeckArt } from '../lib/deckLift'
 import type { DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
 import { WaitingCard } from './lobby/WaitingCard'
@@ -510,6 +511,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     )
   const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
+    // with no open seats the game starts at once: the deck's art carries over to the table
+    const drop = humans === 0 ? liftDeckArt() : null
     try {
       await createTable({
         name: `${username}'s game`,
@@ -525,6 +528,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         ...over,
       })
     } catch (e) {
+      drop?.()
       setProblem(e instanceof Error ? e.message : String(e))
     } finally {
       setCreating(false)
