@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { CardImage } from '../CardImage'
 import { printCard } from '../../demo/mock/cards'
 import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
@@ -43,8 +43,9 @@ function Panel({ title, children, wide }: { title: string; children: ReactNode; 
 function AvatarStep() {
   const avatar = useSettings((s) => s.ui.avatar)
   const setUi = useSettings((s) => s.setUi)
+  const name = useStore((s) => s.username)
   return (
-    <Panel title="Your avatar" wide>
+    <Panel title="Pick a face for your seat" wide>
       <div className="avatar-grid">
         <button className={`avatar-opt auto ${avatar === '' ? 'on' : ''}`} aria-pressed={avatar === ''} title="Chosen from your name" onClick={() => setUi({ avatar: '' })}>
           auto
@@ -54,6 +55,17 @@ function AvatarStep() {
             <img src={avatarUrl(id)} alt="" width={44} height={44} draggable={false} />
           </button>
         ))}
+      </div>
+      <p className="muted small-text">How the table shows you</p>
+      <div className="seat-preview">
+        <span className="face" style={{ backgroundImage: `url(${avatarUrl(avatarFor(name, avatar))})` }} />
+        <span>
+          <b>{name}</b>
+          <small>Your seat</small>
+        </span>
+        <span className="life">
+          40<small>life</small>
+        </span>
       </div>
     </Panel>
   )
