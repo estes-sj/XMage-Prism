@@ -71,9 +71,29 @@ final class DeckStore {
         return decks;
     }
 
+    /** all accounts together; a new account is refused past it, so scripted registrations cannot fill the disk */
+    static final long MAX_TOTAL_BYTES = 1L << 30;
+
+    /** Throws when `f` would be a new file in a folder already holding `max` bytes. */
+    static void requireRoom(Path dir, Path f, long max) throws IOException {
+        if (Files.exists(f)) {
+            return;
+        }
+        long total = 0;
+        try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+            for (Path p : (Iterable<Path>) files::iterator) {
+                total += Files.size(p);
+            }
+        }
+        if (total >= max) {
+            throw new IllegalArgumentException("The server has no room for new saved items right now.");
+        }
+    }
+
     private static void write(String user, List<Dto.SavedDeck> decks) throws IOException {
         Files.createDirectories(DIR);
         Path f = file(user);
+        requireRoom(DIR, f, MAX_TOTAL_BYTES);
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Json.MAPPER.writeValue(tmp.toFile(), decks);
         Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

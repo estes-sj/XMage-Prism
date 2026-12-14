@@ -73,6 +73,7 @@ final class PresetStore {
     private static void write(String user, List<Dto.Preset> presets) throws IOException {
         Files.createDirectories(DIR);
         Path f = file(user);
+        DeckStore.requireRoom(DIR, f, DeckStore.MAX_TOTAL_BYTES);
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Json.MAPPER.writeValue(tmp.toFile(), presets);
         Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

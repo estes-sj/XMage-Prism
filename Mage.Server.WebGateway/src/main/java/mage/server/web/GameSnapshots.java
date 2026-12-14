@@ -476,7 +476,8 @@ final class GameSnapshots {
                     players = first.stream()
                             .filter(l -> l.startsWith("player\t")).map(l -> l.substring(7)).collect(Collectors.toList());
                     timer = timer(first);
-                    if (Collections.disjoint(players, playerNames)) {
+                    // every person now at the table played that game: one shared name must not bring in a stranger's board
+                    if (!players.containsAll(playerNames)) {
                         continue;
                     }
                     for (Path f : files) {
@@ -530,7 +531,8 @@ final class GameSnapshots {
             Player p = game.getPlayer(id);
             if (p != null && sections.containsKey(p.getName())) {
                 byName.put(p.getName(), p);
-            } else if (p != null) {
+            } else if (p != null && !p.isHuman()) {
+                // only a computer takes over a seat of the saved game, never a person, who would see that player's hand
                 unmatched.add(p);
             }
         }
