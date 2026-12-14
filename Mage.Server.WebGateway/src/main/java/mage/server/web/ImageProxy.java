@@ -48,6 +48,9 @@ final class ImageProxy {
     private static final Set<String> HOSTS = Set.of("api.scryfall.com", "cards.scryfall.io", "svgs.scryfall.io", "c1.scryfall.com", "img.scryfall.com", "backs.scryfall.io");
     private static final long MIN_GAP_MS = 120;
     private static final int DIRECT_AT_ONCE = 6;
+    /** past this many requests waiting for a turn (or this long a wait) the page is told to try later, so a flood never piles up server threads */
+    private static final int MAX_WAITING = 40;
+    private static final long MAX_WAIT_S = 10;
     private static final long NOT_FOUND_MEMORY_MS = 10 * 60 * 1000;
     private static final long MAX_BYTES = 8L * 1024 * 1024;
     /** every address string is its own file, so the cache is bounded by size: past this the oldest files go */
@@ -190,6 +193,8 @@ final class ImageProxy {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             ctx.status(503);
+        } catch (Busy e) {
+            ctx.status(503);
         } catch (Exception e) {
             logger.warn("image " + address + " failed: " + e);
             ctx.status(502);
@@ -200,6 +205,8 @@ final class ImageProxy {
     private boolean fetchOrRetry(String address, Path file, Path type) throws IOException, InterruptedException {
         try {
             return fetch(address, file, type);
+        } catch (Busy e) {
+            throw e;
         } catch (IOException e) {
             Thread.sleep(300);
             return fetch(address, file, type);
@@ -217,9 +224,9 @@ final class ImageProxy {
                     return true;
                 }
                 if (api) {
-                    API.lockInterruptibly();
-                } else {
-                    direct.acquire();
+                    apiTurn();
+                } else if (direct.getQueueLength() >= MAX_WAITING || !direct.tryAcquire(MAX_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new Busy();
                 }
                 try {
                     return download(address, api, file, type);
@@ -340,8 +347,24 @@ final class ImageProxy {
      * One request to Scryfall's API, in turn with every other one from this server and spaced as Scryfall asks. On 429 it
      * waits as long as Scryfall says (bounded) and tries again. The response is never a 429.
      */
+    /** Too many requests are waiting for Scryfall already: the caller answers "try again later". */
+    static final class Busy extends IOException {
+        Busy() {
+            super("Scryfall is busy, try again in a moment");
+        }
+    }
+
+    /** Takes the API turn, or throws Busy when too many wait for it or the wait is too long. */
+    private static void apiTurn() throws IOException, InterruptedException {
+        if (API.isHeldByCurrentThread()) {
+            API.lock();
+        } else if (API.getQueueLength() >= MAX_WAITING || !API.tryLock(MAX_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)) {
+            throw new Busy();
+        }
+    }
+
     static <T> HttpResponse<T> apiSend(HttpClient http, HttpRequest request, HttpResponse.BodyHandler<T> body) throws IOException, InterruptedException {
-        API.lockInterruptibly();
+        apiTurn();
         try {
             for (int attempt = 0; attempt < 3; attempt++) {
                 long wait = lastApiRequest + MIN_GAP_MS - System.currentTimeMillis();

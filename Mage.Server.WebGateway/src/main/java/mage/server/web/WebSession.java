@@ -51,11 +51,15 @@ final class WebSession {
         return t;
     });
 
-    private static final java.util.concurrent.ExecutorService SUGGESTIONS = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "web-gateway-card-suggestions");
-        t.setDaemon(true);
-        return t;
-    });
+    /** two at a time for the whole server, at most 20 waiting */
+    private static final java.util.concurrent.ExecutorService SUGGESTIONS = new java.util.concurrent.ThreadPoolExecutor(2, 2, 0, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.ArrayBlockingQueue<>(20), r -> {
+                Thread t = new Thread(r, "web-gateway-card-suggestions");
+                t.setDaemon(true);
+                return t;
+            });
+    /** two suggestions at a time per connection (the page asks one by one, a new list may start before the last answer), so one player cannot fill the queue */
+    private final java.util.concurrent.atomic.AtomicInteger suggesting = new java.util.concurrent.atomic.AtomicInteger();
 
     private final ManagerFactory managers;
     /** this server, or the other XMage server the player signed in on (see RemoteLink) */
@@ -468,18 +472,29 @@ final class WebSession {
             case "cardSuggest": {
                 // Scryfall and the model can take seconds: answered off the socket thread, two at a time for the whole server
                 String name = payload.path("name").asText(""), colors = payload.path("colors").asText(""), deckType = payload.path("deckType").asText("");
-                String who = userName == null || userName.isEmpty() ? String.valueOf(sessionId) : userName;
-                SUGGESTIONS.execute(() -> {
+                String who = player();
+                if (suggesting.incrementAndGet() > 2) {
+                    suggesting.decrementAndGet();
+                    throw new IllegalArgumentException("Wait for the last suggestions first.");
+                }
+                try {
+                    SUGGESTIONS.execute(() -> {
                     try {
                         Dto.CardSuggestion found = CardSuggest.suggest(name, colors, deckType, who);
                         reply(id, p -> p.set("suggestion", Json.MAPPER.valueToTree(found)));
                     } catch (IllegalArgumentException e) {
                         sendError(id, e.getMessage());
                     } catch (Exception e) {
-                        logger.warn("card suggestion for " + name + " failed", e);
+                        if (!(e instanceof ImageProxy.Busy)) logger.warn("card suggestion for " + name + " failed", e);
                         sendError(id, "Suggestions are not available right now");
+                    } finally {
+                        suggesting.decrementAndGet();
                     }
-                });
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException e) {
+                    suggesting.decrementAndGet();
+                    throw new IllegalArgumentException("Many players ask for suggestions right now, try again in a moment.");
+                }
                 break;
             }
             case "savedDecks":

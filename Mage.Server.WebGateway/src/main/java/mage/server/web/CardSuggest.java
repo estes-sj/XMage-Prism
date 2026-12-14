@@ -251,7 +251,6 @@ final class CardSuggest {
         // while. 429 is a rate limit, not an answer
         int status = response.statusCode();
         if (status == 404 || status == 400 || status == 422) {
-            write(cached, NOT_FOUND);
             return null;
         }
         if (status >= 400 && status < 500 && status != 429) {
@@ -261,7 +260,10 @@ final class CardSuggest {
             throw new IOException("Scryfall answered " + response.statusCode());
         }
         Dto.ScryfallCard card = toCard(Json.MAPPER.readTree(response.body()));
-        write(cached, Json.MAPPER.writeValueAsString(card));
+        // only a card's own name is kept: misspellings and unknown names are endless, real names are not
+        if (card.name().equalsIgnoreCase(name)) {
+            write(cached, Json.MAPPER.writeValueAsString(card));
+        }
         return card;
     }
 
