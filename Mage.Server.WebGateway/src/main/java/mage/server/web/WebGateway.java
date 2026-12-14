@@ -34,10 +34,11 @@ public final class WebGateway {
     private static final Logger logger = Logger.getLogger(WebGateway.class);
 
     // inline styles: React style props and the boot screen; data:/blob: images: drag ghost, feedback screenshots;
-    // base-uri 'self', not 'none': the camera button's screenshot sets a base in its copy of the page
-    static final String CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; "
+    // base-uri 'self', not 'none': the camera button's screenshot sets a base in its copy of the page;
+    // cloudflareinsights: the Web Analytics beacon Cloudflare injects into the page at its edge
+    static final String CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
             + "frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            + "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            + "connect-src 'self' https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private static Javalin app;
 
