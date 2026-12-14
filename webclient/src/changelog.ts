@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      feature('Sign-in: the Enter the lobby button waits in a dim gold instead of grey, the form frame is quieter, the card wall leans toward the mouse, and a light runs round the form while it connects'),
       fix('A table with spectators turned off can no longer be watched by others'),
       fix('Watching a table that has a password now asks for that password'),
       fix('Deck import: a line longer than 300 characters is refused with its line number, and decks saved by the original XMage client still load'),

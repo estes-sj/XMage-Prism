@@ -59,8 +59,19 @@ const WALL = [
 
 /** A tilted wall of cards drifting slowly up and down beside the sign-in. Still when motion is off, gone on a phone. */
 function CardWall() {
+  const wall = useRef<HTMLDivElement>(null)
+  // the wall leans a few degrees toward a mouse pointer; touch screens and reduced motion keep it still
+  useEffect(() => {
+    if (document.documentElement.dataset.motion !== 'on' || !matchMedia('(pointer: fine)').matches) return
+    const move = (e: PointerEvent) => {
+      wall.current?.style.setProperty('--px', (e.clientX / innerWidth - 0.5).toFixed(3))
+      wall.current?.style.setProperty('--py', (e.clientY / innerHeight - 0.5).toFixed(3))
+    }
+    addEventListener('pointermove', move)
+    return () => removeEventListener('pointermove', move)
+  }, [])
   return (
-    <div className="lwall" aria-hidden="true">
+    <div ref={wall} className="lwall" aria-hidden="true">
       <div className="tilt">
         {WALL.map((col, j) => (
           <div key={j} className="col">
@@ -156,7 +167,7 @@ export function Login() {
         <h1 className="ltitle">Play Magic in your browser.</h1>
         <p className="lsub">Web-based client for the XMage engine. Play against people or the computer with no account needed.</p>
         <form
-          className={`lform ${shake ? 'shake' : ''}`}
+          className={`lform ${shake ? 'shake' : ''} ${busy ? 'busy' : ''}`}
           aria-label="Sign in"
           onAnimationEnd={(e) => e.animationName === 'shake' && setShake(false)}
           onSubmit={(e) => {
