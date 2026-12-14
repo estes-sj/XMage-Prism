@@ -95,6 +95,11 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   const ready = table.state === 'READY_TO_START'
   const active = stateGroup(table.state) === 'Active'
 
+  const watch = async () => {
+    const password = table.passworded ? await askText(`Watch ${table.name}`, 'This table needs a password.', { label: 'Password', type: 'password', ok: 'Watch' }) : ''
+    if (password !== null) void run(() => watchTable(table.id, password))
+  }
+
   const join = async () => {
     const password = table.passworded ? await askText(`Join ${table.name}`, 'This table needs a password.', { label: 'Password', type: 'password', ok: 'Join' }) : ''
     if (password !== null) void confirmDeck(table.deckType, () => void run(() => joinTable(table.id, useStore.getState().deckText, password)))
@@ -124,7 +129,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
         </button>
       )}
       {active && !mine && table.spectatorsAllowed && (
-        <button className="small" data-testid="watch" disabled={busy} onClick={() => void run(() => watchTable(table.id))}>
+        <button className="small" data-testid="watch" disabled={busy} onClick={() => void watch()}>
           Watch
         </button>
       )}

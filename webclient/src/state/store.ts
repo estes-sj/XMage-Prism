@@ -172,7 +172,7 @@ interface Store {
   createTable: (options: CreateTableOptions) => Promise<void>
   joinTable: (tableId: string, deckText: string, password?: string) => Promise<void>
   addAi: (tableId: string, deckText: string, aiType?: string) => Promise<void>
-  watchTable: (tableId: string) => Promise<void>
+  watchTable: (tableId: string, password?: string) => Promise<void>
   /** leaves a watched game, or the finished game screen */
   stopWatching: () => Promise<void>
   /** opens a finished game from the finished matches list */
@@ -917,10 +917,10 @@ export const useStore = create<Store>((set, get) => {
       }
     },
 
-    async watchTable(tableId) {
+    async watchTable(tableId, password = '') {
       opening('Opening the game…')
       try {
-        await client.call('watchTable', { tableId })
+        await client.call('watchTable', { tableId, password })
       } catch (e) {
         fail(e)
       }

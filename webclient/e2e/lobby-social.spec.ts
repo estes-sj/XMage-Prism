@@ -35,6 +35,8 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
 
   // C watches the running game
   await c.getByTestId('table-row').filter({ hasText: na }).getByTestId('watch').click({ timeout: 30_000 })
+  await c.getByTestId('confirm-input').fill('sesame')
+  await c.getByTestId('confirm-yes').click()
   await expect(c.getByTestId('watching-bar')).toBeVisible({ timeout: 30_000 })
   await expect(c.locator('.seat')).toHaveCount(2)
 

@@ -676,7 +676,7 @@ final class WebSession {
                 break;
             case "watchTable": {
                 // the engine answers with a WATCHGAME callback that carries the game id
-                if (remote == null) requireMayWatch(managers.tableManager().getTable(uuid(payload, "tableId")));
+                if (remote == null) requireMayWatch(managers.tableManager().getTable(uuid(payload, "tableId")), payload.path("password").asText(""));
                 boolean ok = server.roomWatchTable(sessionId, mainRoom(), uuid(payload, "tableId"));
                 reply(id, p -> p.put("watching", ok));
                 break;
@@ -684,7 +684,7 @@ final class WebSession {
             case "gameWatchStart": {
                 if (remote == null) {
                     mage.server.game.GameController watched = managers.gameManager().getGameController().get(uuid(payload, "gameId"));
-                    requireMayWatch(watched == null ? null : managers.tableManager().getTable(watched.getTableId()));
+                    requireMayWatch(watched == null ? null : managers.tableManager().getTable(watched.getTableId()), "");
                 }
                 boolean ok = server.gameWatchStart(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("watching", ok));
@@ -1371,17 +1371,30 @@ final class WebSession {
         return game == null || !game.hasDayNight() ? null : game.checkDayNight(true) ? "day" : "night";
     }
 
-    /** The engine lets anyone watch: a table with spectators off is only for its owner and its players (a password guards joining, not watching). */
-    private void requireMayWatch(mage.game.Table table) throws mage.MageException {
+    /** tables whose password this connection gave to watch, so the game it then opens needs no second one */
+    private final Set<UUID> watchPasswords = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The engine lets anyone watch. Its owner and players always may; others only when spectators are allowed, and with
+     * the password when the table has one.
+     */
+    private void requireMayWatch(mage.game.Table table, String password) throws mage.MageException {
         mage.game.match.Match match = table == null ? null : table.getMatch();
-        if (match == null) {
-            return;
-        }
-        if (match.getOptions().isSpectatorsAllowed() || server.tableIsOwner(sessionId, table.getRoomId(), table.getId())
+        if (match == null || server.tableIsOwner(sessionId, table.getRoomId(), table.getId())
                 || match.getPlayers().stream().anyMatch(p -> p.getName().equals(userName))) {
             return;
         }
-        throw new IllegalArgumentException("This table does not take watchers.");
+        if (!match.getOptions().isSpectatorsAllowed()) {
+            throw new IllegalArgumentException("This table does not take watchers.");
+        }
+        String needed = match.getOptions().getPassword();
+        if (needed == null || needed.isEmpty() || watchPasswords.contains(table.getId())) {
+            return;
+        }
+        if (!needed.equals(password)) {
+            throw new IllegalArgumentException(password.isEmpty() ? "This table needs a password." : "Wrong password for this table.");
+        }
+        watchPasswords.add(table.getId());
     }
 
     private mage.game.Game runningGame(UUID gameId) {
