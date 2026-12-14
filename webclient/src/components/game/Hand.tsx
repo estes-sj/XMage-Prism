@@ -8,7 +8,7 @@ import { handFocus, handLayout } from '../../lib/handLayout'
 import { useStore } from '../../state/store'
 import { CardTile, type Highlight } from '../CardTile'
 import { DRAG_TYPE } from './table3d/seats'
-import { why3dUnavailable } from '../../lib/webgl'
+import { startHandDrag } from './handDrop'
 import { FloatingWindow } from './ZoneViewer'
 
 type Interaction = (card: Card) => { highlight: Highlight; uuid: string } | null
@@ -105,9 +105,11 @@ function HandTools({ count, showAll }: { count?: number; showAll: boolean }) {
   )
 }
 
+// a long press on a touch screen would start a drag instead of the card's zoom: there only the 3D table drags
+const FINE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches
+
 const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: { card: Card; width: number; left: number; z: number; dim: boolean; highlight: Highlight; uuid: string | null }) {
-  // with the 3D table, a playable card can also be dragged onto it
-  const draggable = useSettings((s) => s.ui.view === '3d') && !why3dUnavailable() && !!uuid
+  const draggable = useSettings((s) => FINE || s.ui.view === '3d') && !!uuid
   return (
     <CardTile
       card={card}
@@ -117,7 +119,8 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: 
       // translate, not left: the spread around the pointer then runs on the compositor
       style={{ translate: `${left}px 0`, zIndex: z }}
       onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
-      drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid } : null}
+      // a card you can play can also be dragged onto your battlefield
+      drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid, start: startHandDrag } : null}
     />
   )
 })

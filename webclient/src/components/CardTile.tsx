@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { memo, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { useFlash } from '../lib/useFlash'
@@ -20,8 +20,8 @@ export interface TileProps {
   className?: string
   onClick?: (e: MouseEvent) => void
   onContextMenu?: (e: MouseEvent) => void
-  /** makes the tile draggable, carrying this answer, for dropping on the 3D table */
-  drag?: { type: string; value: string } | null
+  /** makes the tile draggable, carrying this answer, for dropping on a battlefield; start also runs when the drag starts */
+  drag?: { type: string; value: string; start?: (e: DragEvent<HTMLElement>) => void } | null
   /** a landscape tile of the card's art with its name on it, for the battlefield's compact card style */
   compact?: boolean
   /** cards exiled with this one: a chip that opens them */
@@ -79,7 +79,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       onKeyDown={onClick ? pressWithKey : undefined}
       onContextMenu={onContextMenu}
       draggable={drag ? true : undefined}
-      onDragStart={drag ? (e) => e.dataTransfer.setData(drag.type, drag.value) : undefined}
+      onDragStart={drag ? (e) => (e.dataTransfer.setData(drag.type, drag.value), drag.start?.(e)) : undefined}
     >
       {/* the name for a screen reader: it reads the tile's text, and the picture has none */}
       {onClick && <span className="sr-only">{card.faceDown ? 'Face-down card' : card.name}</span>}

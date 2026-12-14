@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
@@ -16,7 +16,7 @@ import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
-import { DRAG_TYPE, STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { LEAN, fitBox, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
@@ -26,6 +26,7 @@ import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, relea
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
+import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
 import { TURN_S } from '../fx/transform'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
@@ -265,8 +266,6 @@ const LEAVING_MS = 700
  * The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. In a board
  * wipe each one stays until the wave drawn over the table reaches it.
  */
-/** a hand card is being dragged: your battlefield lights up where dropping it plays it */
-const useDropHint = create<{ on: boolean }>(() => ({ on: false }))
 
 /** where each permanent last sat on the table, so one that changes control glides over from its old seat */
 const lastSeat = new Map<string, { seat: string; x: number; z: number }>()
@@ -827,24 +826,7 @@ function TableTop({ bounds }: { bounds: Bounds }) {
   )
 }
 
-/** A card dragged from the hand bar below the table: dropping it anywhere on the table plays it. */
-const dragOver = (e: DragEvent) => {
-  if (!e.dataTransfer.types.includes(DRAG_TYPE)) return
-  e.preventDefault()
-  if (!useDropHint.getState().on) useDropHint.setState({ on: true })
-}
-// leaving the table for one of its own children is not leaving it
-const dragLeave = (e: DragEvent) => {
-  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) useDropHint.setState({ on: false })
-}
-const drop = (e: DragEvent) => {
-  useDropHint.setState({ on: false })
-  const uuid = e.dataTransfer.getData(DRAG_TYPE)
-  if (!uuid) return
-  e.preventDefault()
-  void useStore.getState().answerUuid(uuid)
-}
-
+/** A card dragged from the hand bar below the table: dropping it anywhere on the table plays it (handDrop). */
 /** The game drawn as a 3D table. Prompts, panels and the hand bar stay in the page around it. */
 const NONE: Record<string, Spot> = {}
 const NO_TOYS: Toy[] = []

@@ -6,6 +6,7 @@ import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { ATTACK_DRAG } from './declare'
+import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
 
 export const BASE_MAX_WIDTH = 150
@@ -127,6 +128,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
 
   const scrolls = !!layout && layout.contentHeight > size.h + 1
+  const dropHere = useDropHint((s) => s.on) && player.you
   // cards exiled with a permanent ("exiled with Ghost Vacuum"): the engine names the zone after the card and its id
   // shortcut: matched by "Name [abc]", the engine's only link to the card; a zone named any other way gets no chip
   const exileZones = useStore((s) => s.game?.state?.exileZones)
@@ -139,8 +141,11 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   return (
     <div
       ref={ref}
-      className={`battlefield ${player.you ? 'mine' : 'theirs'} ${scrolls ? 'scrolls' : ''}`}
+      className={`battlefield ${player.you ? 'mine' : 'theirs'} ${scrolls ? 'scrolls' : ''} ${dropHere ? 'drop-here' : ''}`}
       data-testid="battlefield"
+      onDragOver={player.you ? dragOver : undefined}
+      onDragLeave={player.you ? dragLeave : undefined}
+      onDrop={player.you ? drop : undefined}
       data-card-width={layout?.cardWidth}
       // a battlefield taller than its place scrolls, and the keyboard can only scroll what it can focus
       tabIndex={scrolls ? 0 : undefined}

@@ -264,6 +264,35 @@ button.chip.action:hover {
   min-width: 0;
   overflow: hidden;
 }
+.battlefield.drop-here::after {
+  content: 'Drop to play';
+  position: absolute;
+  inset: 8px;
+  z-index: 20000;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 2px dashed color-mix(in srgb, var(--acc-hi) 70%, transparent);
+  background: color-mix(in srgb, var(--acc-hi) 7%, transparent);
+  box-shadow: inset 0 0 40px color-mix(in srgb, var(--acc-hi) 18%, transparent);
+  font: 600 15px Inter, system-ui, sans-serif;
+  color: var(--acc-hi);
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+}
+.hand .card-tile.dragging {
+  opacity: 0.25;
+}
+/* the hand card that follows the pointer while it is dragged (handDrop.ts) */
+.hand-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 6px;
+  box-shadow: 0 26px 50px #000c;
+}
 .battlefield.scrolls {
   overflow-y: auto;
 }
