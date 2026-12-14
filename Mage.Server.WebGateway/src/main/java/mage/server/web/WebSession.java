@@ -111,7 +111,7 @@ final class WebSession {
         if (socket == null) {
             return "";
         }
-        if (privateAddress(socket)) {
+        if (trustedPeer(socket, System.getenv("TRUSTED_PROXIES"))) {
             if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
                 return cfConnectingIp.trim();
             }
@@ -124,6 +124,17 @@ final class WebSession {
         return socket.getHostAddress();
     }
 
+    /**
+     * Whether the socket is our own proxy: an address in TRUSTED_PROXIES (comma separated), or any private address when
+     * that is empty. Set it when the port can be reached from a LAN, where any machine could send the headers.
+     */
+    static boolean trustedPeer(java.net.InetAddress socket, String trusted) {
+        if (trusted == null || trusted.isBlank()) {
+            return privateAddress(socket);
+        }
+        return socket != null && java.util.Arrays.stream(trusted.split(",")).map(String::trim).anyMatch(socket.getHostAddress()::equals);
+    }
+
     static boolean privateAddress(java.net.InetAddress socket) {
         return socket != null && (socket.isLoopbackAddress() || socket.isSiteLocalAddress() || socket.isLinkLocalAddress()
                 || (socket.getAddress().length == 16 && (socket.getAddress()[0] & 0xfe) == 0xfc));
@@ -131,7 +142,7 @@ final class WebSession {
 
     /** From this machine or the LAN straight to the port: no proxy in between (nginx and Cloudflare always add a header). */
     static boolean direct(java.net.InetAddress socket, String cfConnectingIp, String forwardedFor) {
-        return privateAddress(socket) && (cfConnectingIp == null || cfConnectingIp.isBlank()) && (forwardedFor == null || forwardedFor.isBlank());
+        return trustedPeer(socket, System.getenv("TRUSTED_PROXIES")) && (cfConnectingIp == null || cfConnectingIp.isBlank()) && (forwardedFor == null || forwardedFor.isBlank());
     }
 
     String userName() {

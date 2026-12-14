@@ -29,4 +29,12 @@ class ClientIpTest {
         assertThat(WebSession.direct(InetAddress.getByName("203.0.113.7"), null, null)).isFalse();
         assertThat(WebSession.direct(null, null, null)).isFalse();
     }
+
+    @Test
+    void aListOfProxiesTrustsOnlyThose() throws Exception {
+        assertThat(WebSession.trustedPeer(InetAddress.getByName("172.20.0.1"), "172.20.0.1, 10.0.0.9")).isTrue();
+        assertThat(WebSession.trustedPeer(InetAddress.getByName("192.168.1.40"), "172.20.0.1")).isFalse();
+        assertThat(WebSession.trustedPeer(InetAddress.getByName("192.168.1.40"), "")).isTrue();
+        assertThat(WebSession.trustedPeer(null, "172.20.0.1")).isFalse();
+    }
 }

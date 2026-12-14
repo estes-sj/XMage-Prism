@@ -92,6 +92,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
 | `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB |
 | `TOKEN_ART_NAMES` | Registered names that may upload and use their own token art, comma separated. Restart the server after a change. `*` lets every name in, guests too, which is meant for test servers. Empty: nobody. `DONORS` is the old name and is still read while this one is empty |
+| `TRUSTED_PROXIES` | Your own proxies (nginx, cloudflared) as the server sees them, comma separated. Only they may name the player's address with `CF-Connecting-IP` or `X-Forwarded-For`, and only they skip the person check when they send neither. Empty: any private address, which is fine unless other machines on your LAN can reach the port |
 | `DOCS_URL` | Where the Documentation links go, this documentation site when unset |
 | `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
 | `HOSTED_URL` | Another XMage Prism the sign-in page offers as a choice, for example `https://prism.example.org`. Choosing it opens that site |
