@@ -33,6 +33,12 @@ public final class WebGateway {
 
     private static final Logger logger = Logger.getLogger(WebGateway.class);
 
+    // inline styles: React style props and the boot screen; data:/blob: images: drag ghost, feedback screenshots;
+    // base-uri 'self', not 'none': the camera button's screenshot sets a base in its copy of the page
+    static final String CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; "
+            + "frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            + "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
     private static Javalin app;
 
     private WebGateway() {
@@ -76,6 +82,14 @@ public final class WebGateway {
             }
         });
 
+        // no framing (clickjacking), and a CSP so an XSS slip cannot load outside script; Turnstile is the only third party.
+        // Handlers that set their own CSP (/img) replace this one. HSTS is left to the TLS front (Cloudflare).
+        app.before(ctx -> {
+            ctx.header("Content-Security-Policy", CSP);
+            ctx.header("X-Frame-Options", "DENY");
+            ctx.header("X-Content-Type-Options", "nosniff");
+            ctx.header("Referrer-Policy", "strict-origin-when-cross-origin");
+        });
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
         // and where else a player may sign in: another XMage Tabletop (HOSTED_URL, a link) and other XMage servers (RemoteServers)
