@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      feature('Deck editor: colour filters show mana symbols, rarity filters are coloured gems, type filters have simple line icons, and a card you add flies into its pile'),
       feature('Deck editor: the lobby\'s Play, Tables, Decks and Replays links sit in its top bar in place of Back, and the section titles match the lobby'),
       fix('Deck editor: a sample deck opens with its name instead of an empty name field'),
       feature('First-time setup: bigger avatars, and a preview of your seat that follows the face you pick'),

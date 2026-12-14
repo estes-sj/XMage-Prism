@@ -2,7 +2,8 @@ import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
-import { ManaCost } from '../../lib/richText'
+import { ManaCost, ManaSymbol } from '../../lib/richText'
+import { markLaunch } from '../../lib/deckFlight'
 import { toCard } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
 import { PrintPicker, PrintsChip } from './PrintPicker'
@@ -28,8 +29,16 @@ function Toggle({ on, label, title, onClick, className = '' }: { on: boolean; la
   )
 }
 
-const TYPE_ICON: Record<string, string> = { Creature: 'type_creatures', Land: 'type_land', Instant: 'type_instant', Sorcery: 'type_sorcery', Artifact: 'type_artifact', Enchantment: 'type_enchantment', Planeswalker: 'type_planeswalker' }
-const RARITY_ICON: Record<string, string> = { Common: 'rarity_common_20', Uncommon: 'rarity_uncommon_20', Rare: 'rarity_rare_20', Mythic: 'rarity_mythic_20' }
+/** thin line pictures for the type filters, drawn in the text colour on a 16 unit grid */
+const TYPE_GLYPH: Record<string, string> = {
+  Land: 'M2 13 6.5 5l3 5 1.5-2.5L14 13z',
+  Creature: 'M4 3c1 3 1 6 0 10M8 2.5c1 3.5 1 7.5 0 11M12 3c1 3 1 6 0 10',
+  Artifact: 'M8 1.8 13.5 5v6L8 14.2 2.5 11V5zM2.5 5 8 8.2 13.5 5M8 8.2v6',
+  Sorcery: 'M8 14c-3 0-4.5-2-4.5-4.2C3.5 6.5 7 5.5 6.5 2c2.5 1.2 6 4 6 7.6C12.5 12 11 14 8 14zM8 14c-1.2 0-2-.8-2-2 0-1.5 2-2.2 2-3.8 1 .8 2 2.2 2 3.8 0 1.2-.8 2-2 2z',
+  Instant: 'M9.5 1.5 3.5 9h4l-1 5.5 6-7.5h-4z',
+  Enchantment: 'M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2',
+  Planeswalker: 'M8 1.5v13M4.5 4v6.5M11.5 4v6.5M2 14.5h12',
+}
 
 /** Flip one value in a list; alt keeps only it, ctrl keeps everything else, as the original's toggles do. */
 function flip(list: string[], all: string[], value: string, e: React.MouseEvent): string[] {
@@ -54,6 +63,7 @@ function plusOne(x: number, y: number) {
 
 export function CardBrowser({ onAdd, onPreview, sets }: Props) {
   const add = (c: CardResult, side: boolean, e: React.MouseEvent) => {
+    markLaunch(c.name, (e.currentTarget as HTMLElement).closest('.result'))
     onAdd(c, side)
     // a key press has no pointer: rise off the button instead
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
@@ -159,16 +169,16 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
       </div>
       <div className="filter-row">
         {COLORS.map((c) => (
-          <Toggle key={c} on={colors.includes(c)} className={`color-${c}`} label={c} title={`${c === 'C' ? 'Colorless' : c}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setColors(flip(colors, COLORS, c, e))} />
+          <Toggle key={c} on={colors.includes(c)} className={`color-${c} sym`} label={<ManaSymbol symbol={c} size={20} />} title={`${c === 'C' ? 'Colorless' : c}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setColors(flip(colors, COLORS, c, e))} />
         ))}
         <span className="sep" />
         {RARITIES.map((r) => (
-          <Toggle key={r} on={rarities.includes(r)} className={`rarity-${r}`} label={RARITY_ICON[r] ? <img src={`${import.meta.env.BASE_URL}ui/${RARITY_ICON[r]}.png`} alt={r[0]} width={20} height={20} /> : r[0]} title={r} onClick={(e) => setRarities(flip(rarities, RARITIES, r, e))} />
+          <Toggle key={r} on={rarities.includes(r)} className={`rarity-${r}`} label={<><span className="rarity-gem" aria-hidden="true" /><span className="sr-only">{r}</span></>} title={r} onClick={(e) => setRarities(flip(rarities, RARITIES, r, e))} />
         ))}
       </div>
       <div className="filter-row wrap">
         {TYPES.map((t) => (
-          <Toggle key={t} on={types.includes(t)} label={<>{TYPE_ICON[t] && <img src={`${import.meta.env.BASE_URL}ui/${TYPE_ICON[t]}.png`} alt="" width={16} height={16} />}{t}</>} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
+          <Toggle key={t} on={types.includes(t)} label={<><svg className="type-glyph" viewBox="0 0 16 16" aria-hidden="true"><path d={TYPE_GLYPH[t]} /></svg>{t}</>} title={`${t}. Alt-click keeps only this, ctrl-click keeps all the others.`} onClick={(e) => setTypes(flip(types, TYPES, t, e))} />
         ))}
       </div>
       <div className="filter-row">

@@ -117,7 +117,7 @@ test.describe('deck editor', () => {
   test('colour and type filters apply', async ({ page }) => {
     await openEditor(page)
     await page.getByLabel('Search cards').fill('a')
-    await page.getByRole('button', { name: 'R', exact: true }).first().click()
+    await page.getByRole('button', { name: '{R}', exact: true }).first().click()
     await page.getByRole('button', { name: 'Instant', exact: true }).click()
     await page.getByRole('button', { name: 'List' }).first().click()
     const types = () => page.locator('.results.list .row-line .t').allTextContents()

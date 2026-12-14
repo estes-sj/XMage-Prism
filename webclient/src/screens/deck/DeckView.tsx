@@ -1,5 +1,6 @@
 import { Pill, viewSwap } from '../../lib/viewSwap'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { flyIn } from '../../lib/deckFlight'
 import type { CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
@@ -34,6 +35,16 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
   const seen = useRef<Set<string> | null>(null)
   const fresh = (key: string) => (seen.current && !seen.current.has(key) ? ' fresh' : '')
   useEffect(() => void (seen.current = new Set(entries.map(entryKey))))
+  // a card just picked in the browser flies into its pile, and the pile's title glints as it lands
+  const box = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    for (const el of box.current?.querySelectorAll<HTMLElement>('.dpile-card.fresh') ?? []) {
+      const name = el.querySelector<HTMLElement>('[data-name]')?.dataset.name
+      const title = el.closest('.dpile')?.querySelector('h4')
+      if (name && flyIn(name, el, () => title?.animate([{ color: '#fff3c9', textShadow: '0 0 14px var(--acc-hi)' }, { textShadow: '0 0 0 transparent' }], { duration: 700, easing: 'ease-out' })))
+        el.getAnimations().forEach((a) => a.cancel())
+    }
+  })
   const drag = useRef<{ key: string; x: number; y: number; from: { x: number; y: number }; started: boolean } | null>(null)
   const startDrag = (key: string) => (e: PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
@@ -97,7 +108,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
   )
 
   return (
-    <section className="deck-view" data-zone={zone} data-testid={`deck-${title.toLowerCase()}`}>
+    <section ref={box} className="deck-view" data-zone={zone} data-testid={`deck-${title.toLowerCase()}`}>
       <header className="deck-view-head">
         <h3>
           {title} <span className="muted">({count(entries)})</span>
