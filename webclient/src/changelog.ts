@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      fix('In a game, a player panel with a command zone shows all its zone counts on one row, instead of the command count alone on a second row'),
       feature('Pressing Play for a game against computers lifts your deck\'s art off the page, and it flies into your portrait as the opening animation starts'),
       feature('Leaving a finished game, its result card folds into Replays in the lobby, which counts the new replay until you open it'),
       feature('In a game, tapping a land for mana sends its mana symbol up off the card and into your mana pool, which is now a pill of symbols and counts beside your portrait. Opponents\' lands show it too, smaller'),
