@@ -166,15 +166,17 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
       el.style.fontSize = m * 0.012 + 'px'
     })
     spotEl.style.fontSize = Math.max(9, m * 0.028) + 'px'
-    // name tags sit beside the portrait, pointing away from the ring, so they never cover the title or a neighbour
+    // name tags sit beside the portrait, pointing away from the ring, so they never cover the title or a neighbour;
+    // a narrow screen has no room beside the ring, so there they hang under the portrait
+    const under = W < 600
     seals.forEach((el) => {
-      const left = Math.cos(ang(+el.dataset.i!)) < -0.3
+      const left = !under && Math.cos(ang(+el.dataset.i!)) < -0.3
       const tag = el.querySelector<HTMLElement>('.tag')!
-      el.style.flexDirection = left ? 'row-reverse' : 'row'
-      tag.style.margin = left ? '0 .7em 0 0' : '0 0 0 .7em'
-      tag.style.textAlign = left ? 'right' : 'left'
+      el.style.flexDirection = under ? 'column' : left ? 'row-reverse' : 'row'
+      tag.style.margin = under ? '.4em 0 0' : left ? '0 .7em 0 0' : '0 0 0 .7em'
+      tag.style.textAlign = under ? 'center' : left ? 'right' : 'left'
       const cm = tag.querySelector<HTMLElement>('.cm')
-      if (cm) cm.style.justifyContent = left ? 'flex-end' : 'flex-start'
+      if (cm) cm.style.justifyContent = under ? 'center' : left ? 'flex-end' : 'flex-start'
     })
   }
 
