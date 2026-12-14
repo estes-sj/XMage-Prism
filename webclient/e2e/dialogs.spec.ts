@@ -66,7 +66,7 @@ test('leaving the deck editor with changes asks first: keep editing, leave, or s
     await bolt.dblclick()
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (1)')
   }
-  const back = () => page.locator('.deck-editor .ed-nav').getByRole('button', { name: 'Decks', exact: true }).click()
+  const back = () => page.locator('.deck-editor .ed-nav').getByRole('button', { name: 'Play', exact: true }).click()
 
   // without changes Back just goes
   await page.getByTestId('open-editor').click()
