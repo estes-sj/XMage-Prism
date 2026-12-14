@@ -140,7 +140,10 @@ final class BotSim {
         long start = System.nanoTime();
         java.util.concurrent.atomic.AtomicLong nodeNanos = new java.util.concurrent.atomic.AtomicLong();
         Map<String, Future<Object>> running = new java.util.LinkedHashMap<>();
+        java.util.concurrent.atomic.AtomicLong started = new java.util.concurrent.atomic.AtomicLong();
+        long submitted = System.currentTimeMillis();
         for (String nodeId : nodeIds) running.put(nodeId, POOL.submit(() -> {
+            started.compareAndSet(0, System.currentTimeMillis());
             long t = System.nanoTime();
             try {
                 return expand.invoke(null, treeId, nodeId);
@@ -148,12 +151,10 @@ final class BotSim {
                 nodeNanos.addAndGet(System.nanoTime() - t);
             }
         }));
-        long deadline = System.currentTimeMillis() + CALL_MS;
         Map<String, List<Map<String, Object>>> out = new java.util.LinkedHashMap<>();
         try {
             for (Map.Entry<String, Future<Object>> e : running.entrySet()) {
-                long left = Math.max(1, deadline - System.currentTimeMillis());
-                out.put(e.getKey(), (List<Map<String, Object>>) e.getValue().get(left, TimeUnit.MILLISECONDS));
+                out.put(e.getKey(), (List<Map<String, Object>>) await(e.getValue(), started, submitted));
             }
             expanded(treeId, out.size(), out.values().stream().mapToInt(List::size).sum());
             ms[0] = (System.nanoTime() - start) / 1_000_000;
@@ -186,10 +187,35 @@ final class BotSim {
         }
     }
 
+    /**
+     * Waits for f: CALL_MS from when the call's work started, and at most CALL_MS in the queue before that, so time
+     * spent behind another bot's work does not count against this one.
+     */
+    static <T> T await(Future<T> f, java.util.concurrent.atomic.AtomicLong started, long submitted)
+            throws TimeoutException, InterruptedException, ExecutionException {
+        while (true) {
+            long from = started.get();
+            long left = (from == 0 ? submitted : from) + CALL_MS - System.currentTimeMillis();
+            if (left <= 0) {
+                throw new TimeoutException();
+            }
+            try {
+                return f.get(Math.min(left, 100), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                // look again: the work may have started meanwhile
+            }
+        }
+    }
+
     private static Object call(Callable<Object> body, String treeId) {
-        Future<Object> f = POOL.submit(body);
+        java.util.concurrent.atomic.AtomicLong started = new java.util.concurrent.atomic.AtomicLong();
+        long submitted = System.currentTimeMillis();
+        Future<Object> f = POOL.submit(() -> {
+            started.compareAndSet(0, System.currentTimeMillis());
+            return body.call();
+        });
         try {
-            return f.get(CALL_MS, TimeUnit.MILLISECONDS);
+            return await(f, started, submitted);
         } catch (TimeoutException e) {
             f.cancel(true);
             close(treeId);
