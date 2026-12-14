@@ -31,6 +31,8 @@ RUN npm run build
 
 # ---- runtime ----
 FROM eclipse-temurin:17-jre AS runtime
+# security fixes released since the base image was built (glibc and the like)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --create-home --home-dir /opt/xmage xmage
 WORKDIR /opt/xmage
 COPY --from=build --chown=xmage:xmage /out/ /opt/xmage/
