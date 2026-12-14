@@ -17,6 +17,9 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return e.delta > 0 ? 'life_gain' : e.delta <= -5 ? 'impact_heavy' : 'life_loss'
     case 'tap':
       return 'tap'
+    // the tap that made it already sounds
+    case 'mana':
+      return null
     case 'strike':
       return animated ? null : 'combat_hit'
     case 'attach':

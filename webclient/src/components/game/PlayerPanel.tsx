@@ -267,6 +267,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
           return (
             <button
               key={key}
+              data-sym={symbol}
               className={`pool-btn ${player.mana[key] > 0 ? 'has' : ''} ${only > 0 ? 'restricted' : ''}`}
               disabled={!paying || player.mana[key] === 0}
               title={only > 0 ? `${only} of this can only be spent as it says: ${restricted.map((r) => r.text).join('; ')}` : undefined}

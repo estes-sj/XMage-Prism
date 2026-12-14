@@ -60,6 +60,11 @@ export type FxEvent =
   | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal'; tutor?: boolean }
   /** your hand went back to the library for a mulligan: the ids it had */
   | { kind: 'mulligan'; playerId: string; was: string[] }
+  /**
+   * mana sources that tapped, each with the symbol it made: the pool's new mana first (pooled), then what the source
+   * offers, for mana spent in the same update (a cost paid at once)
+   */
+  | { kind: 'mana'; playerId: string; pips: { id: string; sym: string; pooled: boolean }[] }
   /** your permanents that untapped in your untap step */
   | { kind: 'untap'; playerId: string; ids: string[] }
   /** creatures declared as attackers, each with what it attacks; `total` counts all the attackers on each defender now */
@@ -233,6 +238,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (delta > 0 && to && wasOut.has(at)) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
   }
 
+  manaEvents(prev, next, prevField, out)
+
   // your untap step: what untapped
   const me = next.players.find((p) => p.you)
   // (the first update of your turn can already be past the untap step when its stops are off)
@@ -396,5 +403,36 @@ function counterChanges(target: string, before: Card['counters'], after: Card['c
     const was = before.find((c) => c.name === name)?.count ?? 0
     const count = after.find((c) => c.name === name)?.count ?? 0
     if (count !== was) out.push({ kind: 'counter', target, name, delta: count - was, count })
+  }
+}
+
+const POOL_SYMS = [['white', 'W'], ['blue', 'U'], ['black', 'B'], ['red', 'R'], ['green', 'G'], ['colorless', 'C']] as const
+
+/** the first mana symbol a permanent's {T} mana ability adds, null for none or any colour */
+export function manaOffered(card: Card): string | null {
+  for (const rule of card.rules) {
+    const text = rule.replace(/<[^>]*>/g, '')
+    if (!/\{T\}[^:]*:\s*Add/i.test(text)) continue
+    return /Add\s[^.]*?\{([WUBRGC])\}/i.exec(text)?.[1] ?? null
+  }
+  return null
+}
+
+/** mana sources that tapped (not to attack), with what the pool gained */
+function manaEvents(prev: Game, next: Game, prevField: ReturnType<typeof battlefieldIndex>, out: FxEvent[]) {
+  const attackers = new Set(next.combat.flatMap((g) => g.attackers))
+  for (const p of next.players) {
+    const was = prev.players.find((o) => o.id === p.id)
+    if (!was) continue
+    const tapped = p.battlefield.filter((c) => c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped === false && !attackers.has(c.id) && c.rules.some((r) => /\{T\}[^:]*:\s*Add/i.test(r.replace(/<[^>]*>/g, ''))))
+    if (!tapped.length) continue
+    const gained = POOL_SYMS.flatMap(([k, sym]) => Array<string>(Math.max(0, p.mana[k] - was.mana[k])).fill(sym))
+    // each source takes the gained symbol it offers, else any left (a dual land, a Sol Ring)
+    const pips = tapped.map((c) => {
+      const offer = manaOffered(c)
+      const at = gained.includes(offer ?? '') ? gained.indexOf(offer!) : gained.length ? 0 : -1
+      return at < 0 ? { id: c.id, sym: offer ?? 'C', pooled: false } : { id: c.id, sym: gained.splice(at, 1)[0], pooled: true }
+    })
+    out.push({ kind: 'mana', playerId: p.id, pips })
   }
 }

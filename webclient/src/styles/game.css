@@ -283,6 +283,13 @@ button.chip.action:hover {
 .hand .card-tile.dragging {
   opacity: 0.25;
 }
+/* mana rising off a tapped source into the pool (fx/mana.ts) */
+.mana-pip {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px var(--g)) drop-shadow(0 4px 6px #000a);
+}
 /* the hand card that follows the pointer while it is dragged (handDrop.ts) */
 .hand-ghost {
   position: fixed;

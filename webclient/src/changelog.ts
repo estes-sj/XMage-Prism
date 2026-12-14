@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      feature('In a game, tapping a land for mana sends its mana symbol up off the card and into your mana pool, which is now a pill of symbols and counts beside your portrait. Opponents\' lands show it too, smaller'),
       feature('In a game, a card you can play can be dragged from your hand onto your battlefield on the flat board too, not only on the 3D table. The card follows the pointer and your battlefield says Drop to play. Clicking still works, and a land played this way enters untapped'),
       fix('On phones the player names in the opening animation hang under the portraits and stay on screen'),
       feature('Deck editor: colour filters show mana symbols, rarity filters are coloured gems, type filters have simple line icons, and a card you add flies into its pile'),

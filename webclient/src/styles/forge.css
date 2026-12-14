@@ -249,53 +249,42 @@
   box-shadow: inset 0 1px 2px #000, inset 0 0 0 1px var(--acc);
 }
 
-/* the mana pool: symbols in brass sockets with their count */
+/* the mana pool: a dark pill of symbols, each with its count */
 .game .player-panel .pp-pool {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 6px 7px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #08090a, #0f1012);
-  box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff10;
+  width: max-content;
+  max-width: 100%;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0b0907e6;
+  border: 1px solid #ffffff22;
+  box-shadow: 0 6px 18px #000a;
 }
 .game .player-panel .pp-pool.paying {
-  box-shadow: inset 0 1px 3px #000, 0 0 0 1px var(--acc);
+  border-color: var(--acc);
 }
 .game .player-panel .pool-btn {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 3px;
   border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, var(--acc), #2a2216);
-  box-shadow: 0 0 0 1px #000, inset 0 1px 2px #000;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
 }
 .game .player-panel .pool-btn.restricted {
-  box-shadow: 0 0 0 1px #000, 0 0 0 2.5px var(--acc-hi);
+  box-shadow: 0 0 0 1.5px var(--acc-hi);
 }
 .game .player-panel .pp-pool.paying .pool-btn.has {
-  box-shadow: 0 0 0 1px #000, 0 0 7px var(--acc-hi);
+  box-shadow: 0 0 7px var(--acc-hi);
+  cursor: pointer;
 }
 .game .player-panel .pool-btn b {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 2px;
-  box-sizing: border-box;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  font-size: 9px;
-  font-weight: 700;
-  color: #f6ead0;
-  background: #0b0c0e;
-  box-shadow: 0 0 0 1px var(--acc);
+  font: 600 13px Inter, system-ui, sans-serif;
+  color: #efe3c6;
 }
 .game .player-panel .pool-note {
   color: #e3b25a;

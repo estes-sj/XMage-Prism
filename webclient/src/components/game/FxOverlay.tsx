@@ -18,6 +18,7 @@ import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
+import { manaPips } from './fx/mana'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -464,6 +465,11 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const r = el.getBoundingClientRect()
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: 0 })
       return true
+    }
+    case 'mana': {
+      const you = game?.players.find((p) => p.you)?.id === e.playerId
+      if (out.busy && !you) return true
+      return manaPips(e, you, k, age >= WAIT_MS)
     }
     case 'tap':
     case 'damage':

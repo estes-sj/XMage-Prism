@@ -300,6 +300,28 @@ describe('diffGame', () => {
     expect(diffGame(tapped, untapped)).toContainEqual({ kind: 'untap', playerId: me.id, ids: untapped.players.find((p) => p.you)!.battlefield.map((c) => c.id) })
   })
 
+  it('sees mana sources tap, each with the mana it put in the pool, or what it offers when the mana was spent at once', () => {
+    const before = clone(base)
+    const me = before.players.find((p) => p.you)!
+    const land = (id: string, add: string): Card => ({ ...me.battlefield[0], id, name: id, types: ['Land'], rules: [`{T}: Add ${add}.`], permanent: { ...me.battlefield[0].permanent!, tapped: false } })
+    me.battlefield = [land('mountain', '{R}'), land('dual', '{W} or {U}'), land('forest', '{G}'), { ...land('bear', ''), types: ['Creature'], rules: [] }]
+    me.mana = { ...me.mana, white: 0, blue: 0, black: 0, red: 0, green: 0, colorless: 0 }
+    const after = clone(before)
+    const mine = after.players.find((p) => p.you)!
+    for (const c of mine.battlefield) c.permanent = { ...c.permanent!, tapped: true }
+    // the mountain and the dual are in the pool (the dual made blue), the forest's mana was spent, the bear only tapped
+    mine.mana = { ...mine.mana, red: 1, blue: 1 }
+    expect(diffGame(before, after)).toContainEqual({
+      kind: 'mana',
+      playerId: me.id,
+      pips: [
+        { id: 'mountain', sym: 'R', pooled: true },
+        { id: 'dual', sym: 'U', pooled: true },
+        { id: 'forest', sym: 'G', pooled: false },
+      ],
+    })
+  })
+
   it('sees attackers and blockers as they are declared, once each', () => {
     const declared = block.game as unknown as Game
     const group = declared.combat[0]
