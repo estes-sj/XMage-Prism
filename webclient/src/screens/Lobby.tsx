@@ -1042,6 +1042,10 @@ export function Lobby() {
 
   // bullets added since What's new was last opened: a count on its star
   const unseen = useUnseenChanges(page === 'new')
+  const newReplays = useUi((s) => s.newReplays)
+  useEffect(() => {
+    if (page === 'replays' && newReplays) useUi.setState({ newReplays: 0 })
+  }, [page, newReplays])
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
     return () => clearInterval(timer)
@@ -1068,6 +1072,12 @@ export function Lobby() {
             <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`}>
               {page === n.id && <Pill name="pill-nav" />}
               {n.name}
+              {n.id === 'replays' && newReplays > 0 && (
+                <b className="nb">
+                  {newReplays}
+                  <span className="sr-only"> new</span>
+                </b>
+              )}
               {n.id === 'tables' && waiting > 0 && (
                 <b className="nb">
                   {waiting}

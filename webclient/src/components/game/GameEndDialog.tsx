@@ -174,7 +174,7 @@ export function GameEndDialog() {
             ) : (
               <>
                 {lookAtTable}
-                <button className="primary" onClick={leave} data-testid="back-to-lobby">
+                <button className="primary" onClick={() => (toReplays(demo), leave())} data-testid="back-to-lobby">
                   Back to the lobby
                 </button>
               </>
@@ -239,4 +239,51 @@ export function GameEndDialog() {
       )}
     </>
   )
+}
+
+/**
+ * Leaving a finished game that was recorded: the lobby's Replays gets a count, and the result card folds into it. The
+ * lobby is drawn without a view transition after a game, so the card can wait for Replays in the page.
+ */
+function toReplays(demo: boolean) {
+  const { game, remote } = useStore.getState()
+  if (demo || !game || game.watching || game.replay || remote) return
+  useUi.setState((u) => ({ newReplays: u.newReplays + 1 }))
+  // the card's class is on its backdrop: the copy keeps the class (for its look) without the backdrop
+  const backdrop = document.querySelector<HTMLElement>('.end-card')
+  const card = backdrop?.querySelector<HTMLElement>('.modal')
+  if (!backdrop || !card || !motionOn()) return
+  const r = card.getBoundingClientRect()
+  const ghost = document.createElement('div')
+  ghost.className = `${backdrop.className.replace('modal-backdrop', '')} end-ghost`
+  Object.assign(ghost.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: '9999', pointerEvents: 'none' })
+  const copy = card.cloneNode(true) as HTMLElement
+  Object.assign(copy.style, { position: 'static', inset: 'auto', margin: '0', width: '100%', height: '100%', transform: 'none', animation: 'none', translate: 'none' })
+  ghost.append(copy)
+  document.body.append(ghost)
+  const until = performance.now() + 2000
+  const fly = () => {
+    const nav = document.querySelector<HTMLElement>('[data-testid=nav-replays]')
+    const t = nav?.getBoundingClientRect()
+    if (!nav || !t?.width) {
+      if (performance.now() < until) requestAnimationFrame(fly)
+      else ghost.remove()
+      return
+    }
+    const dx = t.left + t.width / 2 - (r.left + r.width / 2)
+    const dy = t.top + t.height / 2 - (r.top + r.height / 2)
+    ghost.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${dx * 0.6}px, ${dy * 0.6 + 40}px) scale(.35)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.04)`, opacity: 0.2, borderRadius: '50%' },
+      ],
+      { duration: 800, delay: 250, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' },
+    ).onfinish = () => {
+      ghost.remove()
+      nav.animate([{ color: 'var(--acc-hi)', textShadow: '0 0 14px var(--acc-hi)' }, { textShadow: 'none' }], { duration: 900 })
+      nav.querySelector('.nb')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' })
+    }
+  }
+  requestAnimationFrame(fly)
 }
