@@ -23,6 +23,9 @@ import { bracketName, useDeckBracket } from './lobby/Computers'
 import { askText, choose, confirmBox } from '../lib/ask'
 import { Loading, Spinner } from '../components/Loading'
 import { GearIcon, HelpIcon } from '../components/icons'
+import { Pill } from '../lib/viewSwap'
+import { keepValue } from '../lib/useKept'
+import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
@@ -96,7 +99,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       : deckText.trim()
         ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
             if (!alive) return
-            setDeck({ name: '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
+            // a sample keeps its name; Save still makes it a new saved deck, as nothing was loaded
+            setDeck({ name: SAMPLE_DECKS.find((s) => s.text === deckText)?.name ?? '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
             setMissing(r.deck.missing ?? [])
           })
         : null
@@ -260,8 +264,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
   }
 
-  /** Back asks first when there are edits that are not saved */
-  const back = async () => {
+  /** Leaving for a lobby page asks first when there are edits that are not saved */
+  const back = async (to: LobbyPage) => {
     if (dirty) {
       const how = await choose('Leave the deck editor?', `${deck.name.trim() ? `“${deck.name.trim()}”` : 'This deck'} has changes that are not saved.`, [
         { label: 'Keep editing', value: 'stay' },
@@ -271,6 +275,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       if (!how || how === 'stay') return
       if (how === 'save' && !(await save())) return
     }
+    keepValue(LOBBY_PAGE_KEY, to)
     onClose()
   }
 
@@ -312,10 +317,19 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             XMage <span>Prism</span>
           </span>
         </span>
-        <h1 className="ed-crumb">
-          <span className="muted">Decks ›</span> editing
-        </h1>
-        <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Deck name" aria-label="Deck name" />
+        {/* the lobby's nav: the editor is the Decks page, and any page is one click away */}
+        <nav aria-label="Lobby" className="ed-nav">
+          {NAV.map((n) => (
+            <button key={n.id} className={n.id === 'decks' ? 'on' : ''} aria-current={n.id === 'decks' ? 'page' : undefined} onClick={() => void back(n.id)}>
+              {n.id === 'decks' && <Pill name="pill-nav" />}
+              {n.name}
+            </button>
+          ))}
+        </nav>
+        <span className="ed-crumb" aria-hidden="true">
+          ›
+        </span>
+        <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Untitled deck" aria-label="Deck name" />
         <Menu label="Deck">
           {(close) => (
             <>
@@ -393,9 +407,6 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
         <button className="icon-btn" onClick={() => useUi.getState().setSettingsOpen(true)} title="Settings" aria-label="Settings">
           <GearIcon size={17} />
-        </button>
-        <button className="ed-back" onClick={() => void back()}>
-          Back
         </button>
       </header>
 

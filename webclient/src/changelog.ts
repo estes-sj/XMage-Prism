@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-13',
     items: [
+      feature('Deck editor: the lobby\'s Play, Tables, Decks and Replays links sit in its top bar in place of Back, and the section titles match the lobby'),
+      fix('Deck editor: a sample deck opens with its name instead of an empty name field'),
       feature('First-time setup: bigger avatars, and a preview of your seat that follows the face you pick'),
       feature('Sign-in: the Enter the lobby button waits in a dim gold instead of grey, the form frame is quieter, the card wall leans toward the mouse, and a light runs round the form while it connects'),
       fix('A table with spectators turned off can no longer be watched by others'),

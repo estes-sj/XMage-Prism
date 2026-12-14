@@ -2040,17 +2040,60 @@
   gap: 10px;
   padding: 10px clamp(12px, 2.4vw, 40px);
 }
-.ed-crumb {
-  margin: 0 6px 0 10px;
+/* the lobby's nav in the editor bar, drawn as the lobby draws it rather than as the bar's tool buttons */
+.deck-editor .topbar .ed-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+.deck-editor .topbar .ed-nav button {
+  position: relative;
+  isolation: isolate;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
   font: 500 14px var(--ui);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text);
   white-space: nowrap;
 }
-/* the editor bar carries many tools: drop the name and crumb before it grows past a small window */
-@media (max-width: 1200px) {
-  .deck-editor .topnav .wordmark,
+.deck-editor .topbar .ed-nav button:hover {
+  color: var(--text);
+}
+.deck-editor .topbar .ed-nav button.on {
+  color: var(--acc-hi);
+}
+.deck-editor .topbar button {
+  white-space: nowrap;
+}
+.ed-crumb {
+  margin: 0 -2px 0 4px;
+  color: #5f5649;
+  font: 18px var(--ui);
+}
+/* the name reads as a title; its underline shows only when you point at it or type */
+.deck-editor .deck-name {
+  /* as wide as the name, within limits */
+  field-sizing: content;
+  width: auto;
+  min-width: 120px;
+  max-width: 260px;
+  border-bottom-color: transparent;
+  font: 600 19px var(--display);
+}
+.deck-editor .deck-name:hover,
+.deck-editor .deck-name:focus {
+  border-bottom-color: #ffffff30;
+}
+/* the editor bar carries many tools: drop the wordmark, then the nav, before it grows past a small window */
+@media (max-width: 1600px) {
+  .deck-editor .topnav .wordmark {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .deck-editor .topbar .ed-nav button:not(.on),
   .ed-crumb {
     display: none;
   }
@@ -2070,7 +2113,7 @@
 .deck-editor .editor-body > .right {
   gap: 16px;
 }
-/* panel names as the lobby writes them: small capitals over the content, not tabs on the border */
+/* panel names as the lobby writes "Your deck": the display face over the content, not tabs on the border */
 .panel-tab,
 .deck-editor .deck-view-head h3 {
   position: static;
@@ -2078,10 +2121,10 @@
   background: none;
   border: 0;
   box-shadow: none;
-  color: var(--muted);
-  font: 600 11px var(--ui);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  color: #efe3c6;
+  font: 600 19px var(--display);
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 .ed-overview > h2 {
   position: absolute;

@@ -25,6 +25,7 @@ import type { BotSetup, PresetData } from '../lib/presets'
 import { confirmBox } from '../lib/ask'
 import { useKept } from '../lib/useKept'
 import { Pill, isBack, viewSwap } from '../lib/viewSwap'
+import { LOBBY_PAGE_KEY, NAV, PAGES, type LobbyPage } from '../lib/lobbyNav'
 import { SettingsPage } from './lobby/SettingsPage'
 import { GearIcon, StarIcon } from '../components/icons'
 import { avatarFor, avatarUrl } from '../lib/looks'
@@ -915,14 +916,6 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   )
 }
 
-type LobbyPage = 'play' | 'tables' | 'decks' | 'replays' | 'new' | 'settings'
-const NAV: { id: LobbyPage; name: string }[] = [
-  { id: 'play', name: 'Play' },
-  { id: 'tables', name: 'Tables' },
-  { id: 'decks', name: 'Decks' },
-  { id: 'replays', name: 'Replays' },
-]
-const PAGES: LobbyPage[] = ['play', 'tables', 'decks', 'replays', 'new', 'settings']
 
 /** The avatar button at the right of the nav, and its menu: account, shortcuts, feedback, about, sign out. */
 function UserMenu({ onAccount }: { onAccount: () => void }) {
@@ -1035,7 +1028,7 @@ export function Lobby() {
   const username = useStore((s) => s.username)
   const tables = useStore((s) => s.tables)
   const [deckType, setDeckType] = useKept('lobby.deckType', COMMANDER_DECK)
-  const [page, setPage] = useKept<LobbyPage>('lobby.page', 'play')
+  const [page, setPage] = useKept<LobbyPage>(LOBBY_PAGE_KEY, 'play')
   const about = useUi((s) => s.aboutOpen)
   const setAbout = useUi((s) => s.setAboutOpen)
   const feedback = useUi((s) => s.feedbackOpen)
