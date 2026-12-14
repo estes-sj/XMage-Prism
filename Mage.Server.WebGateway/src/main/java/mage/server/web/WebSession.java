@@ -211,7 +211,14 @@ final class WebSession {
         });
     }
 
+    static final int MAX_FRAME_SIGNED_OUT = 256_000;
+
     void onMessage(String text) {
+        // big frames (feedback pictures, decks) are for signed-in players: before that a frame is small
+        if (userName.isEmpty() && text.length() > MAX_FRAME_SIGNED_OUT) {
+            sendError(null, "That message is too large");
+            return;
+        }
         JsonNode msg;
         try {
             msg = Json.parse(text);
@@ -320,8 +327,14 @@ final class WebSession {
                 }
                 // the server runs without authentication so anyone may join by name. A registered name is the
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
-                AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
-                if (account == null && AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null) {
+                AuthorizedUser account;
+                boolean tooClose;
+                // setPassword removes and re-adds the row under this lock: read in between, the name would look unregistered
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    account = AuthorizedUserRepository.getInstance().getByName(user);
+                    tooClose = account == null && AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null;
+                }
+                if (tooClose) {
                     // Zed is registered, so zed would look like Zed to the other players
                     throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
                 }
@@ -472,7 +485,12 @@ final class WebSession {
             case "cardSuggest": {
                 // Scryfall and the model can take seconds: answered off the socket thread, two at a time for the whole server
                 String name = payload.path("name").asText(""), colors = payload.path("colors").asText(""), deckType = payload.path("deckType").asText("");
-                String who = player();
+                player();
+                // the daily share is per address: a new name would start a new share
+                String who = ip.isEmpty() ? userName : ip;
+                if (deckType.length() > 40) {
+                    throw new IllegalArgumentException("Unknown deck type.");
+                }
                 if (suggesting.incrementAndGet() > 2) {
                     suggesting.decrementAndGet();
                     throw new IllegalArgumentException("Wait for the last suggestions first.");
@@ -577,6 +595,7 @@ final class WebSession {
                 break;
             }
             case "cardSearch": {
+                player();
                 Dto.CardSearchResult found = CardSearch.search(Json.MAPPER.treeToValue(payload.path("query"), Dto.CardQuery.class));
                 reply(id, p -> p.set("result", Json.MAPPER.valueToTree(found)));
                 break;
@@ -703,9 +722,9 @@ final class WebSession {
                 break;
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
-                ImageProxy.warm(lists);
                 if (remote == null) TableBrackets.check(TableBrackets.of(uuid(payload, "tableId")), lists, "Your deck");
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
+                if (ok) ImageProxy.warm(lists);
                 reply(id, p -> p.put("submitted", ok));
                 break;
             }
@@ -1426,6 +1445,9 @@ final class WebSession {
 
     private static List<Dto.DeckEntry> entries(JsonNode payload, String field) throws Exception {
         List<Dto.DeckEntry> out = new ArrayList<>();
+        if (payload.path(field).size() > 500) {
+            throw new IllegalArgumentException("A deck part has at most 500 different cards.");
+        }
         for (JsonNode e : payload.path(field)) {
             out.add(Json.MAPPER.treeToValue(e, Dto.DeckEntry.class));
         }
