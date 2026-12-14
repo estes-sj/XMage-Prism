@@ -14,6 +14,8 @@ final class Attempts {
 
     static final Attempts PASSWORDS = new Attempts("Too many wrong passwords for this name. Try again in a few minutes.");
     static final Attempts CODES = new Attempts("Too many wrong codes. Try again in a few minutes.");
+    /** every registration counts, keyed by address alone: a person check is valid for hours, so it does not limit names */
+    static final Attempts REGISTRATIONS = new Attempts("Too many new names from your address. Try again later.");
     static final int MAX_WRONG = 5;
     static final int MAX_PER_NAME = 50;
     static final long WINDOW_MS = 15 * 60_000L;

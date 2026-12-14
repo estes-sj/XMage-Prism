@@ -384,6 +384,8 @@ final class WebSession {
                 }
                 checkNewPassword(password);
                 String pass = human(payload);
+                // a direct connection (tests, a private server) is not checked for a person either
+                if (!direct) Attempts.REGISTRATIONS.attempt("register " + ip, ip);
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
@@ -663,11 +665,16 @@ final class WebSession {
                 break;
             case "watchTable": {
                 // the engine answers with a WATCHGAME callback that carries the game id
+                if (remote == null) requireMayWatch(managers.tableManager().getTable(uuid(payload, "tableId")));
                 boolean ok = server.roomWatchTable(sessionId, mainRoom(), uuid(payload, "tableId"));
                 reply(id, p -> p.put("watching", ok));
                 break;
             }
             case "gameWatchStart": {
+                if (remote == null) {
+                    mage.server.game.GameController watched = managers.gameManager().getGameController().get(uuid(payload, "gameId"));
+                    requireMayWatch(watched == null ? null : managers.tableManager().getTable(watched.getTableId()));
+                }
                 boolean ok = server.gameWatchStart(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("watching", ok));
                 if (ok) {
@@ -744,7 +751,9 @@ final class WebSession {
                     throw new IllegalArgumentException("Write a title and a message");
                 }
                 List<FeedbackSender.Image> images = FeedbackSender.images(payload.get("images"));
-                FeedbackSender.throttle(player());
+                player();
+                // per address, not per name: new names must not take every one of the server's slots
+                FeedbackSender.throttle(ip.isEmpty() ? userName : ip);
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
                 if (FeedbackSender.configured()) {
@@ -1349,6 +1358,21 @@ final class WebSession {
         mage.game.Table table = controller == null ? null : managers.tableManager().getTable(controller.getTableId());
         mage.game.Game game = table == null || table.getMatch() == null ? null : table.getMatch().getGame();
         return game == null || !game.hasDayNight() ? null : game.checkDayNight(true) ? "day" : "night";
+    }
+
+    /** The engine lets anyone watch: a table with spectators off or a password is only for its owner and its players. */
+    private void requireMayWatch(mage.game.Table table) throws mage.MageException {
+        mage.game.match.Match match = table == null ? null : table.getMatch();
+        if (match == null) {
+            return;
+        }
+        MatchOptions o = match.getOptions();
+        boolean open = o.isSpectatorsAllowed() && (o.getPassword() == null || o.getPassword().isEmpty());
+        if (open || server.tableIsOwner(sessionId, table.getRoomId(), table.getId())
+                || match.getPlayers().stream().anyMatch(p -> p.getName().equals(userName))) {
+            return;
+        }
+        throw new IllegalArgumentException("This table does not take watchers.");
     }
 
     private mage.game.Game runningGame(UUID gameId) {

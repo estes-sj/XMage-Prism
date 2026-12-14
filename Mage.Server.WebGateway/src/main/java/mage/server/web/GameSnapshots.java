@@ -97,6 +97,9 @@ final class GameSnapshots {
 
     static final Path DIR = Paths.get("saved", "snapshots");
     private static final long KEEP_MS = 30L * 24 * 3600 * 1000;
+    /** the newest turns of a game that are kept; a long game wrote one file a turn without end */
+    static final int MAX_TURNS = 30;
+    private static long lastPrune;
 
     /** game id to the turn last written, for every game that has a listener */
     private static final Map<UUID, Integer> watched = new ConcurrentHashMap<>();
@@ -144,6 +147,51 @@ final class GameSnapshots {
         }
         watched.keySet().retainAll(live);
         loads.keySet().retainAll(live);
+        // old games go once an hour, not only when someone happens to list saved boards
+        if (System.currentTimeMillis() - lastPrune > 3_600_000L) {
+            lastPrune = System.currentTimeMillis();
+            pruneOld();
+        }
+    }
+
+    /** Deletes the saved boards of games whose last save is older than KEEP_MS. */
+    static void pruneOld() {
+        if (!Files.isDirectory(DIR)) {
+            return;
+        }
+        try (Stream<Path> games = Files.list(DIR)) {
+            for (Path dir : games.filter(Files::isDirectory).collect(Collectors.toList())) {
+                List<Path> files;
+                try (Stream<Path> s = Files.list(dir)) {
+                    files = s.collect(Collectors.toList());
+                }
+                long newest = 0;
+                for (Path f : files) {
+                    newest = Math.max(newest, Files.getLastModifiedTime(f).toMillis());
+                }
+                if (System.currentTimeMillis() - newest > KEEP_MS) {
+                    for (Path f : files) {
+                        Files.deleteIfExists(f);
+                    }
+                    Files.deleteIfExists(dir);
+                }
+            }
+        } catch (IOException e) {
+            logger.warn("could not prune old saved boards", e);
+        }
+    }
+
+    /** Keeps the newest MAX_TURNS turn files of one game. */
+    static void keepNewest(Path dir) throws IOException {
+        List<Path> turns;
+        try (Stream<Path> s = Files.list(dir)) {
+            turns = s.filter(f -> f.getFileName().toString().matches("turn-\\d+\\.(snap|txt)"))
+                    .sorted(java.util.Comparator.comparingInt(f -> Integer.parseInt(f.getFileName().toString().replaceAll("\\D", ""))))
+                    .collect(Collectors.toList());
+        }
+        for (int i = 0; i < turns.size() - MAX_TURNS; i++) {
+            Files.deleteIfExists(turns.get(i));
+        }
     }
 
     /**
@@ -263,6 +311,7 @@ final class GameSnapshots {
             Files.write(tmp, seal(write(game)));
             Files.move(tmp, dir.resolve(String.format("turn-%03d.snap", turn)), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             watched.put(game.getId(), turn);
+            keepNewest(dir);
         } catch (Exception e) {
             // a later update in the same main phase tries again
             logger.warn("could not save the board of game " + game.getId(), e);
@@ -412,7 +461,6 @@ final class GameSnapshots {
                 }
                 long saved = Files.getLastModifiedTime(files.get(files.size() - 1)).toMillis();
                 if (System.currentTimeMillis() - saved > KEEP_MS) {
-                    // shortcut: age is the only cleanup, add a size cap if the disk ever fills
                     for (Path f : files) {
                         Files.deleteIfExists(f);
                     }

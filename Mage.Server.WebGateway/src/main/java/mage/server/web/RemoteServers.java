@@ -48,21 +48,26 @@ final class RemoteServers {
         return out;
     }
 
-    /** Refuses a host this gateway may not connect to, with the reason a player can read. */
-    static void check(String host, int port) throws UnknownHostException {
+    /**
+     * Refuses a host this gateway may not connect to, with the reason a player can read. Returns the host to connect to:
+     * a typed one as the address that was checked, so a second lookup cannot answer with a private one (DNS rebinding).
+     */
+    static String check(String host, int port) throws UnknownHostException {
         String h = host == null ? "" : host.trim().toLowerCase(Locale.ROOT);
-        if (listed().stream().anyMatch(s -> s.host().equals(h) && s.port() == port)) return;
+        if (listed().stream().anyMatch(s -> s.host().equals(h) && s.port() == port)) return h;
         if (!customAllowed()) {
             throw new IllegalArgumentException("This server only connects to the XMage servers in its list.");
         }
         if (!h.matches("[a-z0-9.-]{1,253}") || port < 1024 || port > 65535) {
             throw new IllegalArgumentException("That is not a server address (host name, and a port from 1024).");
         }
-        for (InetAddress a : InetAddress.getAllByName(h)) {
+        InetAddress[] all = InetAddress.getAllByName(h);
+        for (InetAddress a : all) {
             if (!isPublic(a)) {
                 throw new IllegalArgumentException("That address is on a private network.");
             }
         }
+        return all[0] instanceof java.net.Inet6Address ? "[" + all[0].getHostAddress() + "]" : all[0].getHostAddress();
     }
 
     static boolean isPublic(InetAddress a) {

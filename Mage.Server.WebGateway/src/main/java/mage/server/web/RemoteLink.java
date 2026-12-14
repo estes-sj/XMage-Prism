@@ -58,7 +58,7 @@ final class RemoteLink {
      * without {@link #stop()}. Throws with a message for the player when the server refuses or does not answer.
      */
     static RemoteLink open(String host, int port, String user, String password, String restoreSessionId, UserData userData, Consumer<ClientCallback> events, Consumer<String> lost) throws Exception {
-        RemoteServers.check(host, port);
+        String address = RemoteServers.check(host, port);
         StringBuilder problem = new StringBuilder();
         RemoteLink[] self = new RemoteLink[1];
         MageClient client = new MageClient() {
@@ -102,7 +102,7 @@ final class RemoteLink {
         // the session of a page that lost its connection: the server puts the player back into their tables and games
         session.setRestoreSessionId(restoreSessionId == null ? "" : restoreSessionId);
         Connection connection = new Connection();
-        connection.setHost(host);
+        connection.setHost(address);
         connection.setPort(port);
         connection.setUsername(user);
         connection.setPassword(password);
@@ -116,7 +116,8 @@ final class RemoteLink {
             ok = started.get(CONNECT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
             started.cancel(true);
-            session.connectStop(false, false);
+            // connectStop waits for the stuck connectStart (both synchronized): never on the socket's thread
+            CompletableFuture.runAsync(() -> session.connectStop(false, false));
             throw new IllegalArgumentException(host + " did not answer.");
         } catch (java.util.concurrent.ExecutionException e) {
             session.connectStop(false, false);
