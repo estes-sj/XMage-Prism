@@ -9,6 +9,11 @@ This project builds a containerized server and a browser client on top of
 [XMage](https://github.com/magefree/mage), reusing its rules engine and its card
 implementations. The [Gallery](Gallery) shows it in motion.
 
+[Play in your browser](https://xmageprism.com){: .btn .btn-primary .mr-2 }
+[Run your own server](Guide-Running-with-Docker){: .btn }
+
+<div class="hero"><img src="assets/lobby.jpg" alt="The lobby: your deck, the game modes and the Play button"></div>
+
 ## Why
 
 XMage has a rules engine that has taken years to build and tens of thousands of

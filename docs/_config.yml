@@ -2,7 +2,7 @@
 title: XMage Prism
 description: Play Magic in the browser on the XMage engine
 remote_theme: just-the-docs/just-the-docs@v0.12.0
-color_scheme: dark
+color_scheme: prism
 plugins: [jekyll-remote-theme]
 aux_links:
   "GitHub": https://github.com/estes-sj/xmage-prism

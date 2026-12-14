@@ -1,0 +1,28 @@
+// Headings and the title in the client's display face, Cormorant SC.
+h1, h2, h3, .site-title {
+  font-family: "Cormorant SC", serif;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.main-content h1 { font-size: 2.6rem; }
+.main-content h2 { font-size: 1.85rem; }
+.site-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: #e9c566;
+  font-size: 1.6rem !important;
+  letter-spacing: .06em;
+}
+.site-title img { width: 30px; height: 30px; }
+.site-title span { color: #efe3c6; }
+// gold marks only the page you are on
+.nav-list .nav-list-item .nav-list-link { color: #8f8470; }
+.btn:not(.btn-primary) { color: #efe3c6; }
+.nav-list .nav-list-item .nav-list-link.active { color: #e9c566; background: rgba(233, 197, 102, .07); }
+.nav-list .nav-list-item .nav-list-link:hover { color: #efe3c6; }
+.btn-primary { color: #1b1508 !important; background: linear-gradient(180deg, #f0cf72, #c99a35) !important; box-shadow: none !important; }
+.table-wrapper { box-shadow: none; border: 1px solid $border-color; border-radius: 8px; }
+th { color: #efe3c6; text-align: left !important; }
+.hero { margin: 1.5rem 0 .5rem; border: 1px solid $border-color; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+.hero img { display: block; width: 100%; }
