@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { cheatsEnabled, count, myCard, names, passUntil, payAndResolve, prompt, seed, snapshot, storeCall, theirCard } from './cheats'
+import { cheatsEnabled, count, myCard, names, passUntil, payAndResolve, permanent, prompt, seed, snapshot, storeCall, theirCard } from './cheats'
 
 // Real cards with special rules, one prompt shape each, seeded from the groups in docker/dev/init.txt and played
 // through the UI. The engine's rules are tested upstream; these check that the browser shows each prompt and sends
@@ -256,6 +256,35 @@ test('two triggers with long rules show their whole text when choosing which goe
   const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
   expect(cut).toBe(0)
   await dialog.screenshot({ path: test.info().outputPath('long-triggers.png') })
+})
+
+test('a creature made unblockable by another card says so on its tile and in its details', async ({ page }) => {
+  await seed(page, 'long-triggers')
+  await myCard(page, 'hand', 'Opt').click()
+  const restricted = async () => ((await permanent(page, true, 'Eris, Roar of the Storm'))?.permanent?.restrictions ?? []) as string[]
+  // Shiva's Aid targets Eris; the order prompt is answered by payAndResolve
+  await payAndResolve(page, async () => (await restricted()).length > 0, 60_000, async (s) => {
+    if (s.type !== 'GAME_TARGET') return false
+    if (/triggered ability/i.test(s.message)) {
+      await page.getByTestId('card-list-dialog').getByRole('button', { name: /Hraesvelgr/ }).first().click()
+      return true
+    }
+    const eris = page.locator('.seat.mine .battlefield .card-tile.hl-target[data-name="Eris, Roar of the Storm"]')
+    if (!(await eris.count())) return false
+    await eris.first().dispatchEvent('click')
+    return true
+  })
+  expect(await restricted()).toEqual(["Can't be blocked this turn (Hraesvelgr of the First Brood)"])
+  // Hraesvelgr's own printed abilities are not repeated as restrictions
+  expect((await permanent(page, true, 'Hraesvelgr of the First Brood'))?.permanent?.restrictions ?? []).toEqual([])
+  const tile = myCard(page, 'battlefield', 'Eris, Roar of the Storm')
+  await expect(tile.locator('.badge-icon.restricted')).toBeVisible()
+  await tile.hover()
+  const row = page.getByTestId('inspector').locator('.inspector-now .rule-restricted').first()
+  await expect(row).toContainText("Can't be blocked")
+  await expect(row).toHaveAttribute('title', 'From Hraesvelgr of the First Brood')
+  await expect(row.locator('.now-until')).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('restricted.png') })
 })
 
 test('hideaway: Cemetery Tampering shows the hidden card face up to its owner and casts it from exile', async ({ page }) => {

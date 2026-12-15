@@ -18,7 +18,7 @@ test('an ability an effect gives a permanent is marked in the card viewer and th
   // and its printed lines stay unmarked
   await myCard(page, 'battlefield', 'Archetype of Courage').hover()
   await expect(page.getByTestId('inspector').locator('.inspector-title')).toContainText('Archetype of Courage')
-  await expect(page.getByTestId('inspector').locator('.rule-gained')).toHaveText(['First strike'])
+  await expect(page.getByTestId('inspector').locator('.rule-gained')).toHaveText([/^First strike/])
   await expect(page.getByTestId('inspector').locator('.rule-lost')).toHaveCount(0)
   // the zoom shows the same text beside the picture
   await myCard(page, 'battlefield', 'Grizzly Bears').hover()
@@ -30,7 +30,7 @@ test('an ability an effect gives a permanent is marked in the card viewer and th
 test('a token marks an ability an effect gave it too', async ({ page }) => {
   await seed(page, 'gained-token')
   await myCard(page, 'battlefield', 'Soldier Token').hover()
-  await expect(page.getByTestId('inspector').locator('.rule-gained')).toHaveText(['First strike'])
+  await expect(page.getByTestId('inspector').locator('.rule-gained')).toHaveText([/^First strike/])
 })
 
 test('printed abilities a permanent lost are shown struck through', async ({ page }) => {

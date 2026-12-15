@@ -108,10 +108,10 @@ test('the zone piles sit beside the hand, the library shows the card back', asyn
   await expect(page.locator('.zone-piles img.card-back, .zone-piles .card-back').first()).toBeVisible()
 })
 
-test('the card under the pointer floats large with a card for each keyword', async ({ page }) => {
+test('the card under the pointer floats large with reminder text for its keywords', async ({ page }) => {
   await open(page, 'board')
   await page.locator('.battlefield .card-tile').filter({ has: page.getByAltText('Serra Angel') }).first().hover()
-  await expect(page.getByTestId('keyword-card').filter({ hasText: 'Flying' })).toBeVisible()
+  await expect(page.getByTestId('inspector').locator('.reminder').first()).toContainText('flying or reach')
   await expect(page.getByTestId('inspector')).toBeInViewport()
 })
 

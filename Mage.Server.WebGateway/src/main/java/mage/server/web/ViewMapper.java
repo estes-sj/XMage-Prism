@@ -354,7 +354,8 @@ final class ViewMapper {
                     strings(p.getAttachments()),
                     str(p.getAttachedTo()),
                     gainedRules(c.getRules(), printed),
-                    lostRules(c.getRules(), printed));
+                    lostRules(c.getRules(), printed),
+                    p.getRestrictions() == null ? List.of() : new ArrayList<>(p.getRestrictions()));
         }
         return new Dto.Card(
                 str(c.getId()),

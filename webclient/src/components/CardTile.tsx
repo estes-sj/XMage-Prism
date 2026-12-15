@@ -3,6 +3,8 @@ import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { useFlash } from '../lib/useFlash'
 import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
+import { artByName } from '../images/resolver'
+import { effectRow } from './CardDetails'
 
 /** weak: the engine allows the click, but the card looks unable to do it (a blocker that cannot block any attacker) */
 export type Highlight = 'playable' | 'target' | 'pay' | 'select' | 'weak' | null
@@ -121,6 +123,15 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
           <span className="badge-icon blk" title="Blocking">
             <ShieldIcon size={13} />
           </span>
+        )}
+        {!!perm?.restrictions?.length && (
+          <span
+            className="badge-icon restricted"
+            title={perm.restrictions.join('\n')}
+            aria-label={perm.restrictions.join(', ')}
+            // the art of the card the effect comes from, as in the details' Right now rows
+            style={{ backgroundImage: `url("${artByName(effectRow(perm.restrictions[0]).source)}")` }}
+          />
         )}
         {perm?.copy && (
           <span className="badge-icon copy" title="A copy">

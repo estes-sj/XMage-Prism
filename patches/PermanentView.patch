@@ -1,0 +1,102 @@
+diff --git a/Mage.Common/src/main/java/mage/view/PermanentView.java b/Mage.Common/src/main/java/mage/view/PermanentView.java
+index d5831ecd90..a54bf0086a 100644
+--- a/Mage.Common/src/main/java/mage/view/PermanentView.java
++++ b/Mage.Common/src/main/java/mage/view/PermanentView.java
+@@ -1,6 +1,10 @@
+ package mage.view;
+ 
++import mage.MageObject;
++import mage.abilities.Ability;
++import mage.abilities.effects.RestrictionEffect;
+ import mage.cards.Card;
++import mage.constants.AbilityType;
+ import mage.game.Game;
+ import mage.game.permanent.Permanent;
+ import mage.game.permanent.PermanentToken;
+@@ -39,6 +43,8 @@ public class PermanentView extends CardView {
+     private final boolean attachedControllerDiffers;
+     private final MutateView mutateView;
+     private final boolean mutated;
++    // restrictions from other sources or temporary effects, e.g. "Can't be blocked this turn (Hraesvelgr of the First Brood)"
++    private List<String> restrictions = new ArrayList<>();
+ 
+     public PermanentView(Permanent permanent, Card card, UUID createdForPlayerId, Game game) {
+         super(permanent, game, CardUtil.canShowAsControlled(permanent, createdForPlayerId));
+@@ -116,6 +122,60 @@ public class PermanentView extends CardView {
+         }
+         this.attachedToPermanent = attachedToPermanent;
+         this.attachedControllerDiffers = attachedControllerDiffers;
++        if (game != null) {
++            this.restrictions = restrictionsOf(permanent, game);
++        }
++    }
++
++    /** Restriction effects have no rules line on the permanent, so nothing else tells a player about them. */
++    private static List<String> restrictionsOf(Permanent permanent, Game game) {
++        List<String> out = new ArrayList<>();
++        try {
++            for (java.util.Map.Entry<RestrictionEffect, java.util.Set<Ability>> entry
++                    : game.getContinuousEffects().getApplicableRestrictionEffects(permanent, game).entrySet()) {
++                for (Ability ability : entry.getValue()) {
++                    try {
++                        // the permanent's own static restrictions are already in its rules text
++                        if (permanent.getId().equals(ability.getSourceId()) && ability.getAbilityType() == AbilityType.STATIC) {
++                            continue;
++                        }
++                        String text = restrictionText(entry.getKey().getText(ability.getModes().getMode()));
++                        if (text.isEmpty()) {
++                            continue;
++                        }
++                        MageObject source = ability.getSourceObject(game);
++                        String name = source == null ? "" : source.getName();
++                        String line = name == null || name.isEmpty() ? text : text + " (" + name + ")";
++                        if (!out.contains(line)) {
++                            out.add(line);
++                        }
++                    } catch (RuntimeException ignored) {
++                        // a view must never stop the game update
++                    }
++                }
++            }
++        } catch (RuntimeException ignored) {
++        }
++        return out;
++    }
++
++    /** "target creature can't be blocked this turn" -> "Can't be blocked this turn" */
++    static String restrictionText(String text) {
++        if (text == null) {
++            return "";
++        }
++        String t = text.replaceAll("<[^>]*>", "").trim();
++        int at = t.indexOf("can't ");
++        if (at < 0) {
++            at = t.indexOf("cannot ");
++        }
++        if (at > 0) {
++            t = t.substring(at);
++        }
++        if (t.endsWith(".")) {
++            t = t.substring(0, t.length() - 1);
++        }
++        return t.isEmpty() ? t : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+     }
+ 
+     public PermanentView(PermanentView permanentView, Card card, UUID createdForPlayerId, Game game) {
+@@ -127,6 +187,7 @@ public class PermanentView extends CardView {
+         this.summoningSickness = permanentView.summoningSickness;
+         this.damage = permanentView.damage;
+         this.attachments = new ArrayList<>(permanentView.attachments);
++        this.restrictions = new ArrayList<>(permanentView.restrictions);
+ 
+         boolean showFaceDownInfo = controlled || (game != null && game.hasEnded());
+ 
+@@ -252,4 +313,8 @@ public class PermanentView extends CardView {
+         appendField(sb, hasSummoningSickness());
+         appendField(sb, getDamage());
+     }
++
++    public List<String> getRestrictions() {
++        return restrictions;
++    }
+ }

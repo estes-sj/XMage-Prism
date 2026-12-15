@@ -342,6 +342,8 @@ export interface PermanentState {
     gainedRules?: number[];
     /** printed abilities the permanent has lost */
     lostRules?: string[];
+    /** what the permanent can't do because of another card or a temporary effect, with the source's name */
+    restrictions?: string[];
 }
 
 export interface Player {

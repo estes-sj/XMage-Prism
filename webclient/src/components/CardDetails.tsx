@@ -1,6 +1,9 @@
 import { useStore } from '../state/store'
 import { useCardIndex } from '../lib/useCardIndex'
 import { ManaCost, RulesLine } from '../lib/richText'
+import { keywordsOf } from '../lib/keywords'
+import { artByName } from '../images/resolver'
+import { STEP_ENGRAVING } from './game/forge'
 import type { Card } from '../protocol/messages'
 
 /** The text of a card: name, type, rules, and what the board adds (counters, damage, controller). Shared with the zoom. */
@@ -15,6 +18,7 @@ export function CardDetails({ card }: { card: Card }) {
   const name = card.source?.name ?? card.name
   const gained = new Set(perm?.gainedRules ?? [])
   const lost = perm?.lostRules ?? []
+  const restrictions = (perm?.restrictions ?? []).map(effectRow)
   return (
     <div className="inspector-text">
       <div className="inspector-title">
@@ -27,12 +31,30 @@ export function CardDetails({ card }: { card: Card }) {
           {card.rules.map((r, i) => (
             <p key={i} className={gained.has(i) ? 'rule-gained' : undefined} title={gained.has(i) ? 'Gained from an effect, not printed on the card' : undefined}>
               <RulesLine text={r.replace(/\{this\}/g, name)} size={14} />
+              {!card.faceDown && <Reminders line={r} />}
             </p>
           ))}
           {lost.map((r, i) => (
             <p key={`lost${i}`} className="rule-lost" title="Printed on the card, lost to an effect">
               <RulesLine text={r.replace(/\{this\}/g, name)} size={14} />
             </p>
+          ))}
+        </div>
+      )}
+      {restrictions.length > 0 && (
+        <div className="inspector-now">
+          <div className="now-head">Right now</div>
+          {restrictions.map((r, i) => (
+            <div key={i} className="rule-restricted" title={r.source ? `From ${r.source}` : undefined}>
+              {r.source && <span className="now-art" style={{ backgroundImage: `url("${artByName(r.source)}")` }} />}
+              <span className="now-text">{r.text}</span>
+              {r.thisTurn && (
+                <svg className="now-until" viewBox="0 0 24 24" aria-label="Until end of turn">
+                  <title>Until end of turn</title>
+                  <path d={STEP_ENGRAVING.cleanup} />
+                </svg>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -72,4 +94,22 @@ export function CardDetails({ card }: { card: Card }) {
       )}
     </div>
   )
+}
+
+/** A keyword-only line ("Flying, vigilance") with its reminder text after it, as a printed card has it; lines that
+ * already carry a reminder (the engine writes prowess with one) are left alone. */
+function Reminders({ line }: { line: string }) {
+  if (line.includes('(')) return null
+  const keywords = keywordsOf([line])
+  if (!keywords.length) return null
+  return <i className="reminder"> ({keywords.map((k) => k.text).join(' ')})</i>
+}
+
+/** "Can't be blocked this turn (Hraesvelgr of the First Brood)": the effect, the card it comes from, and whether it ends this turn. */
+export function effectRow(line: string): { text: string; source: string; thisTurn: boolean } {
+  // shortcut: the engine joins text and source as "text (source)", a source name with brackets in it is not split
+  const m = line.match(/^(.*) \(([^()]+)\)$/)
+  const text = m ? m[1] : line
+  const thisTurn = / this turn$/i.test(text)
+  return { text: thisTurn ? text.replace(/ this turn$/i, '') : text, source: m ? m[2] : '', thisTurn }
 }

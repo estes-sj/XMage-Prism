@@ -490,6 +490,10 @@ button.chip.action:hover {
   color: var(--red);
   border-color: var(--red);
 }
+.badge-icon.restricted {
+  border-color: var(--gold);
+  background: var(--panel-3) center / cover;
+}
 .badge-icon.blk {
   color: var(--blue);
   border-color: var(--blue);
@@ -914,12 +918,15 @@ button.chip.action:hover {
   gap: 8px;
 }
 .inspector-title .name {
+  font-family: var(--display);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
 }
 .inspector-type {
   color: var(--muted);
   font-size: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-2);
 }
 .inspector-rules {
   margin-top: 4px;
@@ -1970,17 +1977,58 @@ button.icon-btn.view-toggle {
 }
 
 /* abilities an effect gave the card, and printed ones it lost */
-.inspector-rules .rule-gained {
-  padding-left: 6px;
-  border-left: 3px solid var(--green);
-  background: #4fc07f1a;
+.inspector-rules .rule-gained::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  background: var(--green);
 }
 .inspector-rules .rule-lost {
-  padding-left: 6px;
-  border-left: 3px solid var(--red);
-  background: #ee64641a;
+  color: var(--muted);
   text-decoration: line-through;
-  opacity: 0.75;
+}
+.inspector-rules .reminder {
+  color: var(--muted);
+}
+.inspector-now {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-2);
+}
+.inspector-now .now-head {
+  font-family: var(--display);
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.inspector-now .rule-restricted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.inspector-now .now-art {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--panel-3) center / cover;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.inspector-now .now-text {
+  flex: 1;
+}
+.inspector-now .now-until {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
 }
 
 .stack-resolve {

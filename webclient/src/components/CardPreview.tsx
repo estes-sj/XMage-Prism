@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useHover } from '../lib/hover'
-import { keywordsOf } from '../lib/keywords'
 import { useCardIndex } from '../lib/useCardIndex'
-import { RulesLine } from '../lib/richText'
 import { CardFace, CardImage } from './CardImage'
 import { knownFaceDown } from '../images/resolver'
 import { CardDetails } from './CardDetails'
@@ -16,7 +14,7 @@ const canHover = () => typeof matchMedia !== 'function' || matchMedia('(hover: h
 
 /**
  * The card under the pointer, large, beside its tile: it tilts towards the pointer with a glare (not with reduced
- * motion), and beside it are cards for its keywords and its full text with what the board adds. It never takes the
+ * motion), and beside it its full text, keyword reminders and what the board adds. It never takes the
  * pointer, so the card under it stays clickable.
  */
 export function CardPreview() {
@@ -64,7 +62,6 @@ export function CardPreview() {
   // an ability is read on its source card's picture, with the ability's own text beside it
   const picture = card.source ?? card
   const hasImage = !picture.ability && (!picture.faceDown || !!knownFaceDown(picture)) && !!picture.setCode
-  const keywords = card.faceDown ? [] : keywordsOf(card.rules)
 
   return (
     <div ref={ref} className={`hover-preview ${pos.flip ? 'flip' : ''}`} style={{ left: pos.left, top: pos.top }} aria-hidden data-testid="inspector">
@@ -73,21 +70,6 @@ export function CardPreview() {
         <span className="preview-glare" />
       </div>
       <aside className="preview-aside" style={{ width: ASIDE }}>
-        {keywords.map((k) => (
-          <div key={k.name} className="keyword-card" data-testid="keyword-card">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d={k.icon} />
-            </svg>
-            <div>
-              <b>
-                <RulesLine text={k.name} size={13} />
-              </b>
-              <p>
-                <RulesLine text={k.text} size={12} />
-              </p>
-            </div>
-          </div>
-        ))}
         <div className="preview-text">
           <CardDetails card={card} />
         </div>

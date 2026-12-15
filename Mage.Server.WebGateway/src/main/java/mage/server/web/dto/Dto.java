@@ -31,7 +31,9 @@ public final class Dto {
             /** indexes into the card's rules of abilities the printed card does not have (granted by an effect) */
             List<Integer> gainedRules,
             /** printed abilities the permanent has lost, as the card prints them */
-            List<String> lostRules) {
+            List<String> lostRules,
+            /** what the permanent can't do because of another card or a temporary effect, with the source's name */
+            List<String> restrictions) {
     }
 
     /**
