@@ -38,6 +38,12 @@ const PRINTS: Record<string, Partial<Card>> = {
     types: ['Enchantment'], subtypes: [], supertypes: [], colors: ['U'],
     rules: ['Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.'], power: '', toughness: '',
   },
+  eris: {
+    name: 'Eris, Roar of the Storm', setCode: 'OTC', number: '5', manaCost: '{8}{U}{R}', manaValue: 10,
+    types: ['Creature'], subtypes: ['Elemental', 'Warlock'], supertypes: ['Legendary'], colors: ['U', 'R'],
+    rules: ['This spell costs {2} less to cast for each different mana value among instant and sorcery cards in your graveyard.', 'Flying', 'Prowess <i>(Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)</i>', 'Whenever you cast your second spell each turn, create a 4/4 red Dragon Elemental creature token with flying and prowess.'],
+    power: '6', toughness: '5',
+  },
   bolt: {
     name: 'Lightning Bolt', setCode: 'M10', number: '146', manaCost: '{R}', manaValue: 1,
     types: ['Instant'], subtypes: [], supertypes: [], colors: ['R'], rules: ['Lightning Bolt deals 3 damage to any target.'], power: '', toughness: '',

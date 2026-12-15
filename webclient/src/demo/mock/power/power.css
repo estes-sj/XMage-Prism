@@ -1,0 +1,99 @@
+.pt-mock {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  background: #05070acc;
+}
+.pt-variant h2 {
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--gold);
+}
+.pt-pair {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.pt-side {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+.pt-image {
+  width: 220px;
+}
+.pt-tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pt-tile-box {
+  position: relative;
+  width: 120px;
+  height: 168px;
+}
+.pt-boosted .pt-box {
+  color: #8ef0b0;
+  border-color: #4fc07f;
+}
+.pt-panel {
+  width: 290px;
+}
+.pt-chip s {
+  margin-right: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.inspector-now .pt-delta {
+  flex: none;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #8ef0b0;
+}
+.pt-ledger {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-2);
+  font-size: 12.5px;
+}
+.pt-line {
+  display: grid;
+  grid-template-columns: 44px 18px 1fr 15px;
+  gap: 6px;
+  align-items: center;
+  min-height: 22px;
+}
+.pt-line .pt-num {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pt-line:not(.total):not(:first-child) .pt-num {
+  color: #8ef0b0;
+}
+.pt-line.total {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--line-2);
+}
+.pt-line .now-art.small {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel-3) center / cover;
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.pt-line .now-until {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+}
