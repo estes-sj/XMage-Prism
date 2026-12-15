@@ -30,8 +30,7 @@ export function CardDetails({ card }: { card: Card }) {
         <div className="inspector-rules">
           {card.rules.map((r, i) => (
             <p key={i} className={gained.has(i) ? 'rule-gained' : undefined} title={gained.has(i) ? 'Gained from an effect, not printed on the card' : undefined}>
-              <RulesLine text={r.replace(/\{this\}/g, name)} size={14} />
-              {!card.faceDown && <Reminders line={r} />}
+              <RuleText line={r.replace(/\{this\}/g, name)} keywords={!card.faceDown} />
             </p>
           ))}
           {lost.map((r, i) => (
@@ -98,13 +97,26 @@ export function CardDetails({ card }: { card: Card }) {
   )
 }
 
-/** A keyword-only line ("Flying, vigilance") with its reminder text after it, as a printed card has it; lines that
- * already carry a reminder (the engine writes prowess with one) are left alone. */
-function Reminders({ line }: { line: string }) {
-  if (line.includes('(')) return null
-  const keywords = keywordsOf([line])
-  if (!keywords.length) return null
-  return <i className="reminder"> ({keywords.map((k) => k.text).join(' ')})</i>
+/** A rules line. A keyword-only line ("Flying, vigilance") stands out with its icon, the keyword in bold and its
+ * reminder text in italics under it, as on a printed card; a reminder the engine already wrote is used as it is. */
+function RuleText({ line, keywords: withKeywords }: { line: string; keywords: boolean }) {
+  const found = withKeywords ? keywordsOf([line]) : []
+  if (!found.length) return <RulesLine text={line} size={14} />
+  const plain = line.replace(/<[^>]+>/g, '').trim()
+  const at = plain.indexOf(' (')
+  const head = at < 0 ? plain : plain.slice(0, at)
+  const reminder = at < 0 ? found.map((k) => k.text).join(' ') : plain.slice(at + 2).replace(/\)$/, '')
+  return (
+    <span className="rule-keyword">
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d={found[0].icon} />
+      </svg>
+      <b>
+        <RulesLine text={head} size={14} />
+      </b>
+      <i className="reminder">{reminder}</i>
+    </span>
+  )
 }
 
 /** "Can't be blocked this turn (Hraesvelgr of the First Brood)": the effect, the card it comes from, and whether it ends this turn. */

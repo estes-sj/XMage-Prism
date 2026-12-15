@@ -58,6 +58,14 @@ export function CardPreview() {
     setPos({ left, top, flip: !right })
   }, [card])
 
+  // the text beside the card can be taller than the card: once drawn, move the whole preview up so it stays on screen
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !pos) return
+    const top = Math.max(8, Math.min(pos.top, window.innerHeight - el.offsetHeight - 8))
+    if (top !== pos.top) setPos({ ...pos, top })
+  }, [pos])
+
   if (!card || !pos || zoom || !canHover()) return null
   // an ability is read on its source card's picture, with the ability's own text beside it
   const picture = card.source ?? card

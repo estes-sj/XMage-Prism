@@ -1990,8 +1990,30 @@ button.icon-btn.view-toggle {
   color: var(--muted);
   text-decoration: line-through;
 }
+.inspector-rules .rule-keyword {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  column-gap: 7px;
+  align-items: baseline;
+}
+.inspector-rules .rule-keyword svg {
+  width: 16px;
+  height: 16px;
+  align-self: center;
+  fill: none;
+  stroke: var(--acc-hi, var(--gold));
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.inspector-rules .rule-keyword b {
+  font-weight: 650;
+  color: var(--acc-hi, var(--gold));
+}
 .inspector-rules .reminder {
+  grid-column: 2;
   color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .inspector-now {
   margin-top: 8px;

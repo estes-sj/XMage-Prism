@@ -26,7 +26,8 @@ export const CHANGES: Version[] = [
     date: '2026-12-13',
     items: [
       fix('In a game, a creature that another card made unblockable (or stopped from attacking or blocking) now says so: a small round picture of that card on the creature, and a Right now line in its details, such as "Can\'t be blocked" with a moon when it ends this turn. Before, only the card that caused it said anything, and only while its ability waited on the stack'),
-      feature('In a game, the text beside a hovered card reads more like the card: keyword reminders such as Flying\'s sit in the rules in italics instead of in separate boxes, the name is in the title font, and abilities gained or lost are marked with a dot or struck through instead of coloured bars'),
+      fix('In a game, the text beside a hovered card near the bottom of the screen is no longer cut off: the preview moves up until all of it fits'),
+      feature('In a game, the text beside a hovered card reads more like the card: keywords such as Flying stand out in the rules with their icon in gold, their reminder text in italics under them instead of in separate boxes, the name is in the title font, and abilities gained or lost are marked with a dot or struck through instead of coloured bars'),
       fix('In a game, a player panel with a command zone shows all its zone counts on one row, instead of the command count alone on a second row'),
       feature('Pressing Play for a game against computers lifts your deck\'s art off the page, and it flies into your portrait as the opening animation starts'),
       feature('Leaving a finished game, its result card folds into Replays in the lobby, which counts the new replay until you open it'),
