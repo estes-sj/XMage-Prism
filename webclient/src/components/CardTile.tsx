@@ -127,6 +127,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         {!!perm?.restrictions?.length && (
           <span
             className="badge-icon restricted"
+            role="img"
             title={perm.restrictions.join('\n')}
             aria-label={perm.restrictions.join(', ')}
             // the art of the card the effect comes from, as in the details' Right now rows

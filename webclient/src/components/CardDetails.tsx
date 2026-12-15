@@ -47,7 +47,9 @@ export function CardDetails({ card }: { card: Card }) {
           {restrictions.map((r, i) => (
             <div key={i} className="rule-restricted" title={r.source ? `From ${r.source}` : undefined}>
               {r.source && <span className="now-art" style={{ backgroundImage: `url("${artByName(r.source)}")` }} />}
-              <span className="now-text">{r.text}</span>
+              <span className="now-text">
+                <RulesLine text={r.text.replace(/\{this\}/g, name)} size={14} />
+              </span>
               {r.thisTurn && (
                 <svg className="now-until" viewBox="0 0 24 24" aria-label="Until end of turn">
                   <title>Until end of turn</title>

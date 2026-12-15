@@ -1,5 +1,5 @@
 diff --git a/Mage.Common/src/main/java/mage/view/PermanentView.java b/Mage.Common/src/main/java/mage/view/PermanentView.java
-index d5831ecd90..a54bf0086a 100644
+index d5831ecd90..6bc08c508d 100644
 --- a/Mage.Common/src/main/java/mage/view/PermanentView.java
 +++ b/Mage.Common/src/main/java/mage/view/PermanentView.java
 @@ -1,6 +1,10 @@
@@ -83,20 +83,21 @@ index d5831ecd90..a54bf0086a 100644
      }
  
      public PermanentView(PermanentView permanentView, Card card, UUID createdForPlayerId, Game game) {
-@@ -127,6 +187,7 @@ public class PermanentView extends CardView {
+@@ -127,6 +187,8 @@ public class PermanentView extends CardView {
          this.summoningSickness = permanentView.summoningSickness;
          this.damage = permanentView.damage;
          this.attachments = new ArrayList<>(permanentView.attachments);
-+        this.restrictions = new ArrayList<>(permanentView.restrictions);
++        // null in a view deserialized from a server without this field
++        this.restrictions = permanentView.restrictions == null ? new ArrayList<>() : new ArrayList<>(permanentView.restrictions);
  
          boolean showFaceDownInfo = controlled || (game != null && game.hasEnded());
  
-@@ -252,4 +313,8 @@ public class PermanentView extends CardView {
+@@ -252,4 +314,8 @@ public class PermanentView extends CardView {
          appendField(sb, hasSummoningSickness());
          appendField(sb, getDamage());
      }
 +
 +    public List<String> getRestrictions() {
-+        return restrictions;
++        return restrictions == null ? new ArrayList<>() : restrictions;
 +    }
  }
