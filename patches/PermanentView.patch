@@ -1,5 +1,5 @@
 diff --git a/Mage.Common/src/main/java/mage/view/PermanentView.java b/Mage.Common/src/main/java/mage/view/PermanentView.java
-index d5831ecd90..6bc08c508d 100644
+index d5831ecd90..a78743f167 100644
 --- a/Mage.Common/src/main/java/mage/view/PermanentView.java
 +++ b/Mage.Common/src/main/java/mage/view/PermanentView.java
 @@ -1,6 +1,10 @@
@@ -13,21 +13,42 @@ index d5831ecd90..6bc08c508d 100644
  import mage.game.Game;
  import mage.game.permanent.Permanent;
  import mage.game.permanent.PermanentToken;
-@@ -39,6 +43,8 @@ public class PermanentView extends CardView {
+@@ -39,6 +43,28 @@ public class PermanentView extends CardView {
      private final boolean attachedControllerDiffers;
      private final MutateView mutateView;
      private final boolean mutated;
 +    // restrictions from other sources or temporary effects, e.g. "Can't be blocked this turn (Hraesvelgr of the First Brood)"
 +    private List<String> restrictions = new ArrayList<>();
++    // what each effect adds to or takes from the power and toughness, e.g. +1/+0 from Hraesvelgr of the First Brood
++    private List<PtChangeView> ptChanges = new ArrayList<>();
++
++    /** One effect's change to the power and toughness, with the name of the card it comes from. */
++    public static final class PtChangeView implements java.io.Serializable {
++        private static final long serialVersionUID = 1L;
++        public final String source;
++        public final String label;
++        public final int power;
++        public final int toughness;
++        public final boolean thisTurn;
++
++        PtChangeView(String source, String label, int power, int toughness, boolean thisTurn) {
++            this.source = source;
++            this.label = label;
++            this.power = power;
++            this.toughness = toughness;
++            this.thisTurn = thisTurn;
++        }
++    }
  
      public PermanentView(Permanent permanent, Card card, UUID createdForPlayerId, Game game) {
          super(permanent, game, CardUtil.canShowAsControlled(permanent, createdForPlayerId));
-@@ -116,6 +122,60 @@ public class PermanentView extends CardView {
+@@ -116,6 +142,75 @@ public class PermanentView extends CardView {
          }
          this.attachedToPermanent = attachedToPermanent;
          this.attachedControllerDiffers = attachedControllerDiffers;
 +        if (game != null) {
 +            this.restrictions = restrictionsOf(permanent, game);
++            this.ptChanges = ptChangesOf(permanent, game);
 +        }
 +    }
 +
@@ -63,6 +84,20 @@ index d5831ecd90..6bc08c508d 100644
 +        return out;
 +    }
 +
++    private static List<PtChangeView> ptChangesOf(Permanent permanent, Game game) {
++        List<PtChangeView> out = new ArrayList<>();
++        try {
++            for (mage.abilities.effects.ContinuousEffects.PtChange change : game.getContinuousEffects().getPtChanges(permanent.getId())) {
++                MageObject source = game.getObject(change.sourceId);
++                String name = source == null || source.getName() == null ? "" : source.getName();
++                out.add(new PtChangeView(name, change.label, change.power, change.toughness, change.thisTurn));
++            }
++        } catch (RuntimeException ignored) {
++            // a view must never stop the game update
++        }
++        return out;
++    }
++
 +    /** "target creature can't be blocked this turn" -> "Can't be blocked this turn" */
 +    static String restrictionText(String text) {
 +        if (text == null) {
@@ -83,19 +118,24 @@ index d5831ecd90..6bc08c508d 100644
      }
  
      public PermanentView(PermanentView permanentView, Card card, UUID createdForPlayerId, Game game) {
-@@ -127,6 +187,8 @@ public class PermanentView extends CardView {
+@@ -127,6 +222,9 @@ public class PermanentView extends CardView {
          this.summoningSickness = permanentView.summoningSickness;
          this.damage = permanentView.damage;
          this.attachments = new ArrayList<>(permanentView.attachments);
 +        // null in a view deserialized from a server without this field
 +        this.restrictions = permanentView.restrictions == null ? new ArrayList<>() : new ArrayList<>(permanentView.restrictions);
++        this.ptChanges = permanentView.ptChanges == null ? new ArrayList<>() : new ArrayList<>(permanentView.ptChanges);
  
          boolean showFaceDownInfo = controlled || (game != null && game.hasEnded());
  
-@@ -252,4 +314,8 @@ public class PermanentView extends CardView {
+@@ -252,4 +350,12 @@ public class PermanentView extends CardView {
          appendField(sb, hasSummoningSickness());
          appendField(sb, getDamage());
      }
++
++    public List<PtChangeView> getPtChanges() {
++        return ptChanges == null ? new ArrayList<>() : ptChanges;
++    }
 +
 +    public List<String> getRestrictions() {
 +        return restrictions == null ? new ArrayList<>() : restrictions;

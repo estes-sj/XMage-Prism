@@ -95,7 +95,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         </span>
       )}
       {showPt && (
-        <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">
+        <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptShift(card)} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">
           {card.power}/{card.toughness}
           {perm && perm.damage > 0 ? <span className="dmg" key={perm.damage}>−{perm.damage}</span> : null}
         </span>
@@ -167,4 +167,12 @@ function CounterChip({ name, count }: { name: string; count: number }) {
       <small>{name.length > 7 ? name.slice(0, 6) + '…' : name}</small>
     </span>
   )
+}
+
+/** "up" when an effect or counter raised the printed power or toughness, "down" when one lowered it. */
+function ptShift(card: Card): string {
+  const p = card.permanent
+  if (!p || !/^\d+$/.test(p.printedPower ?? '') || !/^\d+$/.test(p.printedToughness ?? '')) return ''
+  const d = Number(card.power) - Number(p.printedPower) + Number(card.toughness) - Number(p.printedToughness)
+  return d > 0 ? 'up' : d < 0 ? 'down' : ''
 }

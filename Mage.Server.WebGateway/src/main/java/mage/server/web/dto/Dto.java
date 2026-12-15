@@ -33,7 +33,16 @@ public final class Dto {
             /** printed abilities the permanent has lost, as the card prints them */
             List<String> lostRules,
             /** what the permanent can't do because of another card or a temporary effect, with the source's name */
-            List<String> restrictions) {
+            List<String> restrictions,
+            /** what each effect adds to or takes from the power and toughness, with the card it comes from */
+            List<PtChange> ptChanges,
+            /** the printed power and toughness, null when there is nothing to compare against (face down, a copy) */
+            String printedPower,
+            String printedToughness) {
+    }
+
+    /** One effect's change to a permanent's power and toughness: +1/+0 from Hraesvelgr of the First Brood. */
+    public record PtChange(String source, String label, int power, int toughness, boolean thisTurn) {
     }
 
     /**

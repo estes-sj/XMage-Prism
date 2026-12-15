@@ -18,7 +18,9 @@ export function CardDetails({ card }: { card: Card }) {
   const name = card.source?.name ?? card.name
   const gained = new Set(perm?.gainedRules ?? [])
   const lost = perm?.lostRules ?? []
-  const restrictions = (perm?.restrictions ?? []).map(effectRow)
+  const rows = nowRows(perm)
+  const printedPt = perm && /^\d+$/.test(perm.printedPower ?? '') && /^\d+$/.test(perm.printedToughness ?? '') ? `${perm.printedPower}/${perm.printedToughness}` : null
+  const pt = `${card.power}/${card.toughness}`
   return (
     <div className="inspector-text">
       <div className="inspector-title">
@@ -40,15 +42,16 @@ export function CardDetails({ card }: { card: Card }) {
           ))}
         </div>
       )}
-      {restrictions.length > 0 && (
+      {rows.length > 0 && (
         <div className="inspector-now">
           <div className="now-head">Right now</div>
-          {restrictions.map((r, i) => (
+          {rows.map((r, i) => (
             <div key={i} className="rule-restricted" title={r.source ? `From ${r.source}` : undefined}>
               {r.source && <span className="now-art" style={{ backgroundImage: `url("${artByName(r.source)}")` }} />}
               <span className="now-text">
                 <RulesLine text={r.text.replace(/\{this\}/g, name)} size={14} />
               </span>
+              {r.pt && <span className={`now-pt ${r.pt.startsWith('-') ? 'down' : ''}`}>{r.pt}</span>}
               {r.thisTurn && (
                 <svg className="now-until" viewBox="0 0 24 24" aria-label="Until end of turn">
                   <title>Until end of turn</title>
@@ -62,7 +65,8 @@ export function CardDetails({ card }: { card: Card }) {
       <div className="inspector-meta">
         {card.types.includes('Creature') && card.power !== '' && (
           <span className="meta-chip strong">
-            {card.power}/{card.toughness}
+            {printedPt && printedPt !== pt && <s className="pt-printed" title="Printed">{printedPt}</s>}
+            {pt}
             {perm && perm.damage > 0 ? ` (${perm.damage} damage)` : ''}
           </span>
         )}
@@ -126,4 +130,36 @@ export function effectRow(line: string): { text: string; source: string; thisTur
   const text = m ? m[1] : line
   const thisTurn = / this turn$/i.test(text)
   return { text: thisTurn ? text.replace(/ this turn$/i, '') : text, source: m ? m[2] : '', thisTurn }
+}
+
+const signed = (n: number) => (n < 0 ? `${n}` : `+${n}`)
+
+/** The Right now rows: each card that changes this permanent once, with what it stops it doing and what it adds to its P/T. */
+export function nowRows(perm: Card['permanent'] | null | undefined): { source: string; text: string; pt: string; thisTurn: boolean }[] {
+  const rows: { source: string; texts: string[]; label: string; power: number; toughness: number; changed: boolean; thisTurn: boolean }[] = []
+  const row = (source: string) => {
+    let r = source ? rows.find((x) => x.source === source) : undefined
+    if (!r) rows.push((r = { source, texts: [], label: '', power: 0, toughness: 0, changed: false, thisTurn: false }))
+    return r
+  }
+  for (const line of perm?.restrictions ?? []) {
+    const e = effectRow(line)
+    const r = row(e.source)
+    r.texts.push(e.text)
+    r.thisTurn ||= e.thisTurn
+  }
+  for (const c of perm?.ptChanges ?? []) {
+    const r = row(c.source)
+    r.power += c.power
+    r.toughness += c.toughness
+    r.changed = true
+    r.label ||= c.label
+    r.thisTurn ||= c.thisTurn
+  }
+  return rows.map((r) => ({
+    source: r.source,
+    text: r.texts.join(' · ') || r.label || r.source,
+    pt: r.changed && (r.power || r.toughness) ? `${signed(r.power)}/${signed(r.toughness)}` : '',
+    thisTurn: r.thisTurn,
+  }))
 }

@@ -1,8 +1,85 @@
 diff --git a/Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java b/Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java
-index 8ed053e54a..5efeca9c60 100644
+index 8ed053e54a..4d00edfe64 100644
 --- a/Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java
 +++ b/Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java
-@@ -174,6 +174,12 @@ public class ContinuousEffects implements Serializable {
+@@ -56,6 +56,76 @@ public class ContinuousEffects implements Serializable {
+ 
+     private final Map<String, ContinuousEffectsList<ContinuousEffect>> lastEffectsListOnLayer = new HashMap<>(); // helps to find out new effect timestamps on layers
+ 
++    // fork: what each power/toughness effect (layers 7a-7c) changed on each permanent at the last apply of a real game,
++    // for the clients' views (PermanentView); not kept in simulations, playable checks or saved games
++    private transient Map<UUID, List<PtChange>> ptChanges;
++
++    /** One effect's change to a permanent's power and toughness. */
++    public static final class PtChange implements Serializable {
++        private static final long serialVersionUID = 1L;
++        public final UUID sourceId;
++        /** the ability's flavor word or short keyword ("Shiva's Aid", "Prowess"), else empty */
++        public final String label;
++        public final int power;
++        public final int toughness;
++        public final boolean thisTurn;
++
++        PtChange(UUID sourceId, String label, int power, int toughness, boolean thisTurn) {
++            this.sourceId = sourceId;
++            this.label = label;
++            this.power = power;
++            this.toughness = toughness;
++            this.thisTurn = thisTurn;
++        }
++    }
++
++    public List<PtChange> getPtChanges(UUID permanentId) {
++        Map<UUID, List<PtChange>> changes = ptChanges;
++        List<PtChange> list = changes == null ? null : changes.get(permanentId);
++        return list == null ? Collections.emptyList() : list;
++    }
++
++    private static void applyPt(ContinuousEffect effect, SubLayer subLayer, Ability ability, Game game, Map<UUID, List<PtChange>> changes) {
++        if (changes == null) {
++            effect.apply(Layer.PTChangingEffects_7, subLayer, ability, game);
++            return;
++        }
++        Map<UUID, int[]> before = new HashMap<>();
++        for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
++            before.put(permanent.getId(), new int[]{permanent.getPower().getValue(), permanent.getToughness().getValue()});
++        }
++        effect.apply(Layer.PTChangingEffects_7, subLayer, ability, game);
++        for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
++            int[] was = before.get(permanent.getId());
++            if (was == null) {
++                continue;
++            }
++            int power = permanent.getPower().getValue() - was[0];
++            int toughness = permanent.getToughness().getValue() - was[1];
++            if (power != 0 || toughness != 0) {
++                changes.computeIfAbsent(permanent.getId(), k -> new ArrayList<>()).add(new PtChange(ability.getSourceId(),
++                        ptLabel(ability), power, toughness, effect.getDuration() == mage.constants.Duration.EndOfTurn));
++            }
++        }
++    }
++
++    /** "<i>Shiva's Aid</i> &mdash; When ..." gives "Shiva's Aid", "Prowess <i>(Whenever ...)</i>" gives "Prowess". */
++    private static String ptLabel(Ability ability) {
++        try {
++            String rule = ability.getRule();
++            if (rule == null) {
++                return "";
++            }
++            if (rule.startsWith("<i>") && rule.indexOf("</i>") > 3) {
++                return rule.substring(3, rule.indexOf("</i>")).trim();
++            }
++            String plain = rule.replaceAll("<[^>]*>", "").replaceAll("\\s*\\(.*\\)", "").trim();
++            return plain.length() <= 24 ? plain : "";
++        } catch (RuntimeException e) {
++            return "";
++        }
++    }
++
+     public ContinuousEffects() {
+         applyStatus = new ApplyStatusEffect();
+         auraReplacementEffect = new AuraReplacementEffect();
+@@ -174,6 +244,12 @@ public class ContinuousEffects implements Serializable {
      }
  
      public synchronized List<ContinuousEffect> getLayeredEffects(Game game) {
@@ -14,4 +91,38 @@ index 8ed053e54a..5efeca9c60 100644
 +        }
          return getLayeredEffects(game, "main");
      }
+ 
+@@ -1112,26 +1188,30 @@ public class ContinuousEffects implements Serializable {
+         }
+ 
+         layer = filterLayeredEffects(activeLayerEffects, Layer.PTChangingEffects_7);
++        Map<UUID, List<PtChange>> changes = game.isSimulation() || game.inCheckPlayableState() ? null : new HashMap<>();
+         for (ContinuousEffect effect : layer) {
+             Set<Ability> abilities = layeredEffects.getAbility(effect.getId());
+             for (Ability ability : abilities) {
+                 if (abilityActive(ability, game)) {
+-                    effect.apply(Layer.PTChangingEffects_7, SubLayer.CharacteristicDefining_7a, ability, game);
++                    applyPt(effect, SubLayer.CharacteristicDefining_7a, ability, game, changes);
+                 }
+             }
+         }
+         for (ContinuousEffect effect : layer) {
+             Set<Ability> abilities = layeredEffects.getAbility(effect.getId());
+             for (Ability ability : abilities) {
+-                effect.apply(Layer.PTChangingEffects_7, SubLayer.SetPT_7b, ability, game);
++                applyPt(effect, SubLayer.SetPT_7b, ability, game, changes);
+             }
+         }
+         for (ContinuousEffect effect : layer) {
+             Set<Ability> abilities = layeredEffects.getAbility(effect.getId());
+             for (Ability ability : abilities) {
+-                effect.apply(Layer.PTChangingEffects_7, SubLayer.ModifyPT_7c, ability, game);
++                applyPt(effect, SubLayer.ModifyPT_7c, ability, game, changes);
+             }
+         }
++        if (changes != null) {
++            ptChanges = changes;
++        }
+ 
+         applyStatus.apply(Layer.PTChangingEffects_7, SubLayer.ModifyPT_7c, null, game);
  

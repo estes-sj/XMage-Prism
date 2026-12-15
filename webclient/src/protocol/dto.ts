@@ -344,6 +344,19 @@ export interface PermanentState {
     lostRules?: string[];
     /** what the permanent can't do because of another card or a temporary effect, with the source's name */
     restrictions?: string[];
+    /** what each effect adds to or takes from the power and toughness, with the card it comes from */
+    ptChanges?: PtChange[];
+    /** the printed power and toughness, null when there is nothing to compare against (face down, a copy) */
+    printedPower?: string | null;
+    printedToughness?: string | null;
+}
+
+export interface PtChange {
+    source: string;
+    label: string;
+    power: number;
+    toughness: number;
+    thisTurn: boolean;
 }
 
 export interface Player {

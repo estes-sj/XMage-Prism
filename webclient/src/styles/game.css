@@ -2044,6 +2044,26 @@ button.icon-btn.view-toggle {
 .inspector-now .now-text {
   flex: 1;
 }
+.inspector-now .now-pt {
+  flex: none;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #8ef0b0;
+}
+.inspector-now .now-pt.down {
+  color: #f3a08c;
+}
+.meta-chip .pt-printed {
+  margin-right: 4px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pt-box.up {
+  color: #8ef0b0;
+}
+.pt-box.down {
+  color: #f3a08c;
+}
 .inspector-now .now-until {
   flex: none;
   width: 15px;

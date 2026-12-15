@@ -275,6 +275,12 @@ test('a creature made unblockable by another card says so on its tile and in its
     return true
   })
   expect(await restricted()).toEqual(["Can't be blocked this turn (Hraesvelgr of the First Brood)"])
+  // both triggers resolved: Shiva's Aid +1/+0 and prowess +1/+1, each named with its card
+  const eris = async () => (await permanent(page, true, 'Eris, Roar of the Storm'))?.permanent
+  await expect.poll(async () => ((await eris())?.ptChanges ?? []).length, { timeout: 30_000 }).toBe(2)
+  const changes = (await eris()).ptChanges.map((c: { source: string; power: number; toughness: number; thisTurn: boolean }) => `${c.source} ${c.power}/${c.toughness} ${c.thisTurn}`)
+  expect(changes.sort()).toEqual(['Eris, Roar of the Storm 1/1 true', 'Hraesvelgr of the First Brood 1/0 true'])
+  expect(`${(await eris()).printedPower}/${(await eris()).printedToughness}`).toBe('4/4')
   // Hraesvelgr's own printed abilities are not repeated as restrictions
   expect((await permanent(page, true, 'Hraesvelgr of the First Brood'))?.permanent?.restrictions ?? []).toEqual([])
   const tile = myCard(page, 'battlefield', 'Eris, Roar of the Storm')
@@ -284,6 +290,9 @@ test('a creature made unblockable by another card says so on its tile and in its
   await expect(row).toContainText("Can't be blocked")
   await expect(row).toHaveAttribute('title', 'From Hraesvelgr of the First Brood')
   await expect(row.locator('.now-until')).toBeVisible()
+  await expect(row.locator('.now-pt')).toHaveText('+1/+0')
+  await expect(page.getByTestId('inspector').locator('.inspector-now .rule-restricted').nth(1)).toContainText('+1/+1')
+  await expect(page.getByTestId('inspector').locator('.pt-printed')).toHaveText('4/4')
   await page.screenshot({ path: test.info().outputPath('restricted.png') })
 })
 

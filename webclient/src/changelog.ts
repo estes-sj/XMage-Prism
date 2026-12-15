@@ -23,8 +23,9 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-13',
+    date: '2026-12-14',
     items: [
+      feature('In a game, a creature\'s power and toughness say where they come from: its details show the printed value struck through beside the current one (4/4 6/5), each card that changes it is a Right now row with what it adds, such as +1/+0 from Hraesvelgr of the First Brood and +1/+1 from prowess, and the P/T box on the card turns green when raised and red when lowered'),
       fix('In a game, a creature that another card made unblockable (or stopped from attacking or blocking) now says so: a small round picture of that card on the creature, and a Right now line in its details, such as "Can\'t be blocked" with a moon when it ends this turn. Before, only the card that caused it said anything, and only while its ability waited on the stack'),
       fix('In a game, the text beside a hovered card near the bottom of the screen is no longer cut off: the preview moves up until all of it fits'),
       feature('In a game, the text beside a hovered card reads more like the card: keywords such as Flying stand out in the rules with their icon in gold, their reminder text in italics under them instead of in separate boxes, the name is in the title font, and abilities gained or lost are marked with a dot or struck through instead of coloured bars'),
