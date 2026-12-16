@@ -110,7 +110,7 @@ function mellow(d: Float32Array, sr: number) {
 const C3 = 130.81, C4 = 261.63, D4 = 293.66, Eb4 = 311.13, G4 = 392, A4 = 440, B4 = 493.88, C5 = 523.25, D5 = 587.33, Eb5 = 622.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5
 
 type Gen = (sr: number) => Float32Array
-const GEN: Record<SoundKey, Gen> = {
+const GEN: Record<Exclude<SoundKey, 'exile'>, Gen> = {
   tap: (sr) => make(sr, 0.05, (t) => (Math.sin(TAU * (580 * Math.exp(-t * 90) + 120) * t) * 0.8 + rnd() * Math.exp(-t * 350) * 0.4) * Math.exp(-t * 85) * 0.9),
   // a thump with a crisp card slap on top
   play_card: (sr) => {
@@ -211,14 +211,6 @@ const GEN: Record<SoundKey, Gen> = {
     const beat = (t: number) => (t < 0 ? 0 : Math.sin(TAU * (48 * Math.exp(-t * 9) + 32) * t) * Math.exp(-t * 22) * Math.min(1, t / 0.008))
     return make(sr, 0.5, (t) => Math.tanh(l(beat(t) + beat(t - 0.22) * 0.65) * 2.5) * 0.7)
   },
-  // an airy shimmer that rises and thins away
-  exile: (sr) => {
-    const b = band(sr, 3000, 9000)
-    return fade(make(sr, 0.65, (t) => {
-      const f = 880 * 2 ** (t * 2.2)
-      return (Math.sin(TAU * f * t) * 0.15 + Math.sin(TAU * f * 1.5 * t) * 0.08 + b(rnd()) * 0.6) * Math.min(1, t / 0.04) * Math.exp(-t * 4.5) * 0.6
-    }), sr, 60)
-  },
   // a whoosh with a faint rising zing
   projectile_launch: (sr) => {
     const dur = 0.32
@@ -296,12 +288,73 @@ const GEN: Record<SoundKey, Gen> = {
 }
 
 /** peak level of each sound, so a new design is as loud as the one it replaced */
-const LEVEL: Record<SoundKey, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, exile: 0.2, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.2, dice_roll: 0.55 }
+const LEVEL: Record<Exclude<SoundKey, 'exile'>, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.2, dice_roll: 0.55 }
 /** last touch: shift by semitones (length moves too) or soften the top */
-const AFTER: Partial<Record<SoundKey, number | 'mellow'>> = { tap: -3, combat_hit: -3, life_gain: 'mellow', victory: 3, defeat: -3, ui_click: -3, prompt_open: 'mellow', whisper: -3, player_join: -3, player_leave: -3, impact_heavy: 3, impact_epic: 'mellow', heartbeat: 'mellow', exile: -3, projectile_impact: -3, dice_roll: 'mellow' }
+const AFTER: Partial<Record<SoundKey, number | 'mellow'>> = { tap: -3, combat_hit: -3, life_gain: 'mellow', victory: 3, defeat: -3, ui_click: -3, prompt_open: 'mellow', whisper: -3, player_join: -3, player_leave: -3, impact_heavy: 3, impact_epic: 'mellow', heartbeat: 'mellow', projectile_impact: -3, dice_roll: 'mellow' }
+
+/**
+ * Exile, in stereo: six filtered air layers 34 ms apart, spread left to right, with a quiet high ring at 210 ms and a
+ * small room. No impact. Its own level and no pitch shift: the other sounds' generic path stays mono and unchanged.
+ */
+function exile(sr: number): [Float32Array, Float32Array] {
+  const n = Math.round(sr * 1.6)
+  const L = new Float32Array(n), R = new Float32Array(n)
+  const layer = (at: number, len: number, pan: number, fn: (u: number) => number) => {
+    const o = Math.round(at * sr), l = Math.round(len * sr), gl = Math.sqrt(1 - pan), gr = Math.sqrt(1 + pan)
+    // edges in samples of the 48 kHz design, scaled to this rate
+    const tail = (190 * sr) / 48000, head = (14 * sr) / 48000
+    for (let i = 0; i < l && i + o < n; i++) {
+      const v = fn(i / sr) * Math.min(1, (l - 1 - i) / tail, i / head)
+      L[i + o] += v * gl
+      R[i + o] += v * gr
+    }
+  }
+  const tone = (t: number, f: number, g: number, life: number, pan = 0, attack = 0.001, bend = 0, rate = 0.016) =>
+    layer(t, life * 6, pan, (u) => g * Math.sin(TAU * (u * f + bend * rate * (1 - Math.exp(-u / rate)))) * Math.exp(-u / life) * (1 - Math.exp(-u / attack)))
+  const noise = (t: number, len: number, g: number, lo: number, hi: number, pan: number, rise: number, dec: number) => {
+    const a = 1 - Math.exp((-TAU * lo) / sr), b = 1 - Math.exp((-TAU * hi) / sr)
+    let v = 0, w = 0, l = 0
+    layer(t, len, pan, (u) => {
+      const x = rnd()
+      l += a * (x - l)
+      v += b * (x - l - v)
+      w += b * (v - w)
+      return g * w * (1 - Math.exp(-u / rise)) * Math.exp(-u / dec) * Math.min(1, (1 - u / len) * 6)
+    })
+  }
+  const ring = (t: number, f: number, g: number, life: number) =>
+    [1, 2.009, 3.97, 5.41, 7.06].forEach((r, i) => tone(t + 0.0003 * i, f * r, g * [1, 0.36, 0.16, 0.095, 0.05][i], life / (1 + i * 0.67), 0, 0.0008 + i * 0.0002))
+  for (let i = 0; i < 6; i++) {
+    const t = i * 0.034
+    noise(t, 0.28, 0.23, 470 + i * 390, 2200 + i * 495, (i - 2.5) * 0.18, 0.03, 0.073)
+    tone(t, 587.33 * (i % 2 ? 1.5 : 1) + i * 0.7, 0.043, 0.105, (i - 2.5) * 0.23, 0.03, -120, 0.028)
+  }
+  ring(0.21, 1174.66, 0.043, 0.14)
+  // early reflections, alternating sign, each channel into itself
+  const dry = [L.slice(), R.slice()]
+  for (let i = 0; i < 20; i++) {
+    const t = 0.012 + i * 0.007 + Math.random() * 0.006
+    const off = Math.round(t * sr), amp = (i % 2 ? 1 : -1) * 0.26 * Math.exp(-t * 18)
+    const ch = i % 2 ? R : L, src = dry[i % 2]
+    for (let j = 0; j < n - off; j++) ch[j + off] += src[j] * amp
+  }
+  let end = n - 1
+  while (end > 0 && Math.abs(L[end]) + Math.abs(R[end]) < 0.0001) end--
+  const len = Math.min(n, end + 100)
+  return [L.slice(0, len).map((v) => v * EXILE_GAIN), R.slice(0, len).map((v) => v * EXILE_GAIN)]
+}
+/** the same loudness as the old Exile, measured against the level-matched A and B listening renders */
+const EXILE_GAIN = 1.54
 
 export function synthesizeSound(ctx: AudioContext, key: SoundKey): AudioBuffer {
   const sr = ctx.sampleRate
+  if (key === 'exile') {
+    const [l, r] = exile(sr)
+    const stereo = ctx.createBuffer(2, l.length, sr)
+    stereo.getChannelData(0).set(l)
+    stereo.getChannelData(1).set(r)
+    return stereo
+  }
   const raw = GEN[key](sr)
   const g = LEVEL[key] / (peak(raw) || 1)
   let d = raw.map((v) => v * g)
