@@ -1,5 +1,5 @@
 import { FlashNum } from '../components/FlashNum'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { imageCandidates } from '../images/resolver'
 import type { CardResult, DeckEntry, DeckPreview, GeneratedDeck, Legality, Missing, SetInfo, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
@@ -181,6 +181,17 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
   const add = (card: CardResult, toSide: boolean, anyPrint = true) =>
     change((d) => (toSide ? { ...d, side: addCard(d.side, card, 1, anyPrint) } : { ...d, main: addCard(d.main, card, 1, anyPrint) }))
+  // on a phone one of three panes shows, each keeping its own scroll position
+  const [pane, setPane] = useState<'find' | 'main' | 'side'>('find')
+  const body = useRef<HTMLDivElement>(null)
+  const paneScroll = useRef({ find: 0, main: 0, side: 0 })
+  const showPane = (p: typeof pane) => {
+    if (body.current) paneScroll.current[pane] = body.current.scrollTop
+    setPane(p)
+  }
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = paneScroll.current[pane]
+  }, [pane])
   const countOf = (name: string): [number, number] => [deck.main, deck.side].map((l) => l.reduce((n, e) => n + (e.name === name ? e.count : 0), 0)) as [number, number]
   const reprint = (part: 'main' | 'side') => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part], key, card) }))
 
@@ -420,7 +431,21 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
       </header>
 
-      <div className="editor-body">
+      <div className="editor-body" ref={body} data-pane={pane}>
+        <div className="ed-panes" role="group" aria-label="Show">
+          {(
+            [
+              ['find', 'Find', null],
+              ['main', 'Deck', count(deck.main)],
+              ['side', 'Sideboard', count(deck.side)],
+            ] as const
+          ).map(([id, name, n]) => (
+            <button key={id} aria-pressed={pane === id} className={pane === id ? 'on' : ''} onClick={() => showPane(id)} data-testid={`pane-${id}`}>
+              {name}
+              {n !== null && <span className="ed-pane-count">{n}</span>}
+            </button>
+          ))}
+        </div>
         <aside className="left">
           <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} countOf={countOf} />
         </aside>
