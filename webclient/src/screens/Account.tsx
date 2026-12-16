@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Modal } from '../components/game/Modal'
 import { defaultGatewayUrl } from '../net/gateway'
 import { useStore } from '../state/store'
@@ -8,6 +8,23 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
   const clear = useStore((s) => s.clearRecoveryCode)
   const username = useStore((s) => s.username)
   const [saved, setSaved] = useState(false)
+  const [copy, setCopy] = useState<'' | 'done' | 'failed'>('')
+  const codeRef = useRef<HTMLParagraphElement>(null)
+  const copyCode = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard')
+      await navigator.clipboard.writeText(code)
+      setCopy('done')
+    } catch {
+      setCopy('failed')
+      // Select the code so it can be copied by hand.
+      const el = codeRef.current
+      const range = document.createRange()
+      if (el) range.selectNodeContents(el)
+      window.getSelection()?.removeAllRanges()
+      window.getSelection()?.addRange(range)
+    }
+  }
   const download = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([`XMage recovery code for ${username}\n${code}\n`], { type: 'text/plain' }))
@@ -26,17 +43,20 @@ export function RecoveryCodeDialog({ code }: { code: string }) {
       }
     >
       <p>If you forget your password, this code lets you set a new one. It is shown only once. Keep it somewhere safe.</p>
-      <p className="recovery-code" data-testid="recovery-code-value">
+      <p className="recovery-code" data-testid="recovery-code-value" ref={codeRef}>
         {code}
       </p>
       <div className="row">
-        <button className="small" onClick={() => void navigator.clipboard?.writeText(code).catch(() => {})}>
-          Copy
+        <button className="small" onClick={() => void copyCode()} data-testid="recovery-copy">
+          {copy === 'done' ? <span className="done-mark">Copied</span> : 'Copy'}
         </button>
         <button className="small" onClick={download}>
           Download
         </button>
       </div>
+      <p className={copy === 'failed' ? 'recovery-copy-status error' : 'recovery-copy-status'} role="status" data-testid="recovery-copy-status">
+        {copy === 'failed' ? 'The browser would not copy. The code is selected: copy it by hand or use Download.' : ''}
+      </p>
       <label className="row">
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} data-testid="recovery-saved" /> I saved it
       </label>

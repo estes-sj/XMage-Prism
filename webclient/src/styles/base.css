@@ -12,6 +12,9 @@
   --green: #4fc07f;
   --red: #ee6464;
   --amber: #e8b04a;
+  /* readable secondary and error text on raised panels (7.7:1 and 6.6:1 on --panel-3) */
+  --text-secondary-strong: #b9c2ce;
+  --danger-text: #ff9587;
   --display: 'Xm Display', Georgia, 'Palatino Linotype', serif;
   --ui: 'Xm Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --radius: 6px;
@@ -20,6 +23,10 @@
   --dur-1: 0.12s;
   --dur-2: 0.22s;
   --dur-3: 0.34s;
+  /* feedback, view transition, card motion */
+  --dur-feedback: 0.16s;
+  --dur-transition: 0.28s;
+  --dur-card: 0.36s;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-back: cubic-bezier(0.34, 1.4, 0.64, 1);

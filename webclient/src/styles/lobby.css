@@ -388,6 +388,15 @@ table.keys {
   text-align: center;
   user-select: all;
 }
+.recovery-copy-status {
+  min-height: 20px;
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.recovery-copy-status.error {
+  color: var(--danger-text);
+}
 button.link {
   justify-self: center;
   border: 0;
