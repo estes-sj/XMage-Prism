@@ -9,7 +9,7 @@ import { knownHand } from '../../lib/knownHand'
 import { useSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
-import { CardTile, pressWithKey } from '../CardTile'
+import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
 import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, ZoneLibrary } from './forge'
 import { cardInteraction, playerIsTargetable } from './interaction'
@@ -143,7 +143,6 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
       data-player-id={player.id}
       data-testid="player-panel"
-      onClick={targetable ? () => void answerUuid(player.id) : undefined}
       onDragOver={player.you ? undefined : (e) => e.dataTransfer.types.includes(ATTACK_DRAG) && e.preventDefault()}
       onDrop={
         player.you
@@ -156,11 +155,24 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
               void answerUuid(attacker)
             }
       }
-      tabIndex={targetable ? 0 : undefined}
-      role={targetable ? 'button' : undefined}
-      onKeyDown={targetable ? pressWithKey : undefined}
     >
-      {targetable && <span className="sr-only">Choose {player.you ? 'yourself' : player.name}</span>}
+      {/* the player as a target: one button over the whole panel, beside (not around) the zone buttons, which sit above it */}
+      {targetable && (
+        <button
+          className="pp-target"
+          onClick={(e) => {
+            e.stopPropagation()
+            void answerUuid(player.id)
+          }}
+          data-testid="player-target"
+        >
+          <span className="sr-only">Choose {player.you ? 'yourself' : player.name}</span>
+          <svg className="pp-target-mark" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="8" cy="8" r="5" />
+            <path d="M8 1v4M8 11v4M1 8h4M11 8h4" />
+          </svg>
+        </button>
+      )}
       <div className="pp-head">
         <span className="pp-medal">
           <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />

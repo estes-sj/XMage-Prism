@@ -240,3 +240,27 @@ test('E1: left alone the circle plays to its end and then deals once', async ({ 
   await openingQuestions(page)
   await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
 })
+
+test('E2: a player you can choose is one named button beside the zone buttons, which open their zone without choosing', async ({ page }) => {
+  await login(page, uniqueName('e2'))
+  await page.getByRole('button', { name: 'Duel', exact: true }).first().click()
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByTestId('create-table').click()
+  // the computer may choose who starts; play games until the question is ours
+  const mine = page.locator('.player-panel.mine.hl-target')
+  await expect(mine.or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 90_000 })
+  test.skip(!(await mine.count()), 'the computer chose who starts this time')
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const axe = await new AxeBuilder({ page }).include('.player-panel').withRules(['nested-interactive']).analyze()
+  expect(axe.violations).toEqual([])
+  await expect(mine.getByRole('button', { name: 'Choose yourself' })).toBeVisible()
+  // a zone button by keyboard opens the zone and leaves the question open
+  await mine.getByTestId('graveyard-chip').focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('zone-viewer').or(page.locator('[role=dialog]')).first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(mine).toHaveClass(/hl-target/)
+  // choosing the player sends one answer: the question moves on to the mulligan
+  await mine.getByRole('button', { name: 'Choose yourself' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Keep' })).toBeVisible({ timeout: 30_000 })
+})
