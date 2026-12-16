@@ -1,0 +1,11 @@
+{
+  "name": "S.S. Botany Bay",
+  "oracleId": "8284c6ae-d86e-4f72-81da-7d3f9861fd12",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "120",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SSBotanyBay",
+  "source": "prism",
+  "tests": ["SSBotanyBayTest"]
+}

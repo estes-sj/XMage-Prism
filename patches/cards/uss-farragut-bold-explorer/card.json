@@ -1,0 +1,11 @@
+{
+  "name": "U.S.S. Farragut, Bold Explorer",
+  "oracleId": "3b2e3deb-1f21-4311-b8a9-4153089ac5ff",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "127",
+  "rarity": "RARE",
+  "class": "mage.cards.u.USSFarragutBoldExplorer",
+  "source": "prism",
+  "tests": ["USSFarragutBoldExplorerTest"]
+}

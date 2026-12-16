@@ -15,6 +15,8 @@ Keep the real name and set code when sharing decks.
 | Card | Printing | Type |
 | --- | --- | --- |
 | [H.M.S. Bounty, Unlikely Timeship](https://scryfall.com/card/trk/63) | TRK 63 | Legendary Artifact — Spacecraft |
+| [S.S. Botany Bay](https://scryfall.com/card/trc/120) | TRC 120 | Legendary Artifact — Spacecraft |
+| [U.S.S. Farragut, Bold Explorer](https://scryfall.com/card/trc/127) | TRC 127 | Legendary Artifact — Spacecraft |
 
 ## Request a card
 
