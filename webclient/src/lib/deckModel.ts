@@ -192,6 +192,7 @@ export function toCard(r: CardResult): Card {
   return {
     id: `${r.setCode}|${r.number}|${r.name}`,
     name: r.name,
+    prismImplemented: r.prismImplemented,
     setCode: r.setCode,
     number: r.number,
     manaCost: r.manaCost,

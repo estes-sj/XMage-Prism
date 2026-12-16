@@ -239,8 +239,8 @@ final class CardSuggest {
     }
 
     /** Scryfall's fuzzy name search, cached on disk; null when it does not know the name. */
-    private static Dto.ScryfallCard scryfall(String name) throws IOException, InterruptedException {
-        Path cached = dir().resolve("s-" + sha(name.toLowerCase(Locale.ENGLISH)) + ".json");
+    static Dto.ScryfallCard scryfall(String name) throws IOException, InterruptedException {
+        Path cached = dir().resolve("s2-" + sha(name.toLowerCase(Locale.ENGLISH)) + ".json");
         if (Files.isRegularFile(cached)) {
             String text = Files.readString(cached);
             return text.equals(NOT_FOUND) ? null : Json.MAPPER.readValue(text, Dto.ScryfallCard.class);
@@ -285,7 +285,8 @@ final class CardSuggest {
         }
         String image = c.path("image_uris").path("normal").asText(front.path("image_uris").path("normal").asText(""));
         return new Dto.ScryfallCard(c.path("name").asText(""), c.path("mana_cost").asText(front.path("mana_cost").asText("")),
-                c.path("type_line").asText(""), oracle, image, c.path("scryfall_uri").asText(""));
+                c.path("type_line").asText(""), oracle, image, c.path("scryfall_uri").asText(""),
+                c.path("oracle_id").asText(""), c.path("set").asText("") + "/" + c.path("collector_number").asText(""));
     }
 
     private static void write(Path file, String text) throws IOException {

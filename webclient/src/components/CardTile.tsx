@@ -1,3 +1,4 @@
+import { PrismBadge } from './PrismBadge'
 import { memo, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
@@ -86,6 +87,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       {/* the name for a screen reader: it reads the tile's text, and the picture has none */}
       {onClick && <span className="sr-only">{card.faceDown ? 'Face-down card' : card.name}</span>}
       <div className="card-art">
+        {card.prismImplemented && !card.faceDown && <PrismBadge />}
         <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />
       </div>
       {compact && !card.faceDown && <span className="tile-name">{card.name}</span>}

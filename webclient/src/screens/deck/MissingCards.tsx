@@ -1,3 +1,4 @@
+import { FeedbackDialog } from '../lobby/Dialogs'
 import { useEffect, useState } from 'react'
 import type { CardResult, CardSuggestion, Missing } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
@@ -20,6 +21,7 @@ type Loaded = CardSuggestion | { error: string }
 
 /** Cards of the decklist XMage does not have: what Scryfall says each one is, and up to three cards XMage has that do its job. */
 export function MissingCards({ missing, colors, onReplace, onAdd, onDismiss, onPreview }: Props) {
+  const [request, setRequest] = useState<string>()
   const rpc = useStore((s) => s.rpc)
   const [found, setFound] = useState<Record<string, Loaded>>({})
   const names = missing.map((m) => m.name).join('\n')
@@ -49,6 +51,7 @@ export function MissingCards({ missing, colors, onReplace, onAdd, onDismiss, onP
   if (!missing.length) return null
   return (
     <section className="missing-cards" data-testid="missing-cards">
+      {request && <FeedbackDialog request={request} onClose={() => setRequest(undefined)} />}
       <header className="deck-view-head">
         <h3>
           Not in XMage <span className="muted">({missing.length})</span>
@@ -77,6 +80,9 @@ export function MissingCards({ missing, colors, onReplace, onAdd, onDismiss, onP
                     </a>
                   )}
                 </>
+              )}
+              {card && got && 'misspelled' in got && !got.misspelled && (
+                <button className="small" onClick={() => setRequest(card.name)}>Request card</button>
               )}
               <button className="small" onClick={() => onDismiss(m)}>
                 Dismiss

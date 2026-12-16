@@ -24,3 +24,7 @@ jobs:
           done
           [ "$failed" = 0 ] && echo "all patches apply to $(git rev-parse --short HEAD)"
           exit $failed
+      - name: Verify Prism cards against upstream
+        run: |
+          for p in patches/*.patch; do git -C mage apply "../$p"; done
+          python3 patches/cards.py --verify mage

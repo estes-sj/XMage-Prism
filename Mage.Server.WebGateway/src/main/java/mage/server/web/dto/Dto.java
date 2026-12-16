@@ -10,6 +10,18 @@ import java.util.Map;
  */
 public final class Dto {
 
+    public static final java.util.Set<String> PRISM = prismCards();
+
+    private static java.util.Set<String> prismCards() {
+        try (var in = Dto.class.getResourceAsStream("/prism-cards.txt")) {
+            if (in == null) return java.util.Set.of();
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    .lines().collect(java.util.stream.Collectors.toUnmodifiableSet());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private Dto() {
     }
 
@@ -96,6 +108,10 @@ public final class Dto {
             boolean backFace,
             /** a transforming or modal double-faced card: it has a picture of each face */
             boolean twoFaced) {
+        @com.fasterxml.jackson.annotation.JsonProperty("prismImplemented")
+        public boolean prismImplemented() {
+            return !faceDown && name != null && PRISM.contains(name);
+        }
     }
 
     /** The totals include {@code restricted} mana, the parts that can only pay for some things (Crucible of the Spirit Dragon). */
@@ -276,6 +292,10 @@ public final class Dto {
             List<String> rules,
             /** how many printings of this name the card database holds, more than 1 shows the print picker */
             int prints) {
+        @com.fasterxml.jackson.annotation.JsonProperty("prismImplemented")
+        public boolean prismImplemented() {
+            return name != null && PRISM.contains(name);
+        }
     }
 
     /** `card` is null when the engine does not know the name. */
@@ -305,6 +325,7 @@ public final class Dto {
             Integer manaValueMin,
             Integer manaValueMax,
             boolean unique,
+            boolean prismOnly,
             int offset,
             int limit) {
     }
@@ -362,7 +383,7 @@ public final class Dto {
     }
 
     /** What Scryfall knows about a card, `image` is a Scryfall image address. */
-    public record ScryfallCard(String name, String manaCost, String typeLine, String oracleText, String image, String uri) {
+    public record ScryfallCard(String name, String manaCost, String typeLine, String oracleText, String image, String uri, String oracleId, String printing) {
     }
 
     /**

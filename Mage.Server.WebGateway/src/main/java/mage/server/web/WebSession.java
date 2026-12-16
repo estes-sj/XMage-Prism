@@ -767,6 +767,19 @@ final class WebSession {
                 player();
                 // per address, not per name: new names must not take every one of the server's slots
                 FeedbackSender.throttle(ip.isEmpty() ? userName : ip);
+                if ("Card Request".equals(kind)) {
+                    Dto.ScryfallCard card = CardSuggest.scryfall(title);
+                    if (card == null || !card.name().equalsIgnoreCase(title)) {
+                        throw new IllegalArgumentException("Use the exact card name from Scryfall");
+                    }
+                    var cards = mage.cards.repository.CardRepository.instance;
+                    if (cards.findCard(card.name()) != null || cards.findCard(card.name().split(" // ")[0]) != null) {
+                        throw new IllegalArgumentException("This card is already available in XMage");
+                    }
+                    title = card.name();
+                    message = FeedbackSender.clip(card.uri() + "\nOracle ID " + card.oracleId() + "\nPrinting "
+                            + card.printing() + "\n" + message, FeedbackSender.MAX_MESSAGE, "message");
+                }
                 // the server's own list too, as the Swing client's Feedback dialog does
                 server.serverAddFeedbackMessage(sessionId, userName, title, kind, message, contact);
                 if (FeedbackSender.configured()) {

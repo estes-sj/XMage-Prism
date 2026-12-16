@@ -1,3 +1,4 @@
+import { PrismBadge } from '../../components/PrismBadge'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { flyIn } from '../../lib/deckFlight'
@@ -175,7 +176,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
               {g.entries.map((e) => (
                 <div key={entryKey(e)} className={`row-line ${e.card ? '' : 'unknown'}${fresh(entryKey(e))}`} onMouseEnter={() => e.card && onPreview(e.card)}>
                   <b className="qty">{e.count}</b>
-                  <span className="n">{e.name}</span>
+                  <span className="n">{e.name}{e.card?.prismImplemented && <PrismBadge />}</span>
                   {e.card && <ManaCost cost={e.card.manaCost} size={13} />}
                   {e.card && <span className="muted">{e.setCode}</span>}
                   {e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} />}

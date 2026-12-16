@@ -64,3 +64,13 @@ If an upstream update changes one of these, re-check the gateway:
 
 Why each of these is fragile, and what the gateway does about it, is in the docs page
 [Engine quirks](https://estes-sj.github.io/xmage-prism/Architecture-Engine-Quirks).
+
+## Prism cards
+
+Run `sh patches/apply.sh` with Python 3 installed. Each directory in `patches/cards` owns
+one card manifest, new Java source and regression suite. The script materializes these
+sources and set entries in the submodule and writes a generated gateway resource.
+Edit the bundle and verify it in a clean checkout. Conflicting generated sources stop
+application to preserve any manual edits. For upstream updates use the clean candidate
+verification in the nightly job before touching the pinned checkout. See
+`.agents/skills/xmage-card/SKILL.md` for authoring and test instructions.

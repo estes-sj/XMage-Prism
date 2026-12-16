@@ -492,3 +492,21 @@ kbd {
 :where([data-motion='on']) .arrive {
   animation: arrive var(--dur-3) var(--ease-out);
 }
+
+.prism-badge {
+  display: inline-block;
+  background: #402266;
+  color: #f3e6ff;
+  border: 1px solid #ad81da;
+  border-radius: 4px;
+  font: 600 10px/16px sans-serif;
+  white-space: nowrap;
+  padding: 0 4px;
+  margin-inline: 3px;
+}
+.card-art > .prism-badge {
+  position: absolute;
+  bottom: 14%;
+  left: 0;
+  z-index: 2;
+}

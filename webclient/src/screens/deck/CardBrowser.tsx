@@ -1,3 +1,4 @@
+import { PrismBadge } from '../../components/PrismBadge'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardQuery, CardResult, SetInfo } from '../../protocol/dto'
@@ -76,6 +77,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
   const [types, setTypes] = useState<string[]>([])
   const [rarities, setRarities] = useState<string[]>([])
   const [set, setSet] = useState('')
+  const [prismOnly, setPrismOnly] = useState(false)
   const [unique, setUnique] = useState(true)
   const [picking, setPicking] = useState<CardResult | null>(null)
   const [images, setImages] = useState(true)
@@ -99,9 +101,10 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
       manaValueMin: null as unknown as number,
       manaValueMax: null as unknown as number,
       unique,
+      prismOnly,
       limit: PAGE,
     }),
-    [text, fields, colors, types, rarities, set, unique],
+    [text, fields, colors, types, rarities, set, unique, prismOnly],
   )
 
   const run = async (offset: number) => {
@@ -133,6 +136,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
     setTypes([])
     setRarities([])
     setSet('')
+    setPrismOnly(false)
   }
 
   return (
@@ -182,6 +186,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
         ))}
       </div>
       <div className="filter-row">
+        <Toggle label="◆ Prism cards" title="Only cards implemented by Prism" on={prismOnly} onClick={() => setPrismOnly(!prismOnly)} />
         <select value={set} onChange={(e) => setSet(e.target.value)} aria-label="Set">
           <option value="">Any set</option>
           {sets.map((s) => (
@@ -224,7 +229,7 @@ export function CardBrowser({ onAdd, onPreview, sets }: Props) {
             ))
           : cards.map((c) => (
               <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => add(c, e.altKey, e)}>
-                <span className="n">{c.name}</span>
+                <span className="n">{c.name}{c.prismImplemented && <PrismBadge />}</span>
                 <ManaCost cost={c.manaCost} size={13} />
                 <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
                 <span className="muted">{c.setCode}</span>

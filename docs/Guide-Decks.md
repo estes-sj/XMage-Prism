@@ -11,6 +11,8 @@ its sideboard on the right.
 
 ## Building a deck
 
+Use [◆ Prism cards](Guide-Prism-Cards) to browse cards implemented by Prism.
+
 - **Search** by name, type or rules text. The **Names / Types / Rules** switches choose where to look; with none on, all three
   are searched. **Unique** shows one card per name. Mana symbols like `{W}` are searched in the rules text.
 - **Filters** for colour, rarity, card type and set. Alt-click a filter to keep only it, ctrl-click to keep all the others.

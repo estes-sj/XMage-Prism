@@ -6,6 +6,7 @@ export interface AbilityOption {
 }
 
 export interface Card {
+    prismImplemented?: boolean;
     id: string;
     name: string;
     setCode: string;
@@ -61,11 +62,13 @@ export interface CardQuery {
     manaValueMin: number;
     manaValueMax: number;
     unique: boolean;
+    prismOnly?: boolean;
     offset: number;
     limit: number;
 }
 
 export interface CardResult {
+    prismImplemented?: boolean;
     name: string;
     setCode: string;
     number: string;
@@ -167,6 +170,8 @@ export interface Missing {
 }
 
 export interface ScryfallCard {
+    oracleId?: string;
+    printing?: string;
     name: string;
     manaCost: string;
     typeLine: string;

@@ -605,3 +605,9 @@ battlefield:Human:Birds of Paradise:1
 hand:Human:Craterhoof Behemoth:1
 battlefield:Computer:Wood Elves:1
 battlefield:Computer:Forest:4
+
+[prism-bounty]
+battlefield:Human:H.M.S. Bounty, Unlikely Timeship:1
+battlefield:Human:Humpback Whales:1
+battlefield:Human:Crash of Rhinos:1
+battlefield:Human:Fervor:1

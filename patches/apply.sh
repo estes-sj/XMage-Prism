@@ -10,3 +10,4 @@ for p in ../patches/*.patch; do
     echo "applied: $p"
   fi
 done
+python3 ../patches/cards.py

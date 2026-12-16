@@ -56,20 +56,21 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** the four kinds of feedback, as the server's list names them, with the short words on their tiles */
+/** the kinds of feedback, as the server's list names them, with the short words on their tiles */
 const TYPES: [string, string, string, string][] = [
   ['Bug or "something doesn\'t work"', '🐞', 'Bug', 'something doesn’t work'],
   ['Feature or "I need that function"', '✨', 'Idea', 'I need that function'],
+  ['Card Request', '◆', 'Card', 'request a missing card'],
   ['Thank you or "Devs, you are so cool!"', '♥', 'Thanks', 'devs, you are so cool'],
   ['Question or "I\'m so curious about"', '?', 'Question', 'how do I…'],
 ]
 
 /** Sends feedback to the server's list and to the Discord channel of the people who run this server, with up to three pictures. */
-export function FeedbackDialog({ onClose }: { onClose: () => void }) {
+export function FeedbackDialog({ onClose, request }: { onClose: () => void; request?: string }) {
   const rpc = useStore((s) => s.rpc)
-  const [type, setType] = useState(TYPES[0][0])
-  const [title, setTitle] = useState('')
-  const [message, setMessage] = useState('')
+  const [type, setType] = useState(request ? 'Card Request' : TYPES[0][0])
+  const [title, setTitle] = useState(request ?? '')
+  const [message, setMessage] = useState(request ? 'Please add this card to XMage.' : '')
   const [contact, setContact] = useState('')
   const [pictures, setPictures] = useState<Picture[]>([])
   const [busy, setBusy] = useState(false)
@@ -135,7 +136,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <label className="fb-row">
-            <span>Title</span>
+            <span>{type === 'Card Request' ? 'Exact Scryfall card name' : 'Title'}</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
           </label>
           <label className="fb-row">

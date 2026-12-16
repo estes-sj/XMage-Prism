@@ -3,11 +3,15 @@
 
 # ---- build the server distribution from source ----
 FROM maven:3.9-eclipse-temurin-17 AS build
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
 ENV MAVEN_OPTS="-Xmx3g"
 WORKDIR /src
 COPY . .
 # upstream XMage is the mage/ submodule; the script skips patches that are already applied in a local checkout
 RUN sh patches/apply.sh
+RUN --mount=type=cache,target=/root/.m2 \
+    cd mage && if [ -d Mage.Tests/src/test/java/org/mage/test/cards/single/prism ]; then \
+    mvn -B -q -pl :mage-tests -am test -Dtest="org.mage.test.cards.single.prism.*Test" -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false; fi
 RUN --mount=type=cache,target=/root/.m2 \
     cd mage \
  && mvn -B -q -pl :mage-server,:mage-server-webgateway -am install -DskipTests -T 2 \

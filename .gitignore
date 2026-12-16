@@ -6,3 +6,4 @@ dist/
 
 # local settings for docker compose, holds secrets
 .env
+/Mage.Server.WebGateway/src/main/resources/prism-cards.txt

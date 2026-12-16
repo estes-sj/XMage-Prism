@@ -107,21 +107,21 @@ final class CardSearch {
 
         List<CardInfo> rows;
         if (text.isEmpty()) {
-            rows = fetch(base(q), 0);
+            rows = searchRows(q, base(q));
         } else {
             // the database can only AND its clauses, so each field is its own query and the rows are merged
             Map<String, CardInfo> merged = new LinkedHashMap<>();
             if (inNames) {
                 CardCriteria byName = base(q).nameContains(text);
-                fetch(byName, 0).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+                searchRows(q, byName).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
             }
             if (inRules) {
                 CardCriteria byRules = base(q).rules(text);
-                fetch(byRules, 0).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+                searchRows(q, byRules).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
             }
             if (inTypes) {
                 String lower = text.toLowerCase(Locale.ENGLISH);
-                fetch(base(q), 0).stream()
+                searchRows(q, base(q)).stream()
                         .filter(c -> typeLine(c).contains(lower))
                         .forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
             }
@@ -144,6 +144,16 @@ final class CardSearch {
         boolean more = filtered.size() > offset + limit;
         List<Dto.CardResult> page = filtered.stream().skip(offset).limit(limit).map(CardSearch::toResult).collect(Collectors.toList());
         return new Dto.CardSearchResult(page, more);
+    }
+
+    private static List<CardInfo> searchRows(Dto.CardQuery q, CardCriteria criteria) {
+        if (!q.prismOnly()) return fetch(criteria, 0);
+        // Restrict before the database row cap, even for a blank search.
+        List<CardInfo> rows = new ArrayList<>();
+        for (String name : Dto.PRISM) {
+            rows.addAll(fetch(criteria.name(name), 0));
+        }
+        return rows;
     }
 
     private static CardCriteria base(Dto.CardQuery q) {

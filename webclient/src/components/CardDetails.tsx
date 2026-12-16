@@ -1,3 +1,4 @@
+import { PrismBadge } from './PrismBadge'
 import { useStore } from '../state/store'
 import { useCardIndex } from '../lib/useCardIndex'
 import { ManaCost, RulesLine } from '../lib/richText'
@@ -9,7 +10,7 @@ import type { Card } from '../protocol/messages'
 /** The text of a card: name, type, rules, and what the board adds (counters, damage, controller). Shared with the zoom. */
 export function CardDetails({ card }: { card: Card }) {
   const index = useCardIndex()
-  const players = useStore((s) => s.game?.state?.players ?? [])
+  const players = useStore((s) => s.game?.state?.players) ?? []
   const perm = card.permanent
   const typeLine = [...card.supertypes, ...card.types].join(' ') + (card.subtypes.length ? ` — ${card.subtypes.join(' ')}` : '')
   const host = perm?.attachedTo ? index.get(perm.attachedTo) : undefined
@@ -24,7 +25,7 @@ export function CardDetails({ card }: { card: Card }) {
   return (
     <div className="inspector-text">
       <div className="inspector-title">
-        <span className="name">{name}</span>
+        <span className="name">{name}{!card.faceDown && (card.source ?? card).prismImplemented && <PrismBadge />}</span>
         <ManaCost cost={card.manaCost} size={15} />
       </div>
       <div className="inspector-type">{card.ability || card.source ? 'Ability' : typeLine}</div>

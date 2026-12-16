@@ -1,0 +1,11 @@
+{
+  "name": "H.M.S. Bounty, Unlikely Timeship",
+  "oracleId": "eaa47a9b-79ad-4f42-a98b-dcf76138207c",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "63",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HMSBountyUnlikelyTimeship",
+  "source": "prism",
+  "tests": ["HMSBountyUnlikelyTimeshipTest"]
+}
