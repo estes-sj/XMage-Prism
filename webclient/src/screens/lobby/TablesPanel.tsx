@@ -11,6 +11,7 @@ import { useBusy } from '../../lib/useBusy'
 import { useInvite } from '../../lib/invite'
 import { AddAi } from './AddAi'
 import { WaitingCard } from './WaitingCard'
+import { ChooseDeck } from './ChooseDeck'
 import { bracketName } from './Computers'
 import { SkeletonRows } from '../../components/Skeleton'
 import { Pill, viewSwap } from '../../lib/viewSwap'
@@ -86,6 +87,16 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   const refreshLobby = useStore((s) => s.refreshLobby)
   // one click at a time: Join, Start, Leave and the rest wait for the server before they can be pressed again
   const [busy, run] = useBusy()
+  // no deck yet: Choose deck in place of Join, then back to this row's Join
+  const [choosing, setChoosing] = useState(false)
+  const joinButton = useRef<HTMLButtonElement>(null)
+  const chooseButton = useRef<HTMLButtonElement>(null)
+  const [refocus, setRefocus] = useState(false)
+  useEffect(() => {
+    if (!refocus) return
+    setRefocus(false)
+    ;(joinButton.current ?? chooseButton.current)?.focus()
+  }, [refocus])
 
   const seated = table.seats.filter((s) => s.name)
   const rule = table.brackets?.length ? `Bracket ${table.brackets.map(bracketName).join(', ')}` : ''
@@ -107,10 +118,24 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
 
   const actions = (
     <div className="row">
-      {waiting && !mine && !full && (
-        <button className="small primary" disabled={!deckText.trim() || busy} onClick={() => void join()}>
+      {waiting && !mine && !full && deckText.trim() && (
+        <button ref={joinButton} className="small primary" disabled={busy} onClick={() => void join()}>
           Join
         </button>
+      )}
+      {waiting && !mine && !full && !deckText.trim() && (
+        <button ref={chooseButton} className="small primary" disabled={busy} onClick={() => setChoosing(true)} data-testid="choose-deck-button">
+          Choose deck
+        </button>
+      )}
+      {choosing && (
+        <ChooseDeck
+          table={table}
+          onClose={() => {
+            setChoosing(false)
+            setRefocus(true)
+          }}
+        />
       )}
       {waiting && table.owned && !full && <AddAi table={table} />}
       {ready && table.owned && (
@@ -205,7 +230,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
     const table = tables.find((t) => t.id === invite)
     const open = table && table.state === 'WAITING' && table.seats.some((s) => !s.name)
     useStore.setState({
-      notice: { text: open ? `You were invited to “${table.name}”. Pick a deck, then press Join on its row.` : 'The table in that invite link is gone, full, or already playing.', ok: !!open, at: Date.now() },
+      notice: { text: open ? `You were invited to “${table.name}”. Press Join on its row, or Choose deck there if no deck is loaded.` : 'The table in that invite link is gone, full, or already playing.', ok: !!open, at: Date.now() },
     })
     if (!open) return
     setInvited(invite)

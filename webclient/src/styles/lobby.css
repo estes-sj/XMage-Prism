@@ -520,3 +520,13 @@ tr.invited td:first-child {
     animation: none;
   }
 }
+
+.choose-deck-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.choose-deck-list button {
+  min-height: 44px;
+}
