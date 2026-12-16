@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { uniqueName } from './helpers'
+import { login, uniqueName } from './helpers'
 
 // Checks for the release review findings, one test or more per ID.
 
@@ -42,4 +42,32 @@ test('A3: a successful copy says Copied', async ({ page }) => {
   await expect(page.getByTestId('recovery-copy')).toHaveText('Copied')
   await expect(page.getByTestId('recovery-copy-status')).toHaveText('')
   await expect(page.getByTestId('recovery-saved')).not.toBeChecked()
+})
+
+async function openEditor(page: Page) {
+  await login(page, uniqueName('d1'))
+  await page.getByTestId('open-editor').click()
+  await expect(page.locator('[data-testid=card-browser] .result').first()).toBeVisible()
+  await page.getByLabel('Search cards').fill('Lightning Bolt')
+}
+
+test('D1: a double-click on an add button adds exactly two, in both views, and the count shows beside it', async ({ page }) => {
+  await openEditor(page)
+  const bolt = page.locator('.result', { has: page.locator('[data-name="Lightning Bolt"]') }).first()
+  await bolt.getByRole('button', { name: /Deck/ }).dblclick()
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
+  await bolt.getByRole('button', { name: /Side/ }).dblclick()
+  await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (2)')
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (2)')
+  await expect(bolt.locator('.in-deck')).toContainText('2 in the deck, 2 in the sideboard')
+  // bare art still adds one
+  await bolt.locator('[data-name="Lightning Bolt"]').dblclick()
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (3)')
+  await page.getByTitle('Show the cards as a list').click()
+  const row = page.locator('.row-line', { hasText: 'Lightning Bolt' }).first()
+  await row.locator('button.small').first().dblclick()
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (5)')
+  await row.locator('button.small').nth(1).dblclick()
+  await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (4)')
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (5)')
 })

@@ -172,6 +172,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
   const add = (card: CardResult, toSide: boolean, anyPrint = true) =>
     change((d) => (toSide ? { ...d, side: addCard(d.side, card, 1, anyPrint) } : { ...d, main: addCard(d.main, card, 1, anyPrint) }))
+  const countOf = (name: string): [number, number] => [deck.main, deck.side].map((l) => l.reduce((n, e) => n + (e.name === name ? e.count : 0), 0)) as [number, number]
   const reprint = (part: 'main' | 'side') => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part], key, card) }))
 
   /** each card's printings, fetched once per name while the editor is open */
@@ -412,7 +413,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
       <div className="editor-body">
         <aside className="left">
-          <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} />
+          <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} countOf={countOf} />
         </aside>
         <main className={`right ${opening ? 'opening' : ''}`}>
           {opening && <Loading label="Opening the deck" delay />}
