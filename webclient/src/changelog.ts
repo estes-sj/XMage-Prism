@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      feature('Ordering triggered abilities no longer needs a right-click: each ability has an Order button that opens the automatic ordering menu by touch or keyboard, with arrow keys, Enter and Escape. Right-click still works'),
       fix('In a crowded hand the card you tab to now rises above its neighbours and shows its name, also on a phone, and stays up when the pointer leaves. When a focused card leaves the hand, the focus moves to the card in its place'),
       fix('Choosing a player no longer wraps their graveyard, exile and command buttons inside the player: the player is one named button with a target mark, and the zone buttons open their zone by mouse, touch or keyboard without choosing that player'),
       fix('Skipping the opening circle is now immediate: a click, tap or Esc clears it at once, also while it waits for the commanders, instead of playing on for almost a second. It never answers the question underneath, and your opening hand is dealt once. Left alone, the circle plays exactly as before'),

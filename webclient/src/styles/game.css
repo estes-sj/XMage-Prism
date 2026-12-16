@@ -1305,15 +1305,37 @@ button.chip.action:hover {
   border-radius: 6px;
   box-shadow: 0 10px 40px #000c;
 }
-.context-menu li {
+.context-menu li,
+.context-menu [role='menuitem'] {
+  display: block;
+  width: 100%;
   padding: 6px 10px;
+  border: 0;
   border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
-.context-menu li:hover {
+.context-menu [role='menuitem'] {
+  min-height: 36px;
+}
+.context-menu li:hover,
+.context-menu [role='menuitem']:hover,
+.context-menu [role='menuitem']:focus-visible {
   background: var(--panel-3);
 }
-.context-menu li.sep {
+.context-menu [role='menuitem']:focus-visible {
+  outline: 2px solid var(--acc-hi, var(--gold));
+  outline-offset: -2px;
+}
+.grid-card .order-btn {
+  margin-top: 4px;
+}
+.context-menu li.sep,
+.context-menu .sep {
   margin-top: 4px;
   border-top: 1px solid var(--line);
   border-radius: 0 0 4px 4px;

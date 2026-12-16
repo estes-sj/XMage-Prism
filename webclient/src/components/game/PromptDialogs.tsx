@@ -65,6 +65,8 @@ interface Menu {
   x: number
   y: number
   card: Card
+  /** the control that opened it, which gets the focus back when it closes */
+  opener?: HTMLElement | null
 }
 
 /**
@@ -120,16 +122,32 @@ function CardListDialog({ event }: { event: GameEvent }) {
     ? groups.filter(({ card }) => chosen.includes(card.id) || [card.name, ...card.types, ...card.subtypes, ...card.rules].some((s) => s.toLowerCase().includes(text)))
     : groups
 
+  // the menu takes the focus when it opens; a press outside closes it, its own keys move through it
+  const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
+    menuRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
     const close = () => setMenu(null)
     window.addEventListener('pointerdown', close)
-    window.addEventListener('keydown', close)
-    return () => {
-      window.removeEventListener('pointerdown', close)
-      window.removeEventListener('keydown', close)
-    }
+    return () => window.removeEventListener('pointerdown', close)
   }, [menu])
+  const closeMenu = () => {
+    menu?.opener?.focus()
+    setMenu(null)
+  }
+  const menuKeys = (e: React.KeyboardEvent) => {
+    const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])]
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault()
+      e.stopPropagation()
+      closeMenu()
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+      items[next]?.focus()
+    }
+  }
 
   // identical triggers (sixteen "gain life equal to its toughness", each for another creature) go in any order: the
   // engine's own auto-order skips them only because each points at a different creature
@@ -145,7 +163,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
   if (auto) return null
 
   const run = async (card: Card, kind: 'first' | 'last' | 'nameFirst' | 'nameLast' | 'reset') => {
-    setMenu(null)
+    closeMenu()
     const abilityId = card.abilityId ?? card.id
     switch (kind) {
       case 'first':
@@ -184,7 +202,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
       testId="card-list-dialog"
       footer={
         <>
-          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Right-click one to order it automatically.</span>}
+          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order, or right-click one, to order it automatically.</span>}
           {optional && (
             <>
               {/* false, as the original sends: a true was left over and passed priority once the list closed */}
@@ -216,11 +234,26 @@ function CardListDialog({ event }: { event: GameEvent }) {
                   abilities
                     ? (ev) => {
                         ev.preventDefault()
-                        setMenu({ x: ev.clientX, y: ev.clientY, card })
+                        setMenu({ x: ev.clientX, y: ev.clientY, card, opener: ev.currentTarget as HTMLElement })
                       }
                     : undefined
                 }
               />
+              {abilities && (
+                <button
+                  className="small order-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.card === card}
+                  aria-label={`Order ${card.source?.name ?? card.name} automatically`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect()
+                    setMenu(menu?.card === card ? null : { x: r.left, y: r.bottom + 4, card, opener: e.currentTarget })
+                  }}
+                >
+                  Order
+                </button>
+              )}
               {abilities && count > 1 && (
                 <div className="pick-many" onClick={(e) => e.stopPropagation()}>
                   <input
@@ -244,27 +277,27 @@ function CardListDialog({ event }: { event: GameEvent }) {
         })}
       </div>
       {menu && (
-        <ul className="context-menu" style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
-          <li role="menuitem" onClick={() => void run(menu.card, 'first')}>
+        <div ref={menuRef} className="context-menu" style={{ left: menu.x, top: menu.y }} role="menu" aria-label="Automatic ordering" onPointerDown={(e) => e.stopPropagation()} onKeyDown={menuKeys} data-testid="order-menu">
+          <button role="menuitem" tabIndex={-1} onClick={() => void run(menu.card, 'first')}>
             Always put this ability first
-          </li>
-          <li role="menuitem" onClick={() => void run(menu.card, 'last')}>
+          </button>
+          <button role="menuitem" tabIndex={-1} onClick={() => void run(menu.card, 'last')}>
             Always put this ability last
-          </li>
+          </button>
           {menu.card.abilityRule && (
             <>
-              <li role="menuitem" onClick={() => void run(menu.card, 'nameFirst')}>
+              <button role="menuitem" tabIndex={-1} onClick={() => void run(menu.card, 'nameFirst')}>
                 Always put abilities with this text first
-              </li>
-              <li role="menuitem" onClick={() => void run(menu.card, 'nameLast')}>
+              </button>
+              <button role="menuitem" tabIndex={-1} onClick={() => void run(menu.card, 'nameLast')}>
                 Always put abilities with this text last
-              </li>
+              </button>
             </>
           )}
-          <li role="menuitem" className="sep" onClick={() => void run(menu.card, 'reset')}>
+          <button role="menuitem" tabIndex={-1} className="sep" onClick={() => void run(menu.card, 'reset')}>
             Reset all automatic ordering
-          </li>
-        </ul>
+          </button>
+        </div>
       )}
     </FloatingWindow>
   )

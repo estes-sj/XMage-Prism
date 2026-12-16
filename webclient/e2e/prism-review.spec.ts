@@ -292,3 +292,37 @@ test('E3: on a phone the hand card the keyboard is on rises above its neighbours
     if (!(await page.evaluate(() => !!document.activeElement?.closest('.hand-row')))) break
   }
 })
+
+test('E4: Order opens the automatic ordering by keyboard; arrows move, Escape closes it untouched and returns the focus', async ({ page }) => {
+  await page.goto('/#/demo/swarm')
+  await page.reload()
+  const dialog = page.getByTestId('card-list-dialog')
+  await expect(dialog).toContainText('Use Order, or right-click one')
+  const order = dialog.getByRole('button', { name: /^Order .* automatically$/ }).first()
+  await order.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByTestId('order-menu')
+  await expect(menu.getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem').nth(1)).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(menu.getByRole('menuitem', { name: 'Reset all automatic ordering' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(order).toBeFocused()
+  await expect(dialog.locator('.stack-count')).toHaveText(['×40', '×40'])
+  // right-click still opens it
+  await dialog.locator('.card-tile').first().click({ button: 'right' })
+  await expect(menu).toBeVisible()
+})
+
+test('E4: a tap on Order opens the menu on a touch screen', async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 800, height: 900 } })
+  const page = await context.newPage()
+  await page.goto('/#/demo/swarm')
+  await page.reload()
+  const dialog = page.getByTestId('card-list-dialog')
+  await dialog.getByRole('button', { name: /^Order .* automatically$/ }).first().tap()
+  await expect(page.getByTestId('order-menu').getByRole('menuitem', { name: 'Always put this ability first' })).toBeVisible()
+  await context.close()
+})

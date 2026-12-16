@@ -179,7 +179,7 @@ test.describe('trigger ordering', () => {
     const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
     expect(cut).toBe(0)
     await dialog.locator('.card-tile').first().click({ button: 'right' })
-    await expect(page.locator('.context-menu li')).toHaveText([
+    await expect(page.locator('.context-menu [role=menuitem]')).toHaveText([
       'Always put this ability first',
       'Always put this ability last',
       'Always put abilities with this text first',
