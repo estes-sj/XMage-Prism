@@ -368,3 +368,31 @@ test('A4: reduced motion asked by the system mid-wait stops the loading mark and
   await expect(page.getByTestId('motion-override')).toHaveCount(0)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}').ui?.screenShake)).toBe(stored)
 })
+
+// ---------- F2: a big combat ----------
+const demoChange = (page: Page, body: string) =>
+  page.evaluate((body) => (window as unknown as { __xmageStore: { getState: () => { demoChange: (f: (g: unknown) => void) => void } } }).__xmageStore.getState().demoChange(new Function('g', body) as (g: unknown) => void), body)
+
+for (const n of [1, 3, 20]) {
+  test(`F2: ${n} hit${n > 1 ? 's' : ''} at once draw inside 600 ms and the life shown matches the game`, async ({ page }) => {
+    await motionOn(page)
+    await page.goto('/#/demo/board?noprompt')
+    await page.reload()
+    await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+    // n attackers of mine, all at the opponent, then the damage step takes n life
+    await demoChange(page, `const me = g.players.find((p) => p.you); const them = g.players.find((p) => !p.you); const model = me.battlefield.find((c) => c.types.includes("Creature"));
+      for (let i = 0; i < ${n}; i++) me.battlefield.push({ ...structuredClone(model), id: "atk-" + i, name: "Soldier", tapped: true });
+      g.step = "DECLARE_BLOCKERS"; g.combat = [{ defenderId: them.id, defenderName: them.name, blocked: false, attackers: Array.from({ length: ${n} }, (_, i) => "atk-" + i), blockers: [] }]`)
+    // the attackers' arrival and charge are over first
+    await expect.poll(() => page.locator('.fx-layer .fx-card').count(), { timeout: 5000 }).toBe(0)
+    await page.waitForTimeout(800)
+    const before = Number(await page.locator('.seat.theirs [data-testid=life]').textContent())
+    const t0 = await page.evaluate(() => performance.now())
+    await demoChange(page, `const them = g.players.find((p) => !p.you); g.step = "COMBAT_DAMAGE"; them.life -= ${n}`)
+    // the lunges are over inside the budget, plus the store's pacing and a few frames (20 hits took 4.75 s before)
+    await expect.poll(() => page.locator('.fx-layer .fx-card').count(), { timeout: 3000, intervals: [50] }).toBe(0)
+    const took = (await page.evaluate(() => performance.now())) - t0
+    expect(took).toBeLessThan(1100)
+    await expect(page.locator('.seat.theirs [data-testid=life]')).toHaveText(String(before - n), { timeout: 1000 })
+  })
+}
