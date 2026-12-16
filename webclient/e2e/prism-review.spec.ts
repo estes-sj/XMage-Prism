@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, playStep, uniqueName } from './helpers'
 
 // Checks for the release review findings, one test or more per ID.
 
@@ -169,4 +169,74 @@ test('C3: without a deck a table offers Choose deck, which loads one and returns
   await join.click()
   await expect(a.getByRole('button', { name: /Start the game/ })).toBeVisible({ timeout: 30_000 })
   await a.getByRole('button', { name: 'Remove the table' }).click()
+})
+
+// ---------- E1: the opening circle ----------
+async function motionOn(page: Page) {
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true, animSpeed: 1 } }))
+  })
+}
+const fxPlayed = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { played: string[] } }).__fx().played)
+const deals = async (page: Page) => (await fxPlayed(page)).filter((b) => /^deal \d+/.test(b)).length
+/** answers who starts and keeps the hand, until the hand is in */
+async function openingQuestions(page: Page) {
+  for (let i = 0; i < 30 && !(await page.locator('.hand .card-tile').count()); i++) {
+    await playStep(page).catch(() => undefined)
+    await page.waitForTimeout(500)
+  }
+}
+
+async function startVsComputer(page: Page, deck: RegExp, mode: string) {
+  await motionOn(page)
+  await login(page, uniqueName('e1'))
+  await page.getByRole('button', { name: mode, exact: true }).first().click()
+  await page.getByRole('button', { name: deck }).click()
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('game-intro')).toBeAttached({ timeout: 90_000 })
+}
+
+/** presses, then reads in the next frame whether the circle is still there */
+const goneNextFrame = (page: Page) =>
+  page.evaluate(() => new Promise<boolean>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(!document.querySelector('.game-intro'))))))
+
+test('E1: Esc while the circle waits for the commanders skips it at once, answers nothing and deals the hand once', async ({ page }) => {
+  await startVsComputer(page, /Load: Krenko goblins/, 'Commander Duel')
+  await page.keyboard.press('Escape')
+  expect(await goneNextFrame(page)).toBe(true)
+  await expect(page.getByTestId('board')).toBeVisible()
+  // the opening question (who starts, or the mulligan when the computer chose) is still asked: Esc did not answer it
+  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 30_000 })
+  await openingQuestions(page)
+  await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
+  await page.waitForTimeout(1500)
+  expect(await deals(page)).toBe(1)
+  await expect(page.getByTestId('game-intro')).toHaveCount(0)
+})
+
+test('E1: a click while the circle plays skips it at once and deals once; the circle never comes back', async ({ page }) => {
+  await startVsComputer(page, /Load: Mono red/, 'Duel')
+  await expect(page.locator('.game-intro:not(.waiting)')).toBeAttached()
+  await page.waitForTimeout(700)
+  await page.mouse.click(400, 400)
+  expect(await goneNextFrame(page)).toBe(true)
+  // the click answered nothing underneath
+  await expect(page.locator('.player-panel.hl-target').first()).toBeVisible({ timeout: 30_000 })
+  await openingQuestions(page)
+  await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
+  await page.waitForTimeout(2000)
+  expect(await deals(page)).toBe(1)
+  await expect(page.getByTestId('game-intro')).toHaveCount(0)
+})
+
+test('E1: left alone the circle plays to its end and then deals once', async ({ page }) => {
+  await startVsComputer(page, /Load: Mono red/, 'Duel')
+  const t0 = Date.now()
+  await expect(page.getByTestId('game-intro')).toHaveCount(0, { timeout: 15_000 })
+  // a Duel runs 3.09 s at 1x after it is ready
+  expect(Date.now() - t0).toBeGreaterThan(2500)
+  await openingQuestions(page)
+  await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
 })

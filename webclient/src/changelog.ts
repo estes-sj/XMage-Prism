@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('Skipping the opening circle is now immediate: a click, tap or Esc clears it at once, also while it waits for the commanders, instead of playing on for almost a second. It never answers the question underneath, and your opening hand is dealt once. Left alone, the circle plays exactly as before'),
       feature('A new Exile sound in the Modern sound set: an airy stereo rise that disappears, at the same loudness as before. Classic sounds are unchanged'),
       feature('A table you could join while no deck is loaded now offers Choose deck in place of a greyed-out Join: pick one of your decks or a sample, and you are back on that row with Join ready. Invite links work the same way'),
       feature('When your deck fails the chosen rules, the reason now shows beside Play with a fix: Play a Duel instead for a 60-card deck in a Commander game, Play Commander Duel instead for a commander deck, or Review deck. A check for a list you already replaced is ignored'),

@@ -746,16 +746,12 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
   }
   const clock = timeline(T, o.speed, render, finish)
   playFrom(0)
+  let stopped = false
   return {
-    /** jumps to the opening of the circle */
-    skip() {
-      if (clock.t < OPEN) {
-        clock.jump(OPEN)
-        playFrom(OPEN)
-      }
-    },
-    /** stops: the picture goes; the sound fades quickly if cut short, else its ring and hall tail off under the deal */
+    /** stops once: the picture goes; the sound fades quickly if cut short (a skip), else its ring and hall tail off under the deal */
     stop() {
+      if (stopped) return
+      stopped = true
       const whole = ended
       ended = true
       ro.disconnect()

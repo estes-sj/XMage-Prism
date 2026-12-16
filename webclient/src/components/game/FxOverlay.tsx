@@ -18,6 +18,7 @@ import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
+import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
@@ -303,7 +304,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'draw': {
       if (!e.opening || !e.ids.length) break
       // the opening circle deals the hand when it ends: not under it as well
-      if (e.opening === 'deal' && document.querySelector('.game-intro')) return true
+      if (e.opening === 'deal' && !introDeals.has(e) && (document.querySelector('.game-intro:not([data-done])') || e.ids.every((id) => introDealt.has(id)))) return true
       // the opening hand is dealt on both views, instead of drawn: wait for the hand to show the new cards
       if (!e.ids.every((id) => document.querySelector(`.hand [data-card-id="${CSS.escape(id)}"]`)) && age < WAIT_MS) return false
       if (!out.busy) addBeat(dealBeat(e.playerId, e.ids, e.opening === 'redeal' ? 0.8 : 0, k), k)
