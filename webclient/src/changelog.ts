@@ -23,7 +23,7 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-14',
+    date: '2026-12-15',
     items: [
       feature('Prism now adds cards that XMage does not have yet, starting with H.M.S. Bounty, Unlikely Timeship. They carry a ◆ badge, and the deck editor\'s ◆ Prism cards button lists only them. The guide lists every one'),
       feature('In a game, a creature\'s power and toughness say where they come from: its details show the printed value struck through beside the current one (4/4 6/5), each card that changes it is a Right now row with what it adds, such as +1/+0 from Hraesvelgr of the First Brood and +1/+1 from prowess, and the P/T box on the card turns green when raised and red when lowered'),
