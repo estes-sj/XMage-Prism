@@ -1757,6 +1757,17 @@ kbd {
     opacity: 1;
   }
 }
+/* touch: the add buttons get their own line under the art, clear of the power box */
+@media (pointer: coarse) {
+  .results.images .result-buttons {
+    position: static;
+    padding-top: 4px;
+  }
+  .results.images .result-buttons button,
+  .row-line button.small {
+    min-height: 44px;
+  }
+}
 
 /* overview: what the deck is at a glance */
 .ed-overview {

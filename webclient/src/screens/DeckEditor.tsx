@@ -161,8 +161,17 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const pointer = useRef({ x: 0, y: 0 })
   useEffect(() => {
     const track = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
+    // keyboard focus previews a card too: float beside the focused control
+    const focus = (e: FocusEvent) => {
+      const r = (e.target as Element).getBoundingClientRect?.()
+      if (r) pointer.current = { x: r.right, y: r.top + r.height / 2 }
+    }
     window.addEventListener('pointermove', track, { passive: true })
-    return () => window.removeEventListener('pointermove', track)
+    window.addEventListener('focusin', focus)
+    return () => {
+      window.removeEventListener('pointermove', track)
+      window.removeEventListener('focusin', focus)
+    }
   }, [])
   const previewAt = () => {
     const [w, h] = [250, 350]

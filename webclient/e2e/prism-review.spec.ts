@@ -71,3 +71,16 @@ test('D1: a double-click on an add button adds exactly two, in both views, and t
   await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (4)')
   await expect(page.getByTestId('deck-deck')).toContainText('Deck (5)')
 })
+
+test('D3: each add button names its card, and keyboard focus previews that card', async ({ page }) => {
+  await openEditor(page)
+  const deckButton = page.getByRole('button', { name: 'Deck: add Lightning Bolt' }).first()
+  await expect(deckButton).toBeAttached()
+  await expect(page.getByRole('button', { name: 'Side: add Lightning Bolt to the sideboard' }).first()).toBeAttached()
+  await deckButton.focus()
+  await expect(page.locator('.card-preview')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('deck-deck')).toContainText('Deck (1)')
+  await page.getByTitle('Show the cards as a list').click()
+  await expect(page.locator('.row-line').getByRole('button', { name: 'Deck: add Lightning Bolt' }).first()).toBeVisible()
+})

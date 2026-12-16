@@ -230,33 +230,33 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
         {busy && !cards.length && Array.from({ length: images ? 12 : 10 }, (_, i) => (images ? <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} /> : <Skel key={i} w={`${50 + ((i * 17) % 40)}%`} />))}
         {images
           ? cards.map((c) => (
-              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)} title="Double-click to add to the deck, alt + double-click for the sideboard">
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onFocus={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)} title="Double-click to add to the deck, alt + double-click for the sideboard">
                 <CardTile card={toCard(c)} width={118} />
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
                 <InDeck n={countOf?.(c.name)} />
                 <div className="result-buttons">
-                  <button className="small" onClick={(e) => add(c, false, e)}>
+                  <button className="small" onClick={(e) => add(c, false, e)} aria-label={`Deck: add ${c.name}`}>
                     + Deck
                   </button>
-                  <button className="small" onClick={(e) => add(c, true, e)}>
+                  <button className="small" onClick={(e) => add(c, true, e)} aria-label={`Side: add ${c.name} to the sideboard`}>
                     + Side
                   </button>
                 </div>
               </div>
             ))
           : cards.map((c) => (
-              <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)}>
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="row-line" onMouseEnter={() => onPreview(c)} onFocus={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)}>
                 <span className="n">{c.name}{c.prismImplemented && <PrismBadge />}</span>
                 <ManaCost cost={c.manaCost} size={13} />
                 <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
                 <span className="muted">{c.setCode}</span>
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
                 <InDeck n={countOf?.(c.name)} />
-                <button className="small" onClick={(e) => add(c, false, e)}>
-                  +
+                <button className="small" onClick={(e) => add(c, false, e)} aria-label={`Deck: add ${c.name}`}>
+                  Deck
                 </button>
-                <button className="small" onClick={(e) => add(c, true, e)}>
-                  SB
+                <button className="small" onClick={(e) => add(c, true, e)} aria-label={`Side: add ${c.name} to the sideboard`}>
+                  Side
                 </button>
               </div>
             ))}
