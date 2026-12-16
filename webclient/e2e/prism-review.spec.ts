@@ -112,3 +112,21 @@ test('D2: on a phone the deck is one tap away, and each pane keeps its place', a
   await page.setViewportSize({ width: 320, height: 640 })
   await expect(page.getByTestId('pane-side')).toBeInViewport()
 })
+
+for (const width of [320, 390, 430]) {
+  test(`B3: at ${width} px all four lobby pages stay visible in the nav`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await login(page, uniqueName('b3'))
+    for (const id of ['play', 'tables', 'decks', 'replays']) {
+      const b = page.getByTestId(`nav-${id}`)
+      await expect(b).toBeInViewport({ ratio: 1 })
+      expect(await b.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    }
+    // a two-digit count does not push a label out
+    await page.getByTestId('nav-tables').evaluate((el) => el.insertAdjacentHTML('beforeend', '<b class="nb">12</b>'))
+    await expect(page.getByTestId('nav-replays')).toBeInViewport({ ratio: 1 })
+    await page.getByTestId('nav-replays').click()
+    await expect(page.getByTestId('nav-replays')).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('settings-button')).toBeInViewport({ ratio: 1 })
+  })
+}

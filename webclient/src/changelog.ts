@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('On a phone the lobby nav no longer hides Replays off the edge: Play, Tables, Decks and Replays get a row of their own under the mark, news, settings and profile'),
       feature('On a phone the deck editor has a pinned Find, Deck and Sideboard switch with counts, so the deck is one tap away instead of six screens down. Each part keeps its own scroll position'),
       feature('Deck editor search results: each add button names its card for screen readers, tabbing to a result shows its preview, the list view says Deck and Side, and on touch screens the buttons get their own row under the art'),
       fix('In the deck editor, double-clicking + Deck, + Side, + or SB adds two copies, not three. Each search result now shows how many copies are already in the deck and the sideboard'),

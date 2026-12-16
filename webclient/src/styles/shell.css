@@ -2392,10 +2392,36 @@
 }
 /* phone: the nav scrolls sideways, the deck block is shorter, the shelf is one sliding row */
 @media (max-width: 560px) {
+  /* phone: the mark, news, settings and profile on one row, all four pages on a second row of their own */
+  .lobby > .topnav {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-bottom: 0;
+  }
   .lobby > .topnav nav {
+    order: 10;
+    flex: 1 0 100%;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    margin-left: 0;
+    overflow: visible;
+  }
+  .lobby > .topnav nav button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 2px;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .lobby > .topnav nav button.on {
+    box-shadow: inset 0 -2px 0 var(--acc-hi);
+  }
+  .lobby > .topnav nav .nb {
+    min-width: 15px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 15px;
   }
   .lobby .ps-deck .deck-title {
     font-size: 24px;
