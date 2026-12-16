@@ -878,7 +878,8 @@
   background: conic-gradient(from var(--lform-at), transparent 0 72%, var(--acc-hi) 88%, #fff3c9 90%, transparent 92%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
-  animation: lform-trace 1.4s linear infinite;
+  /* a short entrance, two eased turns, then the button's own text says it is busy */
+  animation: lform-trace 1.4s var(--ease-in-out) 2;
 }
 @keyframes lform-trace {
   to {
@@ -952,11 +953,12 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  animation: wall-drift 70s linear infinite alternate;
+  /* drifts in once, then holds still */
+  animation: wall-drift 14s var(--ease-out) both;
 }
 .lwall .col:nth-child(2n) {
   margin-top: -140px;
-  animation-direction: alternate-reverse;
+  animation-direction: reverse;
 }
 .lwall img {
   width: 190px;

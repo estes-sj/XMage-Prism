@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('With reduced motion asked by your system, the loading mark now stands still while its text says what is happening, and Settings says the system is overriding the animations, greying out speed and shake while keeping your choices for later. The sign-in wall drifts in once and holds still, and waits use one eased sweep instead of three spinning rings'),
       fix('A gallery screenshot now closes with Escape or its Close button, shows its caption as a title, and puts the keyboard back on its thumbnail'),
       feature('Ordering triggered abilities no longer needs a right-click: each ability has an Order button that opens the automatic ordering menu by touch or keyboard, with arrow keys, Enter and Escape. Right-click still works'),
       fix('In a crowded hand the card you tab to now rises above its neighbours and shows its name, also on a phone, and stays up when the pointer leaves. When a focused card leaves the hand, the focus moves to the card in its place'),

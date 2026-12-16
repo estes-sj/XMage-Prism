@@ -5,6 +5,7 @@ import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+import { useReducedMotion } from '../../lib/useReducedMotion'
 
 /*
  * The parts of Settings, each a column of choices that saves as it changes. The Settings dialog shows them as tabs
@@ -318,27 +319,35 @@ export function LookSection() {
 export function MotionSoundSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
+  // the system's reduced motion wins over the choices here, which are kept for when it is turned off
+  const reduced = useReducedMotion()
+  const moving = ui.animations && !reduced
   return (
     <div className="settings-col">
           <label className="check-row">
-            <input type="checkbox" checked={ui.animations} onChange={() => setUi({ animations: !ui.animations })} data-testid="animations" />
+            <input type="checkbox" checked={ui.animations} onChange={() => setUi({ animations: !ui.animations })} data-testid="animations" aria-describedby={reduced ? 'motion-override' : undefined} />
             <span>
               Animate casts, arrivals, counters and combat
               <small>Your system's reduced motion setting turns them off too. They never hold up a question.</small>
             </span>
           </label>
+          {reduced && (
+            <p className="settings-note" id="motion-override" role="status" data-testid="motion-override">
+              Your system asks for reduced motion, so nothing animates and the table does not shake. Your choices here are kept for when that is turned off.
+            </p>
+          )}
           <div className="pick-field">
             <span>Animation speed</span>
             <div className="row wrap">
               {ANIM_SPEEDS.map((a) => (
-                <button key={a.speed} className={`small ${ui.animSpeed === a.speed ? 'on' : ''}`} aria-pressed={ui.animSpeed === a.speed} disabled={!ui.animations} onClick={() => setUi({ animSpeed: a.speed })}>
+                <button key={a.speed} className={`small ${ui.animSpeed === a.speed ? 'on' : ''}`} aria-pressed={ui.animSpeed === a.speed} disabled={!moving} onClick={() => setUi({ animSpeed: a.speed })}>
                   {a.name}
                 </button>
               ))}
             </div>
           </div>
           <label className="check-row">
-            <input type="checkbox" checked={ui.screenShake} disabled={!ui.animations} onChange={() => setUi({ screenShake: !ui.screenShake })} data-testid="screen-shake" />
+            <input type="checkbox" checked={ui.screenShake} disabled={!moving} onChange={() => setUi({ screenShake: !ui.screenShake })} data-testid="screen-shake" />
             <span>
               Screen shake
               <small>The table shakes on a board wipe, a big hit to you and a player knocked out.</small>

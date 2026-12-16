@@ -345,3 +345,26 @@ test('H1: a screenshot opened with Enter closes with Escape, and the focus retur
     expect(await page.evaluate(() => scrollY)).toBe(scroll)
   }
 })
+
+test('A4: reduced motion asked by the system mid-wait stops the loading mark and is explained in Settings, keeping the stored choices', async ({ page }) => {
+  await login(page, uniqueName('a4'))
+  const spin = () =>
+    page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<svg class="rune-mark" id="probe"><circle class="sweep"/><g class="core"><circle/></g></svg>')
+      const probe = document.getElementById('probe')!
+      const names = [getComputedStyle(probe.querySelector('.sweep')!).animationName, getComputedStyle(probe.querySelector('.core circle')!).animationName]
+      probe.remove()
+      return names
+    })
+  expect((await spin())[0]).toBe('rune-spin')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await spin()).toEqual(['none', 'none'])
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Sound & motion' }).first().click()
+  await expect(page.getByTestId('motion-override')).toBeVisible()
+  await expect(page.getByTestId('screen-shake')).toBeDisabled()
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}').ui?.screenShake)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await expect(page.getByTestId('motion-override')).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}').ui?.screenShake)).toBe(stored)
+})

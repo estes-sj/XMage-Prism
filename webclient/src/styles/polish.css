@@ -2632,7 +2632,8 @@ kbd {
   stroke-linecap: round;
   stroke-dasharray: 22 78;
   transform-origin: 32px 32px;
-  animation: rune-spin 1.4s linear infinite;
+  /* one eased sweep a turn: it gathers and settles instead of spinning flat */
+  animation: rune-spin 1.4s var(--ease-in-out) infinite;
 }
 .rune-mark.small .outer,
 .rune-mark.small .sweep {
@@ -2643,7 +2644,6 @@ kbd {
   stroke-width: 1.2;
   fill: none;
   transform-origin: 32px 32px;
-  animation: rune-spin 9s linear infinite reverse;
 }
 .rune-mark .inner {
   fill: none;
@@ -2652,7 +2652,6 @@ kbd {
 }
 .rune-mark .core {
   transform-origin: 32px 32px;
-  animation: rune-spin 12s linear infinite;
 }
 .rune-mark .core circle {
   stroke: color-mix(in srgb, var(--acc-hi) 75%, transparent);
@@ -2690,12 +2689,9 @@ button .rune-mark.small {
     filter: drop-shadow(0 0 2.5px #ffe9a8);
   }
 }
+/* reduced motion: the mark stands still, the label and steps say what is happening */
 @media (prefers-reduced-motion: reduce) {
-  .rune-mark .sweep {
-    animation-duration: 3.2s;
-  }
-  .rune-mark .ticks,
-  .rune-mark .core,
+  .rune-mark .sweep,
   .rune-mark .core circle,
   .loading-steps .now .dot {
     animation: none;
@@ -2739,4 +2735,15 @@ button .rune-mark.small {
   .deal-shuffle .card-back {
     animation-duration: 4s;
   }
+}
+
+.settings-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--acc-hi, var(--gold));
+  border-radius: 4px;
+  background: #ffffff0a;
+  color: var(--text-secondary-strong);
+  font-size: 13px;
+  line-height: 18px;
 }
