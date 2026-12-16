@@ -326,3 +326,22 @@ test('E4: a tap on Order opens the menu on a touch screen', async ({ browser }) 
   await expect(page.getByTestId('order-menu').getByRole('menuitem', { name: 'Always put this ability first' })).toBeVisible()
   await context.close()
 })
+
+test('H1: a screenshot opened with Enter closes with Escape, and the focus returns to its thumbnail', async ({ page }) => {
+  await page.goto('/#/gallery')
+  const shots = page.locator('.gallery-shot')
+  await expect(shots.first()).toBeVisible()
+  for (const i of [0, 1]) {
+    await shots.nth(i).focus()
+    const scroll = await page.evaluate(() => scrollY)
+    await page.keyboard.press('Enter')
+    const box = page.getByTestId('gallery-lightbox')
+    await expect(box).toBeVisible()
+    await expect(box.getByRole('heading')).not.toBeEmpty()
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Close' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(box).toHaveCount(0)
+    await expect(shots.nth(i)).toBeFocused()
+    expect(await page.evaluate(() => scrollY)).toBe(scroll)
+  }
+})

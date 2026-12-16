@@ -849,21 +849,21 @@ kbd {
   border-radius: 3px;
 }
 .gallery-lightbox {
-  position: fixed;
-  inset: 0;
   z-index: 400;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  padding: 16px;
   background: #05080af2;
-  cursor: zoom-out;
+}
+.gallery-lightbox .modal {
+  width: min(96vw, 1600px);
+  max-width: none;
+  max-height: 96vh;
 }
 .gallery-lightbox img {
+  display: block;
   max-width: 100%;
-  max-height: calc(100vh - 64px);
+  max-height: calc(96vh - 90px);
+  margin: 0 auto;
   object-fit: contain;
+  cursor: zoom-out;
 }
 .wc-intro {
   margin: 0;

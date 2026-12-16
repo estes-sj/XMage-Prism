@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Modal } from '../components/game/Modal'
 
 const glob = {
   web: import.meta.glob('../gallery/web/*.{png,jpg,jpeg,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>,
@@ -49,10 +50,10 @@ export function Gallery() {
         are property of Wizards of the Coast. ©Wizards of the Coast LLC.
       </p>
       {open !== null && all[open] && (
-        <div className="gallery-lightbox" onClick={() => setOpen(null)} role="dialog" aria-label={all[open].caption}>
-          <img src={all[open].url} alt={all[open].caption} />
-          <span>{all[open].caption}</span>
-        </div>
+        // the shared dialog: Escape and Close shut it, the focus goes back to the thumbnail
+        <Modal title={all[open].caption} onClose={() => setOpen(null)} wide className="gallery-lightbox" testId="gallery-lightbox">
+          <img src={all[open].url} alt={all[open].caption} onClick={() => setOpen(null)} />
+        </Modal>
       )}
     </div>
   )
