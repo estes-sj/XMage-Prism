@@ -143,6 +143,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
       data-player-id={player.id}
       data-testid="player-panel"
+      // a pointer anywhere on the panel but its zone buttons chooses the player; the keyboard uses the target button
+      onClick={targetable ? () => void answerUuid(player.id) : undefined}
       onDragOver={player.you ? undefined : (e) => e.dataTransfer.types.includes(ATTACK_DRAG) && e.preventDefault()}
       onDrop={
         player.you
@@ -156,7 +158,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             }
       }
     >
-      {/* the player as a target: one button over the whole panel, beside (not around) the zone buttons, which sit above it */}
+      {/* the player as a target for the keyboard and screen readers: a named button across the panel, beside (not around) the zone buttons */}
       {targetable && (
         <button
           className="pp-target"

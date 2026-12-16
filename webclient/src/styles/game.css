@@ -2425,6 +2425,8 @@ button.icon-btn.view-toggle {
   position: absolute;
   inset: 0;
   z-index: 1;
+  /* a pointer goes through to the panel, which answers the same way */
+  pointer-events: none;
   width: 100%;
   margin: 0;
   padding: 0;
