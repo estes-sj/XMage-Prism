@@ -2504,3 +2504,15 @@
   background: #1b1710 center 25% / cover;
   box-shadow: 0 0 0 2px var(--acc-hi), 0 0 40px color-mix(in srgb, var(--acc-hi) 45%, transparent), 0 20px 50px #000c;
 }
+
+/* a failed deck check beside Play, with the next step */
+.deck-fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.deck-fix .bad {
+  flex: 1 1 100%;
+  color: var(--danger-text);
+}

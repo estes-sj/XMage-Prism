@@ -11,6 +11,7 @@ import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
+import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
 import type { DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
@@ -137,7 +138,7 @@ const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a
 const shortRules = (deckType: string) => deckType.replace(/^Variant Magic - |^Constructed - /, '')
 
 /** The deck to play: a card with its commander (or its most played card), colours, card types and curve, checked against the deck rules as it changes. */
-function DeckBox({ deckType }: { deckType: string }) {
+function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: string) => void }) {
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
   const preview = useStore((s) => s.deckPreview)
@@ -157,13 +158,24 @@ function DeckBox({ deckType }: { deckType: string }) {
   // checked a moment after each change, quietly: a half typed list is not an error worth a message
   useEffect(() => {
     if (!deckText.trim()) return void useStore.setState({ deckPreview: null })
+    // an answer for a list or rules no longer chosen is dropped
+    let current = true
     const timer = setTimeout(() => {
       void rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType }).then(
-        ({ deck }) => useStore.setState({ deckPreview: deck }),
+        ({ deck }) => {
+          if (!current) return
+          useStore.setState({ deckPreview: deck })
+          onChecked?.(deckType + '\n' + deckText)
+        },
         () => undefined,
       )
     }, 600)
-    return () => clearTimeout(timer)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+    // onChecked only reports
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deckText, deckType, rpc])
 
   const main = preview?.main ?? []
@@ -381,6 +393,15 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const type = serverState?.gameTypes.find((g) => g.name === gameType)
   const players = 1 + computers + humans
   const kindMismatch = isCommander(gameType) !== isCommander(deckType)
+  // the failed check of the list and rules chosen now, never an older one
+  const [checked, setChecked] = useState('')
+  const preview = useStore((s) => s.deckPreview)
+  const fix = !kindMismatch && checked === deckType + '\n' + deckText ? deckFix(preview, isCommander(deckType)) : null
+  const openEditor = () => {
+    const mine = saved.find((d) => d.text === deckText)
+    if (mine) useUi.getState().editDeck(mine)
+    else useUi.getState().setDeckEditorOpen(true)
+  }
   const [seeded, setSeeded] = useState(false)
   // the server's own list decides whether the commander duel type exists
   useEffect(() => {
@@ -872,8 +893,26 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </footer>
         </aside>
       </div>
-      <DeckBox deckType={deckType} />
+      <DeckBox deckType={deckType} onChecked={setChecked} />
       <div className="go">
+        {fix && (
+          <div className="deck-fix small-text" data-testid="deck-fix" role="status">
+            <span className="bad">✗ {fix.reason}</span>
+            {fix.action === 'commander' && (
+              <button className="small" onClick={() => fill(COMMANDER_GAME, COMMANDER_DECK, 2)}>
+                Play Commander Duel instead
+              </button>
+            )}
+            {fix.action === 'duel' && (
+              <button className="small" onClick={() => fill('Two Player Duel', 'Constructed - Freeform', 2)}>
+                Play a Duel instead
+              </button>
+            )}
+            <button className="small" onClick={openEditor}>
+              Review deck
+            </button>
+          </div>
+        )}
         {kindMismatch && (
           <div className="bad small-text" data-testid="mismatch">
             {isCommander(gameType) ? `${gameType} needs a commander deck, but the deck rules are ${deckType}.` : `${gameType} is not a commander game, but the deck rules are ${deckType}.`} Change one of them.

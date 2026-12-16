@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      feature('When your deck fails the chosen rules, the reason now shows beside Play with a fix: Play a Duel instead for a 60-card deck in a Commander game, Play Commander Duel instead for a commander deck, or Review deck. A check for a list you already replaced is ignored'),
       fix('On a phone the lobby nav no longer hides Replays off the edge: Play, Tables, Decks and Replays get a row of their own under the mark, news, settings and profile'),
       feature('On a phone the deck editor has a pinned Find, Deck and Sideboard switch with counts, so the deck is one tap away instead of six screens down. Each part keeps its own scroll position'),
       feature('Deck editor search results: each add button names its card for screen readers, tabbing to a result shows its preview, the list view says Deck and Side, and on touch screens the buttons get their own row under the art'),

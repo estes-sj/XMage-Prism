@@ -130,3 +130,18 @@ for (const width of [320, 390, 430]) {
     await expect(page.getByTestId('settings-button')).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('C1: a deck that fails the rules says why beside Play and offers the mode it fits, ignoring stale checks', async ({ page }) => {
+  await login(page, uniqueName('c1'))
+  await page.getByRole('button', { name: 'Commander Duel', exact: true }).first().click()
+  const list = page.getByPlaceholder(/Paste a decklist/).first()
+  await list.fill('20 Mountain\n40 Lightning Bolt')
+  await expect(page.getByTestId('deck-fix')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId('deck-fix').getByRole('button', { name: 'Play a Duel instead' })).toBeVisible()
+  // a quick switch to another list drops the old answer
+  await list.fill('1 Mountain')
+  await list.fill('20 Mountain\n40 Lightning Bolt')
+  await page.getByTestId('deck-fix').getByRole('button', { name: 'Play a Duel instead' }).click()
+  await expect(page.getByTestId('deck-fix')).toBeHidden({ timeout: 10_000 })
+  await expect(page.getByTestId('create-table')).toBeEnabled()
+})
