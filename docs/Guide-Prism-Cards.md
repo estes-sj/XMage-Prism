@@ -12,11 +12,9 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-<!-- prism-list -->
 | Card | Printing | Type |
 | --- | --- | --- |
 | [H.M.S. Bounty, Unlikely Timeship](https://scryfall.com/card/trk/63) | TRK 63 | Legendary Artifact — Spacecraft |
-<!-- /prism-list -->
 
 ## Request a card
 
