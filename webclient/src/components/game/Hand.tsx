@@ -258,7 +258,21 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
     if (opens) useUi.setState({ handLift: lift })
     else if (useUi.getState().handOpen) useUi.setState({ handOpen: false })
   }, [opens, lift])
-  const lefts = handLayout(n, w, row, focus !== null && focus < n ? focus : null)
+  // the card the keyboard is on, by id so a new sort order still raises it; the pointer's card wins while it is over the row
+  const [keyFocus, setKeyFocus] = useState<string | null>(null)
+  const keyIndex = keyFocus ? sorted.findIndex((c) => c.id === keyFocus) : -1
+  const lastKeyIndex = useRef(-1)
+  if (keyIndex >= 0) lastKeyIndex.current = keyIndex
+  // a focused card that leaves the hand hands the focus to the card now in its place
+  useEffect(() => {
+    if (!keyFocus || keyIndex >= 0) return
+    const next = sorted[Math.min(lastKeyIndex.current, sorted.length - 1)]
+    const el = next && ref.current?.querySelector<HTMLElement>(`.hand-row [data-card-id="${CSS.escape(next.id)}"][tabindex]`)
+    if (el) el.focus()
+    else setKeyFocus(null)
+  }, [keyFocus, keyIndex, sorted])
+  const raised = focus !== null && focus < n ? focus : keyIndex >= 0 ? keyIndex : null
+  const lefts = handLayout(n, w, row, raised)
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
   return (
@@ -274,14 +288,26 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
       <div
         className="hand-row"
         onPointerEnter={opens ? () => useUi.setState({ handOpen: true }) : undefined}
-        onFocus={opens ? () => useUi.setState({ handOpen: true }) : undefined}
+        onFocus={(e) => {
+          if (opens) useUi.setState({ handOpen: true })
+          const card = (e.target as HTMLElement).closest<HTMLElement>('[data-card-id]')
+          if (card?.matches(':focus-visible')) setKeyFocus(card.dataset.cardId ?? null)
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget) setKeyFocus(null)
+        }}
         onPointerMove={(e) => setFocus(handFocus(n, w, row, e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={() => setFocus(null)}
       >
+        {keyIndex >= 0 && focus === null && (
+          <span className="hand-focus-name" style={{ translate: `${lefts[keyIndex]}px 0`, width: w }} aria-hidden="true">
+            {sorted[keyIndex].name}
+          </span>
+        )}
         {size.w > 0 &&
           sorted.map((card, index) => {
             const i = interaction(card)
-            const z = index === focus ? n + 1 : index + 1
+            const z = index === raised ? n + 1 : index + 1
             return <Slot key={card.id} card={card} width={w} left={lefts[index]} z={z} dim={!matches(card)} highlight={i?.highlight ?? null} uuid={i?.uuid ?? null} />
           })}
         {n === 0 && <span className="muted hand-empty">Your hand is empty.</span>}

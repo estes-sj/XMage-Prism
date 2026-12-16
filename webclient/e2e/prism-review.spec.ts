@@ -264,3 +264,31 @@ test('E2: a player you can choose is one named button beside the zone buttons, w
   await mine.getByRole('button', { name: 'Choose yourself' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Keep' })).toBeVisible({ timeout: 30_000 })
 })
+
+test('E3: on a phone the hand card the keyboard is on rises above its neighbours and shows its name, pointer or not', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo/board')
+  const cards = page.locator('[data-testid=hand] .hand-row > .card-tile[tabindex]')
+  await expect(cards.first()).toBeVisible()
+  const count = await cards.count()
+  expect(count).toBeGreaterThan(1)
+  await cards.first().focus()
+  // keyboard focus, as Tab gives it
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  for (let i = 0; i < Math.min(count, 5); i++) {
+    const ok = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement
+      if (!el?.closest('.hand-row')) return 'not in the hand'
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 4))
+      const label = document.querySelector('.hand-focus-name')?.textContent
+      return hit && el.contains(hit) && label === el.dataset.name ? 'ok' : `centre hits ${hit?.closest('[data-card-id]')?.getAttribute('data-name')}, label ${label}`
+    })
+    expect(ok).toBe('ok')
+    // the pointer leaving the row keeps the keyboard's card up
+    await page.mouse.move(5, 5)
+    await page.keyboard.press('Tab')
+    if (!(await page.evaluate(() => !!document.activeElement?.closest('.hand-row')))) break
+  }
+})

@@ -607,6 +607,23 @@ button.chip.action:hover {
   bottom: 0;
   left: 0;
 }
+/* the name of the card the keyboard is on, across its top */
+.hand-row > .hand-focus-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  overflow: hidden;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #000c;
+  color: var(--text);
+  font: 600 12px/16px var(--ui);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .hand-card {
   transition:
     transform 0.12s ease-out,
