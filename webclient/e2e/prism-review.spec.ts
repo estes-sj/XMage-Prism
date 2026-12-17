@@ -459,3 +459,34 @@ test('G1: Show the result and Escape bring up the result during the effects tail
     await page.screenshot({ path: `test-results/g1-${how}.png` })
   }
 })
+
+test('A0: a failed or held client file gets a plain status and Reload, before React', async ({ page }) => {
+  const entry = /\/assets\/index-[^/]+\.js$/
+  await page.route(entry, (r) => r.abort())
+  await page.goto('/')
+  await expect(page.locator('.boot')).toContainText('could not load')
+  await page.screenshot({ path: 'test-results/a0-failed.png' })
+  await page.unroute(entry)
+  await page.locator('.boot button', { hasText: 'Reload' }).click()
+  await expect(page.locator('.boot')).toHaveCount(0)
+
+  // held: the 10 s limit, on a fake clock
+  await page.clock.install()
+  let release = () => {}
+  await page.route(entry, (r) => new Promise<void>((ok) => (release = ok)).then(() => r.continue()))
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.boot svg')).toBeVisible()
+  await expect(page.locator('.boot button')).toHaveCount(0)
+  await page.clock.runFor(10_500)
+  await expect(page.locator('.boot')).toContainText('longer than usual')
+  release()
+  await expect(page.locator('.boot')).toHaveCount(0)
+})
+
+test('A0: the boot mark is still under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route(/\/assets\/index-[^/]+\.js$/, () => undefined)
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('.boot svg')).toBeVisible()
+  expect(await page.locator('.boot circle').first().evaluate((c) => getComputedStyle(c).animationName)).toBe('none')
+})

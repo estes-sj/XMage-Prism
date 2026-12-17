@@ -13,13 +13,23 @@
       .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(ellipse at 50% 45%, #1a1510, #070504 70%); color: #f1e3bd; font-family: Georgia, 'Palatino Linotype', serif; animation: boot-in 0.4s 0.15s both; }
       .boot b { font-size: 60px; font-weight: 600; font-variant: small-caps; letter-spacing: 0.06em; }
       .boot i { margin-top: -10px; font: 12px system-ui, sans-serif; letter-spacing: 0.5em; text-transform: uppercase; color: #e9c566; }
-      .boot span { width: 48px; height: 48px; margin-top: 14px; border-radius: 50%; border: 2px solid #e9c56633; border-top-color: #e9c566; animation: boot-spin 1.4s linear infinite; }
-      @keyframes boot-spin { to { rotate: 360deg; } }
+      .boot svg { width: 56px; height: 56px; margin-top: 14px; }
+      .boot circle { animation: boot-dot 0.4s cubic-bezier(.22,1,.36,1) both; }
+      .boot circle:nth-child(2) { animation-delay: 0.2s; }
+      .boot circle:nth-child(3) { animation-delay: 0.4s; }
+      .boot circle:nth-child(4) { animation-delay: 0.6s; }
+      .boot circle:nth-child(5) { animation-delay: 0.8s; }
+      .boot.skip *, .boot.skip { animation: none; }
+      .boot p { margin: 8px 0 0; font: 14px/20px system-ui, sans-serif; color: #d9cfb6; }
+      .boot button { min-height: 44px; padding: 0 20px; font: 600 14px system-ui, sans-serif; color: #1a1206; background: #e9c566; border: 0; border-radius: 4px; cursor: pointer; }
+      @keyframes boot-dot { from { opacity: 0; transform: scale(.4); transform-origin: center; transform-box: fill-box; } }
       @keyframes boot-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot, .boot * { animation: none !important; } }
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" role="status" aria-label="Loading XMage Prism"><b>XMage</b><i>Prism</i><span></span></div></div>
+    <div id="root"><div class="boot" role="status" aria-label="Loading XMage Prism"><b>XMage</b><i>Prism</i><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle cx="0" cy="-8" r="3" fill="#f3ecd0"/><circle cx="7.6" cy="-2.5" r="3" fill="#3f86d4"/><circle cx="4.7" cy="6.5" r="3" fill="#8a7b92"/><circle cx="-4.7" cy="6.5" r="3" fill="#e0553a"/><circle cx="-7.6" cy="-2.5" r="3" fill="#3f9a5a"/></svg></div></div>
+    <script src="/boot.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
