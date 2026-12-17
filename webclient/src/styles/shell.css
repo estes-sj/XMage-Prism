@@ -957,12 +957,11 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  /* drifts in once, then holds still */
-  animation: wall-drift 14s var(--ease-out) both;
+  animation: wall-drift 70s linear infinite alternate;
 }
 .lwall .col:nth-child(2n) {
   margin-top: -140px;
-  animation-direction: reverse;
+  animation-direction: alternate-reverse;
 }
 .lwall img {
   width: 190px;
