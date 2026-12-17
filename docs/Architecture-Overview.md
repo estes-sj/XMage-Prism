@@ -17,7 +17,7 @@ flowchart LR
     ENG[Engine, cards, AI]
   end
   SWING[Swing client]
-  BOT[Oxide bot]
+  BOT[Outside bot]
 
   SPA <-->|WebSocket, JSON| GW
   BOT <-->|WebSocket, JSON, bot key| GW
@@ -36,8 +36,8 @@ Remoting `AsynchInvokerCallbackHandler` and calls `handleCallbackOneway` on it.
 `SessionManagerImpl.createSession(sessionId, handler)` registers one.
 
 The gateway registers its own handler for each WebSocket connection. The engine
-then pushes callbacks to a browser the same way it does to a Swing client, and
-nothing in the engine changes.
+then pushes callbacks to a browser the same way it does to a Swing client. This
+seam needs no engine change; the patches in `patches/` are fixes and extra data.
 
 ## Callbacks
 

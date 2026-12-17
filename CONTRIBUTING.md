@@ -29,7 +29,7 @@ The gateway's unit tests run inside the image build (`docker compose build`). Th
 ## Upstream XMage
 
 `mage/` is upstream XMage, unchanged in git. Engine changes go in `patches/` as one patch per file, with the reason in
-[`patches/README.md`](patches/README.md). Keep them few and small; a fix that upstream would take belongs upstream too.
+[`patches/README.md`](patches/README.md). Keep each one small and give it a "drop this if upstream fixes it" note; a fix that upstream would take belongs upstream too.
 
 ## Style
 

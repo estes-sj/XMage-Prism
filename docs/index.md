@@ -30,16 +30,19 @@ implemented cards. Two parts show their age:
 | Web gateway | `Mage.Server.WebGateway/` | An in-JVM WebSocket endpoint that speaks JSON and drives the existing server |
 | Browser client | `webclient/` | A React and TypeScript single-page app |
 | Containers | `docker/` | The Dockerfile and compose files for the server, gateway and client |
-| Engine patches | `patches/` | The few small upstream changes the gateway needs, applied to `mage/` at build time |
+| Engine patches | `patches/` | Prism's changes to upstream files and the Prism cards, applied to `mage/` at build time |
 | Upstream XMage | `mage/` | The `magefree/mage` git submodule, pinned to one commit |
 
-The engine is changed only by a handful of small fixes and one opt-in hook, listed in
-`patches/README.md`. The Swing client keeps working next to the browser client.
+Prism also patches the engine: fixes, memory limits for long-running servers, more data for the
+client, and the engine pieces some Prism cards need. Each patch is listed with its reason in
+`patches/README.md`, and [Prism and XMage](Prism-and-XMage) sums them up. The Swing client keeps
+working next to the browser client.
 
 ## Where to start
 
 | I want to | Read |
 |---|---|
+| Know how Prism differs from XMage | [Prism and XMage](Prism-and-XMage) |
 | Play, or try the screen with no server | [The offline demo](Guide-Offline-Demo), [Using the game screen](Guide-Using-the-Client) |
 | Run the server | [Running with Docker](Guide-Running-with-Docker) |
 | Play the computer | [Computer opponents](Guide-Computer-Opponents) |
@@ -50,7 +53,7 @@ The engine is changed only by a handful of small fixes and one opt-in hook, list
 ## Staying close to upstream
 
 This repository holds only the new code. Upstream XMage is the `mage/` git
-submodule, pinned to one commit. The few upstream files the gateway needs changed
+submodule, pinned to one commit. The upstream files Prism changes
 are kept as patches in `patches/`, applied at build time by `patches/apply.sh` and
 listed with their reasons in `patches/README.md`. Updating upstream means moving
 the submodule and checking that the patches still apply.

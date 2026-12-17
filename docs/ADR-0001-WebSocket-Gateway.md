@@ -28,14 +28,14 @@ Swing client.
 
 ## Decision
 
-Option 1. New code lives in `Mage.Server.WebGateway/`. The only changes to upstream
-files are adding the module to the root `pom.xml` and an opt-in startup hook in
-`Mage.Server`, enabled by `xmage.web.enabled=true`.
+Option 1. New code lives in `Mage.Server.WebGateway/`. The gateway itself needs only two
+changes to upstream files: adding the module to the root `pom.xml` and an opt-in startup
+hook in `Mage.Server`, enabled by `xmage.web.enabled=true`. Later patches fix engine bugs
+and add data for the client; `patches/README.md` lists them all.
 
 ## Consequences
 
 - Browser and Swing clients run side by side against one engine.
 - The gateway depends on a few server internals (`Session`, `SessionManagerImpl`,
   `MageServerImpl`), so upstream merges need a quick check of those classes.
-- The JSON protocol becomes the stable contract. That also keeps a later Rust
-  backend possible, see [Future: Rust engine](Architecture-Future-Rust-Engine).
+- The JSON protocol becomes the stable contract.

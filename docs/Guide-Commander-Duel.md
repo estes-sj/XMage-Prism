@@ -1,6 +1,6 @@
 ---
 title: "Playing a Commander duel"
-nav_order: 6
+nav_order: 6.5
 ---
 
 # Playing a Commander duel

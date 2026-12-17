@@ -30,6 +30,20 @@ For comparison, the original Swing client:
 
 More pictures are in [`webclient/src/gallery`](webclient/src/gallery).
 
+## Built on XMage
+
+The rules engine, the cards and the computer players are XMage's. Prism adds:
+
+- A server you run yourself with one `docker compose up`, or play at [xmageprism.com](https://xmageprism.com).
+- Sign-in on other XMage servers (the public XMage beta, XDHS) from the same client.
+- Prism cards: printed cards the pinned XMage does not have yet, each with its own tests.
+- A look based on the original client, plus a 3D table, arenas and themes.
+- Computer opponents with Commander bracket decks, rollback, saved boards and replays.
+- Engine fixes that keep a public server stable, kept as documented patches.
+
+[Prism and XMage](https://estes-sj.github.io/xmage-prism/Prism-and-XMage) lists what comes from XMage, what Prism
+changes and what it adds.
+
 ## Run it
 
 You need Docker with the compose plugin and git.
@@ -59,11 +73,13 @@ The login page also links to an offline demo that needs no server.
 | `Mage.Server.WebGateway/` | A WebSocket and JSON gateway that runs inside the XMage server and drives it. Test tools are in `tools/` |
 | `docker/`, `docker-compose.yml` | The server image (engine, gateway and client), and a test-mode stack for development |
 | `desktop/` | An optional Electron window around the client |
-| `patches/` | The few small changes to upstream XMage the gateway needs, with the reason for each |
+| `patches/` | Prism's changes to upstream XMage, one patch per file with the reason for each, and the Prism cards in `patches/cards` |
 | `mage/` | Upstream [magefree/mage](https://github.com/magefree/mage) as a git submodule, pinned to one commit |
 
 Only the first five folders are code written for this project. `mage/` is upstream's code, unchanged in git. The
-build applies `patches/` to it. See [`patches/README.md`](patches/README.md) for how to update to a newer upstream.
+build applies `patches/` to it: engine fixes, memory limits for long-running servers, more data for the client, and
+the engine pieces some Prism cards need. See [`patches/README.md`](patches/README.md) for each change and for how to
+update to a newer upstream.
 
 ## Develop
 
