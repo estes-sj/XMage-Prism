@@ -272,7 +272,7 @@ test.describe('settings', () => {
   test('the step stops can be changed', async ({ page }) => {
     await open(page, 'board')
     await page.getByTestId('settings-button').click()
-    await page.getByRole('button', { name: 'Steps' }).click()
+    await page.getByTestId('settings').getByRole('button', { name: 'Steps' }).click()
     const upkeep = page.getByLabel('Your turn, upkeep')
     await expect(upkeep).not.toBeChecked()
     await upkeep.check()

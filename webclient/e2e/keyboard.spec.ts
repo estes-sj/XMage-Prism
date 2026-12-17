@@ -62,7 +62,7 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
       await page.keyboard.press('Enter')
     } else if (kind === 'GAME_TARGET') {
       // who starts: the player's own panel
-      await tabTo(page, '.seat.mine .player-panel.hl-target .pp-head, .seat.mine .player-panel.hl-target', 'my player panel', 200)
+      await tabTo(page, '.seat.mine [data-testid=player-target]', 'my player panel', 200)
       await page.keyboard.press('Enter')
     } else if (kind === 'GAME_SELECT') {
       const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
