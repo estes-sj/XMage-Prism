@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CloseIcon } from '../icons'
 
@@ -24,6 +24,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
 /** A centered dialog. The page behind stays visible and hover still works, so cards can be read while choosing. */
 export function Modal({ title, children, onClose: close, wide, footer, testId, className }: Props) {
   const box = useRef<HTMLDivElement>(null)
+  const head = useId()
   const [me] = useState(() => ({}))
   // the X, Escape and a click outside play a short exit before the dialog is taken away
   const [leaving, setLeaving] = useState(false)
@@ -71,9 +72,9 @@ export function Modal({ title, children, onClose: close, wide, footer, testId, c
   // portalled: a panel with backdrop-filter becomes the containing block of fixed children, which pushed lobby dialogs off-centre
   return createPortal(
     <div className={`modal-backdrop ${chained ? 'chained' : ''} ${leaving ? 'leaving' : ''} ${className ?? ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" data-testid={testId}>
+      <div ref={box} tabIndex={-1} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={head} data-testid={testId}>
         <header className="modal-head">
-          <h2>{title}</h2>
+          <h2 id={head}>{title}</h2>
           {onClose && (
             <button className="icon-btn" onClick={onClose} aria-label="Close">
               <CloseIcon size={16} />

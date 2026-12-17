@@ -713,3 +713,35 @@ test('C6: invite copy answers beside the link; a refused copy leaves it selected
   await page.getByTestId('confirm-yes').click({ timeout: 8000 })
   await expect(card).toHaveCount(0)
 })
+
+test('E8: dialogs are named by their heading; a floating window keeps its title bar and Close on screen, and Close returns the focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  const chip = page.locator('.seat.mine [data-testid=graveyard-chip]')
+  await chip.focus()
+  await page.keyboard.press('Enter')
+  const win = page.getByRole('dialog', { name: /Graveyard/ })
+  await expect(win).toBeVisible()
+  const head = win.locator('.float-head')
+  const hb = (await head.boundingBox())!
+  await page.mouse.move(hb.x + 30, hb.y + hb.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(3000, 2000, { steps: 5 })
+  await page.mouse.up()
+  const close = win.getByRole('button', { name: 'Close' })
+  await expect(close).toBeInViewport({ ratio: 1 })
+  // turned to a narrow screen: back in reach
+  await page.setViewportSize({ width: 600, height: 800 })
+  await expect(close).toBeInViewport({ ratio: 1 })
+  await close.click()
+  await expect(win).toHaveCount(0)
+  await expect(chip).toBeFocused()
+  // a modal: the result card
+  await page.evaluate(() => {
+    const store = (globalThis as any).__xmageStore
+    store.setState((s: any) => ({ game: { ...s.game, prompt: null, over: true, end: { won: true, gameInfo: 'You won.', matchInfo: '', additionalInfo: '', wins: 1, loses: 0, winsNeeded: 1, players: [] } } }))
+  })
+  await expect(page.getByRole('dialog', { name: 'You won' })).toBeVisible()
+})

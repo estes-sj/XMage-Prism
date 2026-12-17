@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
@@ -9,7 +9,8 @@ import type { Card } from '../../protocol/dto'
 
 // where each window was last dragged to, so a window opens again where it was closed (for this page load)
 const lastPlace = new Map<string, { x: number; y: number }>()
-const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(x, 0), window.innerWidth - 120), y: Math.min(Math.max(y, 0), window.innerHeight - 40) })
+// the whole title bar, with its Close, stays on the screen: a window wider than the screen keeps its left edge
+const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
 export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
@@ -20,6 +21,20 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     return last ? clamp(last.x, last.y) : { x: Math.max(0, Math.min(start.x, window.innerWidth - Math.min(760, window.innerWidth * 0.7) - 8)), y: start.y }
   })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
+  const win = useRef<HTMLDivElement>(null)
+  const head = useId()
+  const width = () => win.current?.offsetWidth ?? 120
+  // back into reach when the screen shrinks or turns, and the opener gets the keyboard back on close
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    const fit = () => setPos((p) => clamp(p.x, p.y, width()))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => {
+      window.removeEventListener('resize', fit)
+      if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body || win.current?.contains(document.activeElement))) opener.focus()
+    }
+  }, [])
   useEffect(() => {
     if (!onClose) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -28,12 +43,12 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   }, [onClose])
   const move = (e: PointerEvent) => {
     if (!drag.current) return
-    const next = clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy)
+    const next = clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy, width())
     lastPlace.set(place, next)
     setPos(next)
   }
   return (
-    <div className={`float-win ${raised ? 'raised' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" data-testid={testId}>
+    <div ref={win} className={`float-win ${raised ? 'raised' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
       <header
         className="float-head"
         onPointerDown={(e) => {
@@ -44,7 +59,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
         onPointerMove={move}
         onPointerUp={() => (drag.current = null)}
       >
-        <h2>{title}</h2>
+        <h2 id={head}>{title}</h2>
         {onClose && (
           <button className="icon-btn" onClick={onClose} aria-label="Close">
             <CloseIcon size={16} />

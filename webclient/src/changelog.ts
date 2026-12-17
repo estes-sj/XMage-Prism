@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('Dialogs and card windows are named by their heading for screen readers. A dragged card window keeps its whole title bar and Close on screen, also after the window is resized or the phone turned, and closing it puts the keyboard back where it was'),
       fix('Copying an invite link answers right by the link for two seconds; if copying is blocked the link is left selected to copy by hand. Start keeps its own spinner, and a screen reader hears when the last seat fills'),
       fix('The Fill with a computer menu on your waiting table opens above the lobby again, so its choices can be clicked'),
       fix('A passworded table shows a drawn lock and reads Password required, in cards and list, instead of a lock emoji. Your deck\'s colour dots now tell screen readers the colours by name'),
