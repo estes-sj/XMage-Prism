@@ -7,6 +7,7 @@ A set with nothing missing that Prism bundles helped finish prints as "0 (X of Y
 import glob
 import gzip
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -26,8 +27,8 @@ def get(url):
 
 
 def fold(name):
-    # XMage spells names in ASCII (Vox), Scryfall uses the printed name (Võx)
-    return ''.join(c for c in unicodedata.normalize('NFKD', name) if not unicodedata.combining(c)).lower()
+    # XMage spells names in ASCII (Vox, Ratonhnhaketon), Scryfall prints them (Võx, Ratonhnhaké꞉ton)
+    return ''.join(c for c in unicodedata.normalize('NFKD', name) if c.isalnum() or c in ' ,/').lower()
 
 
 bulk = json.loads(get('https://api.scryfall.com/bulk-data/default-cards'))
@@ -37,9 +38,10 @@ if not cards_file.exists():
 sets = {s['code']: s for s in json.loads(get('https://api.scryfall.com/sets'))['data']}
 
 subprocess.run(['git', '-C', root / 'mage', 'fetch', '-q', 'origin', 'master'], check=True)
-listing = subprocess.check_output(['git', '-C', root / 'mage', 'grep', '-h', '-o', 'SetCardInfo("[^"]*"',
+listing = subprocess.check_output(['git', '-C', root / 'mage', 'grep', '-h', 'SetCardInfo("',
                                    'FETCH_HEAD', '--', 'Mage.Sets/src/mage/sets'], text=True)
-have = {fold(line.split('"')[1]) for line in listing.splitlines()}
+# names can hold escaped quotes: Henzie \"Toolbox\" Torre
+have = {fold(m.replace('\\"', '"')) for m in re.findall(r'SetCardInfo\("((?:[^"\\]|\\.)*)"', listing)}
 prism = {fold(json.load(open(m))['name']) for m in glob.glob(str(root / 'patches/cards/*/card.json'))}
 have |= prism
 

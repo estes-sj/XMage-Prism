@@ -239,23 +239,17 @@ those cards during previews, so wait for release before starting it.
 | Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 1 of 80 | |
 | Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 1 of 306 | |
 | Bloomburrow Commander | BLC | 2024-08-02 | 1 of 312 | |
-| Assassin's Creed | ACR | 2024-07-05 | 1 of 138 | |
 | Modern Horizons 3 Commander | M3C | 2024-06-14 | 1 of 320 | |
 | Double Masters 2022 | 2X2 | 2022-07-08 | 1 of 332 | |
-| New Capenna Commander | NCC | 2022-04-29 | 1 of 350 | |
 | The List | PLST | 2020-09-26 | 8 of 5307 | |
-| Secret Lair Drop | SLD | 2019-12-02 | 1 of 1780 | |
-| Masters 25 | A25 | 2018-03-16 | 1 of 249 | |
 | Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | |
 | Conspiracy | CNS | 2014-06-06 | 19 of 210 | |
-| Commander 2013 | C13 | 2013-11-01 | 1 of 341 | |
 | Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | |
 | Eventide | EVE | 2008-07-25 | 1 of 180 | |
 | Champions of Kamigawa | CHK | 2004-10-01 | 1 of 291 | |
 | Fifth Dawn | 5DN | 2004-06-04 | 1 of 165 | |
 | Judgment | JUD | 2002-05-27 | 1 of 143 | |
 | Torment | TOR | 2002-02-04 | 1 of 143 | |
-| Portal Three Kingdoms | PTK | 1999-05-01 | 2 of 170 | |
 | Tempest | TMP | 1997-10-14 | 3 of 335 | |
 | Fifth Edition | 5ED | 1997-03-24 | 1 of 434 | |
 | Visions | VIS | 1997-02-03 | 1 of 167 | |
