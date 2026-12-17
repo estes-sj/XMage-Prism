@@ -354,6 +354,8 @@ export interface PermanentState {
     /** the printed power and toughness, null when there is nothing to compare against (face down, a copy) */
     printedPower?: string | null;
     printedToughness?: string | null;
+    /** the owner's name when another player controls the permanent */
+    owner?: string | null;
 }
 
 export interface PtChange {

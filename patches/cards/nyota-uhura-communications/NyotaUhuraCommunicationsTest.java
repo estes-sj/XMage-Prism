@@ -31,6 +31,12 @@ public class NyotaUhuraCommunicationsTest extends CardTestPlayerBase {
         assertHandCount(playerA, "Forest", 1);
     }
 
+    @Test public void showsTheChosenNumber() {
+        uhura("X=3");
+        execute();
+        Assert.assertTrue(getPermanent(CARD, playerA).getRules(currentGame).stream().anyMatch(r -> r.contains("Chosen number: 3")));
+    }
+
     @Test public void noDrawWhenItDoesNot() {
         uhura("X=3");
         execute();

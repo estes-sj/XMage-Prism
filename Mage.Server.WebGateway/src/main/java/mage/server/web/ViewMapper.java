@@ -358,7 +358,8 @@ final class ViewMapper {
                     p.getRestrictions() == null ? List.of() : new ArrayList<>(p.getRestrictions()),
                     p.getPtChanges().stream().map(x -> new Dto.PtChange(x.source, x.label, x.power, x.toughness, x.thisTurn)).collect(Collectors.toList()),
                     printed == null ? null : p.getOriginal().getPower(),
-                    printed == null ? null : p.getOriginal().getToughness());
+                    printed == null ? null : p.getOriginal().getToughness(),
+                    p.getNameOwner() == null || p.getNameOwner().isEmpty() ? null : p.getNameOwner());
         }
         return new Dto.Card(
                 str(c.getId()),

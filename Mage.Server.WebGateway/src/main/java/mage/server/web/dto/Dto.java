@@ -50,7 +50,9 @@ public final class Dto {
             List<PtChange> ptChanges,
             /** the printed power and toughness, null when there is nothing to compare against (face down, a copy) */
             String printedPower,
-            String printedToughness) {
+            String printedToughness,
+            /** the owner's name when another player controls the permanent, null otherwise */
+            String owner) {
     }
 
     /** One effect's change to a permanent's power and toughness: +1/+0 from Hraesvelgr of the First Brood. */

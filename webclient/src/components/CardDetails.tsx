@@ -25,7 +25,20 @@ export function CardDetails({ card }: { card: Card }) {
   return (
     <div className="inspector-text">
       <div className="inspector-title">
-        <span className="name">{name}{!card.faceDown && (card.source ?? card).prismImplemented && <PrismBadge />}</span>
+        <span className="name">
+          {!card.faceDown && (card.source ?? card).prismImplemented ? (
+            // the badge wraps with the name's last word, never onto a line of its own
+            <>
+              {name.slice(0, name.lastIndexOf(' ') + 1)}
+              <span className="nowrap">
+                {name.slice(name.lastIndexOf(' ') + 1)}
+                <PrismBadge />
+              </span>
+            </>
+          ) : (
+            name
+          )}
+        </span>
         <ManaCost cost={card.manaCost} size={15} />
       </div>
       <div className="inspector-type">{card.ability || card.source ? 'Ability' : typeLine}</div>
@@ -87,6 +100,7 @@ export function CardDetails({ card }: { card: Card }) {
         )}
         {card.token && <span className="meta-chip">Token</span>}
         {controller && players.length > 1 && <span className="meta-chip">Controlled by {controller}</span>}
+        {perm?.owner && <span className="meta-chip gold">Owned by {perm.owner}</span>}
       </div>
       {host && <div className="inspector-note">Attached to {host.name}</div>}
       {attachments.length > 0 && <div className="inspector-note">Attached: {attachments.join(', ')}</div>}

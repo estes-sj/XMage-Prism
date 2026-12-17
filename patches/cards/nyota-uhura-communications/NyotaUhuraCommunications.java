@@ -88,6 +88,14 @@ class NyotaUhuraCommunicationsChooseEffect extends OneShotEffect {
         int number = player.getAmount(0, 10, "Choose a number between 0 and 10", source, game);
         game.informPlayers(CardUtil.getSourceLogName(game, source) + ": " + player.getLogName() + " chose " + number);
         game.getState().setValue(source.getSourceId().toString() + KEY, number);
+        // shown with the card's rules, as upstream does for Haktos the Unscarred
+        Permanent permanent = game.getPermanentEntering(source.getSourceId());
+        if (permanent == null) {
+            permanent = game.getPermanent(source.getSourceId());
+        }
+        if (permanent != null) {
+            permanent.addInfo("chosen number", CardUtil.addToolTipMarkTags("Chosen number: " + number), game);
+        }
         return true;
     }
 }

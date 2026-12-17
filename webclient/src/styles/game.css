@@ -939,6 +939,9 @@ button.chip.action:hover {
   font-weight: 700;
   font-size: 16px;
 }
+.inspector-title .nowrap {
+  white-space: nowrap;
+}
 .inspector-type {
   color: var(--muted);
   font-size: 12px;

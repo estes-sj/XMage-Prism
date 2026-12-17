@@ -26,6 +26,9 @@ export const CHANGES: Version[] = [
     date: '2026-12-16',
     items: [
       feature('The last 23 Star Trek cards that XMage did not have yet now play, each with the ◆ badge, so every card of Star Trek and Star Trek: Commander is in: Blastoneuron, Brazen Bluff, Captain Benjamin Sisko, Combadge, Dominion Saboteur, Elim Garak, Simple Tailor, Gabriel Lorca, Mirror Menace, Gwyndala, the Progeny, Jett Reno, Problem Solver, Lwaxana Troi, Charming Guest, Marooned, Melkotian Adjudicator, Mirror Universe Intrusion, Obsidian Order Operative, Overflow Submatrix, Q, Stacking the Deck, Scotty, Miracle Worker, Seven of Nine, Tell Me What You See, The Caretaker, The Holodeck (outside the game means your sideboard), Vulcan Mind-Meld and Zefram Cochrane, Warp Pioneer'),
+      fix('The ◆ Prism tag in a card\'s hover text stays beside the end of the name instead of wrapping onto a line of its own'),
+      feature('Nyota Uhura, Communications shows the number chosen for her in her hover text'),
+      feature('A permanent you control that another player owns says whose it is in its hover text, such as Owned by Maelis'),
       fix('In the deck editor\'s Find cards panel, a selected filter such as ◆ Prism cards is readable again: its text was dark on a dark fill'),
       fix('The Cards and List buttons of Find cards stay together when the panel is narrow, instead of List wrapping onto its own line'),
       feature('Facing a dilemma works: choosing one or more modes of a modal spell or ability now triggers the Star Trek cards that care about it'),
