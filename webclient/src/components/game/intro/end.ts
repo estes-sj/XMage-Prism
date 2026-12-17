@@ -495,9 +495,10 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
     }
   }
   function score(ac: BaseAudioContext, out: AudioNode, t0: number, from: number) {
-    const x = mixer(ac, out, t0, o.speed, from)
-    const { at, live, gain, filt, osc, noise, route, ping, bell, hitEnv, panner } = x
     const kind = o.outcome
+    // a win has the smaller hall; the others keep the shared one
+    const x = mixer(ac, out, t0, o.speed, from, kind === 'won' ? 0.32 : 0.55)
+    const { at, live, gain, filt, osc, noise, route, ping, bell, hitEnv, panner } = x
     const brass = (freqs: number[], s: number, dur: number, peak: number, cutoff: number, att = 0.015) => {
       const lp = filt('lowpass', cutoff, 1.3)
       const g = gain()
@@ -619,11 +620,11 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
       const s = STRIKE
       if (kind === 'won') {
         x.strike(s, 1, 0.5, 0.04)
-        brass([65.4, 98, 130.8, 164.8, 196], s, 1.0, 0.45, 2600)
+        brass([65.4, 98, 130.8, 164.8, 196], s, 1.0, 0.36, 1850)
         // brass call: G C E, then G held over C and E
         ;[[196, 0.3, 0.14], [261.6, 0.44, 0.14], [329.6, 0.58, 0.14]].forEach(([f, d, du]) => brass([f, f / 2], s + d, du + 0.1, 0.3, 2200, 0.01))
-        brass([392, 329.6, 261.6, 130.8], s + 0.72, 1.8, 0.34, 2400, 0.03)
-        for (let k = 0; k < 16; k++) ping([2093, 2349, 2637, 3136, 3520][k % 5], s + 0.25 + k * 0.07 + Math.random() * 0.03, 0.03, 0.6, (Math.random() - 0.5) * 1.4, 1)
+        brass([392, 329.6, 261.6, 130.8], s + 0.72, 1.8, 0.29, 1750, 0.03)
+        for (let k = 0; k < 5; k++) ping([2093, 2349, 2637, 3136, 3520][k % 5], s + 0.25 + k * 0.07 + Math.random() * 0.03, 0.017, 0.46, (Math.random() - 0.5) * 1.4, 1)
         choir([130.8, 196, 261.6, 329.6], s + 0.1, 2.6, 0.08, AH)
       } else if (kind === 'lost') {
         const k = osc('sine', 80, s, 1.6)
@@ -658,6 +659,7 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
       route(g, 1, 0.3)
       if (kind !== 'lost') [[1318.5, 0.25], [1975.5, 0.33]].forEach(([f, d]) => ping(f, CARD + d, 0.04, 0.5, 0, 0.6))
     }
+    if (kind === 'won') accents(ac, x, true)
     return x.bus
   }
 
@@ -694,5 +696,84 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
         p.style.opacity = ''
       }
     },
+  }
+}
+
+/**
+ * The approved accent over a win or a loss, on the score's own clock and bus (after its compressor and hall), so its
+ * fade, stop, mute and skip follow the score. Each part plays only if the score has not been skipped past it.
+ * Win: rings on G C E G from the 98 Hz impact at the strike, a glint at 2.043 s. Loss: a metal ring at 1.16 s, a 107 Hz
+ * body and seven falling fragments at the strike, then low air.
+ */
+function accents(ac: BaseAudioContext, x: ReturnType<typeof mixer>, win: boolean) {
+  const { at, live, bus, noise: source } = x
+  // a small room of alternating early reflections, as the design has
+  const dry = ac.createGain()
+  dry.connect(bus)
+  for (let i = 0; i < 20; i++) {
+    const t = 0.012 + i * 0.007 + Math.random() * 0.006
+    const d = ac.createDelay(0.2)
+    d.delayTime.value = t
+    const g = ac.createGain()
+    g.gain.value = (i % 2 ? 1 : -1) * 0.26 * Math.exp(-t * 18)
+    const p = ac.createStereoPanner()
+    p.pan.value = i % 2 ? 1 : -1
+    dry.connect(d).connect(g).connect(p).connect(bus)
+  }
+  const panned = (pan: number) => {
+    const p = ac.createStereoPanner()
+    p.pan.value = clamp(pan, -1, 1)
+    p.connect(dry)
+    return p
+  }
+  /** a sine that bends from f + bend to f, rising over `attack` and dying over `life` */
+  const tone = (t: number, f: number, g: number, life: number, pan = 0, attack = 0.001, bend = 0, rate = 0.016) => {
+    if (!live(t)) return
+    const o = ac.createOscillator()
+    o.frequency.setValueAtTime(f + bend, at(t))
+    if (bend) o.frequency.setTargetAtTime(f, at(t), rate)
+    const e = ac.createGain()
+    e.gain.setValueAtTime(0, at(t))
+    e.gain.linearRampToValueAtTime(g, at(t) + attack)
+    e.gain.setTargetAtTime(0, at(t) + attack, life)
+    o.connect(e).connect(panned(pan))
+    o.start(at(t))
+    o.stop(at(t) + life * 6 + attack)
+  }
+  const ring = (t: number, f: number, g: number, life: number, pan = 0, ratio = [1, 2.009, 3.97, 5.41, 7.06]) =>
+    ratio.forEach((r, i) => tone(t + 0.0003 * i, f * r, g * [1, 0.36, 0.16, 0.095, 0.05][i], life / (1 + i * 0.67), pan, 0.0008 + i * 0.0002))
+  /** filtered noise between lo and hi */
+  const air = (t: number, len: number, g: number, lo: number, hi: number, pan: number, rise: number, dec: number) => {
+    if (!live(t)) return
+    const hp = ac.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = lo
+    const lp1 = ac.createBiquadFilter()
+    lp1.type = 'lowpass'
+    lp1.frequency.value = hi
+    const lp2 = ac.createBiquadFilter()
+    lp2.type = 'lowpass'
+    lp2.frequency.value = hi
+    const e = ac.createGain()
+    e.gain.setValueAtTime(0, at(t))
+    e.gain.setTargetAtTime(g, at(t), rise)
+    e.gain.setTargetAtTime(0, at(t) + rise * 2, dec)
+    source(t, len).connect(hp).connect(lp1).connect(lp2).connect(e).connect(panned(pan))
+  }
+  const body = (t: number, g: number, f: number, p = 0) => {
+    tone(t, f, g, 0.054, p, 0.0016, f * 1.55, 0.008)
+    tone(t + 0.003, f * 1.97, g * 0.42, 0.04, p, 0.002, 22)
+    ring(t, f * 3.52, g * 0.28, 0.018, p, [1, 1.38, 2.8, 4.25])
+    air(t, 0.086, g * 2.2, 160, 1040, p, 0.001, 0.018)
+  }
+  if (win) {
+    ;[392, 523.25, 659.25, 783.99].forEach((f, i) => ring([1.7, 2.0, 2.14, 2.42][i], f, 0.078, 0.215, (i % 2 ? 1 : -1) * 0.26))
+    body(1.7, 0.16, 98)
+    ring(2.043, 1318.51, 0.044, 0.183, 0.17)
+  } else {
+    ring(1.16, 196, 0.112, 0.13, -0.12, [1, 1.53, 2.68, 4.37])
+    body(1.696, 0.162, 107)
+    for (let i = 0; i < 7; i++) ring(1.7 + i * 0.047, 880 / (1 + i * 0.175), 0.051 / (1 + i * 0.25), 0.064, (i % 2 ? -1 : 1) * 0.39, [1, 1.37, 2.39])
+    air(1.83, 0.75, 0.17, 80, 750, 0.13, 0.059, 0.23)
   }
 }

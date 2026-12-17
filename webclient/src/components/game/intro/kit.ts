@@ -132,9 +132,10 @@ function assets(ac: BaseAudioContext): Assets {
 
 /**
  * The building blocks of a score: everything goes through one compressor and a hall into `bus`. Times are in seconds of
- * the animation; `from` skips what came before it (after a skip) and `sp` follows the animation speed.
+ * the animation; `from` skips what came before it (after a skip) and `sp` follows the animation speed. `hall` is the
+ * reverb return of this one score.
  */
-export function mixer(ac: BaseAudioContext, out: AudioNode, t0: number, sp: number, from: number) {
+export function mixer(ac: BaseAudioContext, out: AudioNode, t0: number, sp: number, from: number, hall = 0.55) {
   const A = assets(ac)
   const at = (s: number) => t0 + Math.max(0, s - from) / sp
   const live = (s: number) => s >= from
@@ -154,7 +155,7 @@ export function mixer(ac: BaseAudioContext, out: AudioNode, t0: number, sp: numb
   const rev = ac.createConvolver()
   rev.buffer = A.ir
   const wet = ac.createGain()
-  wet.gain.value = 0.55
+  wet.gain.value = hall
   rev.connect(wet).connect(comp)
   const gain = (v = 0) => {
     const g = ac.createGain()

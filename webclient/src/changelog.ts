@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      feature('The Modern Victory score is brighter and closer: a smaller hall, softer brass, five high pings instead of sixteen, and gold rings on G, C, E and G with a glint as the strike lands. The Classic sounds are unchanged'),
       fix('A big combat no longer plays for seconds after the damage: twenty attackers draw at most three representative strikes, over within about half a second, with one life loss per player, and the life totals are right the moment you act again. Every hit still sounds as before'),
       fix('With reduced motion asked by your system, the loading mark now stands still while its text says what is happening, and Settings says the system is overriding the animations, greying out speed and shake while keeping your choices for later. The sign-in wall drifts in once and holds still, and waits use one eased sweep instead of three spinning rings'),
       fix('A gallery screenshot now closes with Escape or its Close button, shows its caption as a title, and puts the keyboard back on its thumbnail'),
