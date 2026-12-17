@@ -23,8 +23,9 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.9.0',
-    date: '2026-12-16',
+    date: '2026-12-17',
     items: [
+      feature('19 cards from Mystery Booster Commander Edition that XMage did not have yet now play, each with the ◆ badge: Dragon\'s Smile, Glava, Five-Advents Mage, Gustha Ebbasdotter, Itazura, Lingering Wick, Jabs, Mistress of Mockery, Kuroki, Thief of Talents, Massimo, the Magician, Matoc, Lavamancer, Miss Highwater, Olinda the Oblivious, Sahir, Visitor in Darkness, Sash and Waistcoat, Unmen, The Madcap Jester, The Unluckiest Planeswalker, The Weaver King, Thomil, the Destroyer, Tresserhorn\'s Lord, Returned, Venser, Visionary Traveler and Yume, Chronicler of Valor'),
       feature('The last 23 Star Trek cards that XMage did not have yet now play, each with the ◆ badge, so every card of Star Trek and Star Trek: Commander is in: Blastoneuron, Brazen Bluff, Captain Benjamin Sisko, Combadge, Dominion Saboteur, Elim Garak, Simple Tailor, Gabriel Lorca, Mirror Menace, Gwyndala, the Progeny, Jett Reno, Problem Solver, Lwaxana Troi, Charming Guest, Marooned, Melkotian Adjudicator, Mirror Universe Intrusion, Obsidian Order Operative, Overflow Submatrix, Q, Stacking the Deck, Scotty, Miracle Worker, Seven of Nine, Tell Me What You See, The Caretaker, The Holodeck (outside the game means your sideboard), Vulcan Mind-Meld and Zefram Cochrane, Warp Pioneer'),
       fix('The ◆ Prism tag in a card\'s hover text stays beside the end of the name instead of wrapping onto a line of its own'),
       feature('Nyota Uhura, Communications shows the number chosen for her in her hover text'),

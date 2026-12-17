@@ -1,0 +1,14 @@
+{
+  "name": "Miss Highwater",
+  "oracleId": "75d7f864-1240-43f5-8dd5-a5f7577bfa5b",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "16",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MissHighwater",
+  "source": "prism",
+  "tests": [
+    "MissHighwaterTest",
+    "MissHighwaterMultiplayerTest"
+  ]
+}

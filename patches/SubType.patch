@@ -1,0 +1,12 @@
+diff --git a/Mage/src/main/java/mage/constants/SubType.java b/Mage/src/main/java/mage/constants/SubType.java
+index 5c79fddde8..686010c6ca 100644
+--- a/Mage/src/main/java/mage/constants/SubType.java
++++ b/Mage/src/main/java/mage/constants/SubType.java
+@@ -612,6 +612,7 @@ public enum SubType {
+     TEFERI("Teferi", SubTypeSet.PlaneswalkerType),
+     TEYO("Teyo", SubTypeSet.PlaneswalkerType),
+     TEZZERET("Tezzeret", SubTypeSet.PlaneswalkerType),
++    THOMIL("Thomil", SubTypeSet.PlaneswalkerType),
+     TIBALT("Tibalt", SubTypeSet.PlaneswalkerType),
+     TYVAR("Tyvar", SubTypeSet.PlaneswalkerType),
+     UGIN("Ugin", SubTypeSet.PlaneswalkerType),

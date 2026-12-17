@@ -1,0 +1,13 @@
+{
+  "name": "Glava, Five-Advents Mage",
+  "oracleId": "94d9a596-96b3-4fd6-b3f9-62920929c668",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "29",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GlavaFiveAdventsMage",
+  "source": "prism",
+  "tests": [
+    "GlavaFiveAdventsMageTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Massimo, the Magician",
+  "oracleId": "aa27c281-b909-4274-8216-6fd0be78b3c9",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "45",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MassimoTheMagician",
+  "source": "prism",
+  "tests": [
+    "MassimoTheMagicianTest"
+  ]
+}

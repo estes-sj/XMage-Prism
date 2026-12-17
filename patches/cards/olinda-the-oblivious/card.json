@@ -1,0 +1,13 @@
+{
+  "name": "Olinda the Oblivious",
+  "oracleId": "6ec8a9b8-233f-4de5-8f4c-3d677fbf2f30",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "17",
+  "rarity": "RARE",
+  "class": "mage.cards.o.OlindaTheOblivious",
+  "source": "prism",
+  "tests": [
+    "OlindaTheObliviousTest"
+  ]
+}

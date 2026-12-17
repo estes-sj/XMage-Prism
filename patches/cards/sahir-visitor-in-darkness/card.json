@@ -1,0 +1,13 @@
+{
+  "name": "Sahir, Visitor in Darkness",
+  "oracleId": "e1a8f5cf-9b59-46c6-8e41-6e44225ec0f4",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "18",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SahirVisitorInDarkness",
+  "source": "prism",
+  "tests": [
+    "SahirVisitorInDarknessTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Matoc, Lavamancer",
+  "oracleId": "bbe79ca2-8f05-4f1b-b5d3-84724d3eff3a",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "25",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MatocLavamancer",
+  "source": "prism",
+  "tests": [
+    "MatocLavamancerTest"
+  ]
+}

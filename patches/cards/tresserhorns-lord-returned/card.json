@@ -1,0 +1,13 @@
+{
+  "name": "Tresserhorn's Lord, Returned",
+  "oracleId": "11cc638c-b1c5-4b73-8eac-00cac6ae32b6",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "52",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TresserhornsLordReturned",
+  "source": "prism",
+  "tests": [
+    "TresserhornsLordReturnedTest"
+  ]
+}

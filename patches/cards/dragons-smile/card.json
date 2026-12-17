@@ -1,0 +1,13 @@
+{
+  "name": "Dragon's Smile",
+  "oracleId": "e7611ef9-e5fc-45eb-bc3f-4358a27107fd",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "22",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DragonsSmile",
+  "source": "prism",
+  "tests": [
+    "DragonsSmileTest"
+  ]
+}

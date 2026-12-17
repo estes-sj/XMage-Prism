@@ -1,0 +1,16 @@
+{
+  "name": "Thomil, the Destroyer",
+  "oracleId": "fd769cfb-668c-4557-a907-c6c17539c96a",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "19",
+  "rarity": "RARE",
+  "class": "mage.cards.t.ThomilTheDestroyer",
+  "source": "prism",
+  "enginePatches": [
+    "SubType.patch"
+  ],
+  "tests": [
+    "ThomilTheDestroyerTest"
+  ]
+}

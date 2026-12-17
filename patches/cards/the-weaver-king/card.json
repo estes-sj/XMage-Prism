@@ -1,0 +1,13 @@
+{
+  "name": "The Weaver King",
+  "oracleId": "ed1a6d06-436b-45c0-979c-7802246eeb9e",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "56",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheWeaverKing",
+  "source": "prism",
+  "tests": [
+    "TheWeaverKingTest"
+  ]
+}

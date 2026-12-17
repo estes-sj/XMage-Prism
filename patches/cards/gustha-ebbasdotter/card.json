@@ -1,0 +1,13 @@
+{
+  "name": "Gustha Ebbasdotter",
+  "oracleId": "a0a8c04e-3ce7-4945-a6af-7e40a990c82c",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "10",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GusthaEbbasdotter",
+  "source": "prism",
+  "tests": [
+    "GusthaEbbasdotterTest"
+  ]
+}

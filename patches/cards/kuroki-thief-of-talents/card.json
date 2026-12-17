@@ -1,0 +1,13 @@
+{
+  "name": "Kuroki, Thief of Talents",
+  "oracleId": "ce70f16c-ea45-4f1d-aafb-34a5d05d31e7",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "15",
+  "rarity": "RARE",
+  "class": "mage.cards.k.KurokiThiefOfTalents",
+  "source": "prism",
+  "tests": [
+    "KurokiThiefOfTalentsTest"
+  ]
+}

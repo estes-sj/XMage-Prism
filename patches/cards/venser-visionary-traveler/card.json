@@ -1,0 +1,13 @@
+{
+  "name": "Venser, Visionary Traveler",
+  "oracleId": "f4a64308-5f24-47c0-83f9-ee16a3b4f143",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "55",
+  "rarity": "RARE",
+  "class": "mage.cards.v.VenserVisionaryTraveler",
+  "source": "prism",
+  "tests": [
+    "VenserVisionaryTravelerTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Sash and Waistcoat, Unmen",
+  "oracleId": "2ff470ee-4532-4ded-a684-a2c0d1253fb3",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "11",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SashAndWaistcoatUnmen",
+  "source": "prism",
+  "tests": [
+    "SashAndWaistcoatUnmenTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "The Unluckiest Planeswalker",
+  "oracleId": "c7ea2ce7-f684-44a2-94b2-d4aa7353f6fc",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "26",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheUnluckiestPlaneswalker",
+  "source": "prism",
+  "tests": [
+    "TheUnluckiestPlaneswalkerTest"
+  ]
+}

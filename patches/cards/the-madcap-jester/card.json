@@ -1,0 +1,13 @@
+{
+  "name": "The Madcap Jester",
+  "oracleId": "60f3857d-2dcd-427e-aa0f-e2028bbc5acc",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "44",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheMadcapJester",
+  "source": "prism",
+  "tests": [
+    "TheMadcapJesterTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Itazura, Lingering Wick",
+  "oracleId": "55b45ac9-9ce7-4d17-9efb-3c0c51482950",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "41",
+  "rarity": "RARE",
+  "class": "mage.cards.i.ItazuraLingeringWick",
+  "source": "prism",
+  "tests": [
+    "ItazuraLingeringWickTest"
+  ]
+}

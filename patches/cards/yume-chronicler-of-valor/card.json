@@ -1,0 +1,13 @@
+{
+  "name": "Yume, Chronicler of Valor",
+  "oracleId": "f6841a6f-7dd3-4976-9891-539189c0e148",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "6",
+  "rarity": "RARE",
+  "class": "mage.cards.y.YumeChroniclerOfValor",
+  "source": "prism",
+  "tests": [
+    "YumeChroniclerOfValorTest"
+  ]
+}

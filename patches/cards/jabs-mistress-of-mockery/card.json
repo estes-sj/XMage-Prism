@@ -1,0 +1,13 @@
+{
+  "name": "Jabs, Mistress of Mockery",
+  "oracleId": "723959e1-8356-4fdb-99e2-818df317dc72",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "23",
+  "rarity": "RARE",
+  "class": "mage.cards.j.JabsMistressOfMockery",
+  "source": "prism",
+  "tests": [
+    "JabsMistressOfMockeryTest"
+  ]
+}
