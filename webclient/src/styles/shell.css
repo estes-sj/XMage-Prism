@@ -2443,6 +2443,14 @@
     flex: 0 0 96px;
     height: 72px;
   }
+  /* the whole name on two lines, not cut after a word */
+  .shelf .deck-chip > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 13px;
+  }
   .game-sum dl {
     gap: 4px 12px;
   }

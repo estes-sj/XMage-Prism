@@ -274,7 +274,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
         </button>
       </div>
       <div className="deck-links muted small-text">
-        <span>Click a deck to play it</span>·
+        <span>Click a deck to load it</span>·
         <button className="link" onClick={openEditor} data-testid="open-editor">
           Edit in deck editor
         </button>
@@ -363,6 +363,7 @@ const DEFAULT_OPTIONS = {
 function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t: string) => void }) {
   const serverState = useStore((s) => s.serverState)
   const deckText = useStore((s) => s.deckText)
+  const setStarter = useStore((s) => s.setDeckText)
   const createTable = useStore((s) => s.createTable)
   const username = useStore((s) => s.username)
   const [gameType, setGameType] = useKept('lobby.gameType', COMMANDER_GAME)
@@ -895,6 +896,20 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       </div>
       <DeckBox deckType={deckType} onChecked={setChecked} />
       <div className="go">
+        {!deckText.trim() && (
+          <div className="deck-fix small-text" data-testid="starter-pair">
+            <span>New here?</span>
+            <button
+              className="small"
+              onClick={() => {
+                fill('Two Player Duel', 'Constructed - Freeform', 2)
+                setStarter(SAMPLE_DECKS[0].text)
+              }}
+            >
+              Choose a Duel with {SAMPLE_DECKS[0].name.replace(/ \(\d+\)$/, '')}
+            </button>
+          </div>
+        )}
         {fix && (
           <div className="deck-fix small-text" data-testid="deck-fix" role="status">
             <span className="bad">✗ {fix.reason}</span>
