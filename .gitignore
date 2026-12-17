@@ -6,4 +6,6 @@ dist/
 
 # local settings for docker compose, holds secrets
 .env
+docker-compose.override.yml
+shannon-report/
 /Mage.Server.WebGateway/src/main/resources/prism-cards.txt

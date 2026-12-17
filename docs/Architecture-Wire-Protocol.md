@@ -132,9 +132,9 @@ These follow the same pattern. Their payloads are the records in `Dto.java`, and
 
 ## Bots
 
-An outside computer player, such as Oxide (the separate `xmage-oxide` project, written in Rust), is a WebSocket client like the
+An outside computer player, a program in any language, is a WebSocket client like the
 browser. It signs in with `connect` and a `botKey` from the server's `BOT_KEYS`, and the engine sees it as a person. The
-lobby offers it as **Oxide (bot)** while one is signed in and free. When a person picks it, the gateway sends it
+lobby offers it as a computer choice while one is signed in and free. When a person picks it, the gateway sends it
 `botInvite` and the bot joins the table; it sends `botReady` when it is free again.
 
 To look ahead without cheating, a bot asks the gateway for a search tree over copies of the current game: `simOpen`

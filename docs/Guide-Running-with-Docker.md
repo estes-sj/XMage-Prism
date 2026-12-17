@@ -91,7 +91,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `OPENAI_MODEL` | The model for those suggestions, `gpt-4.1-mini` when unset |
 | `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
 | `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB |
-| `TOKEN_ART_NAMES` | Registered names that may upload and use their own token art, comma separated. Restart the server after a change. `*` lets every name in, guests too, which is meant for test servers. Empty: nobody. `DONORS` is the old name and is still read while this one is empty |
+| `TOKEN_ART_NAMES` | Registered names that may upload and use their own token art, comma separated. Restart the server after a change. `*` lets every name in, guests too, which is meant for test servers. Empty: nobody. |
 | `TRUSTED_PROXIES` | Your own proxies (nginx, cloudflared) as the server sees them, comma separated. Only they may name the player's address with `CF-Connecting-IP` or `X-Forwarded-For`, and only they skip the person check when they send neither. Empty: any private address, which is fine unless other machines on your LAN can reach the port |
 | `DOCS_URL` | Where the Documentation links go, this documentation site when unset |
 | `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
@@ -100,8 +100,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `REMOTE_CUSTOM` | `true` lets players type the address of any other public XMage server. Addresses on this machine or a private network are always refused |
 | `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` | Cloudflare Turnstile on the sign-in and on registering a name, see below. On only when both are set |
 | `TURNSTILE_HOSTNAMES` | The page hosts a Turnstile token may come from, comma separated. Empty allows any |
-| `BOT_KEYS` | Keys that outside computer players such as Oxide sign in with, comma separated. Empty: no outside bots |
-| `OXIDE_BOT_KEY`, `OXIDE_DIR` | For the `oxide` service: its key (one of `BOT_KEYS`), and the folder of the Oxide repository, `../xmage-oxide` when unset |
+| `BOT_KEYS` | Keys that outside computer players sign in with, comma separated. Empty: no outside bots |
 
 ## Signing in on other servers
 
@@ -114,8 +113,8 @@ name stay on this server.
 ## Behind a proxy or Cloudflare
 
 The gateway records each web player's address for the sign-in limits and Turnstile. Behind nginx, Cloudflare or another
-proxy it reads `CF-Connecting-IP` or `X-Forwarded-For`, but only when the connection itself comes from a private address,
-so a player who reaches the port directly cannot fake one. Do not publish port 8080 to the internet next to the proxy.
+proxy it reads `CF-Connecting-IP` or `X-Forwarded-For`, but only when the connection itself comes from `TRUSTED_PROXIES`
+(any private address when that is empty), so a player who reaches the port directly cannot fake one. Do not publish port 8080 to the internet next to the proxy.
 
 **Turnstile:** with `TURNSTILE_SITEKEY` and `TURNSTILE_SECRET` set, the sign-in page shows Cloudflare's check for guests
 and for registering a name. A passed check earns a signed pass for that address that lasts 12 hours, which reconnects and
@@ -125,14 +124,8 @@ the token, so try it with real keys.
 
 ## Computer players from outside
 
-Oxide, a computer player written in Rust, lives in its own repository. Clone it next to this one (or set `OXIDE_DIR`), put
-a key in `BOT_KEYS` and the same key in `OXIDE_BOT_KEY`, then start it with the `bots` profile:
-
-```bash
-docker compose --profile bots up -d --build
-```
-
-The lobby offers **Oxide (bot)** while it is signed in and free. Any program can be a bot the same way, see
+A program outside the server can play as a computer. Put a key in `BOT_KEYS` and give the same key to the program. The
+lobby offers it as a computer choice while it is signed in and free. The protocol is in
 [Bots](Architecture-Wire-Protocol#bots).
 
 ## Message of the day

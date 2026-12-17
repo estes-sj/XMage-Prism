@@ -11,8 +11,9 @@ picks its deck. **Set each computer…** (or **More computer settings…** with 
 computer its own kind, skill, deck, bracket and colours. On a table waiting for players, a computer can also be added to
 an open seat.
 
-There are up to three kinds of computer player. Mad and Monte Carlo come from upstream XMage; Oxide is our own and is
-only offered while the server has one signed in. This page explains how each one decides and what the skill changes.
+There are two kinds of computer player, Mad and Monte Carlo, both from upstream XMage. A server can also let an outside
+program play as a computer, see [Bots](Architecture-Wire-Protocol#bots). This page explains how each one decides and
+what the skill changes.
 
 ## Decks for the computer
 
@@ -64,18 +65,6 @@ Monte Carlo (`ComputerPlayerMCTS` in `Mage.Server.Plugins/Mage.Player.AIMCTS`) i
   `ComputerPlayerMCTS.patch`, see `patches/README.md`).
 - Cost: it uses every CPU core while it thinks. Several Monte Carlo games at the same time slow the whole server.
 
-## Oxide
-
-Oxide (shown as **Oxide (bot)**) is a computer player written in Rust. It runs as its own program and joins games through
-the web gateway like a person, so the engine sees it as a human seat, and the board shows it with the computer tag.
-
-- It looks ahead on copies of the game that the gateway makes for it. Hidden cards in those copies are shuffled, so it
-  never sees your hand or its next draw, and it searches several such worlds.
-- The skill sets how long it thinks and how many worlds it searches.
-- It is only offered while an Oxide is signed in and free. A server turns it on with `BOT_KEYS`, see
-  [Running with Docker](Guide-Running-with-Docker#computer-players-from-outside), and the bot protocol is in
-  [Wire protocol](Architecture-Wire-Protocol#bots).
-
 ## Skill
 
 The skill goes to the engine unchanged. The gateway keeps it between 1 and 10 and uses 2 when none is sent, the default of the
@@ -100,6 +89,6 @@ original client. Monte Carlo has a lower limit of 4: the lobby offers it from 4 
 - **Monte Carlo:** the skill only sets the think time, skill × 2 seconds. More time means more playouts and steadier choices.
 - The think times are upper limits. Mad usually finishes earlier on simple decisions, and Monte Carlo skips many small ones.
 
-For the strongest upstream opponent, try Mad at skill 5 to 7: a deeper search without long waits. Monte Carlo and Oxide
-are the fairer players about hidden cards. Mad and Monte Carlo have not been measured against each other;
-`Mage.Server.WebGateway/tools/bot-vs-mad.mjs` and Oxide's own benchmark play Commander precon duels against Mad.
+For the strongest upstream opponent, try Mad at skill 5 to 7: a deeper search without long waits. Monte Carlo
+is the fairer player about hidden cards. Mad and Monte Carlo have not been measured against each other;
+`Mage.Server.WebGateway/tools/bot-vs-mad.mjs` plays Commander precon duels between an outside bot and Mad.
