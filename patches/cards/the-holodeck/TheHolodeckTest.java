@@ -41,6 +41,19 @@ public class TheHolodeckTest extends CardTestPlayerBase {
         assertPermanentCount(playerA, "Forest", 1);
     }
 
+    @Test public void aLandPlayUsesTheTurnsPlay() {
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
+        addCard(Zone.GRAVEYARD, playerA, "Forest");
+        addCard(Zone.GRAVEYARD, playerA, "Grizzly Bears");
+        playLand(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Forest");
+        checkPlayableAbility("used this turn", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, "Cast Grizzly Bears", false);
+        checkPlayableAbility("again next turn", 3, PhaseStep.PRECOMBAT_MAIN, playerA, "Cast Grizzly Bears", true);
+        setStopAt(3, PhaseStep.BEGIN_COMBAT);
+        execute();
+        assertPermanentCount(playerA, "Forest", 3);
+    }
+
     @Test public void castsAPermanentFromOutsideTheGame() {
         addCard(Zone.BATTLEFIELD, playerA, CARD);
         addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
