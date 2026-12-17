@@ -952,3 +952,19 @@ test('C7: lobby chat keeps a reader scrolled back in place and counts new lines 
   await expect(page.getByTestId('chat-unread')).toHaveCount(0)
   await expect.poll(() => log.evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight)).toBeLessThan(24)
 })
+
+test('D4: Decks says where a guest deck is kept, beside New deck', async ({ page }) => {
+  await login(page, uniqueName('d4'))
+  await page.getByTestId('nav-decks').click()
+  await expect(page.getByTestId('deck-store')).toHaveText('0/10 saved in this browser only')
+  await page.screenshot({ path: 'test-results/d4-decks.png' })
+})
+
+test('D4: a registered name sees its decks kept on the server', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.setupDone', '1'))
+  await registerUntilCode(page)
+  await page.getByTestId('recovery-saved').check()
+  await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+  await page.getByTestId('nav-decks').click()
+  await expect(page.getByTestId('deck-store')).toHaveText('0/10 saved on the server')
+})

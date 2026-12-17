@@ -1293,6 +1293,10 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
           <b>+</b>
           New deck
           <span className="muted small-text">build, paste or import one</span>
+          {/* where a new deck goes: this browser for a guest, the server once the name is registered */}
+          <span className="small-text deck-store" data-testid="deck-store">
+            {decks.length}/{MAX_DECKS} saved {registered ? 'on the server' : 'in this browser only'}
+          </span>
         </button>
       </div>
     </section>

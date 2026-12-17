@@ -2578,3 +2578,6 @@
 .invite-status.bad {
   color: var(--danger-text);
 }
+.deck-tile.add .deck-store {
+  color: var(--text-secondary-strong);
+}
