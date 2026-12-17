@@ -110,12 +110,21 @@ test('a finished game can be replayed from the finished matches list', async ({ 
 
   // the list holds every finished match on the server, take this player's
   await page.getByTestId('nav-replays').click()
+  await expect(page.getByTestId('replay-help')).toHaveText(/step back or forward, jump ten steps ahead, or Play to step once a second/)
+  await expect(page.getByTestId('replay-help')).not.toContainText(/timeline|speed|turn/)
   const replay = page.getByTestId('finished-matches').locator('.replay-row', { hasText: me }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()
   await expect(page.getByTestId('replay-bar')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.seat')).toHaveCount(2)
   await page.getByTestId('replay-next').click()
+  // the controls the Replays page describes (G3): previous, next, ten ahead, play and pause, stop
+  await page.getByTestId('replay-previous').click()
+  await page.getByRole('button', { name: 'Ten ahead' }).click()
+  await page.getByTestId('replay-play').click()
+  await expect(page.getByTestId('replay-play')).toHaveText('Pause')
+  await page.getByTestId('replay-play').click()
+  await expect(page.getByTestId('replay-play')).toHaveText('Play')
   await page.getByTestId('replay-stop').click()
   await expect(page.getByTestId('board')).toHaveCount(0)
 })

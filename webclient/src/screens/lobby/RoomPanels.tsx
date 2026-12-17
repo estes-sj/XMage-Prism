@@ -180,7 +180,7 @@ export function FinishedMatches() {
           )}
         </p>
       )}
-      <p className="muted small-text">Replays play in the game view with a timeline: step, jump to a turn, change speed.</p>
+      <p className="muted small-text" data-testid="replay-help">Replays play in the game view: step back or forward, jump ten steps ahead, or Play to step once a second. Stop replay comes back here.</p>
     </section>
   )
 }
