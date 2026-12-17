@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
 import { useNudge } from '../../lib/fx/nudge'
@@ -46,8 +46,6 @@ interface Flight {
   hide: HTMLElement | null
   ring?: boolean
   ghost?: boolean
-  /** embers rise off the card from this moment */
-  embers?: number
   /** a zone that bumps when the flight reaches it */
   land?: HTMLElement
   /** not drawn before its delay is over */
@@ -135,7 +133,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
-      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? planStrikes(strike.hits, k).length : 0, lunged: {} }
+      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? planStrikes(strike.hits, k).length : 0, lunged: {}, pulsed: new Set() }
       const waiting: typeof pending = []
       // the strike first, so the cards dying to it know when it is over
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
@@ -224,6 +222,8 @@ interface Played {
   strikeMs: number
   /** an attacker that died: when its lunge is back, for its ghost to take over */
   lunged: Record<string, number>
+  /** graveyards already pulsed in this busy batch */
+  pulsed: Set<string>
 }
 
 const shaken = new WeakSet<Fx>()
@@ -427,6 +427,9 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'leave': {
+      // a batch: the graveyard's count pulses once per player instead of a flight per card
+      if (out.busy && e.to === 'graveyard' && !out.pulsed.has(e.playerId) && out.pulsed.add(e.playerId))
+        zoneEl(e.playerId, 'graveyard')?.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 320 * k, easing: 'ease-out' })
       if (!fx.from || out.busy) return true
       const from = rectBox(fx.from)
       const w = from.w
@@ -588,21 +591,21 @@ function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Playe
   return true
 }
 
-/** A creature dying: it flashes red, drains to grey, breaks into embers and what is left flies to the graveyard. */
+/** A creature dying: it holds still through the impact, then a fading copy with one red edge goes to the graveyard in 360 ms. */
 function dying(key: number, card: Card, from: Box, to: Box, k: number, wait: number): Flight {
   const w = from.w
   const here = at(from, w)
   const gone: Box = { ...to, rot: 0, w: Math.min(to.w, w * 0.3) }
-  const ms = 950 * k + wait
-  const t = (part: number) => (wait + 950 * k * part) / ms
+  const travel = 360 * k
+  const ms = travel + wait
+  const none = '0 0 0 0 transparent'
   const frames: Keyframe[] = [
-    { ...here, filter: 'none' },
-    ...(wait ? [{ ...here, filter: 'none', offset: wait / ms }] : []),
-    { ...here, filter: 'brightness(1.4) sepia(.5) hue-rotate(-30deg) saturate(2.4)', offset: t(0.2) },
-    { ...here, filter: 'grayscale(1) brightness(.7) contrast(1.2)', offset: t(0.55) },
-    { ...at(gone, w, 0.15), filter: 'grayscale(1) brightness(.5)' },
+    { ...here, boxShadow: none },
+    ...(wait ? [{ ...here, boxShadow: none, offset: wait / ms }] : []),
+    { ...here, boxShadow: '0 0 0 3px #ff9587, 0 0 14px #ff958799', offset: (wait + travel * 0.2) / ms },
+    { ...at(gone, w, 0), boxShadow: none },
   ]
-  return { ...flight(key, card, w, (w * 7) / 5, frames, ms, 'ease-in', null), embers: wait + 950 * k * 0.4 }
+  return flight(key, card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', null)
 }
 
 const floatOn = (key: number, el: Element, text: string, k: number): Float[] => {
@@ -723,13 +726,6 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
     <div ref={ref} className={`fx-card ${flight.ghost ? 'ghost' : ''}`} style={{ opacity: flight.late ? 0 : undefined,  width: flight.w, height: flight.h, marginLeft: -flight.w / 2, marginTop: -flight.h / 2 }}>
       {flight.card ? <CardImage card={flight.card} large={flight.w > 160} /> : <div className="card-back" />}
       {flight.ring && <Ring delay={flight.delay + flight.ms * 0.8} />}
-      {flight.embers !== undefined && (
-        <span className="fx-embers" style={{ '--at': `${flight.embers}ms` } as CSSProperties}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <i key={i} style={{ '--i': i } as CSSProperties} />
-          ))}
-        </span>
-      )}
     </div>
   )
 }

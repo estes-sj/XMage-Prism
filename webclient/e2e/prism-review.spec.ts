@@ -909,4 +909,14 @@ test.describe('F1 and F3 on the demo board', () => {
     await page.screenshot({ path: 'test-results/f1-batch.png' })
   })
 
+  test('F3: a creature to the graveyard is one 360 ms fading trip with an edge, no embers', async ({ page }) => {
+    await next(page, "const i = me.battlefield.findIndex((c) => c.types.includes('Creature')); const [c] = me.battlefield.splice(i, 1); c.permanent = undefined; me.graveyard.push(c)")
+    const card = page.locator('.fx-layer .fx-card').first()
+    await expect(card).toBeAttached()
+    const ms = await card.evaluate((e) => e.getAnimations().reduce((m, a) => Math.max(m, Number(a.effect?.getComputedTiming().endTime ?? 0)), 0))
+    expect(ms).toBeLessThanOrEqual(400)
+    await expect(page.locator('.fx-embers')).toHaveCount(0)
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
+    await expect(page.locator('.seat.mine [data-testid=graveyard-chip]')).toContainText('1')
+  })
 })

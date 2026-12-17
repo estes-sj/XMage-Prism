@@ -459,34 +459,6 @@
 .hand-row > .hand-card.hl-playable:hover {
   transform: translateY(-18px) scale(1.06);
 }
-.fx-embers {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.fx-embers i {
-  position: absolute;
-  left: calc(var(--i) * 11% + 4%);
-  top: calc(30% + (var(--i) * 37 % 5) * 13%);
-  width: 7%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffe3a0, #ff8a3d 45%, transparent 70%);
-  opacity: 0;
-  animation: ember 0.6s ease-out var(--at) both;
-  animation-delay: calc(var(--at) + var(--i) * 25ms);
-}
-@keyframes ember {
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    translate: calc((var(--i) - 4) * 40%) -420%;
-    scale: 0.3;
-  }
-}
-
 /* ---------- the side column: combat summary, the stack, last actions ---------- */
 @media (min-width: 1001px) {
   .sidebar {
@@ -1024,7 +996,6 @@ button.pile:focus-visible .pile-cards {
 
 @media (prefers-reduced-motion: reduce) {
   .turn-banner,
-  .fx-embers,
   .game.fx-on .seat[data-turn]::after {
     animation: none;
   }
