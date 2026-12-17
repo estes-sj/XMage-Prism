@@ -13,8 +13,19 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'sound', name: 'Sound & motion' },
 ]
 
+let firstTab: Tab = 'game'
+/** opens Settings on one tab: the phase rail goes straight to Steps */
+export function openSettingsAt(tab: Tab) {
+  firstTab = tab
+  useUi.getState().setSettingsOpen(true)
+}
+
 export function SettingsDialog() {
-  const [tab, setTab] = useState<Tab>('game')
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = firstTab
+    firstTab = 'game'
+    return t
+  })
   const close = () => useUi.getState().setSettingsOpen(false)
   return (
     <Modal title="Settings" wide onClose={close} testId="settings">

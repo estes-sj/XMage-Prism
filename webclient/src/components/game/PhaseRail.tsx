@@ -4,6 +4,7 @@ import { useStore } from '../../state/store'
 import { RailClock } from './Thinking'
 import { STEP_ENGRAVING } from './forge'
 import type { Settings, StepStops } from '../../protocol/messages'
+import { openSettingsAt } from './SettingsDialog'
 
 interface Step {
   /** the engine's step names that light this entry */
@@ -72,6 +73,8 @@ export function PhaseRail() {
   const apply = useStore((s) => s.applyEngineSettings)
   const turn = useStore((s) => s.game?.state?.turn ?? 0)
   const at = STEPS.findIndex((e) => !!step && e.steps.includes(step))
+  // a click changes the stops of whoever's turn it is now
+  const owner = myTurn ? 'your turn' : 'opponents’ turns'
 
   return (
     <div className="rail">
@@ -89,7 +92,11 @@ export function PhaseRail() {
             <button
               className="phase"
               disabled={!entry.toggle}
-              title={`${entry.label}${entry.toggle ? `\n${stopped ? 'Stops here' : 'Skipped'} on ${myTurn ? 'your' : 'opponents’'} turn. Click to change, shift-click for the other turn.` : ''}`}
+              aria-current={on ? 'step' : undefined}
+              aria-pressed={entry.toggle ? !!stopped : undefined}
+              aria-label={entry.toggle ? `${entry.label}: stop on ${owner}` : entry.label}
+              aria-describedby={entry.toggle ? 'phase-help' : undefined}
+              title={`${entry.label}${entry.toggle ? `\n${stopped ? 'Stops here' : 'Skipped'} on ${owner}. Click to change, shift-click for the other turn.` : ''}`}
               onClick={(e) => entry.toggle && void apply(entry.toggle(engine, e.shiftKey ? !myTurn : myTurn))}
             >
               <span className={`coin ph-${entry.ph}`}>
@@ -100,6 +107,11 @@ export function PhaseRail() {
               </span>
               <span className="phase-name">{entry.short}</span>
               {stopped !== null && <span className={`stop-dot ${stopped ? 'on' : ''}`} />}
+              {entry.toggle && (
+                <span className="phase-tip" aria-hidden>
+                  {stopped ? 'Stops' : 'Skipped'} on {owner}
+                </span>
+              )}
             </button>
             {on && (
               <span className="step-plate" aria-hidden>
@@ -113,6 +125,12 @@ export function PhaseRail() {
         )
       })}
     </ol>
+    <span id="phase-help" hidden>
+      Changes {owner}. Shift-click changes {myTurn ? 'opponents’ turns' : 'your turn'}.
+    </span>
+    <button className="rail-steps" onClick={() => openSettingsAt('steps')} data-testid="rail-steps" title="Steps: where the game stops, for each player's turn">
+      Steps
+    </button>
     <RailClock />
     </div>
   )
