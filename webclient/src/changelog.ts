@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('A drawn card flies to your hand with a short spring; several at once, or a draw in a busy moment, show one card back and the count instead of being skipped. New permanents arrive quicker, a legendary keeps a brief accent'),
       fix('Sideboarding says where each click sends a copy, and beside the timer whether your latest change is saved; if a save fails, Retry sends the current list again. A late answer to an older change never claims a newer one is saved'),
       fix('The Replays page now describes the replay controls that exist: step back or forward, jump ten steps ahead, or Play to step once a second, and Stop replay to come back'),
       fix('A target arrow from the stack traces in once and then holds still instead of flowing forever; pointing at or tabbing to a stack entry brings out its arrows. Under reduced motion the combat and target arrows no longer animate at all'),

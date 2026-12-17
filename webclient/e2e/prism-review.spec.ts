@@ -878,3 +878,35 @@ test('G2: sideboarding says where a copy goes and whether the newest change is s
   await dialog.getByTestId('submit-deck').click()
   await expect(dialog).toHaveCount(0)
 })
+
+test.describe('F1 and F3 on the demo board', () => {
+  test.beforeEach(async ({ page }) => {
+    await motionOn(page)
+    await page.goto('/#/demo/board?noprompt')
+    await page.reload()
+    await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 10_000 })
+  })
+  /** the next board: n cards from the library into your hand, or a creature to the graveyard */
+  const next = (page: Page, edit: string) =>
+    page.evaluate((edit) => {
+      const store = (globalThis as any).__xmageStore
+      store.getState().demoChange((state: any) => new Function('state', 'me', edit)(state, state.players.find((p: { you: boolean }) => p.you)))
+    }, edit)
+  const drawN = (n: number) =>
+    `for (let i = 0; i < ${n}; i++) { const c = structuredClone(state.hand[0]); c.id = crypto.randomUUID(); state.hand.push(c) } me.libraryCount -= ${n}; me.handCount += ${n}`
+
+  test('F1: one draw flies with a short spring; seven show one back and +7', async ({ page }) => {
+    await next(page, drawN(1))
+    const card = page.locator('.fx-layer .fx-card').first()
+    await expect(card).toBeAttached()
+    const ms = await card.evaluate((e) => e.getAnimations().reduce((m, a) => Math.max(m, Number(a.effect?.getComputedTiming().endTime ?? 0)), 0))
+    expect(ms).toBeLessThanOrEqual(400)
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
+    await next(page, drawN(7))
+    await expect(page.locator('.fx-float').filter({ hasText: '+7' })).toBeVisible()
+    expect(await page.locator('.fx-layer .fx-card').count()).toBeLessThanOrEqual(1)
+    await page.screenshot({ path: 'test-results/f1-batch.png' })
+  })
+
+})

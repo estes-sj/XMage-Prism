@@ -421,7 +421,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const frames: Keyframe[] = land
         ? [start, at(to, w)]
         : [start, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: 0.35 }, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: hold }, at(to, w)]
-      const ms = (land ? 360 : e.legendary ? 900 : 650) * k
+      // a short arrival; a legendary keeps a brief accent, a land its quick drop
+      const ms = (land ? 360 : e.legendary ? 650 : 420) * k
       out.flights.push({ ...flight(key(), e.card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', el), ring: e.legendary, track: { from: frames.length - 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), w)) : null) } })
       return true
     }
@@ -485,7 +486,6 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'tokens':
       return true
     case 'draw': {
-      if (out.busy) return true
       // yours fly from the library to their place in the hand, an opponent's only flick from library to hand count
       const library = zoneEl(e.playerId, 'library')
       if (!library) return true
@@ -493,13 +493,14 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const pile = out.flat ? null : zoneAt(e.playerId, 'library')
       // a searched card: the word once, on a path that does not wait for the hand
       const searched = () => e.tutor && addBeat(tagBeat('tutor', () => zoneAt(e.playerId, 'library'), 'Searched'), k)
-      if (!e.ids.length) {
+      // hidden, several at once, or a busy moment: one card back and the count, so the draw is never lost
+      if (!e.ids.length || e.ids.length > 1 || out.busy) {
         searched()
         const hand = zoneEl(e.playerId, 'hand')
         if (hand) {
           const from = rectBox(library.getBoundingClientRect())
           const to = rectBox(hand.getBoundingClientRect())
-          out.floats.push(...floatOn(key(), hand, `+${e.count}`, k))
+          out.floats.push(...floatOn(key(), hand, `+${e.ids.length || e.count}`, k))
           out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 380 * k, 'ease-out', null), land: hand })
         }
         return true
@@ -511,7 +512,7 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       cards.forEach(({ el, card }, i) => {
         if (!el || !card) return
         const to = boxOf(el)
-        out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), at(to, to.w)], 420 * k, 'cubic-bezier(.3,.7,.3,1)', el), delay: i * 90 * k, late: true, track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
+        out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), at(to, to.w)], 360 * k, 'cubic-bezier(.34,1.4,.64,1)', el), delay: i * 90 * k, late: true, track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
       })
       return true
     }
