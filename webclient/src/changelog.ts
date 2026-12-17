@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('What’s changed shows the first five notes of each release with a button for the rest, repeats Newer and Older under the notes, and keeps your page after a visit to the gallery'),
       fix('The Decks page says on its New deck tile how many decks are saved and where: in this browser only for a guest, on the server for a registered name'),
       fix('Lobby chat no longer jumps to the bottom while you read back: new lines are counted on a button that takes you to the latest, and the chat follows by itself again once you are at the bottom'),
       fix('A creature going to the graveyard holds still through the hit, then a fading copy with one red edge goes to the graveyard in a third of a second, instead of a long flash, grey and ember sequence. When many leave at once the graveyard count pulses once'),

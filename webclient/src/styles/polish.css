@@ -2748,3 +2748,12 @@ button .rune-mark.small {
   font-size: 13px;
   line-height: 18px;
 }
+/* H2: each release opens with a short first group, and the pager repeats after the text */
+.wc-more {
+  margin: 4px 0 0 16px;
+}
+.wc-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
