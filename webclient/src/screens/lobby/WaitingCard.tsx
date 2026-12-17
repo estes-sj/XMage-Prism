@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '../../components/Loading'
 import { useStore } from '../../state/store'
 import type { Table } from '../../protocol/messages'
@@ -14,14 +15,29 @@ export function WaitingCard({ table }: { table: Table }) {
   const startMatch = useStore((s) => s.startMatch)
   const rpc = useStore((s) => s.rpc)
   const [busy, run] = useBusy()
+  // the Start spinner is Start's own, not every request's
+  const [starting, runStart] = useBusy()
+  const link = useRef<HTMLInputElement>(null)
+  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null)
+  useEffect(() => {
+    if (copied !== 'ok') return
+    const t = setTimeout(() => setCopied(null), 2000)
+    return () => clearTimeout(t)
+  }, [copied])
   const ready = table.state === 'READY_TO_START'
   const seated = table.seats.filter((s) => s.name).length
   const full = seated >= table.seats.length
-  const copy = () =>
-    void run(async () => {
+  // said beside the link; a refused clipboard leaves the link selected to copy by hand
+  const copy = async () => {
+    try {
       await navigator.clipboard.writeText(inviteLink(table.id))
-      useStore.setState({ notice: { text: 'Invite link copied. Whoever opens it signs in and sees this table, ready to join', ok: true, at: Date.now() } })
-    })
+      setCopied('ok')
+    } catch {
+      link.current?.focus()
+      link.current?.select()
+      setCopied('fail')
+    }
+  }
   const leave = () =>
     void run(async () => {
       if (table.owned && !(await confirmBox('Remove your table?', `Remove the table “${table.name}”?`, 'Remove', { danger: true }))) return
@@ -36,7 +52,7 @@ export function WaitingCard({ table }: { table: Table }) {
         <span className="wait-label">{table.owned ? 'Your table' : 'Your seat'}</span>
         <div className="wait-head">
           <h2>{table.name}</h2>
-          <span className={`wait-state ${ready ? 'ready' : ''}`}>{ready ? 'Ready to start' : `Waiting for ${open} player${open === 1 ? '' : 's'}`}</span>
+          <span className={`wait-state ${ready ? 'ready' : ''}`} role="status">{ready ? 'Ready to start' : `Waiting for ${open} player${open === 1 ? '' : 's'}`}</span>
         </div>
         <span className="muted">{details}</span>
         <div className="wait-seats">
@@ -68,19 +84,22 @@ export function WaitingCard({ table }: { table: Table }) {
           <>
             <span className="muted">Invite a friend</span>
             <div className="row">
-              <input readOnly value={inviteLink(table.id)} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
-              <button onClick={copy} disabled={busy}>
+              <input ref={link} readOnly value={inviteLink(table.id)} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+              <button onClick={() => void copy()} data-testid="invite-copy">
                 Copy
               </button>
             </div>
+            <span className={`small-text invite-status ${copied === 'fail' ? 'bad' : ''}`} role="status" data-testid="invite-status">
+              {copied === 'ok' ? 'Copied. Whoever opens it signs in and sees this table, ready to join.' : copied === 'fail' ? 'Copying was blocked: the link is selected, copy it by hand.' : ''}
+            </span>
             <span className="muted small-text">{table.owned ? "Start lights up once the last seat fills." : "The host starts the game once the last seat fills."}</span>
           </>
         )}
         <span className="spacer" />
         {table.owned ? (
-          <button className="play" disabled={busy || !ready} onClick={() => void run(() => startMatch(table.id))}>
+          <button className="play" disabled={busy || starting || !ready} onClick={() => void runStart(() => startMatch(table.id))}>
             <span className="go-icon" aria-hidden="true">
-              {busy ? (
+              {starting ? (
                 <Spinner />
               ) : (
                 <svg viewBox="0 0 24 24">

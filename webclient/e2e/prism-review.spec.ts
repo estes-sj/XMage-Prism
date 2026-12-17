@@ -674,3 +674,42 @@ test('C5: a passworded table reads Password required once with a drawn lock, in 
   await b.screenshot({ path: 'test-results/c5-list.png' })
   await a.getByRole('button', { name: 'Remove the table' }).click().catch(() => undefined)
 })
+
+test('C6: invite copy answers beside the link; a refused copy leaves it selected; Start keeps its own spinner and the full table is announced', async ({ page, browser }) => {
+  // a clipboard that refuses once, then accepts
+  await page.addInitScript(() => {
+    let n = 0
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => (n++ ? Promise.resolve() : Promise.reject(new Error('denied'))) } })
+  })
+  const host = uniqueName('c6')
+  await login(page, host)
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByRole('button', { name: 'Duel', exact: true }).click()
+  await page.getByLabel('Play against the computer').uncheck()
+  await page.getByTestId('create-table').click()
+  const card = page.getByTestId('waiting-card')
+  const status = card.getByTestId('invite-status')
+  await card.getByTestId('invite-copy').click()
+  await expect(status).toContainText('Copying was blocked')
+  await expect(card.getByLabel('Invite link')).toBeFocused()
+  expect(await card.getByLabel('Invite link').evaluate((i: HTMLInputElement) => i.value.slice(i.selectionStart!, i.selectionEnd!) === i.value)).toBe(true)
+  await page.screenshot({ path: 'test-results/c6-refused.png' })
+  // a seat fills while the answer shows: the state line (a live region) says so, and Start is ready, with no spinner
+  const b = await (await browser.newContext()).newPage()
+  await login(b, uniqueName('c6b'))
+  await b.getByRole('button', { name: /Load: Mono red/ }).click()
+  await card.getByTestId('invite-copy').click()
+  await expect(status).toContainText('Copied')
+  await b.getByTestId('table-row').filter({ hasText: host }).getByRole('button', { name: 'Join' }).click()
+  const state = card.locator('.wait-state')
+  await expect(state).toHaveAttribute('role', 'status')
+  await expect(state).toHaveText('Ready to start', { timeout: 15_000 })
+  await expect(card.getByRole('button', { name: /Start the game/ })).toBeEnabled()
+  await expect(card.locator('.play .go-icon svg path')).toHaveCount(1)
+  // a full table has no invite row left
+  await expect(status).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/c6-ready.png' })
+  await card.getByRole('button', { name: 'Remove the table' }).click({ timeout: 8000 })
+  await page.getByTestId('confirm-yes').click({ timeout: 8000 })
+  await expect(card).toHaveCount(0)
+})

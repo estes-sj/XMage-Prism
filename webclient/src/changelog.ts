@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('Copying an invite link answers right by the link for two seconds; if copying is blocked the link is left selected to copy by hand. Start keeps its own spinner, and a screen reader hears when the last seat fills'),
       fix('The Fill with a computer menu on your waiting table opens above the lobby again, so its choices can be clicked'),
       fix('A passworded table shows a drawn lock and reads Password required, in cards and list, instead of a lock emoji. Your deck\'s colour dots now tell screen readers the colours by name'),
       fix('Tables tells an empty room from a filter that hides every table: it shows how many are hidden with Clear filters (search and More filters too), says how many of how many are shown, and an empty room points to Play. Replays has Clear filters when nothing fits'),

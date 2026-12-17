@@ -2570,3 +2570,11 @@
   font-size: 12px;
   line-height: 16px;
 }
+/* the invite copy's answer, by the link; one line held so the card does not move */
+.invite-status {
+  min-height: 16px;
+  color: var(--text-secondary-strong);
+}
+.invite-status.bad {
+  color: var(--danger-text);
+}
