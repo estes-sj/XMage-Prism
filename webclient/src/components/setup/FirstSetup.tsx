@@ -139,10 +139,11 @@ const STEPS: { name: string; body: (name: string) => ReactNode; preview?: boolea
   { name: 'Done', body: () => <Panel title="All set" wide><p>That is all. Open Settings in a game to change anything, or review this setup from there.</p></Panel> },
 ]
 
-/** The first-time setup: a full window in the lobby's look, one step at a time. Skip keeps the defaults and picks a random avatar. */
+/** The first-time setup: a full window in the lobby's look, one step at a time. Finish now keeps what was changed, the rest stays at its default, and an Auto face becomes a random portrait. */
 export function FirstSetup() {
   const [step, setStep] = useState(0)
   const name = useStore((s) => s.username)
+  const auto = useSettings((s) => s.ui.avatar === '')
   const box = useRef<HTMLDivElement>(null)
   const last = step === STEPS.length - 1
   // the keyboard stays in the setup, as aria-modal promises
@@ -204,9 +205,12 @@ export function FirstSetup() {
             <i style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} />
           </div>
           <span className="spacer" />
-          <button className="link" onClick={skip} data-testid="setup-skip">
-            Skip, use the defaults
+          <button className="link" onClick={skip} aria-describedby="setup-skip-note" data-testid="setup-skip">
+            Finish now
           </button>
+          <p id="setup-skip-note" className="muted setup-skip-note">
+            Keeps what you changed; the rest stays at its default{auto ? ', and your seat gets a random portrait' : ''}.
+          </p>
         </nav>
         <main className="setup-body">
           <div className="scont">{STEPS[step].body(name)}</div>
@@ -215,7 +219,6 @@ export function FirstSetup() {
         <footer className="setup-foot">
           {step > 0 && <button className="small" onClick={() => go(step - 1)}>Back</button>}
           <span className="spacer" />
-          {!last && <button className="small" onClick={markDone}>Save &amp; exit</button>}
           <button className="primary" onClick={last ? markDone : () => go(step + 1)} data-testid="setup-next">
             {last ? 'Finish' : `Next: ${STEPS[step + 1].name}`}
           </button>
