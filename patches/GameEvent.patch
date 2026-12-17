@@ -1,0 +1,18 @@
+diff --git a/Mage/src/main/java/mage/game/events/GameEvent.java b/Mage/src/main/java/mage/game/events/GameEvent.java
+index db7a2d4cfa..f462a63d3b 100644
+--- a/Mage/src/main/java/mage/game/events/GameEvent.java
++++ b/Mage/src/main/java/mage/game/events/GameEvent.java
+@@ -668,6 +668,13 @@ public class GameEvent implements Serializable {
+          flag        not used for this event
+          */
+         FACE_VILLAINOUS_CHOICE,
++        /* FACED_DILEMMA (fork: Prism Star Trek cards)
++         a player chose one or more modes for a modal spell or ability, "face a dilemma"
++         targetId    id of the spell or ability
++         sourceId    sourceId of the spell or ability
++         playerId    player who chose the modes
++         */
++        FACED_DILEMMA,
+         /* DISCOVER
+          targetId    not used for this event
+          sourceId    sourceId of the ability discovering

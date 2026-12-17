@@ -1,0 +1,13 @@
+{
+  "name": "Mirror Universe Intrusion",
+  "oracleId": "007d08e8-4db2-47d1-ba39-8bb8efa491a1",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "248",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MirrorUniverseIntrusion",
+  "source": "prism",
+  "tests": [
+    "MirrorUniverseIntrusionTest"
+  ]
+}

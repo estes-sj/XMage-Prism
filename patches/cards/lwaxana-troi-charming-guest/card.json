@@ -1,0 +1,13 @@
+{
+  "name": "Lwaxana Troi, Charming Guest",
+  "oracleId": "e56472ec-6ae8-48b2-a4ce-0ed154161c06",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "157",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LwaxanaTroiCharmingGuest",
+  "source": "prism",
+  "tests": [
+    "LwaxanaTroiCharmingGuestTest"
+  ]
+}

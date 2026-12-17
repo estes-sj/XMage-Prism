@@ -1,0 +1,17 @@
+{
+  "name": "Marooned",
+  "oracleId": "74e02bdf-a074-4356-9d06-0df01dd2df66",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "72",
+  "rarity": "COMMON",
+  "class": "mage.cards.m.Marooned",
+  "source": "prism",
+  "tests": [
+    "MaroonedTest"
+  ],
+  "enginePatches": [
+    "BeamMeUpAbility.patch",
+    "CantBeBeamedUpAbility.patch"
+  ]
+}

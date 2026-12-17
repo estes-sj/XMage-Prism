@@ -1,0 +1,19 @@
+{
+  "name": "Captain Benjamin Sisko",
+  "oracleId": "f997ad8a-6903-47b1-83af-837b3b55a3d4",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "6",
+  "rarity": "RARE",
+  "class": "mage.cards.c.CaptainBenjaminSisko",
+  "source": "prism",
+  "tests": [
+    "CaptainBenjaminSiskoTest"
+  ],
+  "enginePatches": [
+    "GameEvent.patch",
+    "AbilityImpl.patch",
+    "FacedDilemmaTriggeredAbility.patch",
+    "FacedDilemmaWatcher.patch"
+  ]
+}

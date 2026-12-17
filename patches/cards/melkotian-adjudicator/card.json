@@ -1,0 +1,18 @@
+{
+  "name": "Melkotian Adjudicator",
+  "oracleId": "1fdcdb1c-a140-40ee-b711-5ea539eb1084",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "73",
+  "rarity": "COMMON",
+  "class": "mage.cards.m.MelkotianAdjudicator",
+  "source": "prism",
+  "tests": [
+    "MelkotianAdjudicatorTest"
+  ],
+  "enginePatches": [
+    "GameEvent.patch",
+    "AbilityImpl.patch",
+    "FacedDilemmaTriggeredAbility.patch"
+  ]
+}

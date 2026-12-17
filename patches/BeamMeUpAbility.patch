@@ -1,0 +1,43 @@
+diff --git a/Mage/src/main/java/mage/abilities/keyword/BeamMeUpAbility.java b/Mage/src/main/java/mage/abilities/keyword/BeamMeUpAbility.java
+index c7f77d1226..407f220a45 100644
+--- a/Mage/src/main/java/mage/abilities/keyword/BeamMeUpAbility.java
++++ b/Mage/src/main/java/mage/abilities/keyword/BeamMeUpAbility.java
+@@ -1,10 +1,16 @@
+ package mage.abilities.keyword;
+ 
++import mage.abilities.common.CantBeBeamedUpAbility;
+ import mage.abilities.costs.common.ReturnToHandChosenControlledPermanentCost;
++import mage.abilities.costs.mana.ManaCost;
++import mage.abilities.costs.mana.ManaCosts;
+ import mage.abilities.costs.mana.ManaCostsImpl;
+ import mage.cards.Card;
+ import mage.constants.SpellAbilityCastMode;
+-import mage.target.common.TargetControlledCreaturePermanent;
++import mage.filter.common.FilterControlledCreaturePermanent;
++import mage.filter.predicate.Predicates;
++import mage.filter.predicate.mageobject.AbilityPredicate;
++import mage.target.common.TargetControlledPermanent;
+ 
+ /**
+  * Cast from the graveyard for the listed mana cost and return a creature you
+@@ -15,8 +21,18 @@ import mage.target.common.TargetControlledCreaturePermanent;
+ public class BeamMeUpAbility extends CastFromGraveyardAbility {
+ 
+     public BeamMeUpAbility(Card card, String manaString) {
+-        super(card, new ManaCostsImpl<>(manaString), SpellAbilityCastMode.BEAM_ME_UP);
+-        this.addCost(new ReturnToHandChosenControlledPermanentCost(new TargetControlledCreaturePermanent()));
++        this(card, new ManaCostsImpl<>(manaString), new FilterControlledCreaturePermanent());
++    }
++
++    /**
++     * fork: for a granted beam me up with its own cost and a narrower filter (Scotty, Miracle Worker).
++     * A permanent with CantBeBeamedUpAbility (Marooned) is never a legal choice for the cost.
++     */
++    public BeamMeUpAbility(Card card, ManaCosts<ManaCost> manaCosts, FilterControlledCreaturePermanent creatureFilter) {
++        super(card, manaCosts, SpellAbilityCastMode.BEAM_ME_UP);
++        FilterControlledCreaturePermanent costFilter = creatureFilter.copy();
++        costFilter.add(Predicates.not(new AbilityPredicate(CantBeBeamedUpAbility.class)));
++        this.addCost(new ReturnToHandChosenControlledPermanentCost(new TargetControlledPermanent(costFilter)));
+     }
+ 
+     private BeamMeUpAbility(final BeamMeUpAbility ability) {

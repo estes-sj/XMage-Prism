@@ -1,0 +1,13 @@
+{
+  "name": "Gwyndala, the Progeny",
+  "oracleId": "852c38fe-8bfa-420b-b961-7b91af9b38d1",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "61",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GwyndalaTheProgeny",
+  "source": "prism",
+  "tests": [
+    "GwyndalaTheProgenyTest"
+  ]
+}

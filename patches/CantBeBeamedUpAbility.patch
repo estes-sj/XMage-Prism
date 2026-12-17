@@ -1,0 +1,31 @@
+diff --git a/Mage/src/main/java/mage/abilities/common/CantBeBeamedUpAbility.java b/Mage/src/main/java/mage/abilities/common/CantBeBeamedUpAbility.java
+new file mode 100644
+index 0000000000..d95cde6eae
+--- /dev/null
++++ b/Mage/src/main/java/mage/abilities/common/CantBeBeamedUpAbility.java
+@@ -0,0 +1,25 @@
++package mage.abilities.common;
++
++import mage.abilities.StaticAbility;
++import mage.abilities.effects.common.InfoEffect;
++import mage.constants.Zone;
++
++/**
++ * This permanent can't be returned to its owner's hand to pay a beam me up cost (Marooned).
++ * Checked by BeamMeUpAbility.
++ */
++public class CantBeBeamedUpAbility extends StaticAbility {
++
++    public CantBeBeamedUpAbility() {
++        super(Zone.BATTLEFIELD, new InfoEffect("this permanent can't be beamed up."));
++    }
++
++    private CantBeBeamedUpAbility(final CantBeBeamedUpAbility ability) {
++        super(ability);
++    }
++
++    @Override
++    public CantBeBeamedUpAbility copy() {
++        return new CantBeBeamedUpAbility(this);
++    }
++}

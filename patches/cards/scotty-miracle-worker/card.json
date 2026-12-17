@@ -1,0 +1,17 @@
+{
+  "name": "Scotty, Miracle Worker",
+  "oracleId": "8e5057ae-165c-4fe4-b712-a638b7eea038",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "79",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.s.ScottyMiracleWorker",
+  "source": "prism",
+  "tests": [
+    "ScottyMiracleWorkerTest"
+  ],
+  "enginePatches": [
+    "BeamMeUpAbility.patch",
+    "CantBeBeamedUpAbility.patch"
+  ]
+}

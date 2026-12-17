@@ -1,0 +1,18 @@
+{
+  "name": "Elim Garak, Simple Tailor",
+  "oracleId": "c83465bd-f95f-4c57-b9ce-925a85b45276",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "106",
+  "rarity": "RARE",
+  "class": "mage.cards.e.ElimGarakSimpleTailor",
+  "source": "prism",
+  "tests": [
+    "ElimGarakSimpleTailorTest"
+  ],
+  "enginePatches": [
+    "GameEvent.patch",
+    "AbilityImpl.patch",
+    "FacedDilemmaTriggeredAbility.patch"
+  ]
+}

@@ -1,0 +1,46 @@
+diff --git a/Mage/src/main/java/mage/watchers/common/FacedDilemmaWatcher.java b/Mage/src/main/java/mage/watchers/common/FacedDilemmaWatcher.java
+new file mode 100644
+index 0000000000..dcf722dbaf
+--- /dev/null
++++ b/Mage/src/main/java/mage/watchers/common/FacedDilemmaWatcher.java
+@@ -0,0 +1,40 @@
++package mage.watchers.common;
++
++import mage.constants.WatcherScope;
++import mage.game.Game;
++import mage.game.events.GameEvent;
++import mage.watchers.Watcher;
++
++import java.util.HashMap;
++import java.util.Map;
++import java.util.UUID;
++
++/**
++ * Counts the dilemmas each player faced this turn (Star Trek: Captain Benjamin Sisko, The Caretaker).
++ */
++public class FacedDilemmaWatcher extends Watcher {
++
++    private final Map<UUID, Integer> dilemmas = new HashMap<>();
++
++    public FacedDilemmaWatcher() {
++        super(WatcherScope.GAME);
++    }
++
++    @Override
++    public void watch(GameEvent event, Game game) {
++        if (event.getType() == GameEvent.EventType.FACED_DILEMMA) {
++            dilemmas.merge(event.getPlayerId(), 1, Integer::sum);
++        }
++    }
++
++    @Override
++    public void reset() {
++        super.reset();
++        dilemmas.clear();
++    }
++
++    public static int getCount(UUID playerId, Game game) {
++        FacedDilemmaWatcher watcher = game.getState().getWatcher(FacedDilemmaWatcher.class);
++        return watcher == null ? 0 : watcher.dilemmas.getOrDefault(playerId, 0);
++    }
++}

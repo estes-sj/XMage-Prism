@@ -1,0 +1,13 @@
+{
+  "name": "Blastoneuron",
+  "oracleId": "87bcc935-e7e7-4e98-a23c-01c5a9b7cfcd",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "96",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.b.Blastoneuron",
+  "source": "prism",
+  "tests": [
+    "BlastoneuronTest"
+  ]
+}

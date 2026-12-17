@@ -1,0 +1,13 @@
+{
+  "name": "Combadge",
+  "oracleId": "ccd0e613-17c1-4a97-b519-de0376d596f0",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "260",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.c.Combadge",
+  "source": "prism",
+  "tests": [
+    "CombadgeTest"
+  ]
+}

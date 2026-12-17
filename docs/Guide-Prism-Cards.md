@@ -95,6 +95,29 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Tuvok, Chief Tactical Officer](https://scryfall.com/card/trc/53) | TRC 53 | Legendary Creature — Vulcan Officer | — |
 | [Võx, Child of the Collective](https://scryfall.com/card/trc/54) | TRC 54 | Legendary Artifact Creature — Borg | — |
 | [Sulu, Heroic Helmsman](https://scryfall.com/card/trc/185) | TRC 185 | Legendary Creature — Human Pilot | `CrewAbility.patch`, `CrewTripledPowerAbility.patch` |
+| [Captain Benjamin Sisko](https://scryfall.com/card/trk/6) | TRK 6 | Legendary Creature — Human Officer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch`, `FacedDilemmaWatcher.patch` |
+| [The Caretaker](https://scryfall.com/card/trk/47) | TRK 47 | Legendary Creature — Elemental | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch`, `FacedDilemmaWatcher.patch` |
+| [Dominion Saboteur](https://scryfall.com/card/trk/54) | TRK 54 | Creature — Shapeshifter | — |
+| [Gwyndala, the Progeny](https://scryfall.com/card/trk/61) | TRK 61 | Legendary Creature — Vau-N'Akat Advisor | — |
+| [Jett Reno, Problem Solver](https://scryfall.com/card/trk/67) | TRK 67 | Legendary Creature — Human Artificer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Marooned](https://scryfall.com/card/trk/72) | TRK 72 | Enchantment — Aura | `BeamMeUpAbility.patch`, `CantBeBeamedUpAbility.patch` |
+| [Melkotian Adjudicator](https://scryfall.com/card/trk/73) | TRK 73 | Creature — Melkotian Advisor | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Scotty, Miracle Worker](https://scryfall.com/card/trk/79) | TRK 79 | Legendary Creature — Human Artificer | `BeamMeUpAbility.patch`, `CantBeBeamedUpAbility.patch` |
+| [Vulcan Mind-Meld](https://scryfall.com/card/trk/88) | TRK 88 | Sorcery | — |
+| [Zefram Cochrane, Warp Pioneer](https://scryfall.com/card/trk/90) | TRK 90 | Legendary Creature — Human Pilot | — |
+| [Blastoneuron](https://scryfall.com/card/trk/96) | TRK 96 | Creature — Jellyfish Leech | — |
+| [Elim Garak, Simple Tailor](https://scryfall.com/card/trk/106) | TRK 106 | Legendary Creature — Cardassian Rogue | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Gabriel Lorca, Mirror Menace](https://scryfall.com/card/trk/108) | TRK 108 | Legendary Creature — Human Rogue Officer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Obsidian Order Operative](https://scryfall.com/card/trk/120) | TRK 120 | Creature — Cardassian Officer Spy | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Overflow Submatrix](https://scryfall.com/card/trk/122) | TRK 122 | Artifact Creature — Borg | — |
+| [Tell Me What You See](https://scryfall.com/card/trk/132) | TRK 132 | Enchantment | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Brazen Bluff](https://scryfall.com/card/trk/140) | TRK 140 | Instant | — |
+| [Lwaxana Troi, Charming Guest](https://scryfall.com/card/trk/157) | TRK 157 | Legendary Creature — Betazoid Advisor | — |
+| [Q, Stacking the Deck](https://scryfall.com/card/trk/165) | TRK 165 | Legendary Creature — Q | — |
+| [Mirror Universe Intrusion](https://scryfall.com/card/trk/248) | TRK 248 | Sorcery | — |
+| [Seven of Nine](https://scryfall.com/card/trk/252) | TRK 252 | Legendary Artifact Creature — Human Scientist | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Combadge](https://scryfall.com/card/trk/260) | TRK 260 | Artifact — Communicator Equipment | — |
+| [The Holodeck](https://scryfall.com/card/trk/265) | TRK 265 | Legendary Artifact | — |
 
 ## Request a card
 

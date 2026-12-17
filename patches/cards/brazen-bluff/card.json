@@ -1,0 +1,13 @@
+{
+  "name": "Brazen Bluff",
+  "oracleId": "9ac20f38-adc4-40a9-95c9-bbdc689b928b",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "140",
+  "rarity": "RARE",
+  "class": "mage.cards.b.BrazenBluff",
+  "source": "prism",
+  "tests": [
+    "BrazenBluffTest"
+  ]
+}

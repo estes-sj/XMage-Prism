@@ -1,0 +1,13 @@
+{
+  "name": "Vulcan Mind-Meld",
+  "oracleId": "a6aa204a-0be9-4a38-b54c-82538adfe7f1",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "88",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.v.VulcanMindMeld",
+  "source": "prism",
+  "tests": [
+    "VulcanMindMeldTest"
+  ]
+}

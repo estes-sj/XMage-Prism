@@ -1,0 +1,13 @@
+{
+  "name": "Dominion Saboteur",
+  "oracleId": "af03149b-9307-443c-aefa-69bda52607ba",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "54",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.d.DominionSaboteur",
+  "source": "prism",
+  "tests": [
+    "DominionSaboteurTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Q, Stacking the Deck",
+  "oracleId": "6866f0a4-5fe6-40d9-bbfc-6f116f4e415d",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "165",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.q.QStackingTheDeck",
+  "source": "prism",
+  "tests": [
+    "QStackingTheDeckTest"
+  ]
+}

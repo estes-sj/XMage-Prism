@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-16',
     items: [
+      feature('The last 23 Star Trek cards that XMage did not have yet now play, each with the ◆ badge, so every card of Star Trek and Star Trek: Commander is in: Blastoneuron, Brazen Bluff, Captain Benjamin Sisko, Combadge, Dominion Saboteur, Elim Garak, Simple Tailor, Gabriel Lorca, Mirror Menace, Gwyndala, the Progeny, Jett Reno, Problem Solver, Lwaxana Troi, Charming Guest, Marooned, Melkotian Adjudicator, Mirror Universe Intrusion, Obsidian Order Operative, Overflow Submatrix, Q, Stacking the Deck, Scotty, Miracle Worker, Seven of Nine, Tell Me What You See, The Caretaker, The Holodeck (outside the game means your sideboard), Vulcan Mind-Meld and Zefram Cochrane, Warp Pioneer'),
+      feature('Facing a dilemma works: choosing one or more modes of a modal spell or ability now triggers the Star Trek cards that care about it'),
       feature('Three more Star Trek: Commander cards now play, each with the ◆ badge: Tuvok, Chief Tactical Officer, Vox, Child of the Collective and Sulu, Heroic Helmsman, who crews and stations as though his power were tripled'),
       feature('The Prism cards guide has an Engine patch column that names the engine changes a card needs, such as Sulu\'s'),
       feature('Six more Star Trek: Commander cards that XMage did not have yet now play, each with the ◆ badge: Cmdr. Troi, Outgoing Empath, Ezri Dax, Newly Joined, Janice Rand, Essential Aide, Kang, Suspicious Captain, La Forge, Thoughtful as Ever and Pavel Chekov, First Posting'),

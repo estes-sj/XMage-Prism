@@ -1,0 +1,13 @@
+{
+  "name": "Overflow Submatrix",
+  "oracleId": "523c244b-7292-40c7-8b12-27106fffe63f",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "122",
+  "rarity": "RARE",
+  "class": "mage.cards.o.OverflowSubmatrix",
+  "source": "prism",
+  "tests": [
+    "OverflowSubmatrixTest"
+  ]
+}
