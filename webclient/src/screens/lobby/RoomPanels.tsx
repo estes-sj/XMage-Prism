@@ -166,7 +166,20 @@ export function FinishedMatches() {
           </span>
         </article>
       ))}
-      {polled && shown.length === 0 && <p className="muted tables-none">{matches.length ? 'No match fits.' : 'Nothing has finished since the server started.'}</p>}
+      {polled && shown.length === 0 && (
+        <p className="muted tables-none" data-testid="replays-none">
+          {matches.length ? (
+            <>
+              No match fits.{' '}
+              <button className="link" onClick={() => (setKind('all'), setFind(''))} data-testid="clear-replay-filters">
+                Clear filters
+              </button>
+            </>
+          ) : (
+            'Nothing has finished since the server started.'
+          )}
+        </p>
+      )}
       <p className="muted small-text">Replays play in the game view with a timeline: step, jump to a turn, change speed.</p>
     </section>
   )

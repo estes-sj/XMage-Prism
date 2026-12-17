@@ -59,7 +59,7 @@ test('signing in names its steps, and the lobby lists shimmer until their first 
   await expect(steps.nth(1)).toHaveClass(/done/)
   // the lobby under it (the veil fades in late) shimmers, it never says there are no tables before the first answer
   await expect(page.locator('table.tables tr.skel-row').first()).toBeAttached()
-  await expect(page.getByText('No tables match')).toHaveCount(0)
+  await expect(page.getByTestId('tables-none')).toHaveCount(0)
 
   g.release('lobby')
   await expect(veil).toHaveCount(0, { timeout: 15_000 })

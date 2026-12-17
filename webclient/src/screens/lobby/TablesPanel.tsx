@@ -73,7 +73,7 @@ function Chips<T extends string>({ label, all, on, toggle, counts, names }: { la
 
 function useSet<T>(key: string, initial: T[] = []) {
   const [set, setSet] = useKept(`tables.${key}`, () => new Set<T>(initial))
-  return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n })] as const
+  return [set, (v: T) => setSet((s) => { const n = new Set(s); if (n.has(v)) n.delete(v); else n.add(v); return n }), () => setSet(new Set(initial))] as const
 }
 
 function TableRow({ table, invited, card }: { table: Table; invited?: boolean; card?: boolean }) {
@@ -236,11 +236,11 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
     setInvited(invite)
     requestAnimationFrame(() => document.querySelector(`[data-table="${invite}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }, [invite, tables, signingIn])
-  const [states, toggleState] = useSet<(typeof STATES)[number]>('states', ['Waiting', 'Active'])
-  const [formats, toggleFormat] = useSet<string>('formats')
-  const [skills, toggleSkill] = useSet<(typeof SKILLS)[number]>('skills')
-  const [rating, toggleRating] = useSet<'Rated' | 'Unrated'>('rating')
-  const [access, toggleAccess] = useSet<'Open' | 'Password'>('access')
+  const [states, toggleState, resetStates] = useSet<(typeof STATES)[number]>('states', ['Waiting', 'Active'])
+  const [formats, toggleFormat, resetFormats] = useSet<string>('formats')
+  const [skills, toggleSkill, resetSkills] = useSet<(typeof SKILLS)[number]>('skills')
+  const [rating, toggleRating, resetRating] = useSet<'Rated' | 'Unrated'>('rating')
+  const [access, toggleAccess, resetAccess] = useSet<'Open' | 'Password'>('access')
   const [find, setFind] = useKept('tables.find', '')
   const q = find.trim().toLowerCase()
 
@@ -261,6 +261,33 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   )
   const counts: Record<string, number> = {}
   for (const t of tables) if (!t.tournament && t !== mine) counts[stateGroup(t.state)] = (counts[stateGroup(t.state)] ?? 0) + 1
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const filtered = !!(q || formats.size || skills.size || rating.size || access.size || states.size !== 2 || !states.has('Waiting') || !states.has('Active'))
+  const clearFilters = () => {
+    for (const reset of [resetStates, resetFormats, resetSkills, resetRating, resetAccess]) reset()
+    setFind('')
+  }
+  // an empty room and a filter that hides every table read differently, and each says what to do
+  const none =
+    total === 0 ? (
+      <span className="tables-none" data-testid="tables-none">
+        No tables yet.{' '}
+        {join ? (
+          'Set up a game above to start one.'
+        ) : (
+          <button className="link" onClick={() => document.querySelector<HTMLElement>('[data-testid=nav-play]')?.click()}>
+            Set up a game on Play
+          </button>
+        )}
+      </span>
+    ) : (
+      <span className="tables-none" data-testid="tables-none">
+        No tables match your filters ({total} hidden).{' '}
+        <button className="link" onClick={clearFilters} data-testid="clear-filters">
+          Clear filters
+        </button>
+      </span>
+    )
   const rows = useRef<HTMLTableSectionElement>(null)
   const cards = useRef<HTMLDivElement>(null)
   // cards or a list, remembered in this browser
@@ -287,6 +314,14 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           </h2>
         ) : (
           <h2>Tables</h2>
+        )}
+        {filtered && shown.length > 0 && (
+          <span className="muted small-text" data-testid="tables-shown">
+            {shown.length} of {total} shown ·{' '}
+            <button className="link" onClick={clearFilters}>
+              Clear filters
+            </button>
+          </span>
         )}
         <div className="seg tables-view" role="group" aria-label="Show tables as">
           {(['cards', 'list'] as const).map((v) => (
@@ -317,7 +352,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
             <TableRow key={t.id} table={t} invited={t.id === invited} card />
           ))}
           {shown.length === 0 && signingIn && <div className="skel table-card" />}
-          {shown.length === 0 && !signingIn && <p className="muted tables-none">No tables match. Create one to start playing.</p>}
+          {shown.length === 0 && !signingIn && <p className="muted">{none}</p>}
         </div>
       ) : (
       <div className="table-scroll">
@@ -342,7 +377,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           {shown.length === 0 && !signingIn && (
             <tr>
               <td colSpan={7} className="muted">
-                No tables match. Create one to start playing.
+                {none}
               </td>
             </tr>
           )}

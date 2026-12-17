@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('Tables tells an empty room from a filter that hides every table: it shows how many are hidden with Clear filters (search and More filters too), says how many of how many are shown, and an empty room points to Play. Replays has Clear filters when nothing fits'),
       feature('New players with no deck get one shortcut on Play: Choose a Duel with Mono red burn fills in the mode and the deck, and leaves Play to you. The shelf now says a click loads a deck, and its names show in full on phones'),
       fix('First setup has one early exit, Finish now, which says what it keeps: your changes stay, the rest stays at its default, and with Auto your seat gets a random portrait'),
       fix('First setup: after Next, Back or a step link the keyboard starts at the new step\'s heading, and the long stops table folds away under the helpers until you open it'),
