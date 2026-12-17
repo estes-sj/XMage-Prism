@@ -90,13 +90,15 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
   })()
   const runes = makeRunes(rnd, 36)
 
-  host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><div class="gi-seals"></div><canvas class="go-fx2"></canvas>
+  host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><canvas class="go-crest"></canvas><div class="gi-seals"></div><canvas class="go-fx2"></canvas>
     <div class="go-ttl"><div class="go-rib${steel ? ' steel' : ''}"><span class="go-word">${[...{ won: 'Victory', lost: 'Defeat', draw: 'Draw' }[o.outcome]].map((ch) => `<span>${ch}</span>`).join('')}</span></div><div class="go-who"></div></div></div>
     <div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">Click to skip</div>`
   const q = <E extends HTMLElement>(s: string) => host.querySelector(s) as E
   const cam = q<HTMLDivElement>('.gi-cam')
   const fx = q<HTMLCanvasElement>('.gi-fx')
   const fx2 = q<HTMLCanvasElement>('.go-fx2')
+  const fx3 = q<HTMLCanvasElement>('.go-crest')
+  const c3 = fx3.getContext('2d')!
   const ctx = fx.getContext('2d')!
   const c2 = fx2.getContext('2d')!
   const sealsEl = q<HTMLDivElement>('.gi-seals')
@@ -122,6 +124,7 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
     H = host.clientHeight
     dpr = fitCanvas(fx, W, H)
     fitCanvas(fx2, W, H)
+    fitCanvas(fx3, W, H)
     m = Math.min(W, H)
     cx = W / 2
     cy = H / 2
@@ -258,6 +261,8 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
     c2.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, W, H)
     c2.clearRect(0, 0, W, H)
+    c3.setTransform(dpr, 0, 0, dpr, 0, 0)
+    c3.clearRect(0, 0, W, H)
     const fz = eOut(pr(t, 0, 0.4))
     if (board) board.style.filter = `grayscale(${0.85 * fz}) brightness(${1 - 0.45 * fz})${steel ? ` hue-rotate(${-10 * fz}deg)` : ''}`
     panels.forEach((p, i) => {
@@ -437,6 +442,12 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
       }
     }
 
+    if (o.outcome !== 'draw') {
+      const [crx, cry] = heroCentre(t)
+      c3.translate(crx, cry)
+      c3.scale(R, R)
+      crest(c3, t, won)
+    }
     drawSeals(t)
     // cracks over your portrait in defeat, on the canvas in front of it
     if (steel) {
@@ -696,6 +707,182 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
         p.style.opacity = ''
       }
     },
+  }
+}
+
+/**
+ * The gold laurel and crown that grow from the Victory ring, or the steel crest that splits around a dying ember in
+ * Defeat, below the seals. Drawn in units of the ring's radius around its centre, at score time t.
+ */
+function crest(c: CanvasRenderingContext2D, t: number, win: boolean) {
+  if (t < 1.14) return
+  c.lineJoin = 'round'
+  c.lineCap = 'round'
+  type P = number[][]
+  const poly = (p: P, fill?: string | CanvasGradient, stroke?: string, weight = 0.006) => {
+    c.beginPath()
+    p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
+    c.closePath()
+    if (fill) {
+      c.fillStyle = fill
+      c.fill()
+    }
+    if (stroke) {
+      c.lineWidth = weight
+      c.strokeStyle = stroke
+      c.stroke()
+    }
+  }
+  const line = (p: P, col: string, wt = 0.006) => {
+    c.beginPath()
+    p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
+    c.strokeStyle = col
+    c.lineWidth = wt
+    c.stroke()
+  }
+  const glow = (x: number, y: number, r: number, rgb: string, a: number) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(${rgb},${a})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  const star = (x: number, y: number, s: number) => {
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    glow(0, 0, 1.4, '255,204,124', 0.6)
+    poly([[-1, 0], [-0.1, -0.09], [0, -0.56], [0.1, -0.09], [1, 0], [0.1, 0.09], [0, 0.56], [-0.1, 0.09]], '#fff5ce')
+    c.restore()
+  }
+  const grad = (y0: number, x1: number, y1: number, stops: string[]) => {
+    const g = c.createLinearGradient(0, y0, x1, y1)
+    stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s))
+    return g
+  }
+  const ivory = '#fff1bf'
+  const crown: P = [[0, -0.58], [0.18, -0.22], [0.41, -0.39], [0.37, -0.12], [0.68, -0.21], [0.46, 0.065], [0, -0.025]]
+  if (win) {
+    const k = eOut(pr(t, 1.36, 2.08))
+    const rise = eBack(pr(t, 1.63, 2.25))
+    if (k <= 0) return
+    const metal = grad(-1.6, 0, 0.2, ['#fff5bc', '#dc9a33', '#714516', '#ffdc78', '#a0671c', '#f6d988'])
+    for (const sign of [-1, 1]) {
+      c.save()
+      c.scale(sign, 1)
+      c.globalAlpha = k
+      for (let i = 0; i < 9; i++) {
+        const u = eOut(pr(t, 1.39 + i * 0.039, 1.93 + i * 0.039))
+        if (!u) continue
+        c.save()
+        c.rotate(0.56 - i * 0.163)
+        c.translate(1.03, 0)
+        c.rotate(0.2 * (1 - u))
+        c.scale(u, u)
+        const b = 0.19 + 0.16 * Math.sin(i * 0.39)
+        poly([[0, 0.15], [0.065, -0.005], [b, -0.205], [b * 0.78, -0.015], [0.14, 0.09]], metal, '#f8d783')
+        poly([[0, 0.15], [b, -0.205], [b * 0.78, -0.015], [0.14, 0.09]], '#835422')
+        line([[0, 0.15], [b, -0.205]], ivory, 0.008)
+        c.restore()
+      }
+      c.beginPath()
+      c.arc(0, 0, 1.076, 0.64 - 1.64 * k, 0.64)
+      c.lineWidth = 0.013
+      c.strokeStyle = metal
+      c.stroke()
+      c.restore()
+    }
+    if (rise > 0) {
+      c.save()
+      c.globalAlpha = Math.min(1, rise)
+      c.translate(0, -1.0)
+      c.scale(rise * 0.9, rise * 0.9)
+      for (const sign of [-1, 1]) {
+        c.save()
+        c.scale(sign, 1)
+        poly(crown, metal, '#f6d481', 0.012)
+        poly([[0, -0.58], [0.18, -0.22], [0, -0.07]], '#fff3b1')
+        poly([[0.41, -0.39], [0.34, -0.055], [0.18, -0.22]], '#87511a')
+        line([[0, -0.075], [0.33, -0.02], [0.55, -0.11]], ivory, 0.01)
+        c.restore()
+      }
+      poly([[0, -0.37], [0.103, -0.2], [0, -0.066], [-0.103, -0.2]], '#064638', ivory, 0.015)
+      poly([[0, -0.36], [0, -0.2], [-0.09, -0.2]], '#87f6d7')
+      poly([[0, -0.2], [0.09, -0.2], [0, -0.08]], '#0e9e77')
+      star(0, -0.58, 0.105 + 0.28 * Math.exp(-Math.abs(t - 2.04) * 10))
+      c.restore()
+    }
+    const sweep = pr(t, 1.85, 2.51)
+    if (sweep > 0 && sweep < 1) {
+      const a = Math.PI * (1.5 * sweep + 0.75)
+      star(Math.cos(a) * 1.12, Math.sin(a) * 1.12, 0.24 * Math.sin(sweep * Math.PI))
+    }
+    return
+  }
+  const k = eOut(pr(t, 1.14, 1.72))
+  const crash = eOut(pr(t, 1.69, 2.24))
+  const cold = 1 - pr(t, 1.74, 2.85)
+  c.save()
+  c.globalAlpha = k * (1 - 0.5 * crash)
+  for (const s of [-1, 1]) {
+    c.save()
+    c.scale(s, 1)
+    c.translate(0.17 * crash, 0.11 * crash)
+    c.rotate(0.14 * crash)
+    const g = grad(-1.4, 0.7, 0.55, ['#d4e7f3', '#384556', '#abbacc', '#303d4d', '#8498a9'])
+    for (let i = 0; i < 8; i++) {
+      c.save()
+      c.rotate(0.48 - i * 0.225)
+      const b = 1.22 + 0.15 * Math.cos(1.71 * i)
+      poly([[1, 0.09], [1.09, -0.09], [b, -0.21], [b - 0.06, 0.035], [1.11, 0.145]], g, '#cad7dd', 0.006)
+      poly([[1, 0.09], [b, -0.21], [b - 0.06, 0.035], [1.11, 0.145]], '#182431')
+      line([[1, 0.09], [b, -0.21]], '#9bb1c4')
+      c.restore()
+    }
+    c.restore()
+  }
+  c.restore()
+  // two halves of the same crown, split on the strike
+  const q = eIn(pr(t, 1.7, 2.42))
+  const spread = eOut(pr(t, 1.7, 2.44))
+  if (q < 1) {
+    const silver = grad(-0.56, 0, 0.06, ['#f7faff', '#697c8f', '#202e3e', '#99a8b5', '#33495e'])
+    for (const side of [-1, 1]) {
+      c.save()
+      c.globalAlpha = k * (1 - q)
+      c.scale(side, 1)
+      c.translate(0.95 * spread, -1.0 - 0.2 * Math.sin(spread * Math.PI) + q * 0.58)
+      c.rotate(spread * 0.92)
+      poly([[0, -0.56], ...crown.slice(1, 4), [0.66, -0.21], ...crown.slice(5)], silver, '#c8d8e4', 0.009)
+      poly([[0, -0.56], [0.18, -0.22], [0, -0.07]], side > 0 ? '#8495a4' : '#bacadd')
+      poly([[0.41, -0.39], [0.34, -0.055], [0.18, -0.22]], '#354657')
+      line([[0, -0.075], [0.33, -0.02], [0.55, -0.11]], '#bbcbdc', 0.01)
+      line([[0, -0.56], [0, -0.025]], '#e9a86b', 0.015)
+      c.restore()
+    }
+  }
+  if (cold > 0) {
+    const fracture = [[0.16, -1.54], [0.04, -1.2], [0.12, -1.05], [-0.04, -0.87], [0.035, -0.74], [-0.1, -0.59]]
+    c.save()
+    c.globalAlpha = k * cold
+    line(fracture, '#ec9954', 0.025)
+    line(fracture, '#ffe8ac', 0.009)
+    for (const [x, y] of fracture) glow(x, y, 0.19, '251,114,35', 0.35)
+    const rand = seeded(42)
+    for (let i = 0; i < 32; i++) {
+      const f = pr(t, 1.67 + rand() * 0.28, 2.78 + rand() * 0.43)
+      const s = rand() > 0.5 ? 1 : -1
+      const v = rand()
+      if (f <= 0) continue
+      c.save()
+      c.translate(s * (0.21 + eOut(f) * (0.68 + v * 1.45)), -1.16 + f * (1.5 + v) - Math.sin(f * Math.PI) * 0.4)
+      c.rotate(f * 8 * s + i)
+      c.scale(1 - f, 1 - f)
+      poly([[0, -0.13], [-0.044, 0.03], [0.025, 0.1], [0.063, -0.04]], i % 3 ? '#879aaa' : '#e7b889', '#deedf6')
+      poly([[0, -0.13], [0.025, 0.1], [0.063, -0.04]], '#323c45')
+      c.restore()
+    }
+    c.restore()
   }
 }
 

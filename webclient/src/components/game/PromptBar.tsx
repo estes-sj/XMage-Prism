@@ -161,7 +161,7 @@ export function PromptBar() {
           {/* the result dialog was put away to look at the table */}
           {game.over && (
             <>
-              <button onClick={() => showResult(null)} data-testid="show-result">
+              <button onClick={() => (showResult(null), useUi.setState({ resultNowFor: game.gameId }))} data-testid="show-result">
                 Show the result
               </button>
               <button className="primary" onClick={leave} data-testid="leave-game">

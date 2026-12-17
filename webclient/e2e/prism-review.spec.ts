@@ -396,3 +396,66 @@ for (const n of [1, 3, 20]) {
     await expect(page.locator('.seat.theirs [data-testid=life]')).toHaveText(String(before - n), { timeout: 1000 })
   })
 }
+
+// G1: the result can be brought up while the last effects still play, and the ending shows its crest
+async function endDemo(page: Page, end: Record<string, unknown>) {
+  await page.evaluate((end) => {
+    const store = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (f: (s: any) => any) => void } }).__xmageStore
+    const players = store.getState().game.state.players.map((p: any) => ({ ...p }))
+    store.setState((s) => ({ game: { ...s.game, prompt: null, over: true, end: { gameInfo: '', matchInfo: '', additionalInfo: '', wins: 0, loses: 0, winsNeeded: 1, players, ...end } } }))
+  }, end)
+}
+const inked = (page: Page) =>
+  page.locator('.go-crest').evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++
+    return n
+  })
+
+test('G1: Show the result and Escape bring up the result during the effects tail; crests for a win and a loss, none for a draw', async ({ page }) => {
+  await motionOn(page)
+  await page.clock.install()
+  let n = 0
+  const board = async () => {
+    await page.clock.resume()
+    await page.goto('/#/demo/board?noprompt')
+    await page.reload()
+    await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+    // a paused clock holds the effects settle open: the result exists, the last effects have not finished
+    await page.clock.pauseAt(Date.now() + 600_000 * ++n)
+  }
+  await board()
+  await endDemo(page, { won: true, gameInfo: 'You won the game on turn 9.' })
+  const now = page.getByTestId('show-result')
+  await expect(now).toBeVisible()
+  await page.clock.runFor(150)
+  await expect(page.getByTestId('game-over')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/g1-show-result.png' })
+  await now.dispatchEvent('click')
+  await page.clock.runFor(400)
+  await expect(page.getByTestId('game-over')).toContainText('You won')
+  await page.clock.runFor(1500)
+  expect(await inked(page)).toBeGreaterThan(500)
+  await page.screenshot({ path: 'test-results/g1-victory.png' })
+  // Look at the table and back: the ending is at rest, not played again
+  await page.getByTestId('look-at-table').dispatchEvent('click')
+  await page.clock.runFor(200)
+  await now.dispatchEvent('click')
+  await page.clock.runFor(200)
+  await expect(page.getByTestId('game-over')).toContainText('You won')
+  await expect(page.getByTestId('game-outro')).toHaveClass(/rest/)
+
+  for (const [how, ink] of [['lost', true], ['draw', false]] as const) {
+    await board()
+    await endDemo(page, how === 'lost' ? { won: false, gameInfo: 'You lost the game.' } : { won: false, gameInfo: 'The game is a draw.' })
+    await expect(now).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.clock.runFor(400)
+    await expect(page.getByTestId('game-over')).toContainText(how === 'lost' ? 'You lost' : 'A draw')
+    await page.clock.runFor(1500)
+    if (ink) expect(await inked(page)).toBeGreaterThan(300)
+    else expect(await inked(page)).toBe(0)
+    await page.screenshot({ path: `test-results/g1-${how}.png` })
+  }
+})

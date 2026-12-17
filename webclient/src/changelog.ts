@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      feature('At the end of a game, Show the result and Escape now work while the last attack still plays, and go straight to the results card. A win grows a gold laurel and crown from the Victory ring; a loss splits the steel crest around a dying ember. A draw stays plain'),
       feature('The Modern Defeat score is colder and less harsh: a smaller hall, nine glass pings instead of twenty-eight, a softer shatter and bass, a darker brass and choir, and a steel ring that cracks into falling fragments as the strike lands'),
       feature('The Modern Victory score is brighter and closer: a smaller hall, softer brass, five high pings instead of sixteen, and gold rings on G, C, E and G with a glint as the strike lands. The Classic sounds are unchanged'),
       fix('A big combat no longer plays for seconds after the damage: twenty attackers draw at most three representative strikes, over within about half a second, with one life loss per player, and the life totals are right the moment you act again. Every hit still sounds as before'),

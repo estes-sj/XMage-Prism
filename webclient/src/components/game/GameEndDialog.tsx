@@ -37,7 +37,7 @@ const SETTLE_MS = 4000
 const ended = new Set<string>()
 
 /** The end of the game over the table; it calls card() when the results card should come in. */
-function GameOutro({ gameId, end, log, card }: { gameId: string; end: GameEnd; log: string[]; card: () => void }) {
+function GameOutro({ gameId, end, log, card, skipped }: { gameId: string; end: GameEnd; log: string[]; card: () => void; skipped: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const ctl = useRef<ReturnType<typeof runOutro> | null>(null)
   const myAvatar = useSettings((s) => s.ui.avatar)
@@ -61,6 +61,8 @@ function GameOutro({ gameId, end, log, card }: { gameId: string; end: GameEnd; l
       },
       still,
     })
+    // Show result during the last effects: the ending starts at the card, as Skip leaves it
+    if (skipped) ctl.current.skip()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !host.current?.classList.contains('rest')) {
         e.stopPropagation()
@@ -116,6 +118,20 @@ export function GameEndDialog() {
     }, 100)
     return () => clearInterval(t)
   }, [settle, gameId])
+  // Show the result, or Escape, while the last effects play: the ending starts at the card
+  const nowFor = useUi((s) => s.resultNowFor)
+  const skipped = !!gameId && nowFor === gameId
+  const waitSettle = settle && !skipped
+  useEffect(() => {
+    if (!settle || !gameId) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      useUi.setState({ resultNowFor: gameId })
+    }
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => window.removeEventListener('keydown', onKey, { capture: true })
+  }, [settle, gameId])
   const me = game?.state?.players.find((p) => p.you)
   // the engine marks a player who lost as left only once it gets to it, often after the rest of the turn: its log line comes first
   // only while two others play on: in a duel the same line comes just before the end of the game
@@ -142,10 +158,10 @@ export function GameEndDialog() {
       </Modal>
     )
   }
-  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId) || settle) return null
+  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId) || waitSettle) return null
   const end = game.end
   const animated = !!end && !game.watching && !game.replay && motionOn()
-  const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} />
+  const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} skipped={skipped} />
   // the same tree with or without the card, so the animation is not started over when the card comes in
   const showCard = !animated || cardFor === game.gameId
   const how = end ? outcome(end) : null

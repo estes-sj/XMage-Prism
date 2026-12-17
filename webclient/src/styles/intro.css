@@ -48,6 +48,10 @@
 .go-fx2 {
   z-index: 4;
 }
+/* the laurel and crown, or the split crest: over the circle, under the seals */
+.go-crest {
+  z-index: 2;
+}
 .gi-seal {
   position: absolute;
   left: 0;

@@ -38,6 +38,8 @@ interface UiStore {
   logTab: 'log' | 'chat' | 'commander' | 'rules'
   /** the game whose result dialog was put away to look at the table */
   resultHiddenFor: string | null
+  /** the game whose result was asked for while its last effects played: its ending starts at the card */
+  resultNowFor: string | null
   /** games finished this session whose replay was not looked at yet: a count on the lobby's Replays */
   newReplays: number
   openZone: (zone: ZoneView | null) => void
@@ -113,6 +115,7 @@ export const useUi = create<UiStore>((set) => ({
   feedbackOpen: false,
   logTab: 'log',
   resultHiddenFor: null,
+  resultNowFor: null,
   newReplays: 0,
   setResultHiddenFor: (resultHiddenFor) => set({ resultHiddenFor }),
   openZone: (zone) => set({ zone }),
