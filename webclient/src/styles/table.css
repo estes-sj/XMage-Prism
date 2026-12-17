@@ -383,6 +383,10 @@
 .arrow-group.faded {
   opacity: 0.18;
 }
+/* the pointed or focused stack entry's arrows stand out */
+.arrow-group.lit-src .arrow.target {
+  stroke-width: 5;
+}
 .arrow-group .arrow {
   stroke: var(--c);
 }

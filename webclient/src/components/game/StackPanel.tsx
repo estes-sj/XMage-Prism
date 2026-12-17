@@ -48,6 +48,10 @@ const Item = memo(function Item({ card, at, owner, color, face, targets, pick }:
       title={first ? undefined : `${text.replace(/<[^>]*>/g, '')}${targets.length ? `\n→ ${targets.map((t) => t.name).join(', ')}` : ''}`}
       onPointerEnter={() => hover(true)}
       onPointerLeave={() => hover(false)}
+      // a keyboard isolates the same arrows a pointer does
+      tabIndex={pick ? undefined : 0}
+      onFocus={() => hover(true)}
+      onBlur={() => hover(false)}
     >
       {!first && <span className="stack-pos">{at}</span>}
       <span className="stack-art">

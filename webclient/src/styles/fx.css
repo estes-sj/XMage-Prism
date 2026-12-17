@@ -113,17 +113,22 @@
   }
 }
 .fx-on .arrow.target {
-  animation: fx-flow 0.8s linear infinite;
+  animation: fx-trace 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-@keyframes fx-flow {
-  to {
-    stroke-dashoffset: -12;
+/* a target traces in once and then holds still: a loop competed with the rail and hand at four seats */
+@keyframes fx-trace {
+  from {
+    stroke-dashoffset: 60;
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fx-on .counter-chip.pulse,
-  .fx-on .arrow {
+  .fx-on .arrow,
+  .fx-on .arrow.target,
+  .fx-on .arrow.attack,
+  .fx-on .arrow.block {
     animation: none;
   }
 }

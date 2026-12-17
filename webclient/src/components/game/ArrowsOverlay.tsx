@@ -138,7 +138,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         const my = (a.y1 + a.y2) / 2 - Math.min(80, Math.hypot(a.x2 - a.x1, a.y2 - a.y1) / 5)
         const faded = hover && a.stack !== hover
         return (
-          <g key={a.id} className={`arrow-group ${a.kind} ${faded ? 'faded' : ''}`} style={{ '--c': a.color } as CSSProperties}>
+          <g key={a.id} className={`arrow-group ${a.kind} ${faded ? 'faded' : ''} ${hover && a.stack === hover ? 'lit-src' : ''}`} style={{ '--c': a.color } as CSSProperties}>
             {/* a block ends in a flat bar, so it never reads as an attack */}
             <marker id={`head-${i}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={a.kind === 'block' ? 4 : 6} markerHeight={a.kind === 'block' ? 4 : 6} orient="auto-start-reverse">
               {a.kind === 'block' ? <rect x="5" y="0" width="3" height="10" rx="1" className="head" /> : <path d="M0 0L10 5L0 10L3 5z" className="head" />}
