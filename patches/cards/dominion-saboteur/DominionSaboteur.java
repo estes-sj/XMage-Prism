@@ -65,7 +65,7 @@ class DominionSaboteurEffect extends OneShotEffect {
 
     DominionSaboteurEffect() {
         super(Outcome.Copy);
-        staticText = "{this} enter as a copy of any artifact or creature on the battlefield, except it isn't legendary. "
+        staticText = "as a copy of any artifact or creature on the battlefield, except it isn't legendary. "
                 + "If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it";
     }
 
