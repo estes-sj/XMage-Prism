@@ -36,7 +36,7 @@ import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useChain } from './useChain'
 import { useGameKeys, useHoverTracking } from './useGameKeys'
-import { AutoWindows, ZoneViewer } from './ZoneViewer'
+import { AutoWindows, BoardList, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
 import { TurnStrip } from './TurnStrip'
@@ -74,6 +74,7 @@ export function GameScreen() {
   const gameId = game?.gameId
   useEffect(() => useUi.setState({ hiddenHands: [] }), [gameId])
   const [shooting, setShooting] = useState(false)
+  const [boardList, setBoardList] = useState(false)
   const shoot = async () => {
     setShooting(true)
     try {
@@ -287,6 +288,11 @@ export function GameScreen() {
           {view === '3d' ? '2D' : '3D'}
         </button>
         )}
+        {view === '3d' && (
+          <button className="icon-btn" title="List the permanents for the keyboard" aria-expanded={boardList} onClick={() => setBoardList(!boardList)} data-testid="board-list-button">
+            Board
+          </button>
+        )}
         <button className="icon-btn" title="Save a picture of the screen" aria-label="Screenshot" disabled={shooting} onClick={() => void shoot()} data-testid="screenshot">
           <CameraIcon size={17} />
         </button>
@@ -426,6 +432,7 @@ export function GameScreen() {
       <CardPreview />
       <PromptDialogs />
       <ZoneViewer />
+      {view === '3d' && boardList && <BoardList onClose={() => setBoardList(false)} />}
       {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
       <AutoWindows />
       <GameEndDialog />

@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
-import { CardTile } from '../CardTile'
+import { CardTile, VERB } from '../CardTile'
 import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 import type { Card } from '../../protocol/dto'
+import { useHover } from '../../lib/hover'
+import { seatOrder } from './table3d/seats'
 
 // where each window was last dragged to, so a window opens again where it was closed (for this page load)
 const lastPlace = new Map<string, { x: number; y: number }>()
@@ -238,5 +240,88 @@ export function AutoWindows() {
         )
       })}
     </>
+  )
+}
+
+/** What the list says about a permanent: only what the table shows everyone, never the face of a face-down card. */
+function boardLabel(c: Card) {
+  const stats = [
+    c.faceDown ? 'face down' : '',
+    c.token ? 'token' : '',
+    c.permanent?.tapped ? 'tapped' : '',
+    c.types.includes('Creature') && c.power !== '' && c.power != null ? `${c.power}/${c.toughness}` : '',
+    c.loyalty ? `loyalty ${c.loyalty}` : '',
+    c.defense ? `defense ${c.defense}` : '',
+    ...(c.counters ?? []).map((n) => `${n.count} ${n.name}`),
+  ].filter(Boolean)
+  return { name: c.faceDown ? 'Face-down card' : c.name, stats: stats.join(', ') }
+}
+
+/**
+ * The 3D table's permanents as a keyboard list, grouped by controller: Tab or the arrow keys move through them, focus shows
+ * the card large, and Enter does what a click on the table does. The click reads the game again, so a card that left or a
+ * prompt that moved on sends nothing.
+ */
+export function BoardList({ onClose }: { onClose: () => void }) {
+  const state = useStore((s) => s.game?.state)
+  const prompt = useStore((s) => s.game?.prompt ?? null)
+  const setHover = useHover((s) => s.setHover)
+  // a card focused when the window closes would keep its preview open
+  useEffect(() => () => setHover(null), [setHover])
+  if (!state) return null
+  const use = (id: string) => {
+    const now = useStore.getState().game
+    const owner = now?.state?.players.find((p) => p.battlefield.some((c) => c.id === id))
+    const card = owner?.battlefield.find((c) => c.id === id)
+    const it = card && cardInteraction(now?.prompt ?? null, card, !!owner?.you, now?.state?.step ?? null)
+    if (it) void useStore.getState().answerUuid(it.uuid)
+  }
+  const move = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const all = [...(e.currentTarget.closest('.board-list')?.querySelectorAll<HTMLElement>('.board-item') ?? [])]
+    const at = all.indexOf(e.target as HTMLElement)
+    all[Math.max(0, Math.min(all.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+    e.preventDefault()
+  }
+  return (
+    <FloatingWindow title="Board" onClose={onClose} testId="board-list" start={{ x: 24, y: 90 }}>
+      <div className="board-list" onKeyDown={move}>
+        {seatOrder(state.players).map((p) => (
+          <section key={p.id} aria-label={`${p.name}'s permanents`}>
+            <h3>
+              {p.name} ({p.battlefield.length})
+            </h3>
+            {p.battlefield.length === 0 ? (
+              <p className="muted">No permanents.</p>
+            ) : (
+              <ul>
+                {p.battlefield.map((c) => {
+                  const it = cardInteraction(prompt, c, p.you, state.step)
+                  const { name, stats } = boardLabel(c)
+                  const verb = it?.highlight && VERB[it.highlight] ? `${VERB[it.highlight]}: ` : ''
+                  return (
+                    <li key={c.id}>
+                      <button
+                        className={`board-item ${it ? `hl-${it.highlight}` : ''}`}
+                        data-testid="board-item"
+                        data-card-id={c.id}
+                        aria-disabled={!it || undefined}
+                        onClick={() => use(c.id)}
+                        onFocus={() => setHover(c.id)}
+                        onBlur={() => setHover(null)}
+                      >
+                        {verb && <span className="board-verb">{verb}</span>}
+                        <span className="board-name">{name}</span>
+                        {stats && <span className="muted"> · {stats}</span>}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </FloatingWindow>
   )
 }

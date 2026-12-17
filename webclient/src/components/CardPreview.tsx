@@ -86,8 +86,9 @@ export function CardPreview() {
   )
 }
 
-/** the card tile under the pointer, the innermost one */
+/** the card tile under the pointer, the innermost one, else the focused one */
 function hoveredTile(): HTMLElement | null {
   const hovered = document.querySelectorAll<HTMLElement>('[data-card-id]:hover')
-  return hovered.length ? hovered[hovered.length - 1] : null
+  // a keyboard's card, as in the Board list: the preview opens beside the focused entry
+  return hovered.length ? hovered[hovered.length - 1] : document.querySelector<HTMLElement>('[data-card-id]:focus')
 }

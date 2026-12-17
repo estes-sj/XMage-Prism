@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      feature('The 3D table has a Board button: a window that lists every permanent by player for the keyboard, with what you can do with each, the card shown large on focus, and face-down cards kept face down'),
       fix('What’s changed shows the first five notes of each release with a button for the rest, repeats Newer and Older under the notes, and keeps your page after a visit to the gallery'),
       fix('The Decks page says on its New deck tile how many decks are saved and where: in this browser only for a guest, on the server for a registered name'),
       fix('Lobby chat no longer jumps to the bottom while you read back: new lines are counted on a button that takes you to the latest, and the chat follows by itself again once you are at the bottom'),

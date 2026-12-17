@@ -43,7 +43,7 @@ export function pressWithKey(e: KeyboardEvent<HTMLElement>) {
 }
 
 /** what a lit card offers, for a screen reader and the focus label */
-const VERB: Partial<Record<NonNullable<Highlight>, string>> = { playable: 'Can use', pay: 'Can pay with', target: 'Can target', select: 'Chosen' }
+export const VERB: Partial<Record<NonNullable<Highlight>, string>> = { playable: 'Can use', pay: 'Can pay with', target: 'Can target', select: 'Chosen' }
 
 /** height over width of a compact tile */
 export const COMPACT_ASPECT = 0.75

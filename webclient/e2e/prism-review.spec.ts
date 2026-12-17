@@ -991,3 +991,54 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   await page.getByTestId('nav-new').click()
   await expect(page.locator('.lp-new').getByTestId('whats-changed').locator('.wc-head .wc-pager')).toContainText('2 /')
 })
+
+test('E7: the 3D table lists its permanents for the keyboard, hides face-down names, and a stale entry sends nothing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'headless Firefox cannot draw 3D')
+  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.getByTestId('view-toggle').click()
+  await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+  // cast Lightning Bolt from the hand, then pick its target from the list with the keyboard alone
+  await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().click()
+  await expect(page.getByTestId('prompt')).toContainText('Select target')
+  // a face-down card and a token on the opponent's side
+  await demoChange(
+    page,
+    `const them = g.players.find((p) => !p.you); const base = them.battlefield[0];
+     them.battlefield.push({ ...base, id: "e7e7e7e7-0000-4000-8000-000000000001", name: "Secret Morph", faceDown: true, power: "2", toughness: "2", counters: [] });
+     them.battlefield.push({ ...base, id: "e7e7e7e7-0000-4000-8000-000000000002", name: "Goblin", token: true, counters: [] })`,
+  )
+  await page.getByTestId('board-list-button').focus()
+  await page.keyboard.press('Enter')
+  const list = page.getByTestId('board-list')
+  await expect(list).toBeVisible()
+  await expect(list).toContainText('Face-down card')
+  await expect(list).not.toContainText('Secret Morph')
+  await expect(list.getByTestId('board-item').filter({ hasText: 'Goblin' })).toContainText('token')
+  const targets = list.getByTestId('board-item').filter({ hasText: 'Can target' })
+  expect(await targets.count()).toBeGreaterThan(0)
+  await list.getByTestId('board-item').first().focus()
+  for (let i = 0; i < 40 && !(await page.evaluate(() => document.activeElement?.textContent?.includes('Can target'))); i++) await page.keyboard.press('ArrowDown')
+  await expect(page.getByTestId('inspector')).toBeVisible()
+  // Enter on a target answers with its id; once the prompt moves on, Enter on the same entry sends nothing
+  type W = { sent: string[]; __xmageStore: { getState: () => Record<string, unknown>; setState: (p: unknown) => void } }
+  await page.evaluate(() => {
+    const w = window as unknown as W
+    w.sent = []
+    w.__xmageStore.setState({ answerUuid: (id: string) => (w.sent.push(id), Promise.resolve()) })
+  })
+  const id = await page.evaluate(() => document.activeElement?.getAttribute('data-card-id'))
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(() => (window as unknown as W).sent)).toEqual([id])
+  await page.evaluate(() => {
+    const s = (window as unknown as W).__xmageStore
+    s.setState({ game: { ...(s.getState().game as object), prompt: null } })
+  })
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(() => (window as unknown as W).sent)).toEqual([id])
+  // the switch to the flat board stays
+  await page.getByTestId('view-toggle').click()
+  await expect(page.getByTestId('board-list')).toHaveCount(0)
+})

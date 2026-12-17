@@ -1223,3 +1223,38 @@ button.pile:focus-visible .pile-cards {
     min-height: 44px;
   }
 }
+/* E7: the 3D table's permanents as a keyboard list, in a floating window */
+.board-list section + section {
+  margin-top: 10px;
+}
+.board-list h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.board-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.board-item {
+  width: 100%;
+  text-align: left;
+  padding: 3px 8px;
+}
+.board-item[aria-disabled] {
+  opacity: 0.75;
+}
+.board-item.hl-playable,
+.board-item.hl-pay {
+  box-shadow: inset 3px 0 0 var(--ok, #6bbf59);
+}
+.board-item.hl-target,
+.board-item.hl-select {
+  box-shadow: inset 3px 0 0 var(--danger, #e0533d);
+}
+.board-verb {
+  font-weight: 600;
+}
