@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, playStep, uniqueName } from './helpers'
@@ -637,5 +638,39 @@ test('C4: a filter that hides every table says so with Clear filters, in both vi
   }
   expect(await b.evaluate(() => (globalThis as any).__xmageStore.getState().deckText)).toContain('Lightning Bolt')
   await b.screenshot({ path: 'test-results/c4-tables.png' })
+  await a.getByRole('button', { name: 'Remove the table' }).click().catch(() => undefined)
+})
+
+test('C5: a passworded table reads Password required once with a drawn lock, in cards and list; deck pips name their colours', async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage()
+  const b = await (await browser.newContext()).newPage()
+  const na = uniqueName('c5a')
+  await login(a, na)
+  await login(b, uniqueName('c5b'))
+  await a.getByRole('button', { name: /Load: Mono red/ }).click()
+  await expect(a.locator('.deck-title .pips')).toHaveText('Red')
+  const list = a.getByPlaceholder(/Paste a decklist/).first()
+  if (!(await list.isVisible())) await a.getByRole('button', { name: 'Paste a list' }).click()
+  await list.fill('20 Wastes')
+  await expect(a.locator('.deck-title .pips')).toHaveText('Colourless', { timeout: 10_000 })
+  await list.fill('10 Mountain\n10 Island\n4 Lightning Bolt\n4 Counterspell')
+  await expect(a.locator('.deck-title .pips')).toHaveText('Blue, Red', { timeout: 10_000 })
+  const axe = await new AxeBuilder({ page: a }).include('.deck-title').analyze()
+  expect(axe.violations.map((v) => v.id)).toEqual([])
+  await a.getByRole('button', { name: /Load: Mono red/ }).click()
+  await a.getByRole('button', { name: 'Duel', exact: true }).click()
+  await a.getByLabel('Play against the computer').uncheck()
+  await a.getByTestId('table-options').locator('summary').click()
+  await a.getByTestId('table-options').getByLabel('Password').fill('sesame')
+  await a.getByTestId('create-table').click()
+  await b.getByTestId('nav-tables').click()
+  for (const view of ['Cards', 'List']) {
+    await b.getByRole('button', { name: view, exact: true }).click()
+    const row = b.locator('[data-table]').filter({ hasText: na })
+    await expect(row.locator('.tc-lock svg')).toBeVisible({ timeout: 15_000 })
+    expect((await row.textContent())?.match(/Password required/g)).toHaveLength(1)
+    await expect(row).not.toContainText('🔒')
+  }
+  await b.screenshot({ path: 'test-results/c5-list.png' })
   await a.getByRole('button', { name: 'Remove the table' }).click().catch(() => undefined)
 })

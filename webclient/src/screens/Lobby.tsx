@@ -135,6 +135,7 @@ function SavedDecks() {
 
 const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker: '#d06fa0', Instant: '#6f9bd1', Sorcery: '#8f7fd0', Enchantment: '#c9a24a', Artifact: '#b7a98f', Battle: '#c77d5a', Land: '#5d8a5f' }
 const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
+const COLOR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }
 const shortRules = (deckType: string) => deckType.replace(/^Variant Magic - |^Constructed - /, '')
 
 /** The deck to play: a card with its commander (or its most played card), colours, card types and curve, checked against the deck rules as it changes. */
@@ -210,10 +211,11 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
             {/* hold Z over the name to see the card */}
             <div className="deck-title" onMouseEnter={() => setOverFace(true)} onMouseLeave={() => setOverFace(false)}>
               {commander?.name ?? (preview ? `${total(main)} card deck` : 'Checking the deck…')}
-              <span className="pips" aria-label={colors ? `Colours: ${colors}` : 'Colourless'}>
+              <span className="pips">
                 {[...colors].map((c) => (
-                  <i key={c} style={{ background: PIP_COLORS[c] }} />
+                  <i key={c} style={{ background: PIP_COLORS[c] }} aria-hidden="true" />
                 ))}
+                <span className="sr-only">{colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : 'Colourless'}</span>
               </span>
             </div>
             {preview && (

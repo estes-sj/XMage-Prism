@@ -25,7 +25,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await a.getByTestId('table-options').locator('summary').click()
   await a.getByTestId('table-options').getByLabel('Password').fill('sesame')
   await a.getByTestId('create-table').click()
-  await expect(b.getByTestId('table-row').filter({ hasText: na })).toContainText('🔒', { timeout: 15_000 })
+  await expect(b.getByTestId('table-row').filter({ hasText: na })).toContainText('Password required', { timeout: 15_000 })
   await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click()
   await b.getByTestId('confirm-input').fill('sesame')
   await b.getByTestId('confirm-yes').click()

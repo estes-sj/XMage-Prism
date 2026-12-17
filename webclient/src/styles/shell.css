@@ -602,7 +602,11 @@
   font-size: 12px;
 }
 .tc-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
+  vertical-align: -2px;
 }
 .tc-foot {
   display: flex;

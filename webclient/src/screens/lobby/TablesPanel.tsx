@@ -16,6 +16,7 @@ import { bracketName } from './Computers'
 import { SkeletonRows } from '../../components/Skeleton'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { avatarFor, avatarUrl } from '../../lib/looks'
+import { LockIcon } from '../../components/icons'
 
 const VIEW_KEY = 'xmage.tablesView'
 const GridGlyph = () => (
@@ -172,7 +173,11 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
       <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`} style={{ '--tc-art': `url("${artFor(table.id)}")` } as CSSProperties}>
         <div className="tc-top">
           {state}
-          {table.passworded && <span className="tc-lock" title="Needs a password">🔒 password</span>}
+          {table.passworded && (
+            <span className="tc-lock">
+              <LockIcon size={13} /> Password required
+            </span>
+          )}
           {rule && <span className="tc-lock" title="Every deck must be of these brackets">{rule}</span>}
         </div>
         <h3>{table.name}</h3>
@@ -195,7 +200,13 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
     <tr data-testid="table-row" data-table={table.id} data-flip={table.id} className={`row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`}>
       <td>
         {table.name}
-        {table.passworded && <span title="Needs a password"> 🔒</span>}
+        {table.passworded && (
+          <span className="tc-lock">
+            {' '}
+            <LockIcon size={13} />
+            <span className="sr-only">Password required</span>
+          </span>
+        )}
         {rule && <span className="muted small-text" title="Every deck must be of these brackets"> · {rule}</span>}
       </td>
       <td>{table.gameType}</td>
