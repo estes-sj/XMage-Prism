@@ -1,0 +1,13 @@
+{
+  "name": "Kid Loki",
+  "oracleId": "19ef0329-08de-4835-8079-2e791e19f3a6",
+  "set": "MSH",
+  "setClass": "MarvelSuperHeroes",
+  "number": "63",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.k.KidLoki",
+  "source": "prism",
+  "tests": [
+    "KidLokiTest"
+  ]
+}

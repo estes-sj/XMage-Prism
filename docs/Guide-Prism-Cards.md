@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **160 cards**.
+Prism implements **161 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -206,6 +206,12 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | [Pick Up the Pace](https://scryfall.com/card/msc/702/pick-up-the-pace) | MSC 702 | Enchantment | — |
 | [Whirlwind, Killer Cyclone](https://scryfall.com/card/msc/709/whirlwind-killer-cyclone) | MSC 709 | Legendary Creature — Mutant Villain | — |
 
+### Marvel Super Heroes (MSH): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Kid Loki](https://scryfall.com/card/msh/63/kid-loki) | MSH 63 | Legendary Creature — God Hero Villain | — |
+
 ## Set progress
 
 Work goes from the newest set back. **Missing** counts the printed, Commander-legal cards that neither
@@ -226,7 +232,7 @@ those cards during previews, so wait for release before starting it.
 | Reality Fracture Promos | PFRA | 2026-10-02 | 0 | Done |
 | The Hobbit | HOB | 2026-08-14 | 0 | Done |
 | Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 | Done |
-| Marvel Super Heroes | MSH | 2026-06-26 | 1 of 281 | |
+| Marvel Super Heroes | MSH | 2026-06-26 | 0 | Done |
 | Avatar: The Last Airbender | TLA | 2025-11-21 | 1 of 286 | |
 | Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 1 of 80 | |
 | Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 1 of 306 | |
