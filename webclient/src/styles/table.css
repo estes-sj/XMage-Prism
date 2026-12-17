@@ -1223,7 +1223,11 @@ button.pile:focus-visible .pile-cards {
     min-height: 44px;
   }
 }
-/* E7: the 3D table's permanents as a keyboard list, in a floating window */
+/* E7: the 3D table's permanents as a keyboard list, in a floating window narrow enough to leave the table and prompt bar in view */
+.float-win[data-testid='board-list'] {
+  width: min(340px, 90vw);
+  max-height: 60vh;
+}
 .board-list section + section {
   margin-top: 10px;
 }
