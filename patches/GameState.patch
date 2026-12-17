@@ -1,0 +1,86 @@
+diff --git a/Mage/src/main/java/mage/game/GameState.java b/Mage/src/main/java/mage/game/GameState.java
+index 4a863f0d20..2bf0efd184 100644
+--- a/Mage/src/main/java/mage/game/GameState.java
++++ b/Mage/src/main/java/mage/game/GameState.java
+@@ -22,6 +22,7 @@ import mage.game.events.*;
+ import mage.game.permanent.Battlefield;
+ import mage.game.permanent.Permanent;
+ import mage.game.permanent.PermanentCard;
++import mage.game.stack.Spell;
+ import mage.game.stack.SpellStack;
+ import mage.game.stack.StackObject;
+ import mage.game.turn.Phase;
+@@ -103,6 +104,8 @@ public class GameState implements Serializable, Copyable<GameState> {
+     private Map<UUID, CardState> cardState = new HashMap<>();
+     private Map<MageObjectReference, Map<String, Object>> permanentCostsTags = new HashMap<>(); // Permanent reference -> map of (tag -> values) describing how the permanent's spell was cast
+     private Map<UUID, MageObjectAttribute> mageObjectAttribute = new HashMap<>();
++    // cards outside the battlefield whose power/toughness an effect boosted during the last applyEffects
++    private Set<UUID> boostedOutsideBattlefield = new HashSet<>();
+     private Map<UUID, Integer> zoneChangeCounter = new HashMap<>();
+     private Map<UUID, Card> copiedCards = new HashMap<>();
+     private int permanentOrderNumber;
+@@ -182,6 +185,7 @@ public class GameState implements Serializable, Copyable<GameState> {
+         this.cardState = CardUtil.deepCopyObject(state.cardState);
+         this.permanentCostsTags = CardUtil.deepCopyObject(state.permanentCostsTags);
+         this.mageObjectAttribute = CardUtil.deepCopyObject(state.mageObjectAttribute);
++        this.boostedOutsideBattlefield = new HashSet<>(state.boostedOutsideBattlefield);
+         this.zoneChangeCounter.putAll(state.zoneChangeCounter);
+         this.copiedCards.putAll(state.copiedCards);
+         this.permanentOrderNumber = state.permanentOrderNumber;
+@@ -288,6 +292,7 @@ public class GameState implements Serializable, Copyable<GameState> {
+         this.cardState = state.cardState;
+         this.permanentCostsTags = state.permanentCostsTags;
+         this.mageObjectAttribute = state.mageObjectAttribute;
++        this.boostedOutsideBattlefield = state.boostedOutsideBattlefield;
+         this.zoneChangeCounter = state.zoneChangeCounter;
+         this.copiedCards = state.copiedCards;
+         this.permanentOrderNumber = state.permanentOrderNumber;
+@@ -705,6 +710,7 @@ public class GameState implements Serializable, Copyable<GameState> {
+             player.reset();
+         }
+         this.reset();
++        resetBoostedOutsideBattlefield(game);
+         battlefield.reset(game);
+         combat.reset(game);
+         effects.apply(game);
+@@ -1499,6 +1505,40 @@ public class GameState implements Serializable, Copyable<GameState> {
+         return mageObjectAttribute.get(cardId);
+     }
+ 
++    /**
++     * Call for every card or spell outside the battlefield whose power or toughness boosted value an effect raises
++     * (for example "creature cards you own that aren't on the battlefield get +3/+3"). Before effects apply again,
++     * the boosted values of the marked cards go back to their (modified) base values, so the boost never stacks up.
++     * Only permanents reset their power and toughness on their own.
++     */
++    public void markBoostedOutsideBattlefield(MageObject object) {
++        boostedOutsideBattlefield.add(object.getId());
++    }
++
++    private void resetBoostedOutsideBattlefield(Game game) {
++        if (boostedOutsideBattlefield.isEmpty()) {
++            return;
++        }
++        List<MageObject> objects = new ArrayList<>();
++        for (UUID id : boostedOutsideBattlefield) {
++            Card card = game.getCard(id);
++            if (card != null) {
++                objects.add(card);
++            }
++        }
++        // a spell's card can be its own copy (prototype, copied game state)
++        for (StackObject stackObject : stack) {
++            if (stackObject instanceof Spell && boostedOutsideBattlefield.contains(((Spell) stackObject).getCard().getId())) {
++                objects.add(((Spell) stackObject).getCard());
++            }
++        }
++        for (MageObject object : objects) {
++            object.getPower().setBoostedValue(object.getPower().getModifiedBaseValue());
++            object.getToughness().setBoostedValue(object.getToughness().getModifiedBaseValue());
++        }
++        boostedOutsideBattlefield.clear();
++    }
++
+     public MageObjectAttribute getCreateMageObjectAttribute(MageObject mageObject, Game game) {
+         MageObjectAttribute mageObjectAtt = mageObjectAttribute.computeIfAbsent(mageObject.getId(), k -> new MageObjectAttribute(mageObject, game));
+         return mageObjectAtt;

@@ -1,8 +1,40 @@
 diff --git a/Mage/src/main/java/mage/players/PlayerImpl.java b/Mage/src/main/java/mage/players/PlayerImpl.java
-index fab6d5b99b..ea9fe50df9 100644
+index 3fcd001620..e14b96c5cb 100644
 --- a/Mage/src/main/java/mage/players/PlayerImpl.java
 +++ b/Mage/src/main/java/mage/players/PlayerImpl.java
-@@ -2007,6 +2007,10 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -869,7 +869,7 @@ public abstract class PlayerImpl implements Player, Serializable {
+     @Override
+     public Cards discard(int amount, boolean random, boolean payForCost, Ability source, Game game) {
+         if (random) {
+-            return discard(getRandomToDiscard(amount, source, game), payForCost, source, game);
++            return discard(getRandomToDiscard(amount, source, game), payForCost, source, game, true);
+         }
+         return discard(amount, amount, payForCost, source, game);
+     }
+@@ -881,6 +881,11 @@ public abstract class PlayerImpl implements Player, Serializable {
+ 
+     @Override
+     public Cards discard(Cards cards, boolean payForCost, Ability source, Game game) {
++        return discard(cards, payForCost, source, game, false);
++    }
++
++    // atRandom marks the DISCARDED_CARDS event with its flag (Chira, All In)
++    private Cards discard(Cards cards, boolean payForCost, Ability source, Game game, boolean atRandom) {
+         Cards discardedCards = new CardsImpl();
+         if (cards == null) {
+             return discardedCards;
+@@ -891,7 +896,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+             }
+         }
+         if (!discardedCards.isEmpty()) {
+-            game.fireEvent(new DiscardedCardsEvent(source, playerId, discardedCards.size(), discardedCards));
++            DiscardedCardsEvent discardedEvent = new DiscardedCardsEvent(source, playerId, discardedCards.size(), discardedCards);
++            discardedEvent.setFlag(atRandom);
++            game.fireEvent(discardedEvent);
+         }
+         return discardedCards;
+     }
+@@ -2019,6 +2026,10 @@ public abstract class PlayerImpl implements Player, Serializable {
              sb.append(CardUtil.getSourceLogName(game, source));
              game.informPlayers(sb.toString());
          }
@@ -13,7 +45,17 @@ index fab6d5b99b..ea9fe50df9 100644
      }
  
      @Override
-@@ -3630,10 +3634,24 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -3236,6 +3247,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+             game.fireEvent(event.createFlippedEvent());
+             results.add(event.isWinnable() ? event.getResult() == event.getChosen() : event.getResult());
+         }
++        if (!results.isEmpty()) {
++            game.fireEvent(GameEvent.getEvent(GameEvent.EventType.COINS_FLIPPED, playerId, source, playerId, results.size()));
++        }
+         return results;
+     }
+ 
+@@ -3642,10 +3656,24 @@ public abstract class PlayerImpl implements Player, Serializable {
       * @param originalGame
       * @return
       */
@@ -39,7 +81,7 @@ index fab6d5b99b..ea9fe50df9 100644
  
          ManaOptions availableMana = new ManaOptions();
          availableMana.addMana(manaPool.getMana());
-@@ -4369,7 +4387,18 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -4381,7 +4409,18 @@ public abstract class PlayerImpl implements Player, Serializable {
              return playable;
          }
  

@@ -1,0 +1,18 @@
+{
+  "name": "Chira, All In",
+  "oracleId": "f6552921-f949-4f3c-b75d-718c106d712b",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "21",
+  "rarity": "RARE",
+  "class": "mage.cards.c.ChiraAllIn",
+  "source": "prism",
+  "enginePatches": [
+    "GameEvent.patch",
+    "PlayerImpl.patch",
+    "Modes.patch"
+  ],
+  "tests": [
+    "ChiraAllInTest"
+  ]
+}

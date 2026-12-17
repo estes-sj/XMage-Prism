@@ -1,0 +1,47 @@
+diff --git a/Mage/src/main/java/mage/abilities/Modes.java b/Mage/src/main/java/mage/abilities/Modes.java
+index 7b5e82c117..3f77a245f2 100644
+--- a/Mage/src/main/java/mage/abilities/Modes.java
++++ b/Mage/src/main/java/mage/abilities/Modes.java
+@@ -55,6 +55,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+     private TargetController chooseController;
+     private boolean mayChooseSameModeMoreThanOnce = false; // example: choose three... you may choose the same mode more than once
+     private boolean mayChooseNone = false;
++    private boolean chosenAtRandom = false; // the last choose() picked the mode at random (Chira, All In)
+     private boolean isRandom = false; // random from available modes, not modes TODO: research rules of Cult of Skaro after WHO release (is it random from all modes or from available/valid)
+     private Condition chooseInsteadOfRandomCondition; // random modes, but if condition then you choose instead (example: choose one at random. If ..., you choose one instead)
+ 
+@@ -94,6 +95,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+         this.mayChooseSameModeMoreThanOnce = modes.mayChooseSameModeMoreThanOnce;
+         this.mayChooseNone = modes.mayChooseNone;
+         this.isRandom = modes.isRandom;
++        this.chosenAtRandom = modes.chosenAtRandom;
+         this.chooseInsteadOfRandomCondition = modes.chooseInsteadOfRandomCondition;
+ 
+         // current mode must be "copied" at the end
+@@ -366,6 +368,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+             this.clearAlreadySelectedModes(source, game);
+         }
+         this.clearSelectedModes();
++        this.chosenAtRandom = false;
+ 
+         // runtime check
+         if (this.isRandom && limitUsageByOnce) {
+@@ -402,6 +405,7 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+             if (this.isRandom && (chooseInsteadOfRandomCondition == null || !chooseInsteadOfRandomCondition.apply(game, source))) {
+                 // TODO: research rules of Cult of Skaro after WHO release (is it random from all modes or from available/valid)
+                 this.addSelectedMode(availableModes.get(RandomUtil.nextInt(availableModes.size())).getId());
++                this.chosenAtRandom = true;
+                 return isSelectedValid(source, game);
+             }
+ 
+@@ -744,6 +748,10 @@ public class Modes extends LinkedHashMap<UUID, Mode> implements Copyable<Modes>
+         this.mayChooseSameModeMoreThanOnce = mayChooseSameModeMoreThanOnce;
+     }
+ 
++    public boolean isChosenAtRandom() {
++        return chosenAtRandom;
++    }
++
+     public void setRandom(boolean isRandom) {
+         this.isRandom = isRandom;
+     }

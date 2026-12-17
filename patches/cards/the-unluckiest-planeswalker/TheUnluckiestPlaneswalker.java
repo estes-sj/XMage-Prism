@@ -1,5 +1,9 @@
 package mage.cards.t;
 
+import mage.target.TargetPlayer;
+import mage.target.Target;
+import mage.filter.predicate.other.PlayerIdPredicate;
+import mage.filter.FilterPlayer;
 import mage.abilities.Ability;
 import mage.abilities.LoyaltyAbility;
 import mage.abilities.common.CanBeYourCommanderAbility;
@@ -29,6 +33,7 @@ import mage.game.permanent.token.Gremlin11Token;
 import mage.players.Player;
 import mage.target.common.TargetOpponent;
 
+import java.util.Objects;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -112,7 +117,19 @@ class TheUnluckiestPlaneswalkerEffect extends OneShotEffect {
                 .filter(permanent -> permanent.isAttachedTo(controller.getId()))
                 .collect(Collectors.toList());
         for (Permanent aura : auras) {
-            TargetOpponent target = new TargetOpponent(true);
+            // an Aura moves only to an opponent it could legally enchant; with none, it stays on you
+            List<UUID> legal = game.getOpponents(controller.getId()).stream()
+                    .map(game::getPlayer)
+                    .filter(Objects::nonNull)
+                    .filter(player -> canEnchant(aura, player, source, game))
+                    .map(Player::getId)
+                    .collect(Collectors.toList());
+            if (legal.isEmpty()) {
+                continue;
+            }
+            FilterPlayer filter = new FilterPlayer("an opponent " + aura.getLogName() + " can enchant");
+            filter.add(Predicates.or(legal.stream().map(PlayerIdPredicate::new).collect(Collectors.toList())));
+            TargetPlayer target = new TargetPlayer(1, 1, true, filter);
             if (!controller.chooseTarget(outcome, target, source, game)) {
                 continue;
             }
@@ -125,5 +142,18 @@ class TheUnluckiestPlaneswalkerEffect extends OneShotEffect {
             game.informPlayers(aura.getLogName() + " is now attached to " + opponent.getLogName() + ".");
         }
         return !auras.isEmpty();
+    }
+
+    private static boolean canEnchant(Permanent aura, Player player, Ability source, Game game) {
+        if (player.hasProtectionFrom(aura, game)) {
+            return false;
+        }
+        // the Aura's enchant ability is the target of its spell ability ("Enchant player", "Enchant opponent", ...)
+        for (Target target : aura.getSpellAbility().getTargets()) {
+            if (target.getFilter() instanceof FilterPlayer) {
+                return ((FilterPlayer) target.getFilter()).match(player, aura.getControllerId(), source, game);
+            }
+        }
+        return false;
     }
 }

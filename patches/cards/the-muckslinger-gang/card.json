@@ -1,0 +1,16 @@
+{
+  "name": "The Muckslinger Gang",
+  "oracleId": "56cacdcf-2f11-4969-9629-446068a15369",
+  "set": "MBC",
+  "setClass": "MysteryBoosterCommanderEdition",
+  "number": "46",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheMuckslingerGang",
+  "source": "prism",
+  "enginePatches": [
+    "GameState.patch"
+  ],
+  "tests": [
+    "TheMuckslingerGangTest"
+  ]
+}

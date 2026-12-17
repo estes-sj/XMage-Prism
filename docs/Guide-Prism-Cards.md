@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **121 cards**.
+Prism implements **123 cards**.
 
 The **Engine patch** column names the patches in `patches/` that a card needs beyond its own source. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -128,7 +128,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Q, Your Illustrious Host](https://scryfall.com/card/trc/187) | TRC 187 | Legendary Creature — Q | — |
 | [La Forge, Thoughtful as Ever](https://scryfall.com/card/trc/188) | TRC 188 | Legendary Creature — Human Artificer | — |
 
-### Mystery Booster Commander Edition (MBC): 19 cards
+### Mystery Booster Commander Edition (MBC): 21 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -140,6 +140,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Olinda the Oblivious](https://scryfall.com/card/mbc/17) | MBC 17 | Legendary Creature — Skunk Rogue | — |
 | [Sahir, Visitor in Darkness](https://scryfall.com/card/mbc/18) | MBC 18 | Legendary Creature — Human Wizard | — |
 | [Thomil, the Destroyer](https://scryfall.com/card/mbc/19) | MBC 19 | Legendary Planeswalker — Thomil | `SubType.patch` |
+| [Chira, All In](https://scryfall.com/card/mbc/21) | MBC 21 | Legendary Creature — Human Rogue | `GameEvent.patch`, `PlayerImpl.patch`, `Modes.patch` |
 | [Dragon's Smile](https://scryfall.com/card/mbc/22) | MBC 22 | Legendary Artifact — Vehicle | — |
 | [Jabs, Mistress of Mockery](https://scryfall.com/card/mbc/23) | MBC 23 | Legendary Creature — Human Rogue | — |
 | [Matoc, Lavamancer](https://scryfall.com/card/mbc/25) | MBC 25 | Legendary Creature — Human Barbarian Wizard | — |
@@ -148,6 +149,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Itazura, Lingering Wick](https://scryfall.com/card/mbc/41) | MBC 41 | Legendary Creature — Spirit | — |
 | [The Madcap Jester](https://scryfall.com/card/mbc/44) | MBC 44 | Legendary Creature — Clown Wizard | — |
 | [Massimo, the Magician](https://scryfall.com/card/mbc/45) | MBC 45 | Legendary Creature — Cat Wizard | — |
+| [The Muckslinger Gang](https://scryfall.com/card/mbc/46) | MBC 46 | Legendary Creature — Goblin Lizard Beast | `GameState.patch` |
 | [Tresserhorn's Lord, Returned](https://scryfall.com/card/mbc/52) | MBC 52 | Legendary Creature — Zombie Noble | — |
 | [Venser, Visionary Traveler](https://scryfall.com/card/mbc/55) | MBC 55 | Legendary Planeswalker — Venser | — |
 | [The Weaver King](https://scryfall.com/card/mbc/56) | MBC 56 | Legendary Creature — Horror Wizard | — |
@@ -167,7 +169,7 @@ those cards during previews, so wait for release before starting it.
 | --- | --- | --- | --- | --- |
 | Star Trek | TRK | 2026-11-13 | 0 | Done |
 | Star Trek Commander | TRC | 2026-11-13 | 0 | Done |
-| Mystery Booster Commander Edition | MBC | 2026-10-19 | 2 of 70 | In progress: Chira, All In and The Muckslinger Gang need engine changes |
+| Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 | Done |
 | Reality Fracture | FRA | 2026-10-02 | 4 of 285 | |
 | Reality Fracture Promos | PFRA | 2026-10-02 | 3 of 90 | |
 | The Hobbit | HOB | 2026-08-14 | 9 of 193 | |

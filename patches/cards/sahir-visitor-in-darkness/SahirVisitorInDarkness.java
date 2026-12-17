@@ -68,8 +68,8 @@ public final class SahirVisitorInDarkness extends CardImpl {
 
 class SahirVisitorInDarknessTriggeredAbility extends TriggeredAbilityImpl {
 
-    static String markerKey(UUID playerId) {
-        return "SahirVisitorInDarknessDamageLoss" + playerId;
+    static String markerKey(UUID sahirId) {
+        return "SahirVisitorInDarknessDamageLoss" + sahirId;
     }
 
     SahirVisitorInDarknessTriggeredAbility() {
@@ -98,7 +98,7 @@ class SahirVisitorInDarknessTriggeredAbility extends TriggeredAbilityImpl {
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
         // damage fires LOST_LIFE first and DAMAGED_PLAYER right after; the life loss it caused is not a spell or ability's doing
-        String key = markerKey(getControllerId());
+        String key = markerKey(getSourceId());
         boolean causedByDamage = Boolean.TRUE.equals(game.getState().getValue(key));
         if (event.getType() == GameEvent.EventType.DAMAGED_PLAYER || causedByDamage) {
             game.getState().setValue(key, false);
@@ -137,7 +137,7 @@ class SahirVisitorInDarknessMarkerEffect extends ReplacementEffectImpl {
     public boolean applies(GameEvent event, Ability source, Game game) {
         // only records the event; it never replaces anything, so it never asks for an order of replacement
         if (source.isControlledBy(event.getTargetId())) {
-            game.getState().setValue(SahirVisitorInDarknessTriggeredAbility.markerKey(source.getControllerId()), true);
+            game.getState().setValue(SahirVisitorInDarknessTriggeredAbility.markerKey(source.getSourceId()), true);
         }
         return false;
     }

@@ -73,6 +73,24 @@ public class TheUnluckiestPlaneswalkerTest extends CardTestPlayerBase {
         assertPermanentCount(playerA, "Holy Strength", 1);
     }
 
+    @Test public void minusThreeLeavesACurseOnYouWhenNoOpponentCanHaveIt() {
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2);
+        addCard(Zone.HAND, playerA, CURSE);
+        addCard(Zone.BATTLEFIELD, playerB, "Plains", 3);
+        addCard(Zone.HAND, playerB, "Teferi's Protection"); // protection from everything until their next turn
+        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Teferi's Protection");
+        castSpell(3, PhaseStep.PRECOMBAT_MAIN, playerA, CURSE, playerA);
+        waitStackResolved(3, PhaseStep.PRECOMBAT_MAIN);
+        activateAbility(3, PhaseStep.PRECOMBAT_MAIN, playerA, "-3: Discard your hand");
+        setStopAt(3, PhaseStep.BEGIN_COMBAT);
+        setStrictChooseMode(true);
+        execute();
+        Permanent curse = getPermanent(CURSE, playerA);
+        Assert.assertNotNull(curse);
+        Assert.assertTrue("the Curse stays on its controller", curse.isAttachedTo(playerA.getId()));
+    }
+
     @Test public void minusThreeWithNoAurasDrawsNothing() {
         removeAllCardsFromLibrary(playerA);
         addCard(Zone.LIBRARY, playerA, "Plains", 10);

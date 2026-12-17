@@ -84,6 +84,35 @@ public class SahirVisitorInDarknessTest extends CardTestCommanderDuelBase {
         assertCounterCount(playerA, CARD, CounterType.P1P1, 1);
     }
 
+    @Test public void oneLifeLostAfterDamageThatDidNotCountStillCounts() {
+        library();
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain");
+        addCard(Zone.BATTLEFIELD, playerA, "Arid Mesa"); // {T}, Pay 1 life, Sacrifice: search for a Mountain or Plains
+        addCard(Zone.HAND, playerA, "Lightning Bolt");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerA);
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}, Pay 1 life");
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+        assertLife(playerA, 40 - 1 - 3 - 1);
+        // the upkeep damage and the life paid count, the 3 damage does not
+        assertCounterCount(playerA, CARD, CounterType.P1P1, 2);
+    }
+
+    @Test public void payingOneLifeCountsAsLosingIt() {
+        // CR 119.4: paying life is losing life, and the cost belongs to an ability you control
+        library();
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Arid Mesa");
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}, Pay 1 life");
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        execute();
+        assertLife(playerA, 40 - 1 - 1);
+        assertCounterCount(playerA, CARD, CounterType.P1P1, 2);
+        assertHandCount(playerA, 1); // the second resolution this turn draws
+    }
+
     @Test public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");
         try {

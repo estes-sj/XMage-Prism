@@ -63,6 +63,25 @@ public class SashAndWaistcoatUnmenTest extends CardTestPlayerBase {
     }
 
     @Test
+    public void withoutSashTheFaceDownAttackerCanBeBlocked() {
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 3);
+        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
+        addCard(Zone.BATTLEFIELD, playerB, "Mountain");
+        addCard(Zone.HAND, playerB, "Lightning Bolt");
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{3}: Manifest");
+        castSpell(2, PhaseStep.PRECOMBAT_MAIN, playerB, "Lightning Bolt", CARD);
+        attack(3, playerA, EmptyNames.FACE_DOWN_CREATURE.getTestCommand());
+        runCode("lion can block it", 3, PhaseStep.DECLARE_BLOCKERS, playerA, (info, player, game) -> {
+            java.util.UUID attackerId = game.getCombat().getAttackers().iterator().next();
+            org.junit.Assert.assertTrue(getPermanent("Silvercoat Lion", playerB).canBlock(attackerId, game));
+        });
+        setStopAt(3, PhaseStep.END_COMBAT);
+        execute();
+        assertGraveyardCount(playerA, CARD, 1);
+    }
+
+    @Test
     public void faceUpAttackerCanBeBlocked() {
         addCard(Zone.BATTLEFIELD, playerA, CARD);
         addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");

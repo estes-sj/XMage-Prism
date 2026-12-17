@@ -1,5 +1,7 @@
 package mage.cards.y;
 
+import mage.game.Controllable;
+import mage.MageObject;
 import mage.MageInt;
 import mage.abilities.Ability;
 import mage.abilities.TriggeredAbilityImpl;
@@ -138,7 +140,11 @@ class YumeChroniclerOfValorWatcher extends Watcher {
         if (event.getType() != GameEvent.EventType.MANA_PAID) {
             return;
         }
-        UUID payer = game.getControllerId(((ManaPaidEvent) event).getSourceId());
+        // the mana's source as it was when it made the mana: a Lotus Petal is gone by the time its mana is spent
+        MageObject sourceObject = ((ManaPaidEvent) event).getSourceObject();
+        UUID payer = sourceObject instanceof Controllable
+                ? ((Controllable) sourceObject).getControllerId()
+                : game.getControllerId(((ManaPaidEvent) event).getSourceId());
         if (payer != null && !payer.equals(event.getPlayerId())) {
             helpers.computeIfAbsent(event.getTargetId(), x -> new HashSet<>()).add(payer);
         }

@@ -42,6 +42,32 @@ public class YumeChroniclerOfValorTest extends CardTestPlayerBaseWithAIHelps {
         assertHandCount(playerB, 1);
     }
 
+    @Test public void helpFromASourceThatIsGoneStillCounts() {
+        libraries();
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
+        addCard(Zone.BATTLEFIELD, playerB, "Lotus Petal"); // sacrificed for the {1}
+        addCard(Zone.HAND, playerA, SPELL);
+
+        disableManaAutoPayment(playerA);
+        activateManaAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Add {G}", 1);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, SPELL);
+        setChoice(playerA, "Green", 1);
+        setChoice(playerA, "Assist");
+        addTarget(playerA, playerB);
+        setChoice(playerB, "X=1");
+        setChoice(playerB, "White"); // Lotus Petal's color
+
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        setStrictChooseMode(true);
+        execute();
+
+        assertPermanentCount(playerA, SPELL, 1);
+        assertGraveyardCount(playerB, "Lotus Petal", 1);
+        assertHandCount(playerA, 1);
+        assertHandCount(playerB, 1);
+    }
+
     @Test public void noHelpNoCards() {
         libraries();
         addCard(Zone.BATTLEFIELD, playerA, CARD);
