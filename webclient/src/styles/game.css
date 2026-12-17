@@ -2495,6 +2495,17 @@ button.icon-btn.view-toggle {
   font: 500 12px/16px var(--ui);
   white-space: nowrap;
 }
+/* in the hand the next card covers a card's right side: the mark sits in the corner that stays in view */
+.hand .hl-mark {
+  top: auto;
+  right: auto;
+  bottom: 3%;
+  left: 3%;
+}
+.hand .card-tile:focus-visible .hl-mark::after {
+  right: auto;
+  left: calc(100% + 4px);
+}
 
 /* G2: each sideboard row says where a click sends a copy; the newest save's answer beside the timer */
 .sb-dir {
