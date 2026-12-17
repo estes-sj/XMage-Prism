@@ -46,7 +46,7 @@ final class ScryfallPrints {
     static final Duration MAX_AGE = Duration.ofDays(7);
 
     private static final String BULK = "https://api.scryfall.com/bulk-data/default-cards";
-    private static final String USER_AGENT = "XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop; weekly bulk data)";
+    private static final String USER_AGENT = "XMagePrism/1.0 (+https://github.com/estes-sj/xmage-prism; weekly bulk data)";
     private static final Pattern CARD_PATH = Pattern.compile("/cards/([^/]+)/([^/]+)(/en)?");
     private static final Set<String> VERSIONS = Set.of("small", "normal", "large");
 

@@ -23,6 +23,7 @@ picture is on its way, or when none exists, the card is drawn as text with its m
 | Point at any card | It appears large in the **inspector** at the top right, with its text, counters, attachments and commander tax |
 | Hold **Z** | The card under the pointer fills the middle of the screen, like picking it up off a table. Move to another card to swap it |
 | Point at a stack item | The inspector shows the card the ability comes from, like the original |
+| Look at a creature's details | Its power and toughness say where they come from: the printed value struck through, then one row per card that changes it, such as *+1/+0 from Hraesvelgr of the First Brood* |
 
 The inspector keeps the last card, so you can move away and still read it.
 
@@ -38,6 +39,9 @@ The inspector keeps the last card, so you can move away and still read it.
 - Auras and equipment sit behind the permanent they are attached to.
 - Tapped cards are turned, attackers carry a sword and a red outline, blockers a shield and a blue one.
 - Seats get height in proportion to what is on them, so a crowded board is not squeezed into half the screen.
+- Click a playable card in your hand, or drag it onto your battlefield, to play it.
+- *Settings → Hand view* sets how the hand shows: whole cards smaller (the default), whole cards larger, a peek from the
+  bottom edge, or a peek that rises when you point at it.
 
 Cards that you can act on glow green (cast, activate, attack, block), cards you can target glow red, and sources you can pay with glow
 amber. In a pile, the cards you can use are raised above the rest.
@@ -45,8 +49,8 @@ amber. In a pile, the cards you can use are raised above the rest.
 ## The 3D table
 
 Press **3D** at the top of a game, or pick *Settings → Board → Table (3D)*, to see the game as a table instead of the flat
-board. Press **2D** to go back. The choice is remembered in this browser. On a phone there is no 3D button. In a browser
-without WebGL 2, or when the browser draws without the graphics card, the 3D button is greyed out and says why.
+board. Press **2D** to go back. The choice is remembered in this browser. On a phone screen, in a browser without WebGL 2, or when the
+browser draws without the graphics card, the 3D button is greyed out and says why.
 
 - Seats go around the table in turn order, with you at the bottom and the next player to your left. Up to four
   players sit at a long table, two to a side: with four, the next player sits beside you and the other two across.
@@ -57,7 +61,10 @@ without WebGL 2, or when the browser draws without the graphics card, the 3D but
 - Drag your own permanents to arrange them. Only you see it, it lasts for this game, and **Reset layout** puts them back.
   Sharing the arrangement with opponents may come later.
 - **Camera:** drag to pan, scroll to zoom. **H** your seat, **V** from above, **B** your battlefield, **F** the next
-  opponent, **O** free orbit (drag to turn around the table, right drag to pan). The same are buttons at the top right.
+  opponent, **O** free orbit (drag to turn around the table, right drag to pan), middle drag to turn the camera anywhere.
+  The same are buttons at the top right. **Follow the active player** (on by default) leans the camera toward the seat
+  being attacked or whose turn it is, until you move it.
+- **Board** opens a list of every permanent by player, for the keyboard and screen readers, with what you can do with each.
 - **Toys** (top left, players only): a d6, a d20, a coin, a counter and a note, seen by everyone in the game, spectators
   included. Click a die to roll it (the roll goes in the chat), click a counter for +1 and right click for −1, click a
   note to edit it, shift-click any toy to remove it, and drag a toy onto a card or another seat. Toys are not part of
@@ -83,6 +90,7 @@ energy, experience, rad, tickets and others), the mana pool, monarch and initiat
   offers and knows nothing about costs.
 - **Commander damage** taken from each commander, in red close to 21.
 - The commander and its **tax** in the command zone.
+- The **match clock** warns you when it runs low: amber under a minute, red and ticking under ten seconds.
 
 Click the graveyard, exile or command count to open a viewer with the cards large enough to read. The mana pool buttons pay with
 that colour while a payment is pending.
@@ -93,7 +101,7 @@ that colour while a payment is pending.
   It is blue when the game waits for you and green when it waits for someone else.
 - Choices, numbers, piles and lists of cards open as dialogs. The page behind stays visible and hover still works.
 - **Triggered abilities to order** show each ability with the card it comes from. Identical ones are grouped with a count, any of
-  them is a valid choice. Right-click one for the original's automatic ordering: always first or last, for this ability or for every
+  them is a valid choice. Each has an **Order** button (or right-click it) for the original's automatic ordering: always first or last, for this ability or for every
   ability with the same text, and reset.
 
 ## Skipping and stops
@@ -106,8 +114,9 @@ and three presets. Settings are sent to the server and kept in your browser, so 
 
 | Keys | |
 |---|---|
-| Enter, Space | Done |
+| Enter, Space | Done, or pass priority |
 | Esc | Cancel, or close a window |
+| U | Undo your last action |
 | Z (hold) | Enlarge the hovered card |
 | F4 or N | Skip to the next turn |
 | F5 or E | Skip to the end step |
@@ -116,6 +125,7 @@ and three presets. Settings are sent to the server and kept in your browser, so 
 | F10 or S | Skip until the stack is resolved |
 | F11 or P | Skip to the end step before your turn |
 | F3 or X | Cancel skipping |
+| 1 to 9 | Pick which opponent Shift+G, Shift+K and C open |
 | G, Shift+G | Your graveyard, the opponent's |
 | K, Shift+K | Your exile, the opponent's |
 | C | Your command zone |
@@ -139,11 +149,13 @@ Browsers keep some F keys (F11 is fullscreen), so every F key also has a letter.
 The bar at the top of the lobby has four pages:
 
 - **Play:** the kind of game (Duel, Commander Duel, Free For All, Commander Free For All), the deck you play and the
-  **Play** button. **Edit** next to the game summary opens every option of the original's New table dialog, the
+  **Play** button. When the deck fails the game's rules, the reason shows beside Play with a fix, such as *Play a Duel
+  instead*. A new player with no deck gets a shortcut to a Duel with a Mono red burn deck. **Edit** next to the game summary opens every option of the original's New table dialog, the
   computer opponents (see [Computer opponents](Guide-Computer-Opponents)) and presets. Below, **Join a table** lists the
   tables waiting for players. While your own table fills, it takes the place of the form, with a link to send and
   **Start** once every seat is taken.
-- **Tables:** every table, with the original's filters. A running game that allows spectators can be watched with **Watch**.
+- **Tables:** every table, as cards or a list, with the original's filters. A table you could join while no deck is
+  loaded offers **Choose deck**. A running game that allows spectators can be watched with **Watch**.
 - **Decks:** your saved decks and the samples, to play, edit or remove.
 - **Replays:** finished matches of the last week (up to 100), kept over server restarts.
 
@@ -151,7 +163,8 @@ The star button shows **What's new**, the gear opens **Settings**, and your avat
 names), **Keyboard shortcuts**, **Send feedback**, **About XMage Prism** and **Sign out**. The chat shared by everyone
 signed in and the list of players sit on the right.
 
-In a game, the **Game** menu in the top bar holds the hold-priority toggle, the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, **View my deck list** (the deck you play this game with, after sideboarding, sorted by name and never in library order), and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
+In a game, the **Game** menu in the top bar holds the hold-priority toggle (it keeps priority until your next spell or
+ability uses it), the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, **View my deck list** (the deck you play this game with, after sideboarding, sorted by name and never in library order), and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
 
 ## Settings
 

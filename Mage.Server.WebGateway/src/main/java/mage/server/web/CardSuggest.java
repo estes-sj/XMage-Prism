@@ -42,7 +42,7 @@ import java.util.function.Function;
 final class CardSuggest {
 
     private static final Logger logger = Logger.getLogger(CardSuggest.class);
-    private static final String USER_AGENT = "XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop; deck editor)";
+    private static final String USER_AGENT = "XMagePrism/1.0 (+https://github.com/estes-sj/xmage-prism; deck editor)";
     private static final HttpClient HTTP = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(8)).build();
     static final int MAX_SUGGESTIONS = 3;
     private static final int PER_PLAYER_DAILY = 60;

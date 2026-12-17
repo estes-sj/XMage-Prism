@@ -75,6 +75,17 @@ BASE_URL=http://localhost:8080 npm run e2e             # browser tests, see the 
 
 `e2e/ui.spec.ts` runs on the fixtures and needs no game. The other specs play real games.
 
+## The desktop window
+
+`desktop/` is an optional Electron window around the client. It opens a server's address and reloads until the server
+answers. See [`desktop/README.md`](https://github.com/estes-sj/xmage-prism/blob/master/desktop/README.md).
+
+```bash
+cd desktop && npm install
+XMAGE_URL=http://localhost:8080 npm start
+npm run dist    # AppImage, portable exe or dmg for the OS you build on
+```
+
 ## Building the gateway with Maven
 
 The Docker build does this for you. To build by hand you need JDK 17 and Maven. Upstream XMage is the `mage/`

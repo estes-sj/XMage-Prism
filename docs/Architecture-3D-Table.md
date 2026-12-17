@@ -6,7 +6,7 @@ nav_order: 15
 # The 3D table
 
 The game screen can draw the game as a flat board (2D, the default) or as a 3D table. Players switch with the 3D or 2D
-button in the top bar, or in Settings, Display. The choice is kept in the browser.
+button in the top bar, or in Settings, Board. The choice is kept in the browser.
 
 ## What is shared with the 2D board
 

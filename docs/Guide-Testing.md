@@ -16,7 +16,7 @@ npx playwright install chromium
 BASE_URL=http://localhost:8080 npm run e2e
 ```
 
-There are about fifty specs in `webclient/e2e/`. These are the main ones:
+There are about sixty specs in `webclient/e2e/`. These are the main ones:
 
 | Spec | What it covers |
 |---|---|

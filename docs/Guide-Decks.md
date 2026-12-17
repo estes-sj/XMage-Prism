@@ -11,6 +11,8 @@ its sideboard on the right.
 
 ## Building a deck
 
+On a phone the editor has a pinned **Find**, **Deck** and **Sideboard** switch with counts.
+
 Use [◆ Prism cards](Guide-Prism-Cards) to browse cards implemented by Prism.
 
 - **Search** by name, type or rules text. The **Names / Types / Rules** switches choose where to look; with none on, all three
@@ -93,7 +95,8 @@ The generator is also offered on the **New game** panel, to give the computer a 
 | MTG Arena | yes | yes |
 | Cockatrice `.cod`, OCTGN `.o8d`, Magic Workstation `.mwDeck`, MTGJSON `.json` | yes | |
 
-Paste a list or choose a file, leave the format on **Detect it**, then **Read it**. Lines the server cannot find are listed.
+Paste a list or choose a file, leave the format on **Detect it**, then **Read it**. Lines the server cannot find are listed,
+each with **Request card** to ask for it as a [Prism card](Guide-Prism-Cards).
 **Replace deck** or **Add to deck**. Export gives **Copy** and **Download** with the format's own extension.
 
 From Archidekt and Moxfield the printing named by set and number is kept (the card from that set when the number

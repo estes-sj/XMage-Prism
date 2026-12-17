@@ -56,7 +56,7 @@ final class ImageProxy {
     /** every address string is its own file, so the cache is bounded by size: past this the oldest files go */
     static final long MAX_CACHE_BYTES = Long.getLong("xmage.web.imageCacheMaxBytes", 5L * 1024 * 1024 * 1024);
     private static final int MAX_NOT_FOUND = 10_000;
-    private static final String USER_AGENT = "XMageTabletop/1.0 (+https://github.com/estes-sj/xmage-tabletop; image cache)";
+    private static final String USER_AGENT = "XMagePrism/1.0 (+https://github.com/estes-sj/xmage-prism; image cache)";
 
     // every request to Scryfall's API from this server, pictures and card names, takes turns here
     private static final ReentrantLock API = new ReentrantLock(true);

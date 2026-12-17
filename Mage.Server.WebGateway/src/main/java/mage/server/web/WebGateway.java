@@ -93,7 +93,7 @@ public final class WebGateway {
         });
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
-        // and where else a player may sign in: another XMage Tabletop (HOSTED_URL, a link) and other XMage servers (RemoteServers)
+        // and where else a player may sign in: another XMage Prism (HOSTED_URL, a link) and other XMage servers (RemoteServers)
         app.get("/config.json", ctx -> ctx.json(java.util.Map.of("docsUrl", System.getProperty("xmage.web.docsUrl", ""),
                 "notice", java.util.Objects.requireNonNullElse(System.getenv("LOBBY_NOTICE"), ""),
                 "hostedUrl", java.util.Objects.requireNonNullElse(System.getenv("HOSTED_URL"), ""),
