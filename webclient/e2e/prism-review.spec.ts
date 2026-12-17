@@ -223,8 +223,8 @@ test('E1: a click while the circle plays skips it at once and deals once; the ci
   await page.waitForTimeout(700)
   await page.mouse.click(400, 400)
   expect(await goneNextFrame(page)).toBe(true)
-  // the click answered nothing underneath
-  await expect(page.locator('.player-panel.hl-target').first()).toBeVisible({ timeout: 30_000 })
+  // the click answered nothing underneath: who starts, or the mulligan when the computer won the toss, is still asked
+  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 30_000 })
   await openingQuestions(page)
   await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
   await page.waitForTimeout(2000)
