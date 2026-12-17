@@ -1,5 +1,6 @@
 """Run with python3 patches/test_cards.py. No live checkout or network required."""
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,6 +8,9 @@ import sys
 import tempfile
 import unicodedata
 import unittest
+
+
+PATCH_URL = 'https://github.com/estes-sj/xmage-prism/blob/master/patches/'
 
 
 def fold(name):
@@ -79,8 +83,16 @@ class CardsTest(unittest.TestCase):
             # XMage spells names in ASCII (Vox), the guide uses the printed name (Võx)
             self.assertIn(fold(c['name']), rows, f"{c['name']} is missing from the guide table")
             patches = c.get('enginePatches', [])
-            expected = ', '.join(f'`{p}`' for p in patches) if patches else '—'
-            self.assertEqual(expected, rows[fold(c['name'])], f"Engine patch column for {c['name']}")
+            cell = rows[fold(c['name'])]
+            if not patches:
+                self.assertEqual('—', cell, f"Engine patch column for {c['name']}")
+                continue
+            # each patch: [`X.patch`](repo link) and a few words on what it is for, one per line
+            parts = cell.split('<br>')
+            self.assertEqual(len(patches), len(parts), f"Engine patch column for {c['name']}")
+            for p, part in zip(patches, parts):
+                m = re.fullmatch(r'\[`([^`]+)`\]\(' + re.escape(PATCH_URL) + r'([^)]+)\) (\S.*)', part)
+                self.assertTrue(m and m.group(1) == p == m.group(2), f"{c['name']}: {part!r} should link {p} with a short summary")
 
     def test_guide_card_counts_match_the_tables(self):
         # Each set heading ("### Star Trek (TRK): 63 cards") and the total line count the rows below them.

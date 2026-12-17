@@ -14,7 +14,7 @@ Keep the real name and set code when sharing decks.
 
 Prism implements **127 cards**.
 
-The **Engine patch** column names the patches in `patches/` that a card needs beyond its own source. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
+The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
 ### Reality Fracture (FRA): 4 cards
 
@@ -23,14 +23,14 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Seasoned Cryomancer](https://scryfall.com/card/fra/38/seasoned-cryomancer) | FRA 38 | Creature — Human Wizard | — |
 | [Extrapolate the Impossible](https://scryfall.com/card/fra/55/extrapolate-the-impossible) | FRA 55 | Sorcery | — |
 | [Null Summoner](https://scryfall.com/card/fra/142/null-summoner) | FRA 142 | Creature — Human Warlock | — |
-| [Loot, the Anomaly](https://scryfall.com/card/fra/232/loot-the-anomaly) | FRA 232 | Legendary Creature — Beast Horror | `AssignsCombatDamageAsThoughPowerPositiveAbility.patch`, `CombatGroup.patch` |
+| [Loot, the Anomaly](https://scryfall.com/card/fra/232/loot-the-anomaly) | FRA 232 | Legendary Creature — Beast Horror | [`AssignsCombatDamageAsThoughPowerPositiveAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AssignsCombatDamageAsThoughPowerPositiveAbility.patch) negative power marker<br>[`CombatGroup.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CombatGroup.patch) damage despite negative power |
 
 ### Star Trek (TRK): 63 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Brad Boimler, Eager Ensign](https://scryfall.com/card/trk/5) | TRK 5 | Legendary Creature — Human Officer | — |
-| [Captain Benjamin Sisko](https://scryfall.com/card/trk/6) | TRK 6 | Legendary Creature — Human Officer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch`, `FacedDilemmaWatcher.patch` |
+| [Captain Benjamin Sisko](https://scryfall.com/card/trk/6) | TRK 6 | Legendary Creature — Human Officer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger<br>[`FacedDilemmaWatcher.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaWatcher.patch) counts dilemmas |
 | [Dr. McCoy, Surly Surgeon](https://scryfall.com/card/trk/14) | TRK 14 | Legendary Creature — Human Doctor | — |
 | [The Measure of a Man](https://scryfall.com/card/trk/23) | TRK 23 | Enchantment — Saga | — |
 | [Miles O'Brien, Transporter Ops](https://scryfall.com/card/trk/24) | TRK 24 | Legendary Creature — Human Artificer | — |
@@ -38,30 +38,30 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Peace in Our Time](https://scryfall.com/card/trk/27) | TRK 27 | Enchantment | — |
 | [Rutherford, Upgraded Ensign](https://scryfall.com/card/trk/32) | TRK 32 | Legendary Creature — Human Artificer | — |
 | [Sulu, Space Swashbuckler](https://scryfall.com/card/trk/37) | TRK 37 | Legendary Creature — Human Pilot | — |
-| [The Caretaker](https://scryfall.com/card/trk/47) | TRK 47 | Legendary Creature — Elemental | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch`, `FacedDilemmaWatcher.patch` |
+| [The Caretaker](https://scryfall.com/card/trk/47) | TRK 47 | Legendary Creature — Elemental | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger<br>[`FacedDilemmaWatcher.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaWatcher.patch) counts dilemmas |
 | [Dominion Saboteur](https://scryfall.com/card/trk/54) | TRK 54 | Creature — Shapeshifter | — |
 | [Ensign Pavel Chekov](https://scryfall.com/card/trk/57) | TRK 57 | Legendary Creature — Human Pilot | — |
 | [Gwyndala, the Progeny](https://scryfall.com/card/trk/61) | TRK 61 | Legendary Creature — Vau-N'Akat Advisor | — |
 | [H.M.S. Bounty, Unlikely Timeship](https://scryfall.com/card/trk/63) | TRK 63 | Legendary Artifact — Spacecraft | — |
-| [Jett Reno, Problem Solver](https://scryfall.com/card/trk/67) | TRK 67 | Legendary Creature — Human Artificer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Jett Reno, Problem Solver](https://scryfall.com/card/trk/67) | TRK 67 | Legendary Creature — Human Artificer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Lt. Cmdr. Geordi La Forge](https://scryfall.com/card/trk/70) | TRK 70 | Legendary Creature — Human Artificer | — |
-| [Marooned](https://scryfall.com/card/trk/72) | TRK 72 | Enchantment — Aura | `BeamMeUpAbility.patch`, `CantBeBeamedUpAbility.patch` |
-| [Melkotian Adjudicator](https://scryfall.com/card/trk/73) | TRK 73 | Creature — Melkotian Advisor | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Marooned](https://scryfall.com/card/trk/72) | TRK 72 | Enchantment — Aura | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
+| [Melkotian Adjudicator](https://scryfall.com/card/trk/73) | TRK 73 | Creature — Melkotian Advisor | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Nyota Uhura, Communications](https://scryfall.com/card/trk/75) | TRK 75 | Legendary Creature — Human Officer | — |
 | [Rules of Acquisition](https://scryfall.com/card/trk/78) | TRK 78 | Sorcery | — |
-| [Scotty, Miracle Worker](https://scryfall.com/card/trk/79) | TRK 79 | Legendary Creature — Human Artificer | `BeamMeUpAbility.patch`, `CantBeBeamedUpAbility.patch` |
+| [Scotty, Miracle Worker](https://scryfall.com/card/trk/79) | TRK 79 | Legendary Creature — Human Artificer | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
 | [Those Old Scientists](https://scryfall.com/card/trk/86) | TRK 86 | Enchantment — Saga | — |
 | [Vulcan Mind-Meld](https://scryfall.com/card/trk/88) | TRK 88 | Sorcery | — |
 | [Zefram Cochrane, Warp Pioneer](https://scryfall.com/card/trk/90) | TRK 90 | Legendary Creature — Human Pilot | — |
 | [Blastoneuron](https://scryfall.com/card/trk/96) | TRK 96 | Creature — Jellyfish Leech | — |
-| [Elim Garak, Simple Tailor](https://scryfall.com/card/trk/106) | TRK 106 | Legendary Creature — Cardassian Rogue | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
-| [Gabriel Lorca, Mirror Menace](https://scryfall.com/card/trk/108) | TRK 108 | Legendary Creature — Human Rogue Officer | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Elim Garak, Simple Tailor](https://scryfall.com/card/trk/106) | TRK 106 | Legendary Creature — Cardassian Rogue | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
+| [Gabriel Lorca, Mirror Menace](https://scryfall.com/card/trk/108) | TRK 108 | Legendary Creature — Human Rogue Officer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Gul Dukat, Colonial Prefect](https://scryfall.com/card/trk/113) | TRK 113 | Legendary Creature — Cardassian Rogue | — |
 | [Kai Winn, Faithless Leader](https://scryfall.com/card/trk/118) | TRK 118 | Legendary Creature — Bajoran Cleric | — |
 | [Khan, Vengeful Heart](https://scryfall.com/card/trk/119) | TRK 119 | Legendary Creature — Human Warrior | — |
-| [Obsidian Order Operative](https://scryfall.com/card/trk/120) | TRK 120 | Creature — Cardassian Officer Spy | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Obsidian Order Operative](https://scryfall.com/card/trk/120) | TRK 120 | Creature — Cardassian Officer Spy | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Overflow Submatrix](https://scryfall.com/card/trk/122) | TRK 122 | Artifact Creature — Borg | — |
-| [Tell Me What You See](https://scryfall.com/card/trk/132) | TRK 132 | Enchantment | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Tell Me What You See](https://scryfall.com/card/trk/132) | TRK 132 | Enchantment | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Brazen Bluff](https://scryfall.com/card/trk/140) | TRK 140 | Instant | — |
 | [Dominion Infiltration](https://scryfall.com/card/trk/147) | TRK 147 | Sorcery | — |
 | [Erica Ortegas, Plucky Pilot](https://scryfall.com/card/trk/149) | TRK 149 | Legendary Creature — Human Pilot | — |
@@ -88,7 +88,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Gray and Adira, Forever Joined](https://scryfall.com/card/trk/238) | TRK 238 | Legendary Creature — Trill Human Officer | — |
 | [The Inner Light](https://scryfall.com/card/trk/241) | TRK 241 | Enchantment — Saga | — |
 | [Mirror Universe Intrusion](https://scryfall.com/card/trk/248) | TRK 248 | Sorcery | — |
-| [Seven of Nine](https://scryfall.com/card/trk/252) | TRK 252 | Legendary Artifact Creature — Human Scientist | `GameEvent.patch`, `AbilityImpl.patch`, `FacedDilemmaTriggeredAbility.patch` |
+| [Seven of Nine](https://scryfall.com/card/trk/252) | TRK 252 | Legendary Artifact Creature — Human Scientist | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Combadge](https://scryfall.com/card/trk/260) | TRK 260 | Artifact — Communicator Equipment | — |
 | [The Holodeck](https://scryfall.com/card/trk/265) | TRK 265 | Legendary Artifact | — |
 | [Isolinear Processor](https://scryfall.com/card/trk/266) | TRK 266 | Artifact | — |
@@ -133,7 +133,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [U.S.S. Stargazer, Here and There](https://scryfall.com/card/trc/129) | TRC 129 | Legendary Artifact — Spacecraft | — |
 | [Spock, Voice of Reason](https://scryfall.com/card/trc/181) | TRC 181 | Legendary Creature — Vulcan Human Scientist | — |
 | [Chekov and McCoy](https://scryfall.com/card/trc/183) | TRC 183 | Legendary Creature — Human Pilot Doctor | — |
-| [Sulu, Heroic Helmsman](https://scryfall.com/card/trc/185) | TRC 185 | Legendary Creature — Human Pilot | `CrewAbility.patch`, `CrewTripledPowerAbility.patch` |
+| [Sulu, Heroic Helmsman](https://scryfall.com/card/trc/185) | TRC 185 | Legendary Creature — Human Pilot | [`CrewAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CrewAbility.patch) tripled crew power<br>[`CrewTripledPowerAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CrewTripledPowerAbility.patch) tripled crew ability |
 | [Q, Your Illustrious Host](https://scryfall.com/card/trc/187) | TRC 187 | Legendary Creature — Q | — |
 | [La Forge, Thoughtful as Ever](https://scryfall.com/card/trc/188) | TRC 188 | Legendary Creature — Human Artificer | — |
 
@@ -148,8 +148,8 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Miss Highwater](https://scryfall.com/card/mbc/16) | MBC 16 | Legendary Creature — Demon Advisor | — |
 | [Olinda the Oblivious](https://scryfall.com/card/mbc/17) | MBC 17 | Legendary Creature — Skunk Rogue | — |
 | [Sahir, Visitor in Darkness](https://scryfall.com/card/mbc/18) | MBC 18 | Legendary Creature — Human Wizard | — |
-| [Thomil, the Destroyer](https://scryfall.com/card/mbc/19) | MBC 19 | Legendary Planeswalker — Thomil | `SubType.patch` |
-| [Chira, All In](https://scryfall.com/card/mbc/21) | MBC 21 | Legendary Creature — Human Rogue | `GameEvent.patch`, `PlayerImpl.patch`, `Modes.patch` |
+| [Thomil, the Destroyer](https://scryfall.com/card/mbc/19) | MBC 19 | Legendary Planeswalker — Thomil | [`SubType.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/SubType.patch) Thomil type |
+| [Chira, All In](https://scryfall.com/card/mbc/21) | MBC 21 | Legendary Creature — Human Rogue | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) coin flip event<br>[`PlayerImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/PlayerImpl.patch) coin flip, random discard<br>[`Modes.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/Modes.patch) random mode flag |
 | [Dragon's Smile](https://scryfall.com/card/mbc/22) | MBC 22 | Legendary Artifact — Vehicle | — |
 | [Jabs, Mistress of Mockery](https://scryfall.com/card/mbc/23) | MBC 23 | Legendary Creature — Human Rogue | — |
 | [Matoc, Lavamancer](https://scryfall.com/card/mbc/25) | MBC 25 | Legendary Creature — Human Barbarian Wizard | — |
@@ -158,7 +158,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [Itazura, Lingering Wick](https://scryfall.com/card/mbc/41) | MBC 41 | Legendary Creature — Spirit | — |
 | [The Madcap Jester](https://scryfall.com/card/mbc/44) | MBC 44 | Legendary Creature — Clown Wizard | — |
 | [Massimo, the Magician](https://scryfall.com/card/mbc/45) | MBC 45 | Legendary Creature — Cat Wizard | — |
-| [The Muckslinger Gang](https://scryfall.com/card/mbc/46) | MBC 46 | Legendary Creature — Goblin Lizard Beast | `GameState.patch` |
+| [The Muckslinger Gang](https://scryfall.com/card/mbc/46) | MBC 46 | Legendary Creature — Goblin Lizard Beast | [`GameState.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameState.patch) boosts outside battlefield |
 | [Tresserhorn's Lord, Returned](https://scryfall.com/card/mbc/52) | MBC 52 | Legendary Creature — Zombie Noble | — |
 | [Venser, Visionary Traveler](https://scryfall.com/card/mbc/55) | MBC 55 | Legendary Planeswalker — Venser | — |
 | [The Weaver King](https://scryfall.com/card/mbc/56) | MBC 56 | Legendary Creature — Horror Wizard | — |
