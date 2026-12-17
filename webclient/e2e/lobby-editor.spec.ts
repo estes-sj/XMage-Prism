@@ -19,9 +19,9 @@ async function importDeck(page: Page, lines: string[]) {
 test("What's changed lists versions, newest first, with fixes and features marked", async ({ page }) => {
   await login(page, uniqueName('chg'))
   const panel = page.getByTestId('whats-changed')
-  await expect(panel).toContainText('0.8.0')
+  await expect(panel).toContainText('0.9.0')
   const text = (await panel.textContent()) ?? ''
-  if (text.includes('0.7.0')) expect(text.indexOf('0.8.0')).toBeLessThan(text.indexOf('0.7.0'))
+  if (text.includes('0.8.0')) expect(text.indexOf('0.9.0')).toBeLessThan(text.indexOf('0.8.0'))
 })
 
 test('More filters folds the rarely used table filters away', async ({ page }) => {

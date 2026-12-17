@@ -22,7 +22,7 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
-    version: '0.8.0',
+    version: '0.9.0',
     date: '2026-12-16',
     items: [
       feature('Twenty-seven more Star Trek cards that XMage did not have yet now play, each with the ◆ badge: All Good Things..., Brad Boimler, Eager Ensign, Chekov and McCoy, Chief Montgomery Scott, Dathon, His Heart Open, Dominion Infiltration, Dr. Leonard "Bones" McCoy, Dr. McCoy, Surly Surgeon, Ensign Harry Kim, Operations, Ensign Pavel Chekov, Gowron, Eager for Battle, Gray and Adira, Forever Joined, Kai Winn, Faithless Leader, Lieutenant Nyota Uhura, Miles O\'Brien, Transporter Ops, Nyota Uhura, Communications, Peace in Our Time, Q, Your Illustrious Host, Quark, Humble Proprietor, Reg Barclay, Fidgety Fantasist, Sulu, Space Swashbuckler, Tasha Yar, Out of Time, The Inner Light, The Wrath of Khan, T\'Pring, Never Parted, Unification and Worf, Intelligence Contractor'),
@@ -71,6 +71,12 @@ export const CHANGES: Version[] = [
       fix('Copying your recovery code now says when the browser refused: the code is selected so you can copy it by hand or download it, instead of the Copy button doing nothing'),
       feature('Two more Prism cards: S.S. Botany Bay and U.S.S. Farragut, Bold Explorer from the Star Trek Commander decks'),
       feature('Prism now adds cards that XMage does not have yet, starting with H.M.S. Bounty, Unlikely Timeship. They carry a ◆ badge, and the deck editor\'s ◆ Prism cards button lists only them. The guide lists every one'),
+    ],
+  },
+  {
+    version: '0.8.0',
+    date: '2026-12-14',
+    items: [
       feature('In a game, a creature\'s power and toughness say where they come from: its details show the printed value struck through beside the current one (4/4 6/5), each card that changes it is a Right now row with what it adds, such as +1/+0 from Hraesvelgr of the First Brood and +1/+1 from prowess, and the P/T box on the card turns green when raised and red when lowered'),
       fix('In a game, a creature that another card made unblockable (or stopped from attacking or blocking) now says so: a small round picture of that card on the creature, and a Right now line in its details, such as "Can\'t be blocked" with a moon when it ends this turn. Before, only the card that caused it said anything, and only while its ability waited on the stack'),
       fix('In a game, the text beside a hovered card near the bottom of the screen is no longer cut off: the preview moves up until all of it fits'),
