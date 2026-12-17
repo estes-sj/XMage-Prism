@@ -1,0 +1,13 @@
+{
+  "name": "Hawkeye, Avenging Archer",
+  "oracleId": "e90d6903-5415-4ddf-88c0-15ddd8614bde",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "84",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HawkeyeAvengingArcher",
+  "source": "prism",
+  "tests": [
+    "HawkeyeAvengingArcherTest"
+  ]
+}

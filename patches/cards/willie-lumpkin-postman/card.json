@@ -1,0 +1,13 @@
+{
+  "name": "Willie Lumpkin, Postman",
+  "oracleId": "b08633e9-7b8f-4f69-a3b7-8d982b17574c",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "101",
+  "rarity": "RARE",
+  "class": "mage.cards.w.WillieLumpkinPostman",
+  "source": "prism",
+  "tests": [
+    "WillieLumpkinPostmanTest"
+  ]
+}

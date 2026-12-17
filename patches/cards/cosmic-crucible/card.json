@@ -1,0 +1,13 @@
+{
+  "name": "Cosmic Crucible",
+  "oracleId": "2469c0b7-a045-4733-bf53-28f3fdbe3797",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "79",
+  "rarity": "RARE",
+  "class": "mage.cards.c.CosmicCrucible",
+  "source": "prism",
+  "tests": [
+    "CosmicCrucibleTest"
+  ]
+}

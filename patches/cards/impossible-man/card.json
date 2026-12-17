@@ -1,0 +1,13 @@
+{
+  "name": "Impossible Man",
+  "oracleId": "9be1d4b1-064d-4051-aafc-ca48def28e3b",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "625",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.i.ImpossibleMan",
+  "source": "prism",
+  "tests": [
+    "ImpossibleManTest"
+  ]
+}

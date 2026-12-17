@@ -1,0 +1,13 @@
+{
+  "name": "Virtual Assistant",
+  "oracleId": "69db9cb8-9152-4d1b-9ac9-16aac42c0908",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "643",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.v.VirtualAssistant",
+  "source": "prism",
+  "tests": [
+    "VirtualAssistantTest"
+  ]
+}

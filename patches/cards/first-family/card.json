@@ -1,0 +1,13 @@
+{
+  "name": "First Family",
+  "oracleId": "e119c709-bf9d-451e-827b-9787d455029a",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "83",
+  "rarity": "RARE",
+  "class": "mage.cards.f.FirstFamily",
+  "source": "prism",
+  "tests": [
+    "FirstFamilyTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Lockjaw, Slobbering Teleporter",
+  "oracleId": "5efce07e-24c4-4520-a46f-9954b67c4e6e",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "36",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LockjawSlobberingTeleporter",
+  "source": "prism",
+  "tests": [
+    "LockjawSlobberingTeleporterTest"
+  ]
+}

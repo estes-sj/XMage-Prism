@@ -1,0 +1,13 @@
+{
+  "name": "Nick Fury, Spymaster",
+  "oracleId": "b20860da-2e71-414a-a512-1cce7ba64079",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "603",
+  "rarity": "RARE",
+  "class": "mage.cards.n.NickFurySpymaster",
+  "source": "prism",
+  "tests": [
+    "NickFurySpymasterTest"
+  ]
+}

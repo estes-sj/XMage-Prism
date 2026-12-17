@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **136 cards**.
+Prism implements **160 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -177,6 +177,35 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | [Bifur, Melodic Rider](https://scryfall.com/card/hob/147/bifur-melodic-rider) | HOB 147 | Legendary Creature — Dwarf Bard | — |
 | [Silvan Reveler](https://scryfall.com/card/hob/163/silvan-reveler) | HOB 163 | Creature — Elf Citizen | — |
 
+### Marvel Super Heroes Commander (MSC): 24 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Heroic Sacrifice](https://scryfall.com/card/msc/18/heroic-sacrifice) | MSC 18 | Instant | — |
+| [Helmut Zemo, Mastermind](https://scryfall.com/card/msc/32/helmut-zemo-mastermind) | MSC 32 | Legendary Creature — Human Noble Villain | — |
+| [Lockjaw, Slobbering Teleporter](https://scryfall.com/card/msc/36/lockjaw-slobbering-teleporter) | MSC 36 | Legendary Creature — Inhuman Dog Hero | — |
+| [Klaw, Master of Sound](https://scryfall.com/card/msc/46/klaw-master-of-sound) | MSC 46 | Legendary Creature — Elemental Rogue Villain | — |
+| [Puppet Master, String Puller](https://scryfall.com/card/msc/59/puppet-master-string-puller) | MSC 59 | Legendary Creature — Human Artificer Villain | — |
+| [Cosmic Crucible](https://scryfall.com/card/msc/79/cosmic-crucible) | MSC 79 | Enchantment | — |
+| [Dragon Man, Reformed Robot](https://scryfall.com/card/msc/82/dragon-man-reformed-robot) | MSC 82 | Legendary Artifact Creature — Dragon Robot | — |
+| [First Family](https://scryfall.com/card/msc/83/first-family) | MSC 83 | Instant | — |
+| [Hawkeye, Avenging Archer](https://scryfall.com/card/msc/84/hawkeye-avenging-archer) | MSC 84 | Legendary Creature — Human Archer Hero | — |
+| [Love on the Battlefield](https://scryfall.com/card/msc/87/love-on-the-battlefield) | MSC 87 | Enchantment | — |
+| [Power Pack](https://scryfall.com/card/msc/90/power-pack) | MSC 90 | Legendary Creature — Human Hero | — |
+| [Willie Lumpkin, Postman](https://scryfall.com/card/msc/101/willie-lumpkin-postman) | MSC 101 | Legendary Creature — Human Citizen | — |
+| [Negative Zone Portal](https://scryfall.com/card/msc/111/negative-zone-portal) | MSC 111 | Artifact | — |
+| [Nick Fury, Spymaster](https://scryfall.com/card/msc/603/nick-fury-spymaster) | MSC 603 | Legendary Creature — Human Spy Hero | — |
+| [Strategic Intervention](https://scryfall.com/card/msc/609/strategic-intervention) | MSC 609 | Enchantment | — |
+| [Impossible Man](https://scryfall.com/card/msc/625/impossible-man) | MSC 625 | Legendary Creature — Alien Shapeshifter | — |
+| [Loki, Lord of Misrule](https://scryfall.com/card/msc/628/loki-lord-of-misrule) | MSC 628 | Legendary Creature — God Sorcerer Villain | — |
+| [Quantum Reduction](https://scryfall.com/card/msc/635/quantum-reduction) | MSC 635 | Enchantment — Aura | — |
+| [Silver Surfer, Cosmic Voyager](https://scryfall.com/card/msc/639/silver-surfer-cosmic-voyager) | MSC 639 | Legendary Creature — Alien Hero | — |
+| [Virtual Assistant](https://scryfall.com/card/msc/643/virtual-assistant) | MSC 643 | Artifact Creature — Illusion Advisor | — |
+| [Hulkling, Young Avenger](https://scryfall.com/card/msc/689/hulkling-young-avenger) | MSC 689 | Legendary Creature — Kree Skrull Hero | — |
+| [Molten Lavamancer](https://scryfall.com/card/msc/699/molten-lavamancer) | MSC 699 | Creature — Elemental Warlock Villain | — |
+| [Pick Up the Pace](https://scryfall.com/card/msc/702/pick-up-the-pace) | MSC 702 | Enchantment | — |
+| [Whirlwind, Killer Cyclone](https://scryfall.com/card/msc/709/whirlwind-killer-cyclone) | MSC 709 | Legendary Creature — Mutant Villain | — |
+
 ## Set progress
 
 Work goes from the newest set back. **Missing** counts the printed, Commander-legal cards that neither
@@ -196,7 +225,7 @@ those cards during previews, so wait for release before starting it.
 | Reality Fracture | FRA | 2026-10-02 | 0 | Done |
 | Reality Fracture Promos | PFRA | 2026-10-02 | 0 | Done |
 | The Hobbit | HOB | 2026-08-14 | 0 | Done |
-| Marvel Super Heroes Commander | MSC | 2026-06-26 | 24 of 616 | |
+| Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 | Done |
 | Marvel Super Heroes | MSH | 2026-06-26 | 1 of 281 | |
 | Avatar: The Last Airbender | TLA | 2025-11-21 | 1 of 286 | |
 | Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 1 of 80 | |

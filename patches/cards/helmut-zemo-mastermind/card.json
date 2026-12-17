@@ -1,0 +1,13 @@
+{
+  "name": "Helmut Zemo, Mastermind",
+  "oracleId": "657c5473-f153-4dd2-94a0-d477cbc2451d",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "32",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HelmutZemoMastermind",
+  "source": "prism",
+  "tests": [
+    "HelmutZemoMastermindTest"
+  ]
+}

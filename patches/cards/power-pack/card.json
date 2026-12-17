@@ -1,0 +1,13 @@
+{
+  "name": "Power Pack",
+  "oracleId": "3d5c98ff-fcf1-42bd-9533-2648791a4f45",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "90",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PowerPack",
+  "source": "prism",
+  "tests": [
+    "PowerPackTest"
+  ]
+}

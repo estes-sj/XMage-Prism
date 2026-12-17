@@ -1,0 +1,13 @@
+{
+  "name": "Heroic Sacrifice",
+  "oracleId": "03c47f1c-02a7-428c-a126-9e85325ebc71",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "18",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HeroicSacrifice",
+  "source": "prism",
+  "tests": [
+    "HeroicSacrificeTest"
+  ]
+}

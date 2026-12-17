@@ -1,0 +1,13 @@
+{
+  "name": "Love on the Battlefield",
+  "oracleId": "645dbd86-fe30-4897-a3ca-633f07ec5b54",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "87",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LoveOnTheBattlefield",
+  "source": "prism",
+  "tests": [
+    "LoveOnTheBattlefieldTest"
+  ]
+}

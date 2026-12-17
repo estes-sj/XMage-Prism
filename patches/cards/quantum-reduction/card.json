@@ -1,0 +1,13 @@
+{
+  "name": "Quantum Reduction",
+  "oracleId": "4e18d20f-f153-4607-9201-3e22591474db",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "635",
+  "rarity": "COMMON",
+  "class": "mage.cards.q.QuantumReduction",
+  "source": "prism",
+  "tests": [
+    "QuantumReductionTest"
+  ]
+}

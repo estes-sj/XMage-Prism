@@ -1,0 +1,13 @@
+{
+  "name": "Strategic Intervention",
+  "oracleId": "b8d019fa-3893-453e-a46d-aa53fc3f2f0e",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "609",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.s.StrategicIntervention",
+  "source": "prism",
+  "tests": [
+    "StrategicInterventionTest"
+  ]
+}

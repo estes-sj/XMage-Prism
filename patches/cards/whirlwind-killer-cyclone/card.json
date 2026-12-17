@@ -1,0 +1,13 @@
+{
+  "name": "Whirlwind, Killer Cyclone",
+  "oracleId": "72eabfcc-61b6-4a07-9a9c-b40a9c05cf66",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "709",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.w.WhirlwindKillerCyclone",
+  "source": "prism",
+  "tests": [
+    "WhirlwindKillerCycloneTest"
+  ]
+}

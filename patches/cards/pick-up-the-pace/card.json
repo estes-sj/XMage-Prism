@@ -1,0 +1,13 @@
+{
+  "name": "Pick Up the Pace",
+  "oracleId": "873e739c-edf4-46a7-9024-5caaf87f507e",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "702",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PickUpThePace",
+  "source": "prism",
+  "tests": [
+    "PickUpThePaceTest"
+  ]
+}

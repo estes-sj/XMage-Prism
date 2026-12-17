@@ -1,0 +1,13 @@
+{
+  "name": "Puppet Master, String Puller",
+  "oracleId": "376c6257-4a1a-42d4-8931-72068f38727f",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "59",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PuppetMasterStringPuller",
+  "source": "prism",
+  "tests": [
+    "PuppetMasterStringPullerTest"
+  ]
+}

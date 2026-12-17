@@ -1,0 +1,13 @@
+{
+  "name": "Negative Zone Portal",
+  "oracleId": "8430ae03-2d4c-4031-aa29-4d53815ded78",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "111",
+  "rarity": "RARE",
+  "class": "mage.cards.n.NegativeZonePortal",
+  "source": "prism",
+  "tests": [
+    "NegativeZonePortalTest"
+  ]
+}

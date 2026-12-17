@@ -1,0 +1,13 @@
+{
+  "name": "Hulkling, Young Avenger",
+  "oracleId": "c92f20c4-838d-43a1-8a71-dae205789d94",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "689",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HulklingYoungAvenger",
+  "source": "prism",
+  "tests": [
+    "HulklingYoungAvengerTest"
+  ]
+}

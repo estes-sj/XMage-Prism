@@ -1,0 +1,13 @@
+{
+  "name": "Dragon Man, Reformed Robot",
+  "oracleId": "c03ca2e6-fcce-4018-952f-1c451ab92cfd",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "82",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DragonManReformedRobot",
+  "source": "prism",
+  "tests": [
+    "DragonManReformedRobotTest"
+  ]
+}

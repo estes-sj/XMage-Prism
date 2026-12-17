@@ -1,0 +1,13 @@
+{
+  "name": "Molten Lavamancer",
+  "oracleId": "5fc60833-6e03-4bfa-833f-7d51c696db93",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "699",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.m.MoltenLavamancer",
+  "source": "prism",
+  "tests": [
+    "MoltenLavamancerTest"
+  ]
+}

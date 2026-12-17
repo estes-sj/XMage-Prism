@@ -1,0 +1,13 @@
+{
+  "name": "Klaw, Master of Sound",
+  "oracleId": "8eaa8833-ab9e-4bd8-92de-63e195b8d912",
+  "set": "MSC",
+  "setClass": "MarvelSuperHeroesCommander",
+  "number": "46",
+  "rarity": "RARE",
+  "class": "mage.cards.k.KlawMasterOfSound",
+  "source": "prism",
+  "tests": [
+    "KlawMasterOfSoundTest"
+  ]
+}
