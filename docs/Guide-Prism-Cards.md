@@ -84,6 +84,12 @@ Keep the real name and set code when sharing decks.
 | [T'Pring, Never Parted](https://scryfall.com/card/trc/106) | TRC 106 | Legendary Creature — Vulcan Citizen |
 | [Unification](https://scryfall.com/card/trc/107) | TRC 107 | Enchantment — Saga |
 | [Worf, Intelligence Contractor](https://scryfall.com/card/trk/180) | TRK 180 | Legendary Creature — Klingon Warrior Spy |
+| [Cmdr. Troi, Outgoing Empath](https://scryfall.com/card/trc/89) | TRC 89 | Legendary Creature — Betazoid Human Advisor |
+| [Ezri Dax, Newly Joined](https://scryfall.com/card/trc/16) | TRC 16 | Legendary Creature — Trill Advisor |
+| [Janice Rand, Essential Aide](https://scryfall.com/card/trc/79) | TRC 79 | Legendary Creature — Human Advisor |
+| [Kang, Suspicious Captain](https://scryfall.com/card/trc/71) | TRC 71 | Legendary Creature — Klingon Warrior Officer |
+| [La Forge, Thoughtful as Ever](https://scryfall.com/card/trc/188) | TRC 188 | Legendary Creature — Human Artificer |
+| [Pavel Chekov, First Posting](https://scryfall.com/card/trc/101) | TRC 101 | Legendary Creature — Human Pilot |
 
 ## Request a card
 

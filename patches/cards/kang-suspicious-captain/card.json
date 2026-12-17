@@ -1,0 +1,13 @@
+{
+  "name": "Kang, Suspicious Captain",
+  "oracleId": "1ce8bc83-3cda-4ac5-ad9a-2a2a327c5193",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "71",
+  "rarity": "RARE",
+  "class": "mage.cards.k.KangSuspiciousCaptain",
+  "source": "prism",
+  "tests": [
+    "KangSuspiciousCaptainTest"
+  ]
+}

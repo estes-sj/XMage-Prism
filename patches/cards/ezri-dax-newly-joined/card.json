@@ -1,0 +1,13 @@
+{
+  "name": "Ezri Dax, Newly Joined",
+  "oracleId": "d4fb650a-94fd-4361-9648-45d6ad64b7a2",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "16",
+  "rarity": "RARE",
+  "class": "mage.cards.e.EzriDaxNewlyJoined",
+  "source": "prism",
+  "tests": [
+    "EzriDaxNewlyJoinedTest"
+  ]
+}

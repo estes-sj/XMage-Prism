@@ -1,0 +1,13 @@
+{
+  "name": "Cmdr. Troi, Outgoing Empath",
+  "oracleId": "9a52cb6b-b0d8-4649-b65a-5f9a9d2a7eb2",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "89",
+  "rarity": "RARE",
+  "class": "mage.cards.c.CmdrTroiOutgoingEmpath",
+  "source": "prism",
+  "tests": [
+    "CmdrTroiOutgoingEmpathTest"
+  ]
+}

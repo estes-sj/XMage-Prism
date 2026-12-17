@@ -1,0 +1,13 @@
+{
+  "name": "Pavel Chekov, First Posting",
+  "oracleId": "473aba5a-5c87-4294-a556-f8aca0e5fe39",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "101",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PavelChekovFirstPosting",
+  "source": "prism",
+  "tests": [
+    "PavelChekovFirstPostingTest"
+  ]
+}

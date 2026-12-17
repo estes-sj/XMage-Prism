@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-16',
     items: [
+      feature('Six more Star Trek: Commander cards that XMage did not have yet now play, each with the ◆ badge: Cmdr. Troi, Outgoing Empath, Ezri Dax, Newly Joined, Janice Rand, Essential Aide, Kang, Suspicious Captain, La Forge, Thoughtful as Ever and Pavel Chekov, First Posting'),
       feature('Twenty-seven more Star Trek cards that XMage did not have yet now play, each with the ◆ badge: All Good Things..., Brad Boimler, Eager Ensign, Chekov and McCoy, Chief Montgomery Scott, Dathon, His Heart Open, Dominion Infiltration, Dr. Leonard "Bones" McCoy, Dr. McCoy, Surly Surgeon, Ensign Harry Kim, Operations, Ensign Pavel Chekov, Gowron, Eager for Battle, Gray and Adira, Forever Joined, Kai Winn, Faithless Leader, Lieutenant Nyota Uhura, Miles O\'Brien, Transporter Ops, Nyota Uhura, Communications, Peace in Our Time, Q, Your Illustrious Host, Quark, Humble Proprietor, Reg Barclay, Fidgety Fantasist, Sulu, Space Swashbuckler, Tasha Yar, Out of Time, The Inner Light, The Wrath of Khan, T\'Pring, Never Parted, Unification and Worf, Intelligence Contractor'),
       fix('Spock, Voice of Reason no longer counts a permanent that entered this turn and then left the battlefield or changed controller, or a token'),
       feature('The opening circle gains five facets of coloured glass, one for each colour of mana, that light in turn round the rune ring, flare on VS and fade as the circle opens'),

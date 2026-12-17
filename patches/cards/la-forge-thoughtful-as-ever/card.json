@@ -1,0 +1,13 @@
+{
+  "name": "La Forge, Thoughtful as Ever",
+  "oracleId": "d5e2ca35-053e-4155-97e7-73f75ae87d52",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "188",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LaForgeThoughtfulAsEver",
+  "source": "prism",
+  "tests": [
+    "LaForgeThoughtfulAsEverTest"
+  ]
+}
