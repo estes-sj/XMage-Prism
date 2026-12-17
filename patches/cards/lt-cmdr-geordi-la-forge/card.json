@@ -1,0 +1,13 @@
+{
+  "name": "Lt. Cmdr. Geordi La Forge",
+  "oracleId": "cb3b4cfe-fd8d-4a26-905e-8ccd30f033a3",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "70",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LtCmdrGeordiLaForge",
+  "source": "prism",
+  "tests": [
+    "LtCmdrGeordiLaForgeTest"
+  ]
+}

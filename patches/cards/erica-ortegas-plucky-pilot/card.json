@@ -1,0 +1,13 @@
+{
+  "name": "Erica Ortegas, Plucky Pilot",
+  "oracleId": "8b2514e5-4124-4f6c-b6b7-24c0ab3d3971",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "149",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.e.EricaOrtegasPluckyPilot",
+  "source": "prism",
+  "tests": [
+    "EricaOrtegasPluckyPilotTest"
+  ]
+}

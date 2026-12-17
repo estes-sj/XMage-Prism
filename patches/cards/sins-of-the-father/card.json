@@ -1,0 +1,13 @@
+{
+  "name": "Sins of the Father",
+  "oracleId": "bce974a2-d9ad-4ef5-bc2e-7aa2833a39f5",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "104",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SinsOfTheFather",
+  "source": "prism",
+  "tests": [
+    "SinsOfTheFatherTest"
+  ]
+}

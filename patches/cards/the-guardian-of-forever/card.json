@@ -1,0 +1,13 @@
+{
+  "name": "The Guardian of Forever",
+  "oracleId": "5144361a-0308-49b8-96e6-c948d4beae09",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "112",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheGuardianOfForever",
+  "source": "prism",
+  "tests": [
+    "TheGuardianOfForeverTest"
+  ]
+}

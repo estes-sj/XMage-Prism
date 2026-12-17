@@ -1,0 +1,13 @@
+{
+  "name": "Ambassador K'Ehleyr",
+  "oracleId": "ce60a1a4-1e53-4985-a54f-3627dd35c5f2",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "9",
+  "rarity": "RARE",
+  "class": "mage.cards.a.AmbassadorKEhleyr",
+  "source": "prism",
+  "tests": [
+    "AmbassadorKEhleyrTest"
+  ]
+}

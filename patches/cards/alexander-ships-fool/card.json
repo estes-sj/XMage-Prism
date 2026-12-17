@@ -1,0 +1,13 @@
+{
+  "name": "Alexander, Ship's Fool",
+  "oracleId": "d629311f-a7fc-4af5-91ce-5bf506a3cdb3",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "81",
+  "rarity": "RARE",
+  "class": "mage.cards.a.AlexanderShipsFool",
+  "source": "prism",
+  "tests": [
+    "AlexanderShipsFoolTest"
+  ]
+}

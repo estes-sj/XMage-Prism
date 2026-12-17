@@ -1,0 +1,13 @@
+{
+  "name": "Gul Dukat, Colonial Prefect",
+  "oracleId": "f41f0290-0f9d-4c51-935e-f69d2120e4a7",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "113",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.g.GulDukatColonialPrefect",
+  "source": "prism",
+  "tests": [
+    "GulDukatColonialPrefectTest"
+  ]
+}

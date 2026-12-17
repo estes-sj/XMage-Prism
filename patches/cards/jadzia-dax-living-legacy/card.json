@@ -1,0 +1,13 @@
+{
+  "name": "Jadzia Dax, Living Legacy",
+  "oracleId": "67601646-f906-4824-9269-3cf89766d25f",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "204",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.j.JadziaDaxLivingLegacy",
+  "source": "prism",
+  "tests": [
+    "JadziaDaxLivingLegacyTest"
+  ]
+}

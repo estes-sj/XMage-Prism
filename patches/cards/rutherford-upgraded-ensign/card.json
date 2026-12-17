@@ -1,0 +1,13 @@
+{
+  "name": "Rutherford, Upgraded Ensign",
+  "oracleId": "42258216-fe2b-42d0-a6ce-76ecf8104c10",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "32",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.r.RutherfordUpgradedEnsign",
+  "source": "prism",
+  "tests": [
+    "RutherfordUpgradedEnsignTest"
+  ]
+}

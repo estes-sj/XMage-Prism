@@ -1,0 +1,13 @@
+{
+  "name": "Spock, Voice of Reason",
+  "oracleId": "4d338db9-e968-49ec-8959-141480b17b8f",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "181",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SpockVoiceOfReason",
+  "source": "prism",
+  "tests": [
+    "SpockVoiceOfReasonTest"
+  ]
+}

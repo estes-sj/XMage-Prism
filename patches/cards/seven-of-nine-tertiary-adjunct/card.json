@@ -1,0 +1,13 @@
+{
+  "name": "Seven of Nine, Tertiary Adjunct",
+  "oracleId": "22c3b484-0f96-4051-807c-fc0fcb7cd1a8",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "50",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SevenOfNineTertiaryAdjunct",
+  "source": "prism",
+  "tests": [
+    "SevenOfNineTertiaryAdjunctTest"
+  ]
+}

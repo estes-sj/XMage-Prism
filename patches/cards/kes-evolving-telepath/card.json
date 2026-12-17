@@ -1,0 +1,13 @@
+{
+  "name": "Kes, Evolving Telepath",
+  "oracleId": "714dcaf0-442b-4849-917a-7e6af2ea0210",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "45",
+  "rarity": "RARE",
+  "class": "mage.cards.k.KesEvolvingTelepath",
+  "source": "prism",
+  "tests": [
+    "KesEvolvingTelepathTest"
+  ]
+}

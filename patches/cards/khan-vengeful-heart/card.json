@@ -1,0 +1,13 @@
+{
+  "name": "Khan, Vengeful Heart",
+  "oracleId": "d2a86d0c-a4fe-434c-a45c-812cdec9169f",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "119",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.k.KhanVengefulHeart",
+  "source": "prism",
+  "tests": [
+    "KhanVengefulHeartTest"
+  ]
+}

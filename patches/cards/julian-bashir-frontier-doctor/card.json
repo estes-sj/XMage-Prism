@@ -1,0 +1,13 @@
+{
+  "name": "Julian Bashir, Frontier Doctor",
+  "oracleId": "bbc8c2b4-9949-416f-a722-b1645eff64d7",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "21",
+  "rarity": "RARE",
+  "class": "mage.cards.j.JulianBashirFrontierDoctor",
+  "source": "prism",
+  "tests": [
+    "JulianBashirFrontierDoctorTest"
+  ]
+}

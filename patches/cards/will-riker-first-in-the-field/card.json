@@ -1,0 +1,13 @@
+{
+  "name": "Will Riker, First in the Field",
+  "oracleId": "7c1fd7c6-2f3d-496f-9f09-660a13ef923f",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "179",
+  "rarity": "RARE",
+  "class": "mage.cards.w.WillRikerFirstInTheField",
+  "source": "prism",
+  "tests": [
+    "WillRikerFirstInTheFieldTest"
+  ]
+}

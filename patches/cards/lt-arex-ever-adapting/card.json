@@ -1,0 +1,13 @@
+{
+  "name": "Lt. Arex, Ever-Adapting",
+  "oracleId": "51a2671b-677e-434c-9f1a-d768fe1190c9",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "98",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LtArexEverAdapting",
+  "source": "prism",
+  "tests": [
+    "LtArexEverAdaptingTest"
+  ]
+}

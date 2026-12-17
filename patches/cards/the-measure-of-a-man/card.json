@@ -1,0 +1,13 @@
+{
+  "name": "The Measure of a Man",
+  "oracleId": "727e98cc-b295-47f9-9d3d-bcf38c9f56d2",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "23",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.t.TheMeasureOfAMan",
+  "source": "prism",
+  "tests": [
+    "TheMeasureOfAManTest"
+  ]
+}

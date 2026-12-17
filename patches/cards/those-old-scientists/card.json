@@ -1,0 +1,13 @@
+{
+  "name": "Those Old Scientists",
+  "oracleId": "5ca4e8c4-8358-49be-bafb-85849bf9bd01",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "86",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.t.ThoseOldScientists",
+  "source": "prism",
+  "tests": [
+    "ThoseOldScientistsTest"
+  ]
+}

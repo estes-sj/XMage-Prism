@@ -37,6 +37,26 @@ Keep the real name and set code when sharing decks.
 | [The Promise of Kahless](https://scryfall.com/card/trc/61) | TRC 61 | Sorcery |
 | [U.S.S. Enterprise-C, Time-Tossed](https://scryfall.com/card/trc/126) | TRC 126 | Legendary Artifact — Spacecraft |
 | [U.S.S. Stargazer, Here and There](https://scryfall.com/card/trc/129) | TRC 129 | Legendary Artifact — Spacecraft |
+| [Gul Dukat, Colonial Prefect](https://scryfall.com/card/trk/113) | TRK 113 | Legendary Creature — Cardassian Rogue |
+| [Khan, Vengeful Heart](https://scryfall.com/card/trk/119) | TRK 119 | Legendary Creature — Human Warrior |
+| [Erica Ortegas, Plucky Pilot](https://scryfall.com/card/trk/149) | TRK 149 | Legendary Creature — Human Pilot |
+| [Will Riker, First in the Field](https://scryfall.com/card/trk/179) | TRK 179 | Legendary Creature — Human Officer |
+| [Jadzia Dax, Living Legacy](https://scryfall.com/card/trk/204) | TRK 204 | Legendary Creature — Trill Scientist |
+| [Rutherford, Upgraded Ensign](https://scryfall.com/card/trk/32) | TRK 32 | Legendary Creature — Human Artificer |
+| [The Measure of a Man](https://scryfall.com/card/trk/23) | TRK 23 | Enchantment — Saga |
+| [Those Old Scientists](https://scryfall.com/card/trk/86) | TRK 86 | Enchantment — Saga |
+| [Lt. Cmdr. Geordi La Forge](https://scryfall.com/card/trk/70) | TRK 70 | Legendary Creature — Human Artificer |
+| [Ambassador K'Ehleyr](https://scryfall.com/card/trc/9) | TRC 9 | Legendary Creature — Klingon Human Advisor |
+| [Kes, Evolving Telepath](https://scryfall.com/card/trc/45) | TRC 45 | Legendary Creature — Ocampa Advisor |
+| [The Guardian of Forever](https://scryfall.com/card/trc/112) | TRC 112 | Legendary Artifact Creature — Construct |
+| [Spock, Voice of Reason](https://scryfall.com/card/trc/181) | TRC 181 | Legendary Creature — Vulcan Human Scientist |
+| [Seven of Nine, Tertiary Adjunct](https://scryfall.com/card/trc/50) | TRC 50 | Legendary Artifact Creature — Borg |
+| [Lt. Arex, Ever-Adapting](https://scryfall.com/card/trc/98) | TRC 98 | Legendary Creature — Edosian Officer |
+| [Sins of the Father](https://scryfall.com/card/trc/104) | TRC 104 | Enchantment — Saga |
+| [Alexander, Ship's Fool](https://scryfall.com/card/trc/81) | TRC 81 | Legendary Creature — Klingon Human |
+| [Grilka, Widowed Warrior](https://scryfall.com/card/trc/70) | TRC 70 | Legendary Creature — Klingon Warrior |
+| [B'Elanna Torres, Scrapper](https://scryfall.com/card/trc/82) | TRC 82 | Legendary Creature — Klingon Human Artificer |
+| [Julian Bashir, Frontier Doctor](https://scryfall.com/card/trc/21) | TRC 21 | Legendary Creature — Human Doctor |
 
 ## Request a card
 

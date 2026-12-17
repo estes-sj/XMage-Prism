@@ -1,0 +1,13 @@
+{
+  "name": "B'Elanna Torres, Scrapper",
+  "oracleId": "c905227d-b5fe-42e6-a11d-5008b7a7922f",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "82",
+  "rarity": "RARE",
+  "class": "mage.cards.b.BElannaTorresScrapper",
+  "source": "prism",
+  "tests": [
+    "BElannaTorresScrapperTest"
+  ]
+}
