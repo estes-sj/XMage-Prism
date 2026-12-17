@@ -10,7 +10,6 @@ import { playKey } from '../../lib/sounds'
 import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats, played, running } from './fx/runner'
 import { shakeFor } from '../../lib/fx/shake'
-import { planStrikes } from '../../lib/fx/strikePlan'
 import { conjureBeat, wipeBeat } from './fx/table'
 import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
@@ -133,7 +132,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
-      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? planStrikes(strike.hits, k).length : 0, lunged: {}, pulsed: new Set() }
+      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {}, pulsed: new Set() }
       const waiting: typeof pending = []
       // the strike first, so the cards dying to it know when it is over
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
@@ -169,16 +168,8 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       useFx.getState().release()
     }
     document.addEventListener('visibilitychange', hidden)
-    // the player acting again sees the true life totals at once, whatever is still drawing
-    const input = () => {
-      if (Object.keys(useFx.getState().held).length) useFx.getState().release()
-    }
-    window.addEventListener('pointerdown', input, { capture: true })
-    window.addEventListener('keydown', input, { capture: true })
     tick()
     return () => {
-      window.removeEventListener('pointerdown', input, { capture: true })
-      window.removeEventListener('keydown', input, { capture: true })
       document.removeEventListener('visibilitychange', hidden)
       unsubscribe()
       unprompt()
@@ -238,6 +229,7 @@ function shake(how: 'big' | 'small' | null, delay: number, k: number, busy: bool
   if (played.length > 30) played.shift()
 }
 
+const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
 function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
@@ -520,24 +512,16 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'strike': {
-      if (!out.flat) return strike3d(e, k, out, key, game)
+      const gap = 240 * k
       const lunge = 420 * k
-      const plan = planStrikes(e.hits, k)
-      // every hit that can be placed sounds as it always did, at its own time; only the picture is grouped
+      if (!out.flat) return strike3d(e, k, out, key, game)
       e.hits.forEach((hit, i) => {
-        const card = findCard(game, hit.attacker) ?? e.cards[hit.attacker]
-        const placed = boardEl(hit.attacker) ?? fx.rects?.[hit.attacker]
-        const target = (boardEl(hit.target) ?? panelEl(hit.target)) || fx.rects?.[hit.target]
-        if (card && placed && target) playKey('combat_hit', plan.audio[i])
-      })
-      for (const { index, delay, impact } of plan.visual) {
-        const hit = e.hits[index]
         const el = boardEl(hit.attacker)
         const card = findCard(game, hit.attacker) ?? e.cards[hit.attacker]
         const fromRect = el ? null : fx.rects?.[hit.attacker]
         const target = boardEl(hit.target) ?? panelEl(hit.target)
         const targetRect = target?.getBoundingClientRect() ?? fx.rects?.[hit.target]
-        if (!card || (!el && !fromRect) || !targetRect) continue
+        if (!card || (!el && !fromRect) || !targetRect) return
         const from = el ? boxOf(el) : rectBox(fromRect!)
         const t = rectBox(targetRect)
         // most of the way there, then back
@@ -546,48 +530,56 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
         const lift = `${at(hitBox, w).transform} scale(1.12)`
         out.flights.push({
           ...flight(key(), card, w, from.h, [at(from, w), { ...at(hitBox, w), transform: lift, offset: 0.45 }, { ...at(hitBox, w), transform: lift, offset: 0.55 }, at(from, w)], lunge, 'cubic-bezier(.5,0,.5,1)', el),
-          delay,
+          delay: i * gap,
         })
-        if (!el) out.lunged[hit.attacker] = delay + lunge
+        if (!el) out.lunged[hit.attacker] = i * gap + lunge
+        const impact = i * gap + lunge * 0.45
+        playKey('combat_hit', impact)
         out.sparks.push({ key: key(), x: hitBox.cx + (t.cx - hitBox.cx) * 0.5, y: hitBox.cy + (t.cy - hitBox.cy) * 0.5, delay: impact })
-      }
-      settleLife(plan.settle, k, out, key, game)
-      // anything still held (an attacker that is not drawn) shows when the drawn strikes are over
-      setTimeout(() => useFx.getState().release(), plan.end)
+        const held = useFx.getState().held[hit.target]
+        if (held !== undefined) {
+          const life = findLife(game, hit.target)
+          const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
+          // the last attacker on a player shows the whole loss
+          const last = e.hits.findLastIndex((h) => h.target === hit.target) === i
+          if (last) {
+            setTimeout(() => useFx.getState().release(hit.target), impact)
+            if (lifeBox && life !== null && life !== held)
+              out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+          }
+        }
+      })
+      // anything still held (an attacker that is not drawn) shows when the strikes are over
+      setTimeout(() => useFx.getState().release(), e.hits.length * gap + lunge)
       return true
     }
   }
 }
 
-/** Each defender's one net loss floats from its life at its last drawn hit, and its held life is let go then. */
-function settleLife(settle: Record<string, number>, k: number, out: Played, key: () => number, game: Game | null) {
-  for (const [target, at] of Object.entries(settle)) {
-    const held = useFx.getState().held[target]
-    if (held === undefined) continue
-    setTimeout(() => useFx.getState().release(target), at)
-    const life = findLife(game, target)
-    const lifeBox = lifeEl(target)?.getBoundingClientRect()
-    if (lifeBox && life !== null && life !== held)
-      out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: at })
-  }
-}
-
 /** A strike on the 3D table: the attackers stay on the table, the hit is a flash at each impact and the loss floats from the target. */
 function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Played, key: () => number, game: Game | null) {
+  const gap = 240 * k
   const lunge = 420 * k
-  const plan = planStrikes(e.hits, k)
-  e.hits.forEach((hit, i) => (cardAt(hit.target) ?? playerAt(hit.target)) && playKey('combat_hit', plan.audio[i]))
-  for (const { index, delay, impact } of plan.visual) {
-    const hit = e.hits[index]
+  e.hits.forEach((hit, i) => {
     const from = cardAt(hit.attacker)
     const target = cardAt(hit.target) ?? playerAt(hit.target)
-    if (!target) continue
-    useNudge.getState().nudge(hit.attacker, 'lunge', delay, lunge)
+    if (!target) return
+    const impact = i * gap + lunge * 0.45
+    useNudge.getState().nudge(hit.attacker, 'lunge', i * gap, lunge)
+    playKey('combat_hit', impact)
     // the attacker's place if it is still on the table, else the target alone
     out.sparks.push({ key: key(), x: from ? from.x + (target.x - from.x) * 0.9 : target.x, y: from ? from.y + (target.y - from.y) * 0.9 : target.y, delay: impact })
-  }
-  settleLife(plan.settle, k, out, key, game)
-  setTimeout(() => useFx.getState().release(), plan.end)
+    const held = useFx.getState().held[hit.target]
+    if (held === undefined) return
+    // the last attacker on a player shows the whole loss
+    if (e.hits.findLastIndex((h) => h.target === hit.target) !== i) return
+    setTimeout(() => useFx.getState().release(hit.target), impact)
+    const life = findLife(game, hit.target)
+    const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
+    if (lifeBox && life !== null && life !== held)
+      out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+  })
+  setTimeout(() => useFx.getState().release(), e.hits.length * gap + lunge)
   return true
 }
 
