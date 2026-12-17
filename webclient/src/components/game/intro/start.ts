@@ -74,7 +74,7 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
     return i < 0 ? Infinity : enter(i) + 0.45
   })
 
-  host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><div class="gi-cards"></div><div class="gi-seals"></div>
+  host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><div class="gi-cards"></div><canvas class="gi-facets"></canvas><div class="gi-seals"></div>
     <div class="gi-spot"><b></b><span></span></div>
     <div class="gi-mid"><div class="gi-vs"><span></span><span class="sh" aria-hidden="true"></span></div><div class="gi-sub"></div></div></div>
     <canvas class="gi-grain"></canvas><div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">Click to skip</div>`
@@ -82,6 +82,8 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
   const cam = q<HTMLDivElement>('.gi-cam')
   const fx = q<HTMLCanvasElement>('.gi-fx')
   const ctx = fx.getContext('2d')!
+  const facetsEl = q<HTMLCanvasElement>('.gi-facets')
+  const fctx = facetsEl.getContext('2d')!
   const sealsEl = q<HTMLDivElement>('.gi-seals')
   const cardsEl = q<HTMLDivElement>('.gi-cards')
   const spotEl = q<HTMLDivElement>('.gi-spot')
@@ -146,6 +148,7 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
     W = W0()
     H = H0()
     dpr = fitCanvas(fx, W, H)
+    fitCanvas(facetsEl, W, H)
     m = Math.min(W, H)
     cx = W / 2
     cy = H / 2
@@ -495,6 +498,11 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
       el.querySelector<HTMLElement>('.tag')!.style.opacity = String(t < OPEN ? pr(t, enter(i) + 0.2, enter(i) + 0.45) : 1 - pr(t, OPEN, OPEN + 0.2))
     })
     commanders(t, hit)
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    fctx.clearRect(0, 0, W, H)
+    fctx.translate(cx, cy)
+    fctx.scale(R, R)
+    facets(fctx, t, SLAM)
   }
 
   // the roll call: each commander flips into the middle, then tucks in behind its player
@@ -759,4 +767,81 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
       if (o.sound) fadeOut(o.sound.ctx, bus, whole ? 2.5 : 0.12)
     },
   }
+}
+
+/**
+ * Five panes of coloured glass, one per colour of mana, just outside the rune circle: they light in turn as the circle
+ * draws, their points flare once on the strike and they fade as the iris opens. Drawn in units of the ring's radius
+ * around its centre, at intro time t, with the strike at hit.
+ */
+function facets(c: CanvasRenderingContext2D, t: number, hit: number) {
+  const k = eOut(pr(t, 0.14, 0.86))
+  const fade = 1 - eIn(pr(t, hit + 0.1, hit + 0.76))
+  if (!k || !fade) return
+  const flash = Math.exp(-Math.abs(t - hit) * 8)
+  c.lineJoin = 'round'
+  c.lineCap = 'round'
+  type P = number[][]
+  const path = (p: P) => {
+    c.beginPath()
+    p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
+  }
+  const poly = (p: P, fill?: string, stroke?: string, weight = 0.006) => {
+    path(p)
+    c.closePath()
+    if (fill) {
+      c.fillStyle = fill
+      c.fill()
+    }
+    if (stroke) {
+      c.lineWidth = weight
+      c.strokeStyle = stroke
+      c.stroke()
+    }
+  }
+  const line = (p: P, col: string, wt = 0.006) => {
+    path(p)
+    c.strokeStyle = col
+    c.lineWidth = wt
+    c.stroke()
+  }
+  const glow = (x: number, y: number, r: number, rgb: string, a: number) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(${rgb},${a})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  const star = (x: number, y: number, s: number) => {
+    c.save()
+    c.translate(x, y)
+    c.scale(s, s)
+    glow(0, 0, 1.4, '255,204,124', 0.6)
+    poly([[-1, 0], [-0.1, -0.09], [0, -0.56], [0.1, -0.09], [1, 0], [0.1, 0.09], [0, 0.56], [-0.1, 0.09]], '#fff5ce')
+    c.restore()
+  }
+  // white, blue, black, red, green, round the circle from the top
+  const hues = ['247,235,188', '93,181,233', '176,145,194', '232,99,63', '95,192,135']
+  for (let i = 0; i < 5; i++) {
+    c.save()
+    c.rotate((i * TAU) / 5)
+    const p = eOut(pr(t, 0.14 + i * 0.055, 0.74 + i * 0.055))
+    const col = hues[i]
+    const a = 1.18 + 0.17 * p + 0.18 * flash
+    c.globalAlpha = fade * k * p
+    glow(0, -a, 0.46, col, 0.31 + flash * 0.24)
+    for (const j of [-1, 1]) {
+      c.save()
+      c.scale(j, 1)
+      poly([[0, -a], [0.082, -1.19], [0, -1.065]], `rgba(${col},.4)`, '#e3b562')
+      poly([[0, -a], [0.082, -1.19], [0, -1.215]], `rgba(${col},.84)`)
+      poly([[0.082, -1.19], [0.42, -1.17], [0.635, -0.875], [0.17, -1.052]], `rgba(${col},.105)`, 'rgba(238,209,148,.55)', 0.004)
+      line([[0, -a], [0.3, -1.175], [0.55, -1.055], [0.635, -0.875]], 'rgba(245,208,129,.6)', 0.004)
+      poly([[0.1, -1.175], [0.3, -1.175], [0.455, -1.05]], `rgba(${col},.21)`)
+      c.restore()
+    }
+    star(0, -a, 0.05 + 0.11 * flash)
+    c.restore()
+  }
+  c.globalAlpha = 1
 }

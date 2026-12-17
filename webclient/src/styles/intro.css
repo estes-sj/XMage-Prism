@@ -48,6 +48,10 @@
 .go-fx2 {
   z-index: 4;
 }
+/* the five facets round the opening circle: over the circle and the commander cards, under the seals */
+.gi-facets {
+  z-index: 3;
+}
 /* the laurel and crown, or the split crest: over the circle, under the seals */
 .go-crest {
   z-index: 2;
