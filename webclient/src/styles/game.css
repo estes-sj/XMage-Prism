@@ -2495,3 +2495,18 @@ button.icon-btn.view-toggle {
   font: 500 12px/16px var(--ui);
   white-space: nowrap;
 }
+
+/* G2: each sideboard row says where a click sends a copy; the newest save's answer beside the timer */
+.sb-dir {
+  margin-left: 8px;
+  color: var(--text-secondary-strong);
+  font-size: 12px;
+}
+.sb-saved {
+  min-width: 12ch;
+  color: var(--text-secondary-strong);
+  font-size: 13px;
+}
+.sb-saved.failed {
+  color: var(--danger-text);
+}

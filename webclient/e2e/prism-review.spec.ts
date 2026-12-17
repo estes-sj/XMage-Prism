@@ -841,3 +841,40 @@ test('E9: a stack target traces once then holds still; focus and hover isolate t
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await arrow.evaluate((e) => getComputedStyle(e).animationName)).toBe('none')
 })
+
+test('G2: sideboarding says where a copy goes and whether the newest change is saved; old replies never claim newer ones, Retry resends', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as any
+    const store = w.__xmageStore
+    // saves answer when the test says: each call waits on its own promise
+    w.__saves = []
+    store.setState({
+      submitDeck: (_deck: unknown, final: boolean) => (final ? (store.setState({ deckRequest: null }), Promise.resolve(true)) : new Promise((ok) => w.__saves.push(ok))),
+      deckRequest: { tableId: 't', parentTableId: '', time: 600, construct: false, name: 'Game 2', main: [{ name: 'Mountain', setCode: 'M10', number: '242', count: 20 }, { name: 'Lightning Bolt', setCode: 'M10', number: '146', count: 4 }], sideboard: [{ name: 'Pyroclasm', setCode: 'M10', number: '153', count: 3 }] },
+    })
+  })
+  const dialog = page.getByTestId('sideboarding')
+  const status = dialog.getByTestId('sideboard-saved')
+  await expect(dialog.getByRole('button', { name: /Lightning Bolt/ })).toContainText('→ Sideboard')
+  await expect(dialog.getByRole('button', { name: /Pyroclasm/ })).toContainText('← Deck')
+  const answer = (i: number, ok: boolean) => page.evaluate(([i, ok]) => (window as any).__saves[i](ok), [i, ok] as const)
+  // two quick opposite moves; the newer fails first, then the older succeeds late
+  await dialog.getByRole('button', { name: /Lightning Bolt/ }).click()
+  await dialog.getByRole('button', { name: /Lightning Bolt/ }).last().click()
+  await expect(status).toHaveText('Saving…')
+  await answer(1, false)
+  await expect(status).toHaveText('Last change not saved')
+  await answer(0, true)
+  await expect(status).toHaveText('Last change not saved')
+  await page.screenshot({ path: 'test-results/g2-failed.png' })
+  await dialog.getByTestId('sideboard-retry').click()
+  await expect(status).toHaveText('Saving…')
+  await answer(2, true)
+  await expect(status).toHaveText('Changes saved')
+  await expect(dialog.getByText('left')).toBeVisible()
+  await dialog.getByTestId('submit-deck').click()
+  await expect(dialog).toHaveCount(0)
+})

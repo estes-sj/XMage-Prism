@@ -183,7 +183,8 @@ interface Store {
   sendRoomChat: (message: string) => Promise<void>
   /** answers a `UserRequest` with one of its buttons, or just dismisses it when `action` is null */
   answerRequest: (request: UserRequest, action: string | null) => Promise<void>
-  submitDeck: (deck: { main: DeckRequest['main']; sideboard: DeckRequest['sideboard'] }, final: boolean) => Promise<void>
+  /** true once the server has the list */
+  submitDeck: (deck: { main: DeckRequest['main']; sideboard: DeckRequest['sideboard'] }, final: boolean) => Promise<boolean>
   startMatch: (tableId: string) => Promise<void>
   leaveGame: () => void
   /** asks the server for the game again, when the table is slow to come */
@@ -994,12 +995,14 @@ export const useStore = create<Store>((set, get) => {
 
     async submitDeck(deck, final) {
       const request = get().deckRequest
-      if (!request) return
+      if (!request) return false
       try {
         await client.call(final ? 'deckSubmit' : 'deckSave', { tableId: request.tableId, ...deck })
         if (final) set({ deckRequest: null })
+        return true
       } catch (e) {
         fail(e)
+        return false
       }
     },
 

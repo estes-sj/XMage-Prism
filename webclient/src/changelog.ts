@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('Sideboarding says where each click sends a copy, and beside the timer whether your latest change is saved; if a save fails, Retry sends the current list again. A late answer to an older change never claims a newer one is saved'),
       fix('The Replays page now describes the replay controls that exist: step back or forward, jump ten steps ahead, or Play to step once a second, and Stop replay to come back'),
       fix('A target arrow from the stack traces in once and then holds still instead of flowing forever; pointing at or tabbing to a stack entry brings out its arrows. Under reduced motion the combat and target arrows no longer animate at all'),
       feature('Cards you can use, pay with, target or have chosen now carry a small shaped mark in the corner, so the choice reads without colour, and a screen reader hears the verb with the name. The main button says Pass priority when that is all it does, and keeps Done for finishing attacks and blocks'),

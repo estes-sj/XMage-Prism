@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
 import type { DeckEntry, DeckRequest } from '../../protocol/messages'
 import { Modal } from './Modal'
@@ -30,6 +30,14 @@ function Sideboarding({ request }: { request: DeckRequest }) {
   const [main, setMain] = useState(request.main)
   const [side, setSide] = useState(request.sideboard)
   const [left, setLeft] = useState(request.time)
+  // the newest save's answer only: an older reply never claims a newer change is saved
+  const [saved, setSaved] = useState<'saving' | 'saved' | 'failed' | null>(null)
+  const seq = useRef(0)
+  const save = (nextMain: DeckEntry[], nextSide: DeckEntry[]) => {
+    const n = ++seq.current
+    setSaved('saving')
+    void submit({ main: nextMain, sideboard: nextSide }, false).then((ok) => n === seq.current && setSaved(ok ? 'saved' : 'failed'))
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setLeft((t) => Math.max(0, t - 1)), 1000)
@@ -42,7 +50,7 @@ function Sideboarding({ request }: { request: DeckRequest }) {
     const nextSide = fromMain ? b : a
     setMain(nextMain)
     setSide(nextSide)
-    void submit({ main: nextMain, sideboard: nextSide }, false)
+    save(nextMain, nextSide)
   }
   const list = (rows: DeckEntry[], fromMain: boolean) => (
     <ul className="deck-list">
@@ -50,6 +58,7 @@ function Sideboarding({ request }: { request: DeckRequest }) {
         <li key={key(r)}>
           <button className="linkish" title={fromMain ? 'Move one copy to the sideboard' : 'Move one copy to the deck'} onClick={() => change(fromMain, r)}>
             <span className="n">{r.count}</span> {r.name}
+            <span className="sb-dir">{fromMain ? '→ Sideboard' : '← Deck'}</span>
           </button>
         </li>
       ))}
@@ -64,6 +73,14 @@ function Sideboarding({ request }: { request: DeckRequest }) {
       footer={
         <>
           {request.time > 0 && <span className="hint">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>}
+          <span className={`sb-saved ${saved ?? ''}`} role="status" data-testid="sideboard-saved">
+            {saved === 'saving' ? 'Saving…' : saved === 'saved' ? 'Changes saved' : saved === 'failed' ? 'Last change not saved' : ''}
+          </span>
+          {saved === 'failed' && (
+            <button className="small" onClick={() => save(main, side)} data-testid="sideboard-retry">
+              Retry
+            </button>
+          )}
           <button className="primary" data-testid="submit-deck" disabled={sending} onClick={() => void run(() => submit({ main, sideboard: side }, true))}>
             Submit deck
           </button>
