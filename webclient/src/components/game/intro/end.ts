@@ -496,8 +496,8 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
   }
   function score(ac: BaseAudioContext, out: AudioNode, t0: number, from: number) {
     const kind = o.outcome
-    // a win has the smaller hall; the others keep the shared one
-    const x = mixer(ac, out, t0, o.speed, from, kind === 'won' ? 0.32 : 0.55)
+    // a win or a loss has the smaller hall; a draw keeps the shared one
+    const x = mixer(ac, out, t0, o.speed, from, kind === 'draw' ? 0.55 : 0.32)
     const { at, live, gain, filt, osc, noise, route, ping, bell, hitEnv, panner } = x
     const brass = (freqs: number[], s: number, dur: number, peak: number, cutoff: number, att = 0.015) => {
       const lp = filt('lowpass', cutoff, 1.3)
@@ -603,10 +603,10 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
         route(ng, 1, 0.3)
       } else {
         // shatter: a falling cascade of glass
-        for (let k = 0; k < 28; k++) ping(2000 + Math.random() * 5000, SHAT + (k / 28) ** 2 * 0.5, 0.045, 0.25 + Math.random() * 0.5, (Math.random() - 0.5) * 1.4, 0.8)
+        for (let k = 0; k < 9; k++) ping(1250 + Math.random() * 2500, SHAT + (k / 9) ** 2 * 0.5, 0.045, 0.25 + Math.random() * 0.5, (Math.random() - 0.5) * 1.4, 0.8)
         const g = gain()
         noise(SHAT, 0.5).connect(filt('highpass', 2500)).connect(g)
-        hitEnv(g, SHAT, 0.25, 0.35, 0.002)
+        hitEnv(g, SHAT, 0.105, 0.24, 0.002)
         route(g, 1, 0.7)
         const th = osc('sine', 90, SHAT, 0.5)
         const tg = gain()
@@ -631,11 +631,11 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
         const kg = gain()
         k.frequency.exponentialRampToValueAtTime(30, at(s + 0.5))
         k.connect(kg)
-        hitEnv(kg, s, 0.55, 1.4, 0.01)
+        hitEnv(kg, s, 0.41, 1.1, 0.01)
         route(kg, 1, 0.3)
-        brass([65.4, 98, 130.8, 155.6], s, 2.6, 0.4, 900, 0.25)
-        choir([130.8, 155.6, 196], s + 0.05, 2.4, 0.12, OO)
-        ;[[622.3, 0.3], [587.3, 0.7], [523.3, 1.1]].forEach(([f, d]) => bell(f, s + d, 0.09, 2.2, 0))
+        brass([65.4, 98, 130.8, 155.6], s, 2.6, 0.32, 740, 0.25)
+        choir([130.8, 155.6, 196], s + 0.05, 2.4, 0.078, OO)
+        ;[[622.3, 0.3], [587.3, 0.7], [523.3, 1.1]].forEach(([f, d]) => bell(f, s + d, 0.052, 1.75, 0))
       } else {
         const k = osc('sine', 110, s, 1.2)
         const kg = gain()
@@ -659,7 +659,7 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
       route(g, 1, 0.3)
       if (kind !== 'lost') [[1318.5, 0.25], [1975.5, 0.33]].forEach(([f, d]) => ping(f, CARD + d, 0.04, 0.5, 0, 0.6))
     }
-    if (kind === 'won') accents(ac, x, true)
+    if (kind !== 'draw') accents(ac, x, kind === 'won')
     return x.bus
   }
 
