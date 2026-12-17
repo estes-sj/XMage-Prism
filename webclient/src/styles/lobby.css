@@ -530,3 +530,9 @@ tr.invited td:first-child {
 .choose-deck-list button {
   min-height: 44px;
 }
+
+/* C7: new lobby chat lines while reading back */
+.chat-unread {
+  align-self: center;
+  margin: 4px 0;
+}

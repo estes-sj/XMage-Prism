@@ -920,3 +920,35 @@ test.describe('F1 and F3 on the demo board', () => {
     await expect(page.locator('.seat.mine [data-testid=graveyard-chip]')).toContainText('1')
   })
 })
+
+test('C7: lobby chat keeps a reader scrolled back in place and counts new lines until asked', async ({ page }) => {
+  await login(page, uniqueName('c7'))
+  // lines as the server's chat messages land in the store
+  const add = (from: number, n: number, word: string) =>
+    page.evaluate(
+      ([from, n, word]) => {
+        const store = (globalThis as any).__xmageStore
+        const lines = Array.from({ length: n }, (_, i) => ({ username: 'someone', message: `${word} ${from + i}`, time: Date.now() + from + i, messageType: 'TALK' }))
+        store.setState((s: any) => ({ roomChat: [...s.roomChat, ...lines] }))
+      },
+      [from, n, word] as const,
+    )
+  await add(0, 60, 'history')
+  const log = page.getByTestId('room-chat').locator('.chat-log')
+  await expect(log).toContainText('history 59')
+  await log.evaluate((e) => (e.scrollTop = 0))
+  await page.waitForTimeout(200)
+  for (let i = 0; i < 3; i++) await add(100 + i, 1, 'fresh')
+  await expect(page.getByTestId('chat-unread')).toHaveText('3 new messages ↓')
+  expect(await log.evaluate((e) => e.scrollTop)).toBe(0)
+  await page.getByTestId('room-chat').screenshot({ path: 'test-results/c7-unread.png' })
+  // the game settings drawer can lie over the chat at this width
+  await page.getByTestId('chat-unread').dispatchEvent('click')
+  await expect(page.getByTestId('chat-unread')).toHaveCount(0)
+  await expect.poll(() => log.evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight)).toBeLessThan(24)
+  // at the bottom the chat follows by itself
+  await add(200, 1, 'followed')
+  await expect(log).toContainText('followed 200')
+  await expect(page.getByTestId('chat-unread')).toHaveCount(0)
+  await expect.poll(() => log.evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight)).toBeLessThan(24)
+})

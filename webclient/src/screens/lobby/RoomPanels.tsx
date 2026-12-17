@@ -16,14 +16,33 @@ export function RoomChat() {
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)
   const keys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
-  // only the chat's own box scrolls to the new line, never the page around it
-  useEffect(() => {
+  // only the chat's own box scrolls to the new line, never the page around it, and only for a reader at the bottom: one
+  // reading back gets a count of the new lines instead
+  const atBottom = useRef(true)
+  const seen = useRef(chat.length)
+  const [unread, setUnread] = useState(0)
+  const toEnd = () => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
+    seen.current = chat.length
+    setUnread(0)
+  }
+  useEffect(() => {
+    if (atBottom.current) toEnd()
+    else setUnread(chat.length - seen.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.length])
   return (
     <section className="card-panel" data-testid="room-chat">
       <h2>Lobby chat</h2>
-      <div className="chat-log" ref={log}>
+      <div
+        className="chat-log"
+        ref={log}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          if (atBottom.current && unread) toEnd()
+        }}
+      >
         {chat.map((m, i) => (
           <div key={keys[i]} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
             {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
@@ -31,6 +50,11 @@ export function RoomChat() {
           </div>
         ))}
       </div>
+      {unread > 0 && (
+        <button className="small chat-unread" onClick={toEnd} data-testid="chat-unread">
+          {unread} new {unread === 1 ? 'message' : 'messages'} ↓
+        </button>
+      )}
       <form
         className="row"
         onSubmit={(e) => {
