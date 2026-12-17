@@ -2518,3 +2518,17 @@
   flex: 1 1 100%;
   color: var(--danger-text);
 }
+
+/* the rule under a sign-in field, which turns into its error: one line, so nothing moves */
+.lrule {
+  min-height: 16px;
+  color: var(--text-secondary-strong);
+  font-size: 12px;
+  line-height: 16px;
+}
+.lrule.bad {
+  color: var(--danger-text);
+}
+.lform input[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}

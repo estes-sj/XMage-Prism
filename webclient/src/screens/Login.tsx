@@ -136,7 +136,17 @@ export function Login() {
   const listed = places.remoteServers.find((r) => `r:${r.host}:${r.port}` === picked)
   const server = picked === 'hosted' && hosted ? 'hosted' : listed ? picked : picked === 'custom' && places.remoteCustom ? 'custom' : 'here'
   const remote = listed && server === picked ? { host: listed.host, port: listed.port } : server === 'custom' ? { host: customHost.trim(), port: Number(customPort) || 17171 } : null
-  const valid = server === 'hosted' || (/^[A-Za-z0-9_]{3,14}$/.test(name) && (!creating || password.length >= 8) && (!checking || !!turnstile) && (server !== 'custom' || /^[A-Za-z0-9.-]+$/.test(customHost.trim())))
+  // each rule says what is wrong, under its field, once the field is left or a sign-in is tried
+  const bad = name.match(/[^A-Za-z0-9_]/)?.[0]
+  const nameError = bad ? `“${bad}” is not allowed: use letters, digits or _` : name.length < 3 ? `Too short: use 3 to 14 characters` : ''
+  const pwError = creating && password.length < 8 ? `Use at least 8 characters (${password.length} so far)` : ''
+  const hostError = server === 'custom' && !/^[A-Za-z0-9.-]+$/.test(customHost.trim()) ? 'Type the server address, like xmage.example.org' : ''
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
+  const touch = (k: string) => setTouched((t) => ({ ...t, [k]: true }))
+  const [checkAsked, setCheckAsked] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const pwRef = useRef<HTMLInputElement>(null)
+  const hostRef = useRef<HTMLInputElement>(null)
   const choose = (value: string) => {
     setPicked(value)
     if (value !== 'here') setCreating(false)
@@ -174,6 +184,12 @@ export function Login() {
             e.preventDefault()
             // the hosted XMage Prism is its own site, with its own sign-in
             if (server === 'hosted') return void location.assign(hosted)
+            const first = ([[hostError, hostRef], [nameError, nameRef], [pwError, pwRef]] as const).find(([e]) => e)?.[1]
+            if (first) {
+              setTouched({ name: true, pw: true, host: true })
+              return void first.current?.focus()
+            }
+            if (checking && !turnstile) return void setCheckAsked(true)
             try {
               localStorage.setItem(NAME_KEY, name)
             } catch {
@@ -200,9 +216,14 @@ export function Login() {
           )}
           {server === 'custom' && (
             <span className="row login-custom">
-              <input aria-label="Server address" value={customHost} onChange={(e) => setCustomHost(e.target.value)} placeholder="xmage.example.org" />
+              <input ref={hostRef} aria-label="Server address" aria-invalid={!!(touched.host && hostError)} aria-describedby="host-help" value={customHost} onChange={(e) => setCustomHost(e.target.value)} onBlur={() => touch('host')} placeholder="xmage.example.org" />
               <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
             </span>
+          )}
+          {server === 'custom' && touched.host && hostError && (
+            <small id="host-help" className="lrule bad" role="alert">
+              {hostError}
+            </small>
           )}
           {remote && (
             <p className="muted small-text" data-testid="remote-note">
@@ -215,13 +236,21 @@ export function Login() {
             <>
               <label className="lname">
                 <span className="lbl">Your name</span>
-                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="3–14 letters, digits or _" maxLength={14} autoComplete="username" />
+                <input ref={nameRef} autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name && touch('name')} aria-invalid={!!(touched.name && nameError)} aria-describedby="name-help" placeholder="3–14 letters, digits or _" maxLength={14} autoComplete="username" />
+                <small id="name-help" className={`lrule ${touched.name && nameError ? 'bad' : ''}`} data-testid="name-help" aria-live="polite">
+                  {touched.name && nameError ? nameError : '3–14 letters, digits or _'}
+                </small>
               </label>
               <details className="lpw" open={pwOpen || creating} onToggle={(e) => togglePw((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{remote ? 'That server wants a password' : 'I have a registered name'} <span className="muted">(password)</span></summary>
                 <label>
                   <span className="lbl">Password</span>
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
+                  <input ref={pwRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch('pw')} aria-invalid={!!(touched.pw && pwError)} aria-describedby={creating ? 'pw-help' : undefined} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
+                  {creating && (
+                    <small id="pw-help" className={`lrule ${touched.pw && pwError ? 'bad' : ''}`} data-testid="pw-help" aria-live="polite">
+                      {touched.pw && pwError ? pwError : 'At least 8 characters'}
+                    </small>
+                  )}
                 </label>
                 {!remote && (
                   <label className="row check">
@@ -237,7 +266,12 @@ export function Login() {
             </>
           )}
           {checking && server !== 'hosted' && <Turnstile key={tries} siteKey={turnstileKey} action="signin" onToken={setTurnstile} />}
-          <button className="play lgo" disabled={!valid || busy}>
+          {checking && server !== 'hosted' && checkAsked && !turnstile && (
+            <small className="lrule bad" role="alert" data-testid="check-help">
+              Finish the human check above, then enter
+            </small>
+          )}
+          <button className="play lgo" disabled={busy}>
             <span className="go-icon" aria-hidden="true">
               {busy ? (
                 <Spinner />
