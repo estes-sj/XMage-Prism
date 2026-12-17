@@ -6,6 +6,7 @@ import { useFlash } from '../lib/useFlash'
 import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
 import { artByName } from '../images/resolver'
 import { effectRow } from './CardDetails'
+import { useSettings } from '../lib/useSettings'
 
 /** weak: the engine allows the click, but the card looks unable to do it (a blocker that cannot block any attacker) */
 export type Highlight = 'playable' | 'target' | 'pay' | 'select' | 'weak' | null
@@ -50,6 +51,7 @@ export const COMPACT_ASPECT = 0.75
 
 export const CardTile = memo(function CardTile({ card, width, highlight = null, attacking, blocking, stacked, style, className, onClick, onContextMenu, drag, compact, exiled }: TileProps) {
   const perm = card.permanent
+  const marks = useSettings((s) => s.ui.choiceMarks)
   const creature = card.types.includes('Creature')
   const showPt = creature && card.power !== '' && card.power !== null
   // the numbers on a card bump when they change: power and toughness together, damage, loyalty
@@ -95,7 +97,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         </span>
       )}
       {/* the choice by shape as well as colour; a weak option is not marked as one */}
-      {highlight && VERB[highlight] && <span className={`hl-mark ${highlight}`} data-verb={VERB[highlight]} aria-hidden="true" />}
+      {marks && highlight && VERB[highlight] && <span className={`hl-mark ${highlight}`} data-verb={VERB[highlight]} aria-hidden="true" />}
       <div className="card-art">
         {card.prismImplemented && !card.faceDown && <PrismBadge />}
         <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />

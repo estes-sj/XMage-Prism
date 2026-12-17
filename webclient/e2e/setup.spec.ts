@@ -32,3 +32,19 @@ test('the setup passes the accessibility checks', async ({ page }) => {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).include('[data-testid=first-setup]').analyze()
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 })
+
+test('the Board step turns the choice marks on cards off and on, and its example table shows them', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  const dialog = page.getByTestId('first-setup')
+  for (let i = 0; i < 2; i++) await page.getByTestId('setup-next').click()
+  const marks = dialog.getByTestId('choice-marks')
+  await expect(marks).toBeChecked()
+  await expect(dialog.getByTestId('setup-mark')).toHaveCount(2)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  await marks.uncheck()
+  await expect(dialog.getByTestId('setup-mark')).toHaveCount(0)
+  // off holds in a game: lit cards keep their frame and spoken verb, without the corner mark
+  await page.goto('/#/demo/board?noprompt')
+  await expect(page.locator('.hand .card-tile.hl-playable').first()).toBeVisible()
+  await expect(page.locator('.hl-mark')).toHaveCount(0)
+})

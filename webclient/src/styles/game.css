@@ -2464,13 +2464,13 @@ button.icon-btn.view-toggle {
   right: 3%;
   display: grid;
   place-items: center;
-  width: clamp(14px, 17%, 22px);
+  width: clamp(11px, 13%, 17px);
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1.5px solid #0b0d10;
-  box-shadow: 0 1px 3px #000c;
+  border: 1px solid #0b0d10;
+  box-shadow: 0 1px 2px #000c;
   color: #0b0d10;
-  font: 700 11px/1 var(--ui);
+  font: 700 8px/1 var(--ui);
   pointer-events: none;
 }
 .hl-mark::before {

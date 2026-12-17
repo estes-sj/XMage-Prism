@@ -112,7 +112,13 @@ function TablePreview() {
           {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
         </div>
         <div className="setup-row">
-          {(['atraxa', 'baneslayer', 'study'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
+          {(['atraxa', 'baneslayer', 'study'] as const).map((k, i) => (
+            <div key={k} className="setup-card">
+              <CardImage card={printCard(k)} size="small" />
+              {/* the choice marks as they show in a game: one card you can use, one you can target */}
+              {ui.choiceMarks && i < 2 && <span className={`hl-mark ${i === 0 ? 'playable' : 'target'}`} aria-hidden="true" data-testid="setup-mark" />}
+            </div>
+          ))}
         </div>
       </div>
     </aside>

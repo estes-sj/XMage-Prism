@@ -209,6 +209,13 @@ export function BoardSection() {
             </div>
           </div>
           <label className="check-row">
+            <input type="checkbox" checked={ui.choiceMarks} onChange={() => setUi({ choiceMarks: !ui.choiceMarks })} data-testid="choice-marks" />
+            <span>
+              Choice marks on cards
+              <small>A small mark in a corner of each card you can use (▶), pay with (◆), target (⌖) or have chosen (✓), so the choice reads without the coloured frame.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.boardRows} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
             <span>
               Group lands behind the other permanents
