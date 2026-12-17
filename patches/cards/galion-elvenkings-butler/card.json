@@ -1,0 +1,13 @@
+{
+  "name": "Galion, Elvenking's Butler",
+  "oracleId": "9efb3aa4-0023-4e0e-8bd4-f4dff1b3be66",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "125",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.g.GalionElvenkingsButler",
+  "source": "prism",
+  "tests": [
+    "GalionElvenkingsButlerTest"
+  ]
+}

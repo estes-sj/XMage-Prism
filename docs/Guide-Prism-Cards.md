@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **127 cards**.
+Prism implements **136 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -163,6 +163,20 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | [Venser, Visionary Traveler](https://scryfall.com/card/mbc/55) | MBC 55 | Legendary Planeswalker — Venser | — |
 | [The Weaver King](https://scryfall.com/card/mbc/56) | MBC 56 | Legendary Creature — Horror Wizard | — |
 
+### The Hobbit (HOB): 9 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Roads Go Ever, Ever On](https://scryfall.com/card/hob/25/roads-go-ever-ever-on) | HOB 25 | Enchantment — Saga | — |
+| [Old Fat Spider Can't See Me](https://scryfall.com/card/hob/50/old-fat-spider-cant-see-me) | HOB 50 | Enchantment — Saga | — |
+| [Uncover the Moon-Letters](https://scryfall.com/card/hob/57/uncover-the-moon-letters) | HOB 57 | Enchantment | — |
+| [Gollum, Riddle Master](https://scryfall.com/card/hob/70/gollum-riddle-master) | HOB 70 | Legendary Creature — Halfling Horror | — |
+| [Rhovanion Rampager](https://scryfall.com/card/hob/82/rhovanion-rampager) | HOB 82 | Creature — Wolf | — |
+| [Supper for Spiders](https://scryfall.com/card/hob/86/supper-for-spiders) | HOB 86 | Instant | — |
+| [Galion, Elvenking's Butler](https://scryfall.com/card/hob/125/galion-elvenkings-butler) | HOB 125 | Legendary Creature — Elf Advisor | — |
+| [Bifur, Melodic Rider](https://scryfall.com/card/hob/147/bifur-melodic-rider) | HOB 147 | Legendary Creature — Dwarf Bard | — |
+| [Silvan Reveler](https://scryfall.com/card/hob/163/silvan-reveler) | HOB 163 | Creature — Elf Citizen | — |
+
 ## Set progress
 
 Work goes from the newest set back. **Missing** counts the printed, Commander-legal cards that neither
@@ -181,7 +195,7 @@ those cards during previews, so wait for release before starting it.
 | Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 | Done |
 | Reality Fracture | FRA | 2026-10-02 | 0 | Done |
 | Reality Fracture Promos | PFRA | 2026-10-02 | 0 | Done |
-| The Hobbit | HOB | 2026-08-14 | 9 of 193 | |
+| The Hobbit | HOB | 2026-08-14 | 0 | Done |
 | Marvel Super Heroes Commander | MSC | 2026-06-26 | 24 of 616 | |
 | Marvel Super Heroes | MSH | 2026-06-26 | 1 of 281 | |
 | Avatar: The Last Airbender | TLA | 2025-11-21 | 1 of 286 | |

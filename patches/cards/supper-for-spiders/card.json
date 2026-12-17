@@ -1,0 +1,13 @@
+{
+  "name": "Supper for Spiders",
+  "oracleId": "4d891515-39da-492e-ac19-1aa524245449",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "86",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SupperForSpiders",
+  "source": "prism",
+  "tests": [
+    "SupperForSpidersTest"
+  ]
+}

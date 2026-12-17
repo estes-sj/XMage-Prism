@@ -1,0 +1,13 @@
+{
+  "name": "Rhovanion Rampager",
+  "oracleId": "008a11c1-d283-49fe-abd7-ff4fe8b1fe79",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "82",
+  "rarity": "RARE",
+  "class": "mage.cards.r.RhovanionRampager",
+  "source": "prism",
+  "tests": [
+    "RhovanionRampagerTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Roads Go Ever, Ever On",
+  "oracleId": "3cd3cdc9-2ed2-4cdf-b58a-12c3a2ef218b",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "25",
+  "rarity": "RARE",
+  "class": "mage.cards.r.RoadsGoEverEverOn",
+  "source": "prism",
+  "tests": [
+    "RoadsGoEverEverOnTest"
+  ]
+}

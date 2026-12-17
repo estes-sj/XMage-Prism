@@ -1,0 +1,13 @@
+{
+  "name": "Old Fat Spider Can't See Me",
+  "oracleId": "e4402d21-bb7f-4777-bc8d-b24bf2faccb0",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "50",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.o.OldFatSpiderCantSeeMe",
+  "source": "prism",
+  "tests": [
+    "OldFatSpiderCantSeeMeTest"
+  ]
+}

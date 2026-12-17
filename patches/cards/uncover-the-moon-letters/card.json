@@ -1,0 +1,13 @@
+{
+  "name": "Uncover the Moon-Letters",
+  "oracleId": "4c67359d-5590-4eb0-827e-b411967ee238",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "57",
+  "rarity": "RARE",
+  "class": "mage.cards.u.UncoverTheMoonLetters",
+  "source": "prism",
+  "tests": [
+    "UncoverTheMoonLettersTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Gollum, Riddle Master",
+  "oracleId": "514b451b-814d-45fb-a2ba-8fe6f0bdad60",
+  "set": "HOB",
+  "setClass": "TheHobbit",
+  "number": "70",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.g.GollumRiddleMaster",
+  "source": "prism",
+  "tests": [
+    "GollumRiddleMasterTest"
+  ]
+}
