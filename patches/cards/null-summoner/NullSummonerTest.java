@@ -73,11 +73,15 @@ public class NullSummonerTest extends CardTestPlayerBase {
     }
 
     @Test public void noTriggerWhenItEntersWithoutBeingCast() {
-        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.GRAVEYARD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 4);
+        addCard(Zone.HAND, playerA, "Zombify"); // return target creature card from your graveyard to the battlefield
         addCard(Zone.HAND, playerB, BOLT);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Zombify", CARD);
         setStopAt(1, PhaseStep.BEGIN_COMBAT);
         setStrictChooseMode(true);
         execute();
+        assertPermanentCount(playerA, CARD, 1);
         assertExileCount(playerB, BOLT, 0);
         assertHandCount(playerB, BOLT, 1);
     }

@@ -13,6 +13,7 @@ public class DragonsSmileTest extends CardTestPlayerBase {
     private void hit() {
         addCard(Zone.BATTLEFIELD, playerA, CARD);
         addCard(Zone.BATTLEFIELD, playerA, "Hill Giant");
+        skipInitShuffling();
         removeAllCardsFromLibrary(playerB);
         addCard(Zone.LIBRARY, playerB, "Mountain", 3);
         addCard(Zone.LIBRARY, playerB, "Lightning Bolt", 2); // last added is on top
