@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
-import { Rich } from '../../lib/richText'
-import { stepLabel } from './interaction'
+import { plain, Rich } from '../../lib/richText'
+import { optionIds, stepLabel } from './interaction'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { avatarFor, avatarUrl } from '../../lib/looks'
@@ -219,6 +219,10 @@ export function PromptBar() {
           </span>
         )}
       </div>
+      {/* one polite announcement per new question */}
+      <span className="sr-only" role="status" data-testid="prompt-live">
+        {idle ? '' : plain(e.message || e.choice?.message || String(options.header ?? options.title ?? ''))}
+      </span>
       <div className="prompt-sub">
         {/* in place of the turn, so the bar keeps its height and its buttons stay put */}
         {!idle && game.hint ? (
@@ -241,7 +245,8 @@ export function PromptBar() {
         <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
-            {primary('Done', 'done', () => void answerBoolean(true), '↵ ␣')}
+            {/* Done finishes declaring attackers or blockers; any other plain select is a pass */}
+            {primary(optionIds(shown, 'possibleAttackers').length || optionIds(shown, 'possibleBlockers').length ? 'Done' : 'Pass priority', 'done', () => void answerBoolean(true), '↵ ␣')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
             {e.specialButton === 'All attack' && <span className="prompt-hint">Shift-click a pile to send all of it</span>}
           </>

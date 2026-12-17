@@ -2455,3 +2455,43 @@ button.icon-btn.view-toggle {
   position: relative;
   z-index: 2;
 }
+
+/* E5: a lit card's choice by shape too, top right: play, pay, target, chosen. The verb shows beside it on keyboard focus */
+.hl-mark {
+  position: absolute;
+  z-index: 4;
+  top: 3%;
+  right: 3%;
+  display: grid;
+  place-items: center;
+  width: clamp(14px, 17%, 22px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid #0b0d10;
+  box-shadow: 0 1px 3px #000c;
+  color: #0b0d10;
+  font: 700 11px/1 var(--ui);
+  pointer-events: none;
+}
+.hl-mark::before {
+  content: '▶';
+  translate: 1px 0;
+}
+.hl-mark.playable { background: #7be08f; }
+.hl-mark.pay { background: #f1d27a; border-radius: 3px; }
+.hl-mark.pay::before { content: '◆'; translate: 0; font-size: 0.85em; }
+.hl-mark.target { background: #ff9587; }
+.hl-mark.target::before { content: '⌖'; translate: 0; font-size: 1.15em; }
+.hl-mark.select { background: #f6f1e4; }
+.hl-mark.select::before { content: '✓'; translate: 0; }
+.card-tile:focus-visible .hl-mark::after {
+  content: attr(data-verb);
+  position: absolute;
+  right: calc(100% + 4px);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #0d0b08f0;
+  color: var(--text);
+  font: 500 12px/16px var(--ui);
+  white-space: nowrap;
+}

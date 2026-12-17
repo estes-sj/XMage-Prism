@@ -52,7 +52,7 @@ test('aim Lightning Bolt at the opponent through their life plate', async ({ pag
   const opponent = (await page.locator('.panels3d [data-player-id]').first().getAttribute('data-player-id'))!
   const plate = await at(page, opponent)
   await page.mouse.click(plate.x, plate.y)
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByTestId('done').click()
   await expect(page.locator('.panels3d [data-testid=life]').first()).toHaveText('17')
 })
 

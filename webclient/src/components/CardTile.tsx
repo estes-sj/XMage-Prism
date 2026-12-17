@@ -42,6 +42,9 @@ export function pressWithKey(e: KeyboardEvent<HTMLElement>) {
   e.currentTarget.click()
 }
 
+/** what a lit card offers, for a screen reader and the focus label */
+const VERB: Partial<Record<NonNullable<Highlight>, string>> = { playable: 'Can use', pay: 'Can pay with', target: 'Can target', select: 'Chosen' }
+
 /** height over width of a compact tile */
 export const COMPACT_ASPECT = 0.75
 
@@ -85,7 +88,14 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       onDragStart={drag ? (e) => (e.dataTransfer.setData(drag.type, drag.value), drag.start?.(e)) : undefined}
     >
       {/* the name for a screen reader: it reads the tile's text, and the picture has none */}
-      {onClick && <span className="sr-only">{card.faceDown ? 'Face-down card' : card.name}</span>}
+      {onClick && (
+        <span className="sr-only">
+          {highlight && VERB[highlight] ? `${VERB[highlight]}: ` : ''}
+          {card.faceDown ? 'Face-down card' : card.name}
+        </span>
+      )}
+      {/* the choice by shape as well as colour; a weak option is not marked as one */}
+      {highlight && VERB[highlight] && <span className={`hl-mark ${highlight}`} data-verb={VERB[highlight]} aria-hidden="true" />}
       <div className="card-art">
         {card.prismImplemented && !card.faceDown && <PrismBadge />}
         <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />

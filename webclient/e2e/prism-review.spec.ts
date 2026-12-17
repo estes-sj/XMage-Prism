@@ -775,3 +775,46 @@ test('E6: stop coins expose the current step, pressed state and whose turn a pre
   await expect(page.getByTestId('settings')).toBeVisible()
   await expect(page.getByTestId('settings').getByText(/opponent/i).first()).toBeVisible()
 })
+
+test('E5: lit cards carry a shaped mark and a verb; Pass priority only for a plain pass; one polite prompt line', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  const set = (type: string, edit: string) =>
+    page.evaluate(
+      ([type, edit]) => {
+        const store = (globalThis as any).__xmageStore
+        const state = structuredClone(store.getState().game.state)
+        const me = state.players.find((p: { you: boolean }) => p.you)
+        const them = state.players.find((p: { you: boolean }) => !p.you)
+        const event: Record<string, unknown> = { message: 'Choose', flag: false, targets: [], cards: [], options: {} }
+        new Function('state', 'me', 'them', 'event', edit)(state, me, them, event)
+        store.setState((s: any) => ({ game: { ...s.game, state, prompt: { type, event: { ...event, game: state } } } }))
+      },
+      [type, edit] as const,
+    )
+  // a plain priority select: playable cards in hand
+  await set('GAME_SELECT', "state.hand.forEach((c, i) => (c.playable = i === 0)); event.message = 'Play spells and abilities'")
+  await expect(page.getByTestId('done')).toContainText('Pass priority')
+  await expect(page.getByTestId('prompt-live')).toHaveText('Play spells and abilities')
+  const playable = page.locator('.hand .card-tile.hl-playable').first()
+  await expect(playable.locator('.hl-mark.playable')).toBeVisible()
+  await expect(playable.locator('.sr-only')).toContainText('Can use: ')
+  // declaring attackers: Done, and attackers marked
+  await set('GAME_SELECT', "state.step = 'DECLARE_ATTACKERS'; state.activePlayerId = me.id; const a = me.battlefield.find((c) => c.types.includes('Creature')); a.canAttack = true; event.options = { possibleAttackers: '[' + a.id + ']' }; event.message = 'Select attackers'")
+  await expect(page.getByTestId('done')).toContainText('Done')
+  await expect(page.locator('.battlefield .card-tile.hl-playable .hl-mark').first()).toBeVisible()
+  // a target, and one already chosen
+  await set('GAME_TARGET', "const t = them.battlefield.filter((c) => c.types.includes('Creature')); event.targets = t.map((c) => c.id); event.options = { chosenTargets: '[' + t[0].id + ']' }; event.message = 'Select target creature'")
+  await expect(page.locator('.card-tile.hl-target .hl-mark.target').first()).toBeVisible()
+  await expect(page.locator('.card-tile.hl-select .hl-mark.select').first()).toBeVisible()
+  await expect(page.locator('.card-tile.hl-target .sr-only').first()).toContainText('Can target: ')
+  await page.locator('.card-tile.hl-target').first().focus()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.addStyleTag({ content: 'html { filter: grayscale(1) }' })
+  await page.screenshot({ path: 'test-results/e5-grayscale-targets.png' })
+  // paying mana: lands that can pay are marked, one that cannot is not
+  await set('GAME_PLAY_MANA', "me.battlefield.forEach((c) => { if (c.permanent) c.permanent.tapped = false; c.playable = c.types.includes('Land') }); event.message = 'Pay {R}'")
+  await expect(page.locator('.card-tile.hl-pay .hl-mark.pay').first()).toBeVisible()
+  await expect(page.locator('.card-tile.hl-weak .hl-mark')).toHaveCount(0)
+})
