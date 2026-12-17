@@ -12,9 +12,11 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
+Prism implements **102 cards**.
+
 The **Engine patch** column names the patches in `patches/` that a card needs beyond its own source. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
-### Star Trek (TRK)
+### Star Trek (TRK): 63 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -82,7 +84,7 @@ The **Engine patch** column names the patches in `patches/` that a card needs be
 | [The Holodeck](https://scryfall.com/card/trk/265) | TRK 265 | Legendary Artifact | — |
 | [Isolinear Processor](https://scryfall.com/card/trk/266) | TRK 266 | Artifact | — |
 
-### Star Trek Commander (TRC)
+### Star Trek Commander (TRC): 39 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |

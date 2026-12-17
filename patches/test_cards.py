@@ -82,6 +82,18 @@ class CardsTest(unittest.TestCase):
             expected = ', '.join(f'`{p}`' for p in patches) if patches else '—'
             self.assertEqual(expected, rows[fold(c['name'])], f"Engine patch column for {c['name']}")
 
+    def test_guide_card_counts_match_the_tables(self):
+        # Each set heading ("### Star Trek (TRK): 63 cards") and the total line count the rows below them.
+        repo = Path(__file__).resolve().parents[1]
+        text = (repo / 'docs/Guide-Prism-Cards.md').read_text()
+        rows = [line for line in text.splitlines() if line.startswith('| [')]
+        self.assertIn(f'Prism implements **{len(rows)} cards**.', text)
+        for section in text.split('\n### ')[1:]:
+            heading = section.splitlines()[0]
+            count = sum(line.startswith('| [') for line in section.split('\n## ')[0].splitlines())
+            if count:
+                self.assertTrue(heading.endswith(f": {count} card{'s' if count != 1 else ''}"), heading)
+
 
 if __name__ == '__main__':
     unittest.main()
