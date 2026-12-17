@@ -526,3 +526,36 @@ test('A1: a blocked sign-in says why under the field, keeps the input and focuse
   await enter.click()
   await expect(page.getByTestId('nav-replays')).toBeVisible()
 })
+
+test.describe('first setup', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem('xmage.setupDone'))
+  })
+
+  test('B1: after Next the keyboard is on the new step, the stops fold away and open at 200% zoom, Back keeps choices', async ({ page }) => {
+    await login(page, uniqueName('b1'))
+    const setup = page.getByTestId('first-setup')
+    await expect(setup).toBeVisible()
+    await page.getByTestId('setup-next').click()
+    await expect(setup.locator('.scont h2').first()).toBeFocused()
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.scont'))).toBe(true)
+    // a choice on Look survives Next and Back
+    const island = setup.getByRole('button', { name: /Island/ }).first()
+    await island.click()
+    await page.getByTestId('setup-next').click()
+    await setup.getByRole('button', { name: 'Back' }).click()
+    await expect(island).toHaveAttribute('aria-pressed', 'true')
+    await setup.getByRole('button', { name: 'Helpers' }).click()
+    await expect(setup.locator('.scont h2').first()).toHaveText('Helpers')
+    const stops = setup.getByTestId('setup-stops')
+    await expect(stops).not.toHaveAttribute('open', '')
+    // 200% zoom of 1440 x 900
+    await page.setViewportSize({ width: 720, height: 450 })
+    await stops.locator('summary').click()
+    await expect(stops).toHaveAttribute('open', '')
+    await stops.locator('summary').scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('setup-next')).toBeInViewport()
+    await page.screenshot({ path: 'test-results/b1-stops-zoom.png' })
+  })
+})

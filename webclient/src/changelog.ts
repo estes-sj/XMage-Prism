@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.8.0',
     date: '2026-12-15',
     items: [
+      fix('First setup: after Next, Back or a step link the keyboard starts at the new step\'s heading, and the long stops table folds away under the helpers until you open it'),
       fix('Sign-in says what is wrong: the name and password rules stay under their fields, and a blocked try names the problem (“!” is not allowed, too short, 7 of 8 characters), keeps what you typed and puts you back in the field. Enter the lobby is no longer dimmed without a reason, and a pending human check says so'),
       fix('The loading screen no longer spins forever: if the client cannot load, or takes over ten seconds to start, it says so and offers Reload. The mark is a still five-colour sign with one short reveal, and stays still under reduced motion'),
       feature('At the end of a game, Show the result and Escape now work while the last attack still plays, and go straight to the results card. A win grows a gold laurel and crown from the Victory ring; a loss splits the steel crest around a dying ember. A draw stays plain'),

@@ -2532,3 +2532,24 @@
 .lform input[aria-invalid='true'] {
   border-color: var(--danger-text);
 }
+
+/* the full stops matrix folds away under the helpers; the heading a step's keyboard focus lands on */
+.setup-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #efe3c6;
+  font: 600 18px var(--display);
+  cursor: pointer;
+}
+.setup-more[open] > summary {
+  margin-bottom: 12px;
+}
+.lobby.setup .scont h2:focus {
+  outline: none;
+}
+.lobby.setup .scont h2:focus-visible {
+  outline: 2px solid var(--acc-hi);
+  outline-offset: 2px;
+}

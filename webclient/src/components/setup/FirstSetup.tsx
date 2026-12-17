@@ -34,7 +34,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
 function Panel({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
     <section className={`card-panel ${wide ? 'setup-wide' : ''}`}>
-      <h2>{title}</h2>
+      <h2 tabIndex={-1}>{title}</h2>
       {children}
     </section>
   )
@@ -124,7 +124,18 @@ const STEPS: { name: string; body: (name: string) => ReactNode; preview?: boolea
   { name: 'Look', body: () => <LookStep />, preview: true },
   { name: 'Board', body: () => <Panel title="Board" wide><BoardSection /></Panel>, preview: true },
   { name: 'Sound & motion', body: () => <Panel title="Sound and motion" wide><MotionSoundSection /></Panel> },
-  { name: 'Helpers', body: () => <><Panel title="Helpers" wide><GameSection /></Panel><Panel title="Stops" wide><StepsSection /></Panel></> },
+  {
+    name: 'Helpers',
+    body: () => (
+      <>
+        <Panel title="Helpers" wide><GameSection /></Panel>
+        <details className="setup-more" data-testid="setup-stops">
+          <summary>Stops: the steps where the game waits for you <span className="muted">(optional)</span></summary>
+          <StepsSection />
+        </details>
+      </>
+    ),
+  },
   { name: 'Done', body: () => <Panel title="All set" wide><p>That is all. Open Settings in a game to change anything, or review this setup from there.</p></Panel> },
 ]
 
@@ -155,10 +166,14 @@ export function FirstSetup() {
       before?.focus?.()
     }
   }, [])
+  const moved = useRef(false)
   useEffect(() => {
     // the whole setup scrolls (and its body on a short screen): a new step starts at the top of both
     box.current?.scrollTo(0, 0)
     box.current?.querySelector('.setup-body')?.scrollTo(0, 0)
+    // after Next, Back or a step link the keyboard starts on the new step's heading, not on the button
+    if (moved.current) box.current?.querySelector<HTMLElement>('.scont h2')?.focus({ preventScroll: true })
+    moved.current = true
   }, [step])
   const skip = () => {
     const { ui, setUi } = useSettings.getState()
