@@ -872,13 +872,14 @@ kbd {
 }
 
 /* a click anywhere else closes a menu that is placed on the screen */
+/* above the lobby's main column (41), which the portalled Add AI menu sat under; below dialogs */
 .menu-shield {
   position: fixed;
   inset: 0;
-  z-index: 19;
+  z-index: 59;
 }
 .mini-menu {
-  z-index: 20;
+  z-index: 60;
 }
 
 /* a card or player that can be used shows where the keyboard focus is */
