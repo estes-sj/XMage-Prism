@@ -178,14 +178,16 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
           <input type="checkbox" checked={unique} onChange={() => setUnique(!unique)} /> Unique
         </label>
         <span className="spacer" />
-        <button className={`small ${images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(true), true)} title="Show the cards as pictures">
-          {images && <Pill name="pill-cards" />}
-          Cards
-        </button>
-        <button className={`small ${!images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(false))} title="Show the cards as a list">
-          {!images && <Pill name="pill-cards" />}
-          List
-        </button>
+        <span className="view-switch">
+          <button className={`small ${images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(true), true)} title="Show the cards as pictures">
+            {images && <Pill name="pill-cards" />}
+            Cards
+          </button>
+          <button className={`small ${!images ? 'on' : ''}`} onClick={() => viewSwap(() => setImages(false))} title="Show the cards as a list">
+            {!images && <Pill name="pill-cards" />}
+            List
+          </button>
+        </span>
       </div>
       <div className="filter-row">
         {COLORS.map((c) => (

@@ -1729,6 +1729,13 @@ kbd {
 .deck-editor .tog.on {
   border-color: var(--acc-hi);
   background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+  color: var(--acc-hi); /* the dark text of the gold .tog.on is unreadable on this dark fill */
+}
+/* Cards and List wrap to the next line together */
+.view-switch {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
 }
 .results.images .result {
   position: relative;
