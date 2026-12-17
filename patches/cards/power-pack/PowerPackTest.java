@@ -48,6 +48,17 @@ public class PowerPackTest extends CardTestPlayerBase {
         assertExileCount(playerA, 0);
     }
 
+    @Test public void cardIsChosenAtRandomWithoutAsking() {
+        setup();
+        addCard(Zone.GRAVEYARD, playerA, "Shock");
+        // strict mode with no pick: the exiled card is chosen at random, not by the player
+        setChoice(playerA, false); // don't cast it
+        setStopAt(3, PhaseStep.PRECOMBAT_MAIN);
+        execute();
+        assertExileCount(playerA, 1);
+        assertGraveyardCount(playerA, 1);
+    }
+
     @Test public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");
         try {

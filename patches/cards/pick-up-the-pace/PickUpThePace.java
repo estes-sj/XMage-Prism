@@ -57,14 +57,16 @@ enum PickUpThePaceCondition implements Condition {
     public boolean apply(Game game, Ability source) {
         AttackedThisTurnWatcher watcher = game.getState().getWatcher(AttackedThisTurnWatcher.class);
         // shortcut: a creature that changed controllers mid-turn counts for its last controller, when it matters switch the watcher to record the attacking player
-        return watcher != null && watcher.getAttackedThisTurnCreaturesPermanentLKI().stream()
+        // the permission comes from the enchantment, so it ends when the enchantment leaves
+        return watcher != null && source.getSourcePermanentIfItStillExists(game) != null
+                && watcher.getAttackedThisTurnCreaturesPermanentLKI().stream()
                 .map(Permanent::getControllerId)
                 .anyMatch(source.getControllerId()::equals);
     }
 
     @Override
     public String toString() {
-        return "you attacked this turn";
+        return "you attacked this turn and this enchantment is still on the battlefield";
     }
 }
 

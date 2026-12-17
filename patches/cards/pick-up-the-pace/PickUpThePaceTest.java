@@ -49,6 +49,18 @@ public class PickUpThePaceTest extends CardTestPlayerBase {
         assertExileCount(playerA, 0);
     }
 
+    @Test public void permissionEndsWhenTheEnchantmentLeaves() {
+        setup();
+        addCard(Zone.HAND, playerB, "Naturalize");
+        addCard(Zone.BATTLEFIELD, playerB, "Forest", 2);
+        castSpell(1, PhaseStep.END_COMBAT, playerB, "Naturalize", CARD);
+        checkPlayableAbility("enchantment gone", 1, PhaseStep.POSTCOMBAT_MAIN, playerA, "Play Plains", false);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+        assertGraveyardCount(playerA, CARD, 1);
+        assertExileCount(playerA, "Plains", 1);
+    }
+
     @Test public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");
         try {
