@@ -1,0 +1,13 @@
+{
+  "name": "Colossal Clone Master",
+  "oracleId": "94fee2cf-7604-48fa-9d3c-03ca4af0edfd",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "38",
+  "rarity": "RARE",
+  "class": "mage.cards.c.ColossalCloneMaster",
+  "source": "prism",
+  "tests": [
+    "ColossalCloneMasterTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Merciful Mandate",
+  "oracleId": "201269a1-8f11-485a-a9be-6447b189b4df",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "25",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MercifulMandate",
+  "source": "prism",
+  "tests": [
+    "MercifulMandateTest"
+  ]
+}

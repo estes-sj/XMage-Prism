@@ -1,0 +1,13 @@
+{
+  "name": "U.S.S. Enterprise-C, Time-Tossed",
+  "oracleId": "f2768bab-a6a4-490a-a676-fbfbfefdd8b8",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "126",
+  "rarity": "RARE",
+  "class": "mage.cards.u.USSEnterpriseCTimeTossed",
+  "source": "prism",
+  "tests": [
+    "USSEnterpriseCTimeTossedTest"
+  ]
+}

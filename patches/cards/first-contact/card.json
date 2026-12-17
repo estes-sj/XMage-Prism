@@ -1,0 +1,13 @@
+{
+  "name": "First Contact",
+  "oracleId": "81229e0a-8413-40cf-8087-9d580cbb21c3",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "199",
+  "rarity": "COMMON",
+  "class": "mage.cards.f.FirstContact",
+  "source": "prism",
+  "tests": [
+    "FirstContactTest"
+  ]
+}

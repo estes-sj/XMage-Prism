@@ -1,0 +1,13 @@
+{
+  "name": "The Needs of the Many",
+  "oracleId": "984e0426-10ba-4c17-b26e-ce21100ec398",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "25",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheNeedsOfTheMany",
+  "source": "prism",
+  "tests": [
+    "TheNeedsOfTheManyTest"
+  ]
+}

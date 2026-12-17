@@ -1,0 +1,13 @@
+{
+  "name": "Extraction Integrant",
+  "oracleId": "24964ce8-1eec-49b3-9db1-b895bc686ec5",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "59",
+  "rarity": "RARE",
+  "class": "mage.cards.e.ExtractionIntegrant",
+  "source": "prism",
+  "tests": [
+    "ExtractionIntegrantTest"
+  ]
+}

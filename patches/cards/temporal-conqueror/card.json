@@ -1,0 +1,13 @@
+{
+  "name": "Temporal Conqueror",
+  "oracleId": "306002e6-d68d-47ad-879b-e6060efebeff",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "219",
+  "rarity": "COMMON",
+  "class": "mage.cards.t.TemporalConqueror",
+  "source": "prism",
+  "tests": [
+    "TemporalConquerorTest"
+  ]
+}

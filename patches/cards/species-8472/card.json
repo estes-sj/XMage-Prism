@@ -1,0 +1,13 @@
+{
+  "name": "Species 8472",
+  "oracleId": "645a5619-d0b2-4153-aae0-ca2adc6f5e3d",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "214",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.s.Species8472",
+  "source": "prism",
+  "tests": [
+    "Species8472Test"
+  ]
+}

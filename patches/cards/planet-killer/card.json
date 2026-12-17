@@ -1,0 +1,13 @@
+{
+  "name": "Planet Killer",
+  "oracleId": "4c2c8cc6-bb90-468a-867b-db56f4eb7e59",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "117",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PlanetKiller",
+  "source": "prism",
+  "tests": [
+    "PlanetKillerTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Isolinear Processor",
+  "oracleId": "ef5d7b38-b782-4fb0-b6cd-3da36995ab39",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "266",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.i.IsolinearProcessor",
+  "source": "prism",
+  "tests": [
+    "IsolinearProcessorTest"
+  ]
+}

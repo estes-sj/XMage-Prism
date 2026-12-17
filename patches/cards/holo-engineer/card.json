@@ -1,0 +1,13 @@
+{
+  "name": "Holo-Engineer",
+  "oracleId": "0d830d0c-3339-49cc-8527-4f4edf787925",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "201",
+  "rarity": "RARE",
+  "class": "mage.cards.h.HoloEngineer",
+  "source": "prism",
+  "tests": [
+    "HoloEngineerTest"
+  ]
+}

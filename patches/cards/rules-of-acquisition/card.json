@@ -1,0 +1,13 @@
+{
+  "name": "Rules of Acquisition",
+  "oracleId": "5068eba6-ccf0-45f2-b0db-40f787ee3308",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "78",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.r.RulesOfAcquisition",
+  "source": "prism",
+  "tests": [
+    "RulesOfAcquisitionTest"
+  ]
+}

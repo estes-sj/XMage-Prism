@@ -1,0 +1,86 @@
+package mage.cards.g;
+
+import java.util.UUID;
+import mage.abilities.Ability;
+import mage.abilities.common.ActivateAsSorceryActivatedAbility;
+import mage.abilities.common.EntersBattlefieldTriggeredAbility;
+import mage.abilities.costs.common.SacrificeSourceCost;
+import mage.abilities.costs.common.TapSourceCost;
+import mage.abilities.costs.mana.ManaCostsImpl;
+import mage.abilities.effects.OneShotEffect;
+import mage.abilities.effects.common.search.SearchLibraryPutInPlayEffect;
+import mage.cards.Card;
+import mage.cards.CardImpl;
+import mage.cards.CardSetInfo;
+import mage.constants.*;
+import mage.filter.FilterCard;
+import mage.filter.StaticFilters;
+import mage.filter.predicate.Predicates;
+import mage.game.Game;
+import mage.game.permanent.Permanent;
+import mage.players.Player;
+import mage.target.common.TargetCardInLibrary;
+import mage.target.common.TargetControlledPermanent;
+
+public final class GenesisDevice extends CardImpl {
+    private static final FilterCard filter = new FilterCard("basic land card or Planet card");
+
+    static {
+        filter.add(Predicates.or(
+                Predicates.and(CardType.LAND.getPredicate(), SuperType.BASIC.getPredicate()),
+                SubType.PLANET.getPredicate()));
+    }
+
+    public GenesisDevice(UUID ownerId, CardSetInfo setInfo) {
+        super(ownerId, setInfo, new CardType[]{CardType.ARTIFACT}, "{2}{G}");
+        this.supertype.add(SuperType.LEGENDARY);
+        // When Genesis Device enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.
+        this.addAbility(new EntersBattlefieldTriggeredAbility(new SearchLibraryPutInPlayEffect(new TargetCardInLibrary(filter), true)));
+        // {3}{G}{G}, {T}, Sacrifice Genesis Device: Sacrifice any number of lands you control, then search your library for up to that many land cards,
+        // put them onto the battlefield tapped, then shuffle. Activate only as a sorcery.
+        Ability ability = new ActivateAsSorceryActivatedAbility(new GenesisDeviceEffect(), new ManaCostsImpl<>("{3}{G}{G}"));
+        ability.addCost(new TapSourceCost());
+        ability.addCost(new SacrificeSourceCost());
+        this.addAbility(ability);
+    }
+
+    private GenesisDevice(GenesisDevice card) { super(card); }
+    @Override
+    public GenesisDevice copy() { return new GenesisDevice(this); }
+}
+
+class GenesisDeviceEffect extends OneShotEffect {
+    GenesisDeviceEffect() {
+        super(Outcome.PutLandInPlay);
+        staticText = "sacrifice any number of lands you control, then search your library for up to that many land cards, "
+                + "put them onto the battlefield tapped, then shuffle";
+    }
+    private GenesisDeviceEffect(GenesisDeviceEffect effect) { super(effect); }
+    @Override
+    public GenesisDeviceEffect copy() { return new GenesisDeviceEffect(this); }
+
+    @Override
+    public boolean apply(Game game, Ability source) {
+        Player player = game.getPlayer(source.getControllerId());
+        if (player == null) return false;
+        TargetControlledPermanent sacrifice = new TargetControlledPermanent(0, Integer.MAX_VALUE,
+                StaticFilters.FILTER_CONTROLLED_PERMANENT_LANDS, true);
+        player.choose(Outcome.Sacrifice, sacrifice, source, game);
+        int count = 0;
+        for (UUID id : sacrifice.getTargets()) {
+            Permanent land = game.getPermanent(id);
+            if (land != null && land.sacrifice(source, game)) count++;
+        }
+        if (count > 0) {
+            TargetCardInLibrary search = new TargetCardInLibrary(0, count, StaticFilters.FILTER_CARD_LAND);
+            if (player.searchLibrary(search, source, game)) {
+                for (UUID id : search.getTargets()) {
+                    Card card = player.getLibrary().getCard(id, game);
+                    if (card != null) player.moveCards(card, Zone.BATTLEFIELD, source, game, true, false, false, null);
+                }
+            }
+        }
+        player.shuffleLibrary(source, game);
+        return true;
+    }
+}

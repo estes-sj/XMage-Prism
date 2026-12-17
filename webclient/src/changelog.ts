@@ -23,8 +23,9 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.8.0',
-    date: '2026-12-15',
+    date: '2026-12-16',
     items: [
+      feature('Twenty more Star Trek cards that XMage did not have yet now play, each with the ◆ badge: Branching Timeline, Colossal Clone Master, Exploratory Mission, Extraction Integrant, First Contact, Genesis Device, Holo-Engineer, Isolinear Processor, Merciful Mandate, Planet Killer, Qo\'noS Quartermaster, Right of Vengeance, Rules of Acquisition, Species 8472, Targ Wrangler, Temporal Conqueror, The Needs of the Many, The Promise of Kahless, U.S.S. Enterprise-C and U.S.S. Stargazer'),
       feature('The 3D table has a Board button: a window that lists every permanent by player for the keyboard, with what you can do with each, the card shown large on focus, and face-down cards kept face down'),
       fix('What’s changed shows the first five notes of each release with a button for the rest, repeats Newer and Older under the notes, and keeps your page after a visit to the gallery'),
       fix('The Decks page says on its New deck tile how many decks are saved and where: in this browser only for a guest, on the server for a registered name'),

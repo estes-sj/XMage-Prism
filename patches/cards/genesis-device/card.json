@@ -1,0 +1,13 @@
+{
+  "name": "Genesis Device",
+  "oracleId": "bb86849c-fdec-4ca5-a8c0-ed682d921759",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "200",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GenesisDevice",
+  "source": "prism",
+  "tests": [
+    "GenesisDeviceTest"
+  ]
+}

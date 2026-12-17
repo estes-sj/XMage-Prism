@@ -1,0 +1,13 @@
+{
+  "name": "Qo'noS Quartermaster",
+  "oracleId": "b7115ed6-526c-491d-828f-f60b18437361",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "74",
+  "rarity": "RARE",
+  "class": "mage.cards.q.QonoSQuartermaster",
+  "source": "prism",
+  "tests": [
+    "QonoSQuartermasterTest"
+  ]
+}

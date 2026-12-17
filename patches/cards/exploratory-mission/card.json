@@ -1,0 +1,13 @@
+{
+  "name": "Exploratory Mission",
+  "oracleId": "3fdba8ee-6dfe-480d-b84a-43922229d9b4",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "150",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.e.ExploratoryMission",
+  "source": "prism",
+  "tests": [
+    "ExploratoryMissionTest"
+  ]
+}

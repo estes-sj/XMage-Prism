@@ -1,0 +1,13 @@
+{
+  "name": "The Promise of Kahless",
+  "oracleId": "a5866d5e-ee03-4bca-9964-0d391eae9011",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "61",
+  "rarity": "RARE",
+  "class": "mage.cards.t.ThePromiseOfKahless",
+  "source": "prism",
+  "tests": [
+    "ThePromiseOfKahlessTest"
+  ]
+}
