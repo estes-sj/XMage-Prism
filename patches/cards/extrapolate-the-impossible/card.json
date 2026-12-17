@@ -1,0 +1,13 @@
+{
+  "name": "Extrapolate the Impossible",
+  "oracleId": "1f47c869-f4a9-43b0-aec0-8da4e3a3fec5",
+  "set": "FRA",
+  "setClass": "RealityFracture",
+  "number": "55",
+  "rarity": "RARE",
+  "class": "mage.cards.e.ExtrapolateTheImpossible",
+  "source": "prism",
+  "tests": [
+    "ExtrapolateTheImpossibleTest"
+  ]
+}

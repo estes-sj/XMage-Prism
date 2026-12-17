@@ -1,0 +1,13 @@
+{
+  "name": "Seasoned Cryomancer",
+  "oracleId": "c3936db3-d3b6-4a92-9773-6f3c52dc419d",
+  "set": "FRA",
+  "setClass": "RealityFracture",
+  "number": "38",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.s.SeasonedCryomancer",
+  "source": "prism",
+  "tests": [
+    "SeasonedCryomancerTest"
+  ]
+}

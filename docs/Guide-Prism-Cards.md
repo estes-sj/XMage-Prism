@@ -12,9 +12,18 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **123 cards**.
+Prism implements **127 cards**.
 
 The **Engine patch** column names the patches in `patches/` that a card needs beyond its own source. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
+
+### Reality Fracture (FRA): 4 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Seasoned Cryomancer](https://scryfall.com/card/fra/38/seasoned-cryomancer) | FRA 38 | Creature — Human Wizard | — |
+| [Extrapolate the Impossible](https://scryfall.com/card/fra/55/extrapolate-the-impossible) | FRA 55 | Sorcery | — |
+| [Null Summoner](https://scryfall.com/card/fra/142/null-summoner) | FRA 142 | Creature — Human Warlock | — |
+| [Loot, the Anomaly](https://scryfall.com/card/fra/232/loot-the-anomaly) | FRA 232 | Legendary Creature — Beast Horror | `AssignsCombatDamageAsThoughPowerPositiveAbility.patch`, `CombatGroup.patch` |
 
 ### Star Trek (TRK): 63 cards
 
@@ -170,8 +179,8 @@ those cards during previews, so wait for release before starting it.
 | Star Trek | TRK | 2026-11-13 | 0 | Done |
 | Star Trek Commander | TRC | 2026-11-13 | 0 | Done |
 | Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 | Done |
-| Reality Fracture | FRA | 2026-10-02 | 4 of 285 | |
-| Reality Fracture Promos | PFRA | 2026-10-02 | 3 of 90 | |
+| Reality Fracture | FRA | 2026-10-02 | 0 | Done |
+| Reality Fracture Promos | PFRA | 2026-10-02 | 0 | Done |
 | The Hobbit | HOB | 2026-08-14 | 9 of 193 | |
 | Marvel Super Heroes Commander | MSC | 2026-06-26 | 24 of 616 | |
 | Marvel Super Heroes | MSH | 2026-06-26 | 1 of 281 | |

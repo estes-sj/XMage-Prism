@@ -1,0 +1,13 @@
+{
+  "name": "Null Summoner",
+  "oracleId": "56c412be-daab-4461-931f-1e2ea8ecd75d",
+  "set": "FRA",
+  "setClass": "RealityFracture",
+  "number": "142",
+  "rarity": "RARE",
+  "class": "mage.cards.n.NullSummoner",
+  "source": "prism",
+  "tests": [
+    "NullSummonerTest"
+  ]
+}

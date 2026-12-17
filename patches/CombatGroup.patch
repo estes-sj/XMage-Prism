@@ -1,0 +1,22 @@
+diff --git a/Mage/src/main/java/mage/game/combat/CombatGroup.java b/Mage/src/main/java/mage/game/combat/CombatGroup.java
+index deecf7693a..9bbff207c3 100644
+--- a/Mage/src/main/java/mage/game/combat/CombatGroup.java
++++ b/Mage/src/main/java/mage/game/combat/CombatGroup.java
+@@ -2,6 +2,7 @@ package mage.game.combat;
+ 
+ import mage.MageObjectReference;
+ import mage.abilities.Ability;
++import mage.abilities.common.AssignsCombatDamageAsThoughPowerPositiveAbility;
+ import mage.abilities.common.ControllerAssignCombatDamageToBlockersAbility;
+ import mage.abilities.common.ControllerDivideCombatDamageAbility;
+ import mage.abilities.common.DamageAsThoughNotBlockedAbility;
+@@ -737,6 +738,9 @@ public class CombatGroup implements Serializable, Copyable<CombatGroup> {
+     private int getDamageValueFromPermanent(Permanent permanent, Game game) {
+         if (game.getCombat().useToughnessForDamage(permanent, game)) {
+             return Math.max(0, permanent.getToughness().getValue());
++        } else if (permanent.getPower().getValue() < 0
++                && permanent.getAbilities().containsKey(AssignsCombatDamageAsThoughPowerPositiveAbility.getInstance().getId())) {
++            return -permanent.getPower().getValue();
+         } else {
+             return Math.max(0, permanent.getPower().getValue());
+         }

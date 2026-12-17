@@ -1,0 +1,47 @@
+diff --git a/Mage/src/main/java/mage/abilities/common/AssignsCombatDamageAsThoughPowerPositiveAbility.java b/Mage/src/main/java/mage/abilities/common/AssignsCombatDamageAsThoughPowerPositiveAbility.java
+new file mode 100644
+index 0000000000..82f171bba3
+--- /dev/null
++++ b/Mage/src/main/java/mage/abilities/common/AssignsCombatDamageAsThoughPowerPositiveAbility.java
+@@ -0,0 +1,41 @@
++package mage.abilities.common;
++
++import mage.abilities.MageSingleton;
++import mage.abilities.StaticAbility;
++import mage.constants.AbilityType;
++import mage.constants.Zone;
++
++import java.io.ObjectStreamException;
++
++/**
++ * "If this creature's power is negative, it assigns combat damage as though its power were positive."
++ * Checked in CombatGroup; other effects that read power still see the real value.
++ *
++ * @author Prism
++ */
++public class AssignsCombatDamageAsThoughPowerPositiveAbility extends StaticAbility implements MageSingleton {
++
++    private static final AssignsCombatDamageAsThoughPowerPositiveAbility instance = new AssignsCombatDamageAsThoughPowerPositiveAbility();
++
++    private Object readResolve() throws ObjectStreamException {
++        return instance;
++    }
++
++    public static AssignsCombatDamageAsThoughPowerPositiveAbility getInstance() {
++        return instance;
++    }
++
++    private AssignsCombatDamageAsThoughPowerPositiveAbility() {
++        super(AbilityType.STATIC, Zone.BATTLEFIELD);
++    }
++
++    @Override
++    public String getRule() {
++        return "If {this}'s power is negative, it assigns combat damage as though its power were positive.";
++    }
++
++    @Override
++    public AssignsCombatDamageAsThoughPowerPositiveAbility copy() {
++        return instance;
++    }
++}

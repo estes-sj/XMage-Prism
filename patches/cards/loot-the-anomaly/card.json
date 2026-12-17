@@ -1,0 +1,17 @@
+{
+  "name": "Loot, the Anomaly",
+  "oracleId": "e0142e7d-7b0b-4290-a56c-5fa950fdccf8",
+  "set": "FRA",
+  "setClass": "RealityFracture",
+  "number": "232",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.l.LootTheAnomaly",
+  "source": "prism",
+  "enginePatches": [
+    "AssignsCombatDamageAsThoughPowerPositiveAbility.patch",
+    "CombatGroup.patch"
+  ],
+  "tests": [
+    "LootTheAnomalyTest"
+  ]
+}
