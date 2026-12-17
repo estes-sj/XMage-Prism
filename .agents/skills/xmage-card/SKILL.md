@@ -14,10 +14,13 @@ To pick the next set, run `python3 .agents/skills/xmage-card/scripts/coverage.py
    - List the patch file names in the manifest under `"enginePatches": ["<FileName>.patch", ...]`. `cards.py` refuses a name whose patch file is missing.
    - Add a row to the "Patched files" table in `patches/README.md`. Name the card that needs the patch and say when to drop it.
    - Put the same patch names in the card's **Engine patch** column of both guides (step 6). Cards without a patch get `—`.
+   - If the patch adds a new kind of engine piece (a new event, marker ability, type or rule), add it to the **Engine pieces for Prism cards** row of the table in `docs/Prism-and-XMage.md`.
 
    Do not change shared engine behavior for other cards. If the patch could change it, stop and escalate for review.
 5. Add each <Test>.java in that directory using package org.mage.test.cards.single.prism and CardTestPlayerBase. Use CardTestCommanderDuelBase for commander cards. Exercise choices, timing, negative conditions and reentry. Verify every limitation that you would otherwise only describe: write a test for it, and fix the card if the test fails. For an engine patch, also test the patched rule directly, and check that a card without the marker behaves as before. Include a saved .dck import asserting the exact name, set and number. Never depend on local implementation classes in tests.
 6. Add the card's row to the guide table in `docs/Guide-Prism-Cards.md` and in xmage-docs `docs-site/docs/guides/prism-cards.md`: `| [Name](scryfall url) | SET number | Type line | Engine patch |`. `python3 patches/test_cards.py` fails when a manifest has no row, or when the Engine patch column does not match the manifest's `enginePatches`.
+
+   Then check the summary of what Prism offers in `docs/Prism-and-XMage.md` (**What Prism adds**) and in the README's **Built on XMage** list. Update them for a notable change: a set started or finished, a new kind of engine piece, or anything else a player would choose Prism for. Keep the wording factual: name no other web clients, make no "only" or "first" claims, and quote no card or patch counts, because they change with every batch.
 7. Run sh patches/apply.sh twice in a fresh disposable checkout with the proposed bundle and pinned submodule. Run the following from its root, replacing CardNameTest with the comma-separated suite names.
 
    ```sh
