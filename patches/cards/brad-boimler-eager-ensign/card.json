@@ -1,0 +1,13 @@
+{
+  "name": "Brad Boimler, Eager Ensign",
+  "oracleId": "10af9cd9-1700-48f9-97e1-61e239536fef",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "5",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.b.BradBoimlerEagerEnsign",
+  "source": "prism",
+  "tests": [
+    "BradBoimlerEagerEnsignTest"
+  ]
+}

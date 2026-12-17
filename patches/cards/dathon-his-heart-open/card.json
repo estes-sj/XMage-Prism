@@ -1,0 +1,13 @@
+{
+  "name": "Dathon, His Heart Open",
+  "oracleId": "8de259a9-99d0-4f07-8dbc-f065e3af352b",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "233",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DathonHisHeartOpen",
+  "source": "prism",
+  "tests": [
+    "DathonHisHeartOpenTest"
+  ]
+}

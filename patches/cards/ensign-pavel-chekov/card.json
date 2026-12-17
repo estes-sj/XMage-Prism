@@ -1,0 +1,13 @@
+{
+  "name": "Ensign Pavel Chekov",
+  "oracleId": "7d7e232f-e4f9-41db-a2d9-cfe88721b7a9",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "57",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.e.EnsignPavelChekov",
+  "source": "prism",
+  "tests": [
+    "EnsignPavelChekovTest"
+  ]
+}

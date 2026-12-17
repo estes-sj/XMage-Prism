@@ -1,0 +1,13 @@
+{
+  "name": "Lieutenant Nyota Uhura",
+  "oracleId": "d55f0074-2772-48b1-8d60-ca2da52d4c9d",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "46",
+  "rarity": "RARE",
+  "class": "mage.cards.l.LieutenantNyotaUhura",
+  "source": "prism",
+  "tests": [
+    "LieutenantNyotaUhuraTest"
+  ]
+}

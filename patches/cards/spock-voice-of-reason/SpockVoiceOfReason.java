@@ -68,8 +68,15 @@ enum SpockVoiceOfReasonValue implements DynamicValue {
         PermanentsEnteredBattlefieldWatcher watcher = game.getState().getWatcher(PermanentsEnteredBattlefieldWatcher.class);
         if (watcher == null) return 0;
         int count = 0;
-        for (Permanent permanent : watcher.getThisTurnEnteringPermanents(sourceAbility.getControllerId())) {
-            if (!permanent.isToken()) count++;
+        // the watcher keeps copies, so check each is still the same object on the battlefield under this player's control
+        for (UUID playerId : game.getState().getPlayersInRange(sourceAbility.getControllerId(), game)) {
+            for (Permanent entered : watcher.getThisTurnEnteringPermanents(playerId)) {
+                Permanent current = game.getPermanent(entered.getId());
+                if (current != null && !current.isToken() && current.isControlledBy(sourceAbility.getControllerId())
+                        && current.getZoneChangeCounter(game) == entered.getZoneChangeCounter(game)) {
+                    count++;
+                }
+            }
         }
         return count;
     }

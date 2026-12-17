@@ -1,0 +1,13 @@
+{
+  "name": "Peace in Our Time",
+  "oracleId": "b19ce6f2-7778-4779-8173-973eb7ee0b02",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "27",
+  "rarity": "RARE",
+  "class": "mage.cards.p.PeaceInOurTime",
+  "source": "prism",
+  "tests": [
+    "PeaceInOurTimeTest"
+  ]
+}

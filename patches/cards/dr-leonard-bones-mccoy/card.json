@@ -1,0 +1,13 @@
+{
+  "name": "Dr. Leonard \"Bones\" McCoy",
+  "oracleId": "0157faee-f307-43c0-b308-bbf36ce02e32",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "197",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DrLeonardBonesMcCoy",
+  "source": "prism",
+  "tests": [
+    "DrLeonardBonesMcCoyTest"
+  ]
+}

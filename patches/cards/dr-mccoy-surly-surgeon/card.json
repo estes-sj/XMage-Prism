@@ -1,0 +1,13 @@
+{
+  "name": "Dr. McCoy, Surly Surgeon",
+  "oracleId": "df8a0737-5841-4c17-b567-e9296541c3c9",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "14",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.d.DrMcCoySurlySurgeon",
+  "source": "prism",
+  "tests": [
+    "DrMcCoySurlySurgeonTest"
+  ]
+}

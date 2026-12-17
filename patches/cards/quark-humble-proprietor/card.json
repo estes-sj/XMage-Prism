@@ -1,0 +1,13 @@
+{
+  "name": "Quark, Humble Proprietor",
+  "oracleId": "61703e94-cb57-44d8-b37b-7b14b3cfd86d",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "166",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.q.QuarkHumbleProprietor",
+  "source": "prism",
+  "tests": [
+    "QuarkHumbleProprietorTest"
+  ]
+}

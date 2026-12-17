@@ -1,0 +1,13 @@
+{
+  "name": "Nyota Uhura, Communications",
+  "oracleId": "d89f34e4-8628-4faf-89e6-c9c16023ae8b",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "75",
+  "rarity": "RARE",
+  "class": "mage.cards.n.NyotaUhuraCommunications",
+  "source": "prism",
+  "tests": [
+    "NyotaUhuraCommunicationsTest"
+  ]
+}

@@ -57,6 +57,33 @@ Keep the real name and set code when sharing decks.
 | [Grilka, Widowed Warrior](https://scryfall.com/card/trc/70) | TRC 70 | Legendary Creature — Klingon Warrior |
 | [B'Elanna Torres, Scrapper](https://scryfall.com/card/trc/82) | TRC 82 | Legendary Creature — Klingon Human Artificer |
 | [Julian Bashir, Frontier Doctor](https://scryfall.com/card/trc/21) | TRC 21 | Legendary Creature — Human Doctor |
+| [All Good Things...](https://scryfall.com/card/trk/226) | TRK 226 | Enchantment — Saga |
+| [Brad Boimler, Eager Ensign](https://scryfall.com/card/trk/5) | TRK 5 | Legendary Creature — Human Officer |
+| [Chekov and McCoy](https://scryfall.com/card/trc/183) | TRC 183 | Legendary Creature — Human Pilot Doctor |
+| [Chief Montgomery Scott](https://scryfall.com/card/trc/88) | TRC 88 | Legendary Creature — Human Artificer |
+| [Dathon, His Heart Open](https://scryfall.com/card/trk/233) | TRK 233 | Legendary Creature — Tamarian Officer |
+| [Dominion Infiltration](https://scryfall.com/card/trk/147) | TRK 147 | Sorcery |
+| [Dr. Leonard "Bones" McCoy](https://scryfall.com/card/trk/197) | TRK 197 | Legendary Creature — Human Doctor |
+| [Dr. McCoy, Surly Surgeon](https://scryfall.com/card/trk/14) | TRK 14 | Legendary Creature — Human Doctor |
+| [Ensign Harry Kim, Operations](https://scryfall.com/card/trc/15) | TRC 15 | Legendary Creature — Human Officer |
+| [Ensign Pavel Chekov](https://scryfall.com/card/trk/57) | TRK 57 | Legendary Creature — Human Pilot |
+| [Gowron, Eager for Battle](https://scryfall.com/card/trk/237) | TRK 237 | Legendary Creature — Klingon Warrior |
+| [Gray and Adira, Forever Joined](https://scryfall.com/card/trk/238) | TRK 238 | Legendary Creature — Trill Human Officer |
+| [Kai Winn, Faithless Leader](https://scryfall.com/card/trk/118) | TRK 118 | Legendary Creature — Bajoran Cleric |
+| [Lieutenant Nyota Uhura](https://scryfall.com/card/trc/46) | TRC 46 | Legendary Creature — Human Officer |
+| [Miles O'Brien, Transporter Ops](https://scryfall.com/card/trk/24) | TRK 24 | Legendary Creature — Human Artificer |
+| [Nyota Uhura, Communications](https://scryfall.com/card/trk/75) | TRK 75 | Legendary Creature — Human Officer |
+| [Peace in Our Time](https://scryfall.com/card/trk/27) | TRK 27 | Enchantment |
+| [Q, Your Illustrious Host](https://scryfall.com/card/trc/187) | TRC 187 | Legendary Creature — Q |
+| [Quark, Humble Proprietor](https://scryfall.com/card/trk/166) | TRK 166 | Legendary Creature — Ferengi Rogue |
+| [Reg Barclay, Fidgety Fantasist](https://scryfall.com/card/trc/102) | TRC 102 | Legendary Creature — Human Artificer |
+| [Sulu, Space Swashbuckler](https://scryfall.com/card/trk/37) | TRK 37 | Legendary Creature — Human Pilot |
+| [Tasha Yar, Out of Time](https://scryfall.com/card/trk/176) | TRK 176 | Legendary Creature — Human Officer |
+| [The Inner Light](https://scryfall.com/card/trk/241) | TRK 241 | Enchantment — Saga |
+| [The Wrath of Khan](https://scryfall.com/card/trk/181) | TRK 181 | Enchantment — Saga |
+| [T'Pring, Never Parted](https://scryfall.com/card/trc/106) | TRC 106 | Legendary Creature — Vulcan Citizen |
+| [Unification](https://scryfall.com/card/trc/107) | TRC 107 | Enchantment — Saga |
+| [Worf, Intelligence Contractor](https://scryfall.com/card/trk/180) | TRK 180 | Legendary Creature — Klingon Warrior Spy |
 
 ## Request a card
 

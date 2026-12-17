@@ -1,0 +1,13 @@
+{
+  "name": "Dominion Infiltration",
+  "oracleId": "30597aff-ebb6-4927-b350-fe559fb92c8f",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "147",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DominionInfiltration",
+  "source": "prism",
+  "tests": [
+    "DominionInfiltrationTest"
+  ]
+}

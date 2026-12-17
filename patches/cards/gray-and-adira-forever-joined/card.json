@@ -1,0 +1,13 @@
+{
+  "name": "Gray and Adira, Forever Joined",
+  "oracleId": "34a39862-c18b-4c1b-8920-207627c40934",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "238",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.g.GrayAndAdiraForeverJoined",
+  "source": "prism",
+  "tests": [
+    "GrayAndAdiraForeverJoinedTest"
+  ]
+}

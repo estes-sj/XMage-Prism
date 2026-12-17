@@ -1,0 +1,13 @@
+{
+  "name": "Sulu, Space Swashbuckler",
+  "oracleId": "d090131d-428c-4a98-afc5-595b9bc7adce",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "37",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SuluSpaceSwashbuckler",
+  "source": "prism",
+  "tests": [
+    "SuluSpaceSwashbucklerTest"
+  ]
+}

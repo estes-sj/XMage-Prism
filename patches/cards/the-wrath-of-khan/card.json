@@ -1,0 +1,13 @@
+{
+  "name": "The Wrath of Khan",
+  "oracleId": "22249955-0741-470e-bc2b-f32d4510849b",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "181",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheWrathOfKhan",
+  "source": "prism",
+  "tests": [
+    "TheWrathOfKhanTest"
+  ]
+}

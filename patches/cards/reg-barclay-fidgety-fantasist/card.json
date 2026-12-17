@@ -1,0 +1,13 @@
+{
+  "name": "Reg Barclay, Fidgety Fantasist",
+  "oracleId": "adcf571f-c465-44c6-8941-48313810e732",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "102",
+  "rarity": "RARE",
+  "class": "mage.cards.r.RegBarclayFidgetyFantasist",
+  "source": "prism",
+  "tests": [
+    "RegBarclayFidgetyFantasistTest"
+  ]
+}

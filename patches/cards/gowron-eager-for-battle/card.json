@@ -1,0 +1,13 @@
+{
+  "name": "Gowron, Eager for Battle",
+  "oracleId": "40616029-e1a8-4e7c-bc7b-e381779c57cc",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "237",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GowronEagerForBattle",
+  "source": "prism",
+  "tests": [
+    "GowronEagerForBattleTest"
+  ]
+}

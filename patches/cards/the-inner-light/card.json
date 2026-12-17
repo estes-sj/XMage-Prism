@@ -1,0 +1,13 @@
+{
+  "name": "The Inner Light",
+  "oracleId": "0de3aad2-5f4c-4437-b0b3-4b867309528d",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "241",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TheInnerLight",
+  "source": "prism",
+  "tests": [
+    "TheInnerLightTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Miles O'Brien, Transporter Ops",
+  "oracleId": "31e3f39f-8b18-4316-984f-4d57d2d480ca",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "24",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MilesOBrienTransporterOps",
+  "source": "prism",
+  "tests": [
+    "MilesOBrienTransporterOpsTest"
+  ]
+}

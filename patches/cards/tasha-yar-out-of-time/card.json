@@ -1,0 +1,13 @@
+{
+  "name": "Tasha Yar, Out of Time",
+  "oracleId": "1a9607a2-58cb-4bb8-b454-4813528221f8",
+  "set": "TRK",
+  "setClass": "StarTrek",
+  "number": "176",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TashaYarOutOfTime",
+  "source": "prism",
+  "tests": [
+    "TashaYarOutOfTimeTest"
+  ]
+}

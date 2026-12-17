@@ -1,0 +1,13 @@
+{
+  "name": "T'Pring, Never Parted",
+  "oracleId": "29775eb6-f658-4839-a434-2fa063069f1c",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "106",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TPringNeverParted",
+  "source": "prism",
+  "tests": [
+    "TPringNeverPartedTest"
+  ]
+}

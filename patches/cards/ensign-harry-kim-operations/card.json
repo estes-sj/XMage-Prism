@@ -1,0 +1,13 @@
+{
+  "name": "Ensign Harry Kim, Operations",
+  "oracleId": "d9bc0f83-c522-44c9-baa6-fffdeb02a0f5",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "15",
+  "rarity": "RARE",
+  "class": "mage.cards.e.EnsignHarryKimOperations",
+  "source": "prism",
+  "tests": [
+    "EnsignHarryKimOperationsTest"
+  ]
+}

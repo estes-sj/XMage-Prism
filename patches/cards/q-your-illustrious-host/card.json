@@ -1,0 +1,13 @@
+{
+  "name": "Q, Your Illustrious Host",
+  "oracleId": "e4e96682-1130-49cc-b1e5-04a774024f7a",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "187",
+  "rarity": "RARE",
+  "class": "mage.cards.q.QYourIllustriousHost",
+  "source": "prism",
+  "tests": [
+    "QYourIllustriousHostTest"
+  ]
+}

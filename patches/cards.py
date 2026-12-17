@@ -43,10 +43,10 @@ def apply(check=False):
                 manifest.with_name(file).read_text())
         reg = sets / 'mage/sets' / (c['setClass'] + '.java')
         src = reg.read_text()
-        line = f'        cards.add(new SetCardInfo("{name}", {int(c["number"])}, Rarity.{c["rarity"]}, {cls}.class)); // Prism'
+        line = f'        cards.add(new SetCardInfo("{name.replace(chr(34), chr(92) + chr(34))}", {int(c["number"])}, Rarity.{c["rarity"]}, {cls}.class)); // Prism'
         if check:
             # Only an exact printing registered in the clean candidate is eligible.
-            pattern = r'SetCardInfo\("' + re.escape(name) + r'",\s*' + str(int(c['number'])) + r','
+            pattern = r'SetCardInfo\("' + re.escape(name.replace('"', '\\"')) + r'",\s*' + str(int(c['number'])) + r','
             if re.search(pattern, src) and f'"{c["set"]}"' in src:
                 retired.append(manifest.parent)
                 continue

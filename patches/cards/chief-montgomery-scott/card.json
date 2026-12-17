@@ -1,0 +1,13 @@
+{
+  "name": "Chief Montgomery Scott",
+  "oracleId": "07f9c121-8a12-4f28-ae89-ec71f073b9ba",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "88",
+  "rarity": "RARE",
+  "class": "mage.cards.c.ChiefMontgomeryScott",
+  "source": "prism",
+  "tests": [
+    "ChiefMontgomeryScottTest"
+  ]
+}
