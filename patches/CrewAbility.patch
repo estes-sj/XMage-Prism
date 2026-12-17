@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/keyword/CrewAbility.java b/Mage/src/main/java/mage/abilities/keyword/CrewAbility.java
+index 627f2f2756..df0f504ea7 100644
+--- a/Mage/src/main/java/mage/abilities/keyword/CrewAbility.java
++++ b/Mage/src/main/java/mage/abilities/keyword/CrewAbility.java
+@@ -216,6 +216,8 @@ class CrewCost extends CostImpl {
+         if (permanent.hasAbility(CrewWithToughnessAbility.getInstance(), game)
+                 || permanent.hasAbility(CrewSaddleWithToughnessAbility.getInstance(), game)) {
+             return permanent.getToughness().getValue();
++        } else if (permanent.getAbilities(game).containsClass(CrewTripledPowerAbility.class)) {
++            return CardUtil.overflowMultiply(permanent.getPower().getValue(), 3);
+         } else if (permanent.getAbilities(game).containsClass(CrewIncreasedPowerAbility.class)
+                 || permanent.getAbilities(game).containsClass(CrewSaddleIncreasedPowerAbility.class)) {
+             return permanent.getPower().getValue() + 2;

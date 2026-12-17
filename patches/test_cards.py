@@ -5,7 +5,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
+
+
+def fold(name):
+    return unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode()
 
 
 class CardsTest(unittest.TestCase):
@@ -20,12 +25,14 @@ class CardsTest(unittest.TestCase):
         self.reg.parent.mkdir(parents=True)
         self.reg.write_text('super("Example", "EX");\n        cards.add(new SetCardInfo("Original", 1, ...));\n')
 
-    def bundle(self, name, number):
+    def bundle(self, name, number, patches=None):
         path = self.patches / 'cards' / name
         path.mkdir(parents=True)
         manifest = dict(name=name, tests=[name + 'Test'], set='EX', setClass='Example',
                         rarity='COMMON', oracleId=name, source='prism', number=str(number))
         manifest['class'] = 'mage.cards.x.' + name
+        if patches is not None:
+            manifest['enginePatches'] = patches
         (path / 'card.json').write_text(json.dumps(manifest))
         (path / (name + '.java')).write_text(name)
         (path / (name + 'Test.java')).write_text(name)
@@ -52,6 +59,28 @@ class CardsTest(unittest.TestCase):
     def test_duplicate_card(self):
         self.bundle('Original', 2)
         self.assertIn('Check upstream registration', self.run_apply().stderr)
+
+    def test_engine_patch_must_exist(self):
+        self.bundle('Alpha', 2, ['Missing.patch'])
+        self.assertIn('Missing engine patch Missing.patch', self.run_apply().stderr)
+        (self.patches / 'Missing.patch').write_text('')
+        self.run_apply().check_returncode()
+
+    def test_guide_lists_every_card_and_its_engine_patches(self):
+        # The guide's Engine patch column must match each manifest, so readers see which cards need a patched engine.
+        repo = Path(__file__).resolve().parents[1]
+        rows = {}
+        for line in (repo / 'docs/Guide-Prism-Cards.md').read_text().splitlines():
+            cells = [c.strip() for c in line.strip().strip('|').split('|')]
+            if line.startswith('| [') and len(cells) == 4:
+                rows[fold(cells[0][1:cells[0].index('](')])] = cells[3]
+        for manifest in sorted((repo / 'patches/cards').glob('*/card.json')):
+            c = json.loads(manifest.read_text())
+            # XMage spells names in ASCII (Vox), the guide uses the printed name (Võx)
+            self.assertIn(fold(c['name']), rows, f"{c['name']} is missing from the guide table")
+            patches = c.get('enginePatches', [])
+            expected = ', '.join(f'`{p}`' for p in patches) if patches else '—'
+            self.assertEqual(expected, rows[fold(c['name'])], f"Engine patch column for {c['name']}")
 
 
 if __name__ == '__main__':

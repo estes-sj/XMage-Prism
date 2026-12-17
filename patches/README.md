@@ -51,6 +51,7 @@ The `upstream drift` workflow checks every week that the patches still apply to 
 | `Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java` | The computer may use an ability without a cost only once per source each turn. Abilities whose only cost is `{T}` now count too: with two "{T}: Untap target creature" creatures (Seeker of Skybreak) it untapped one with the other forever, so the game never went on and grew in the server's memory until the host ran out (found by a six-hour soak test). Drop this if upstream fixes it |
 | `Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java` | A computer's simulation that thinks too long is cancelled by an interrupt, which the computer only checks between simulated actions. One action that never ends (a Copy Enchantment copy, a Vesuvan Shapeshifter turned face up) kept its simulation thread busy for hours after its game was over, and its game copy grew in memory (found by a six-hour soak test: two of five threads busy four hours after the soak, the heap floor up from 372 MB to 1,077 MB). `getLayeredEffects` now throws in an interrupted simulation thread, so the cancelled simulation ends at the next effects pass. Drop this if upstream fixes it<br>`apply` records, in a real game only (not a simulation or a playable check), how much each layer 7a to 7c effect changed each permanent's power and toughness, with its source and whether it ends this turn (`getPtChanges`, transient, so saved games and copies do not carry it). The web client shows it as "+1/+0 from Hraesvelgr of the First Brood" |
 | `Mage.Server.Plugins/Mage.Player.AIMCTS/src/mage/player/ai/ComputerPlayerMCTS.java` | The simulation pool (one thread per core, one pool per Monte Carlo player) lets idle threads end after 60 seconds. Nothing shuts the pool down, so every game against Monte Carlo left its threads running. The pool field is `transient`: a game against Monte Carlo could not be saved and had no replay (`NotSerializableException: ThreadPoolExecutor`). Drop this if upstream fixes it |
+| `Mage/src/main/java/mage/abilities/keyword/CrewAbility.java`, `Mage/src/main/java/mage/abilities/common/CrewTripledPowerAbility.java` (new file) | A creature with `CrewTripledPowerAbility` crews Vehicles as though its power were tripled, next to upstream's "2 greater" (`CrewIncreasedPowerAbility`). Needed by the Prism card Sulu, Heroic Helmsman (its manifest lists both patches under `enginePatches`). Keep it while that card is a Prism card; drop it with the card once upstream implements Sulu |
 
 ## Server internals the gateway depends on
 
@@ -72,5 +73,7 @@ one card manifest, new Java source and regression suite. The script materializes
 sources and set entries in the submodule and writes a generated gateway resource.
 Edit the bundle and verify it in a clean checkout. Conflicting generated sources stop
 application to preserve any manual edits. For upstream updates use the clean candidate
-verification in the nightly job before touching the pinned checkout. See
+verification in the nightly job before touching the pinned checkout. A card that
+needs an engine change lists its patch files in `enginePatches`; `cards.py` refuses a
+missing patch, and `test_cards.py` checks that the guide's Engine patch column matches. See
 `.agents/skills/xmage-card/SKILL.md` for authoring and test instructions.

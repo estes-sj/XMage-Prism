@@ -1,0 +1,17 @@
+{
+  "name": "Sulu, Heroic Helmsman",
+  "oracleId": "9565feaf-252d-43c2-a28e-4291c9ff5872",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "185",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SuluHeroicHelmsman",
+  "source": "prism",
+  "tests": [
+    "SuluHeroicHelmsmanTest"
+  ],
+  "enginePatches": [
+    "CrewAbility.patch",
+    "CrewTripledPowerAbility.patch"
+  ]
+}

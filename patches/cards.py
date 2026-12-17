@@ -32,6 +32,10 @@ def apply(check=False):
             raise SystemExit(f'Incomplete manifest: {manifest}')
         if name in names or c['oracleId'] in identities or printing in printings:
             raise SystemExit(f'Duplicate: {name}')
+        for patch in c.get('enginePatches', []):
+            # Cards that need an engine change name the patch files in this folder they depend on.
+            if not patch.endswith('.patch') or not (root / 'patches' / patch).is_file():
+                raise SystemExit(f'Missing engine patch {patch} for {name}')
         identities.add(c['oracleId'])
         printings.add(printing)
         names.append(name)

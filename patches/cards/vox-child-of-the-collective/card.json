@@ -1,0 +1,13 @@
+{
+  "name": "Vox, Child of the Collective",
+  "oracleId": "7e58ea13-4041-4ef4-bc09-1e4bf79a842a",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "54",
+  "rarity": "RARE",
+  "class": "mage.cards.v.VoxChildOfTheCollective",
+  "source": "prism",
+  "tests": [
+    "VoxChildOfTheCollectiveTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Tuvok, Chief Tactical Officer",
+  "oracleId": "05c5f17e-40f9-4259-9b03-03683e1c5ba6",
+  "set": "TRC",
+  "setClass": "StarTrekCommander",
+  "number": "53",
+  "rarity": "RARE",
+  "class": "mage.cards.t.TuvokChiefTacticalOfficer",
+  "source": "prism",
+  "tests": [
+    "TuvokChiefTacticalOfficerTest"
+  ]
+}
