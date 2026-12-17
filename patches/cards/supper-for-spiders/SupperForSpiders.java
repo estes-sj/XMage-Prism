@@ -80,20 +80,20 @@ class SupperForSpidersEffect extends OneShotEffect {
         if (cards.isEmpty()) {
             return true;
         }
-        controller.moveCards(new java.util.LinkedHashSet<>(cards), Zone.BATTLEFIELD, source, game);
+        // add the effect first, keyed to the next zone change, so the cards already enter as Food (ruling)
         SupperForSpidersFoodEffect effect = new SupperForSpidersFoodEffect();
         for (Card card : cards) {
-            Permanent permanent = game.getPermanent(card.getId());
-            if (permanent != null) {
-                effect.addPermanent(new MageObjectReference(permanent, game));
-            }
+            effect.addPermanent(new MageObjectReference(card, game, 1));
         }
         game.addEffect(effect, source);
+        controller.moveCards(new java.util.LinkedHashSet<>(cards), Zone.BATTLEFIELD, source, game);
         return true;
     }
 }
 
 class SupperForSpidersFoodEffect extends ContinuousEffectImpl {
+
+    private boolean applied; // the effect exists before the cards enter, so only discard once they have left
 
     SupperForSpidersFoodEffect() {
         super(Duration.EndOfGame, Outcome.Neutral);
@@ -102,6 +102,7 @@ class SupperForSpidersFoodEffect extends ContinuousEffectImpl {
 
     private SupperForSpidersFoodEffect(final SupperForSpidersFoodEffect effect) {
         super(effect);
+        this.applied = effect.applied;
     }
 
     @Override
@@ -134,7 +135,9 @@ class SupperForSpidersFoodEffect extends ContinuousEffectImpl {
                     break;
             }
         }
-        if (!found) {
+        if (found) {
+            applied = true;
+        } else if (applied) {
             discard();
         }
         return found;

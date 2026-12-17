@@ -37,6 +37,23 @@ public class SupperForSpidersTest extends CardTestPlayerBase {
         assertNotSubtype(BEARS, SubType.BEAR);
     }
 
+    @Test public void returnedCardsEnterAsFoodNotCreatures() {
+        // ruling: they are only Food artifacts; Soul Warden must not see a creature enter, legendary stays
+        base();
+        addCard(Zone.BATTLEFIELD, playerA, "Soul Warden");
+        addCard(Zone.BATTLEFIELD, playerB, "Isamaru, Hound of Konda");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, BOLT, "Isamaru, Hound of Konda");
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, CARD);
+        setStopAt(1, PhaseStep.BEGIN_COMBAT);
+        setStrictChooseMode(true);
+        execute();
+        assertLife(playerA, 20);
+        assertType("Isamaru, Hound of Konda", CardType.ARTIFACT, SubType.FOOD);
+        assertNotType("Isamaru, Hound of Konda", CardType.CREATURE);
+        Assert.assertTrue(getPermanent("Isamaru, Hound of Konda", playerA).isLegendary(currentGame));
+    }
+
     @Test public void foodCanBeSacrificedToGainThreeLife() {
         base();
         addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
