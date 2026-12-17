@@ -2,6 +2,7 @@
 
 Run from the xmage-web root: python3 .agents/skills/xmage-card/scripts/coverage.py [--names] [CACHE_DIR]
 Prints "Set progress" rows for docs/Guide-Prism-Cards.md, newest set first. --names lists the missing cards.
+A set with nothing missing that Prism bundles helped finish prints as "0 (X of Y added)": X Prism cards of Y.
 """
 import glob
 import gzip
@@ -39,7 +40,8 @@ subprocess.run(['git', '-C', root / 'mage', 'fetch', '-q', 'origin', 'master'], 
 listing = subprocess.check_output(['git', '-C', root / 'mage', 'grep', '-h', '-o', 'SetCardInfo("[^"]*"',
                                    'FETCH_HEAD', '--', 'Mage.Sets/src/mage/sets'], text=True)
 have = {fold(line.split('"')[1]) for line in listing.splitlines()}
-have |= {fold(json.load(open(m))['name']) for m in glob.glob(str(root / 'patches/cards/*/card.json'))}
+prism = {fold(json.load(open(m))['name']) for m in glob.glob(str(root / 'patches/cards/*/card.json'))}
+have |= prism
 
 skip_sets = {'token', 'memorabilia', 'alchemy', 'minigame', 'treasure_chest', 'vanguard', 'funny'}
 skip_layouts = {'token', 'double_faced_token', 'emblem', 'art_series', 'scheme', 'planar', 'vanguard',
@@ -56,8 +58,14 @@ for line in gzip.open(cards_file, 'rt'):
     if fold(c['name']) not in have and fold(c['name'].split(' // ')[0]) not in have:
         missing.setdefault(c['set'], set()).add(c['name'])
 
-for code in sorted(missing, key=lambda k: sets[k]['released_at'], reverse=True):
+added = {code: sum(fold(n) in prism or fold(n.split(' // ')[0]) in prism for n in names)
+         for code, names in printed.items()}
+rows = set(missing) | {code for code, n in added.items() if n}
+for code in sorted(rows, key=lambda k: sets[k]['released_at'], reverse=True):
     s = sets[code]
+    if code not in missing:
+        print(f"| {s['name']} | {code.upper()} | {s['released_at']} | 0 ({added[code]} of {len(printed[code])} added) | Done |")
+        continue
     print(f"| {s['name']} | {code.upper()} | {s['released_at']} | {len(missing[code])} of {len(printed[code])} | |")
     if '--names' in sys.argv:
         print('  ', '; '.join(sorted(missing[code])))

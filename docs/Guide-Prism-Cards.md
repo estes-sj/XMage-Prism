@@ -218,21 +218,23 @@ Work goes from the newest set back. **Missing** counts the printed, Commander-le
 upstream XMage master nor a Prism bundle implements. Un-sets, tokens, playtest cards and digital-only
 cards are left out. Refresh the counts with
 `python3 .agents/skills/xmage-card/scripts/coverage.py` (add `--names` for the card names), then
-keep the **Status** column by hand.
+keep the **Status** column by hand. A finished set shows `0 (X of Y added)`: Prism added X of its Y
+cards, and upstream XMage has the rest.
 
 Nauctis: The Sunken Realm (NAU, NAC) is still in preview and releases on 2027-02-05. Upstream adds
 those cards during previews, so wait for release before starting it.
 
 | Set | Code | Released | Missing | Status |
 | --- | --- | --- | --- | --- |
-| Star Trek | TRK | 2026-11-13 | 0 | Done |
-| Star Trek Commander | TRC | 2026-11-13 | 0 | Done |
-| Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 | Done |
-| Reality Fracture | FRA | 2026-10-02 | 0 | Done |
-| Reality Fracture Promos | PFRA | 2026-10-02 | 0 | Done |
-| The Hobbit | HOB | 2026-08-14 | 0 | Done |
-| Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 | Done |
-| Marvel Super Heroes | MSH | 2026-06-26 | 0 | Done |
+| Star Trek | TRK | 2026-11-13 | 0 (63 of 311 added) | Done |
+| Star Trek Commander | TRC | 2026-11-13 | 0 (39 of 336 added) | Done |
+| Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 (21 of 70 added) | Done |
+| Reality Fracture | FRA | 2026-10-02 | 0 (4 of 285 added) | Done |
+| Reality Fracture Promos | PFRA | 2026-10-02 | 0 (3 of 90 added) | Done |
+| The Hobbit | HOB | 2026-08-14 | 0 (9 of 193 added) | Done |
+| Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 (24 of 616 added) | Done |
+| Marvel Super Heroes | MSH | 2026-06-26 | 0 (1 of 281 added) | Done |
+| MagicFest 2026 | PF26 | 2026-01-01 | 0 (1 of 16 added) | Done |
 | Avatar: The Last Airbender | TLA | 2025-11-21 | 1 of 286 | |
 | Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 1 of 80 | |
 | Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 1 of 306 | |
