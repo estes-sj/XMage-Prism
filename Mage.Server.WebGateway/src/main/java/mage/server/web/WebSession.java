@@ -822,8 +822,9 @@ final class WebSession {
                 break;
             }
             case "startMatch": {
-                if (remote == null) ServerLimits.checkGames(managers);
-                boolean ok = server.matchStart(sessionId, mainRoom(), uuid(payload, "tableId"));
+                UUID table = uuid(payload, "tableId");
+                if (remote == null) ServerLimits.checkGames(managers, managers.tableManager().getTable(table));
+                boolean ok = server.matchStart(sessionId, mainRoom(), table);
                 reply(id, p -> p.put("started", ok));
                 break;
             }
@@ -1196,7 +1197,7 @@ final class WebSession {
         if (remote == null) {
             // shortcut: two tables made in the same instant can both pass, a few over is fine
             ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()));
-            ServerLimits.checkGames(managers);
+            ServerLimits.checkGames(managers, null);
         }
 
         MatchOptions options = new MatchOptions(payload.path("name").asText(userName + "'s table"), gameType, false);

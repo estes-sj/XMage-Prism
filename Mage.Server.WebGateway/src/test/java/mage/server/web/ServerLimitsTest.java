@@ -21,4 +21,13 @@ class ServerLimitsTest {
         assertThat(ServerLimits.computers(Stream.of(PlayerType.HUMAN, PlayerType.COMPUTER_MAD,
                 PlayerType.COMPUTER_MONTE_CARLO, PlayerType.COMPUTER_DRAFT_BOT, null))).isEqualTo(2);
     }
+
+    @Test
+    void anAlertGoesOutOncePerLimitEveryFifteenMinutes() {
+        long t = 1_000_000_000L;
+        assertThat(ServerLimits.due("test-a", t)).isTrue();
+        assertThat(ServerLimits.due("test-a", t + 60_000)).isFalse();
+        assertThat(ServerLimits.due("test-b", t + 60_000)).isTrue();
+        assertThat(ServerLimits.due("test-a", t + ServerLimits.ALERT_EVERY_MS)).isTrue();
+    }
 }

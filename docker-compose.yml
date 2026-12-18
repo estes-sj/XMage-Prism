@@ -44,6 +44,7 @@ services:
       TURNSTILE_HOSTNAMES: "${TURNSTILE_HOSTNAMES:-}"   # page hosts a token may come from, comma separated; empty allows any
       BOT_KEYS: "${BOT_KEYS:-}"   # keys outside bots sign in with, comma separated, set them in .env; empty turns bots off
       MAX_AI_PLAYERS: "${MAX_AI_PLAYERS:-}"   # computer players across all tables; empty: 7 per GB of XMAGE_HEAP (28 at 4g)
+      ALERT_WEBHOOK: "${ALERT_WEBHOOK:-}"   # a Discord webhook told when the game or computer limit refuses someone, once per limit every 15 minutes; set it in .env, empty turns alerts off
 
 volumes:
   xmage-db:

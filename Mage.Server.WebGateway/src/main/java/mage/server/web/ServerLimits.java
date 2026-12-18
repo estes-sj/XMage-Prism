@@ -2,11 +2,20 @@ package mage.server.web;
 
 import mage.constants.TableState;
 import mage.game.Seat;
+import mage.game.Table;
 import mage.players.PlayerType;
 import mage.server.managers.ManagerFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.log4j.Logger;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
@@ -19,6 +28,12 @@ final class ServerLimits {
 
     /** Computer players across all tables: MAX_AI_PLAYERS, or 7 per GB of Java heap. */
     static final int MAX_AI = maxAi(System.getenv("MAX_AI_PLAYERS"), Runtime.getRuntime().maxMemory());
+
+    /** One Discord alert per limit in this time, so a rush of refusals is one message. */
+    static final long ALERT_EVERY_MS = 15 * 60_000;
+
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private static final Map<String, Long> LAST_ALERT = new ConcurrentHashMap<>();
 
     private ServerLimits() {
     }
@@ -41,19 +56,57 @@ final class ServerLimits {
                 .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
         if (now + adding > MAX_AI) {
             logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + MAX_AI);
+            alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
+                    + " more. Limit " + MAX_AI + " (MAX_AI_PLAYERS, or 7 per GB of heap).");
             throw new IllegalArgumentException("The server is running as many computer players as it can right now ("
                     + MAX_AI + "). Try again in a few minutes, or play against people.");
         }
     }
 
-    /** Refuses a new game when every game thread is busy: the engine would queue it and its players would wait on a frozen table. */
-    static void checkGames(ManagerFactory managers) {
+    /**
+     * Refuses a new game when every game thread is busy: the engine would queue it and its players would wait on a frozen
+     * table. A table whose match already started (one of only computers starts by itself) costs no new game.
+     */
+    static void checkGames(ManagerFactory managers, Table table) {
+        if (table != null && table.getState() != TableState.WAITING && table.getState() != TableState.READY_TO_START) return;
         int max = managers.configSettings().getMaxGameThreads();
         int now = managers.gameManager().getNumberActiveGames();
         if (now >= max) {
             logger.info("game limit hit: " + now + " games, limit " + max);
+            alert("games", "Game limit hit", now + " games running, a new one was refused. Limit " + max + " (maxGameThreads).");
             throw new IllegalArgumentException("The server is running its most games at once right now ("
                     + max + "). Try again in a few minutes.");
         }
+    }
+
+    /** Posts to ALERT_WEBHOOK (a Discord webhook), at most once per limit every 15 minutes; empty turns alerts off. */
+    static void alert(String limit, String title, String detail) {
+        String url = System.getenv("ALERT_WEBHOOK");
+        if (url == null || url.isBlank() || !due(limit, System.currentTimeMillis())) return;
+        ObjectNode embed = Json.MAPPER.createObjectNode();
+        embed.put("title", title);
+        embed.put("description", detail + " Players see a message asking them to try again in a few minutes."
+                + " Further refusals in the next 15 minutes are only logged.");
+        embed.put("color", 0xee6464);
+        ObjectNode payload = Json.MAPPER.createObjectNode();
+        payload.put("username", "XMage server");
+        payload.putArray("embeds").add(embed);
+        payload.putObject("allowed_mentions").putArray("parse");
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url.trim())).timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload.toString())).build();
+        // never block the player's request on Discord
+        HTTP.sendAsync(request, HttpResponse.BodyHandlers.discarding()).whenComplete((r, e) -> {
+            if (e != null || r.statusCode() / 100 != 2) {
+                logger.warn("limit alert not sent: " + (e != null ? e.getMessage() : "status " + r.statusCode()));
+            }
+        });
+    }
+
+    static synchronized boolean due(String limit, long nowMs) {
+        Long last = LAST_ALERT.get(limit);
+        if (last != null && nowMs - last < ALERT_EVERY_MS) return false;
+        LAST_ALERT.put(limit, nowMs);
+        return true;
     }
 }
