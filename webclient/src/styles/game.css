@@ -494,6 +494,10 @@ button.chip.action:hover {
   border-color: var(--gold);
   background: var(--panel-3) center / cover;
 }
+.badge-icon.textchg {
+  color: #c9a6ff;
+  border-color: #c9a6ff;
+}
 .badge-icon.blk {
   color: var(--blue);
   border-color: var(--blue);

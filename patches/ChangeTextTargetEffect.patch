@@ -1,15 +1,16 @@
 diff --git a/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java b/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java
 new file mode 100644
-index 0000000000..b941b4a0a9
+index 0000000000..7fcb7cf26f
 --- /dev/null
 +++ b/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,241 @@
 +package mage.abilities.effects.common.continuous;
 +
 +import mage.MageObject;
 +import mage.abilities.Ability;
 +import mage.abilities.Mode;
 +import mage.abilities.SpellAbility;
++import mage.abilities.StaticAbility;
 +import mage.abilities.effects.ContinuousEffectImpl;
 +import mage.abilities.mana.BasicManaAbility;
 +import mage.constants.*;
@@ -146,6 +147,14 @@ index 0000000000..b941b4a0a9
 +     * @param changedAbilities kept by the caller between cycles, one per change
 +     */
 +    public static void changePermanent(Permanent permanent, TextChange change, Map<UUID, Ability> changedAbilities, Ability source, Game game) {
++        if (changeAbilitiesAndTypes(permanent, change, changedAbilities, source, game)) {
++            // abilities reset every cycle, so the note goes when the change ends
++            permanent.addAbility(new TextChangedAbility(change), source.getSourceId(), game);
++        }
++    }
++
++    private static boolean changeAbilitiesAndTypes(Permanent permanent, TextChange change, Map<UUID, Ability> changedAbilities, Ability source, Game game) {
++        boolean changedAny = false;
 +        for (Ability ability : new ArrayList<>(permanent.getAbilities())) {
 +            // keyed by original id: an ability another text change added comes back as a new copy every cycle
 +            UUID key = ability.getOriginalId();
@@ -158,18 +167,19 @@ index 0000000000..b941b4a0a9
 +            }
 +            Ability changed = changedAbilities.get(key);
 +            if (changed != null) {
++                changedAny = true;
 +                permanent.removeAbility(ability, source.getSourceId(), game);
 +                permanent.addAbility(changed, source.getSourceId(), game, true);
 +            }
 +        }
 +        if (change.getKind() == TextChange.Kind.COLOR) {
-+            return;
++            return changedAny;
 +        }
 +        // the type line is text too; a land that changes basic land type changes its mana ability with it (305.7)
 +        SubType from = SubType.byDescription(change.getFrom());
 +        SubType to = SubType.byDescription(change.getTo());
 +        if (from == null || to == null || !permanent.hasSubtype(from, game)) {
-+            return;
++            return changedAny;
 +        }
 +        permanent.removeSubType(game, from);
 +        if (!permanent.hasSubtype(to, game)) {
@@ -178,7 +188,7 @@ index 0000000000..b941b4a0a9
 +        Class<? extends BasicManaAbility> fromMana = TextChange.manaAbilityOf(change.getFrom());
 +        Class<? extends BasicManaAbility> toMana = TextChange.manaAbilityOf(change.getTo());
 +        if (fromMana == null || toMana == null || !permanent.isLand(game)) {
-+            return;
++            return true;
 +        }
 +        for (Ability ability : new ArrayList<>(permanent.getAbilities())) {
 +            if (ability.getClass() == fromMana) {
@@ -190,6 +200,7 @@ index 0000000000..b941b4a0a9
 +                }
 +            }
 +        }
++        return true;
 +    }
 +
 +    @Override
@@ -203,5 +214,34 @@ index 0000000000..b941b4a0a9
 +        return "change the text of " + getTargetPointer().describeTargets(mode.getTargets(), "that permanent")
 +                + " by replacing all instances of " + words + " with another"
 +                + (duration == Duration.EndOfTurn ? " until end of turn" : "");
++    }
++
++    /**
++     * A note on a permanent whose text is changed, shown with its rules; the web client marks the card with it.
++     */
++    public static final class TextChangedAbility extends StaticAbility {
++
++        public static final String PREFIX = "Text changed: ";
++        private final String text;
++
++        public TextChangedAbility(TextChange change) {
++            super(Zone.BATTLEFIELD, null);
++            this.text = PREFIX + "\"" + change.getFrom() + "\" is now \"" + change.getTo() + "\".";
++        }
++
++        private TextChangedAbility(final TextChangedAbility ability) {
++            super(ability);
++            this.text = ability.text;
++        }
++
++        @Override
++        public TextChangedAbility copy() {
++            return new TextChangedAbility(this);
++        }
++
++        @Override
++        public String getRule() {
++            return text;
++        }
 +    }
 +}

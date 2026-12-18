@@ -37,6 +37,9 @@ public class SleightOfMindTest extends CardTestPlayerBase {
         assertPowerToughness(playerA, BLACK_KNIGHT, 3, 3);
         Permanent crusade = getPermanent(CRUSADE, playerA);
         Assert.assertTrue(crusade.getRules(currentGame).toString(), crusade.getRules(currentGame).toString().contains("Black creatures get +1/+1"));
+        // the note the web client marks the card with
+        Assert.assertTrue(crusade.getRules(currentGame).contains("Text changed: \"white\" is now \"black\"."));
+        Assert.assertFalse(getPermanent(BLACK_KNIGHT, playerA).getRules(currentGame).toString().contains("Text changed"));
     }
 
     @Test

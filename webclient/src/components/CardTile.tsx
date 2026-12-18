@@ -3,7 +3,7 @@ import { memo, type CSSProperties, type DragEvent, type KeyboardEvent, type Mous
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { useFlash } from '../lib/useFlash'
-import { CrownIcon, HourglassIcon, ShieldIcon, SwordIcon } from './icons'
+import { CrownIcon, HourglassIcon, PencilIcon, ShieldIcon, SwordIcon } from './icons'
 import { artByName } from '../images/resolver'
 import { effectRow } from './CardDetails'
 import { useSettings } from '../lib/useSettings'
@@ -147,6 +147,11 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
             // the art of the card the effect comes from, as in the details' Right now rows
             style={{ backgroundImage: `url("${artByName(effectRow(perm.restrictions[0]).source)}")` }}
           />
+        )}
+        {!!perm?.textChanges?.length && (
+          <span className="badge-icon textchg" title={perm.textChanges.join('\n')} aria-label={perm.textChanges.join(', ')} role="img">
+            <PencilIcon size={12} />
+          </span>
         )}
         {perm?.copy && (
           <span className="badge-icon copy" title="A copy">

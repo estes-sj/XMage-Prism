@@ -359,7 +359,9 @@ final class ViewMapper {
                     p.getPtChanges().stream().map(x -> new Dto.PtChange(x.source, x.label, x.power, x.toughness, x.thisTurn)).collect(Collectors.toList()),
                     printed == null ? null : p.getOriginal().getPower(),
                     printed == null ? null : p.getOriginal().getToughness(),
-                    p.getNameOwner() == null || p.getNameOwner().isEmpty() ? null : p.getNameOwner());
+                    p.getNameOwner() == null || p.getNameOwner().isEmpty() ? null : p.getNameOwner(),
+                    c.getRules().stream().filter(r -> r.startsWith(mage.abilities.effects.common.continuous.ChangeTextTargetEffect.TextChangedAbility.PREFIX))
+                            .collect(Collectors.toList()));
         }
         return new Dto.Card(
                 str(c.getId()),

@@ -56,6 +56,12 @@ export const SwordIcon = (p: P) => (
     <path d="M5 19l9-9M14 6l4-3 3 3-3 4M7.500 14.500l2 2M4 20l2-2" />
   </Icon>
 )
+/** a pencil: the card's text was changed (Sleight of Mind) */
+export const PencilIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z M13.500 7l3.500 3.500" />
+  </Icon>
+)
 export const ShieldIcon = (p: P) => (
   <Icon {...p}>
     <path d="M12 3l7 2.500v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9v-6z" />

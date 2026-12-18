@@ -33,6 +33,7 @@ public class CrystalSprayTest extends CardTestPlayerBase {
         assertPowerToughness(playerA, "White Knight", 3, 3);
         assertPowerToughness(playerA, "Black Knight", 2, 2);
         assertHandCount(playerA, 1);
+        Assert.assertFalse("the text change note goes with the change", getPermanent("Crusade", playerA).getRules(currentGame).toString().contains("Text changed"));
     }
 
     @Test

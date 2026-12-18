@@ -356,6 +356,8 @@ export interface PermanentState {
     printedToughness?: string | null;
     /** the owner's name when another player controls the permanent */
     owner?: string | null;
+    /** each text change on the permanent (Sleight of Mind): Text changed: "white" is now "black". */
+    textChanges?: string[];
 }
 
 export interface PtChange {

@@ -52,7 +52,9 @@ public final class Dto {
             String printedPower,
             String printedToughness,
             /** the owner's name when another player controls the permanent, null otherwise */
-            String owner) {
+            String owner,
+            /** each text change on the permanent (Sleight of Mind): Text changed: "white" is now "black". */
+            List<String> textChanges) {
     }
 
     /** One effect's change to a permanent's power and toughness: +1/+0 from Hraesvelgr of the First Brood. */
