@@ -168,10 +168,10 @@ export async function editorLoad(page: Page, option: { label: string }) {
 }
 
 /** Passes ahead with one of the skip controls: the next turn button, or one of the others behind More stops. */
-export async function skip(page: Page, name: RegExp) {
+export async function skip(page: Page, name: RegExp, timeout?: number) {
   const button = page.getByTestId('skip-bar').getByRole('button', { name })
-  if (!(await button.count())) await page.getByTestId('more-stops').click()
-  await button.click()
+  if (!(await button.count())) await page.getByTestId('more-stops').click({ timeout })
+  await button.click({ timeout })
 }
 
 /** Concedes the game (or with `match`, the match) from the Game menu, and says yes to the confirm. */

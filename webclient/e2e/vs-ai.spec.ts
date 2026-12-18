@@ -46,7 +46,7 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
     else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible()) await page.locator('.seat.mine .player-panel.hl-target .pp-head').click(quick).catch(() => undefined) // go first
     // the computer's Chain Lightning offers to copy it back for {R}{R}: no
     else if (await page.getByRole('button', { name: 'No', exact: true }).isVisible()) await page.getByRole('button', { name: 'No', exact: true }).click(quick).catch(() => undefined)
-    else if (i % 6 === 5) await skip(page, /To your turn/).catch(() => undefined) // let the computer's turn pass
+    else if (i % 6 === 5) await skip(page, /To your turn/, 2000).catch(() => undefined) // let the computer's turn pass
     await page.waitForTimeout(500)
   }
   await land.click()
