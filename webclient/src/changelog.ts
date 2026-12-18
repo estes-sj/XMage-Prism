@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-17',
     items: [
+      fix('Pressing Enter the lobby before the Cloudflare human check has finished no longer fails or does nothing: the button says it is checking, and you go in by yourself as soon as the check passes'),
       fix('On a phone, the sign-in page scrolls again when it is taller than the screen, so the Enter the lobby button can always be reached, also with the phone turned sideways'),
       fix('When the server is full, creating or starting a game now says so and asks you to try again in a few minutes, instead of leaving the new game frozen at the start. A busy server can also cap how many computer players run at once, and says so'),
       fix('An Arena-style decklist (1 Card Name (SET) 123) no longer reports a card missing because XMage lacks that one printing, such as a showcase or promo: another printing of the card is used'),

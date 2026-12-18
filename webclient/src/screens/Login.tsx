@@ -110,6 +110,14 @@ export function Login() {
   const [tries, setTries] = useState(0)
   // a pass from an earlier check stands in for the widget; a refused sign-in drops it, and the widget comes back
   const checking = !!turnstileKey && !humanPass()
+  // a press before the check is done waits for it and then signs in by itself, instead of failing or doing nothing
+  const [waiting, setWaiting] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const checkReady = turnstileKey !== null && (!checking || !!turnstile)
+  useEffect(() => {
+    // the submit below clears waiting
+    if (waiting && checkReady) formRef.current?.requestSubmit()
+  }, [waiting, checkReady])
   // the password folds away: most players never register a name
   const [pwOpen, setPwOpen] = useState(() => {
     try {
@@ -177,11 +185,13 @@ export function Login() {
         <h1 className="ltitle">Play Magic in your browser.</h1>
         <p className="lsub">Web-based client for the XMage engine. Play against people or the computer with no account needed.</p>
         <form
+          ref={formRef}
           className={`lform ${shake ? 'shake' : ''} ${busy ? 'busy' : ''}`}
           aria-label="Sign in"
           onAnimationEnd={(e) => e.animationName === 'shake' && setShake(false)}
           onSubmit={(e) => {
             e.preventDefault()
+            setWaiting(false)
             // the hosted XMage Prism is its own site, with its own sign-in
             if (server === 'hosted') return void location.assign(hosted)
             const first = ([[hostError, hostRef], [nameError, nameRef], [pwError, pwRef]] as const).find(([e]) => e)?.[1]
@@ -189,7 +199,10 @@ export function Login() {
               setTouched({ name: true, pw: true, host: true })
               return void first.current?.focus()
             }
-            if (checking && !turnstile) return void setCheckAsked(true)
+            if (!checkReady && server !== 'hosted') {
+              setCheckAsked(true)
+              return void setWaiting(true)
+            }
             try {
               localStorage.setItem(NAME_KEY, name)
             } catch {
@@ -265,15 +278,15 @@ export function Login() {
               </details>
             </>
           )}
-          {checking && server !== 'hosted' && <Turnstile key={tries} siteKey={turnstileKey} action="signin" onToken={setTurnstile} />}
+          {checking && server !== 'hosted' && turnstileKey && <Turnstile key={tries} siteKey={turnstileKey} action="signin" onToken={setTurnstile} />}
           {checking && server !== 'hosted' && checkAsked && !turnstile && (
-            <small className="lrule bad" role="alert" data-testid="check-help">
-              Finish the human check above, then enter
+            <small className="lrule" role="status" data-testid="check-help">
+              If Cloudflare asks, tick the box above: you go in as soon as it passes
             </small>
           )}
-          <button className="play lgo" disabled={busy}>
+          <button className="play lgo" disabled={busy || waiting}>
             <span className="go-icon" aria-hidden="true">
-              {busy ? (
+              {busy || waiting ? (
                 <Spinner />
               ) : (
                 <svg viewBox="0 0 24 24">
@@ -281,7 +294,7 @@ export function Login() {
                 </svg>
               )}
             </span>
-            <strong>{busy ? 'Connecting…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
+            <strong>{busy ? 'Connecting…' : waiting ? 'Checking you are human…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
           </button>
           {server === 'here' && !creating && <div className="muted small-text lhint">Register a name later to keep your decks on the server</div>}
         </form>

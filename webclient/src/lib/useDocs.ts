@@ -61,9 +61,9 @@ export function useLobbyNotice(): string {
   return notice
 }
 
-/** The Cloudflare Turnstile site key registering needs, empty when the server does not check. */
-export function useTurnstileKey(): string {
-  const [key, setKey] = useState('')
+/** The Cloudflare Turnstile site key registering needs, empty when the server does not check, null until the config is read. */
+export function useTurnstileKey(): string | null {
+  const [key, setKey] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     void loadConfig().then((c) => live && setKey(c.turnstileSiteKey ?? ''))

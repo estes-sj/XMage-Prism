@@ -150,3 +150,18 @@ test('a lost connection counts its tries with Try now, and says so when it gives
   await toast.getByRole('button', { name: 'Close' }).click()
   await expect(toast).toHaveCount(0)
 })
+
+test('Enter the lobby pressed before the human check is ready waits for it and signs in with that one press', async ({ page }) => {
+  // Cloudflare's always-pass test key: a server without the secret does not check the token
+  await page.route('**/config.json', async (route) => {
+    const res = await route.fetch()
+    await new Promise((ok) => setTimeout(ok, 2000))
+    await route.fulfill({ response: res, json: { ...(await res.json()), turnstileSiteKey: '1x00000000000000000000AA' } })
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const name = uniqueName('early')
+  await page.getByPlaceholder(/letters, digits/).fill(name)
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(page.getByRole('button', { name: /Checking you are human/ })).toBeVisible()
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached({ timeout: 30_000 })
+})
