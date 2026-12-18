@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-17',
     items: [
+      fix('When the server is full, creating or starting a game now says so and asks you to try again in a few minutes, instead of leaving the new game frozen at the start. A busy server can also cap how many computer players run at once, and says so'),
       fix('An Arena-style decklist (1 Card Name (SET) 123) no longer reports a card missing because XMage lacks that one printing, such as a showcase or promo: another printing of the card is used'),
       fix('An opponent no longer shows the same avatar as yours, or as another opponent: each seat at a table gets its own picture'),
       feature('The deck editor can sort a Commander deck by Bracket: Game Changers, mass land denial and extra turn cards each get their own pile, so you can see what sets the bracket'),

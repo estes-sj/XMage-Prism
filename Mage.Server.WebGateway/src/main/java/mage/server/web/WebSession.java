@@ -816,11 +816,13 @@ final class WebSession {
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
+                if (remote == null) ServerLimits.checkComputers(managers, 1);
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
             case "startMatch": {
+                if (remote == null) ServerLimits.checkGames(managers);
                 boolean ok = server.matchStart(sessionId, mainRoom(), uuid(payload, "tableId"));
                 reply(id, p -> p.put("started", ok));
                 break;
@@ -1189,6 +1191,12 @@ final class WebSession {
             }
         } else {
             others.add(payload.path("vsAi").asBoolean(false) ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
+        }
+
+        if (remote == null) {
+            // shortcut: two tables made in the same instant can both pass, a few over is fine
+            ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()));
+            ServerLimits.checkGames(managers);
         }
 
         MatchOptions options = new MatchOptions(payload.path("name").asText(userName + "'s table"), gameType, false);
