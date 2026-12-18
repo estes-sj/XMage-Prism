@@ -91,16 +91,19 @@ public class WintersChillTest extends CardTestPlayerBase {
     public void eachCreatureControllerAnswersSeparately() {
         setup(1);
         castSpell(2, PhaseStep.DECLARE_ATTACKERS, playerA, CARD);
-        // the only two attackers are both chosen without asking; the Bears are asked first
+        // the only two attackers are both chosen without asking, in no fixed order; the same answers for each,
+        // but the one Plains pays {1} for the first only
         setChoice(playerA, "X=2");
-        setChoice(playerB, false); // Bears: not {2}
-        setChoice(playerB, true); // Bears: pay {1}
-        setChoice(playerB, false); // Giant: not {2}
-        setChoice(playerB, false); // Giant: not {1}, so it is destroyed
+        setChoice(playerB, false); // first: not {2}
+        setChoice(playerB, true); // first: pay {1}
+        setChoice(playerB, false); // second: not {2}
+        setChoice(playerB, true); // second: tries {1} with no mana left, so it is destroyed
         setStopAt(2, PhaseStep.END_TURN);
         execute();
-        assertPermanentCount(playerB, BEARS, 1);
-        assertGraveyardCount(playerB, GIANT, 1);
+        long survivors = currentGame.getBattlefield().getAllActivePermanents().stream()
+                .filter(p -> p.isCreature(currentGame) && p.isControlledBy(playerB.getId())).count();
+        Assert.assertEquals("one creature paid and one was destroyed", 1L, survivors);
+        Assert.assertEquals(1, playerB.getGraveyard().size());
     }
 
     @Test
