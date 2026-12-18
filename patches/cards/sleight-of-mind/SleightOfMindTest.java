@@ -123,6 +123,27 @@ public class SleightOfMindTest extends CardTestPlayerBase {
     }
 
     @Test
+    public void aPermanentSpellKeepsTheChangeOnTheBattlefield() {
+        addCard(Zone.BATTLEFIELD, playerA, WHITE_KNIGHT);
+        addCard(Zone.BATTLEFIELD, playerA, BLACK_KNIGHT);
+        addCard(Zone.HAND, playerA, CRUSADE);
+        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, CRUSADE);
+        addCard(Zone.HAND, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Island");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, CARD, CRUSADE, CRUSADE);
+        setChoice(playerA, "white");
+        setChoice(playerA, "black");
+
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        assertPermanentCount(playerA, CRUSADE, 1);
+        assertPowerToughness(playerA, WHITE_KNIGHT, 2, 2);
+        assertPowerToughness(playerA, BLACK_KNIGHT, 3, 3);
+    }
+
+    @Test
     public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");
         try {

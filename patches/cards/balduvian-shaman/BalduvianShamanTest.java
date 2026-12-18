@@ -17,11 +17,11 @@ public class BalduvianShamanTest extends CardTestPlayerBase {
         addCard(Zone.BATTLEFIELD, playerA, "White Knight");
         addCard(Zone.BATTLEFIELD, playerA, "Black Knight");
         addCard(Zone.BATTLEFIELD, playerA, CARD);
-        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{T}: Change", "Crusade");
+        activateAbility(2, PhaseStep.UPKEEP, playerA, "{T}: Change", "Crusade"); // any time it could cast an instant
         setChoice(playerA, "white");
         setChoice(playerA, "black");
 
-        setStopAt(1, PhaseStep.END_TURN);
+        setStopAt(2, PhaseStep.END_TURN);
         execute();
 
         assertPowerToughness(playerA, "White Knight", 2, 2);

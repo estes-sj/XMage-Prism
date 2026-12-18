@@ -3,7 +3,7 @@ package mage.cards.b;
 import mage.MageInt;
 import mage.ObjectColor;
 import mage.abilities.Ability;
-import mage.abilities.common.ActivateAsSorceryActivatedAbility;
+import mage.abilities.common.SimpleActivatedAbility;
 import mage.abilities.costs.common.TapSourceCost;
 import mage.abilities.costs.mana.ManaCostsImpl;
 import mage.abilities.effects.common.continuous.ChangeTextTargetEffect;
@@ -43,8 +43,8 @@ public final class BalduvianShaman extends CardImpl {
         this.power = new MageInt(1);
         this.toughness = new MageInt(1);
 
-        // {T}: Change the text of target white enchantment you control that doesn't have cumulative upkeep by replacing all instances of one color word with another. That enchantment gains "Cumulative upkeep {1}." Activate only as a sorcery.
-        Ability ability = new ActivateAsSorceryActivatedAbility(new ChangeTextTargetEffect(Duration.EndOfGame, TextChange.Kind.COLOR), new TapSourceCost());
+        // {T}: Change the text of target white enchantment you control that doesn't have cumulative upkeep by replacing all instances of one color word with another. That enchantment gains "Cumulative upkeep {1}."
+        Ability ability = new SimpleActivatedAbility(new ChangeTextTargetEffect(Duration.EndOfGame, TextChange.Kind.COLOR), new TapSourceCost());
         ability.addEffect(new GainAbilityTargetEffect(new CumulativeUpkeepAbility(new ManaCostsImpl<>("{1}")), Duration.EndOfGame)
                 .setText("That enchantment gains \"Cumulative upkeep {1}.\""));
         ability.addTarget(new TargetPermanent(filter));
