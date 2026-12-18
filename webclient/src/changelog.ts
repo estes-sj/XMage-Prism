@@ -27,6 +27,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('Five more cards XMage did not have yet now play, each with the ◆ badge, so their sets are in: Secret of Bloodbending (Avatar: The Last Airbender), Winter, Cynical Opportunist (Duskmourn Commander), Zinnia, Valley\'s Voice (Bloomburrow Commander), Desert Warfare (Modern Horizons 3 Commander) and Cryptic Spires (Double Masters 2022)'),
       feature('Cryptic Spires asks for its two colors as the game begins, in place of circling them while you build the deck'),
+      feature('Two more cards XMage did not have yet now play, each with the ◆ badge: Ertai\'s Meddling (Tempest), which holds a spell back for X of its controller\'s upkeeps, and Grenzo\'s Rebuttal (Conspiracy)'),
       fix('The game log keeps up with the newest line when the panels around it change size, and stays where you scrolled up until you come back down'),
       fix('A copy of Cryptic Spires makes mana of the colors circled for the Spires it copies'),
       fix('A token whose size is set by a number, such as the Illusion from Inscription of Insight, shows as X/X in the printing picker, not 0/0'),

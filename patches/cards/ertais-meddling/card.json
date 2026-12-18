@@ -1,0 +1,13 @@
+{
+  "name": "Ertai's Meddling",
+  "oracleId": "609c529a-b3b3-46d5-b9d0-ae0117507d6e",
+  "set": "TMP",
+  "setClass": "Tempest",
+  "number": "61",
+  "rarity": "RARE",
+  "class": "mage.cards.e.ErtaisMeddling",
+  "source": "prism",
+  "tests": [
+    "ErtaisMeddlingTest"
+  ]
+}

@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **166 cards**.
+Prism implements **168 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -242,6 +242,18 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | --- | --- | --- | --- |
 | [Cryptic Spires](https://scryfall.com/card/2x2/332/cryptic-spires) | 2X2 332 | Land | [`DeckCreationChoice.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/DeckCreationChoice.patch) deck-building choice marker<br>[`GameImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameImpl.patch) asks deck-building choices at game start |
 
+### Conspiracy (CNS): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Grenzo's Rebuttal](https://scryfall.com/card/cns/33/grenzos-rebuttal) | CNS 33 | Sorcery | — |
+
+### Tempest (TMP): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Ertai's Meddling](https://scryfall.com/card/tmp/61/ertais-meddling) | TMP 61 | Instant | — |
+
 ## Set progress
 
 Work goes from the newest set back. **Missing** counts the printed, Commander-legal cards that neither
@@ -273,14 +285,14 @@ those cards during previews, so wait for release before starting it.
 | Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
 | The List | PLST | 2020-09-26 | 7 of 5307 | |
 | Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | |
-| Conspiracy | CNS | 2014-06-06 | 19 of 210 | |
+| Conspiracy | CNS | 2014-06-06 | 18 of 210 | |
 | Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | |
 | Eventide | EVE | 2008-07-25 | 1 of 180 | |
 | Champions of Kamigawa | CHK | 2004-10-01 | 1 of 291 | |
 | Fifth Dawn | 5DN | 2004-06-04 | 1 of 165 | |
 | Judgment | JUD | 2002-05-27 | 1 of 143 | |
 | Torment | TOR | 2002-02-04 | 1 of 143 | |
-| Tempest | TMP | 1997-10-14 | 3 of 335 | |
+| Tempest | TMP | 1997-10-14 | 2 of 335 | |
 | Fifth Edition | 5ED | 1997-03-24 | 1 of 434 | |
 | Visions | VIS | 1997-02-03 | 1 of 167 | |
 | Alliances | ALL | 1996-06-10 | 4 of 144 | |

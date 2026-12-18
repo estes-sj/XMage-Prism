@@ -1,0 +1,13 @@
+{
+  "name": "Grenzo's Rebuttal",
+  "oracleId": "afcfcb74-ee64-4528-8498-2e8109ad5142",
+  "set": "CNS",
+  "setClass": "Conspiracy",
+  "number": "33",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GrenzosRebuttal",
+  "source": "prism",
+  "tests": [
+    "GrenzosRebuttalTest"
+  ]
+}
