@@ -61,6 +61,7 @@ export function LogPanel() {
   const box = useRef<HTMLDivElement>(null)
   // reading back up the log: new lines do not pull it down, a pill counts them instead
   const pinned = useRef(true)
+  const lastTop = useRef(0)
   const [missed, setMissed] = useState(0)
   const lastCount = useRef(0)
   const lastChat = useRef(chat.length)
@@ -85,6 +86,16 @@ export function LogPanel() {
   }, [count, shown, folded])
   // a new tab or a fold starts at the newest line
   useEffect(() => toEnd(), [shown, folded])
+  // the box shrinks when the panels around it change: keep the newest line in view
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => {
+      if (pinned.current) el.scrollTop = el.scrollHeight
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
 
   useEffect(() => {
     if (chat.length > lastChat.current && shown !== 'chat') setUnread((n) => n + chat.length - lastChat.current)
@@ -216,7 +227,11 @@ export function LogPanel() {
         ref={box}
         onScroll={(e) => {
           const el = e.currentTarget
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+          // only a scroll up lets go: the smooth scroll to a new line passes through spots short of the end
+          if (atEnd) pinned.current = true
+          else if (el.scrollTop < lastTop.current - 1) pinned.current = false
+          lastTop.current = el.scrollTop
           if (pinned.current && missed) setMissed(0)
         }}
       >
