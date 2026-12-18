@@ -87,6 +87,7 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
       {sick && <Hourglass size={w * 0.42} />}
       {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
       {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
+      {!!perm?.textChanges?.length && <Label lines={['✎']} x={w / 2 - lh / 2 - 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lh} h={lh} fg="#c9a6ff" border="#c9a6ff" turn={turn} follow={follow} />}
       {counter && <Label lines={[`${counter.count} ${counter.name}${card.counters.length > 1 ? ' +' : ''}`]} x={-w / 2 + lw / 2 + 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lw * 1.3} h={lh} bg="#2a1d07e6" fg="#f3d68a" turn={turn} follow={follow} />}
     </>
   )
