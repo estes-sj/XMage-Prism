@@ -12,9 +12,11 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **185 cards**.
+Prism implements **197 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
+
+The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the color words, basic land types or creature types in a card's printed abilities, its type line and the rules text you see. A card whose own code checks a color, such as Throne of Bone's "black spell", keeps its old meaning.
 
 ### Reality Fracture (FRA): 4 cards
 
@@ -248,18 +250,67 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | --- | --- | --- | --- |
 | [Grenzo's Rebuttal](https://scryfall.com/card/cns/33/grenzos-rebuttal) | CNS 33 | Sorcery | — |
 
-### Tempest (TMP): 2 cards
+### Dragon's Maze (DGM): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Trait Doctoring](https://scryfall.com/card/dgm/18/trait-doctoring) | DGM 18 | Sorcery | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Eventide (EVE): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Glamerdye](https://scryfall.com/card/eve/21/glamerdye) | EVE 21 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Champions of Kamigawa (CHK): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Swirl the Mists](https://scryfall.com/card/chk/94/swirl-the-mists) | CHK 94 | Enchantment | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Fifth Dawn (5DN): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Spectral Shift](https://scryfall.com/card/5dn/37/spectral-shift) | 5DN 37 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Onslaught (ONS): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Artificial Evolution](https://scryfall.com/card/ons/67/artificial-evolution) | ONS 67 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Torment (TOR): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Alter Reality](https://scryfall.com/card/tor/22/alter-reality) | TOR 22 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Invasion (INV): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Crystal Spray](https://scryfall.com/card/inv/50/crystal-spray) | INV 50 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+
+### Tempest (TMP): 3 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Ertai's Meddling](https://scryfall.com/card/tmp/61/ertais-meddling) | TMP 61 | Instant | — |
 | [Magnetic Web](https://scryfall.com/card/tmp/295/magnetic-web) | TMP 295 | Artifact | — |
+| [Whim of Volrath](https://scryfall.com/card/tmp/102/whim-of-volrath) | TMP 102 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 
 ### Visions (VIS): 1 card
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Ogre Enforcer](https://scryfall.com/card/vis/89/ogre-enforcer) | VIS 89 | Creature — Ogre | — |
+
+### Mirage (MIR): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Mind Bend](https://scryfall.com/card/mir/77/mind-bend) | MIR 77 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 
 ### Alliances (ALL): 4 cards
 
@@ -270,11 +321,12 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | [Taste of Paradise](https://scryfall.com/card/all/100a/taste-of-paradise) | ALL 100a | Sorcery | — |
 | [Undergrowth](https://scryfall.com/card/all/102a/undergrowth) | ALL 102a | Instant | — |
 
-### Ice Age (ICE): 4 cards
+### Ice Age (ICE): 5 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Arcum's Whistle](https://scryfall.com/card/ice/311/arcums-whistle) | ICE 311 | Artifact | — |
+| [Balduvian Shaman](https://scryfall.com/card/ice/59/balduvian-shaman) | ICE 59 | Creature — Human Cleric Shaman | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 | [Barbarian Guides](https://scryfall.com/card/ice/174/barbarian-guides) | ICE 174 | Creature — Human Barbarian | — |
 | [Chromatic Armor](https://scryfall.com/card/ice/283/chromatic-armor) | ICE 283 | Enchantment — Aura | — |
 | [Winter's Chill](https://scryfall.com/card/ice/107/winters-chill) | ICE 107 | Instant | — |
@@ -295,6 +347,13 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | [North Star](https://scryfall.com/card/leg/288/north-star) | LEG 288 | Artifact | — |
 | [Quarum Trench Gnomes](https://scryfall.com/card/leg/162/quarum-trench-gnomes) | LEG 162 | Creature — Gnome | — |
 | [Silhouette](https://scryfall.com/card/leg/77/silhouette) | LEG 77 | Instant | — |
+
+### Limited Edition Alpha (LEA): 2 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Magical Hack](https://scryfall.com/card/lea/63/magical-hack) | LEA 63 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
+| [Sleight of Mind](https://scryfall.com/card/lea/78/sleight-of-mind) | LEA 78 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 
 ## Set progress
 
@@ -326,31 +385,38 @@ those cards during previews, so wait for release before starting it.
 | Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 (1 of 320 added) | Done |
 | Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
 | The List | PLST | 2020-09-26 | 6 of 5307 | Blocked: Exchange of Words, Space Beleren (Unfinity card); Hymn of the Wilds, Iterative Analysis (conspiracy); Regicide (draft card); Spy Kit (all-names card) |
+| Secret Lair Drop | SLD | 2019-12-02 | 0 (2 of 1780 added) | Done |
 | Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | Blocked: 12 conspiracies; 12 draft cards; Spy Kit (all-names card) |
 | Conspiracy | CNS | 2014-06-06 | 18 of 210 | Blocked: 13 conspiracies; 5 draft cards |
-| Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | Blocked: Trait Doctoring (text-changing card) |
-| Eventide | EVE | 2008-07-25 | 1 of 180 | Blocked: Glamerdye (text-changing card) |
-| Champions of Kamigawa | CHK | 2004-10-01 | 1 of 291 | Blocked: Swirl the Mists (text-changing card) |
-| Fifth Dawn | 5DN | 2004-06-04 | 1 of 165 | Blocked: Spectral Shift (text-changing card) |
+| Dragon's Maze | DGM | 2013-05-03 | 0 (1 of 156 added) | Done |
+| Eventide | EVE | 2008-07-25 | 0 (1 of 180 added) | Done |
+| Tenth Edition | 10E | 2007-07-13 | 0 (1 of 368 added) | Done |
+| Ninth Edition | 9ED | 2005-07-29 | 0 (1 of 344 added) | Done |
+| Champions of Kamigawa | CHK | 2004-10-01 | 0 (1 of 291 added) | Done |
+| Fifth Dawn | 5DN | 2004-06-04 | 0 (1 of 165 added) | Done |
+| Eighth Edition | 8ED | 2003-07-28 | 0 (1 of 342 added) | Done |
+| Onslaught | ONS | 2002-10-07 | 0 (1 of 335 added) | Done |
 | Judgment | JUD | 2002-05-27 | 1 of 143 | Blocked: Shaman's Trance (needs an engine change) |
-| Torment | TOR | 2002-02-04 | 1 of 143 | Blocked: Alter Reality (text-changing card) |
-| Tempest | TMP | 1997-10-14 | 1 of 335 | Blocked: Whim of Volrath (text-changing card) |
-| Fifth Edition | 5ED | 1997-03-24 | 1 of 434 | Blocked: Sleight of Mind (text-changing card) |
+| Torment | TOR | 2002-02-04 | 0 (1 of 143 added) | Done |
+| Invasion | INV | 2000-10-02 | 0 (1 of 335 added) | Done |
+| Tempest | TMP | 1997-10-14 | 0 (3 of 335 added) | Done |
+| Fifth Edition | 5ED | 1997-03-24 | 0 (2 of 434 added) | Done |
 | Visions | VIS | 1997-02-03 | 0 (1 of 167 added) | Done |
+| Mirage | MIR | 1996-10-08 | 0 (1 of 335 added) | Done |
 | Alliances | ALL | 1996-06-10 | 0 (4 of 144 added) | Done |
 | Homelands | HML | 1995-10-01 | 1 of 115 | Blocked: Timmerian Fiends (ante card) |
-| Ice Age | ICE | 1995-06-03 | 4 of 373 | Blocked: Amulet of Quoz (ante card); Balduvian Shaman, Sleight of Mind (text-changing card); Ghostly Flame (needs an engine change) |
-| Fourth Edition Foreign Black Border | 4BB | 1995-04-01 | 1 of 368 | Blocked: Sleight of Mind (text-changing card) |
-| Fourth Edition | 4ED | 1995-04-01 | 1 of 368 | Blocked: Sleight of Mind (text-changing card) |
+| Ice Age | ICE | 1995-06-03 | 2 of 373 | Blocked: Amulet of Quoz (ante card); Ghostly Flame (needs an engine change) |
+| Fourth Edition Foreign Black Border | 4BB | 1995-04-01 | 0 (2 of 368 added) | Done |
+| Fourth Edition | 4ED | 1995-04-01 | 0 (2 of 368 added) | Done |
 | The Dark | DRK | 1994-08-01 | 1 of 119 | Blocked: Whippoorwill (needs an engine change) |
-| Summer Magic / Edgar | SUM | 1994-06-21 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
+| Summer Magic / Edgar | SUM | 1994-06-21 | 3 of 296 | Blocked: 3 ante cards |
 | Legends | LEG | 1994-06-01 | 1 of 310 | Blocked: Falling Star (dexterity card) |
-| Foreign Black Border | FBB | 1994-04-11 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
-| Revised Edition | 3ED | 1994-04-11 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
+| Foreign Black Border | FBB | 1994-04-11 | 3 of 296 | Blocked: 3 ante cards |
+| Revised Edition | 3ED | 1994-04-11 | 3 of 296 | Blocked: 3 ante cards |
 | Arabian Nights | ARN | 1993-12-17 | 1 of 78 | Blocked: Shahrazad (subgame card) |
-| Unlimited Edition | 2ED | 1993-12-01 | 5 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
-| Limited Edition Beta | LEB | 1993-10-04 | 5 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
-| Limited Edition Alpha | LEA | 1993-08-05 | 5 of 290 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
+| Unlimited Edition | 2ED | 1993-12-01 | 4 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
+| Limited Edition Beta | LEB | 1993-10-04 | 4 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
+| Limited Edition Alpha | LEA | 1993-08-05 | 4 of 290 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
 
 ## Request a card
 

@@ -1,0 +1,17 @@
+{
+  "name": "Balduvian Shaman",
+  "oracleId": "3354c3d3-5713-4139-beb2-4fa17f6b47d9",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "59",
+  "rarity": "COMMON",
+  "class": "mage.cards.b.BalduvianShaman",
+  "source": "prism",
+  "tests": [
+    "BalduvianShamanTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

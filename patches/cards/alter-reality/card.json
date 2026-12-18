@@ -1,0 +1,17 @@
+{
+  "name": "Alter Reality",
+  "oracleId": "054c00b4-c940-455a-ad88-b8aa35931ecf",
+  "set": "TOR",
+  "setClass": "Torment",
+  "number": "22",
+  "rarity": "RARE",
+  "class": "mage.cards.a.AlterReality",
+  "source": "prism",
+  "tests": [
+    "AlterRealityTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

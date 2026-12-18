@@ -1,0 +1,427 @@
+diff --git a/Mage/src/main/java/mage/util/TextChange.java b/Mage/src/main/java/mage/util/TextChange.java
+new file mode 100644
+index 0000000000..c5fc529302
+--- /dev/null
++++ b/Mage/src/main/java/mage/util/TextChange.java
+@@ -0,0 +1,421 @@
++package mage.util;
++
++import mage.MageObject;
++import mage.ObjectColor;
++import mage.abilities.Ability;
++import mage.abilities.MageSingleton;
++import mage.abilities.mana.*;
++import mage.choices.ChoiceImpl;
++import mage.constants.Outcome;
++import mage.constants.SubType;
++import mage.game.Game;
++import mage.players.Player;
++import mage.watchers.Watcher;
++
++import java.io.Serializable;
++import java.lang.reflect.Field;
++import java.lang.reflect.Method;
++import java.lang.reflect.Modifier;
++import java.util.*;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import java.util.stream.Collectors;
++
++/**
++ * One text change: every instance of one color word, basic land type or creature type replaced with another
++ * (rules 612.1-612.2). {@link #rewrite} returns a changed copy of an ability, effect or target, never touching the
++ * original: card classes share static filters, so changing one in place would change every copy of that card.
++ */
++public final class TextChange implements Serializable {
++
++    public enum Kind {COLOR, BASIC_LAND_TYPE, CREATURE_TYPE}
++
++    public static final List<String> COLORS = Collections.unmodifiableList(Arrays.asList("white", "blue", "black", "red", "green"));
++    public static final List<String> BASIC_LAND_TYPES = Collections.unmodifiableList(Arrays.asList("Plains", "Island", "Swamp", "Mountain", "Forest"));
++
++    // text a player reads: effect text, filter messages, target names
++    private static final Set<String> TEXT_FIELDS = new HashSet<>(Arrays.asList("staticText", "message", "targetName"));
++    private static final Map<Class<?>, List<Field>> FIELDS = new ConcurrentHashMap<>();
++
++    private final Kind kind;
++    private final String from;
++    private final String to;
++    private transient Pattern pattern;
++
++    public TextChange(Kind kind, String from, String to) {
++        this.kind = kind;
++        this.from = from;
++        this.to = to;
++    }
++
++    public Kind getKind() {
++        return kind;
++    }
++
++    public String getFrom() {
++        return from;
++    }
++
++    public String getTo() {
++        return to;
++    }
++
++    @Override
++    public String toString() {
++        return '"' + from + "\" to \"" + to + '"';
++    }
++
++    /**
++     * Asks the player which word to change and what to change it to (each kind in kinds may be chosen).
++     *
++     * @return null if the player chose nothing
++     */
++    public static TextChange choose(Player player, List<Kind> kinds, boolean toCanBeWall, Ability source, Game game) {
++        Kind kind = kinds.get(0);
++        if (kinds.size() > 1) {
++            kind = player.chooseUse(Outcome.Neutral, "Change a color word or a basic land type?", null,
++                    "Color word", "Basic land type", source, game) ? Kind.COLOR : Kind.BASIC_LAND_TYPE;
++        }
++        List<String> words;
++        String label;
++        switch (kind) {
++            case COLOR:
++                words = COLORS;
++                label = "color word";
++                break;
++            case BASIC_LAND_TYPE:
++                words = BASIC_LAND_TYPES;
++                label = "basic land type";
++                break;
++            default:
++                words = SubType.getCreatureTypes().stream().map(SubType::getDescription).sorted().collect(Collectors.toList());
++                label = "creature type";
++        }
++        String from = pick(player, words, "Choose the " + label + " to replace", game);
++        if (from == null) {
++            return null;
++        }
++        List<String> toWords = new ArrayList<>(words);
++        toWords.remove(from);
++        if (!toCanBeWall) {
++            toWords.remove(SubType.WALL.getDescription());
++        }
++        String to = pick(player, toWords, "Replace \"" + from + "\" with", game);
++        return to == null ? null : new TextChange(kind, from, to);
++    }
++
++    private static String pick(Player player, List<String> words, String message, Game game) {
++        ChoiceImpl choice = new ChoiceImpl(true);
++        choice.setMessage(message);
++        choice.setChoices(new LinkedHashSet<>(words));
++        return player.choose(Outcome.Neutral, choice, game) ? choice.getChoice() : null;
++    }
++
++    /**
++     * The word changed in a line of text, as a color word ("nonblack" too), a basic land type ("swampwalk", "Swamps")
++     * or a creature type ("Goblins"), keeping its case.
++     * shortcut: "Plains" changed to another type stays singular ("Plains you control" -> "Island you control"), and a
++     * creature type takes a plain "s" plural ("Elfs"); upgrade if a card's text reads wrong.
++     */
++    public String replace(String text) {
++        if (text == null || text.isEmpty()) {
++            return text;
++        }
++        if (pattern == null) {
++            // "Plains" is one land type or many, so it takes no plural "s"
++            String suffix = kind == Kind.BASIC_LAND_TYPE ? (from.equals("Plains") ? "(walk)?" : "(s|walk)?") : kind == Kind.CREATURE_TYPE ? "(s)?" : "()";
++            pattern = Pattern.compile("(?i)(?<![a-z])(non-?)?(" + Pattern.quote(from) + ")" + suffix + "(?![a-z])");
++        }
++        Matcher m = pattern.matcher(text);
++        if (!m.find()) {
++            return text;
++        }
++        m.reset();
++        StringBuffer out = new StringBuffer();
++        while (m.find()) {
++            String core = m.group(2);
++            String suffix = m.group(3) == null ? "" : m.group(3);
++            if (to.equals("Plains") && suffix.equalsIgnoreCase("s")) {
++                suffix = ""; // "Swamps" -> "Plains"
++            }
++            String word = Character.isUpperCase(core.charAt(0)) ? Character.toUpperCase(to.charAt(0)) + to.substring(1) : to.toLowerCase();
++            m.appendReplacement(out, Matcher.quoteReplacement((m.group(1) == null ? "" : m.group(1)) + word + suffix));
++        }
++        m.appendTail(out);
++        return out.toString();
++    }
++
++    /**
++     * A copy of the object with the word changed, or the object itself when nothing in it changes. Rules text, colors
++     * in color checks and protection, and subtypes in filters are changed. Card names and the objects an ability
++     * points at (cards, tokens, players) are left alone.
++     */
++    @SuppressWarnings("unchecked")
++    public <T> T rewrite(T object) {
++        return (T) walk(object, new IdentityHashMap<>(), 0);
++    }
++
++    private Object walk(Object o, IdentityHashMap<Object, Object> seen, int depth) {
++        if (o == null || depth > 40) {
++            return o;
++        }
++        if (o instanceof ObjectColor) {
++            return kind == Kind.COLOR ? changeColor((ObjectColor) o) : o;
++        }
++        if (o instanceof SubType) {
++            return kind != Kind.COLOR && ((SubType) o).getDescription().equals(from) ? SubType.byDescription(to) : o;
++        }
++        Class<?> c = o.getClass();
++        if (o instanceof Enum || o instanceof CharSequence || o instanceof Number || o instanceof Boolean
++                || o instanceof Character || o instanceof UUID || o instanceof Class
++                || o instanceof MageObject || o instanceof Game || o instanceof Player
++                || o instanceof MageSingleton || o instanceof Watcher) {
++            return o;
++        }
++        if (seen.containsKey(o)) {
++            return seen.get(o);
++        }
++        seen.put(o, o); // a cycle back to an object being changed keeps the original
++        Object result = o;
++        if (c.isArray()) {
++            if (!c.getComponentType().isPrimitive()) {
++                Object[] array = (Object[]) o;
++                for (int i = 0; i < array.length; i++) {
++                    Object changed = walk(array[i], seen, depth + 1);
++                    if (changed != array[i]) {
++                        if (result == o) {
++                            result = array.clone();
++                        }
++                        ((Object[]) result)[i] = changed;
++                    }
++                }
++            }
++        } else if (o instanceof List) {
++            List<Object> list = (List<Object>) o;
++            for (int i = 0; i < list.size(); i++) {
++                Object changed = walk(list.get(i), seen, depth + 1);
++                if (changed != list.get(i)) {
++                    if (result == o) {
++                        result = cloneCollection(o);
++                        if (result == null) {
++                            result = new ArrayList<>(list);
++                        }
++                    }
++                    ((List<Object>) result).set(i, changed);
++                }
++            }
++            result = walkOwnFields(o, result, seen, depth);
++        } else if (o instanceof Set) {
++            Map<Object, Object> changes = new LinkedHashMap<>();
++            for (Object e : (Set<Object>) o) {
++                Object changed = walk(e, seen, depth + 1);
++                if (changed != e) {
++                    changes.put(e, changed);
++                }
++            }
++            if (!changes.isEmpty()) {
++                Set<Object> set = (Set<Object>) cloneCollection(o);
++                if (set == null) {
++                    set = new LinkedHashSet<>((Set<Object>) o);
++                }
++                for (Map.Entry<Object, Object> e : changes.entrySet()) {
++                    set.remove(e.getKey());
++                    set.add(e.getValue());
++                }
++                result = set;
++            }
++            result = walkOwnFields(o, result, seen, depth);
++        } else if (o instanceof Map) {
++            Map<Object, Object> map = (Map<Object, Object>) o;
++            for (Map.Entry<Object, Object> e : map.entrySet()) {
++                Object changed = walk(e.getValue(), seen, depth + 1);
++                if (changed != e.getValue()) {
++                    if (result == o) {
++                        result = cloneCollection(o);
++                        if (result == null) {
++                            result = new LinkedHashMap<>(map);
++                        }
++                    }
++                    ((Map<Object, Object>) result).put(e.getKey(), changed);
++                }
++            }
++            result = walkOwnFields(o, result, seen, depth);
++        } else if (c.getName().startsWith("mage.") || c.getName().startsWith("org.mage.")) {
++            result = walkFields(o, o, allFields(c), seen, depth);
++        }
++        seen.put(o, result);
++        return result;
++    }
++
++    // a mage collection (Modes, Effects, Targets) also keeps fields of its own, such as the chosen mode
++    private Object walkOwnFields(Object original, Object result, IdentityHashMap<Object, Object> seen, int depth) {
++        if (!original.getClass().getName().startsWith("mage.")) {
++            return result;
++        }
++        List<Field> own = new ArrayList<>();
++        for (Field f : allFields(original.getClass())) {
++            if (f.getDeclaringClass().getName().startsWith("mage.")) {
++                own.add(f);
++            }
++        }
++        if (result == original) {
++            Object probe = walkFields(original, original, own, seen, depth);
++            if (probe == original) {
++                return original;
++            }
++            result = cloneCollection(original); // a copy that owns its elements, then its own fields
++            if (result == null) {
++                return original;
++            }
++        }
++        return walkFields(original, result, own, seen, depth);
++    }
++
++    private Object walkFields(Object original, Object result, List<Field> fields, IdentityHashMap<Object, Object> seen, int depth) {
++        try {
++            for (Field f : fields) {
++                if (f.getType().isPrimitive()) {
++                    continue;
++                }
++                Object value = f.get(original);
++                Object changed = value instanceof String
++                        ? (TEXT_FIELDS.contains(f.getName()) ? replace((String) value) : value)
++                        : walk(value, seen, depth + 1);
++                if (changed != value) {
++                    if (result == original) {
++                        result = shallowCopy(original);
++                    }
++                    f.set(result, changed);
++                }
++            }
++        } catch (ReflectiveOperationException | IllegalArgumentException e) {
++            return result == original ? original : result;
++        }
++        return result;
++    }
++
++    private ObjectColor changeColor(ObjectColor color) {
++        if (!has(color, from)) {
++            return color;
++        }
++        ObjectColor changed = color.copy();
++        set(changed, from, false);
++        set(changed, to, true);
++        return changed;
++    }
++
++    private static boolean has(ObjectColor color, String word) {
++        switch (word) {
++            case "white":
++                return color.isWhite();
++            case "blue":
++                return color.isBlue();
++            case "black":
++                return color.isBlack();
++            case "red":
++                return color.isRed();
++            default:
++                return color.isGreen();
++        }
++    }
++
++    private static void set(ObjectColor color, String word, boolean value) {
++        switch (word) {
++            case "white":
++                color.setWhite(value);
++                break;
++            case "blue":
++                color.setBlue(value);
++                break;
++            case "black":
++                color.setBlack(value);
++                break;
++            case "red":
++                color.setRed(value);
++                break;
++            default:
++                color.setGreen(value);
++        }
++    }
++
++    /**
++     * The mana ability a land has for its basic land type (rule 305.6), or null for a word that is not one.
++     */
++    public static Class<? extends BasicManaAbility> manaAbilityOf(String landType) {
++        switch (landType) {
++            case "Plains":
++                return WhiteManaAbility.class;
++            case "Island":
++                return BlueManaAbility.class;
++            case "Swamp":
++                return BlackManaAbility.class;
++            case "Mountain":
++                return RedManaAbility.class;
++            case "Forest":
++                return GreenManaAbility.class;
++            default:
++                return null;
++        }
++    }
++
++    private static Object cloneCollection(Object o) {
++        if (!(o instanceof Cloneable)) {
++            return null;
++        }
++        try {
++            Method clone = o.getClass().getMethod("clone");
++            return clone.invoke(o);
++        } catch (ReflectiveOperationException | RuntimeException e) {
++            return null;
++        }
++    }
++
++    private static Object shallowCopy(Object o) throws ReflectiveOperationException {
++        Object copy = UnsafeHolder.allocate(o.getClass());
++        for (Field f : allFields(o.getClass())) {
++            f.set(copy, f.get(o));
++        }
++        return copy;
++    }
++
++    private static List<Field> allFields(Class<?> c) {
++        return FIELDS.computeIfAbsent(c, k -> {
++            List<Field> list = new ArrayList<>();
++            for (Class<?> x = k; x != null && x != Object.class; x = x.getSuperclass()) {
++                if (!x.getName().startsWith("mage.") && !x.getName().startsWith("org.mage.")) {
++                    continue; // java collection internals are copied by clone()
++                }
++                for (Field f : x.getDeclaredFields()) {
++                    if (!Modifier.isStatic(f.getModifiers())) {
++                        f.setAccessible(true);
++                        list.add(f);
++                    }
++                }
++            }
++            return list;
++        });
++    }
++
++    private static final class UnsafeHolder {
++        // sun.misc.Unsafe through reflection: the build's --release flag hides it from the compiler
++        private static final Object UNSAFE;
++        private static final Method ALLOCATE;
++
++        static {
++            try {
++                Class<?> unsafe = Class.forName("sun.misc.Unsafe");
++                Field f = unsafe.getDeclaredField("theUnsafe");
++                f.setAccessible(true);
++                UNSAFE = f.get(null);
++                ALLOCATE = unsafe.getMethod("allocateInstance", Class.class);
++            } catch (ReflectiveOperationException e) {
++                throw new IllegalStateException(e);
++            }
++        }
++
++        static Object allocate(Class<?> c) throws ReflectiveOperationException {
++            return ALLOCATE.invoke(UNSAFE, c);
++        }
++    }
++}

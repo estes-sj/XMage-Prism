@@ -1,0 +1,17 @@
+{
+  "name": "Spectral Shift",
+  "oracleId": "99eb4f63-841f-4b6b-9794-82bc2ed7b758",
+  "set": "5DN",
+  "setClass": "FifthDawn",
+  "number": "37",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SpectralShift",
+  "source": "prism",
+  "tests": [
+    "SpectralShiftTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

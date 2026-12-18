@@ -1,0 +1,17 @@
+{
+  "name": "Artificial Evolution",
+  "oracleId": "c5ab6dc9-34af-434f-ae8e-b2389ee6c5ae",
+  "set": "ONS",
+  "setClass": "Onslaught",
+  "number": "67",
+  "rarity": "RARE",
+  "class": "mage.cards.a.ArtificialEvolution",
+  "source": "prism",
+  "tests": [
+    "ArtificialEvolutionTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

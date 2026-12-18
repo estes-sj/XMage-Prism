@@ -1,0 +1,17 @@
+{
+  "name": "Glamerdye",
+  "oracleId": "570a5e60-ed0f-4c14-8cc3-af819648030b",
+  "set": "EVE",
+  "setClass": "Eventide",
+  "number": "21",
+  "rarity": "RARE",
+  "class": "mage.cards.g.Glamerdye",
+  "source": "prism",
+  "tests": [
+    "GlamerdyeTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

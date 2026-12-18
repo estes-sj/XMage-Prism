@@ -1,0 +1,17 @@
+{
+  "name": "Swirl the Mists",
+  "oracleId": "eed742c3-006f-475c-aa62-41f971d328cb",
+  "set": "CHK",
+  "setClass": "ChampionsOfKamigawa",
+  "number": "94",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SwirlTheMists",
+  "source": "prism",
+  "tests": [
+    "SwirlTheMistsTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Mind Bend",
+  "oracleId": "d8377869-f8f7-4b4b-93ad-3ad3c4826b1a",
+  "set": "MIR",
+  "setClass": "Mirage",
+  "number": "77",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.m.MindBend",
+  "source": "prism",
+  "tests": [
+    "MindBendTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

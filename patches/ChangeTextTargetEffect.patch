@@ -1,0 +1,207 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java b/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java
+new file mode 100644
+index 0000000000..b941b4a0a9
+--- /dev/null
++++ b/Mage/src/main/java/mage/abilities/effects/common/continuous/ChangeTextTargetEffect.java
+@@ -0,0 +1,201 @@
++package mage.abilities.effects.common.continuous;
++
++import mage.MageObject;
++import mage.abilities.Ability;
++import mage.abilities.Mode;
++import mage.abilities.SpellAbility;
++import mage.abilities.effects.ContinuousEffectImpl;
++import mage.abilities.mana.BasicManaAbility;
++import mage.constants.*;
++import mage.game.Game;
++import mage.game.permanent.Permanent;
++import mage.game.stack.Spell;
++import mage.players.Player;
++import mage.util.TextChange;
++
++import java.util.*;
++
++/**
++ * Change the text of target spell or permanent by replacing all instances of one color word, basic land type or
++ * creature type with another (Sleight of Mind, Magical Hack, Mind Bend, Artificial Evolution). The words are chosen
++ * as the effect begins. A spell keeps the change when it becomes a permanent.
++ * <p>
++ * Each printed ability with the word is swapped for a changed copy in layer 3, the way a Room hides its locked door.
++ * shortcut: a card whose code checks a color itself (Hydroblast's "if it's red") is not changed, upgrade per card.
++ */
++public class ChangeTextTargetEffect extends ContinuousEffectImpl {
++
++    private final List<TextChange.Kind> kinds;
++    private final boolean toCanBeWall;
++    private TextChange change;
++    private UUID objectId;
++    private int zoneChangeCounter;
++    private boolean wasSpell;
++    private boolean spellChanged;
++    private final Map<UUID, Ability> changedAbilities; // printed ability original id -> its changed copy, or null when unchanged
++
++    public ChangeTextTargetEffect(Duration duration, TextChange.Kind... kinds) {
++        this(duration, true, kinds);
++    }
++
++    public ChangeTextTargetEffect(Duration duration, boolean toCanBeWall, TextChange.Kind... kinds) {
++        super(duration, Layer.TextChangingEffects_3, SubLayer.NA, Outcome.Neutral);
++        this.kinds = Arrays.asList(kinds);
++        this.toCanBeWall = toCanBeWall;
++        this.changedAbilities = new HashMap<>();
++    }
++
++    protected ChangeTextTargetEffect(final ChangeTextTargetEffect effect) {
++        super(effect);
++        this.kinds = effect.kinds;
++        this.toCanBeWall = effect.toCanBeWall;
++        this.change = effect.change;
++        this.objectId = effect.objectId;
++        this.zoneChangeCounter = effect.zoneChangeCounter;
++        this.wasSpell = effect.wasSpell;
++        this.spellChanged = effect.spellChanged;
++        this.changedAbilities = new HashMap<>(effect.changedAbilities);
++    }
++
++    @Override
++    public ChangeTextTargetEffect copy() {
++        return new ChangeTextTargetEffect(this);
++    }
++
++    @Override
++    public void init(Ability source, Game game) {
++        super.init(source, game);
++        Player controller = game.getPlayer(source.getControllerId());
++        objectId = getTargetPointer().getFirst(game, source);
++        Spell spell = game.getSpell(objectId);
++        Permanent permanent = game.getPermanent(objectId);
++        if (controller == null || (spell == null && permanent == null)) {
++            discard();
++            return;
++        }
++        change = TextChange.choose(controller, kinds, toCanBeWall, source, game);
++        if (change == null) {
++            discard();
++            return;
++        }
++        wasSpell = spell != null;
++        if (wasSpell) {
++            objectId = spell.getCard().getId();
++            zoneChangeCounter = spell.getCard().getZoneChangeCounter(game);
++        } else {
++            zoneChangeCounter = permanent.getZoneChangeCounter(game);
++        }
++        MageObject object = wasSpell ? spell : permanent;
++        game.informPlayers(controller.getLogName() + " changes " + change + " in the text of " + object.getLogName());
++    }
++
++    @Override
++    public boolean apply(Layer layer, SubLayer sublayer, Ability source, Game game) {
++        if (change == null) {
++            return false;
++        }
++        Spell spell = game.getSpell(objectId);
++        if (wasSpell && spell != null && spell.getCard().getZoneChangeCounter(game) == zoneChangeCounter) {
++            if (!spellChanged) {
++                changeSpell(spell, change);
++                spellChanged = true;
++            }
++            return true;
++        }
++        Permanent permanent = game.getPermanent(objectId);
++        // a spell that resolves into a permanent moves zones once more (rule 612.2 keeps the change)
++        int expected = wasSpell ? zoneChangeCounter + 1 : zoneChangeCounter;
++        if (permanent == null || permanent.getZoneChangeCounter(game) != expected) {
++            discard();
++            return false;
++        }
++        changePermanent(permanent, change, changedAbilities, source, game);
++        return true;
++    }
++
++    @Override
++    public boolean apply(Game game, Ability source) {
++        return false;
++    }
++
++    /**
++     * Changes the text of a spell on the stack, once: its effects and targets.
++     */
++    public static void changeSpell(Spell spell, TextChange change) {
++        for (SpellAbility ability : spell.getSpellAbilities()) {
++            for (Mode mode : ability.getModes().values()) {
++                for (int i = 0; i < mode.getEffects().size(); i++) {
++                    mode.getEffects().set(i, change.rewrite(mode.getEffects().get(i)));
++                }
++                for (int i = 0; i < mode.getTargets().size(); i++) {
++                    mode.getTargets().set(i, change.rewrite(mode.getTargets().get(i)));
++                }
++            }
++        }
++    }
++
++    /**
++     * Changes the text of a permanent, in layer 3 of every cycle: its printed abilities and its type line.
++     *
++     * @param changedAbilities kept by the caller between cycles, one per change
++     */
++    public static void changePermanent(Permanent permanent, TextChange change, Map<UUID, Ability> changedAbilities, Ability source, Game game) {
++        for (Ability ability : new ArrayList<>(permanent.getAbilities())) {
++            // keyed by original id: an ability another text change added comes back as a new copy every cycle
++            UUID key = ability.getOriginalId();
++            if (!changedAbilities.containsKey(key)) {
++                Ability rewritten = change.rewrite(ability);
++                if (rewritten != ability) {
++                    rewritten.newOriginalId(); // a new id and original id, so the printed ability counts as gone (AbilitiesImpl.contains)
++                }
++                changedAbilities.put(key, rewritten == ability ? null : rewritten); // null: nothing to change
++            }
++            Ability changed = changedAbilities.get(key);
++            if (changed != null) {
++                permanent.removeAbility(ability, source.getSourceId(), game);
++                permanent.addAbility(changed, source.getSourceId(), game, true);
++            }
++        }
++        if (change.getKind() == TextChange.Kind.COLOR) {
++            return;
++        }
++        // the type line is text too; a land that changes basic land type changes its mana ability with it (305.7)
++        SubType from = SubType.byDescription(change.getFrom());
++        SubType to = SubType.byDescription(change.getTo());
++        if (from == null || to == null || !permanent.hasSubtype(from, game)) {
++            return;
++        }
++        permanent.removeSubType(game, from);
++        if (!permanent.hasSubtype(to, game)) {
++            permanent.addSubType(game, to);
++        }
++        Class<? extends BasicManaAbility> fromMana = TextChange.manaAbilityOf(change.getFrom());
++        Class<? extends BasicManaAbility> toMana = TextChange.manaAbilityOf(change.getTo());
++        if (fromMana == null || toMana == null || !permanent.isLand(game)) {
++            return;
++        }
++        for (Ability ability : new ArrayList<>(permanent.getAbilities())) {
++            if (ability.getClass() == fromMana) {
++                permanent.removeAbility(ability, source.getSourceId(), game);
++                try {
++                    permanent.addAbility(toMana.getDeclaredConstructor().newInstance(), source.getSourceId(), game);
++                } catch (ReflectiveOperationException e) {
++                    throw new IllegalStateException(e);
++                }
++            }
++        }
++    }
++
++    @Override
++    public String getText(Mode mode) {
++        if (staticText != null && !staticText.isEmpty()) {
++            return staticText;
++        }
++        String words = kinds.contains(TextChange.Kind.CREATURE_TYPE) ? "one creature type"
++                : kinds.size() > 1 ? "one color word with another or one basic land type"
++                : kinds.contains(TextChange.Kind.COLOR) ? "one color word" : "one basic land type";
++        return "change the text of " + getTargetPointer().describeTargets(mode.getTargets(), "that permanent")
++                + " by replacing all instances of " + words + " with another"
++                + (duration == Duration.EndOfTurn ? " until end of turn" : "");
++    }
++}

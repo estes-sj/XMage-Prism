@@ -1,0 +1,17 @@
+{
+  "name": "Sleight of Mind",
+  "oracleId": "99dba614-40d3-41c1-a3b2-edc8777b010f",
+  "set": "LEA",
+  "setClass": "LimitedEditionAlpha",
+  "number": "78",
+  "rarity": "RARE",
+  "class": "mage.cards.s.SleightOfMind",
+  "source": "prism",
+  "tests": [
+    "SleightOfMindTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

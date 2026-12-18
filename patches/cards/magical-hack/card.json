@@ -1,0 +1,17 @@
+{
+  "name": "Magical Hack",
+  "oracleId": "cba229fa-9035-405b-b091-3798898a37ee",
+  "set": "LEA",
+  "setClass": "LimitedEditionAlpha",
+  "number": "63",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MagicalHack",
+  "source": "prism",
+  "tests": [
+    "MagicalHackTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

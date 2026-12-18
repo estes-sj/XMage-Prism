@@ -1,0 +1,17 @@
+{
+  "name": "Whim of Volrath",
+  "oracleId": "51a20c9f-68d2-471b-8622-67d481b53b92",
+  "set": "TMP",
+  "setClass": "Tempest",
+  "number": "102",
+  "rarity": "RARE",
+  "class": "mage.cards.w.WhimOfVolrath",
+  "source": "prism",
+  "tests": [
+    "WhimOfVolrathTest"
+  ],
+  "enginePatches": [
+    "TextChange.patch",
+    "ChangeTextTargetEffect.patch"
+  ]
+}

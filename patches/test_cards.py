@@ -65,6 +65,12 @@ class CardsTest(unittest.TestCase):
         self.bundle('Alpha', 1)
         self.assertIn('Collector number collision', self.run_apply().stderr)
 
+    def test_commented_out_upstream_printing_is_not_a_collision(self):
+        self.reg.write_text(self.reg.read_text() + '//        cards.add(new SetCardInfo("Alpha", 2, Rarity.RARE, mage.cards.a.Alpha.class));\n')
+        self.bundle('Alpha', 2)
+        self.run_apply().check_returncode()
+        self.assertIn('SetCardInfo("Alpha", 2, Rarity.COMMON', self.reg.read_text())
+
     def test_duplicate_card(self):
         self.bundle('Original', 2)
         self.assertIn('Check upstream registration', self.run_apply().stderr)

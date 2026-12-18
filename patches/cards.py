@@ -11,6 +11,10 @@ sets = mage / 'Mage.Sets/src'
 resource = root / 'Mage.Server.WebGateway/src/main/resources/prism-cards.txt'
 
 
+
+def uncommented(src):
+    return '\n'.join(l for l in src.splitlines() if not l.lstrip().startswith('//'))
+
 def put(path, content):
     if path.exists() and path.read_text() != content:
         raise SystemExit(f'Conflicting source: {path}')
@@ -49,23 +53,24 @@ def apply(check=False):
                 manifest.with_name(file).read_text())
         reg = sets / 'mage/sets' / (c['setClass'] + '.java')
         src = reg.read_text()
+        live = uncommented(src)  # upstream keeps unimplemented printings as commented-out lines
         line = f'        cards.add(new SetCardInfo("{name.replace(chr(34), chr(92) + chr(34))}", {num}, Rarity.{c["rarity"]}, {cls}.class)); // Prism'
         if check:
             # Only an exact printing registered in the clean candidate is eligible.
             pattern = r'SetCardInfo\("' + re.escape(name.replace('"', '\\"')) + r'",\s*' + re.escape(num) + r','
-            if re.search(pattern, src) and f'"{c["set"]}"' in src:
+            if re.search(pattern, live) and f'"{c["set"]}"' in src:
                 retired.append(manifest.parent)
                 continue
-            if any(f'"{name}"' in f.read_text() for f in (sets / 'mage/sets').glob('*.java')):
+            if any(f'"{name}"' in uncommented(f.read_text()) for f in (sets / 'mage/sets').glob('*.java')):
                 raise SystemExit(f'Possible upstream printing, review {name}')
         if check and path.exists():
             raise SystemExit(f'Upstream class collision: {path}')
-        if line not in src and re.search(r'SetCardInfo\(".*?",\s*' + re.escape(num) + r',', src):
+        if line not in src and re.search(r'SetCardInfo\(".*?",\s*' + re.escape(num) + r',', live):
             raise SystemExit(f'Collector number collision: {printing}')
         put(path, manifest.with_name(path.name).read_text())
         if line in src:
             continue
-        if f'"{name}"' in src or f'"{c["set"]}"' not in src:
+        if f'"{name}"' in live or f'"{c["set"]}"' not in src:
             raise SystemExit(f'Check upstream registration for {name}')
         pos = src.index('        cards.add(new SetCardInfo(')
         reg.write_text(src[:pos] + line + '\n' + src[pos:])
