@@ -5,13 +5,16 @@ import mage.abilities.DelayedTriggeredAbility;
 import mage.abilities.costs.VariableCost;
 import mage.abilities.costs.mana.VariableManaCost;
 import mage.abilities.SpellAbility;
+import mage.abilities.effects.ContinuousEffect;
 import mage.abilities.effects.OneShotEffect;
+import mage.abilities.effects.ReplacementEffectImpl;
 import mage.cards.Card;
 import mage.cards.CardImpl;
 import mage.cards.CardSetInfo;
 import mage.constants.CardType;
 import mage.constants.Duration;
 import mage.constants.Outcome;
+import mage.constants.SpellAbilityCastMode;
 import mage.constants.Zone;
 import mage.counters.CounterType;
 import mage.game.Game;
@@ -22,6 +25,7 @@ import mage.game.events.ZoneChangeEvent;
 import mage.game.stack.Spell;
 import mage.players.Player;
 import mage.target.TargetSpell;
+import mage.target.targetpointer.FixedTarget;
 import mage.util.CardUtil;
 
 import java.util.UUID;
@@ -206,6 +210,56 @@ class ErtaisMeddlingReturnEffect extends OneShotEffect {
         ability.newId();
         Spell spell = new Spell(card, ability, controllerId, Zone.EXILED, game);
         ZoneChangeEvent event = new ZoneChangeEvent(card.getId(), source, controllerId, Zone.EXILED, Zone.STACK);
-        return ZonesHandler.moveCard(new ZoneChangeInfo.Stack(event, spell), game, source);
+        if (!ZonesHandler.moveCard(new ZoneChangeInfo.Stack(event, spell), game, source)) {
+            return false;
+        }
+        // a spell cast with flashback or harmonize remembers it: it is exiled when it leaves the stack again
+        SpellAbilityCastMode mode = original.getSpellAbilityCastMode();
+        if (mode == SpellAbilityCastMode.FLASHBACK || mode == SpellAbilityCastMode.HARMONIZE) {
+            ContinuousEffect exile = new ErtaisMeddlingExileEffect();
+            exile.setTargetPointer(new FixedTarget(card.getId(), game.getState().getZoneChangeCounter(card.getId())));
+            game.addEffect(exile, source);
+        }
+        return true;
+    }
+}
+
+class ErtaisMeddlingExileEffect extends ReplacementEffectImpl {
+
+    ErtaisMeddlingExileEffect() {
+        super(Duration.OneUse, Outcome.Exile);
+    }
+
+    private ErtaisMeddlingExileEffect(final ErtaisMeddlingExileEffect effect) {
+        super(effect);
+    }
+
+    @Override
+    public ErtaisMeddlingExileEffect copy() {
+        return new ErtaisMeddlingExileEffect(this);
+    }
+
+    @Override
+    public boolean checksEventType(GameEvent event, Game game) {
+        return event.getType() == GameEvent.EventType.ZONE_CHANGE;
+    }
+
+    @Override
+    public boolean applies(GameEvent event, Ability source, Game game) {
+        FixedTarget target = (FixedTarget) getTargetPointer();
+        ZoneChangeEvent zEvent = (ZoneChangeEvent) event;
+        return target.getTarget().equals(event.getTargetId())
+                && zEvent.getFromZone() == Zone.STACK
+                && zEvent.getToZone() != Zone.EXILED
+                && game.getState().getZoneChangeCounter(event.getTargetId()) == target.getZoneChangeCounter();
+    }
+
+    @Override
+    public boolean replaceEvent(GameEvent event, Ability source, Game game) {
+        Card card = game.getCard(event.getTargetId());
+        Player player = game.getPlayer(card == null ? null : card.getOwnerId());
+        discard();
+        return card != null && player != null
+                && player.moveCards(card, Zone.EXILED, source, game, false, false, false, event.getAppliedEffects());
     }
 }

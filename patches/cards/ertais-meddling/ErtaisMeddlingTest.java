@@ -107,6 +107,43 @@ public class ErtaisMeddlingTest extends CardTestPlayerBase {
     }
 
     @Test
+    public void xIsKeptWhenItComesBack() {
+        // Blaze: deals X damage to any target
+        addCard(Zone.HAND, playerA, "Blaze");
+        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
+        addCard(Zone.HAND, playerB, CARD);
+        addCard(Zone.BATTLEFIELD, playerB, "Island", 2);
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Blaze", playerB);
+        setChoice(playerA, "X=3");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerB, CARD, "Blaze", "Blaze", StackClause.WHILE_ON_STACK);
+        setChoice(playerB, "X=1");
+
+        setStopAt(3, PhaseStep.PRECOMBAT_MAIN);
+        execute();
+        assertLife(playerB, 17);
+    }
+
+    @Test
+    public void flashbackSpellIsExiledWhenItResolves() {
+        // Think Twice: draw a card; flashback {2}{U}
+        addCard(Zone.GRAVEYARD, playerA, "Think Twice");
+        addCard(Zone.BATTLEFIELD, playerA, "Island", 3);
+        addCard(Zone.HAND, playerB, CARD);
+        addCard(Zone.BATTLEFIELD, playerB, "Island", 2);
+
+        activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Flashback");
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerB, CARD, "Think Twice", "Think Twice", StackClause.WHILE_ON_STACK);
+        setChoice(playerB, "X=1");
+
+        setStopAt(3, PhaseStep.PRECOMBAT_MAIN);
+        execute();
+        assertExileCount(playerA, "Think Twice", 1);
+        assertGraveyardCount(playerA, "Think Twice", 0);
+        assertCounterOnExiledCardCount("Think Twice", CounterType.DELAY, 0);
+    }
+
+    @Test
     public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");
         try {

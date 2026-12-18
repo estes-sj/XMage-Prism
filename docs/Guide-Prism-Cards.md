@@ -283,7 +283,7 @@ those cards during previews, so wait for release before starting it.
 | Bloomburrow Commander | BLC | 2024-08-02 | 0 (1 of 312 added) | Done |
 | Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 (1 of 320 added) | Done |
 | Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
-| The List | PLST | 2020-09-26 | 7 of 5307 | |
+| The List | PLST | 2020-09-26 | 6 of 5307 | |
 | Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | |
 | Conspiracy | CNS | 2014-06-06 | 18 of 210 | |
 | Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | |
