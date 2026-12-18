@@ -996,6 +996,10 @@
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     padding: 0 18px;
+    /* body never scrolls (base.css), so a form taller than the phone's screen scrolls here; the wall is hidden at this width */
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
   }
   .lwall {
     display: none;
