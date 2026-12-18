@@ -602,20 +602,20 @@ final class WebSession {
                 break;
             }
             case "deckGenerate": {
-                player();
+                cardQuery();
                 Dto.GenOptions options = Json.MAPPER.treeToValue(payload.path("options"), Dto.GenOptions.class);
                 Dto.GeneratedDeck generated = RandomDeck.generate(options);
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(generated)));
                 break;
             }
             case "cardSearch": {
-                player();
+                cardQuery();
                 Dto.CardSearchResult found = CardSearch.search(Json.MAPPER.treeToValue(payload.path("query"), Dto.CardQuery.class));
                 reply(id, p -> p.set("result", Json.MAPPER.valueToTree(found)));
                 break;
             }
             case "cardPrints": {
-                player();
+                cardQuery();
                 List<Dto.CardResult> prints = CardSearch.prints(payload.path("name").asText("")).stream()
                         .map(CardSearch::toResult).collect(java.util.stream.Collectors.toList());
                 reply(id, p -> p.set("cards", Json.MAPPER.valueToTree(prints)));
@@ -1660,6 +1660,12 @@ final class WebSession {
             throw new IllegalArgumentException("Log in first.");
         }
         return userName;
+    }
+
+    /** Signed in and under the per-address limit for card-database queries, which a loop could otherwise repeat forever. */
+    private void cardQuery() {
+        String name = player();
+        Attempts.CARD_QUERIES.attempt("card query", ip.isEmpty() ? name : ip);
     }
 
     /** A registered name listed in TOKEN_ART_NAMES (the env is read each time, so a restart is all an edit needs). */

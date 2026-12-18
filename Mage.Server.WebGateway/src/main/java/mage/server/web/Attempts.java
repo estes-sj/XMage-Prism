@@ -16,6 +16,8 @@ final class Attempts {
     static final Attempts CODES = new Attempts("Too many wrong codes. Try again in a few minutes.");
     /** every registration counts, keyed by address alone: a person check is valid for hours, so it does not limit names */
     static final Attempts REGISTRATIONS = new Attempts("Too many new names from your address. Try again later.");
+    /** card-database queries (search, printings, random decks) per address: a deck's new printings ask about 100 at once */
+    static final Attempts CARD_QUERIES = new Attempts("Too many card searches. Wait a minute and try again.", 300, 0, 60_000L);
     static final int MAX_WRONG = 5;
     static final int MAX_PER_NAME = 50;
     static final long WINDOW_MS = 15 * 60_000L;
@@ -25,6 +27,10 @@ final class Attempts {
     private static final long SWEEP_EVERY_MS = 60_000L;
 
     private final String message;
+    private final int maxWrong;
+    /** 0: no limit for all addresses together */
+    private final int maxPerName;
+    private final long windowMs;
     // insertion order, so the eldest entry is the name that started guessing longest ago
     private final Map<String, ArrayDeque<Long>> misses = new LinkedHashMap<String, ArrayDeque<Long>>() {
         @Override
@@ -35,7 +41,14 @@ final class Attempts {
     private long lastSweep;
 
     private Attempts(String message) {
+        this(message, MAX_WRONG, MAX_PER_NAME, WINDOW_MS);
+    }
+
+    Attempts(String message, int maxWrong, int maxPerName, long windowMs) {
         this.message = message;
+        this.maxWrong = maxWrong;
+        this.maxPerName = maxPerName;
+        this.windowMs = windowMs;
     }
 
     /**
@@ -44,11 +57,11 @@ final class Attempts {
      */
     synchronized void attempt(String name, String ip) {
         String fromHere = name + "\n" + ip;
-        if (recent(fromHere) >= MAX_WRONG || recent(name) >= MAX_PER_NAME) {
+        if (recent(fromHere) >= maxWrong || maxPerName > 0 && recent(name) >= maxPerName) {
             throw new IllegalArgumentException(message);
         }
         miss(fromHere);
-        miss(name);
+        if (maxPerName > 0) miss(name);
     }
 
     /** The guess was right (or the owner proved the name another way): the name starts over. */
@@ -80,7 +93,7 @@ final class Attempts {
             return 0;
         }
         long now = System.currentTimeMillis();
-        while (!queue.isEmpty() && now - queue.peekFirst() > WINDOW_MS) {
+        while (!queue.isEmpty() && now - queue.peekFirst() > windowMs) {
             queue.pollFirst();
         }
         if (queue.isEmpty()) {

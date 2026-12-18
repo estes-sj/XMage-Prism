@@ -33,6 +33,21 @@ class AttemptsTest {
     }
 
     @Test
+    void aRateLimitCountsEachAddressAloneAndForgetsAfterItsWindow() throws InterruptedException {
+        Attempts rate = new Attempts("Too many", 3, 0, 200L);
+        for (int i = 0; i < 3; i++) {
+            rate.attempt("q", "1.1.1.1");
+        }
+        assertThatThrownBy(() -> rate.attempt("q", "1.1.1.1")).hasMessageContaining("Too many");
+        // no limit for all addresses together: many addresses never lock one another
+        for (int i = 0; i < 50; i++) {
+            rate.attempt("q", "10.0.0." + i);
+        }
+        Thread.sleep(250);
+        rate.attempt("q", "1.1.1.1");
+    }
+
+    @Test
     void aFloodOfNamesStaysBounded() {
         long t0 = System.nanoTime();
         for (int i = 0; i < Attempts.MAX_NAMES + 20_000; i++) {
