@@ -84,7 +84,7 @@ final class DeckSupport {
         Path file = Files.createTempFile("web-deck-", "." + extension);
         try {
             String body = extension.equals("txt") ? applySections(text)
-                    : extension.equals("mtga") ? trimAll(text)
+                    : extension.equals("mtga") ? arenaPrintings(trimAll(text))
                     : extension.equals("dck") ? mixedToDck(text) : text;
             Files.write(file, body.getBytes(StandardCharsets.UTF_8));
             StringBuilder messages = new StringBuilder();
@@ -417,6 +417,29 @@ final class DeckSupport {
                     + (card == null ? name : "[" + card.getSetCode() + ":" + card.getCardNumber() + "] " + card.getName());
         }
         return applySections(String.join("\n", lines));
+    }
+
+    private static final Pattern ARENA_ROW = Pattern.compile("^(\\d+)\\s+(.+?)\\s+\\(([A-Za-z0-9]{2,6})\\)\\s+(\\S+)\\s*$");
+
+    /**
+     * Arena lines whose set and number XMage does not have (a promo or showcase printing) name another printing of the
+     * card, as {@link #siteToDck} does, since the Arena importer reports them missing. Blank lines and headings stay,
+     * the Arena importer reads its sideboard from them.
+     */
+    static String arenaPrintings(String text) {
+        String[] lines = text.split("\\r?\\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            java.util.regex.Matcher m = ARENA_ROW.matcher(lines[i].trim());
+            if (!m.matches()) {
+                continue;
+            }
+            String name = m.group(2).trim();
+            mage.cards.repository.CardInfo card = sitePrinting(name, m.group(3), m.group(4));
+            if (card != null) {
+                lines[i] = m.group(1) + " " + card.getName() + " (" + card.getSetCode() + ") " + card.getCardNumber();
+            }
+        }
+        return String.join("\n", lines);
     }
 
     private static mage.cards.repository.CardInfo sitePrinting(String name, String set, String number) {
