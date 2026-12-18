@@ -58,6 +58,8 @@ public final class CrypticSpires extends CardImpl {
         return cardId + "_crypticSpiresColors";
     }
 
+    // shortcut: colors are kept per card, so a permanent that becomes a copy of Cryptic Spires makes no mana (the
+    // ruling says it makes the circled colors); keep them in the copiable values if a player runs into it
     @SuppressWarnings("unchecked")
     static List<ObjectColor> circled(Game game, UUID cardId) {
         Object value = game.getState().getValue(key(cardId));

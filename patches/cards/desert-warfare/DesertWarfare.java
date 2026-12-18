@@ -63,7 +63,7 @@ public final class DesertWarfare extends CardImpl {
 
     private static Effect makeEffect() {
         return new CreateDelayedTriggeredAbilityEffect(new AtTheBeginOfNextEndStepDelayedTriggeredAbility(
-                new ReturnFromGraveyardToBattlefieldTargetEffect(), TargetController.YOU
+                new ReturnFromGraveyardToBattlefieldTargetEffect().setText("put that card onto the battlefield under your control"), TargetController.YOU
         )).setText("put that card onto the battlefield under your control at the beginning of your next end step");
     }
 

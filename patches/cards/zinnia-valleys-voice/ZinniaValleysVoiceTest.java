@@ -90,6 +90,28 @@ public class ZinniaValleysVoiceTest extends CardTestPlayerBase {
         assertTokenCount(playerA, "Grizzly Bears", 1);
     }
 
+    // the creature dies with the offspring trigger on the stack: the token is still made
+    @Test
+    public void tokenWhenCreatureLeavesBeforeTrigger() {
+        addCard(Zone.BATTLEFIELD, playerA, CARD);
+        addCard(Zone.BATTLEFIELD, playerA, "Forest", 4);
+        addCard(Zone.HAND, playerA, "Grizzly Bears");
+        addCard(Zone.BATTLEFIELD, playerB, "Mountain");
+        addCard(Zone.HAND, playerB, "Lightning Bolt");
+
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Grizzly Bears");
+        setChoice(playerA, true); // pay offspring {2}
+        waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN, true); // the spell resolves, the trigger waits
+        castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Lightning Bolt", "Grizzly Bears");
+
+        setStrictChooseMode(true);
+        setStopAt(1, PhaseStep.END_TURN);
+        execute();
+
+        assertGraveyardCount(playerA, "Grizzly Bears", 1);
+        assertTokenCount(playerA, "Grizzly Bears", 1);
+    }
+
     // a countered spell makes no token, and the creature cast next doesn't get one either
     @Test
     public void counteredSpellMakesNoToken() {

@@ -186,6 +186,8 @@ class ZinniaValleysVoiceOffspringTriggeredAbility extends DelayedTriggeredAbilit
             return false;
         }
         getEffects().setTargetPointer(new FixedTarget(permanent, game));
+        // the token copies the creature even if it has left the battlefield by then, as for offspring
+        ((CreateTokenCopyTargetEffect) getEffects().get(0)).setSavedPermanent(permanent);
         return true;
     }
 }
