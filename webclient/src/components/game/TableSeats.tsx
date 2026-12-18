@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useSeatAvatar } from '../../lib/seats'
 import type { Game, Player } from '../../protocol/messages'
 import { tableSeats } from '../../lib/boardFocus'
-import { avatarFor, avatarUrl } from '../../lib/looks'
-import { useSettings } from '../../lib/useSettings'
 import { stepLabel } from './interaction'
 
 // the five phases of a turn round the dial, and the engine's steps in each
@@ -33,7 +32,7 @@ export function TableSeats({ opponents, seat, state }: { opponents: Player[]; se
 function TurnDial({ state }: { state: Game }) {
   const ref = useRef<HTMLDivElement>(null)
   const [angle, setAngle] = useState<number | null>(null)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   const active = state.players.find((p) => p.id === state.activePlayerId)
   const phase = PHASES.findIndex((p) => p.steps.includes(state.step ?? ''))
 
@@ -64,7 +63,7 @@ function TurnDial({ state }: { state: Game }) {
       </svg>
       {angle !== null && <span className="dial-pointer" style={{ transform: `rotate(${angle}deg)` }} />}
       <div className="dial-face">
-        {active && <img src={avatarUrl(avatarFor(active.name, active.you ? myAvatar : null))} alt="" width={34} height={34} draggable={false} />}
+        {active && <img src={avatarOf(active)} alt="" width={34} height={34} draggable={false} />}
         <b>Turn {state.turn}</b>
         <small>{phase >= 0 ? PHASES[phase].name : stepLabel(state.step)}</small>
       </div>

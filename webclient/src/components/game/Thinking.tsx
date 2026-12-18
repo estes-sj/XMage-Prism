@@ -1,7 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { avatarFor, avatarUrl } from '../../lib/looks'
-import { heldSince, useSeatColor } from '../../lib/seats'
-import { useSettings } from '../../lib/useSettings'
+import { heldSince, useSeatAvatar, useSeatColor } from '../../lib/seats'
 import type { Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { clock, lowClock, short, useCountdown, useLowTick, useSince } from './MatchClock'
@@ -14,11 +12,11 @@ const RING_SECONDS = 60
 function useHolder() {
   const state = useStore((s) => s.game?.state)
   const over = useStore((s) => s.game?.over ?? false)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   if (!state || over) return null
   const who = state.players.find((p) => p.hasPriority)
   if (!who) return null
-  return { who, state, face: avatarUrl(avatarFor(who.name, who.you ? myAvatar : null)), since: heldSince(`${who.id}:${state.turn}:${state.step}`) }
+  return { who, state, face: avatarOf(who), since: heldSince(`${who.id}:${state.turn}:${state.step}`) }
 }
 
 /** Under the phase rail: the picture of whoever has to act, a ring that runs down, their think time and match clock. */

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { motionOn, useFx } from '../../lib/fx/useFx'
 import { sfxBus } from '../../lib/sounds'
-import { avatarFor, avatarUrl } from '../../lib/looks'
 import { imageCandidates } from '../../images/resolver'
 import type { Player } from '../../protocol/dto'
 import { runIntro, type IntroPlayer } from './intro/start'
@@ -36,7 +36,7 @@ function complete(gameId: string, host: HTMLElement | null) {
   return true
 }
 
-function introPlayer(p: Player, myAvatar: string | null): IntroPlayer {
+function introPlayer(p: Player, avatarOf: (p: Player) => string): IntroPlayer {
   // shortcut: partners show the first commander's card, with both names and every colour; fan the cards if asked for
   const cmds = p.command.filter((c) => c.commanderInfo)
   return {
@@ -44,7 +44,7 @@ function introPlayer(p: Player, myAvatar: string | null): IntroPlayer {
     name: p.name,
     you: p.you,
     ai: !p.human,
-    avatar: avatarUrl(avatarFor(p.name, p.you ? myAvatar : null)),
+    avatar: avatarOf(p),
     commander: cmds.length ? { name: cmds.map((c) => c.name).join(' & '), colors: [...new Set(cmds.flatMap((c) => c.colors))], images: imageCandidates(cmds[0], 'normal') } : null,
   }
 }
@@ -52,7 +52,7 @@ function introPlayer(p: Player, myAvatar: string | null): IntroPlayer {
 /** The summoning circle at the start of a game this person plays, over the first look at the table. Click or Esc skips it. */
 export function GameIntro() {
   const game = useStore((s) => s.game)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   const speed = useSettings((s) => s.ui.animSpeed)
   const host = useRef<HTMLDivElement>(null)
   const ctl = useRef<ReturnType<typeof runIntro> | null>(null)
@@ -102,7 +102,7 @@ export function GameIntro() {
   // before the paint, so the dimmed table the circle waited behind never flickers
   useLayoutEffect(() => {
     if (!gameId || !ready || !host.current || !state) return
-    const players = state.players.map((p) => introPlayer(p, myAvatar))
+    const players = state.players.map((p) => introPlayer(p, avatarOf))
     players.sort((a, b) => +b.you - +a.you)
     const cmd = players.some((p) => p.commander)
     const life = state.players[0]?.life

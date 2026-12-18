@@ -6,8 +6,6 @@ import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { knownHand } from '../../lib/knownHand'
-import { useSettings } from '../../lib/useSettings'
-import { avatarFor, avatarUrl } from '../../lib/looks'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
@@ -15,7 +13,7 @@ import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, 
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
 import { MatchClock } from './MatchClock'
-import { useSeatColor } from '../../lib/seats'
+import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import { ATTACK_DRAG } from './declare'
 import { imageCandidates } from '../../images/resolver'
 
@@ -99,7 +97,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const answerUuid = useStore((s) => s.answerUuid)
   const payMana = useStore((s) => s.payMana)
   const openZone = useUi((s) => s.openZone)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
 
   const targetable = playerIsTargetable(prompt, player)
   const color = useSeatColor()
@@ -177,7 +175,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       )}
       <div className="pp-head">
         <span className="pp-medal">
-          <img className="pp-avatar" src={avatarUrl(avatarFor(player.name, player.you ? myAvatar : null))} alt="" width={44} height={44} draggable={false} />
+          <img className="pp-avatar" src={avatarOf(player)} alt="" width={44} height={44} draggable={false} />
           {damage.length > 0 && (
             <span className="cmdr-badges" aria-hidden="true">
               {damage.map((d) => (

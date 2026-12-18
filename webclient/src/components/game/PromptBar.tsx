@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useSeatAvatar } from '../../lib/seats'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
@@ -6,7 +7,6 @@ import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel } from './interaction'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
-import { avatarFor, avatarUrl } from '../../lib/looks'
 import { useWaitingFor, WaitingLine } from './Thinking'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
@@ -104,7 +104,7 @@ export function PromptBar() {
   const showResult = useUi((s) => s.setResultHiddenFor)
   const stopped = useUi((s) => s.repeatStopped)
   const autoPass = useSettings((s) => s.ui.autoPass)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   const setUi = useSettings((s) => s.setUi)
   useAutoPass()
   const g = game
@@ -135,7 +135,7 @@ export function PromptBar() {
   const turnChip = state ? (
     <span className={`turn-chip ${active ? (active.you ? 'mine' : 'theirs') : 'start'}`} data-testid="turn-chip">
       {active ? (
-        <img className="chip-avatar" src={avatarUrl(avatarFor(active.name, active.you ? myAvatar : null))} alt="" draggable={false} />
+        <img className="chip-avatar" src={avatarOf(active)} alt="" draggable={false} />
       ) : (
         // two fanned cards in the avatar's place
         <svg className="chip-avatar chip-icon" viewBox="0 0 16 16" aria-hidden="true">

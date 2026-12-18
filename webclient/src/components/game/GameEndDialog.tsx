@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
 import { useStore } from '../../state/store'
 import { plain, Rich } from '../../lib/richText'
@@ -6,7 +7,6 @@ import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { motionOn } from '../../lib/fx/useFx'
 import { sfxBus } from '../../lib/sounds'
-import { avatarFor, avatarUrl } from '../../lib/looks'
 import type { GameEnd } from '../../protocol/dto'
 import { Modal } from './Modal'
 import { fxIdle } from './FxOverlay'
@@ -40,7 +40,7 @@ const ended = new Set<string>()
 function GameOutro({ gameId, end, log, card, skipped }: { gameId: string; end: GameEnd; log: string[]; card: () => void; skipped: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const ctl = useRef<ReturnType<typeof runOutro> | null>(null)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   const speed = useSettings((s) => s.ui.animSpeed)
   useEffect(() => {
     if (!host.current) return
@@ -49,7 +49,7 @@ function GameOutro({ gameId, end, log, card, skipped }: { gameId: string; end: G
     const winner = end.players[cast.winner]
     const still = ended.has(gameId)
     ctl.current = runOutro(host.current, {
-      players: end.players.map((p) => ({ id: p.id, name: p.name, avatar: avatarUrl(avatarFor(p.name, p.you ? myAvatar : null)) })),
+      players: end.players.map((p) => ({ id: p.id, name: p.name, avatar: avatarOf(p) })),
       outcome: how,
       cast,
       who: how === 'draw' ? 'No one wins this game' : winner ? `${winner.name} wins` : '',
@@ -92,7 +92,7 @@ export function GameEndDialog() {
   const [watchOn, setWatchOn] = useState(false)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   const [cardFor, setCardFor] = useState<string | null>(null)
   // the engine says the game is over a moment before it sends the result: a player waits for it, so the plain dialog does
   // not flash up before the ending
@@ -233,7 +233,7 @@ export function GameEndDialog() {
                       return (
                         <tr key={p.id} className={win ? 'win' : out ? 'out' : ''}>
                           <td>
-                            <img src={avatarUrl(avatarFor(p.name, p.you ? myAvatar : null))} alt="" />
+                            <img src={avatarOf(p)} alt="" />
                             {p.name}
                             {win ? <em>Winner</em> : out ? <em>Out</em> : null}
                           </td>

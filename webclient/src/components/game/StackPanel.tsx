@@ -5,10 +5,8 @@ import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile, type Highlight } from '../CardTile'
 import { useFx } from '../../lib/fx/useFx'
-import { avatarFor, avatarUrl } from '../../lib/looks'
-import { useSeatColor } from '../../lib/seats'
+import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import { stackKind, stackOwner } from '../../lib/stackOwner'
-import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { cardInteraction } from './interaction'
 
@@ -106,7 +104,7 @@ export function StackPanel() {
   useFlip(list, [stack?.map((c) => c.id).join(' ')])
   const color = useSeatColor()
   const seen = useFx((s) => s.owners)
-  const myAvatar = useSettings((s) => s.ui.avatar)
+  const avatarOf = useSeatAvatar()
   // an entry that left while pointed at sends no pointerleave
   useEffect(() => useUi.setState({ hoverStack: null }), [stack?.length])
   if (!stack || !players || !board) return null
@@ -166,7 +164,7 @@ export function StackPanel() {
                 at={i + 1}
                 owner={!owner ? '' : owner.you ? 'You' : owner.name}
                 color={color(owner?.id)}
-                face={owner ? avatarUrl(avatarFor(owner.name, owner.you ? myAvatar : null)) : null}
+                face={owner ? avatarOf(owner) : null}
                 targets={[...new Set(card.targets)].flatMap((t) => targets.get(t) ?? [])}
                 pick={pickIt ? { highlight: pickIt.highlight, onClick: () => void answerUuid(pickIt.uuid) } : null}
               />
