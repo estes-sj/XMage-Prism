@@ -27,6 +27,7 @@ import mage.filter.predicate.*;
 import mage.filter.predicate.mageobject.*;
 import mage.filter.predicate.permanent.*;
 import mage.game.Game;
+import mage.game.events.AddCountersEvent;
 import mage.game.events.GameEvent;
 import mage.abilities.hint.common.StrangeNewWorldsHint;
 import mage.game.permanent.Permanent;
@@ -70,8 +71,7 @@ class LtCmdrGeordiLaForgeEffect extends ReplacementEffectImpl {
 
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        if (!CounterType.CHARGE.getName().equals(event.getData()) || event.getAmount() <= 0
-                || !source.isControlledBy(event.getPlayerId())) {
+        if (!((AddCountersEvent) event).hasCounters(CounterType.CHARGE, source.getControllerId())) {
             return false;
         }
         Permanent permanent = game.getPermanent(event.getTargetId());
@@ -83,7 +83,7 @@ class LtCmdrGeordiLaForgeEffect extends ReplacementEffectImpl {
 
     @Override
     public boolean replaceEvent(GameEvent event, Ability source, Game game) {
-        event.setAmountForCounters(CardUtil.overflowMultiply(event.getAmount(), 2), true);
+        ((AddCountersEvent) event).multiply(CounterType.CHARGE, source.getControllerId(), 2);
         return false;
     }
 }

@@ -27,6 +27,7 @@ import mage.filter.predicate.*;
 import mage.filter.predicate.mageobject.*;
 import mage.filter.predicate.permanent.*;
 import mage.game.Game;
+import mage.game.events.CountersAddedEvent;
 import mage.game.events.GameEvent;
 import mage.abilities.hint.common.StrangeNewWorldsHint;
 import mage.game.permanent.Permanent;
@@ -84,11 +85,14 @@ class ChekovAndMcCoyTriggeredAbility extends TriggeredAbilityImpl {
     public boolean checkEventType(GameEvent event, Game game) { return event.getType() == GameEvent.EventType.COUNTERS_ADDED; }
     @Override
     public boolean checkTrigger(GameEvent event, Game game) {
-        if (!event.getTargetId().equals(getSourceId()) || !event.getPlayerId().equals(getControllerId())
-                || !CounterType.P1P1.getName().equals(event.getData()) || event.getAmount() <= 0) {
+        if (!event.getTargetId().equals(getSourceId())) {
             return false;
         }
-        getEffects().setValue("amount", event.getAmount());
+        int amount = ((CountersAddedEvent) event).getAmount(CounterType.P1P1, getControllerId());
+        if (amount <= 0) {
+            return false;
+        }
+        getEffects().setValue("amount", amount);
         return true;
     }
 }

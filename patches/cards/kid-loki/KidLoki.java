@@ -19,6 +19,8 @@ import mage.filter.common.FilterControlledCreaturePermanent;
 import mage.filter.predicate.ObjectSourcePlayer;
 import mage.filter.predicate.ObjectSourcePlayerPredicate;
 import mage.game.Game;
+import mage.game.events.AddCountersEvent;
+import mage.game.events.CountersAddedEvent;
 import mage.game.events.GameEvent;
 import mage.game.permanent.Permanent;
 import mage.watchers.Watcher;
@@ -94,8 +96,7 @@ class KidLokiWatcher extends Watcher {
     @Override
     public void watch(GameEvent event, Game game) {
         if (event.getType() != GameEvent.EventType.COUNTERS_ADDED
-                || event.getAmount() < 1
-                || !CounterType.P1P1.getName().equals(event.getData())) {
+                || !((CountersAddedEvent) event).hasCounters(CounterType.P1P1)) {
             return;
         }
         Permanent permanent = game.getPermanent(event.getTargetId());
@@ -106,8 +107,12 @@ class KidLokiWatcher extends Watcher {
             offset++;
         }
         if (permanent != null) {
-            map.computeIfAbsent(event.getPlayerId(), x -> new HashSet<>())
-                    .add(new MageObjectReference(permanent, game, offset));
+            for (AddCountersEvent.CounterEntry entry : ((CountersAddedEvent) event).getCounters()) {
+                if (entry.getCount() > 0 && entry.getPlayerId() != null && CounterType.P1P1.getName().equals(entry.getCounterName())) {
+                    map.computeIfAbsent(entry.getPlayerId(), x -> new HashSet<>())
+                            .add(new MageObjectReference(permanent, game, offset));
+                }
+            }
         }
     }
 

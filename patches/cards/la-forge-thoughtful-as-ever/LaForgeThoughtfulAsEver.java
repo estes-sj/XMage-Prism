@@ -27,6 +27,8 @@ import mage.filter.predicate.*;
 import mage.filter.predicate.mageobject.*;
 import mage.filter.predicate.permanent.*;
 import mage.game.Game;
+import mage.game.events.AddCountersEvent;
+import mage.game.events.CountersAddedEvent;
 import mage.game.events.GameEvent;
 import mage.abilities.hint.common.StrangeNewWorldsHint;
 import mage.game.permanent.Permanent;
@@ -77,8 +79,12 @@ class LaForgeThoughtfulAsEverWatcher extends Watcher {
     public void watch(GameEvent event, Game game) {
         if (event.getType() != GameEvent.EventType.COUNTERS_ADDED || event.getAmount() <= 0) return;
         Permanent permanent = game.getPermanent(event.getTargetId());
-        if (permanent != null) {
-            counted.computeIfAbsent(event.getPlayerId(), k -> new HashSet<>()).add(new MageObjectReference(permanent, game));
+        if (permanent == null) return;
+        // one event lists every player who put counters on the permanent
+        for (AddCountersEvent.CounterEntry entry : ((CountersAddedEvent) event).getCounters()) {
+            if (entry.getCount() > 0 && entry.getPlayerId() != null) {
+                counted.computeIfAbsent(entry.getPlayerId(), k -> new HashSet<>()).add(new MageObjectReference(permanent, game));
+            }
         }
     }
     int count(UUID playerId, Game game) {

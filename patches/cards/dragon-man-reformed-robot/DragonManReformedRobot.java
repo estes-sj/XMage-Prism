@@ -141,7 +141,7 @@ class DragonManGraveyardEffect extends AsThoughEffectImpl {
         Costs<Cost> costs = new CostsImpl<>();
         costs.add(new DiscardCardCost());
         // shortcut: uses the Default alternate-cast identifier (no new MageIdentifier in the engine), so it would share its cost with another Default alternate cast of this card; upgrade if that ever matters
-        controller.setCastSourceIdWithAlternateMana(objectId, new ManaCostsImpl<>("{2}{W}{U}"), costs);
+        controller.setCastSourceIdWithAlternateCosts(objectId, new ManaCostsImpl<>("{2}{W}{U}"), costs);
         return true;
     }
 }

@@ -27,6 +27,7 @@ import mage.filter.predicate.*;
 import mage.filter.predicate.mageobject.*;
 import mage.filter.predicate.permanent.*;
 import mage.game.Game;
+import mage.game.events.AddCountersEvent;
 import mage.game.events.GameEvent;
 import mage.abilities.hint.common.StrangeNewWorldsHint;
 import mage.game.permanent.Permanent;
@@ -99,14 +100,14 @@ class BradBoimlerEagerEnsignReplacement extends ReplacementEffectImpl {
     public boolean checksEventType(GameEvent event, Game game) { return event.getType() == GameEvent.EventType.ADD_COUNTERS; }
     @Override
     public boolean applies(GameEvent event, Ability source, Game game) {
-        if (event.getAmount() <= 0) return false;
+        if (!((AddCountersEvent) event).hasCounters()) return false;
         Permanent permanent = game.getPermanent(event.getTargetId());
         if (permanent == null) permanent = game.getPermanentEntering(event.getTargetId());
         return permanent != null && permanent.isControlledBy(source.getControllerId());
     }
     @Override
     public boolean replaceEvent(GameEvent event, Ability source, Game game) {
-        event.setAmountForCounters(CardUtil.overflowInc(event.getAmount(), 1), true);
+        ((AddCountersEvent) event).addPerCounterType(null, null, 1);
         return false;
     }
 }
