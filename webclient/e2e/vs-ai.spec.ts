@@ -37,12 +37,16 @@ test('Undo is offered after tapping a land and asks the engine to undo', async (
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
-  for (let i = 0; i < 160 && !(await land.isVisible()); i++) {
-    if (await page.getByRole('button', { name: 'Keep', exact: true }).isVisible()) await page.getByRole('button', { name: 'Keep', exact: true }).click()
-    else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible()) await page.locator('.seat.mine .player-panel.hl-target .pp-head').click() // go first
+  // timed, not counted: on a slow runner the computer's turns used up a count of rounds and nothing passed on after it
+  const until = Date.now() + 240_000
+  for (let i = 0; Date.now() < until && !(await land.isVisible()); i++) {
+    // a button can show disabled for a moment while the prompt changes: a short click that fails is retried on the next round
+    const quick = { timeout: 2000 }
+    if (await page.getByRole('button', { name: 'Keep', exact: true }).isVisible()) await page.getByRole('button', { name: 'Keep', exact: true }).click(quick).catch(() => undefined)
+    else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible()) await page.locator('.seat.mine .player-panel.hl-target .pp-head').click(quick).catch(() => undefined) // go first
     // the computer's Chain Lightning offers to copy it back for {R}{R}: no
-    else if (await page.getByRole('button', { name: 'No', exact: true }).isVisible()) await page.getByRole('button', { name: 'No', exact: true }).click()
-    else if (i % 6 === 5) await skip(page, /To your turn/) // let the computer's turn pass
+    else if (await page.getByRole('button', { name: 'No', exact: true }).isVisible()) await page.getByRole('button', { name: 'No', exact: true }).click(quick).catch(() => undefined)
+    else if (i % 6 === 5) await skip(page, /To your turn/).catch(() => undefined) // let the computer's turn pass
     await page.waitForTimeout(500)
   }
   await land.click()
