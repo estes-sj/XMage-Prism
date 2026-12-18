@@ -2,7 +2,7 @@ import { PrismBadge } from '../../components/PrismBadge'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { flyIn } from '../../lib/deckFlight'
-import type { CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
+import type { Bracket, CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
 import { count, entryKey, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
@@ -22,10 +22,12 @@ interface Props {
   moveLabel: string
   sets: SetInfo[]
   onPreview: (card: CardResult | null) => void
+  /** the deck's Commander bracket, for the Bracket sort; null hides it */
+  bracket?: Bracket | null
 }
 
 /** A deck list as the original shows it: columns of overlapping cards, or a plain list, sorted by type, cost, colour or rarity. */
-export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrint, moveLabel, sets, onPreview }: Props) {
+export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrint, moveLabel, sets, onPreview, bracket }: Props) {
   const [sort, setSort] = useState<SortBy>('type')
   const [images, setImages] = useState(true)
   const [picking, setPicking] = useState<DeckEntry | null>(null)
@@ -92,7 +94,8 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
       onMove(d.key, true)
     }
   }
-  const groups = groupDeck(entries, sort)
+  const by = sort === 'bracket' && !bracket ? 'type' : sort
+  const groups = groupDeck(entries, by, bracket)
 
   const controls = (e: DeckEntry) => (
     <div className="deck-card-buttons">
@@ -115,8 +118,8 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
           {title} <span className="muted">({count(entries)})</span>
         </h3>
         <span className="spacer" />
-        <select value={sort} onChange={(e) => setSort(e.target.value as SortBy)} aria-label="Sort by">
-          {SORTS.map((s) => (
+        <select value={by} onChange={(e) => setSort(e.target.value as SortBy)} aria-label="Sort by">
+          {SORTS.filter((s) => s.id !== 'bracket' || bracket).map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
             </option>

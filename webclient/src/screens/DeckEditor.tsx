@@ -521,8 +521,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             )}
           </section>
           <div className="deck-columns">
-            <DeckView title="Deck" zone="main" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} />
-            <DeckView title="Sideboard" zone="side" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} />
+            <DeckView title="Deck" zone="main" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} bracket={bracket} />
+            <DeckView title="Sideboard" zone="side" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} bracket={bracket} />
           </div>
           <TokensPanel deck={deck} onPreview={setTokenPreview} onChoose={(v, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== v.name || (t.pt ?? null) !== v.pt) }))} />
         </main>

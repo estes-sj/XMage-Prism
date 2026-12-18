@@ -1,7 +1,7 @@
 import { Spinner } from '../components/Loading'
 import { useEffect, useRef, useState } from 'react'
 import { fixtureNames } from '../demo/Demo'
-import { useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
+import { COFFEE_URL, useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
 import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
 import type { Card } from '../protocol/messages'
@@ -295,13 +295,17 @@ export function Login() {
               </a>
             ))}
         </div>
-        {docs && (
-          <div className="lfoot small-text">
+        <div className="lfoot small-text">
+          {docs && (
             <a href={docs} target="_blank" rel="noopener noreferrer" data-testid="docs-link">
               Documentation
             </a>
-          </div>
-        )}
+          )}
+          {docs && ' · '}
+          <a href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
+            Buy me a coffee
+          </a>
+        </div>
       </div>
       {forgot && <ForgotPassword onClose={() => setForgot(false)} />}
     </div>

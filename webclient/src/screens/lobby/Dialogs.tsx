@@ -3,7 +3,7 @@ import { useStore } from '../../state/store'
 import { Modal } from '../../components/game/Modal'
 import { PROTOCOL_VERSION } from '../../protocol/messages'
 import { MAX_IMAGES, toPicture, type Picture } from '../../lib/feedbackImages'
-import { useDocsUrl } from '../../lib/useDocs'
+import { COFFEE_URL, useDocsUrl } from '../../lib/useDocs'
 import { CHANGES } from '../../changelog'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
@@ -43,13 +43,16 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <p>A browser client for the XMage rules engine. Courtesy of BetaSteward and the XMage developers, xmage.today.</p>
-      {docs && (
-        <p>
+      <p>
+        {docs && (
           <a className="button" href={docs} target="_blank" rel="noopener noreferrer">
             Documentation
           </a>
-        </p>
-      )}
+        )}{' '}
+        <a className="button" href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
+          Buy me a coffee
+        </a>
+      </p>
       <p className="muted small-text">{DEVS} and hundreds of other developers, see github.com/magefree/mage/graphs/contributors.</p>
       <p className="muted small-text">Card images from Scryfall. Magic: The Gathering is © Wizards of the Coast; this project is not affiliated with them.</p>
     </Modal>

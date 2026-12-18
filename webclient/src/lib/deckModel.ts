@@ -1,4 +1,4 @@
-import type { CardResult, DeckEntry, TokenPrint } from '../protocol/dto'
+import type { Bracket, CardResult, DeckEntry, TokenPrint } from '../protocol/dto'
 import type { Card } from '../protocol/messages'
 
 export interface Deck {
@@ -79,7 +79,7 @@ export function deckColors(deck: Pick<Deck, 'main' | 'side'>): string {
   return [...'WUBRG'].filter((ch) => found.has(ch)).join('')
 }
 
-export type SortBy ='type' | 'cost' | 'color' | 'rarity' | 'name'
+export type SortBy = 'type' | 'cost' | 'color' | 'rarity' | 'name' | 'bracket'
 
 export const SORTS: { id: SortBy; label: string }[] = [
   { id: 'type', label: 'Card type' },
@@ -87,10 +87,14 @@ export const SORTS: { id: SortBy; label: string }[] = [
   { id: 'color', label: 'Color' },
   { id: 'rarity', label: 'Rarity' },
   { id: 'name', label: 'Name (A to Z)' },
+  { id: 'bracket', label: 'Bracket' },
 ]
 
+/** the bracket piles, in order: what pushes a Commander deck up first */
+const BRACKET_PILES = ['Game Changer', 'Mass land denial', 'Extra turn', 'Other']
+
 /** The entries in columns, like the original's piles: each column a heading and its cards in name order. */
-export function groupDeck(list: DeckEntry[], by: SortBy): { title: string; entries: DeckEntry[] }[] {
+export function groupDeck(list: DeckEntry[], by: SortBy, bracket?: Bracket | null): { title: string; entries: DeckEntry[] }[] {
   const groups = new Map<string, DeckEntry[]>()
   const put = (title: string, e: DeckEntry) => groups.set(title, [...(groups.get(title) ?? []), e])
   for (const e of list) {
@@ -108,6 +112,9 @@ export function groupDeck(list: DeckEntry[], by: SortBy): { title: string; entri
       case 'rarity':
         put(c?.rarity || '?', e)
         break
+      case 'bracket':
+        put(bracket?.gameChangers.includes(e.name) ? 'Game Changer' : bracket?.landDenial.includes(e.name) ? 'Mass land denial' : bracket?.extraTurns.includes(e.name) ? 'Extra turn' : 'Other', e)
+        break
       default:
         put(e.name[0]?.toUpperCase() ?? '?', e)
     }
@@ -115,6 +122,7 @@ export function groupDeck(list: DeckEntry[], by: SortBy): { title: string; entri
   const order = (t: string): number => {
     if (by === 'type') return (TYPE_ORDER as readonly string[]).indexOf(t) + (t === 'Other' ? 50 : 0)
     if (by === 'rarity') return RARITIES.indexOf(t)
+    if (by === 'bracket') return BRACKET_PILES.indexOf(t)
     if (by === 'color') return ['White', 'Blue', 'Black', 'Red', 'Green', 'Multicolor', 'Colorless', 'Land'].indexOf(t)
     return t === 'Land' ? 99 : t.charCodeAt(0)
   }

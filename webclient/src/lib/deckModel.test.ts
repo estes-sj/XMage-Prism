@@ -88,6 +88,14 @@ describe('groupDeck by name', () => {
   })
 })
 
+describe('groupDeck by bracket', () => {
+  it('puts Game Changers, land denial and extra turns in their own piles first', () => {
+    const bracket = { bracket: 4, why: '', gameChangers: ['Sol Ring'], landDenial: ['Armageddon'], extraTurns: ['Time Warp'] }
+    const groups = groupDeck([entry(1, card({ name: 'Forest' })), entry(1, card({ name: 'Time Warp' })), entry(1, card({ name: 'Armageddon' })), entry(1, card({ name: 'Sol Ring' }))], 'bracket', bracket)
+    expect(groups.map((g) => g.title)).toEqual(['Game Changer', 'Mass land denial', 'Extra turn', 'Other'])
+  })
+})
+
 describe('faceOf', () => {
   it('takes the commander after the blank line, else the most played spell', () => {
     expect(faceOf('1 Sol Ring\n99 Forest\n\n1 Atraxa, Praetors\' Voice')).toBe("Atraxa, Praetors' Voice")

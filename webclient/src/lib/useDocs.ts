@@ -42,6 +42,9 @@ function loadConfig(): Promise<ServerConfig> {
   return loaded
 }
 
+/** The project's tip jar, linked on the login page and in About. */
+export const COFFEE_URL = 'https://buymeacoffee.com/samuelestem'
+
 /** Where the documentation is: the server's DOCS_URL, else the project's docs site. */
 const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || DOCS)
 
