@@ -12,13 +12,13 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **200 cards**.
+Prism implements **201 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
 The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the color words, basic land types or creature types in a card's printed abilities, its type line and the rules text you see. A card whose own code checks a color, such as Throne of Bone's "black spell", keeps its old meaning, and so does a token an ability makes ("create a 2/2 black Zombie token" still makes a black Zombie).
 
-Ghostly Flame makes black and red sources deal colorless damage for protection only. A shield that prevents damage from a source of a chosen color, such as Circle of Protection: Red, still sees the source's color. Whippoorwill stops damage from being redirected by most redirection effects, but not by a few cards that move damage in their own way, such as Palisade Giant. Shaman's Trance gives no permission by itself: with flashback, Yawgmoth's Will and other cards that let you play from your graveyard, it lets you use other players' graveyards too.
+Ghostly Flame makes black and red sources deal colorless damage for protection only. A shield that prevents damage from a source of a chosen color, such as Circle of Protection: Red, still sees the source's color. Whippoorwill stops damage from being redirected by most redirection effects, but not by a few cards that move damage in their own way, such as Palisade Giant. Shaman's Trance gives no permission by itself: with flashback, Yawgmoth's Will and other cards that let you play from your graveyard, it lets you use other players' graveyards too. A creature cast face down with Illusionary Mask turns face up at the start of combat damage when it is attacking or blocking, and its spell is logged as cast using Morph.
 
 ### Reality Fracture (FRA): 4 cards
 
@@ -358,10 +358,11 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Quarum Trench Gnomes](https://scryfall.com/card/leg/162/quarum-trench-gnomes) | LEG 162 | Creature — Gnome | — |
 | [Silhouette](https://scryfall.com/card/leg/77/silhouette) | LEG 77 | Instant | — |
 
-### Limited Edition Alpha (LEA): 2 cards
+### Limited Edition Alpha (LEA): 3 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
+| [Illusionary Mask](https://scryfall.com/card/lea/249/illusionary-mask) | LEA 249 | Artifact | — |
 | [Magical Hack](https://scryfall.com/card/lea/63/magical-hack) | LEA 63 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 | [Sleight of Mind](https://scryfall.com/card/lea/78/sleight-of-mind) | LEA 78 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 
@@ -424,9 +425,9 @@ those cards during previews, so wait for release before starting it.
 | Foreign Black Border | FBB | 1994-04-11 | 3 of 296 | Blocked: 3 ante cards |
 | Revised Edition | 3ED | 1994-04-11 | 3 of 296 | Blocked: 3 ante cards |
 | Arabian Nights | ARN | 1993-12-17 | 1 of 78 | Blocked: Shahrazad (subgame card) |
-| Unlimited Edition | 2ED | 1993-12-01 | 4 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
-| Limited Edition Beta | LEB | 1993-10-04 | 4 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
-| Limited Edition Alpha | LEA | 1993-08-05 | 4 of 290 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change) |
+| Unlimited Edition | 2ED | 1993-12-01 | 3 of 292 | Blocked: 3 ante cards |
+| Limited Edition Beta | LEB | 1993-10-04 | 3 of 292 | Blocked: 3 ante cards |
+| Limited Edition Alpha | LEA | 1993-08-05 | 3 of 290 | Blocked: 3 ante cards |
 
 ## Request a card
 

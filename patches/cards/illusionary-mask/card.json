@@ -1,0 +1,13 @@
+{
+  "name": "Illusionary Mask",
+  "oracleId": "05ac866d-0405-4d25-986a-c10fcfc097e6",
+  "set": "LEA",
+  "setClass": "LimitedEditionAlpha",
+  "number": "249",
+  "rarity": "RARE",
+  "class": "mage.cards.i.IllusionaryMask",
+  "source": "prism",
+  "tests": [
+    "IllusionaryMaskTest"
+  ]
+}

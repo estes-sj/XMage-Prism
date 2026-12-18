@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-17',
     items: [
+      feature('Illusionary Mask (Alpha, Beta, Unlimited) now plays, with the ◆ badge: pay {X} to cast a creature from your hand face down as a 2/2 for free, if the mana you paid could have cast it; it turns face up when it would deal or be dealt damage or become tapped'),
       feature('The game engine is updated to XMage as of December 17, with its newest fixes, such as commanders that are mutated, melded or phased out'),
       feature('Shaman\'s Trance (Judgment) now plays, with the ◆ badge, which finishes Judgment: for a turn, flashback, Yawgmoth\'s Will and other ways to play from your graveyard reach other players\' graveyards too, and they can\'t play from their own'),
       feature('Two more old cards XMage did not have yet now play, each with the ◆ badge, which finishes The Dark: Ghostly Flame (Ice Age), which turns black and red damage colorless so protection does not stop it, and Whippoorwill (The Dark), whose target\'s damage can\'t be prevented or redirected and which is exiled if it dies'),
