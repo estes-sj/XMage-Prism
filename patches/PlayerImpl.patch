@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/players/PlayerImpl.java b/Mage/src/main/java/mage/players/PlayerImpl.java
-index 3fcd001620..e14b96c5cb 100644
+index 3fcd001620..16f6e633a9 100644
 --- a/Mage/src/main/java/mage/players/PlayerImpl.java
 +++ b/Mage/src/main/java/mage/players/PlayerImpl.java
 @@ -869,7 +869,7 @@ public abstract class PlayerImpl implements Player, Serializable {
@@ -45,6 +45,15 @@ index 3fcd001620..e14b96c5cb 100644
      }
  
      @Override
+@@ -2490,7 +2501,7 @@ public abstract class PlayerImpl implements Player, Serializable {
+ 
+     private int checkProtectionAbilities(GameEvent event, UUID attackerId, Ability source, Game game) {
+         MageObject attacker = game.getObject(attackerId);
+-        if (attacker != null && hasProtectionFrom(attacker, game)) {
++        if (attacker != null && mage.abilities.common.ColorlessDamageSourcesAbility.checkDamageSource(attacker, game, () -> hasProtectionFrom(attacker, game))) {
+             GameEvent preventEvent = new PreventDamageEvent(playerId, attackerId, source, playerId, event.getAmount(), ((DamageEvent) event).isCombatDamage());
+             if (!game.replaceEvent(preventEvent)) {
+                 int preventedDamage = event.getAmount();
 @@ -3236,6 +3247,9 @@ public abstract class PlayerImpl implements Player, Serializable {
              game.fireEvent(event.createFlippedEvent());
              results.add(event.isWinnable() ? event.getResult() == event.getChosen() : event.getResult());

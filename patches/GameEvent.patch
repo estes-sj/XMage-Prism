@@ -1,8 +1,22 @@
 diff --git a/Mage/src/main/java/mage/game/events/GameEvent.java b/Mage/src/main/java/mage/game/events/GameEvent.java
-index db7a2d4cfa..2b2b02b755 100644
+index db7a2d4cfa..2349bb0c87 100644
 --- a/Mage/src/main/java/mage/game/events/GameEvent.java
 +++ b/Mage/src/main/java/mage/game/events/GameEvent.java
-@@ -430,6 +430,11 @@ public class GameEvent implements Serializable {
+@@ -38,6 +38,13 @@ public class GameEvent implements Serializable {
+         //Game events
+         BEGINNING,
+         PREVENT_DAMAGE, PREVENTED_DAMAGE,
++        /* REDIRECT_DAMAGE (fork: Prism, Whippoorwill)
++         a redirection effect would deal damage to another permanent or player instead
++         targetId    id of the permanent or player the damage would have been dealt to
++         sourceId    sourceId of the redirection effect's ability
++         amount      amount of damage to redirect
++         */
++        REDIRECT_DAMAGE,
+         //Turn-based events
+         PLAY_TURN, EXTRA_TURN,
+         BEGIN_TURN, // event fired on actual begin of turn.
+@@ -430,6 +437,11 @@ public class GameEvent implements Serializable {
          PROLIFERATE, PROLIFERATED,
          FATESEALED,
          FLIP_COIN, FLIP_COINS, COIN_FLIPPED,
@@ -14,7 +28,7 @@ index db7a2d4cfa..2b2b02b755 100644
          REPLACE_ROLLED_DIE, // for Clam-I-Am workaround only
          ROLL_DIE, DIE_ROLLED,
          ROLL_DICE, DICE_ROLLED,
-@@ -668,6 +673,13 @@ public class GameEvent implements Serializable {
+@@ -668,6 +680,13 @@ public class GameEvent implements Serializable {
           flag        not used for this event
           */
          FACE_VILLAINOUS_CHOICE,

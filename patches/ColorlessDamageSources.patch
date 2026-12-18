@@ -1,0 +1,63 @@
+diff --git a/Mage/src/main/java/mage/abilities/common/ColorlessDamageSourcesAbility.java b/Mage/src/main/java/mage/abilities/common/ColorlessDamageSourcesAbility.java
+new file mode 100644
+index 0000000000..ab311316f3
+--- /dev/null
++++ b/Mage/src/main/java/mage/abilities/common/ColorlessDamageSourcesAbility.java
+@@ -0,0 +1,57 @@
++package mage.abilities.common;
++
++import mage.MageObject;
++import mage.ObjectColor;
++import mage.abilities.StaticAbility;
++import mage.constants.Zone;
++import mage.game.Game;
++import mage.game.permanent.Permanent;
++
++import java.util.function.Supplier;
++
++/**
++ * Ghostly Flame: "Black and/or red permanents and spells are colorless sources of damage."
++ * The object keeps its colors; only a check made of it as a source of damage sees it as colorless.
++ * shortcut: only protection from damage uses this, not prevention effects that look at a source's color
++ * (Circle of Protection), upgrade if such a card needs it.
++ *
++ * @author Prism
++ */
++public class ColorlessDamageSourcesAbility extends StaticAbility {
++
++    public ColorlessDamageSourcesAbility() {
++        super(Zone.BATTLEFIELD, null);
++    }
++
++    protected ColorlessDamageSourcesAbility(final ColorlessDamageSourcesAbility ability) {
++        super(ability);
++    }
++
++    @Override
++    public ColorlessDamageSourcesAbility copy() {
++        return new ColorlessDamageSourcesAbility(this);
++    }
++
++    @Override
++    public String getRule() {
++        return "Black and/or red permanents and spells are colorless sources of damage.";
++    }
++
++    /**
++     * Runs a check of the source of damage, with a black or red source seen as colorless while one of these is on the battlefield.
++     */
++    public static <T> T checkDamageSource(MageObject source, Game game, Supplier<T> check) {
++        ObjectColor color = source == null ? null : source.getColor(game);
++        if (color == null || !(color.isBlack() || color.isRed()) || game.getBattlefield().getAllActivePermanents().stream()
++                .map(p -> p.getAbilities(game)).noneMatch(a -> a.containsClass(ColorlessDamageSourcesAbility.class))) {
++            return check.get();
++        }
++        ObjectColor printed = color.copy();
++        color.setColor(ObjectColor.COLORLESS);
++        try {
++            return check.get();
++        } finally {
++            color.setColor(printed);
++        }
++    }
++}

@@ -1,0 +1,15 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/RedirectionEffect.java b/Mage/src/main/java/mage/abilities/effects/RedirectionEffect.java
+index fca946b6c6..6d85811ac3 100644
+--- a/Mage/src/main/java/mage/abilities/effects/RedirectionEffect.java
++++ b/Mage/src/main/java/mage/abilities/effects/RedirectionEffect.java
+@@ -73,6 +73,10 @@ public abstract class RedirectionEffect extends ReplacementEffectImpl {
+         if (!canRedirectTo(redirectTarget.getFirstTarget(), game)) {
+             return false;
+         }
++        GameEvent redirectEvent = new GameEvent(GameEvent.EventType.REDIRECT_DAMAGE, event.getTargetId(), source, event.getPlayerId(), damageToRedirect, false);
++        if (game.getContinuousEffects().preventedByRuleModification(redirectEvent, source, game, true)) {
++            return false;
++        }
+         String sourceLogName = source != null ? game.getObject(source).getLogName() + ": " : "";
+         DamageEvent damageEvent = (DamageEvent) event;
+         int restDamage = 0;

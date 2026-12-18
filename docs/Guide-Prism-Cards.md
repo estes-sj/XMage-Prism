@@ -12,11 +12,13 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **197 cards**.
+Prism implements **199 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
 The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the color words, basic land types or creature types in a card's printed abilities, its type line and the rules text you see. A card whose own code checks a color, such as Throne of Bone's "black spell", keeps its old meaning, and so does a token an ability makes ("create a 2/2 black Zombie token" still makes a black Zombie).
+
+Ghostly Flame makes black and red sources deal colorless damage for protection only. A shield that prevents damage from a source of a chosen color, such as Circle of Protection: Red, still sees the source's color. Whippoorwill stops damage from being redirected by most redirection effects, but not by a few cards that move damage in their own way, such as Palisade Giant.
 
 ### Reality Fracture (FRA): 4 cards
 
@@ -321,7 +323,7 @@ The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the 
 | [Taste of Paradise](https://scryfall.com/card/all/100a/taste-of-paradise) | ALL 100a | Sorcery | — |
 | [Undergrowth](https://scryfall.com/card/all/102a/undergrowth) | ALL 102a | Instant | — |
 
-### Ice Age (ICE): 5 cards
+### Ice Age (ICE): 6 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -329,14 +331,16 @@ The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the 
 | [Balduvian Shaman](https://scryfall.com/card/ice/59/balduvian-shaman) | ICE 59 | Creature — Human Cleric Shaman | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 | [Barbarian Guides](https://scryfall.com/card/ice/174/barbarian-guides) | ICE 174 | Creature — Human Barbarian | — |
 | [Chromatic Armor](https://scryfall.com/card/ice/283/chromatic-armor) | ICE 283 | Enchantment — Aura | — |
+| [Ghostly Flame](https://scryfall.com/card/ice/292/ghostly-flame) | ICE 292 | Enchantment | [`ColorlessDamageSources.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ColorlessDamageSources.patch) colorless damage marker<br>[`PermanentImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/PermanentImpl.patch) protection check<br>[`PlayerImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/PlayerImpl.patch) protection check |
 | [Winter's Chill](https://scryfall.com/card/ice/107/winters-chill) | ICE 107 | Instant | — |
 
-### The Dark (DRK): 2 cards
+### The Dark (DRK): 3 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Frankenstein's Monster](https://scryfall.com/card/drk/45/frankensteins-monster) | DRK 45 | Creature — Zombie | — |
 | [Reflecting Mirror](https://scryfall.com/card/drk/106/reflecting-mirror) | DRK 106 | Artifact | — |
+| [Whippoorwill](https://scryfall.com/card/drk/91/whippoorwill) | DRK 91 | Creature — Bird | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) redirect event<br>[`RedirectionEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/RedirectionEffect.patch) fires redirect event |
 
 ### Legends (LEG): 5 cards
 
@@ -405,10 +409,10 @@ those cards during previews, so wait for release before starting it.
 | Mirage | MIR | 1996-10-08 | 0 (1 of 335 added) | Done |
 | Alliances | ALL | 1996-06-10 | 0 (4 of 144 added) | Done |
 | Homelands | HML | 1995-10-01 | 1 of 115 | Blocked: Timmerian Fiends (ante card) |
-| Ice Age | ICE | 1995-06-03 | 2 of 373 | Blocked: Amulet of Quoz (ante card); Ghostly Flame (needs an engine change) |
+| Ice Age | ICE | 1995-06-03 | 1 of 373 | Blocked: Amulet of Quoz (ante card) |
 | Fourth Edition Foreign Black Border | 4BB | 1995-04-01 | 0 (2 of 368 added) | Done |
 | Fourth Edition | 4ED | 1995-04-01 | 0 (2 of 368 added) | Done |
-| The Dark | DRK | 1994-08-01 | 1 of 119 | Blocked: Whippoorwill (needs an engine change) |
+| The Dark | DRK | 1994-08-01 | 0 (3 of 119 added) | Done |
 | Summer Magic / Edgar | SUM | 1994-06-21 | 3 of 296 | Blocked: 3 ante cards |
 | Legends | LEG | 1994-06-01 | 1 of 310 | Blocked: Falling Star (dexterity card) |
 | Foreign Black Border | FBB | 1994-04-11 | 3 of 296 | Blocked: 3 ante cards |

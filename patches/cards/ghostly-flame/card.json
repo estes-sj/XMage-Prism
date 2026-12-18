@@ -1,0 +1,18 @@
+{
+  "name": "Ghostly Flame",
+  "oracleId": "6a461ca3-7923-4df4-9f15-4072545da117",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "292",
+  "rarity": "RARE",
+  "class": "mage.cards.g.GhostlyFlame",
+  "source": "prism",
+  "tests": [
+    "GhostlyFlameTest"
+  ],
+  "enginePatches": [
+    "ColorlessDamageSources.patch",
+    "PermanentImpl.patch",
+    "PlayerImpl.patch"
+  ]
+}

@@ -1,8 +1,17 @@
 diff --git a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
-index 122c3d0a0c..cc83d81747 100644
+index c96456d764..3478a168f3 100644
 --- a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
 +++ b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
-@@ -2210,6 +2210,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+@@ -1416,7 +1416,7 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+ 
+     private int checkProtectionAbilities(GameEvent event, UUID attackerId, Ability source, Game game) {
+         MageObject attacker = game.getObject(attackerId);
+-        if (attacker != null && hasProtectionFrom(attacker, game)) {
++        if (attacker != null && mage.abilities.common.ColorlessDamageSourcesAbility.checkDamageSource(attacker, game, () -> hasProtectionFrom(attacker, game))) {
+             GameEvent preventEvent = new PreventDamageEvent(this.getId(), attackerId, source, this.getControllerId(), event.getAmount(), ((DamageEvent) event).isCombatDamage());
+             if (!game.replaceEvent(preventEvent)) {
+                 int preventedDamage = event.getAmount();
+@@ -2237,6 +2237,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
          if (name.isEmpty()) {
              if (faceDown) {
                  return GameLog.getNeutralColoredText("face down creature");
