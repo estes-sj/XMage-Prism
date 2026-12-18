@@ -1,0 +1,16 @@
+diff --git a/Mage/src/main/java/mage/abilities/effects/common/ruleModifying/PlayFromGraveyardControllerEffect.java b/Mage/src/main/java/mage/abilities/effects/common/ruleModifying/PlayFromGraveyardControllerEffect.java
+index 1a7aef2a19..c73b6fe084 100644
+--- a/Mage/src/main/java/mage/abilities/effects/common/ruleModifying/PlayFromGraveyardControllerEffect.java
++++ b/Mage/src/main/java/mage/abilities/effects/common/ruleModifying/PlayFromGraveyardControllerEffect.java
+@@ -107,9 +107,9 @@ public class PlayFromGraveyardControllerEffect extends AsThoughEffectImpl {
+             return false;
+         }
+ 
+-        // must be your card
++        // must be your card (or Shaman's Trance lets another player's graveyard count as yours)
+         Player player = game.getPlayer(cardToCheck.getOwnerId());
+-        if (player == null || !player.getId().equals(playerId)) {
++        if (player == null || !player.getId().equals(playerId) && !mage.util.OtherGraveyards.asYours(cardToCheck, playerId, game)) {
+             return false;
+         }
+ 

@@ -12,13 +12,13 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **199 cards**.
+Prism implements **200 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
 The text-changing cards (Sleight of Mind, Magical Hack and the rest) change the color words, basic land types or creature types in a card's printed abilities, its type line and the rules text you see. A card whose own code checks a color, such as Throne of Bone's "black spell", keeps its old meaning, and so does a token an ability makes ("create a 2/2 black Zombie token" still makes a black Zombie).
 
-Ghostly Flame makes black and red sources deal colorless damage for protection only. A shield that prevents damage from a source of a chosen color, such as Circle of Protection: Red, still sees the source's color. Whippoorwill stops damage from being redirected by most redirection effects, but not by a few cards that move damage in their own way, such as Palisade Giant.
+Ghostly Flame makes black and red sources deal colorless damage for protection only. A shield that prevents damage from a source of a chosen color, such as Circle of Protection: Red, still sees the source's color. Whippoorwill stops damage from being redirected by most redirection effects, but not by a few cards that move damage in their own way, such as Palisade Giant. Shaman's Trance gives no permission by itself: with flashback, Yawgmoth's Will and other cards that let you play from your graveyard, it lets you use other players' graveyards too.
 
 ### Reality Fracture (FRA): 4 cards
 
@@ -282,6 +282,12 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | --- | --- | --- | --- |
 | [Artificial Evolution](https://scryfall.com/card/ons/67/artificial-evolution) | ONS 67 | Instant | [`TextChange.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/TextChange.patch) swaps a word in an ability<br>[`ChangeTextTargetEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/ChangeTextTargetEffect.patch) text-changing effect |
 
+### Judgment (JUD): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Shaman's Trance](https://scryfall.com/card/jud/98/shamans-trance) | JUD 98 | Instant | [`OtherGraveyards.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/OtherGraveyards.patch) other graveyards count as yours<br>[`SpellAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/SpellAbility.patch) flashback from them<br>[`PlayFromGraveyardControllerEffect.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/PlayFromGraveyardControllerEffect.patch) Yawgmoth's Will from them |
+
 ### Torment (TOR): 1 card
 
 | Card | Printing | Type | Engine patch |
@@ -400,7 +406,7 @@ those cards during previews, so wait for release before starting it.
 | Fifth Dawn | 5DN | 2004-06-04 | 0 (1 of 165 added) | Done |
 | Eighth Edition | 8ED | 2003-07-28 | 0 (1 of 342 added) | Done |
 | Onslaught | ONS | 2002-10-07 | 0 (1 of 335 added) | Done |
-| Judgment | JUD | 2002-05-27 | 1 of 143 | Blocked: Shaman's Trance (needs an engine change) |
+| Judgment | JUD | 2002-05-27 | 0 (1 of 143 added) | Done |
 | Torment | TOR | 2002-02-04 | 0 (1 of 143 added) | Done |
 | Invasion | INV | 2000-10-02 | 0 (1 of 335 added) | Done |
 | Tempest | TMP | 1997-10-14 | 0 (3 of 335 added) | Done |

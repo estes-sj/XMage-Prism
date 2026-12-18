@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/SpellAbility.java b/Mage/src/main/java/mage/abilities/SpellAbility.java
+index 96cf0d43f8..25061b6241 100644
+--- a/Mage/src/main/java/mage/abilities/SpellAbility.java
++++ b/Mage/src/main/java/mage/abilities/SpellAbility.java
+@@ -166,7 +166,7 @@ public class SpellAbility extends ActivatedAbilityImpl {
+ 
+             if (approvingObjects.isEmpty()) {
+                 Card card = game.getCard(sourceId);
+-                if (!(card != null && card.isOwnedBy(playerId))) {
++                if (!(card != null && (card.isOwnedBy(playerId) || mage.util.OtherGraveyards.asYours(card, playerId, game)))) {
+                     return ActivationStatus.getFalse();
+                 }
+             }

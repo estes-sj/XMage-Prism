@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-17',
     items: [
+      feature('Shaman\'s Trance (Judgment) now plays, with the ◆ badge, which finishes Judgment: for a turn, flashback, Yawgmoth\'s Will and other ways to play from your graveyard reach other players\' graveyards too, and they can\'t play from their own'),
       feature('Two more old cards XMage did not have yet now play, each with the ◆ badge, which finishes The Dark: Ghostly Flame (Ice Age), which turns black and red damage colorless so protection does not stop it, and Whippoorwill (The Dark), whose target\'s damage can\'t be prevented or redirected and which is exiled if it dies'),
       feature('Five more cards XMage did not have yet now play, each with the ◆ badge, so their sets are in: Secret of Bloodbending (Avatar: The Last Airbender), Winter, Cynical Opportunist (Duskmourn Commander), Zinnia, Valley\'s Voice (Bloomburrow Commander), Desert Warfare (Modern Horizons 3 Commander) and Cryptic Spires (Double Masters 2022)'),
       feature('Cryptic Spires asks for its two colors as the game begins, in place of circling them while you build the deck'),

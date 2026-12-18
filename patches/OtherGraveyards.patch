@@ -1,0 +1,46 @@
+diff --git a/Mage/src/main/java/mage/util/OtherGraveyards.java b/Mage/src/main/java/mage/util/OtherGraveyards.java
+new file mode 100644
+index 0000000000..580e454d00
+--- /dev/null
++++ b/Mage/src/main/java/mage/util/OtherGraveyards.java
+@@ -0,0 +1,40 @@
++package mage.util;
++
++import mage.cards.Card;
++import mage.constants.Zone;
++import mage.game.Game;
++
++import java.util.UUID;
++
++/**
++ * Shaman's Trance: "You may play lands and cast spells from other players' graveyards this turn
++ * as though those cards were in your graveyard." It gives no permission by itself, it lets a
++ * permission to play from your graveyard (flashback, Yawgmoth's Will) reach other graveyards.
++ * shortcut: covers flashback-style abilities and PlayFromGraveyardControllerEffect, not cards
++ * with their own graveyard check; upgrade such a card when it matters.
++ *
++ * @author Prism
++ */
++public final class OtherGraveyards {
++
++    private static final String KEY = "PrismPlayFromOtherGraveyardsTurn:";
++
++    private OtherGraveyards() {
++    }
++
++    public static void allowThisTurn(UUID playerId, Game game) {
++        game.getState().setValue(KEY + playerId, game.getTurnNum());
++    }
++
++    /**
++     * True if the card is in another player's graveyard and playerId may treat it as in their own this turn.
++     */
++    public static boolean asYours(Card card, UUID playerId, Game game) {
++        if (card == null || playerId == null || card.isOwnedBy(playerId)
++                || game.getState().getZone(card.getMainCard().getId()) != Zone.GRAVEYARD) {
++            return false;
++        }
++        Object turn = game.getState().getValue(KEY + playerId);
++        return turn instanceof Integer && (Integer) turn == game.getTurnNum();
++    }
++}
