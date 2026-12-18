@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **161 cards**.
+Prism implements **166 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -212,6 +212,36 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | --- | --- | --- | --- |
 | [Kid Loki](https://scryfall.com/card/msh/63/kid-loki) | MSH 63 | Legendary Creature — God Hero Villain | — |
 
+### Avatar: The Last Airbender (TLA): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Secret of Bloodbending](https://scryfall.com/card/tla/69/secret-of-bloodbending) | TLA 69 | Sorcery — Lesson | — |
+
+### Duskmourn: House of Horror Commander (DSC): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Winter, Cynical Opportunist](https://scryfall.com/card/dsc/7/winter-cynical-opportunist) | DSC 7 | Legendary Creature — Human Warlock | — |
+
+### Bloomburrow Commander (BLC): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Zinnia, Valley's Voice](https://scryfall.com/card/blc/4/zinnia-valleys-voice) | BLC 4 | Legendary Creature — Bird Bard | — |
+
+### Modern Horizons 3 Commander (M3C): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Desert Warfare](https://scryfall.com/card/m3c/64/desert-warfare) | M3C 64 | Enchantment | — |
+
+### Double Masters 2022 (2X2): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Cryptic Spires](https://scryfall.com/card/2x2/332/cryptic-spires) | 2X2 332 | Land | [`DeckCreationChoice.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/DeckCreationChoice.patch) deck-building choice marker<br>[`GameImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameImpl.patch) asks deck-building choices at game start |
+
 ## Set progress
 
 Work goes from the newest set back. **Missing** counts the printed, Commander-legal cards that neither
@@ -235,13 +265,13 @@ those cards during previews, so wait for release before starting it.
 | Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 (24 of 616 added) | Done |
 | Marvel Super Heroes | MSH | 2026-06-26 | 0 (1 of 281 added) | Done |
 | MagicFest 2026 | PF26 | 2026-01-01 | 0 (1 of 16 added) | Done |
-| Avatar: The Last Airbender | TLA | 2025-11-21 | 1 of 286 | |
-| Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 1 of 80 | |
-| Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 1 of 306 | |
-| Bloomburrow Commander | BLC | 2024-08-02 | 1 of 312 | |
-| Modern Horizons 3 Commander | M3C | 2024-06-14 | 1 of 320 | |
-| Double Masters 2022 | 2X2 | 2022-07-08 | 1 of 332 | |
-| The List | PLST | 2020-09-26 | 8 of 5307 | |
+| Avatar: The Last Airbender | TLA | 2025-11-21 | 0 (1 of 286 added) | Done |
+| Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 0 (1 of 80 added) | Done |
+| Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 0 (1 of 306 added) | Done |
+| Bloomburrow Commander | BLC | 2024-08-02 | 0 (1 of 312 added) | Done |
+| Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 (1 of 320 added) | Done |
+| Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
+| The List | PLST | 2020-09-26 | 7 of 5307 | |
 | Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | |
 | Conspiracy | CNS | 2014-06-06 | 19 of 210 | |
 | Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | |

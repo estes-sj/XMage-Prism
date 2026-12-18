@@ -1,0 +1,13 @@
+{
+  "name": "Desert Warfare",
+  "oracleId": "de301ef8-8ba0-423d-9117-a8492a58d01b",
+  "set": "M3C",
+  "setClass": "ModernHorizons3Commander",
+  "number": "64",
+  "rarity": "RARE",
+  "class": "mage.cards.d.DesertWarfare",
+  "source": "prism",
+  "tests": [
+    "DesertWarfareTest"
+  ]
+}

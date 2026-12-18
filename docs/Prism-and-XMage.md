@@ -37,7 +37,7 @@ applies to upstream's newest code.
 | Computer players | Monte Carlo plays at all (upstream stopped it on its first decision). A tree of fair game copies lets outside bots look ahead without seeing your hand or their next draws |
 | More data for the client | Restricted mana in the pool, where each power and toughness change comes from, restrictions put on a permanent by other cards, a reveal shown right away |
 | Play fixes | Hold priority that lasts until it is used, a Reset blocks button, the token art each player chose, a faster legality check |
-| Engine pieces for Prism cards | Face a dilemma, beam me up limits, crew as though power were tripled, the Thomil planeswalker type, boosts to cards outside the battlefield, coin flip and random choice flags |
+| Engine pieces for Prism cards | Face a dilemma, beam me up limits, crew as though power were tripled, the Thomil planeswalker type, boosts to cards outside the battlefield, coin flip and random choice flags, choices made as you create your deck |
 
 Upstream cards do not use the engine pieces for Prism cards, so they play as before. The fixes apply only to games on a
 Prism server.

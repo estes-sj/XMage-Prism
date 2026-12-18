@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 563c72ef8b..6d3c4116a5 100644
+index 563c72ef8b..3e264bdb34 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
@@ -60,7 +60,25 @@ index 563c72ef8b..6d3c4116a5 100644
      }
  
      @Override
-@@ -1837,6 +1867,8 @@ public abstract class GameImpl implements Game {
+@@ -1345,6 +1375,17 @@ public abstract class GameImpl implements Game {
+             }
+         });
+ 
++        // fork: choices made "as you create your deck" (Cryptic Spires), asked before the libraries are shuffled
++        for (Player player : state.getPlayers().values()) {
++            for (Card card : player.getLibrary().getCards(this)) {
++                for (Ability ability : card.getAbilities(this)) {
++                    if (ability instanceof DeckCreationChoice) {
++                        ((DeckCreationChoice) ability).chooseForDeck(card, player, this);
++                    }
++                }
++            }
++        }
++
+         //20091005 - 103.1
+         if (!gameOptions.skipInitShuffling) { //don't shuffle in test mode for card injection on top of player's libraries
+             for (Player player : state.getPlayers().values()) {
+@@ -1837,6 +1878,8 @@ public abstract class GameImpl implements Game {
          int priorityErrorsCount = 0;
          infiniteLoopCounter = 0;
          int rollbackBookmarkOnPriorityStart = 0;
@@ -69,7 +87,7 @@ index 563c72ef8b..6d3c4116a5 100644
          clearAllBookmarks();
          try {
              applyEffects();
-@@ -1864,12 +1896,15 @@ public abstract class GameImpl implements Game {
+@@ -1864,12 +1907,15 @@ public abstract class GameImpl implements Game {
                                  if (state.getStack().isEmpty()) {
                                      resetLKI();
                                  }
@@ -87,7 +105,7 @@ index 563c72ef8b..6d3c4116a5 100644
                                      if (executingRollback()) {
                                          return;
                                      }
-@@ -1891,6 +1926,7 @@ public abstract class GameImpl implements Game {
+@@ -1891,6 +1937,7 @@ public abstract class GameImpl implements Game {
                              if (!state.getStack().isEmpty()) {
                                  //20091005 - 115.4
                                  resolve();
@@ -95,7 +113,7 @@ index 563c72ef8b..6d3c4116a5 100644
                                  checkConcede();
                                  applyEffects();
                                  state.getPlayers().resetPassed();
-@@ -1926,6 +1962,7 @@ public abstract class GameImpl implements Game {
+@@ -1926,6 +1973,7 @@ public abstract class GameImpl implements Game {
                          // rollback to prev state
                          GameState restoredState = restoreState(rollbackBookmarkOnPriorityStart, "Game error: " + e);
                          rollbackBookmarkOnPriorityStart = 0;
@@ -103,7 +121,7 @@ index 563c72ef8b..6d3c4116a5 100644
                          if (restoredState != null) {
                              this.informPlayers(String.format("Auto-restored to %s due game error: %s", restoredState, e));
                          } else {
-@@ -4347,7 +4384,8 @@ public abstract class GameImpl implements Game {
+@@ -4347,7 +4395,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-17',
     items: [
+      feature('Five more cards XMage did not have yet now play, each with the ◆ badge, so their sets are in: Secret of Bloodbending (Avatar: The Last Airbender), Winter, Cynical Opportunist (Duskmourn Commander), Zinnia, Valley\'s Voice (Bloomburrow Commander), Desert Warfare (Modern Horizons 3 Commander) and Cryptic Spires (Double Masters 2022)'),
+      feature('Cryptic Spires asks for its two colors as the game begins, in place of circling them while you build the deck'),
       feature('Kid Loki, the one Marvel Super Heroes card XMage did not have yet, now plays with the ◆ badge, so the whole set is in'),
       feature('The 24 Marvel Super Heroes Commander cards that XMage did not have yet now play, each with the ◆ badge, so the whole set is in: Cosmic Crucible, Dragon Man, Reformed Robot, First Family, Hawkeye, Avenging Archer, Helmut Zemo, Mastermind, Heroic Sacrifice, Hulkling, Young Avenger, Impossible Man, Klaw, Master of Sound, Lockjaw, Slobbering Teleporter, Loki, Lord of Misrule, Love on the Battlefield, Molten Lavamancer, Negative Zone Portal, Nick Fury, Spymaster, Pick Up the Pace, Power Pack, Puppet Master, String Puller, Quantum Reduction, Silver Surfer, Cosmic Voyager, Strategic Intervention, Virtual Assistant, Whirlwind, Killer Cyclone and Willie Lumpkin, Postman'),
       feature('The 9 cards from The Hobbit that XMage did not have yet now play, each with the ◆ badge, so the whole set is in: Bifur, Melodic Rider, Galion, Elvenking\'s Butler, Gollum, Riddle Master, Old Fat Spider Can\'t See Me, Rhovanion Rampager, Roads Go Ever, Ever On, Silvan Reveler, Supper for Spiders and Uncover the Moon-Letters'),

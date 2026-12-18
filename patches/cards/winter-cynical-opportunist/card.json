@@ -1,0 +1,13 @@
+{
+  "name": "Winter, Cynical Opportunist",
+  "oracleId": "e70a01dd-4dbe-4811-ac93-1c6d0142e06e",
+  "set": "DSC",
+  "setClass": "DuskmournHouseOfHorrorCommander",
+  "number": "7",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.w.WinterCynicalOpportunist",
+  "source": "prism",
+  "tests": [
+    "WinterCynicalOpportunistTest"
+  ]
+}

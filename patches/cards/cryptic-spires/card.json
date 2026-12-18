@@ -1,0 +1,17 @@
+{
+  "name": "Cryptic Spires",
+  "oracleId": "6d6a25fb-0432-4c7d-b0e6-e787ddc71218",
+  "set": "2X2",
+  "setClass": "DoubleMasters2022",
+  "number": "332",
+  "rarity": "COMMON",
+  "class": "mage.cards.c.CrypticSpires",
+  "source": "prism",
+  "enginePatches": [
+    "DeckCreationChoice.patch",
+    "GameImpl.patch"
+  ],
+  "tests": [
+    "CrypticSpiresTest"
+  ]
+}

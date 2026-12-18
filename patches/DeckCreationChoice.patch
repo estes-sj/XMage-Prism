@@ -1,0 +1,20 @@
+diff --git a/Mage/src/main/java/mage/abilities/DeckCreationChoice.java b/Mage/src/main/java/mage/abilities/DeckCreationChoice.java
+new file mode 100644
+index 0000000000..a488a31d1d
+--- /dev/null
++++ b/Mage/src/main/java/mage/abilities/DeckCreationChoice.java
+@@ -0,0 +1,14 @@
++package mage.abilities;
++
++import mage.cards.Card;
++import mage.game.Game;
++import mage.players.Player;
++
++/**
++ * Fork: an ability with a choice the owner makes "as you create your deck" (Cryptic Spires). XMage decks hold no such
++ * choice, so the game asks for it as it begins, for each such card in the library, before the first shuffle.
++ */
++public interface DeckCreationChoice {
++
++    void chooseForDeck(Card card, Player player, Game game);
++}

@@ -1,0 +1,13 @@
+{
+  "name": "Zinnia, Valley's Voice",
+  "oracleId": "d8c16a3a-dd9d-410c-a5d5-06339a89970f",
+  "set": "BLC",
+  "setClass": "BloomburrowCommander",
+  "number": "4",
+  "rarity": "MYTHIC",
+  "class": "mage.cards.z.ZinniaValleysVoice",
+  "source": "prism",
+  "tests": [
+    "ZinniaValleysVoiceTest"
+  ]
+}
