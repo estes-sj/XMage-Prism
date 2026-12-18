@@ -44,7 +44,20 @@ describe('declaring attackers after Undo', () => {
   it("still offers the creatures the prompt names, when the board update after Undo carries no marks", () => {
     const bear = { ...card(a, 'Bear'), canAttack: false } as Card
     expect(cardInteraction(prompt, bear, true, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'playable', uuid: a })
+    // another player's creature only when the prompt names it: a player I control
+    expect(cardInteraction(prompt, bear, false, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'playable', uuid: a })
+    expect(cardInteraction(prompt, { ...card('other', 'Elf'), canAttack: true } as Card, false, 'DECLARE_ATTACKERS')).toBeNull()
+  })
+})
+
+describe('taking an attacker back', () => {
+  const a = '44444444-4444-4444-4444-444444444444'
+  const bear = { ...card(a, 'Bear'), canAttack: false } as Card
+  const prompt = { type: 'GAME_SELECT', event: { options: { possibleAttackers: '[]' }, game: game(bear) } } as never
+  it('lets a click on a declared attacker take it back out of the attack', () => {
+    expect(cardInteraction(prompt, bear, true, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'select', uuid: a })
     expect(cardInteraction(prompt, bear, false, 'DECLARE_ATTACKERS')).toBeNull()
+    expect(cardInteraction(prompt, bear, true, 'DECLARE_BLOCKERS')).toBeNull()
   })
 })
 

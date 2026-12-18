@@ -90,6 +90,38 @@ public class CrypticSpiresTest extends CardTestPlayerBase {
         assertGraveyardCount(playerB, "Dark Ritual", 1);
     }
 
+    // the circled colors are copiable: a land that becomes a copy of Cryptic Spires makes the same colors
+    @Test
+    public void copyMakesTheCircledColors() {
+        skipInitShuffling();
+        removeAllCardsFromLibrary(playerA);
+        addCard(Zone.LIBRARY, playerA, "Wastes", 10);
+        addCard(Zone.LIBRARY, playerA, CARD); // on top
+        addCard(Zone.BATTLEFIELD, playerA, "Thespian's Stage"); // {2}, {T}: becomes a copy of target land
+        addCard(Zone.BATTLEFIELD, playerA, "Wastes", 2);
+        addCard(Zone.HAND, playerA, "Lightning Bolt", 2);
+        setChoice(playerA, "Red");
+        setChoice(playerA, "Green");
+
+        playLand(3, PhaseStep.PRECOMBAT_MAIN, playerA, CARD);
+        activateAbility(3, PhaseStep.PRECOMBAT_MAIN, playerA, "{2}, {T}", CARD);
+        waitStackResolved(3, PhaseStep.PRECOMBAT_MAIN);
+        checkPermanentCount("stage is a copy", 3, PhaseStep.PRECOMBAT_MAIN, playerA, CARD, 2);
+
+        // only the two Spires make red
+        castSpell(5, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerB);
+        setChoice(playerA, "Red");
+        waitStackResolved(5, PhaseStep.PRECOMBAT_MAIN);
+        castSpell(5, PhaseStep.PRECOMBAT_MAIN, playerA, "Lightning Bolt", playerB);
+        setChoice(playerA, "Red");
+
+        setStrictChooseMode(true);
+        setStopAt(5, PhaseStep.END_TURN);
+        execute();
+
+        assertLife(playerB, 20 - 3 - 3);
+    }
+
     @Test
     public void savedDeck() throws Exception {
         java.nio.file.Path file = java.nio.file.Files.createTempFile("prism", ".dck");

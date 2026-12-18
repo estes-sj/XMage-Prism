@@ -1195,7 +1195,9 @@ final class WebSession {
         options.getPlayerTypes().add(PlayerType.HUMAN);
         options.getPlayerTypes().addAll(others);
         options.setDeckType(deckType);
-        options.setMatchTimeLimit(option(payload, "timeLimit", MatchTimeLimit.class, MatchTimeLimit.NONE));
+        // every table has a clock, 120 minutes at most: a game without one could stall a seat for good
+        MatchTimeLimit timeLimit = option(payload, "timeLimit", MatchTimeLimit.class, MatchTimeLimit.MIN_120);
+        options.setMatchTimeLimit(timeLimit == MatchTimeLimit.NONE ? MatchTimeLimit.MIN_120 : timeLimit);
         options.setMatchBufferTime(option(payload, "bufferTime", MatchBufferTime.class, MatchBufferTime.NONE));
         options.setAttackOption(option(payload, "attackOption", MultiplayerAttackOption.class, MultiplayerAttackOption.LEFT));
         options.setRange(option(payload, "range", RangeOfInfluence.class, RangeOfInfluence.ALL));

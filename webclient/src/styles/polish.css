@@ -1867,7 +1867,7 @@ kbd {
 /* the deck, and the sideboard as a column beside it that stays in view */
 .deck-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px;
+  grid-template-columns: minmax(0, 1fr) 180px;
   gap: 14px;
   align-items: start;
 }
@@ -1880,6 +1880,11 @@ kbd {
 }
 .deck-columns > [data-zone='side'] .deck-view-head select {
   display: none;
+}
+/* the narrow column: a smaller title so the count fits */
+.deck-columns > [data-zone='side'] .deck-view-head h3 {
+  font-size: 1.05rem;
+  white-space: nowrap;
 }
 .deck-columns > [data-zone='side'] .piles {
   flex-direction: column;

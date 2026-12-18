@@ -1,5 +1,6 @@
 package mage.cards.c;
 
+import mage.MageObject;
 import mage.Mana;
 import mage.ObjectColor;
 import mage.abilities.Ability;
@@ -58,12 +59,21 @@ public final class CrypticSpires extends CardImpl {
         return cardId + "_crypticSpiresColors";
     }
 
-    // shortcut: colors are kept per card, so a permanent that becomes a copy of Cryptic Spires makes no mana (the
-    // ruling says it makes the circled colors); keep them in the copiable values if a player runs into it
+    /** The circled colors are copiable: a copy of Cryptic Spires makes the colors circled on what it copies. */
     @SuppressWarnings("unchecked")
     static List<ObjectColor> circled(Game game, UUID cardId) {
-        Object value = game.getState().getValue(key(cardId));
-        return value == null ? new ArrayList<>() : (List<ObjectColor>) value;
+        MageObject object = game.getPermanentOrLKIBattlefield(cardId);
+        for (int depth = 0; depth < 10; depth++) {
+            Object value = game.getState().getValue(key(object == null ? cardId : object.getId()));
+            if (value != null) {
+                return (List<ObjectColor>) value;
+            }
+            if (object == null || !object.isCopy() || object.getCopyFrom() == null) {
+                break;
+            }
+            object = object.getCopyFrom();
+        }
+        return new ArrayList<>();
     }
 }
 

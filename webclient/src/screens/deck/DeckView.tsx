@@ -136,7 +136,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
           List
         </button>
       </header>
-      {entries.length === 0 && <p className="muted pad">Nothing here yet. Double-click a card on the left to add it.</p>}
+      {entries.length === 0 && <p className="muted pad">{zone === 'main' ? 'Nothing here yet. Double-click a card on the left to add it.' : 'Empty. Alt + double-click a card, or drag one here.'}</p>}
       {images ? (
         <div className="piles" onMouseLeave={() => onPreview(null)}>
           {groups.map((g) => (

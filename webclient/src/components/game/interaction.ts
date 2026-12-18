@@ -17,8 +17,12 @@ export function cardInteraction(prompt: Prompt | null, card: Card, mine: boolean
     case 'GAME_SELECT': {
       if (card.playable) return { highlight: 'playable', uuid: card.id }
       // the prompt's own list as well: a board update while it waits (after Undo) carries no attack or block marks
-      if (mine && step === 'DECLARE_ATTACKERS' && (card.canAttack || optionIds(prompt, 'possibleAttackers').includes(card.id))) return { highlight: 'playable', uuid: card.id }
-      if (mine && step === 'DECLARE_BLOCKERS' && (card.canBlock || optionIds(prompt, 'possibleBlockers').includes(card.id))) {
+      // the list may name another player's creatures: those of a player I control (Mindslaver, Secret of Bloodbending)
+      if (step === 'DECLARE_ATTACKERS' && ((mine && card.canAttack) || optionIds(prompt, 'possibleAttackers').includes(card.id))) return { highlight: 'playable', uuid: card.id }
+      // a declared attacker is tapped, so the engine no longer lists it, but a click takes it back out of the attack
+      // (Undo only goes back one attacker)
+      if (mine && step === 'DECLARE_ATTACKERS' && prompt.event.game && combatSets(prompt.event.game).attackers.has(card.id)) return { highlight: 'select', uuid: card.id }
+      if (step === 'DECLARE_BLOCKERS' && ((mine && card.canBlock) || optionIds(prompt, 'possibleBlockers').includes(card.id))) {
         return { highlight: canBlockAny(card, prompt.event.game) ? 'playable' : 'weak', uuid: card.id }
       }
       return null

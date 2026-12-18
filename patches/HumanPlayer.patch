@@ -1,8 +1,50 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
-index ae96117dfd..0f6fc85543 100644
+index ae96117dfd..484fd1af7a 100644
 --- a/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
 +++ b/Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java
-@@ -1265,7 +1265,10 @@ public class HumanPlayer extends PlayerImpl {
+@@ -537,6 +537,23 @@ public class HumanPlayer extends PlayerImpl {
+         return false;
+     }
+ 
++    /**
++     * Fork: a spell with two or more chosen modes asks for each mode's targets in turn, all with the same "Select a
++     * creature", so the prompt also names the mode it is choosing for (Silumgar's Command).
++     */
++    private String withModeText(String message, Ability source, Game game) {
++        if (source == null || source.getModes().getSelectedModes().size() < 2 || source.getModes().getMode() == null) {
++            return message;
++        }
++        Mode mode = source.getModes().getMode();
++        String text = mode.getEffects().getText(mode);
++        if (text == null || text.isEmpty()) {
++            return message;
++        }
++        MageObject object = game.getObject(source);
++        return message + " for: " + text.replace("{this}", object == null ? "it" : object.getName());
++    }
++
+     private String getRelatedObjectName(Ability source, Game game) {
+         if (source != null) {
+             return getRelatedObjectName(source.getSourceId(), game);
+@@ -782,7 +799,7 @@ public class HumanPlayer extends PlayerImpl {
+ 
+                 prepareForResponse(game);
+                 if (!isExecutingMacro()) {
+-                    game.fireSelectTargetEvent(getId(), new MessageToClient(target.getMessage(game), getRelatedObjectName(source, game)), possibleTargets, required, getOptions(target, options));
++                    game.fireSelectTargetEvent(getId(), new MessageToClient(withModeText(target.getMessage(game), source, game), getRelatedObjectName(source, game)), possibleTargets, required, getOptions(target, options));
+                 }
+                 waitForResponse(game);
+                 responseId = getFixedResponseUUID(game);
+@@ -853,7 +870,7 @@ public class HumanPlayer extends PlayerImpl {
+ 
+                 prepareForResponse(game);
+                 if (!isExecutingMacro()) {
+-                    game.fireSelectTargetEvent(getId(), new MessageToClient(target.getMessage(game), getRelatedObjectName(source, game)),
++                    game.fireSelectTargetEvent(getId(), new MessageToClient(withModeText(target.getMessage(game), source, game), getRelatedObjectName(source, game)),
+                             possibleTargets, required, getOptions(target, options));
+                 }
+                 waitForResponse(game);
+@@ -1265,7 +1282,10 @@ public class HumanPlayer extends PlayerImpl {
          if (canRespond()) {
              // TODO: check that all skips and stops used from real controlling player
              //  like holdingPriority (is it a bug here?)
@@ -14,7 +56,7 @@ index ae96117dfd..0f6fc85543 100644
                  if (controllingUserData.isPassPriorityCast()
                          && getJustActivatedType() == AbilityType.SPELL) {
                      setJustActivatedType(null);
-@@ -1420,7 +1423,8 @@ public class HumanPlayer extends PlayerImpl {
+@@ -1420,7 +1440,8 @@ public class HumanPlayer extends PlayerImpl {
              }
  
              while (canRespond()) {
@@ -24,7 +66,7 @@ index ae96117dfd..0f6fc85543 100644
  
                  prepareForResponse(game);
                  if (!isExecutingMacro()) {
-@@ -2142,12 +2146,20 @@ public class HumanPlayer extends PlayerImpl {
+@@ -2142,12 +2163,20 @@ public class HumanPlayer extends PlayerImpl {
                          .map(p -> p.getId())
                          .collect(Collectors.toList());
                  options.put(Constants.Option.POSSIBLE_BLOCKERS, (Serializable) possibleBlockers);
@@ -46,7 +88,7 @@ index ae96117dfd..0f6fc85543 100644
                  return;
              } else if (response.getInteger() != null) {
                  return;
-@@ -2171,6 +2183,16 @@ public class HumanPlayer extends PlayerImpl {
+@@ -2171,6 +2200,16 @@ public class HumanPlayer extends PlayerImpl {
          }
      }
  

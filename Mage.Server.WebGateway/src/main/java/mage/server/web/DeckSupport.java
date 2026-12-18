@@ -337,7 +337,14 @@ final class DeckSupport {
                 Object made = Class.forName(name).getConstructor().newInstance();
                 if (made instanceof TokenImpl && ((TokenImpl) made).isCreature()) {
                     TokenImpl token = (TokenImpl) made;
-                    return token.getPower().getValue() + "/" + token.getToughness().getValue();
+                    int power = token.getPower().getValue();
+                    int toughness = token.getToughness().getValue();
+                    // a token made with its numbers (Inscription of Insight's X/X Illusion) is 0/0 when made bare; a
+                    // printed 0/0 (Germ, Construct) has no such constructor
+                    if (power == 0 && toughness == 0 && hasIntConstructor(made.getClass())) {
+                        return "X/X";
+                    }
+                    return power + "/" + toughness;
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
                 // no bare constructor (a token made with its numbers, like an X/X Ooze): no P/T to show
@@ -345,6 +352,15 @@ final class DeckSupport {
             return "";
         });
         return pt.isEmpty() ? null : pt;
+    }
+
+    private static boolean hasIntConstructor(Class<?> type) {
+        for (java.lang.reflect.Constructor<?> constructor : type.getConstructors()) {
+            if (constructor.getParameterCount() == 1 && constructor.getParameterTypes()[0] == int.class) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Every printing of a token name XMage has art for, newest set first. */

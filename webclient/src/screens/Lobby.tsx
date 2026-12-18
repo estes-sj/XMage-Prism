@@ -329,7 +329,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
 /** An empty deck to start the editor on, not the one in the lobby. */
 const NEW_DECK = { name: '', text: '', cards: 0, updated: 0 }
 
-const TIME_LIMITS = ['NONE', 'MIN___5', 'MIN__10', 'MIN__15', 'MIN__20', 'MIN__25', 'MIN__30', 'MIN__35', 'MIN__40', 'MIN__45', 'MIN__50', 'MIN__55', 'MIN__60', 'MIN__90', 'MIN_120']
+const TIME_LIMITS = ['MIN___5', 'MIN__10', 'MIN__15', 'MIN__20', 'MIN__25', 'MIN__30', 'MIN__35', 'MIN__40', 'MIN__45', 'MIN__50', 'MIN__55', 'MIN__60', 'MIN__90', 'MIN_120']
 const BUFFERS = ['NONE', 'SEC__01', 'SEC__02', 'SEC__03', 'SEC__05', 'SEC__10', 'SEC__15', 'SEC__20', 'SEC__25', 'SEC__30']
 const label = (v: string) => (v === 'NONE' ? 'None' : v.replace(/^MIN_+/, '').replace(/^SEC_+/, '') + (v.startsWith('MIN') ? ' min' : ' s'))
 const MULLIGANS: [string, string][] = [
@@ -436,6 +436,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     if (each && each.length !== computers && computers > 0) setEach(Array.from({ length: computers }, (_, i) => each[i] ?? { ...each[each.length - 1], text: '', summary: '' }))
   }, [computers, each])
   const sizeOk = !type || (players >= type.minPlayers && players <= type.maxPlayers)
+  // a table kept from before has no limit ('NONE'), which is gone: the server makes it 120 minutes
+  const timeLimit = TIME_LIMITS.includes(options.timeLimit) ? options.timeLimit : 'MIN_120'
   const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
   const takeGenerated = (deck: GeneratedDeck) => {
     setAiText(toText({ name: '', main: deck.main, side: deck.sideboard }))
@@ -618,7 +620,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <dt>Against</dt>
             <dd>{against_text}</dd>
             <dt>Table</dt>
-            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, options.timeLimit === 'NONE' ? 'no time limit' : `${label(options.timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
+            <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, `${label(timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
             <dt>Mulligan</dt>
             <dd>{(MULLIGANS.find(([v]) => v === options.mulligan)?.[1] ?? options.mulligan).toLowerCase()}, {options.freeMulligans} free</dd>
           </dl>
@@ -814,7 +816,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               </label>
               <label className="row-field">
                 <span>Time limit</span>
-                <select value={options.timeLimit} onChange={(e) => setOpt('timeLimit', e.target.value)}>
+                <select value={timeLimit} onChange={(e) => setOpt('timeLimit', e.target.value)}>
                   {TIME_LIMITS.map((t) => (
                     <option key={t} value={t}>{label(t)}</option>
                   ))}

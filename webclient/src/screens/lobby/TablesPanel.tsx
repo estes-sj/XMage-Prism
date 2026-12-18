@@ -363,7 +363,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
             <TableRow key={t.id} table={t} invited={t.id === invited} card />
           ))}
           {shown.length === 0 && signingIn && <div className="skel table-card" />}
-          {shown.length === 0 && !signingIn && <p className="muted">{none}</p>}
+          {shown.length === 0 && !signingIn && <div className="muted tables-none-row">{none}</div>}
         </div>
       ) : (
       <div className="table-scroll">

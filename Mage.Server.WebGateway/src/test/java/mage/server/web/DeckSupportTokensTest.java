@@ -62,4 +62,11 @@ class DeckSupportTokensTest {
         assertThat(out.split("\n", -1)).hasSameSizeAs(dck.split("\n", -1));
         assertThat(out).contains("// layout").doesNotContain("LAYOUT ");
     }
+
+    @Test
+    void aTokenMadeWithItsNumbersShowsXX() {
+        assertThat(DeckSupport.tokenPt("mage.game.permanent.token.CustomIllusionToken")).isEqualTo("X/X");
+        assertThat(DeckSupport.tokenPt("mage.game.permanent.token.IllusionToken")).isEqualTo("2/2");
+        assertThat(DeckSupport.tokenPt("mage.game.permanent.token.PhyrexianGermToken")).isEqualTo("0/0");
+    }
 }
