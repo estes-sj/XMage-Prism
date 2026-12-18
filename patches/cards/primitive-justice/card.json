@@ -1,0 +1,13 @@
+{
+  "name": "Primitive Justice",
+  "oracleId": "cf38ac6e-e370-4ca5-90cd-26a1b812c63a",
+  "set": "ALL",
+  "setClass": "Alliances",
+  "number": "77",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.p.PrimitiveJustice",
+  "source": "prism",
+  "tests": [
+    "PrimitiveJusticeTest"
+  ]
+}

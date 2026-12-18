@@ -1,0 +1,13 @@
+{
+  "name": "Undergrowth",
+  "oracleId": "f125b6b0-c5ff-44d1-bf99-ebc537d37fc3",
+  "set": "ALL",
+  "setClass": "Alliances",
+  "number": "102a",
+  "rarity": "COMMON",
+  "class": "mage.cards.u.Undergrowth",
+  "source": "prism",
+  "tests": [
+    "UndergrowthTest"
+  ]
+}

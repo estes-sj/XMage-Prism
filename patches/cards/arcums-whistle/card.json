@@ -1,0 +1,13 @@
+{
+  "name": "Arcum's Whistle",
+  "oracleId": "de691eed-d90b-48f9-bae4-f982767f2bfd",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "311",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.a.ArcumsWhistle",
+  "source": "prism",
+  "tests": [
+    "ArcumsWhistleTest"
+  ]
+}

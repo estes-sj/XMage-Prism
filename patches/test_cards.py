@@ -56,6 +56,11 @@ class CardsTest(unittest.TestCase):
         resource = self.root / 'Mage.Server.WebGateway/src/main/resources/prism-cards.txt'
         self.assertEqual(resource.read_text(), 'Alpha\nBeta\n')
 
+    def test_lettered_number_is_a_string(self):
+        self.bundle('Alpha', '7a')
+        self.run_apply().check_returncode()
+        self.assertIn('SetCardInfo("Alpha", "7a", Rarity.COMMON', self.reg.read_text())
+
     def test_printing_conflict(self):
         self.bundle('Alpha', 1)
         self.assertIn('Collector number collision', self.run_apply().stderr)

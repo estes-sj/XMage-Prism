@@ -1,0 +1,13 @@
+{
+  "name": "Silhouette",
+  "oracleId": "5a074b0a-3a4d-4c6f-b161-5d1281f6136d",
+  "set": "LEG",
+  "setClass": "Legends",
+  "number": "77",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.s.Silhouette",
+  "source": "prism",
+  "tests": [
+    "SilhouetteTest"
+  ]
+}

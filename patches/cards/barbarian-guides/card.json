@@ -1,0 +1,13 @@
+{
+  "name": "Barbarian Guides",
+  "oracleId": "ef8c324a-582b-401e-add1-1985c5596908",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "174",
+  "rarity": "COMMON",
+  "class": "mage.cards.b.BarbarianGuides",
+  "source": "prism",
+  "tests": [
+    "BarbarianGuidesTest"
+  ]
+}

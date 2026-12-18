@@ -1,0 +1,13 @@
+{
+  "name": "Backdraft",
+  "oracleId": "80734bb0-5032-4355-9304-49f4a4557aba",
+  "set": "LEG",
+  "setClass": "Legends",
+  "number": "132",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.b.Backdraft",
+  "source": "prism",
+  "tests": [
+    "BackdraftTest"
+  ]
+}

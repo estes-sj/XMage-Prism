@@ -1,0 +1,13 @@
+{
+  "name": "Frankenstein's Monster",
+  "oracleId": "100218ce-1572-4bce-bb00-d2df5f68705c",
+  "set": "DRK",
+  "setClass": "TheDark",
+  "number": "45",
+  "rarity": "RARE",
+  "class": "mage.cards.f.FrankensteinsMonster",
+  "source": "prism",
+  "tests": [
+    "FrankensteinsMonsterTest"
+  ]
+}

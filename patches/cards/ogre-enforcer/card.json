@@ -1,0 +1,13 @@
+{
+  "name": "Ogre Enforcer",
+  "oracleId": "86cc83d8-4a70-4b97-aa4d-160afd4cd6cb",
+  "set": "VIS",
+  "setClass": "Visions",
+  "number": "89",
+  "rarity": "RARE",
+  "class": "mage.cards.o.OgreEnforcer",
+  "source": "prism",
+  "tests": [
+    "OgreEnforcerTest"
+  ]
+}

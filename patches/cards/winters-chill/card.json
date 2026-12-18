@@ -1,0 +1,13 @@
+{
+  "name": "Winter's Chill",
+  "oracleId": "ae78d498-11c7-427f-9d13-3f1b7096f803",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "107",
+  "rarity": "RARE",
+  "class": "mage.cards.w.WintersChill",
+  "source": "prism",
+  "tests": [
+    "WintersChillTest"
+  ]
+}

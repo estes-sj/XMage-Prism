@@ -1,0 +1,13 @@
+{
+  "name": "North Star",
+  "oracleId": "9109437a-da80-463f-a92a-77d693d05d91",
+  "set": "LEG",
+  "setClass": "Legends",
+  "number": "288",
+  "rarity": "RARE",
+  "class": "mage.cards.n.NorthStar",
+  "source": "prism",
+  "tests": [
+    "NorthStarTest"
+  ]
+}

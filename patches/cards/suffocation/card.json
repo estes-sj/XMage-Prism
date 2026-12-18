@@ -1,0 +1,13 @@
+{
+  "name": "Suffocation",
+  "oracleId": "57aeb106-dc4f-4069-b596-f997263dc0cf",
+  "set": "ALL",
+  "setClass": "Alliances",
+  "number": "38",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.s.Suffocation",
+  "source": "prism",
+  "tests": [
+    "SuffocationTest"
+  ]
+}

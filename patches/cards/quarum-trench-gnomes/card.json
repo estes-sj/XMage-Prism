@@ -1,0 +1,13 @@
+{
+  "name": "Quarum Trench Gnomes",
+  "oracleId": "ce5e52c9-4cb1-42aa-8403-bcd143d68704",
+  "set": "LEG",
+  "setClass": "Legends",
+  "number": "162",
+  "rarity": "RARE",
+  "class": "mage.cards.q.QuarumTrenchGnomes",
+  "source": "prism",
+  "tests": [
+    "QuarumTrenchGnomesTest"
+  ]
+}

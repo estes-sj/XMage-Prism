@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **168 cards**.
+Prism implements **185 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -248,11 +248,53 @@ The **Engine patch** column links the patches in `patches/` that a card needs be
 | --- | --- | --- | --- |
 | [Grenzo's Rebuttal](https://scryfall.com/card/cns/33/grenzos-rebuttal) | CNS 33 | Sorcery | — |
 
-### Tempest (TMP): 1 card
+### Tempest (TMP): 2 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Ertai's Meddling](https://scryfall.com/card/tmp/61/ertais-meddling) | TMP 61 | Instant | — |
+| [Magnetic Web](https://scryfall.com/card/tmp/295/magnetic-web) | TMP 295 | Artifact | — |
+
+### Visions (VIS): 1 card
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Ogre Enforcer](https://scryfall.com/card/vis/89/ogre-enforcer) | VIS 89 | Creature — Ogre | — |
+
+### Alliances (ALL): 4 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Primitive Justice](https://scryfall.com/card/all/77/primitive-justice) | ALL 77 | Sorcery | — |
+| [Suffocation](https://scryfall.com/card/all/38/suffocation) | ALL 38 | Instant | — |
+| [Taste of Paradise](https://scryfall.com/card/all/100a/taste-of-paradise) | ALL 100a | Sorcery | — |
+| [Undergrowth](https://scryfall.com/card/all/102a/undergrowth) | ALL 102a | Instant | — |
+
+### Ice Age (ICE): 4 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Arcum's Whistle](https://scryfall.com/card/ice/311/arcums-whistle) | ICE 311 | Artifact | — |
+| [Barbarian Guides](https://scryfall.com/card/ice/174/barbarian-guides) | ICE 174 | Creature — Human Barbarian | — |
+| [Chromatic Armor](https://scryfall.com/card/ice/283/chromatic-armor) | ICE 283 | Enchantment — Aura | — |
+| [Winter's Chill](https://scryfall.com/card/ice/107/winters-chill) | ICE 107 | Instant | — |
+
+### The Dark (DRK): 2 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Frankenstein's Monster](https://scryfall.com/card/drk/45/frankensteins-monster) | DRK 45 | Creature — Zombie | — |
+| [Reflecting Mirror](https://scryfall.com/card/drk/106/reflecting-mirror) | DRK 106 | Artifact | — |
+
+### Legends (LEG): 5 cards
+
+| Card | Printing | Type | Engine patch |
+| --- | --- | --- | --- |
+| [Backdraft](https://scryfall.com/card/leg/132/backdraft) | LEG 132 | Instant | — |
+| [Equinox](https://scryfall.com/card/leg/13/equinox) | LEG 13 | Enchantment — Aura | — |
+| [North Star](https://scryfall.com/card/leg/288/north-star) | LEG 288 | Artifact | — |
+| [Quarum Trench Gnomes](https://scryfall.com/card/leg/162/quarum-trench-gnomes) | LEG 162 | Creature — Gnome | — |
+| [Silhouette](https://scryfall.com/card/leg/77/silhouette) | LEG 77 | Instant | — |
 
 ## Set progress
 
@@ -283,32 +325,32 @@ those cards during previews, so wait for release before starting it.
 | Bloomburrow Commander | BLC | 2024-08-02 | 0 (1 of 312 added) | Done |
 | Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 (1 of 320 added) | Done |
 | Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
-| The List | PLST | 2020-09-26 | 6 of 5307 | |
-| Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | |
-| Conspiracy | CNS | 2014-06-06 | 18 of 210 | |
-| Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | |
-| Eventide | EVE | 2008-07-25 | 1 of 180 | |
-| Champions of Kamigawa | CHK | 2004-10-01 | 1 of 291 | |
-| Fifth Dawn | 5DN | 2004-06-04 | 1 of 165 | |
-| Judgment | JUD | 2002-05-27 | 1 of 143 | |
-| Torment | TOR | 2002-02-04 | 1 of 143 | |
-| Tempest | TMP | 1997-10-14 | 2 of 335 | |
-| Fifth Edition | 5ED | 1997-03-24 | 1 of 434 | |
-| Visions | VIS | 1997-02-03 | 1 of 167 | |
-| Alliances | ALL | 1996-06-10 | 4 of 144 | |
-| Homelands | HML | 1995-10-01 | 1 of 115 | |
-| Ice Age | ICE | 1995-06-03 | 8 of 373 | |
-| Fourth Edition Foreign Black Border | 4BB | 1995-04-01 | 1 of 368 | |
-| Fourth Edition | 4ED | 1995-04-01 | 1 of 368 | |
-| The Dark | DRK | 1994-08-01 | 3 of 119 | |
-| Summer Magic / Edgar | SUM | 1994-06-21 | 4 of 296 | |
-| Legends | LEG | 1994-06-01 | 6 of 310 | |
-| Foreign Black Border | FBB | 1994-04-11 | 4 of 296 | |
-| Revised Edition | 3ED | 1994-04-11 | 4 of 296 | |
-| Arabian Nights | ARN | 1993-12-17 | 1 of 78 | |
-| Unlimited Edition | 2ED | 1993-12-01 | 5 of 292 | |
-| Limited Edition Beta | LEB | 1993-10-04 | 5 of 292 | |
-| Limited Edition Alpha | LEA | 1993-08-05 | 5 of 290 | |
+| The List | PLST | 2020-09-26 | 6 of 5307 | Blocked: Exchange of Words, Space Beleren (Unfinity card); Hymn of the Wilds, Iterative Analysis (conspiracy); Regicide (draft card); Spy Kit (all-names card) |
+| Conspiracy: Take the Crown | CN2 | 2016-08-26 | 25 of 221 | Blocked: 12 conspiracies; 12 draft cards; Spy Kit (all-names card) |
+| Conspiracy | CNS | 2014-06-06 | 18 of 210 | Blocked: 13 conspiracies; 5 draft cards |
+| Dragon's Maze | DGM | 2013-05-03 | 1 of 156 | Blocked: Trait Doctoring (text-changing card) |
+| Eventide | EVE | 2008-07-25 | 1 of 180 | Blocked: Glamerdye (text-changing card) |
+| Champions of Kamigawa | CHK | 2004-10-01 | 1 of 291 | Blocked: Swirl the Mists (text-changing card) |
+| Fifth Dawn | 5DN | 2004-06-04 | 1 of 165 | Blocked: Spectral Shift (text-changing card) |
+| Judgment | JUD | 2002-05-27 | 1 of 143 | Blocked: Shaman's Trance (needs an engine change) |
+| Torment | TOR | 2002-02-04 | 1 of 143 | Blocked: Alter Reality (text-changing card) |
+| Tempest | TMP | 1997-10-14 | 1 of 335 | Blocked: Whim of Volrath (text-changing card) |
+| Fifth Edition | 5ED | 1997-03-24 | 1 of 434 | Blocked: Sleight of Mind (text-changing card) |
+| Visions | VIS | 1997-02-03 | 0 (1 of 167 added) | Done |
+| Alliances | ALL | 1996-06-10 | 0 (4 of 144 added) | Done |
+| Homelands | HML | 1995-10-01 | 1 of 115 | Blocked: Timmerian Fiends (ante card) |
+| Ice Age | ICE | 1995-06-03 | 4 of 373 | Blocked: Amulet of Quoz (ante card); Balduvian Shaman, Sleight of Mind (text-changing card); Ghostly Flame (needs an engine change) |
+| Fourth Edition Foreign Black Border | 4BB | 1995-04-01 | 1 of 368 | Blocked: Sleight of Mind (text-changing card) |
+| Fourth Edition | 4ED | 1995-04-01 | 1 of 368 | Blocked: Sleight of Mind (text-changing card) |
+| The Dark | DRK | 1994-08-01 | 1 of 119 | Blocked: Whippoorwill (needs an engine change) |
+| Summer Magic / Edgar | SUM | 1994-06-21 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
+| Legends | LEG | 1994-06-01 | 1 of 310 | Blocked: Falling Star (dexterity card) |
+| Foreign Black Border | FBB | 1994-04-11 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
+| Revised Edition | 3ED | 1994-04-11 | 4 of 296 | Blocked: 3 ante cards; Sleight of Mind (text-changing card) |
+| Arabian Nights | ARN | 1993-12-17 | 1 of 78 | Blocked: Shahrazad (subgame card) |
+| Unlimited Edition | 2ED | 1993-12-01 | 5 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
+| Limited Edition Beta | LEB | 1993-10-04 | 5 of 292 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
+| Limited Edition Alpha | LEA | 1993-08-05 | 5 of 290 | Blocked: 3 ante cards; Illusionary Mask (needs an engine change); Sleight of Mind (text-changing card) |
 
 ## Request a card
 

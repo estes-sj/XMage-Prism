@@ -1,0 +1,13 @@
+{
+  "name": "Chromatic Armor",
+  "oracleId": "65b3a40e-1d2b-4b24-996f-c935414ded7d",
+  "set": "ICE",
+  "setClass": "IceAge",
+  "number": "283",
+  "rarity": "RARE",
+  "class": "mage.cards.c.ChromaticArmor",
+  "source": "prism",
+  "tests": [
+    "ChromaticArmorTest"
+  ]
+}

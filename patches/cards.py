@@ -27,7 +27,9 @@ def apply(check=False):
     for manifest in sorted((root / 'patches/cards').glob('*/card.json')):
         c = json.loads(manifest.read_text())
         name, cls = c['name'], c['class']
-        printing = (c['set'], int(c['number']))
+        # a lettered collector number (Alliances "100a") is registered as a string, the way upstream does
+        num = str(int(c['number'])) if c['number'].isdigit() else '"' + c['number'] + '"'
+        printing = (c['set'], num)
         if not c['tests'] or not c['oracleId'] or c['source'] != 'prism':
             raise SystemExit(f'Incomplete manifest: {manifest}')
         if name in names or c['oracleId'] in identities or printing in printings:
@@ -47,10 +49,10 @@ def apply(check=False):
                 manifest.with_name(file).read_text())
         reg = sets / 'mage/sets' / (c['setClass'] + '.java')
         src = reg.read_text()
-        line = f'        cards.add(new SetCardInfo("{name.replace(chr(34), chr(92) + chr(34))}", {int(c["number"])}, Rarity.{c["rarity"]}, {cls}.class)); // Prism'
+        line = f'        cards.add(new SetCardInfo("{name.replace(chr(34), chr(92) + chr(34))}", {num}, Rarity.{c["rarity"]}, {cls}.class)); // Prism'
         if check:
             # Only an exact printing registered in the clean candidate is eligible.
-            pattern = r'SetCardInfo\("' + re.escape(name.replace('"', '\\"')) + r'",\s*' + str(int(c['number'])) + r','
+            pattern = r'SetCardInfo\("' + re.escape(name.replace('"', '\\"')) + r'",\s*' + re.escape(num) + r','
             if re.search(pattern, src) and f'"{c["set"]}"' in src:
                 retired.append(manifest.parent)
                 continue
@@ -58,7 +60,7 @@ def apply(check=False):
                 raise SystemExit(f'Possible upstream printing, review {name}')
         if check and path.exists():
             raise SystemExit(f'Upstream class collision: {path}')
-        if line not in src and re.search(r'SetCardInfo\(".*?",\s*' + str(printing[1]) + r',', src):
+        if line not in src and re.search(r'SetCardInfo\(".*?",\s*' + re.escape(num) + r',', src):
             raise SystemExit(f'Collector number collision: {printing}')
         put(path, manifest.with_name(path.name).read_text())
         if line in src:

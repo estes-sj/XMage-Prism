@@ -1,0 +1,13 @@
+{
+  "name": "Equinox",
+  "oracleId": "0fa2cb01-476e-4e82-94e6-9639e53a7743",
+  "set": "LEG",
+  "setClass": "Legends",
+  "number": "13",
+  "rarity": "COMMON",
+  "class": "mage.cards.e.Equinox",
+  "source": "prism",
+  "tests": [
+    "EquinoxTest"
+  ]
+}

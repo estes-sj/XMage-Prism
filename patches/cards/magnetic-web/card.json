@@ -1,0 +1,13 @@
+{
+  "name": "Magnetic Web",
+  "oracleId": "c62c8006-5650-43cb-8247-da097aa42376",
+  "set": "TMP",
+  "setClass": "Tempest",
+  "number": "295",
+  "rarity": "RARE",
+  "class": "mage.cards.m.MagneticWeb",
+  "source": "prism",
+  "tests": [
+    "MagneticWebTest"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Reflecting Mirror",
+  "oracleId": "2fb505c6-3d28-4b83-9820-4b9db64c8304",
+  "set": "DRK",
+  "setClass": "TheDark",
+  "number": "106",
+  "rarity": "UNCOMMON",
+  "class": "mage.cards.r.ReflectingMirror",
+  "source": "prism",
+  "tests": [
+    "ReflectingMirrorTest"
+  ]
+}
