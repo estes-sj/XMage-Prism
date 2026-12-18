@@ -961,7 +961,7 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
   await older.click()
   await expect(panel.locator('.wc-head .wc-pager')).toContainText('2 /')
-  await panel.getByRole('link', { name: 'Click here' }).click()
+  await panel.getByRole('link', { name: 'Click here', exact: true }).click()
   await expect(page).toHaveURL(/#\/gallery/)
   await page.goBack()
   await page.getByTestId('nav-new').click()

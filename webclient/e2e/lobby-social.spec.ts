@@ -104,6 +104,9 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   // the engine saves the game while it runs: answer who starts and the mulligan first, an instant concede leaves nothing to replay
   await toMyMain(page)
+  // a land drop: the replay keeps no state for a plain pass, so it needs an action to step through
+  await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().dispatchEvent('click')
+  await expect(page.getByTestId('log')).toContainText(`${me} plays`)
   await concede(page)
   await expect(page.getByTestId('game-over')).toBeVisible({ timeout: 30_000 })
   await page.getByTestId('back-to-lobby').click()
