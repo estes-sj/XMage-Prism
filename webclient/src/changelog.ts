@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      fix('The stack on a phone now fits whole when the browser\'s bars leave only a thin strip of screen: a smaller card with its text beside it, nothing cut off. Tap the card on the stack to see the whole card big, and tap anywhere to put it back'),
       fix('Commander games on a phone: the commanders no longer blow the player boxes up and push the Mulligan and Keep buttons off the bottom of the screen. Each opponent\'s commander is a small card in their tab, yours sits next to your life with its tax, and the question at the top is no longer covered or cut off'),
       fix('On the phone and Compact screens, the Game menu now opens over the board\'s gold frame and the attack arrows instead of under them, and the Pass priority button no longer shows a dark box around it: it is a plain gold button with a clean edge'),
       fix('Menus no longer run off the edge of a phone screen: the in-game Game menu, the deck editor\'s Deck and Tools menus, the add-a-computer menu and the trigger ordering menu now move back onto the screen, and a menu taller than the room below it scrolls. In the phone layout the Game menu also opens over the buttons along the bottom instead of under them'),

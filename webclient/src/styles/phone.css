@@ -631,6 +631,44 @@
   max-height: none;
   background: none;
 }
+/* a short screen (a browser's bars take half a sideways phone): a tight list, a smaller card and the room beside it
+   for the text, so the next spell fits whole between the strips; a tap on its card shows the whole card */
+@media (max-height: 340px) {
+  .phone .ph-stack {
+    top: 41px;
+    width: min(460px, 64vw);
+    max-height: calc(100% - 41px - 86px * var(--ph-z) - 3px);
+  }
+  .phone .ph-stack .stack-list {
+    padding: 3px;
+  }
+  .phone .ph-stack .stack-item.next {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 8px;
+    margin: 0 0 3px;
+    padding: 5px;
+  }
+  .phone .ph-stack .stack-item.next .stack-art {
+    width: 58px;
+  }
+  .phone .ph-stack .stack-item.next .stack-art .card-tile {
+    zoom: 0.56;
+  }
+  .phone .ph-stack .stack-item.next .stack-body {
+    gap: 2px;
+  }
+  .phone .ph-stack .stack-item.next .stack-name {
+    font-size: 14px;
+  }
+  .phone .ph-stack .stack-text {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  /* the top one always resolves next */
+  .phone .ph-stack .stack-next {
+    display: none;
+  }
+}
 .phone .ph-log {
   position: absolute;
   top: 38px;

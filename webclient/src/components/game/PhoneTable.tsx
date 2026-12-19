@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
+import { useHover } from '../../lib/hover'
 import { useSeatColor } from '../../lib/seats'
 import { Rich } from '../../lib/richText'
 import { CardTile, type Highlight } from '../CardTile'
@@ -144,7 +145,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       </footer>
 
       {(state.stack?.length ?? 0) > 0 && (
-        <div className="ph-stack">
+        <div className="ph-stack" onClick={showWhole}>
           <StackPanel />
         </div>
       )}
@@ -157,5 +158,25 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </aside>
       )}
     </>
+  )
+}
+
+/** A tap on a spell on the stack shows the whole card, until the next tap anywhere, which does nothing else. */
+function showWhole(e: MouseEvent) {
+  const t = e.target as Element
+  const card = t.closest<HTMLElement>('[data-card-id]')
+  if (!card || t.closest('.pickable, button')) return
+  useHover.getState().setHover(card.dataset.cardId ?? null)
+  useHover.getState().setZoom(true)
+  setTimeout(() =>
+    document.addEventListener(
+      'click',
+      (ev) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        useHover.getState().setZoom(false)
+      },
+      { capture: true, once: true },
+    ),
   )
 }
