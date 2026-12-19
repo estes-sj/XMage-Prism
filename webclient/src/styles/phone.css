@@ -34,7 +34,7 @@
   padding: 0 4px 0 6px;
   background: #0a0e0c;
   box-shadow: 0 1px 0 #c9a35a40;
-  z-index: 3;
+  z-index: 5;
 }
 .phone .ph-top .game-menu > button {
   height: 28px;

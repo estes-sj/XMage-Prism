@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fitInView } from '../../lib/fitInView'
 import { createPortal } from 'react-dom'
 import type { Card, GameEvent, Prompt } from '../../protocol/messages'
 import { motionOn } from '../../lib/fx/useFx'
@@ -126,6 +127,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const menuRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menu) return
+    fitInView(menuRef.current)
     menuRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus()
     const close = () => setMenu(null)
     window.addEventListener('pointerdown', close)

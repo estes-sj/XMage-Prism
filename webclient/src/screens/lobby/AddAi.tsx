@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useState } from 'react'
+import { fitInView } from '../../lib/fitInView'
 import { useStore } from '../../state/store'
 import { useBusy } from '../../lib/useBusy'
 import type { Table } from '../../protocol/messages'
@@ -31,7 +32,7 @@ export function AddAi({ table, label = 'Add AI ▾', className = 'small' }: { ta
         createPortal(
           <>
             <span className="menu-shield" onClick={() => setMenu(null)} />
-            <span className="mini-menu" style={{ position: 'fixed', top: menu.top, right: menu.right, left: 'auto' }}>
+            <span className="mini-menu" ref={fitInView} style={{ position: 'fixed', top: menu.top, right: menu.right, left: 'auto' }}>
               <button onClick={() => add('COMPUTER_MAD')}>Computer (mad)</button>
               {monteCarlo && <button onClick={() => add('COMPUTER_MONTE_CARLO')}>Computer (monte carlo)</button>}
             </span>

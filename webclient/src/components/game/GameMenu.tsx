@@ -4,6 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Settings } from '../../protocol/messages'
 import { SavedBoards } from './SavedBoards'
+import { fitInView } from '../../lib/fitInView'
 import { Modal } from './Modal'
 
 /** The original's right-click menu on a player panel: toggles, resets, rollback, hand and sideboard, concede. */
@@ -76,7 +77,7 @@ export function GameMenu() {
         Game ▾
       </button>
       {open && (
-        <div className="menu" role="group" aria-label="Game menu" data-testid="game-menu">
+        <div className="menu" ref={fitInView} role="group" aria-label="Game menu" data-testid="game-menu">
           {!watching && (
             <>
               {check('Hold priority', holding, () => {

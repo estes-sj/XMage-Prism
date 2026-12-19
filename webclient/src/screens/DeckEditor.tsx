@@ -25,6 +25,7 @@ import { Loading, Spinner } from '../components/Loading'
 import { GearIcon, HelpIcon } from '../components/icons'
 import { Pill } from '../lib/viewSwap'
 import { keepValue } from '../lib/useKept'
+import { fitInView } from '../lib/fitInView'
 import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
@@ -49,7 +50,7 @@ function Menu({ label, children }: { label: string; children: (close: () => void
       {open && (
         <>
           <span className="menu-shield" onClick={() => setOpen(false)} />
-          <span className="mini-menu" role="menu">
+          <span className="mini-menu" ref={fitInView} role="menu">
             {children(() => setOpen(false))}
           </span>
         </>
