@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('A whole new game screen for phones turned sideways: the boards get the full width, opponents sit in a strip along the top (tap one to bring their board to the front in a multiplayer game), your hand is a fan along the bottom that opens all your cards with a tap, one big button does the next thing, and the step skips sit behind a single button. The stack pops up over the table while something is on it, the question being asked shows as a banner, and the log and chat slide in from the side'),
       feature('On a phone turned sideways: hold a finger on any card to see it large with its text, the stack shows under the buttons on the right (what is being cast, and at what), the step rail shows just the current step, larger, and opponents\' boxes sit beside their boards so their cards get the room. The Focus layout\'s side boxes shrink to a portrait you tap to bring that board to the front'),
       feature('A new game layout for phones turned sideways: the prompt and its buttons sit in a column on the right, your hand is a strip along the bottom, and the board gets the rest of the screen, with smaller player boxes and card windows that fit. Held upright, the game asks you to turn the phone, or lets you play upright anyway'),
       fix('On a phone, the first-time setup no longer draws its steps over the page below them, and the button waiting for the human check fits on one line'),

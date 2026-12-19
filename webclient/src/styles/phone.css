@@ -1,386 +1,470 @@
-/* A phone held sideways: little height, width to spare. The prompt and its buttons move to a column on the right,
-   the hand becomes a strip under the board, and the board gets the rest. Loaded last, so it wins over the desktop rules. */
-@media (orientation: landscape) and (max-height: 500px) {
-  /* the right column: the prompt on top, then the stack and the log in what is left */
-  .game.board {
-    --side-w: clamp(190px, 26vw, 250px);
-    --hand-h: clamp(76px, 24vh, 108px);
-    --pp-w: 96px;
-    grid-template-columns: minmax(0, 1fr) var(--side-w);
-    grid-template-rows: 30px auto minmax(0, 1fr) var(--hand-h);
-    grid-template-areas:
-      'top top'
-      'table prompt'
-      'table side'
-      'dock side';
-  }
-  /* watching with no hand shown: no strip for one, the board takes its place */
-  .game.board:not(:has(.dock .hand)) {
-    grid-template-rows: 30px auto minmax(0, 1fr) 0;
-  }
-  .game.board .sidebar {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border-left: 2px solid var(--acc);
-    font-size: 12px;
-  }
-  .game.board .sidebar > * {
-    min-height: 0;
-  }
-  /* the stack first, as tall as it needs; the log and chat get what is left, never less than their tabs */
-  .game.board .sidebar > .stack-panel {
-    flex: 0 1 auto;
-    max-height: none;
-    overflow-y: auto;
-  }
-  .game.board .sidebar > :last-child {
-    flex: 1 0 44px;
-  }
-  /* while something is on the stack it has the space to itself; the next one to resolve smaller, its rule left to
-     the zoom (hold a finger on it) */
-  .game.board .sidebar:has(.stack-panel.has-items) > :last-child {
-    display: none;
-  }
-  .game.board .stack-item.next .stack-art {
-    zoom: 0.55;
-  }
-  .game.board .stack-item.next .stack-text {
-    display: none;
-  }
-  .game.board .stack-item.next {
-    gap: 6px;
-    padding: 4px 6px;
-  }
-  .game.board .stack-item.next .stack-name {
-    font-size: 14px;
-    line-height: 1.15;
-  }
-  .game.board .stack-item.next .stack-owner {
-    flex-wrap: wrap;
-    font-size: 11px;
-  }
-  .game.board .focus-seats > .seat .focus-btn {
-    display: none;
-  }
+/* A phone held sideways (PhoneTable, the class phone on the game): the boards across the whole screen, opponents in a
+   strip along the top, your box, the hand as a fan and the action buttons along the bottom. Loaded after every other
+   stylesheet, so it wins over the desktop rules it shares selectors with. */
+.game.board.phone {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 38px minmax(0, 1fr) 86px;
+  grid-template-areas: 'top' 'table' 'bottom';
+  --pp-w: 0px;
+}
 
-  /* ---------- top bar: only what a thumb needs ---------- */
-  .game.board .topbar {
-    gap: 4px;
-    padding: 0 6px;
-  }
-  .game.board .topbar .docs-link,
-  .game.board .topbar .demo-note .small-text,
-  .game.board .topbar [data-testid='screenshot'],
-  .game.board .topbar [aria-label='Keyboard shortcuts'],
-  .game.board .topbar .turn-strip .nm {
-    display: none;
-  }
-  .game.board .topbar .layout-select {
-    max-width: 96px;
-  }
-  .game.board .topbar .turn {
-    font-size: 15px;
-  }
-  .game.board .topbar .icon-btn,
-  .game.board .topbar .layout-select,
-  .game.board .topbar .game-menu > button {
-    height: 26px;
-    min-height: 0;
-    padding-block: 0;
-  }
+/* ---------- the top strip: menu, opponents, turn and step, log, settings ---------- */
+.phone .ph-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px 0 6px;
+  background: #0a0e0c;
+  box-shadow: 0 1px 0 #c9a35a40;
+  z-index: 3;
+}
+.phone .ph-top .game-menu > button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+}
+.phone .ph-opps {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.phone .ph-turn {
+  flex: none;
+  font: 500 11px/1 var(--ui);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.phone .ph-turn b {
+  color: var(--text);
+  font-weight: 600;
+}
+.phone .ph-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 20px;
+}
+.phone .ph-icon.on {
+  color: var(--acc-hi);
+}
+.phone .ph-icon.round {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #0c120f;
+  box-shadow: inset 0 0 0 1px #c9a35a66;
+}
 
-  /* ---------- the dock comes apart: its prompt row fills the right column, the hand the strip below the board ---------- */
-  .game.board .dock {
-    display: contents;
-  }
-  .game.board .dock .dock-row {
-    grid-area: prompt;
-    flex-direction: column;
-    gap: 6px;
-    min-height: 0;
-    height: auto;
-    padding: 6px;
-    max-height: 72dvh;
-    overflow-y: auto;
-    background: linear-gradient(180deg, #1a1710, #0e0c07);
-    border-left: 2px solid var(--acc);
-    transform: none;
-  }
-  .game.board .dock .dock-row > .prompt {
-    flex: none;
-    min-width: 0;
-  }
-  .game.board .dock .hand {
-    grid-area: dock;
-    min-height: 0;
-    padding: 4px 6px 4px;
-    background: linear-gradient(180deg, #1a1710, #0e0c07);
-    border-top: 2px solid var(--acc);
-  }
-  .game.board .dock .hand-tools {
-    display: none;
-  }
+/* ---------- player boxes as pills: portrait, name, life, the zone counts ---------- */
+.phone .pp-frame {
+  margin: 0;
+  filter: none;
+}
+.phone .pp-frame::before,
+.phone .pp-frame::after {
+  display: none;
+}
+.phone .player-panel {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  max-height: none;
+  padding: 2px 10px 2px 2px;
+  border-radius: 18px;
+  background: #0c120fd9;
+  overflow: visible;
+}
+.phone .player-panel.hl-target {
+  box-shadow: 0 0 0 2px #ff7a66, 0 0 12px #ff7a6688;
+}
+.phone .player-panel .pp-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.phone .player-panel .pp-id {
+  display: contents;
+}
+.phone .player-panel .pp-tags > :not(.focus-btn),
+.phone .player-panel .pp-tracker,
+.phone .player-panel .pp-stats,
+.phone .player-panel .pp-pool:not(:has(.has)) {
+  display: none;
+}
+.phone .pp-medal {
+  width: 30px;
+  height: 30px;
+  background: none;
+  box-shadow: none;
+}
+.phone .player-panel .pp-avatar {
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 0 0 2px var(--seat, var(--acc));
+}
+.phone .player-panel .pp-name {
+  max-width: 7.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 12px/1 var(--ui);
+  letter-spacing: 0;
+}
+.phone .pp-life {
+  width: auto;
+  height: auto;
+  filter: none;
+}
+.phone .pp-life .life-shield {
+  display: none;
+}
+.phone .player-panel .pp-life b {
+  margin: 0;
+  font: 700 21px/1 var(--display);
+  color: #fff;
+}
+.phone .player-panel .pp-zones {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.phone .player-panel .pp-zones .chip {
+  flex-direction: row;
+  gap: 3px;
+  padding: 2px 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 11px/1 var(--ui);
+}
+.phone .player-panel .pp-zones .chip :is(img, svg) {
+  width: 12px;
+  height: 12px;
+}
+.phone .player-panel .pp-counters .chip {
+  padding: 1px 5px;
+  font-size: 11px;
+}
+/* a pod's opponents are tabs: the whole pill brings that board to the front, except while it can be targeted */
+.phone .ph-opp .player-panel:not(.hl-target) .focus-btn {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  margin: 0;
+  opacity: 0;
+}
+.phone .ph-opp.on .player-panel {
+  box-shadow: inset 0 -2px 0 var(--acc-hi);
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp) .pp-zones {
+  display: none;
+}
 
-  /* ---------- the prompt column: message on top, every button full width under it ---------- */
-  .game.board .dock .prompt,
-  .game.board .dock .prompt.waiting-for {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'title' 'sub' 'buttons';
-    row-gap: 4px;
-    padding: 8px 9px;
-  }
-  /* the whose-turn pill on its own line, the question wrapping under it instead of cut off */
-  .game.board .dock .prompt .prompt-title {
-    flex-wrap: wrap;
-    gap: 3px 6px;
-    font-size: 15px;
-    line-height: 1.2;
-    white-space: normal;
-  }
-  .game.board .dock .prompt .prompt-title .prompt-text {
-    flex-basis: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .game.board .dock .prompt .prompt-sub {
-    height: auto;
-    font-size: 12px;
-    line-height: 1.3;
-    white-space: normal;
-  }
-  .game.board .dock .prompt .prompt-buttons {
-    height: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    min-width: 0;
-    margin-top: 4px;
-  }
-  .game.board .dock .prompt .prompt-buttons > button {
-    flex: 1 1 auto;
-    min-height: 34px;
-    padding: 2px 10px;
-  }
-  .game.board .dock .prompt .prompt-hint,
-  .game.board .dock .prompt .auto-pass {
-    flex-basis: 100%;
-    font-size: 11.5px;
-  }
-  .game.board .dock .skip-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-  }
-  .game.board .dock .skip-bar .skip-btn,
-  .game.board .dock .dock-row > .skip-btn {
-    justify-content: center;
-    width: 100%;
-    min-height: 32px;
-    padding: 3px 6px;
-    font-size: 12px;
-  }
-  .game.board .dock .skip-key {
-    display: none;
-  }
-  .game.board .dock .skip-menu {
-    right: 0;
-    bottom: auto;
-    top: calc(100% + 4px);
-  }
+/* ---------- the boards: the opponents' over yours, the whole width ---------- */
+.phone .ph-boards {
+  grid-area: table;
+  background: radial-gradient(120% 100% at 50% 45%, #1a2a25 0%, #111b18 55%, #0b1210 100%);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+  position: relative;
+}
+.phone .ph-boards::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  height: 1px;
+  background: #c9a35a55;
+  pointer-events: none;
+}
+.phone .ph-theirs {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  min-height: 0;
+}
+.phone .ph-theirs .seat + .seat {
+  border-left: 1px solid #ffffff14;
+}
+.phone .seat {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  border: 0;
+}
+.phone .seat[data-turn]::before {
+  font-size: 10px;
+  padding: 1px 9px 2px;
+}
 
-  /* ---------- player boxes: portrait and life, the zone counts under them; the clock is on the rail ---------- */
-  .game.board .player-panel {
-    gap: 4px;
-    padding: 5px 5px 5px 11px;
-  }
-  .game.board .player-panel .pp-head,
-  .game.board .opponents.side .player-panel .pp-head {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'medal tags life' 'name name name';
-    gap: 2px 3px;
-  }
-  .game.board .player-panel .pp-id,
-  .game.board .opponents.side .player-panel .pp-id {
-    display: contents;
-  }
-  .game.board .player-panel .pp-tags .pp-timer,
-  .game.board .player-panel .pp-tags .tag[title='A computer player'],
-  .game.board .player-panel.mine .pp-name {
-    display: none;
-  }
-  .game.board .pp-medal,
-  .game.board .opponents.side .pp-medal {
-    width: 30px;
-    height: 30px;
-  }
-  .game.board .player-panel .pp-avatar,
-  .game.board .player-panel.priority .pp-avatar,
-  .game.board .opponents.side .player-panel .pp-avatar {
-    width: 24px;
-    height: 24px;
-  }
-  .game.board .pp-life,
-  .game.board .opponents.side .pp-life {
-    width: 32px;
-    height: 36px;
-  }
-  .game.board .player-panel .pp-life b,
-  .game.board .opponents.side .player-panel .pp-life b {
-    margin-top: 4px;
-    font-size: 14px;
-  }
-  .game.board .player-panel .pp-name,
-  .game.board .opponents.side .player-panel .pp-name {
-    min-width: 0;
-    font-size: 11.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .game.board .player-panel .pp-zones,
-  .game.board .opponents.side .player-panel .pp-zones {
-    display: grid;
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    padding-top: 4px;
-  }
-  .game.board .player-panel .pp-zones .chip,
-  .game.board .opponents.side .player-panel .pp-zones .chip {
-    flex-direction: row;
-    gap: 2px;
-    padding: 2px 0;
-    font-size: 10.5px;
-  }
-  .game.board .player-panel .pp-zones .chip :is(img, svg) {
-    width: 11px;
-    height: 11px;
-  }
-  .game.board .player-panel .pp-tracker,
-  .game.board .player-panel .pp-stats {
-    display: none;
-  }
+/* ---------- along the bottom: your box, the fan, the buttons ---------- */
+.phone .ph-bottom {
+  grid-area: bottom;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 6px;
+  background: #0b100e;
+  box-shadow: 0 -1px 0 #c9a35a40;
+  z-index: 3;
+}
+.phone .ph-me {
+  align-self: center;
+}
+.phone .ph-me .player-panel {
+  flex-wrap: wrap;
+  max-width: 150px;
+  padding: 3px 10px 3px 3px;
+}
+.phone .ph-me .pp-medal {
+  width: 40px;
+  height: 40px;
+}
+.phone .ph-me .player-panel .pp-avatar {
+  width: 36px;
+  height: 36px;
+  box-shadow: 0 0 0 2px var(--acc-hi);
+}
+.phone .ph-me .player-panel .pp-name {
+  display: none;
+}
+.phone .ph-me .player-panel .pp-life b {
+  font-size: 28px;
+}
+.phone .ph-me .pp-pool {
+  flex-basis: 100%;
+}
 
-  /* opponents side by side: each box beside its board like your own, so the cards get the seat's whole height */
-  .game.board .opponents.side .seat.theirs {
-    grid-template-columns: var(--pp-w) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .game.board .opponents.side .seat.theirs .player-panel {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    max-height: none;
-    border-bottom: 0;
-  }
-  .game.board .opponents.side .pp-frame {
-    margin: 3px;
-  }
+/* the fan: the tops of the cards along the bottom edge, a tap raises the whole hand */
+.phone .ph-fan {
+  --step: min(46px, (100% - 70px) / var(--n, 1));
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+  cursor: pointer;
+}
+.phone .ph-fan-card {
+  position: absolute;
+  left: calc(50% + var(--i) * var(--step) - 32px);
+  top: calc(14px + var(--i) * var(--i) * 0.8px);
+  rotate: calc(var(--i) * 3deg);
+  transform-origin: 50% 140%;
+  pointer-events: none;
+}
+.phone .ph-fan-card .card-tile {
+  box-shadow: 0 -2px 8px #000c;
+}
+.phone .ph-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
 
-  /* Focus: the side panels shrink to portrait, life and name, so the board in front gets the width; tapping one
-     brings its board to the front (its focus button covers it, except while the panel itself can be targeted) */
-  .game.board .focus-side {
-    width: 84px;
-  }
-  .game.board .focus-side .player-panel {
-    position: relative;
-    padding: 4px 4px 4px 10px;
-  }
-  .game.board .focus-side .player-panel .pp-head {
-    grid-template-columns: auto auto;
-    grid-template-areas: 'medal life' 'name name';
-    justify-content: space-between;
-  }
-  .game.board .focus-side .pp-tags,
-  .game.board .focus-side .pp-zones,
-  .game.board .focus-side .pp-counters,
-  .game.board .focus-side .pp-pool {
-    display: none;
-  }
-  .game.board .focus-side .player-panel .pp-name {
-    font-size: 10.5px;
-  }
-  .game.board .focus-side .player-panel:not(.hl-target) .focus-btn {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    width: auto;
-    height: auto;
-    opacity: 0;
-  }
+/* the actions: the prompt's buttons large, its question as a label above them, or a banner over the table when it
+   asks for something (a target, a payment, a choice) */
+.phone .ph-act {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.phone .ph-act .prompt {
+  outline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.phone .ph-act .prompt .prompt-title {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 10px/12px var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--acc-hi);
+}
+.phone .ph-act .prompt .prompt-title .turn-chip {
+  display: none;
+}
+.phone .ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting) .prompt-title {
+  position: fixed;
+  top: 44px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 20;
+  max-width: min(520px, 70vw);
+  padding: 7px 16px;
+  border-radius: 16px;
+  background: #0a0e0cee;
+  box-shadow: inset 0 0 0 1px var(--acc), 0 6px 18px #000b;
+  text-align: center;
+  white-space: normal;
+  font: 600 13px/18px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+.phone .ph-act .prompt .prompt-sub,
+.phone .ph-act .prompt .auto-pass,
+.phone .ph-act .prompt .prompt-hint {
+  display: none;
+}
+.phone .ph-act .prompt .prompt-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+}
+.phone .ph-act .prompt .prompt-buttons > button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.phone .ph-act .prompt .prompt-buttons > button.primary {
+  min-height: 46px;
+  min-width: 120px;
+  padding: 0 24px;
+  border-radius: 23px;
+  font: 700 15px/1 var(--ui);
+}
+.phone .ph-stops {
+  position: relative;
+  margin-bottom: 3px;
+}
+.phone .ph-stops-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  padding: 6px;
+  border-radius: 10px;
+  background: #15110bfa;
+  box-shadow: inset 0 0 0 1px var(--acc), 0 14px 30px #000c;
+}
+.phone .ph-stops-menu .skip-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 190px;
+}
+.phone .ph-stops-menu .skip-btn {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+}
+.phone .ph-stops-menu .skip-key {
+  display: none;
+}
+.phone .ph-stops-menu .skip-menu {
+  position: static;
+  margin-top: 4px;
+  box-shadow: none;
+}
 
-  /* whose turn it is, on the seat's edge: small, the step's plate over the board is left out (the top bar says it) */
-  .game.board .seat[data-turn]::before {
-    font-size: 10px;
-    padding-block: 1px;
-  }
-  .game.board .step-plate {
-    display: none;
-  }
+/* ---------- over the table: the stack while it holds something, the log when asked for ---------- */
+.phone .ph-stack {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  translate: -50% 0;
+  z-index: 25;
+  width: min(380px, 52vw);
+  max-height: calc(100% - 150px);
+  overflow-y: auto;
+  border-radius: 12px;
+  background: #0a0e0cf2;
+  box-shadow: inset 0 0 0 1px var(--acc), 0 16px 40px #000d;
+}
+.phone .ph-stack .stack-panel {
+  max-height: none;
+  background: none;
+}
+.phone .ph-log {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 48vw);
+  background: #0b100e;
+  box-shadow: -1px 0 0 #c9a35a66, -12px 0 30px #000a;
+}
+.phone .ph-log > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.phone .ph-log-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+}
 
-  /* ---------- the step rail: the current step's coin alone, larger, with its name; the clock under it ---------- */
-  .game.board .table-wrap {
-    grid-template-columns: minmax(0, 1fr) 50px;
-    gap: 0;
-  }
-  .game.board .rail .phases::before {
-    display: none;
-  }
-  .game.board .rail .phases {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 4px 0;
-  }
-  .game.board .rail .phases li:not(.on) {
-    display: none;
-  }
-  .game.board .rail .phases li.on .phase {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .game.board .rail .phases li.on .coin {
-    height: 40px;
-  }
-  .game.board .rail .phases li.on .phase-name {
-    display: block;
-    position: static;
-    max-width: 48px;
-    font: 600 9.5px/1.1 var(--ui);
-    text-align: center;
-    color: #eadcb6;
-    white-space: normal;
-  }
-  .game.board .rail .phase .stop-dot {
-    display: none;
-  }
-  .game.board .rail .turn-coin {
-    width: 28px;
-    height: 28px;
-    margin-top: 5px;
-    font-size: 13px;
-  }
-  .game.board .rail .rail-steps {
-    margin: 0 4px;
-    padding: 3px 0;
-    min-height: 0;
-    font-size: 10.5px;
-  }
-
-  /* ---------- windows over the board: nearly the whole screen, their cards drawn smaller ---------- */
-  /* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
-  .game.board .float-win {
-    left: 3vw !important;
-    top: calc(5dvh + 6px) !important;
-    width: 94vw;
-    max-height: calc(90dvh - 6px);
-  }
-  .game.board .float-win .card-grid {
-    zoom: 0.62;
-  }
+/* ---------- windows over the board ---------- */
+/* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
+.phone .float-win {
+  left: 3vw !important;
+  top: calc(5dvh + 6px) !important;
+  width: 94vw;
+  max-height: calc(90dvh - 6px);
+}
+.phone .float-win .card-grid {
+  zoom: 0.62;
+}
+/* the raised hand: a sheet up from the bottom, the cards in one row that scrolls sideways */
+.phone .float-win[data-testid='hand-window'] {
+  top: auto !important;
+  bottom: 0;
+  left: 0 !important;
+  width: 100vw;
+  max-height: 72dvh;
+  border-radius: 14px 14px 0 0;
+}
+.phone .float-win[data-testid='hand-window'] .card-grid {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 14px 4px 6px;
+}
+.phone .float-win[data-testid='hand-window'] .grid-card {
+  flex: none;
 }
 
 /* a phone held upright in a game: a card over the board asks for it on its side (GameScreen's TurnPhone) */
@@ -443,4 +527,12 @@
     -webkit-user-select: none;
     user-select: none;
   }
+}
+/* the log sheet has its own close: the desktop column's expand and fold do nothing here */
+.phone .ph-log .log-expand,
+.phone .ph-log .log-fold {
+  display: none;
+}
+.phone .ph-log .tabs {
+  padding-right: 36px;
 }

@@ -50,6 +50,8 @@ import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 import { GameLoad } from './GameLoad'
+import { PhoneTable } from './PhoneTable'
+import { useShortScreen } from '../../lib/useShortScreen'
 
 // three.js is only downloaded by players who pick the 3D table; a failed download is tried once more before giving up
 const Table3D = lazy(() => import('./table3d/Table3D').catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => import('./table3d/Table3D'))))
@@ -103,6 +105,8 @@ export function GameScreen() {
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
   const setUi = useSettings((s) => s.setUi)
+  // a phone held sideways gets its own table (PhoneTable); the 3D table, where it runs, keeps the full screen
+  const phone = useShortScreen() && view === '2d'
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
   const handView = useSettings((s) => s.ui.handView)
@@ -119,10 +123,10 @@ export function GameScreen() {
   // the Focus layout remembers the board it showed, to stay there when nothing says otherwise
   const liveState = game?.state ?? null
   useEffect(() => {
-    if (!liveState || boardLayout !== 'focus') return
+    if (!liveState || (boardLayout !== 'focus' && !phone)) return
     const shown = focusedBoard(liveState, focusPick, followActive, focusLast)
     if (shown && shown !== 'all' && shown !== focusLast) useUi.setState({ focusLast: shown })
-  }, [liveState, boardLayout, focusPick, followActive, focusLast])
+  }, [liveState, boardLayout, focusPick, followActive, focusLast, phone])
   useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
   const seatColor = useSeatColor()
@@ -209,6 +213,8 @@ export function GameScreen() {
   const allBoards = layout === 'focus' && !focusedOpp
   const focusSides = { left: others.slice(0, Math.ceil(others.length / 2)), right: others.slice(Math.ceil(others.length / 2)) }
   const pick = (id: string) => setFocusPick({ id, turn: state.turn })
+  const phoneFocus = phone && opponents.length > 1 ? focusedBoard(state, focusPick, followActive, focusLast) : null
+  const phoneFront = phoneFocus && phoneFocus !== 'all' && !(targets.length > 0 && opponents.some((o) => o.id !== phoneFocus && o.battlefield.some((c) => targets.includes(c.id)))) ? (opponents.find((o) => o.id === phoneFocus) ?? null) : null
   /** the active seat's board is framed, with a tab that says whose turn it is */
   const seatFrame = (p: Player) => ({
     style: { '--seat': seatColor(p.id) } as CSSProperties,
@@ -236,9 +242,24 @@ export function GameScreen() {
   const rowsStyle = rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
       {!portraitOk && <TurnPhone onStay={() => setPortraitOk(true)} />}
+      {phone ? (
+        <PhoneTable
+          me={me}
+          opponents={opponents}
+          everyone={state.players}
+          combat={combat}
+          mine={mineInteraction}
+          theirs={theirInteraction}
+          hand={shownHand ? shownHand.cards : game.watching ? [] : state.hand}
+          handInteraction={shownHand || game.watching ? () => null : mineInteraction}
+          front={phoneFront}
+          pick={pick}
+        />
+      ) : (
+      <>
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}
@@ -427,6 +448,8 @@ export function GameScreen() {
           </>
         )}
       </footer>
+      </>
+      )}
 
       {/* the 3D table draws its own arrows in the scene */}
       {view !== '3d' && <ArrowsOverlay root={root} />}
