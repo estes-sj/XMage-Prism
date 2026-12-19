@@ -35,7 +35,7 @@ import { ShortcutsHelp } from './ShortcutsHelp'
 import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
 import { useChain } from './useChain'
-import { useGameKeys, useHoverTracking } from './useGameKeys'
+import { useGameKeys, useHoverTracking, useTouchZoom } from './useGameKeys'
 import { AutoWindows, BoardList, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
@@ -129,6 +129,7 @@ export function GameScreen() {
   useGameKeys()
   useChain()
   useHoverTracking()
+  useTouchZoom()
   useOpenTargetZone()
   useDroppedAttacker()
 

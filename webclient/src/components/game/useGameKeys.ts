@@ -130,3 +130,69 @@ export function useHoverTracking() {
     return () => document.removeEventListener('pointerover', onOver)
   }, [])
 }
+
+/** how long a finger rests on a card before it is shown large, and how far it may move meanwhile (a scroll is no hold) */
+const HOLD_MS = 350
+const HOLD_SLOP = 10
+
+/**
+ * A touch screen has no hover and no Z key: holding a finger on a card shows it large, as holding Z does, until the
+ * finger lifts. The tap that ends a hold does not also click the card.
+ */
+export function useTouchZoom() {
+  useEffect(() => {
+    let timer = 0
+    let start: { x: number; y: number } | null = null
+    let held = false
+    const hover = useHover.getState
+    const cancel = () => {
+      clearTimeout(timer)
+      start = null
+    }
+    const onDown = (e: PointerEvent) => {
+      held = false
+      if (e.pointerType !== 'touch' || !(e.target instanceof Element)) return
+      const card = e.target.closest<HTMLElement>('[data-card-id]')
+      if (!card || e.target.closest('.table3d')) return
+      start = { x: e.clientX, y: e.clientY }
+      timer = window.setTimeout(() => {
+        held = true
+        hover().setHover(card.dataset.cardId ?? null)
+        hover().setZoom(true)
+      }, HOLD_MS)
+    }
+    const onMove = (e: PointerEvent) => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLOP) cancel()
+    }
+    const onUp = () => {
+      cancel()
+      if (held) hover().setZoom(false)
+    }
+    // the click and the long-press menu that follow a hold belong to it, not to the card
+    const swallow = (e: Event) => {
+      if (!held) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.type === 'click') held = false
+    }
+    const onCancel = () => {
+      onUp()
+      held = false
+    }
+    document.addEventListener('pointerdown', onDown, { passive: true })
+    document.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onCancel)
+    document.addEventListener('click', swallow, true)
+    document.addEventListener('contextmenu', swallow, true)
+    return () => {
+      cancel()
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onCancel)
+      document.removeEventListener('click', swallow, true)
+      document.removeEventListener('contextmenu', swallow, true)
+    }
+  }, [])
+}

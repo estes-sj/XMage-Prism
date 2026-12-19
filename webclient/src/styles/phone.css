@@ -1,18 +1,66 @@
 /* A phone held sideways: little height, width to spare. The prompt and its buttons move to a column on the right,
    the hand becomes a strip under the board, and the board gets the rest. Loaded last, so it wins over the desktop rules. */
 @media (orientation: landscape) and (max-height: 500px) {
+  /* the right column: the prompt on top, then the stack and the log in what is left */
   .game.board {
     --side-w: clamp(190px, 26vw, 250px);
     --hand-h: clamp(76px, 24vh, 108px);
-    --pp-w: 112px;
+    --pp-w: 96px;
     grid-template-columns: minmax(0, 1fr) var(--side-w);
-    grid-template-rows: 30px minmax(0, 1fr) var(--hand-h);
+    grid-template-rows: 30px auto minmax(0, 1fr) var(--hand-h);
     grid-template-areas:
       'top top'
+      'table prompt'
       'table side'
       'dock side';
   }
+  /* watching with no hand shown: no strip for one, the board takes its place */
+  .game.board:not(:has(.dock .hand)) {
+    grid-template-rows: 30px auto minmax(0, 1fr) 0;
+  }
   .game.board .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 2px solid var(--acc);
+    font-size: 12px;
+  }
+  .game.board .sidebar > * {
+    min-height: 0;
+  }
+  /* the stack first, as tall as it needs; the log and chat get what is left, never less than their tabs */
+  .game.board .sidebar > .stack-panel {
+    flex: 0 1 auto;
+    max-height: none;
+    overflow-y: auto;
+  }
+  .game.board .sidebar > :last-child {
+    flex: 1 0 44px;
+  }
+  /* while something is on the stack it has the space to itself; the next one to resolve smaller, its rule left to
+     the zoom (hold a finger on it) */
+  .game.board .sidebar:has(.stack-panel.has-items) > :last-child {
+    display: none;
+  }
+  .game.board .stack-item.next .stack-art {
+    zoom: 0.55;
+  }
+  .game.board .stack-item.next .stack-text {
+    display: none;
+  }
+  .game.board .stack-item.next {
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .game.board .stack-item.next .stack-name {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .game.board .stack-item.next .stack-owner {
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .game.board .focus-seats > .seat .focus-btn {
     display: none;
   }
 
@@ -47,12 +95,13 @@
     display: contents;
   }
   .game.board .dock .dock-row {
-    grid-area: side;
+    grid-area: prompt;
     flex-direction: column;
     gap: 6px;
     min-height: 0;
     height: auto;
     padding: 6px;
+    max-height: 72dvh;
     overflow-y: auto;
     background: linear-gradient(180deg, #1a1710, #0e0c07);
     border-left: 2px solid var(--acc);
@@ -110,7 +159,8 @@
   }
   .game.board .dock .prompt .prompt-buttons > button {
     flex: 1 1 auto;
-    min-height: 38px;
+    min-height: 34px;
+    padding: 2px 10px;
   }
   .game.board .dock .prompt .prompt-hint,
   .game.board .dock .prompt .auto-pass {
@@ -126,8 +176,8 @@
   .game.board .dock .dock-row > .skip-btn {
     justify-content: center;
     width: 100%;
-    min-height: 38px;
-    padding: 4px 6px;
+    min-height: 32px;
+    padding: 3px 6px;
     font-size: 12px;
   }
   .game.board .dock .skip-key {
@@ -139,50 +189,185 @@
     top: calc(100% + 4px);
   }
 
-  /* ---------- player boxes: portrait, life and the zone counts, nothing that needs reading ---------- */
+  /* ---------- player boxes: portrait and life, the zone counts under them; the clock is on the rail ---------- */
   .game.board .player-panel {
-    gap: 5px;
-    padding: 6px 6px 6px 12px;
+    gap: 4px;
+    padding: 5px 5px 5px 11px;
   }
-  .game.board .player-panel .pp-head {
-    gap: 3px 5px;
+  .game.board .player-panel .pp-head,
+  .game.board .opponents.side .player-panel .pp-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'medal tags life' 'name name name';
+    gap: 2px 3px;
   }
-  .game.board .pp-medal {
-    width: 32px;
-    height: 32px;
+  .game.board .player-panel .pp-id,
+  .game.board .opponents.side .player-panel .pp-id {
+    display: contents;
+  }
+  .game.board .player-panel .pp-tags .pp-timer,
+  .game.board .player-panel .pp-tags .tag[title='A computer player'],
+  .game.board .player-panel.mine .pp-name {
+    display: none;
+  }
+  .game.board .pp-medal,
+  .game.board .opponents.side .pp-medal {
+    width: 30px;
+    height: 30px;
   }
   .game.board .player-panel .pp-avatar,
-  .game.board .player-panel.priority .pp-avatar {
-    width: 26px;
-    height: 26px;
+  .game.board .player-panel.priority .pp-avatar,
+  .game.board .opponents.side .player-panel .pp-avatar {
+    width: 24px;
+    height: 24px;
   }
-  .game.board .pp-life {
-    width: 34px;
-    height: 39px;
+  .game.board .pp-life,
+  .game.board .opponents.side .pp-life {
+    width: 32px;
+    height: 36px;
   }
-  .game.board .player-panel .pp-life b {
+  .game.board .player-panel .pp-life b,
+  .game.board .opponents.side .player-panel .pp-life b {
     margin-top: 4px;
-    font-size: 15px;
+    font-size: 14px;
   }
-  .game.board .player-panel .pp-name {
-    font-size: 12px;
+  .game.board .player-panel .pp-name,
+  .game.board .opponents.side .player-panel .pp-name {
+    min-width: 0;
+    font-size: 11.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .game.board .player-panel .pp-zones {
+  .game.board .player-panel .pp-zones,
+  .game.board .opponents.side .player-panel .pp-zones {
+    display: grid;
     grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
-    padding-top: 5px;
+    gap: 2px;
+    padding-top: 4px;
   }
-  .game.board .player-panel .pp-zones .chip {
+  .game.board .player-panel .pp-zones .chip,
+  .game.board .opponents.side .player-panel .pp-zones .chip {
     flex-direction: row;
-    padding: 3px 0;
+    gap: 2px;
+    padding: 2px 0;
     font-size: 10.5px;
+  }
+  .game.board .player-panel .pp-zones .chip :is(img, svg) {
+    width: 11px;
+    height: 11px;
   }
   .game.board .player-panel .pp-tracker,
   .game.board .player-panel .pp-stats {
     display: none;
+  }
+
+  /* opponents side by side: each box beside its board like your own, so the cards get the seat's whole height */
+  .game.board .opponents.side .seat.theirs {
+    grid-template-columns: var(--pp-w) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .game.board .opponents.side .seat.theirs .player-panel {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    max-height: none;
+    border-bottom: 0;
+  }
+  .game.board .opponents.side .pp-frame {
+    margin: 3px;
+  }
+
+  /* Focus: the side panels shrink to portrait, life and name, so the board in front gets the width; tapping one
+     brings its board to the front (its focus button covers it, except while the panel itself can be targeted) */
+  .game.board .focus-side {
+    width: 84px;
+  }
+  .game.board .focus-side .player-panel {
+    position: relative;
+    padding: 4px 4px 4px 10px;
+  }
+  .game.board .focus-side .player-panel .pp-head {
+    grid-template-columns: auto auto;
+    grid-template-areas: 'medal life' 'name name';
+    justify-content: space-between;
+  }
+  .game.board .focus-side .pp-tags,
+  .game.board .focus-side .pp-zones,
+  .game.board .focus-side .pp-counters,
+  .game.board .focus-side .pp-pool {
+    display: none;
+  }
+  .game.board .focus-side .player-panel .pp-name {
+    font-size: 10.5px;
+  }
+  .game.board .focus-side .player-panel:not(.hl-target) .focus-btn {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: auto;
+    height: auto;
+    opacity: 0;
+  }
+
+  /* whose turn it is, on the seat's edge: small, the step's plate over the board is left out (the top bar says it) */
+  .game.board .seat[data-turn]::before {
+    font-size: 10px;
+    padding-block: 1px;
+  }
+  .game.board .step-plate {
+    display: none;
+  }
+
+  /* ---------- the step rail: the current step's coin alone, larger, with its name; the clock under it ---------- */
+  .game.board .table-wrap {
+    grid-template-columns: minmax(0, 1fr) 50px;
+    gap: 0;
+  }
+  .game.board .rail .phases::before {
+    display: none;
+  }
+  .game.board .rail .phases {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 0;
+  }
+  .game.board .rail .phases li:not(.on) {
+    display: none;
+  }
+  .game.board .rail .phases li.on .phase {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .game.board .rail .phases li.on .coin {
+    height: 40px;
+  }
+  .game.board .rail .phases li.on .phase-name {
+    display: block;
+    position: static;
+    max-width: 48px;
+    font: 600 9.5px/1.1 var(--ui);
+    text-align: center;
+    color: #eadcb6;
+    white-space: normal;
+  }
+  .game.board .rail .phase .stop-dot {
+    display: none;
+  }
+  .game.board .rail .turn-coin {
+    width: 28px;
+    height: 28px;
+    margin-top: 5px;
+    font-size: 13px;
+  }
+  .game.board .rail .rail-steps {
+    margin: 0 4px;
+    padding: 3px 0;
+    min-height: 0;
+    font-size: 10.5px;
   }
 
   /* ---------- windows over the board: nearly the whole screen, their cards drawn smaller ---------- */
@@ -248,5 +433,14 @@
 @media (prefers-reduced-motion: reduce) {
   .turn-phone svg {
     animation: none;
+  }
+}
+
+/* a finger held on a card zooms it (useTouchZoom): no copy-image callout or text selection over that */
+@media (pointer: coarse) {
+  .game .card-tile {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 }
