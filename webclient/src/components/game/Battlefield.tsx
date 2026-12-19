@@ -2,6 +2,7 @@ import { memo, useMemo, useRef, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { layoutBattlefield, type Layout } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
+import { useShortScreen } from '../../lib/useShortScreen'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -89,7 +90,9 @@ interface Props {
 /** whole cards narrower than this are hard to read, art tiles of the same board are not */
 const AUTO_TILE_WIDTH = 72
 
-export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact }: Props) {
+export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact: narrow }: Props) {
+  // a phone held sideways has the height of a narrow seat: its cards shrink the same way before the rows scroll
+  const compact = useShortScreen() || narrow
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.battlefieldScale)

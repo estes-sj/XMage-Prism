@@ -1,0 +1,252 @@
+/* A phone held sideways: little height, width to spare. The prompt and its buttons move to a column on the right,
+   the hand becomes a strip under the board, and the board gets the rest. Loaded last, so it wins over the desktop rules. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .game.board {
+    --side-w: clamp(190px, 26vw, 250px);
+    --hand-h: clamp(76px, 24vh, 108px);
+    --pp-w: 112px;
+    grid-template-columns: minmax(0, 1fr) var(--side-w);
+    grid-template-rows: 30px minmax(0, 1fr) var(--hand-h);
+    grid-template-areas:
+      'top top'
+      'table side'
+      'dock side';
+  }
+  .game.board .sidebar {
+    display: none;
+  }
+
+  /* ---------- top bar: only what a thumb needs ---------- */
+  .game.board .topbar {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .game.board .topbar .docs-link,
+  .game.board .topbar .demo-note .small-text,
+  .game.board .topbar [data-testid='screenshot'],
+  .game.board .topbar [aria-label='Keyboard shortcuts'],
+  .game.board .topbar .turn-strip .nm {
+    display: none;
+  }
+  .game.board .topbar .layout-select {
+    max-width: 96px;
+  }
+  .game.board .topbar .turn {
+    font-size: 15px;
+  }
+  .game.board .topbar .icon-btn,
+  .game.board .topbar .layout-select,
+  .game.board .topbar .game-menu > button {
+    height: 26px;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  /* ---------- the dock comes apart: its prompt row fills the right column, the hand the strip below the board ---------- */
+  .game.board .dock {
+    display: contents;
+  }
+  .game.board .dock .dock-row {
+    grid-area: side;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    height: auto;
+    padding: 6px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1a1710, #0e0c07);
+    border-left: 2px solid var(--acc);
+    transform: none;
+  }
+  .game.board .dock .dock-row > .prompt {
+    flex: none;
+    min-width: 0;
+  }
+  .game.board .dock .hand {
+    grid-area: dock;
+    min-height: 0;
+    padding: 4px 6px 4px;
+    background: linear-gradient(180deg, #1a1710, #0e0c07);
+    border-top: 2px solid var(--acc);
+  }
+  .game.board .dock .hand-tools {
+    display: none;
+  }
+
+  /* ---------- the prompt column: message on top, every button full width under it ---------- */
+  .game.board .dock .prompt,
+  .game.board .dock .prompt.waiting-for {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'sub' 'buttons';
+    row-gap: 4px;
+    padding: 8px 9px;
+  }
+  /* the whose-turn pill on its own line, the question wrapping under it instead of cut off */
+  .game.board .dock .prompt .prompt-title {
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .game.board .dock .prompt .prompt-title .prompt-text {
+    flex-basis: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .game.board .dock .prompt .prompt-sub {
+    height: auto;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .game.board .dock .prompt .prompt-buttons {
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin-top: 4px;
+  }
+  .game.board .dock .prompt .prompt-buttons > button {
+    flex: 1 1 auto;
+    min-height: 38px;
+  }
+  .game.board .dock .prompt .prompt-hint,
+  .game.board .dock .prompt .auto-pass {
+    flex-basis: 100%;
+    font-size: 11.5px;
+  }
+  .game.board .dock .skip-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .game.board .dock .skip-bar .skip-btn,
+  .game.board .dock .dock-row > .skip-btn {
+    justify-content: center;
+    width: 100%;
+    min-height: 38px;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .game.board .dock .skip-key {
+    display: none;
+  }
+  .game.board .dock .skip-menu {
+    right: 0;
+    bottom: auto;
+    top: calc(100% + 4px);
+  }
+
+  /* ---------- player boxes: portrait, life and the zone counts, nothing that needs reading ---------- */
+  .game.board .player-panel {
+    gap: 5px;
+    padding: 6px 6px 6px 12px;
+  }
+  .game.board .player-panel .pp-head {
+    gap: 3px 5px;
+  }
+  .game.board .pp-medal {
+    width: 32px;
+    height: 32px;
+  }
+  .game.board .player-panel .pp-avatar,
+  .game.board .player-panel.priority .pp-avatar {
+    width: 26px;
+    height: 26px;
+  }
+  .game.board .pp-life {
+    width: 34px;
+    height: 39px;
+  }
+  .game.board .player-panel .pp-life b {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+  .game.board .player-panel .pp-name {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game.board .player-panel .pp-zones {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    padding-top: 5px;
+  }
+  .game.board .player-panel .pp-zones .chip {
+    flex-direction: row;
+    padding: 3px 0;
+    font-size: 10.5px;
+  }
+  .game.board .player-panel .pp-tracker,
+  .game.board .player-panel .pp-stats {
+    display: none;
+  }
+
+  /* ---------- windows over the board: nearly the whole screen, their cards drawn smaller ---------- */
+  /* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
+  .game.board .float-win {
+    left: 3vw !important;
+    top: calc(5dvh + 6px) !important;
+    width: 94vw;
+    max-height: calc(90dvh - 6px);
+  }
+  .game.board .float-win .card-grid {
+    zoom: 0.62;
+  }
+}
+
+/* a phone held upright in a game: a card over the board asks for it on its side (GameScreen's TurnPhone) */
+.turn-phone {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .game.board .turn-phone {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 32px;
+    text-align: center;
+    color: var(--acc-hi);
+    background: radial-gradient(120% 80% at 50% 40%, #1d1910, #0b0906);
+  }
+  .turn-phone h2 {
+    margin: 0;
+    font: 700 24px/1.2 var(--display);
+    color: #f6e3b0;
+  }
+  .turn-phone p {
+    max-width: 30ch;
+    margin: 0;
+    color: #cbbd99;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .turn-phone button.link {
+    margin-top: 8px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: #a39a85;
+    font-size: 13px;
+  }
+  .turn-phone svg {
+    animation: turn-phone 2.4s ease-in-out infinite;
+  }
+}
+@keyframes turn-phone {
+  0%, 30% { rotate: 0deg; }
+  60%, 100% { rotate: -90deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-phone svg {
+    animation: none;
+  }
+}

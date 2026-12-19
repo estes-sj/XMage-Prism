@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('A new game layout for phones turned sideways: the prompt and its buttons sit in a column on the right, your hand is a strip along the bottom, and the board gets the rest of the screen, with smaller player boxes and card windows that fit. Held upright, the game asks you to turn the phone, or lets you play upright anyway'),
       fix('On a phone, the first-time setup no longer draws its steps over the page below them, and the button waiting for the human check fits on one line'),
       fix('Pressing Enter the lobby before the Cloudflare human check has finished no longer fails or does nothing: the button says it is checking, and you go in by yourself as soon as the check passes'),
       fix('On a phone, the sign-in page scrolls again when it is taller than the screen, so the Enter the lobby button can always be reached, also with the phone turned sideways'),

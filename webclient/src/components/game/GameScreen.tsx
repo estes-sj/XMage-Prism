@@ -75,6 +75,7 @@ export function GameScreen() {
   useEffect(() => useUi.setState({ hiddenHands: [] }), [gameId])
   const [shooting, setShooting] = useState(false)
   const [boardList, setBoardList] = useState(false)
+  const [portraitOk, setPortraitOk] = useState(false)
   const shoot = async () => {
     setShooting(true)
     try {
@@ -236,6 +237,7 @@ export function GameScreen() {
   return (
     <div className={`game board ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
+      {!portraitOk && <TurnPhone onStay={() => setPortraitOk(true)} />}
       <header className="topbar">
         <div className="turn" data-testid="turn">
           Turn {state.turn}
@@ -442,6 +444,35 @@ export function GameScreen() {
       <ToyEditor />
       {settingsOpen && <SettingsDialog />}
       {helpOpen && <ShortcutsHelp />}
+    </div>
+  )
+}
+
+/** Over the game on a phone held upright (phone.css shows it): the board is laid out for the phone on its side. */
+function TurnPhone({ onStay }: { onStay: () => void }) {
+  // Android can turn the page itself, once it is full screen; an iPhone cannot, so the button is left out there
+  const canLock = document.fullscreenEnabled && 'lock' in (screen.orientation ?? {})
+  const lock = () =>
+    void document.documentElement
+      .requestFullscreen()
+      .then(() => (screen.orientation as ScreenOrientation & { lock: (o: string) => Promise<void> }).lock('landscape'))
+      .catch(() => {})
+  return (
+    <div className="turn-phone" role="dialog" aria-label="Turn your phone sideways" data-testid="turn-phone">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+        <rect x="22" y="8" width="20" height="36" rx="3" fill="none" stroke="currentColor" strokeWidth="2.5" />
+        <path d="M14 46a20 20 0 0 0 30 8m0 0-6 1m6-1-1-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+      <h2>Turn your phone sideways</h2>
+      <p>The table is laid out for a phone on its side. If it does not turn, switch off rotation lock.</p>
+      {canLock && (
+        <button className="primary" onClick={lock}>
+          Full screen, sideways
+        </button>
+      )}
+      <button className="link" onClick={onStay} data-testid="turn-phone-stay">
+        Play upright anyway
+      </button>
     </div>
   )
 }
