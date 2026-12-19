@@ -162,6 +162,6 @@ test('Enter the lobby pressed before the human check is ready waits for it and s
   const name = uniqueName('early')
   await page.getByPlaceholder(/letters, digits/).fill(name)
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
-  await expect(page.getByRole('button', { name: /Checking you are human/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Checking…/ })).toBeVisible()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached({ timeout: 30_000 })
 })

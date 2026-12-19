@@ -1272,7 +1272,9 @@
   }
   .setup .sbox {
     grid-template-columns: minmax(0, 1fr);
-    max-height: 100vh;
+    /* steps and footer keep their height, only the body scrolls */
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 100dvh;
     border-radius: 0;
   }
   .setup .ssteps {

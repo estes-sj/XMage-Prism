@@ -294,7 +294,7 @@ export function Login() {
                 </svg>
               )}
             </span>
-            <strong>{busy ? 'Connecting…' : waiting ? 'Checking you are human…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
+            <strong>{busy ? 'Connecting…' : waiting ? 'Checking…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
           </button>
           {server === 'here' && !creating && <div className="muted small-text lhint">Register a name later to keep your decks on the server</div>}
         </form>
