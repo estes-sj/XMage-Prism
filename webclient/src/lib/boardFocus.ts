@@ -7,6 +7,7 @@ export const BOARD_LAYOUTS: { id: BoardLayout; name: string; hint: string }[] = 
   { id: 'grid', name: 'Pod grid', hint: 'Every board at once, two by two' },
   { id: 'arena', name: 'Arena', hint: 'Your board wide, opponents in a strip above' },
   { id: 'table', name: 'Round table', hint: 'Seats round a turn dial, like the 3D table' },
+  { id: 'compact', name: 'Compact', hint: 'The phone screen: boards edge to edge, opponents as tabs, the hand as a fan' },
 ]
 
 /** a board the player picked: it stays in front for the rest of that turn, 'all' shows every board */

@@ -28,6 +28,7 @@ function LayoutSchematic({ id }: { id: BoardLayout }) {
       {id === 'focus' && (<><i /><i className="big" /><i /><i className="me" /></>)}
       {id === 'grid' && (<><i /><i /><i /><i className="me" /></>)}
       {id === 'arena' && (<><i /><i /><i /><i className="me" /></>)}
+      {id === 'compact' && (<><i className="strip" /><i /><i className="me" /><i className="strip" /></>)}
       {id === 'table' && (<><i className="seat-n" /><i className="seat-w" /><i className="seat-e" /><i className="dial" /><i className="me" /></>)}
     </div>
   )

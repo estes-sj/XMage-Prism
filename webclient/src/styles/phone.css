@@ -2,10 +2,26 @@
    strip along the top, your box, the hand as a fan and the action buttons along the bottom. Loaded after every other
    stylesheet, so it wins over the desktop rules it shares selectors with. */
 .game.board.phone {
+  --ph-z: 1;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 38px minmax(0, 1fr) 86px;
+  grid-template-rows: calc(38px * var(--ph-z)) minmax(0, 1fr) calc(86px * var(--ph-z));
   grid-template-areas: 'top' 'table' 'bottom';
   --pp-w: 0px;
+}
+
+/* the Compact layout on a taller screen: the strips and what is in them grow with it */
+@media (min-height: 501px) {
+  .game.board.phone {
+    --ph-z: 1.35;
+  }
+}
+@media (min-height: 900px) {
+  .game.board.phone {
+    --ph-z: 1.6;
+  }
+}
+.phone :is(.ph-top, .ph-bottom, .ph-stack, .ph-log) {
+  zoom: var(--ph-z);
 }
 
 /* ---------- the top strip: menu, opponents, turn and step, log, settings ---------- */
@@ -439,32 +455,35 @@
 }
 
 /* ---------- windows over the board ---------- */
-/* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
-.phone .float-win {
-  left: 3vw !important;
-  top: calc(5dvh + 6px) !important;
-  width: 94vw;
-  max-height: calc(90dvh - 6px);
-}
-.phone .float-win .card-grid {
-  zoom: 0.62;
-}
-/* the raised hand: a sheet up from the bottom, the cards in one row that scrolls sideways */
-.phone .float-win[data-testid='hand-window'] {
-  top: auto !important;
-  bottom: 0;
-  left: 0 !important;
-  width: 100vw;
-  max-height: 72dvh;
-  border-radius: 14px 14px 0 0;
-}
-.phone .float-win[data-testid='hand-window'] .card-grid {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 14px 4px 6px;
-}
-.phone .float-win[data-testid='hand-window'] .grid-card {
-  flex: none;
+/* only on a real phone: the Compact layout on a desktop keeps the windows where they were put */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
+  .phone .float-win {
+    left: 3vw !important;
+    top: calc(5dvh + 6px) !important;
+    width: 94vw;
+    max-height: calc(90dvh - 6px);
+  }
+  .phone .float-win .card-grid {
+    zoom: 0.62;
+  }
+  /* the raised hand: a sheet up from the bottom, the cards in one row that scrolls sideways */
+  .phone .float-win[data-testid='hand-window'] {
+    top: auto !important;
+    bottom: 0;
+    left: 0 !important;
+    width: 100vw;
+    max-height: 72dvh;
+    border-radius: 14px 14px 0 0;
+  }
+  .phone .float-win[data-testid='hand-window'] .card-grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 14px 4px 6px;
+  }
+  .phone .float-win[data-testid='hand-window'] .grid-card {
+    flex: none;
+  }
 }
 
 /* a phone held upright in a game: a card over the board asks for it on its side (GameScreen's TurnPhone) */

@@ -106,7 +106,7 @@ export function GameScreen() {
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
   const setUi = useSettings((s) => s.setUi)
   // a phone held sideways gets its own table (PhoneTable); the 3D table, where it runs, keeps the full screen
-  const phone = useShortScreen() && view === '2d'
+  const phone = (useShortScreen() || boardLayout === 'compact') && view === '2d'
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
   const handView = useSettings((s) => s.ui.handView)

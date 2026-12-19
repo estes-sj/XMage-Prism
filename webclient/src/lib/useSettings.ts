@@ -70,7 +70,7 @@ export interface UiSettings {
   choiceMarks: boolean
 }
 
-export type BoardLayout = 'focus' | 'grid' | 'arena' | 'table'
+export type BoardLayout = 'focus' | 'grid' | 'arena' | 'table' | 'compact'
 
 export type CardLook = 'full' | 'compact' | 'auto'
 
