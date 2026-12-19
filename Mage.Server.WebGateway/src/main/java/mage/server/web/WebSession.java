@@ -216,7 +216,7 @@ final class WebSession {
             p.put("connected", true);
             p.put("registered", false);
             p.put("remote", link.host());
-            p.put("remoteSessionId", link.sessionId());
+            p.put("restoreId", link.sessionId());
             p.put("pass", pass);
             p.put("serverVersion", server.getServerState().getVersion().toString());
         });
@@ -375,8 +375,11 @@ final class WebSession {
                     applySettings(payload.has("settings") ? Json.MAPPER.treeToValue(payload.get("settings"), Dto.Settings.class) : null);
                 }
                 String name = user;
+                String restoreId = ok ? sessionId : null;
                 reply(id, p -> {
                     p.put("connected", ok);
+                    // sent back on the next sign-in, it lets the engine hand this player's seat to a new tab on another address
+                    p.put("restoreId", restoreId);
                     p.put("registered", registered);
                     p.put("userName", name);
                     p.put("bot", bot);
