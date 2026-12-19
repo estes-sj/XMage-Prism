@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      fix('On the phone and Compact screens, the Game menu now opens over the board\'s gold frame and the attack arrows instead of under them, and the Pass priority button no longer shows a dark box around it: it is a plain gold button with a clean edge'),
       fix('Menus no longer run off the edge of a phone screen: the in-game Game menu, the deck editor\'s Deck and Tools menus, the add-a-computer menu and the trigger ordering menu now move back onto the screen, and a menu taller than the room below it scrolls. In the phone layout the Game menu also opens over the buttons along the bottom instead of under them'),
       feature('Smarter-looking action buttons on the phone and Compact screens: a polished gold button for the next step with a soft shine while it waits for you, dark glass buttons beside it, and Undo and Stops as matching round icons'),
       feature('The phone game screen is now also a board layout on any screen: pick Compact in the layout menu or in Settings for the boards edge to edge, opponents as tabs along the top, your hand as a fan and one big action button. Its strips grow on a taller screen'),
