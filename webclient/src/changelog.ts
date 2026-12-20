@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('On a phone\'s browser a tip shows how to play full screen: on an iPhone tap Share, then Add to Home Screen, on Android install it from the menu (or the Install button). XMage then opens like an app, without the browser\'s bars, and has its own icon on the home screen'),
       fix('The hand\'s sort and filter menu is no longer crossed by the gold edge of the table, and on a phone the YOUR TURN tag no longer peeks out under the open stack'),
       fix('Dialogs on a phone no longer squeeze their buttons into three-line stacks: a tick box gets its own row, the buttons keep their words on one line and the main one runs full width at the bottom (Play with this deck, and the others)'),
       feature('The hand\'s filter buttons are cleaner: quiet pills with a dot that fills when the filter is on'),

@@ -12,6 +12,7 @@ import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
+import { InstallTip } from './components/InstallTip'
 import { Toasts } from './components/Toasts'
 import { SettingsDialog } from './components/game/SettingsDialog'
 import { ShortcutsHelp } from './components/game/ShortcutsHelp'
@@ -107,6 +108,7 @@ export default function App() {
       )}
       {signedIn && recoveryCode && <RecoveryCodeDialog code={recoveryCode} />}
       {reconnecting && <ReconnectBanner />}
+      {shown !== 'game' && <InstallTip />}
       <Toasts
         items={[
           ...(notice ? [{ key: `n${notice.at}`, text: notice.text, kind: notice.ok ? ('ok' as const) : ('bad' as const), onClose: clearNotice, testId: 'notice', note: notice.ok ? undefined : 'click to close' }] : []),
