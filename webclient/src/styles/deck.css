@@ -712,6 +712,10 @@ ul.legality {
     flex: 1 1 0;
     width: auto;
     min-width: 0;
+    max-width: none;
+    font-size: 17px;
+    /* a long name ends in an ellipsis until it is tapped */
+    text-overflow: ellipsis;
   }
   .deck-editor > .topbar > .menu-anchor {
     order: 2;
