@@ -152,6 +152,15 @@ export function useTouchZoom() {
     const onDown = (e: PointerEvent) => {
       held = false
       if (e.pointerType !== 'touch' || !(e.target instanceof Element)) return
+      cancel()
+      // a card held open (or left open by a two-finger touch): any tap puts it away and does nothing else
+      if (hover().zoom) {
+        hover().setZoom(false)
+        held = true
+        return
+      }
+      // a second finger is a pinch or a scroll, not a hold
+      if (!e.isPrimary) return
       const card = e.target.closest<HTMLElement>('[data-card-id]')
       if (!card || e.target.closest('.table3d')) return
       start = { x: e.clientX, y: e.clientY }
