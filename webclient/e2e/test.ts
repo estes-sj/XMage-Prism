@@ -37,6 +37,8 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
         try {
           localStorage.setItem('xmage.confirmDeck', '0')
           localStorage.setItem('xmage.setupDone', '1')
+          // the phone's add-to-home-screen tip would sit over the foot of the page
+          localStorage.setItem('xmage.installTip', 'off')
           // the lobby's full table form and decklist open, as most specs fill them in
           localStorage.setItem('xmage.allOptions', '1')
           localStorage.setItem('xmage.editList', '1')

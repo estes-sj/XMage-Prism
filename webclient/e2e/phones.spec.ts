@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName, editorMenu } from './helpers'
 
@@ -7,6 +8,12 @@ test.skip(!process.env.DEVICE, 'set DEVICE to a Playwright device name')
 test.describe.configure({ timeout: 400_000 })
 test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 
+
+/** a phone held upright is asked to turn it; the tests play on upright */
+async function playUpright(page: Page) {
+  const upright = page.getByRole('button', { name: 'Play upright anyway' })
+  if (await upright.isVisible({ timeout: 3000 }).catch(() => false)) await upright.tap()
+}
 
 test('lobby, deck editor, and a game against the computer to the end', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
@@ -27,6 +34,7 @@ test('lobby, deck editor, and a game against the computer to the end', async ({ 
   await page.getByTestId('create-table').tap()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
   await sideways('game')
+  await playUpright(page)
   // the 3D table is not offered where it cannot draw well, or it falls back to the flat board
   // the opening question is on the screen and its button can be tapped (a whole game is played by the other specs)
   await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
@@ -62,6 +70,8 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   await imp.getByRole('button', { name: 'Replace deck' }).tap()
   await expect(page.getByTestId('deck-tokens')).toBeAttached()
 
+  // a phone shows one of Find / Deck / Sideboard at a time
+  if (await page.getByTestId('pane-main').isVisible()) await page.getByTestId('pane-main').tap()
   await page.locator('[data-testid=deck-deck] .prints-chip').first().tap()
   await expect(page.getByTestId('print-picker').locator('.print').first()).toBeVisible()
   await fits('the print picker', 'print-picker')
@@ -83,6 +93,7 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   await page.goto('/#/demo/board?noprompt')
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible()
+  await playUpright(page)
   const showAll = page.getByTestId('hand-show-all')
   if (await showAll.isVisible()) {
     await showAll.tap()
@@ -99,6 +110,7 @@ test('the 0.8 table and the Play strip fit the screen: nothing runs off sideways
   for (const players of [2, 4]) {
     await page.goto(`/#/demo/board?noprompt&players=${players}`)
     await expect(page.getByTestId('board')).toBeVisible()
+    await playUpright(page)
     await page.waitForTimeout(800)
     expect(await sideways(), `${players} players`).toBeLessThanOrEqual(1)
     await expect(page.getByTestId('done')).toBeInViewport()

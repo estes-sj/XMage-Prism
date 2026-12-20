@@ -739,8 +739,15 @@ ul.legality {
   .deck-editor > .topbar > button:not(.ed-badge, .icon-btn) {
     order: 7;
   }
+  /* room under the last card for the tab bar: a grid's bottom padding is not scrolled to */
+  .editor-body::after {
+    content: '';
+    grid-column: 1 / -1;
+    height: calc(64px + env(safe-area-inset-bottom));
+  }
   .editor-body {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    /* what is scrolled into view (focus, find) stops above the tab bar, not under it */
+    scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
   .deck-editor .ed-panes {
     position: fixed;

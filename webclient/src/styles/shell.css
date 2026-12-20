@@ -2597,6 +2597,7 @@
 @media (max-width: 600px) and (orientation: portrait) {
   .lobby:not(.setup) {
     padding: 0 12px calc(78px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
   }
   .lobby > .topnav {
     margin: 0 -12px 12px;
