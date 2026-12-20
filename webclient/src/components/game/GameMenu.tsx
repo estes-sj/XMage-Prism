@@ -76,6 +76,8 @@ export function GameMenu() {
       <button className="small" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="game-menu-button">
         Game ▾
       </button>
+      {/* on a phone the menu is a sheet over the table (phone.css): a tap beside it closes it and presses nothing below */}
+      {open && <div className="menu-scrim" onClick={() => setOpen(false)} />}
       {open && (
         <div className="menu" ref={fitInView} role="group" aria-label="Game menu" data-testid="game-menu">
           {!watching && (

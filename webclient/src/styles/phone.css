@@ -830,3 +830,89 @@
 .phone .ph-log .tabs {
   padding-right: 36px;
 }
+
+/* the game menu on a phone: a sheet down the left side over a dimmed table, its tick boxes drawn as switches */
+.phone .game-menu .menu {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0 !important;
+  right: auto !important;
+  max-height: none !important;
+  width: min(380px, 86vw);
+  min-width: 0;
+  padding: 10px 10px calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  border: 0;
+  border-right: 1px solid #c9a35a66;
+  border-radius: 0 18px 18px 0;
+  background: #13110d;
+  overscroll-behavior: contain;
+}
+.menu-scrim {
+  display: none;
+}
+.phone .game-menu .menu-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: #000000a8;
+}
+.phone .game-menu .menu::before {
+  content: 'Game menu';
+  padding: 4px 10px 8px;
+  font: 600 22px var(--display);
+  color: #f4ead2;
+}
+.phone .game-menu .menu-item {
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.phone .game-menu .menu-item[role='checkbox'] {
+  justify-content: space-between;
+}
+.phone .game-menu .menu-item[role='checkbox'] .menu-check {
+  order: 2;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: #3a3427;
+  font-size: 0;
+}
+.phone .game-menu .menu-item[role='checkbox'] .menu-check::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #cbbf9f;
+  transition: left 0.15s;
+}
+.phone .game-menu .menu-item[aria-checked='true'] .menu-check {
+  background: #3f9e66;
+}
+.phone .game-menu .menu-item[aria-checked='true'] .menu-check::after {
+  left: 19px;
+  background: #fff;
+}
+.phone .game-menu .menu-sep {
+  margin: 12px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #8d8574;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone .game-menu .menu-item[role='checkbox'] .menu-check::after {
+    transition: none;
+  }
+}
