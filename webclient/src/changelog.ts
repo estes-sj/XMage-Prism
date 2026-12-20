@@ -25,6 +25,8 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('The hand\'s filter buttons are cleaner: quiet pills with a dot that fills when the filter is on'),
+      fix('On a phone the stack sits small at the right instead of over the middle of the table, and the arrow in its title folds it away (a new spell opens it again). The buttons along the bottom are smaller, the playable cards in the fanned hand glow green again, and life sits on its shield as on a computer'),
       fix('Closing the tab mid-game and opening a new one no longer says the name is refused when your phone switched networks in between: the same browser takes your name and seat back. Otherwise the message now says why'),
       fix('The stack on a phone now fits whole when the browser\'s bars leave only a thin strip of screen: a smaller card with its text beside it, nothing cut off. Tap the card on the stack to see the whole card big, and tap anywhere to put it back'),
       fix('Commander games on a phone: the commanders no longer blow the player boxes up and push the Mulligan and Keep buttons off the bottom of the screen. Each opponent\'s commander is a small card in their tab, yours sits next to your life with its tax, and the question at the top is no longer covered or cut off'),

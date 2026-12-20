@@ -47,6 +47,8 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const setHandWindow = useUi((s) => s.setHandWindow)
   const seatColor = useSeatColor()
   const [log, setLog] = useState(false)
+  // the stack's size when it was folded: a spell added or resolved unfolds it
+  const [foldedAt, setFoldedAt] = useState(-1)
   const [stops, setStops] = useState(false)
   const stopsRef = useRef<HTMLDivElement>(null)
   // a tap anywhere else closes the stops
@@ -145,7 +147,8 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       </footer>
 
       {(state.stack?.length ?? 0) > 0 && (
-        <div className="ph-stack" onClick={showWhole}>
+        <div className={`ph-stack ${foldedAt === state.stack!.length ? 'fold' : ''}`} onClick={showWhole}>
+          <button className="ph-stack-fold" aria-label={foldedAt === state.stack!.length ? 'Show the stack' : 'Fold the stack'} aria-expanded={foldedAt !== state.stack!.length} onClick={() => setFoldedAt(foldedAt === state.stack!.length ? -1 : state.stack!.length)} data-testid="ph-stack-fold" />
           <StackPanel />
         </div>
       )}
