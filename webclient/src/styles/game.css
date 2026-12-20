@@ -592,6 +592,11 @@ button.chip.action:hover {
   gap: 8px;
   padding: 6px 8px 0;
 }
+/* the hand's own layer: with its sort and filter menu open it goes over the table, whose frame would cross the menu */
+.hand:has(.pile-popover) {
+  position: relative;
+  z-index: 10;
+}
 .hand {
   isolation: isolate;
   min-height: 0;

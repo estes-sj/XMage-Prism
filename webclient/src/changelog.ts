@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      fix('The hand\'s sort and filter menu is no longer crossed by the gold edge of the table, and on a phone the YOUR TURN tag no longer peeks out under the open stack'),
       fix('Dialogs on a phone no longer squeeze their buttons into three-line stacks: a tick box gets its own row, the buttons keep their words on one line and the main one runs full width at the bottom (Play with this deck, and the others)'),
       feature('The hand\'s filter buttons are cleaner: quiet pills with a dot that fills when the filter is on'),
       fix('On a phone the stack sits small at the right instead of over the middle of the table, and the arrow in its title folds it away (a new spell opens it again). The buttons along the bottom are smaller, the playable cards in the fanned hand glow green again, and life sits on its shield as on a computer'),

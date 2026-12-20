@@ -664,6 +664,10 @@
 .phone .ph-stack .panel-title {
   padding-right: 36px;
 }
+/* the seat's turn tag would peek out under the open stack; the top strip says whose turn it is */
+.phone:has(.ph-stack:not(.fold)) .seat::before {
+  display: none;
+}
 .phone .ph-stack.fold .stack-list {
   display: none;
 }
