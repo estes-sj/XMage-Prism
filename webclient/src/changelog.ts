@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('The deck editor on a phone held upright: the deck’s name and menus on one row, legality, Save and Use this deck on the next, the Find, Deck and Sideboard tabs along the bottom, and + Deck and + Side on each card’s picture instead of a row under it'),
       feature('The game menu on a phone is a sheet down the left side over a dimmed table, its settings drawn as switches; a tap beside it closes it without pressing anything on the table'),
       feature('The lobby on a phone held upright: the tabs sit along the bottom with an icon each, and Play shows the kind of game first, then your deck, then the Play button. Open tables and the chat are on the Tables tab'),
       fix('A big card shown on a phone no longer sticks open after a touch with two fingers: a second finger cancels the hold, and any tap puts an open card away without pressing what is under it'),
