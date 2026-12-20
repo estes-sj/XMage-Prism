@@ -2589,3 +2589,123 @@
 .deck-tile.add .deck-store {
   color: var(--text-secondary-strong);
 }
+
+/* ---------- the lobby on a phone held upright: tabs along the bottom, Play in reach of a thumb ---------- */
+.topnav .nav-ico {
+  display: none;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .lobby:not(.setup) {
+    padding: 0 12px calc(78px + env(safe-area-inset-bottom));
+  }
+  .lobby > .topnav {
+    margin: 0 -12px 12px;
+    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    /* a backdrop filter would hold the fixed tab bar inside the header */
+    backdrop-filter: none;
+    background: #0b0907;
+  }
+  /* the tabs: a bar along the bottom of the screen, an icon over each name */
+  .lobby > .topnav nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: visible;
+    border-top: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
+    background: #0e0d0b;
+  }
+  .lobby > .topnav nav button {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    height: 58px;
+    padding: 8px 0 6px;
+    border-radius: 0;
+    background: none;
+    font-size: 11px;
+    font-weight: 500;
+    color: #8d8574;
+  }
+  .lobby > .topnav nav button.on {
+    background: none;
+    box-shadow: none;
+    color: var(--acc-hi);
+  }
+  .topnav nav .pill-hl {
+    display: none;
+  }
+  .topnav .nav-ico {
+    display: block;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .lobby > .topnav nav .nb {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+  }
+  /* Play holds only the game to set up: open tables are on Tables, and so is the chat */
+  .page-play .lp-tables,
+  .lobby:not(.page-tables) .social {
+    display: none;
+  }
+  .lobby-body {
+    gap: 14px;
+  }
+  /* the kind of game first, then the deck, then Play, which stays just above the tabs */
+  .lobby .play-strip {
+    grid-template-areas: 'mode' 'deck' 'go';
+    overflow: clip;
+  }
+  .lobby .play-strip > .ps-mode {
+    padding: 14px 14px 4px;
+  }
+  .lobby .play-strip > .ps-deck {
+    padding: 14px;
+    border-top: 1px solid #ffffff12;
+    border-bottom: 0;
+    /* its art is a 600px band: kept inside the deck, not over Play below it */
+    overflow: clip;
+  }
+  .lobby .play-strip .mode-tiles .art {
+    height: 40px;
+  }
+  .lobby .ps-deck .deck-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the deck in a few lines: its name, then its size, bracket and whether it is legal side by side */
+  .lobby .ps-deck .deck-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .lobby .ps-deck .deck-title {
+    flex-basis: 100%;
+    font-size: 22px;
+  }
+  .lobby .ps-deck .type-legend {
+    display: none;
+  }
+  .lobby .ps-deck .type-bar,
+  .lobby .ps-deck .mini-curve {
+    flex-basis: 100%;
+  }
+  .lobby .play-strip > .go {
+    padding: 12px 14px 16px;
+    border-top: 1px solid #ffffff12;
+  }
+}

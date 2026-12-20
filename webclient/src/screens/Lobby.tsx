@@ -1085,6 +1085,13 @@ function SocialPanel() {
   )
 }
 
+const NAV_ICONS: Partial<Record<LobbyPage, string>> = {
+  play: 'M7 4.5l12 7.5-12 7.5z',
+  tables: 'M3 9.5a4.5 4.5 0 0 1 4.5-4.5h9a4.5 4.5 0 0 1 0 9h-9A4.5 4.5 0 0 1 3 9.5zM7 14v5M17 14v5',
+  decks: 'M5 7a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM9 3h8a2 2 0 0 1 2 2v12',
+  replays: 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4',
+}
+
 export function Lobby() {
   const refresh = useStore((s) => s.refreshLobby)
   const username = useStore((s) => s.username)
@@ -1133,6 +1140,10 @@ export function Lobby() {
           {NAV.map((n) => (
             <button key={n.id} className={page === n.id ? 'on' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} data-testid={`nav-${n.id}`}>
               {page === n.id && <Pill name="pill-nav" />}
+              {/* the bottom tab bar on a phone shows these (shell.css), the bar along the top does not */}
+              <svg className="nav-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={NAV_ICONS[n.id]} />
+              </svg>
               {n.name}
               {n.id === 'replays' && newReplays > 0 && (
                 <b className="nb">

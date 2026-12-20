@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('The lobby on a phone held upright: the tabs sit along the bottom with an icon each, and Play shows the kind of game first, then your deck, then the Play button. Open tables and the chat are on the Tables tab'),
       fix('A big card shown on a phone no longer sticks open after a touch with two fingers: a second finger cancels the hold, and any tap puts an open card away without pressing what is under it'),
       feature('On a phone\'s browser a tip shows how to play full screen: on an iPhone tap Share, then Add to Home Screen, on Android install it from the menu (or the Install button). XMage then opens like an app, without the browser\'s bars, and has its own icon on the home screen'),
       fix('The hand\'s sort and filter menu is no longer crossed by the gold edge of the table, and on a phone the YOUR TURN tag no longer peeks out under the open stack'),
