@@ -225,3 +225,26 @@
   letter-spacing: 0.06em;
   color: var(--acc-hi);
 }
+/* a narrow screen: a tick box gets its own row, buttons keep their words on one line, the main one full width under them */
+.modal-foot {
+  flex-wrap: wrap;
+}
+.modal-foot > button {
+  white-space: nowrap;
+}
+.modal-foot > .check {
+  margin-right: auto;
+}
+@media (max-width: 560px) {
+  .modal-foot > .check {
+    flex-basis: 100%;
+  }
+  .modal-foot > button {
+    flex: 1 1 auto;
+  }
+  .modal-foot > button.primary {
+    flex-basis: 100%;
+    order: 1;
+    min-height: 44px;
+  }
+}

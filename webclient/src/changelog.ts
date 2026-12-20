@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      fix('Dialogs on a phone no longer squeeze their buttons into three-line stacks: a tick box gets its own row, the buttons keep their words on one line and the main one runs full width at the bottom (Play with this deck, and the others)'),
       feature('The hand\'s filter buttons are cleaner: quiet pills with a dot that fills when the filter is on'),
       fix('On a phone the stack sits small at the right instead of over the middle of the table, and the arrow in its title folds it away (a new spell opens it again). The buttons along the bottom are smaller, the playable cards in the fanned hand glow green again, and life sits on its shield as on a computer'),
       fix('Closing the tab mid-game and opening a new one no longer says the name is refused when your phone switched networks in between: the same browser takes your name and seat back. Otherwise the message now says why'),
