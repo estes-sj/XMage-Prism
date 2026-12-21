@@ -24,7 +24,8 @@ const fits = async (page: Page, testId: string, shot: string) => {
   expect(box.y, `${testId} starts on the screen`).toBeGreaterThanOrEqual(-1)
   expect(box.x + box.width, `${testId} ends on the screen`).toBeLessThanOrEqual(view.width + 1)
   expect(box.y + box.height, `${testId} ends on the screen`).toBeLessThanOrEqual(view.height + 1)
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${shot}-${page.viewportSize()!.width}.png` })
+  // the card pictures load after the window opens
+  if (process.env.SHOTS) await page.waitForTimeout(2500).then(() => page.screenshot({ path: `${process.env.SHOTS}/${shot}-${page.viewportSize()!.width}.png` }))
 }
 
 for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
