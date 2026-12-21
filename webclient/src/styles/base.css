@@ -1,4 +1,7 @@
 :root {
+  /* no text autosizing on phones: Chrome enlarged some rows and not others, and a taller bar pushed buttons away */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --bg: #0d1013;
   --panel: #161b21;
   --panel-2: #1d242c;

@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-20',
     items: [
+      fix('On a phone, text keeps the size it was made at: Chrome had enlarged some lines and not others, so Settings rows came out in different sizes and a taller action bar could push Pass priority off the bottom of the screen'),
+      fix('On a phone held sideways the action bar can no longer run off the bottom of the screen: anything taller grows up over the table'),
+      fix('On a phone what to pay or target shows over the stack, and the stack moves down under it, instead of the stack covering it'),
       feature('Import a deck from a link: paste a Moxfield or Archidekt address into Import and the deck comes over with its printings. MTGGoldfish and some other sites do not let servers read their decks, so for those the import says to paste the list as text'),
       feature('Lists copied from MTGGoldfish import cleanly: its headings such as Creatures (16) or Lands (24) are no longer read as cards'),
       feature('A new option, Tap lands to pay automatically, in Settings and the Game menu: a cost starts by tapping the lands that pay it. Tap lands in the payment bar does the same once'),
