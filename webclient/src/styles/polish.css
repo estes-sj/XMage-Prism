@@ -56,7 +56,7 @@ button.primary {
 
 /* ---------- tables: striped, hoverable, with state badges ---------- */
 .tables {
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
 }
 .tables thead th {
@@ -95,7 +95,7 @@ button.primary {
   padding: 1px 8px 1px 5px;
   border-radius: 999px;
   border: 1px solid #ffffff22;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: capitalize;
   background: #0006;
 }
@@ -154,7 +154,7 @@ textarea:focus-visible {
 .chat-log {
   background: #0007;
   border: 1px solid #ffffff14;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 6px 8px;
   box-shadow: inset 0 2px 8px #000a;
 }
@@ -395,7 +395,7 @@ textarea:focus-visible {
 }
 .deck-stats .tabs.inline {
   margin: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid #4a3d20;
 }
 .deck-stats .tabs button {
@@ -511,7 +511,7 @@ kbd {
   padding: 6px 10px;
   border: 1px solid #7a3434;
   border-left-width: 4px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #3a1414aa;
   font-size: 12px;
 }
@@ -735,7 +735,7 @@ kbd {
 .whats-changed {
   margin: 8px 16px 0;
   border: 1px solid var(--line-2);
-  border-radius: 6px;
+  border-radius: 8px;
   background: #0e1216cc;
   font-size: 13px;
 }
@@ -762,8 +762,10 @@ kbd {
 }
 .wc-pager {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 /* a fixed height, so a page with fewer bullets does not move what is below */
 .wc-body {
@@ -775,7 +777,7 @@ kbd {
 }
 .wc-day h3 {
   margin: 10px 0 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -793,7 +795,7 @@ kbd {
   min-width: 40px;
   padding: 0 5px;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: center;
@@ -829,7 +831,7 @@ kbd {
 }
 .gallery-section h2 {
   margin: 0 0 8px;
-  font-size: 1.1rem;
+  font-size: 18px;
 }
 .gallery-grid {
   display: grid;
@@ -931,7 +933,7 @@ kbd {
   padding: 8px 20px;
 }
 .lobby .topbar .wordmark {
-  font-size: 20px;
+  font-size: 22px;
   letter-spacing: 0.12em;
 }
 .lobby .topbar button.small {
@@ -944,7 +946,7 @@ kbd {
   color: var(--acc-hi);
 }
 .ip-note {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #9a8f78;
@@ -1007,7 +1009,7 @@ kbd {
   backdrop-filter: none;
   border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent);
   outline: none;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 24px 16px 14px;
   box-shadow: 0 10px 30px #0006;
   overflow: visible;
@@ -1021,10 +1023,10 @@ kbd {
   padding: 2px 12px 3px;
   background: linear-gradient(180deg, #2c2416, #17130d);
   border: 1px solid var(--acc);
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: 0 2px 6px #000a;
   color: #f1dfae;
-  font: 700 14px/1.3 var(--display);
+  font: 700 15px/1.3 var(--display);
   letter-spacing: 0.04em;
 }
 .lobby button.small,
@@ -1051,7 +1053,7 @@ kbd {
 .play-strip textarea {
   background: #0b0907;
   border: 1px solid #ffffff1a;
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--text);
 }
 
@@ -1063,21 +1065,25 @@ kbd {
   gap: 8px 16px;
 }
 .filters > .chips:first-child {
-  gap: 0;
-  border: 1px solid #ffffff1c;
-  border-radius: 7px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #0007;
 }
 .lobby .filters > .chips:first-child .chip {
   border: 0;
-  border-right: 1px solid #ffffff14;
-  border-radius: 0;
-  padding: 4px 14px;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  padding: 5px 12px;
   font-size: 13px;
 }
 .lobby .filters > .chips:first-child .chip.on {
-  background: var(--acc-hi);
-  color: #221804;
+  background: #ffffff16;
+  color: var(--text);
+}
+.lobby .filters > .chips:first-child .chip.on .cnt {
+  color: var(--acc-hi);
 }
 .more-filters > summary {
   cursor: pointer;
@@ -1107,7 +1113,7 @@ kbd {
 .lobby .tables thead th {
   background: #15120d;
   color: #8f8470;
-  font: 600 11px var(--ui);
+  font: 600 12px var(--ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   border-bottom: 1px solid #ffffff14;
@@ -1132,7 +1138,7 @@ kbd {
   align-items: start;
   padding: 18px 20px 20px;
   border: 1px solid color-mix(in srgb, var(--acc-hi) 22%, transparent);
-  border-radius: 10px;
+  border-radius: 12px;
   background:
     linear-gradient(90deg, #0c0a07f2 0%, #0c0a07cc 55%, #0c0a0799 100%),
     var(--lobby-bg) center / cover;
@@ -1233,7 +1239,7 @@ kbd {
   padding: 0 12px;
 }
 .mode-tiles b {
-  font: 600 14px/1.2 var(--ui);
+  font: 600 15px/1.2 var(--ui);
 }
 .mode-tiles small {
   color: #a39780;
@@ -1303,7 +1309,7 @@ kbd {
   gap: 10px;
   margin-top: 12px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #0b0907cc;
   border: 1px solid #ffffff14;
 }
@@ -1326,7 +1332,7 @@ kbd {
 .deck-face {
   position: relative;
   aspect-ratio: 5 / 7;
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 6px 16px #000b;
 }
@@ -1338,7 +1344,7 @@ kbd {
   min-width: 0;
 }
 .deck-title {
-  font: 700 19px/1.2 var(--display);
+  font: 700 18px/1.2 var(--display);
   color: #f3e6c4;
 }
 .deck-title .pips {
@@ -1409,7 +1415,7 @@ kbd {
   justify-content: flex-end;
   align-items: center;
   gap: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: #8f8470;
 }
 .mini-curve span {
@@ -1604,7 +1610,7 @@ kbd {
   border-bottom: 1px solid #ffffff14;
 }
 .deck-editor .topbar .wordmark {
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: 0.1em;
   color: #b9ad94;
 }
@@ -1628,7 +1634,7 @@ kbd {
   border-bottom: 1px dashed #ffffff30;
   border-radius: 0;
   color: #f3e6c4;
-  font: 700 19px var(--display);
+  font: 700 18px var(--display);
   padding: 2px 4px;
 }
 .ed-state {
@@ -1648,7 +1654,7 @@ kbd {
 }
 .deck-editor .mini-menu button {
   padding: 6px 10px;
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .deck-editor .mini-menu button:hover:not(:disabled) {
   background: #ffffff10;
@@ -1714,10 +1720,10 @@ kbd {
   padding: 2px 12px 3px;
   background: linear-gradient(180deg, #2c2416, #17130d);
   border: 1px solid var(--acc);
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: 0 2px 6px #000a;
   color: #f1dfae;
-  font: 700 14px/1.3 var(--display);
+  font: 700 15px/1.3 var(--display);
   letter-spacing: 0.04em;
 }
 .deck-editor .tog {
@@ -1787,7 +1793,7 @@ kbd {
 .ed-face {
   position: relative;
   aspect-ratio: 5 / 7;
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 6px 18px #000b;
 }
@@ -1798,7 +1804,7 @@ kbd {
   justify-items: start;
 }
 .ed-title {
-  font: 700 21px/1.2 var(--display);
+  font: 700 22px/1.2 var(--display);
   color: #f3e6c4;
 }
 .ed-title .pips {
@@ -1841,11 +1847,11 @@ kbd {
   align-items: center;
   gap: 3px;
   height: 100%;
-  font-size: 11px;
+  font-size: 12px;
   color: #8f8470;
 }
 .ed-curve b {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #d8ccb2;
 }
@@ -1883,7 +1889,7 @@ kbd {
 }
 /* the narrow column: a smaller title so the count fits */
 .deck-columns > [data-zone='side'] .deck-view-head h3 {
-  font-size: 1.05rem;
+  font-size: 18px;
   white-space: nowrap;
 }
 .deck-columns > [data-zone='side'] .piles {
@@ -2174,7 +2180,7 @@ kbd {
 .layout-pick small {
   position: static;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   background: none;
   padding: 0;
@@ -2439,7 +2445,21 @@ kbd {
 }
 .log-panel .side-tabs button {
   flex: none;
-  padding: 5px 10px;
+  padding: 5px 8px;
+}
+.log-empty,
+.chat-empty {
+  margin: auto;
+  padding: 24px;
+  max-width: 30ch;
+  text-align: center;
+  color: var(--muted);
+}
+.chat-empty b {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 18px var(--display);
+  color: #f1dfae;
 }
 .log-panel .tabs > button {
   flex: none;
@@ -2447,11 +2467,21 @@ kbd {
 .sidebar {
   min-width: 0;
 }
-.volume-field input {
-  flex: 0 1 220px;
+/* label, control and value in columns, so the sliders and menus line up */
+.settings-col .volume-field,
+.settings-col > .row-field:has(> select) {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) minmax(0, 1fr);
+  max-width: 560px;
+}
+.settings-col .volume-field {
+  grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 3.4em;
+}
+.settings-col .volume-field input,
+.settings-col > .row-field > select {
+  width: 100%;
 }
 .volume-field output {
-  width: 3em;
   color: var(--muted);
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;
@@ -2565,7 +2595,7 @@ kbd {
 }
 .loading-label {
   font-family: var(--display);
-  font-size: 20px;
+  font-size: 22px;
   color: #f1e3bd;
   letter-spacing: 0.04em;
 }
@@ -2601,7 +2631,7 @@ kbd {
   display: grid;
   gap: 7px;
   text-align: left;
-  font-size: 14px;
+  font-size: 15px;
   color: #7d7364;
 }
 .loading-steps li {

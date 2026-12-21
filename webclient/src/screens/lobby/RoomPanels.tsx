@@ -43,6 +43,7 @@ export function RoomChat() {
           if (atBottom.current && unread) toEnd()
         }}
       >
+        {!chat.length && <p className="chat-empty"><b>Quiet in here</b>Say hello, or start a table and others will see it.</p>}
         {chat.map((m, i) => (
           <div key={keys[i]} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
             {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}

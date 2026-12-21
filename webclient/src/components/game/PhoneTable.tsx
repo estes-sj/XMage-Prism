@@ -88,7 +88,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           ))}
         </div>
         <div className="ph-turn" data-testid="turn">
-          Turn {state.turn} · <b>{stepLabel(state.step)}</b>
+          Turn {state.turn} · <b>{active ? stepLabel(state.step) : 'Opening hands'}</b>
           {active && !active.you && <span className="sr-only"> · {active.name}’s turn</span>}
         </div>
         <button className={`ph-icon ${log ? 'on' : ''}`} aria-label="Log and chat" aria-expanded={log} onClick={() => setLog(!log)} data-testid="ph-log">

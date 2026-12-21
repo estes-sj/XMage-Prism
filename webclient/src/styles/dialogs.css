@@ -8,7 +8,7 @@
   background: #15120df5;
   border: 1px solid color-mix(in srgb, var(--acc) 70%, transparent);
   outline: none;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 24px 70px #000d;
   padding-top: 14px;
 }
@@ -28,7 +28,7 @@
   padding: 3px 14px 4px;
   background: linear-gradient(180deg, #2c2416, #17130d);
   border: 1px solid var(--acc);
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: 0 2px 6px #000a;
   color: #f1dfae;
   font: 700 15px/1.3 var(--display);
@@ -42,7 +42,7 @@
   background: #15120d;
   border: 1px solid #ffffff1c;
   color: #c8bca2;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .modal .tabs.inline {
   margin: 8px 0 14px;
@@ -50,7 +50,7 @@
   width: max-content;
   background: none;
   border: 1px solid #ffffff1c;
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: clip; /* hidden makes it a scroll box, which Firefox sizes to nothing in the dialog's grid */
 }
 .modal .tabs.inline button {

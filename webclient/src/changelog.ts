@@ -23,8 +23,16 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.9.0',
-    date: '2026-12-20',
+    date: '2026-12-21',
     items: [
+      feature('One look: gold checkboxes and sliders, plain dark panels, fewer text sizes and corner shapes, and the deck editor dressed like the lobby'),
+      feature('A first visit starts with a commander deck loaded, so Play works at once'),
+      feature('On a tablet the hand keeps its room: sort and filters sit behind one button, as on a computer'),
+      fix('On a phone Settings and Game settings fit the screen, menus keep their full width, and all six setup steps show'),
+      fix('The match clock no longer hides behind the life shield, and all four side tabs show: Log, Chat, Damage and Rules'),
+      fix('The result says Conceded instead of a 0 – 0 score, and shows the players on a phone held sideways'),
+      fix('The deck editor fits smaller windows, and says tap where there is no mouse'),
+      fix('The turn bar says Opening hands before the first turn'),
       feature('On a phone the stack can be dragged anywhere by its title bar, and keeps that spot for the rest of the game'),
       feature('Card and engine updates from upstream XMage: 18 new cards, 33 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/)). Now supported upstream: Captain Benjamin Sisko; Desert Warfare; Elim Garak, Simple Tailor; First Contact; Gabriel Lorca, Mirror Menace; Gul Dukat, Colonial Prefect; Jett Reno, Problem Solver; Melkotian Adjudicator; Obsidian Order Operative; Puppet Master, String Puller; Seven of Nine; Tell Me What You See; The Caretaker; Worf, Intelligence Contractor; Bifur, Melodic Rider. Facing a dilemma now uses upstream\'s rules'),
       fix('On a phone held sideways the action buttons sit closer to your hand, with no empty frame round them, and the hand gets the room'),

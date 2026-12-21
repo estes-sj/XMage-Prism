@@ -6,6 +6,7 @@ import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
 import { play, playKey } from '../lib/sounds'
+import { SAMPLE_DECKS } from '../sampleDecks'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
 import { CARD_ROLL_MS, MAX_CARD_ROLLS, cardRollToys, parseCardRoll } from '../lib/cardRolls'
@@ -249,11 +250,13 @@ export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page 
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
 const WAITING = /(^|\s-\s)Waiting for /
 
+/** The deck kept from the last visit; a first visit gets the sample commander deck, so Play works at once. */
 function readDeck(): string {
+  const starter = SAMPLE_DECKS.find((d) => d.name.includes('Commander'))?.text ?? ''
   try {
-    return localStorage.getItem(DECK_KEY) ?? ''
+    return localStorage.getItem(DECK_KEY) ?? starter
   } catch {
-    return ''
+    return starter
   }
 }
 

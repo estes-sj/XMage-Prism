@@ -265,7 +265,7 @@ export function GameScreen() {
           Turn {state.turn}
           {/* the strip beside it shows whose turn it is, this says it to a screen reader */}
           {active && <span className="sr-only"> · {active.name}</span>}
-          <span className="muted step"> · {stepLabel(step)}</span>
+          <span className="muted step"> · {active ? stepLabel(step) : 'Opening hands'}</span>
           {state.dayNight && (
             <span className="tag" data-testid="day-night" title={state.dayNight === 'day' ? 'It is day' : 'It is night'}>
               {state.dayNight === 'day' ? 'Day' : 'Night'}

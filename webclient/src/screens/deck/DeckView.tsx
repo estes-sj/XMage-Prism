@@ -8,6 +8,9 @@ import { ManaCost } from '../../lib/richText'
 import { count, entryKey, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
 import { PrintPicker, PrintsChip } from './PrintPicker'
 
+/** no mouse: a finger cannot double-click or hold Alt */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
+
 interface Props {
   title: string
   /** which list this is: a card dropped on the other list moves there */
@@ -139,7 +142,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
           List
         </button>
       </header>
-      {entries.length === 0 && <p className="muted pad">{zone === 'main' ? 'Nothing here yet. Double-click a card on the left to add it.' : 'Empty. Alt + double-click a card, or drag one here.'}</p>}
+      {entries.length === 0 && <p className="muted pad">{TOUCH ? (zone === 'main' ? 'Nothing here yet. Tap + Deck on a card to add it.' : 'Empty. Tap + Side on a card to put it here.') : zone === 'main' ? 'Nothing here yet. Double-click a card on the left to add it.' : 'Empty. Alt + double-click a card, or drag one here.'}</p>}
       {images ? (
         <div className="piles" onMouseLeave={() => onPreview(null)}>
           {groups.map((g) => (

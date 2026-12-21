@@ -70,7 +70,7 @@ export function LogPanel() {
   const [unread, setUnread] = useState(0)
 
   const commanders = players.some((p) => [...p.command, ...p.battlefield].some((c) => c.commander))
-  const tabs: [Tab, string][] = [['log', 'Last actions'], ['chat', 'Chat'], ...(commanders ? [['commander', 'Commander'] as [Tab, string]] : []), ['rules', 'Rules']]
+  const tabs: [Tab, string][] = [['log', 'Log'], ['chat', 'Chat'], ...(commanders ? [['commander', 'Damage'] as [Tab, string]] : []), ['rules', 'Rules']]
   const shown: Tab = tabs.some(([t]) => t === tab) ? tab : 'log'
 
   const count = shown === 'log' ? log.length : shown === 'chat' ? chat.length : 0
@@ -139,7 +139,9 @@ export function LogPanel() {
 
   const chatKeys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
   let body: ReactNode = null
-  if (shown === 'log') body = folded ? log.slice(-1).map((h) => line(h, log.length - 1)) : log.map(line)
+  if (shown === 'log' && !log.length)
+    body = <p className="log-empty">No actions yet</p>
+  else if (shown === 'log') body = folded ? log.slice(-1).map((h) => line(h, log.length - 1)) : log.map(line)
   else if (shown === 'chat')
     body = (folded ? chat.slice(-1) : chat).map((m, i) => (
       <div key={chatKeys[folded ? chat.length - 1 : i]} className="chat-line">

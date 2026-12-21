@@ -91,7 +91,7 @@ export function GameMenu() {
               <div className="menu-sep">Mana</div>
               {check('Tap lands to pay automatically', ui.autoTapLands, () => setUi({ autoTapLands: !ui.autoTapLands }))}
               {check('Pay from the mana pool automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}
-              {check('Not automatically with mana already in the pool', engine.autoPayOnlyWhenOneChoice, () =>
+              {check('Only pay automatically when there is one way to pay', engine.autoPayOnlyWhenOneChoice, () =>
                 toggle('autoPayOnlyWhenOneChoice', 'MANA_AUTO_PAYMENT_RESTRICTED_ON', 'MANA_AUTO_PAYMENT_RESTRICTED_OFF'),
               )}
               {check('Use the first mana ability when tapping lands', engine.useFirstManaAbility, () => toggle('useFirstManaAbility', 'USE_FIRST_MANA_ABILITY_ON', 'USE_FIRST_MANA_ABILITY_OFF'))}

@@ -308,7 +308,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         </p>
       ))}
 
-      {player.you && (
+      {player.you && mana.lands + mana.any > 0 && (
       <div className="pp-tracker" title="Untapped permanents that can make mana, by colour">
         <span className="tracker-label">
           <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
@@ -327,10 +327,12 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       </div>
       )}
 
+      {creatures + tokens > 0 && (
       <div className="pp-stats">
-        <span>{creatures} creatures</span>
+        {creatures > 0 && <span>{creatures} creatures</span>}
         {tokens > 0 && <span>{tokens} tokens</span>}
       </div>
+      )}
 
       {damage.map((d) => (
         <div key={d.commander} className={`cmdr-damage ${d.damage >= 18 ? 'danger' : ''}`} title="Commander damage taken, 21 is lethal" style={{ '--d': Math.min(d.damage, 21) } as CSSProperties}>

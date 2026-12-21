@@ -63,13 +63,12 @@ function useHandView(cards: Card[], interaction: Interaction) {
   return { sorted, matches }
 }
 
-/** Sort, filter and Show all, above the hand and at the top of its window. */
-function HandTools({ count, showAll }: { count?: number; showAll: boolean }) {
+/** Sort and filter, in the hand's popover and at the top of its window. */
+function HandTools({ count }: { count?: number }) {
   const sort = useSettings((s) => s.ui.handSort)
   const setUi = useSettings((s) => s.setUi)
   const filter = useUi((s) => s.handFilter)
   const setFilter = useUi((s) => s.setHandFilter)
-  const setWindow = useUi((s) => s.setHandWindow)
   const on = filter.playable || filter.types.length > 0 || filter.text !== ''
   const toggle = (key: string) => setFilter({ types: filter.types.includes(key) ? filter.types.filter((k) => k !== key) : [...filter.types, key] })
   return (
@@ -94,11 +93,6 @@ function HandTools({ count, showAll }: { count?: number; showAll: boolean }) {
       {on && (
         <button className="hand-chip" onClick={() => setFilter({ playable: false, types: [], text: '' })}>
           Clear
-        </button>
-      )}
-      {showAll && (
-        <button className="hand-chip" onClick={() => setWindow(true)} data-testid="hand-show-all">
-          Show all
         </button>
       )}
     </div>
@@ -138,9 +132,8 @@ function usePeek(): boolean {
   )
 }
 
-/** Your library, graveyard and exile beside the hand, with the hand's sort and filter behind a button. */
-function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
-  const openZone = useUi((s) => s.openZone)
+/** Show all, and the hand's sort and filter behind a button. */
+function SortButton({ count, showAll }: { count: number; showAll: boolean }) {
   const filter = useUi((s) => s.handFilter)
   const [open, setOpen] = useState(false)
   const filtering = filter.playable || filter.types.length > 0 || filter.text !== ''
@@ -158,6 +151,28 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
       window.removeEventListener('keydown', key)
     }
   }, [open])
+  return (
+    <div className="pile-tools" ref={toolsRef}>
+      {showAll && (
+        <button className="small" onClick={() => showWindow(true)} data-testid="hand-show-all">
+          Show all
+        </button>
+      )}
+      <button className={`small ${filtering ? 'on' : ''}`} title="Sort and filter your hand" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="hand-tools-open">
+        Sort ▾
+      </button>
+      {open && (
+        <div className="pile-popover">
+          <HandTools count={count} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Your library, graveyard and exile beside the hand, with the hand's sort and filter behind a button. */
+function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
+  const openZone = useUi((s) => s.openZone)
   const zone = (z: 'graveyard' | 'exile', name: string) => {
     const cards = player[z]
     return (
@@ -173,23 +188,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
   }
   return (
     <div className="zone-piles" data-player={player.id} aria-label="Your zones">
-      {tools && (
-        <div className="pile-tools" ref={toolsRef}>
-          {showAll && (
-            <button className="small" onClick={() => showWindow(true)} data-testid="hand-show-all">
-              Show all
-            </button>
-          )}
-          <button className={`small ${filtering ? 'on' : ''}`} title="Sort and filter your hand" aria-expanded={open} onClick={() => setOpen(!open)} data-testid="hand-tools-open">
-            Sort ▾
-          </button>
-          {open && (
-            <div className="pile-popover">
-              <HandTools count={count} showAll={false} />
-            </div>
-          )}
-        </div>
-      )}
+      {tools && <SortButton count={count} showAll={showAll} />}
       <div className="pile" title={`${player.libraryCount} cards in your library`} data-testid="pile-library">
         <span className="pile-name">
           Library <b>{player.libraryCount}</b>
@@ -212,7 +211,7 @@ interface Props {
 /** cards in hand from which the sort and filter column shows */
 const TOOLS_FROM = 5
 /** the column left of the cards, with the gap after it: beside the cards, so they keep the whole height */
-const TOOLS_WIDTH = 158
+const TOOLS_WIDTH = 76
 /** the piles right of the cards, with the sort and filter button */
 const PILES_WIDTH = 276
 /** how much of a card shows above the bottom edge when the hand peeks: its name and picture */
@@ -284,7 +283,7 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
       aria-label="hand"
       data-testid="hand"
     >
-      {tools && !peek && <HandTools count={n} showAll={overlapping} />}
+      {tools && !peek && <SortButton count={n} showAll={overlapping} />}
       <div
         className="hand-row"
         onPointerEnter={opens ? () => useUi.setState({ handOpen: true }) : undefined}
@@ -355,7 +354,7 @@ export function HandWindow({ cards, interaction }: Props) {
         }}
         data-testid="hand-grip"
       />
-      <HandTools showAll={false} />
+      <HandTools />
       <div className="card-grid">
         {sorted.map((card) => {
           const i = interaction(card)

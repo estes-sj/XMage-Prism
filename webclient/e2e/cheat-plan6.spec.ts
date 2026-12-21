@@ -68,7 +68,7 @@ test('Z on a double-faced card shows both faces', async ({ page }) => {
 
 test('a Commander game has a Commander tab with each commander', async ({ page }) => {
   await seed(page, 'commander-tax', true)
-  await page.getByRole('tab', { name: 'Commander' }).click()
+  await page.getByRole('tab', { name: 'Damage' }).click()
   await expect(page.getByTestId('commander-damage')).toBeVisible()
 })
 

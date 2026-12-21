@@ -204,14 +204,17 @@ export function GameEndDialog() {
               </p>
               <div className="end-match">
                 <b>Match</b>
+                {/* conceding counts no lost game: rings at 0 – 0 would contradict the result */}
+                {how === 'lost' && end.loses === 0 ? <span>Conceded</span> : <>
                 <span className="mp">You {pips(end.wins, end.winsNeeded)}</span>
                 <span className="mp">{end.players.length === 2 ? end.players.find((p) => !p.you)?.name : 'Others'} {pips(end.loses, end.winsNeeded)}</span>
-                <span>
+                <span className="mscore">
                   Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
                 </span>
+                </>}
               </div>
               {(end.matchInfo || end.additionalInfo) && (
-                <p className="muted">
+                <p className="muted match-info">
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
               )}

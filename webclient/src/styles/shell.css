@@ -43,7 +43,7 @@
 ::view-transition-image-pair(vt-box),
 ::view-transition-image-pair(paste-box) {
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 @keyframes vt-fade {
   to {
@@ -129,7 +129,7 @@
 }
 .topnav .wordmark {
   margin: 0;
-  font: 700 19px var(--display);
+  font: 700 18px var(--display);
   font-variant: normal;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -158,7 +158,7 @@
   background: none;
   box-shadow: none;
   color: var(--muted);
-  font: 500 14px var(--ui);
+  font: 500 15px var(--ui);
   letter-spacing: 0;
   transition: color 0.15s;
 }
@@ -186,7 +186,7 @@
   border-radius: 99px;
   background: var(--acc-hi);
   color: #1d1406;
-  font: 700 11px/17px var(--ui);
+  font: 700 12px/17px var(--ui);
   text-align: center;
 }
 .topnav .me {
@@ -200,7 +200,7 @@
   background: #ffffff0a;
   box-shadow: none;
   color: var(--text);
-  font: 500 14px var(--ui);
+  font: 500 15px var(--ui);
 }
 .topnav .me:hover {
   border-color: color-mix(in srgb, var(--acc-hi) 45%, transparent);
@@ -258,12 +258,12 @@
 .user-menu button {
   padding: 8px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: none;
   box-shadow: none;
   color: var(--text);
   text-align: left;
-  font: 14px var(--ui);
+  font: 15px var(--ui);
 }
 .user-menu button:hover,
 .user-menu button:focus-visible {
@@ -324,7 +324,7 @@
   gap: 2px;
   width: max-content;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #0007;
 }
 .seg button {
@@ -332,7 +332,7 @@
   isolation: isolate;
   padding: 5px 14px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 4px;
   background: none;
   box-shadow: none;
   color: var(--muted);
@@ -403,7 +403,7 @@
   box-shadow: none;
   color: var(--muted);
   text-align: left;
-  font: 500 14px var(--ui);
+  font: 500 15px var(--ui);
   letter-spacing: 0;
 }
 .snav button:hover {
@@ -484,7 +484,7 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 .lobby .play-strip > .ps-deck {
   grid-area: deck;
@@ -530,7 +530,7 @@
   background: none;
 }
 .lobby .ps-deck .deck-title {
-  font-size: 26px;
+  font-size: 28px;
 }
 .lobby .ps-deck .deck-chips {
   margin-top: auto;
@@ -576,7 +576,7 @@
   min-height: 140px;
   padding: 12px 14px;
   border: 1px solid #ffffff1a;
-  border-radius: 10px;
+  border-radius: 12px;
   background: linear-gradient(180deg, #ffffff08, #00000040);
   transition: border-color 0.15s, translate 0.15s;
 }
@@ -649,7 +649,7 @@
   display: block;
   padding: 24px;
   border: 1px dashed #ffffff1f;
-  border-radius: 10px;
+  border-radius: 12px;
   text-align: center;
 }
 
@@ -702,7 +702,7 @@
   gap: 14px;
 }
 .lbrand .wordmark {
-  font: 700 26px var(--display);
+  font: 700 28px var(--display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--acc-hi);
@@ -724,7 +724,7 @@
   max-width: 44ch;
   margin: 0;
   color: #cfc4ac;
-  font-size: 16px;
+  font-size: 15px;
 }
 .lform {
   display: flex;
@@ -732,7 +732,7 @@
   gap: 10px;
   padding: 20px;
   border: 1px solid #ffffff14;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #0d0b07e6;
   box-shadow: 0 20px 50px #000a;
   view-transition-name: vt-box;
@@ -740,7 +740,7 @@
 .lbl,
 .lform legend {
   color: #8f8470;
-  font: 600 11px var(--ui);
+  font: 600 12px var(--ui);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -763,7 +763,7 @@
   gap: 1px;
   padding: 9px 11px;
   border: 1px solid #ffffff1f;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #0006;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -791,7 +791,7 @@
 }
 .srv small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .lform label:not(.srv label) {
@@ -808,7 +808,7 @@
 .lform input:not([type='checkbox']):not([type='radio']) {
   padding: 11px 12px;
   border: 1px solid #ffffff22;
-  border-radius: 9px;
+  border-radius: 4px;
   background: #0b0907;
   color: var(--text);
   font: 16px var(--ui);
@@ -854,7 +854,7 @@
     linear-gradient(115deg, transparent 30%, #fff5 45%, transparent 60%) -200% 0 / 250% 100% no-repeat,
     linear-gradient(180deg, color-mix(in srgb, var(--acc-hi) 85%, #fff) 0%, var(--acc-hi) 48%, var(--acc-lo) 100%);
   box-shadow: inset 0 1px 0 #fffb, inset 0 -2px 0 #0003, 0 12px 30px color-mix(in srgb, var(--acc-lo) 30%, transparent);
-  font: 700 21px var(--display);
+  font: 700 22px var(--display);
   transition: background-position 0.7s, transform 0.15s;
 }
 .lform button.lgo:hover:not(:disabled) {
@@ -971,7 +971,7 @@
 .lwall img {
   width: 190px;
   aspect-ratio: 488 / 680;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #ffffff0a;
   box-shadow: 0 18px 36px #000b;
   filter: saturate(0.9) brightness(0.85);
@@ -1034,7 +1034,7 @@
   max-height: calc(100vh - 60px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--acc-hi) 24%, transparent);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #110e09f2;
   box-shadow: 0 30px 80px #000c;
   view-transition-name: vt-box;
@@ -1049,7 +1049,7 @@
   background: #0b0907aa;
 }
 .setup .ssteps .brand {
-  font: 700 17px var(--display);
+  font: 700 18px var(--display);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--acc-hi);
@@ -1083,7 +1083,7 @@
   background: none;
   box-shadow: none;
   color: var(--muted);
-  font: 500 14px var(--ui);
+  font: 500 15px var(--ui);
   text-align: left;
 }
 .setup button.sst.on {
@@ -1326,7 +1326,7 @@
   right: -5px;
   min-width: 15px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 15px;
 }
 .social-head {
@@ -1374,7 +1374,7 @@
   margin-left: 0;
   margin-right: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 .wait-main {
   display: grid;
@@ -1383,7 +1383,7 @@
   padding: 22px 26px;
 }
 .wait-label {
-  font: 600 11px var(--ui);
+  font: 600 12px var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1461,7 +1461,7 @@
   top: 57px;
   right: 0;
   bottom: 0;
-  width: 400px;
+  width: 440px;
   display: flex;
   flex-direction: column;
   background: #14110c;
@@ -1507,7 +1507,7 @@
 .gd-body h3,
 .gd-body .table-options > summary {
   margin: 0;
-  font: 600 11px var(--ui);
+  font: 600 12px var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1577,7 +1577,7 @@
   height: 86px;
   padding: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid #ffffff1f;
   background: #000a;
 }
@@ -1608,7 +1608,7 @@
   padding: 3px 6px;
   overflow: hidden;
   background: #000c;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
   text-align: left;
@@ -1632,7 +1632,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .lobby .ps-deck .deck-title {
-  font-size: 34px;
+  font-size: 28px;
 }
 @media (max-width: 1100px) {
   /* no chat column to cover: the drawer opens in place under the summary */
@@ -1641,7 +1641,7 @@
     width: auto;
     margin-top: 12px;
     border: 1px solid #ffffff14;
-    border-radius: 8px;
+    border-radius: 12px;
     box-shadow: none;
   }
 }
@@ -1726,7 +1726,7 @@
   padding: 132px 14px 14px;
   overflow: hidden;
   border: 1px solid #ffffff1a;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #17140e;
   transition: border-color 0.15s, translate 0.15s;
 }
@@ -1764,7 +1764,7 @@
   background: #000c;
   border: 1px solid var(--green);
   color: #cfe8c9;
-  font-size: 11px;
+  font-size: 12px;
 }
 .deck-tile.add {
   align-items: center;
@@ -1793,14 +1793,14 @@
   min-height: 74px;
   padding: 8px 12px 8px 8px;
   border: 1px solid #ffffff1a;
-  border-radius: 10px;
+  border-radius: 12px;
   background: linear-gradient(180deg, #ffffff08, #00000040);
 }
 .replay-row > img {
   width: 120px;
   height: 58px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .rr-name {
   display: grid;
@@ -1870,7 +1870,7 @@
 .account-page h3,
 .spanel .key-groups h3 {
   margin: 18px 0 10px;
-  font: 600 11px var(--ui);
+  font: 600 12px var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1893,7 +1893,7 @@
   grid-template-columns: 220px minmax(0, 320px);
   align-items: center;
   gap: 12px 20px;
-  font-size: 14px;
+  font-size: 15px;
 }
 .spanel .key-groups {
   display: grid;
@@ -1938,9 +1938,6 @@
   color: var(--muted);
 }
 /* the game settings panel: a title over the game's name, then label | control rows in one column */
-.game-drawer {
-  width: 440px;
-}
 .game-drawer > header > div {
   flex: 1;
   min-width: 0;
@@ -1952,7 +1949,7 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1;
 }
 .gd-body label:not(.check):not(.check-row):not(.inline),
@@ -2004,9 +2001,19 @@
 .gd-seats {
   grid-template-columns: repeat(5, 44px);
 }
-@media (max-width: 1500px) {
+@media (min-width: 1101px) and (max-width: 1500px) {
   .game-drawer {
     width: 400px;
+  }
+}
+@media (max-width: 600px) {
+  .gd-body label:not(.check):not(.check-row):not(.inline),
+  .gd-row,
+  .gd-body .table-options .row-field {
+    grid-template-columns: 104px minmax(0, 1fr) !important;
+  }
+  .game-drawer :is(select, input:not([type='checkbox'])) {
+    min-height: 40px;
   }
 }
 /* the deck's art keeps its size when the list opens below: a fixed band that fades out, not a cover that stretches */
@@ -2055,11 +2062,6 @@
 .spanel .row-field > select {
   width: 100%;
 }
-.lobby input[type='range'],
-.game-drawer input[type='checkbox'],
-.spanel input[type='checkbox'] {
-  accent-color: var(--acc-hi);
-}
 
 /* ---------- the deck editor in the lobby's look: the same top bar, plain panels, the deck's art behind the overview ---------- */
 .deck-editor {
@@ -2091,7 +2093,7 @@
   background: none;
   box-shadow: none;
   color: var(--muted);
-  font: 500 14px var(--ui);
+  font: 500 15px var(--ui);
   white-space: nowrap;
 }
 .deck-editor .topbar .ed-nav button:hover {
@@ -2102,6 +2104,10 @@
 }
 .deck-editor .topbar button {
   white-space: nowrap;
+}
+.deck-editor .topbar select {
+  flex: 0 1 180px;
+  min-width: 100px;
 }
 .ed-crumb {
   margin: 0 -2px 0 4px;
@@ -2116,7 +2122,7 @@
   min-width: 120px;
   max-width: 260px;
   border-bottom-color: transparent;
-  font: 600 19px var(--display);
+  font: 600 18px var(--display);
 }
 .deck-editor .deck-name:hover,
 .deck-editor .deck-name:focus {
@@ -2128,7 +2134,7 @@
     display: none;
   }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1360px) {
   .deck-editor .topbar .ed-nav button:not(.on),
   .ed-crumb {
     display: none;
@@ -2158,7 +2164,7 @@
   border: 0;
   box-shadow: none;
   color: #efe3c6;
-  font: 600 19px var(--display);
+  font: 600 18px var(--display);
   letter-spacing: 0.01em;
   text-transform: none;
 }
@@ -2235,7 +2241,7 @@
 .deck-flight {
   position: fixed;
   z-index: 400;
-  border-radius: 5px;
+  border-radius: 4px;
   box-shadow: 0 18px 40px #000c;
   transform-origin: 0 0;
   pointer-events: none;
@@ -2260,7 +2266,7 @@
 .modal {
   padding-top: 0;
   border: 1px solid #ffffff1f;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #17140ef7;
 }
 .modal-head {
@@ -2306,18 +2312,18 @@
   gap: 2px;
   padding: 12px 6px;
   border: 1px solid #ffffff1c;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #0000003d;
   box-shadow: none;
   color: #e8dcc0;
   text-align: center;
 }
 .fb-kinds button > span {
-  font-size: 20px;
+  font-size: 22px;
 }
 .fb-kinds button small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .fb-kinds button.on {
   border-color: var(--acc-hi);
@@ -2456,11 +2462,11 @@
   .lobby > .topnav nav .nb {
     min-width: 15px;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 15px;
   }
   .lobby .ps-deck .deck-title {
-    font-size: 24px;
+    font-size: 22px;
   }
   .lobby .ps-deck .mini-curve {
     height: 56px;
@@ -2653,7 +2659,7 @@
     padding: 8px 0 6px;
     border-radius: 0;
     background: none;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     color: #8d8574;
   }
@@ -2768,5 +2774,179 @@
   }
   .lobby .waiting-card .wait-side {
     padding: 16px 14px;
+  }
+}
+
+/* ---------- one look: gold controls and warm dark fields everywhere, nothing cut off on a phone ---------- */
+input:is([type='checkbox'], [type='radio'], [type='range']) {
+  accent-color: var(--acc-hi);
+}
+:is(.lobby, .modal, .deck-editor) :is(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], .deck-name)) {
+  background-color: #0d0b08;
+  border-color: #ffffff24;
+}
+/* the plain button: no weight of its own, so any style for a certain button still wins */
+:where(.deck-editor, .modal, .game) button {
+  background: #ffffff0d;
+  border-color: #ffffff24;
+}
+.deck-editor {
+  /* the bar shrinks its format menu, not widens the page */
+  grid-template-columns: minmax(0, 1fr);
+  --panel: #14110c;
+  --panel-2: #1b160f;
+  --panel-3: #241d13;
+  --line: #ffffff14;
+  --line-2: #ffffff24;
+}
+.sidebar {
+  background: #0d0c0a;
+}
+.sidebar .log-panel .tabs {
+  background: none;
+}
+/* four tabs fit beside the log's own buttons */
+.sidebar .side-tabs {
+  flex: 1;
+}
+.sidebar .log-panel .tabs {
+  gap: 0;
+}
+.sidebar .log-panel .tabs .log-style {
+  padding: 0 4px;
+}
+/* an empty stack is a dark plate, not a lit one */
+.sidebar .stack-panel:not(.has-items) .panel-title {
+  background: #15120d;
+  color: #c8b88f;
+  border-bottom: 1px solid #ffffff14;
+}
+/* tabs may scroll, not widen the window's only column */
+.modal .modal-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.modal .tabs.inline {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.modal .tabs.inline button {
+  flex: none;
+}
+.play-strip > * {
+  min-width: 0;
+}
+.lobby .tag,
+.deck-editor .tag {
+  font-size: 12px;
+}
+.social .chat-log {
+  display: flex;
+  flex-direction: column;
+}
+.social .chat-log > .chat-line {
+  flex: none;
+}
+.seat-preview .life {
+  line-height: 1;
+}
+.seat-preview .life small {
+  margin-top: 6px;
+}
+/* no hollow panel under a short list of tables */
+.page-tables .lp-tables > .card-panel {
+  min-height: 0;
+}
+/* no deck yet: the shelf of decks to start from comes first, large enough to read */
+.lobby .ps-deck:not(:has(.deck-card)) {
+  justify-content: flex-start;
+}
+@media (min-width: 1101px) {
+  .lobby .ps-deck:not(:has(.deck-card)) .deck-chips.shelf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 6px;
+  }
+  .lobby .ps-deck:not(:has(.deck-card)) .shelf .deck-chip {
+    height: 150px;
+  }
+}
+/* the setup's steps on a small screen: only the current one is named, so all six fit */
+@media (max-width: 760px) {
+  .setup .ssteps ol {
+    justify-content: space-between;
+    overflow: visible;
+  }
+  .setup button.sst {
+    flex: none;
+  }
+  .setup button.sst:not(.on) {
+    font-size: 0;
+    gap: 0;
+  }
+  .setup button.sst.on {
+    padding-right: 12px;
+  }
+  .setup .avatar-grid {
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  }
+  .setup .avatar-grid .avatar-opt {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .lobby.setup {
+    align-content: stretch;
+  }
+}
+@media (max-width: 700px) {
+  /* the label over its control: beside it, a menu shrank to its arrow */
+  .spanel .row-field,
+  .settings-col .volume-field {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    gap: 6px 12px;
+  }
+  .settings-col > .row-field:has(> select) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  :is(.spanel, .settings-col) .row-field > :is(span:first-child, select) {
+    grid-column: 1 / -1;
+  }
+  .settings-col .row-field > select {
+    min-height: 40px;
+  }
+}
+@media (max-width: 600px) {
+  .wc-head {
+    flex-wrap: wrap;
+  }
+  .wc-toggle {
+    text-align: left;
+  }
+  .wc-toggle .muted {
+    white-space: nowrap;
+  }
+  .wc-pager {
+    margin-left: auto;
+  }
+  .lobby :is(.lp-decks input[type='search'], .lp-tables .tables-find, .lp-replays input[type='search']) {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    min-height: 40px;
+  }
+  .lobby .lp-decks button.primary {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+/* the result on a phone held sideways: the players' rows show without scrolling */
+@media (max-height: 500px) {
+  .end-card .modal-body {
+    gap: 6px;
+    padding-block: 4px;
+  }
+  .end-card .modal-body > :is(.match-info, .result-line) {
+    display: none;
   }
 }

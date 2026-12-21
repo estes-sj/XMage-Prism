@@ -69,7 +69,7 @@ h3 {
   font-weight: 600;
 }
 h1 {
-  font-size: 19px;
+  font-size: 18px;
 }
 h2 {
   font-family: var(--display);
@@ -277,7 +277,7 @@ kbd {
   transform: translateX(-50%);
   background: var(--panel-2);
   border: 1px solid var(--red);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 8px 14px;
   z-index: 400;
   max-width: calc(100vw - 32px);
@@ -303,13 +303,13 @@ kbd {
   min-width: min(320px, 100%);
   max-width: 460px;
   padding: 10px 6px 10px 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #1b1610f5;
   border: 1px solid #ffffff1c;
   border-left: 3px solid var(--red);
   box-shadow: 0 14px 40px #000c;
   color: #f1e3bd;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
 }
 .toast.ok {
@@ -398,7 +398,7 @@ kbd {
   align-items: center;
   gap: 12px;
   padding: 8px 10px 8px 14px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #1b1610f5;
   border-color: color-mix(in srgb, var(--amber) 70%, transparent);
   color: #f1e3bd;
@@ -416,11 +416,11 @@ kbd {
   display: grid;
   place-items: center;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 1px dashed color-mix(in srgb, var(--amber) 70%, transparent);
   background: #120e09e6;
   color: #f1e3bd;
-  font-size: 14px;
+  font-size: 15px;
   text-align: center;
 }
 
@@ -548,7 +548,7 @@ kbd {
   width: min(560px, calc(100vw - 16px));
   padding: 10px 12px;
   border: 1px solid #c9a35a66;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #15110b;
   box-shadow: 0 10px 30px #000c;
   color: #e9dfc8;
