@@ -39,6 +39,8 @@ const GLYPH: Record<LogKind, string> = {
   info: 'M12 8h.01M11 12h1v5h1',
 }
 
+const QUICK_REPLIES = ['Good game!', 'gg', 'One moment', 'Thinking…', 'Nice play', 'Good luck, have fun']
+
 /** The game log, chat, commander damage and a rules glossary, in tabs; the log as icons and card links, or as text. */
 export function LogPanel() {
   const log = useStore((s) => s.game?.log ?? [])
@@ -242,6 +244,16 @@ export function LogPanel() {
           </button>
         )}
       </div>
+      {shown === 'chat' && !folded && canChat && (
+        // typing is slow on a phone: the common lines in one tap (shown on the phone table only, phone.css)
+        <div className="quick-replies" role="group" aria-label="Quick replies">
+          {QUICK_REPLIES.map((q) => (
+            <button key={q} type="button" className="small" onClick={(e) => (e.currentTarget.blur(), void sendChat(q))}>
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
       {shown === 'chat' && !folded && (
         <form
           className="chat-form"

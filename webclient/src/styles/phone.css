@@ -560,6 +560,9 @@
   align-items: center;
   gap: 8px;
   padding-right: 6px;
+  /* two lines rather than cut: "Play instants and activated abilities" fits whole */
+  white-space: normal;
+  text-align: right;
 }
 .phone .ph-act .prompt:is([data-prompt='GAME_SELECT'], .waiting) .prompt-title::before {
   content: '';
@@ -915,4 +918,26 @@
   .phone .game-menu .menu-item[role='checkbox'] .menu-check::after {
     transition: none;
   }
+}
+
+/* one-tap chat lines over the chat box, on the phone table only */
+.quick-replies {
+  display: none;
+}
+.phone .ph-log .quick-replies {
+  display: flex;
+  /* a reply past the edge fades out, so the row reads as one that scrolls */
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  gap: 6px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid #ffffff14;
+}
+.phone .ph-log .quick-replies button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  white-space: nowrap;
 }

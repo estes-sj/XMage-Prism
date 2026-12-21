@@ -543,6 +543,8 @@
   .lobby .play-strip > .ps-deck {
     border-right: 0;
     border-bottom: 1px solid #ffffff12;
+    /* stacked above the game kinds: the 600px art band would lie over them and take their taps */
+    overflow: clip;
   }
 }
 .lobby .ps-deck .mini-curve {
