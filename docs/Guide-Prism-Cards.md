@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **201 cards**.
+Prism implements **186 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -29,12 +29,11 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Null Summoner](https://scryfall.com/card/fra/142/null-summoner) | FRA 142 | Creature — Human Warlock | — |
 | [Loot, the Anomaly](https://scryfall.com/card/fra/232/loot-the-anomaly) | FRA 232 | Legendary Creature — Beast Horror | [`AssignsCombatDamageAsThoughPowerPositiveAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AssignsCombatDamageAsThoughPowerPositiveAbility.patch) negative power marker<br>[`CombatGroup.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CombatGroup.patch) damage despite negative power |
 
-### Star Trek (TRK): 63 cards
+### Star Trek (TRK): 51 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Brad Boimler, Eager Ensign](https://scryfall.com/card/trk/5) | TRK 5 | Legendary Creature — Human Officer | — |
-| [Captain Benjamin Sisko](https://scryfall.com/card/trk/6) | TRK 6 | Legendary Creature — Human Officer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger<br>[`FacedDilemmaWatcher.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaWatcher.patch) counts dilemmas |
 | [Dr. McCoy, Surly Surgeon](https://scryfall.com/card/trk/14) | TRK 14 | Legendary Creature — Human Doctor | — |
 | [The Measure of a Man](https://scryfall.com/card/trk/23) | TRK 23 | Enchantment — Saga | — |
 | [Miles O'Brien, Transporter Ops](https://scryfall.com/card/trk/24) | TRK 24 | Legendary Creature — Human Artificer | — |
@@ -42,15 +41,12 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Peace in Our Time](https://scryfall.com/card/trk/27) | TRK 27 | Enchantment | — |
 | [Rutherford, Upgraded Ensign](https://scryfall.com/card/trk/32) | TRK 32 | Legendary Creature — Human Artificer | — |
 | [Sulu, Space Swashbuckler](https://scryfall.com/card/trk/37) | TRK 37 | Legendary Creature — Human Pilot | — |
-| [The Caretaker](https://scryfall.com/card/trk/47) | TRK 47 | Legendary Creature — Elemental | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger<br>[`FacedDilemmaWatcher.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaWatcher.patch) counts dilemmas |
 | [Dominion Saboteur](https://scryfall.com/card/trk/54) | TRK 54 | Creature — Shapeshifter | — |
 | [Ensign Pavel Chekov](https://scryfall.com/card/trk/57) | TRK 57 | Legendary Creature — Human Pilot | — |
 | [Gwyndala, the Progeny](https://scryfall.com/card/trk/61) | TRK 61 | Legendary Creature — Vau-N'Akat Advisor | — |
 | [H.M.S. Bounty, Unlikely Timeship](https://scryfall.com/card/trk/63) | TRK 63 | Legendary Artifact — Spacecraft | — |
-| [Jett Reno, Problem Solver](https://scryfall.com/card/trk/67) | TRK 67 | Legendary Creature — Human Artificer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Lt. Cmdr. Geordi La Forge](https://scryfall.com/card/trk/70) | TRK 70 | Legendary Creature — Human Artificer | — |
 | [Marooned](https://scryfall.com/card/trk/72) | TRK 72 | Enchantment — Aura | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
-| [Melkotian Adjudicator](https://scryfall.com/card/trk/73) | TRK 73 | Creature — Melkotian Advisor | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Nyota Uhura, Communications](https://scryfall.com/card/trk/75) | TRK 75 | Legendary Creature — Human Officer | — |
 | [Rules of Acquisition](https://scryfall.com/card/trk/78) | TRK 78 | Sorcery | — |
 | [Scotty, Miracle Worker](https://scryfall.com/card/trk/79) | TRK 79 | Legendary Creature — Human Artificer | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
@@ -58,14 +54,9 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Vulcan Mind-Meld](https://scryfall.com/card/trk/88) | TRK 88 | Sorcery | — |
 | [Zefram Cochrane, Warp Pioneer](https://scryfall.com/card/trk/90) | TRK 90 | Legendary Creature — Human Pilot | — |
 | [Blastoneuron](https://scryfall.com/card/trk/96) | TRK 96 | Creature — Jellyfish Leech | — |
-| [Elim Garak, Simple Tailor](https://scryfall.com/card/trk/106) | TRK 106 | Legendary Creature — Cardassian Rogue | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
-| [Gabriel Lorca, Mirror Menace](https://scryfall.com/card/trk/108) | TRK 108 | Legendary Creature — Human Rogue Officer | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
-| [Gul Dukat, Colonial Prefect](https://scryfall.com/card/trk/113) | TRK 113 | Legendary Creature — Cardassian Rogue | — |
 | [Kai Winn, Faithless Leader](https://scryfall.com/card/trk/118) | TRK 118 | Legendary Creature — Bajoran Cleric | — |
 | [Khan, Vengeful Heart](https://scryfall.com/card/trk/119) | TRK 119 | Legendary Creature — Human Warrior | — |
-| [Obsidian Order Operative](https://scryfall.com/card/trk/120) | TRK 120 | Creature — Cardassian Officer Spy | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Overflow Submatrix](https://scryfall.com/card/trk/122) | TRK 122 | Artifact Creature — Borg | — |
-| [Tell Me What You See](https://scryfall.com/card/trk/132) | TRK 132 | Enchantment | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Brazen Bluff](https://scryfall.com/card/trk/140) | TRK 140 | Instant | — |
 | [Dominion Infiltration](https://scryfall.com/card/trk/147) | TRK 147 | Sorcery | — |
 | [Erica Ortegas, Plucky Pilot](https://scryfall.com/card/trk/149) | TRK 149 | Legendary Creature — Human Pilot | — |
@@ -76,11 +67,9 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Targ Wrangler](https://scryfall.com/card/trk/175) | TRK 175 | Creature — Klingon Warrior | — |
 | [Tasha Yar, Out of Time](https://scryfall.com/card/trk/176) | TRK 176 | Legendary Creature — Human Officer | — |
 | [Will Riker, First in the Field](https://scryfall.com/card/trk/179) | TRK 179 | Legendary Creature — Human Officer | — |
-| [Worf, Intelligence Contractor](https://scryfall.com/card/trk/180) | TRK 180 | Legendary Creature — Klingon Warrior Spy | — |
 | [The Wrath of Khan](https://scryfall.com/card/trk/181) | TRK 181 | Enchantment — Saga | — |
 | [Branching Timeline](https://scryfall.com/card/trk/185) | TRK 185 | Sorcery | — |
 | [Dr. Leonard "Bones" McCoy](https://scryfall.com/card/trk/197) | TRK 197 | Legendary Creature — Human Doctor | — |
-| [First Contact](https://scryfall.com/card/trk/199) | TRK 199 | Instant | — |
 | [Genesis Device](https://scryfall.com/card/trk/200) | TRK 200 | Legendary Artifact | — |
 | [Holo-Engineer](https://scryfall.com/card/trk/201) | TRK 201 | Creature — Human Artificer | — |
 | [Jadzia Dax, Living Legacy](https://scryfall.com/card/trk/204) | TRK 204 | Legendary Creature — Trill Scientist | — |
@@ -92,7 +81,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Gray and Adira, Forever Joined](https://scryfall.com/card/trk/238) | TRK 238 | Legendary Creature — Trill Human Officer | — |
 | [The Inner Light](https://scryfall.com/card/trk/241) | TRK 241 | Enchantment — Saga | — |
 | [Mirror Universe Intrusion](https://scryfall.com/card/trk/248) | TRK 248 | Sorcery | — |
-| [Seven of Nine](https://scryfall.com/card/trk/252) | TRK 252 | Legendary Artifact Creature — Human Scientist | [`GameEvent.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/GameEvent.patch) dilemma event<br>[`AbilityImpl.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AbilityImpl.patch) fires dilemma event<br>[`FacedDilemmaTriggeredAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/FacedDilemmaTriggeredAbility.patch) dilemma trigger |
 | [Combadge](https://scryfall.com/card/trk/260) | TRK 260 | Artifact — Communicator Equipment | — |
 | [The Holodeck](https://scryfall.com/card/trk/265) | TRK 265 | Legendary Artifact | — |
 | [Isolinear Processor](https://scryfall.com/card/trk/266) | TRK 266 | Artifact | — |
@@ -167,7 +155,7 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Venser, Visionary Traveler](https://scryfall.com/card/mbc/55) | MBC 55 | Legendary Planeswalker — Venser | — |
 | [The Weaver King](https://scryfall.com/card/mbc/56) | MBC 56 | Legendary Creature — Horror Wizard | — |
 
-### The Hobbit (HOB): 9 cards
+### The Hobbit (HOB): 8 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -178,10 +166,9 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Rhovanion Rampager](https://scryfall.com/card/hob/82/rhovanion-rampager) | HOB 82 | Creature — Wolf | — |
 | [Supper for Spiders](https://scryfall.com/card/hob/86/supper-for-spiders) | HOB 86 | Instant | — |
 | [Galion, Elvenking's Butler](https://scryfall.com/card/hob/125/galion-elvenkings-butler) | HOB 125 | Legendary Creature — Elf Advisor | — |
-| [Bifur, Melodic Rider](https://scryfall.com/card/hob/147/bifur-melodic-rider) | HOB 147 | Legendary Creature — Dwarf Bard | — |
 | [Silvan Reveler](https://scryfall.com/card/hob/163/silvan-reveler) | HOB 163 | Creature — Elf Citizen | — |
 
-### Marvel Super Heroes Commander (MSC): 24 cards
+### Marvel Super Heroes Commander (MSC): 23 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -189,7 +176,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Helmut Zemo, Mastermind](https://scryfall.com/card/msc/32/helmut-zemo-mastermind) | MSC 32 | Legendary Creature — Human Noble Villain | — |
 | [Lockjaw, Slobbering Teleporter](https://scryfall.com/card/msc/36/lockjaw-slobbering-teleporter) | MSC 36 | Legendary Creature — Inhuman Dog Hero | — |
 | [Klaw, Master of Sound](https://scryfall.com/card/msc/46/klaw-master-of-sound) | MSC 46 | Legendary Creature — Elemental Rogue Villain | — |
-| [Puppet Master, String Puller](https://scryfall.com/card/msc/59/puppet-master-string-puller) | MSC 59 | Legendary Creature — Human Artificer Villain | — |
 | [Cosmic Crucible](https://scryfall.com/card/msc/79/cosmic-crucible) | MSC 79 | Enchantment | — |
 | [Dragon Man, Reformed Robot](https://scryfall.com/card/msc/82/dragon-man-reformed-robot) | MSC 82 | Legendary Artifact Creature — Dragon Robot | — |
 | [First Family](https://scryfall.com/card/msc/83/first-family) | MSC 83 | Instant | — |
@@ -233,12 +219,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
 | [Zinnia, Valley's Voice](https://scryfall.com/card/blc/4/zinnia-valleys-voice) | BLC 4 | Legendary Creature — Bird Bard | — |
-
-### Modern Horizons 3 Commander (M3C): 1 card
-
-| Card | Printing | Type | Engine patch |
-| --- | --- | --- | --- |
-| [Desert Warfare](https://scryfall.com/card/m3c/64/desert-warfare) | M3C 64 | Enchantment | — |
 
 ### Double Masters 2022 (2X2): 1 card
 
@@ -380,12 +360,12 @@ those cards during previews, so wait for release before starting it.
 
 | Set | Code | Released | Missing | Status |
 | --- | --- | --- | --- | --- |
-| Star Trek | TRK | 2026-11-13 | 0 (63 of 311 added) | Done |
+| Star Trek | TRK | 2026-11-13 | 0 (51 of 311 added) | Done |
 | Star Trek Commander | TRC | 2026-11-13 | 0 (39 of 336 added) | Done |
 | Mystery Booster Commander Edition | MBC | 2026-10-19 | 0 (21 of 70 added) | Done |
 | Reality Fracture | FRA | 2026-10-02 | 0 (4 of 285 added) | Done |
 | Reality Fracture Promos | PFRA | 2026-10-02 | 0 (3 of 90 added) | Done |
-| The Hobbit | HOB | 2026-08-14 | 0 (9 of 193 added) | Done |
+| The Hobbit | HOB | 2026-08-14 | 0 (8 of 193 added) | Done |
 | Marvel Super Heroes Commander | MSC | 2026-06-26 | 0 (24 of 616 added) | Done |
 | Marvel Super Heroes | MSH | 2026-06-26 | 0 (1 of 281 added) | Done |
 | MagicFest 2026 | PF26 | 2026-01-01 | 0 (1 of 16 added) | Done |
@@ -393,7 +373,7 @@ those cards during previews, so wait for release before starting it.
 | Avatar: The Last Airbender Promos | PTLA | 2025-11-21 | 0 (1 of 80 added) | Done |
 | Duskmourn: House of Horror Commander | DSC | 2024-09-27 | 0 (1 of 306 added) | Done |
 | Bloomburrow Commander | BLC | 2024-08-02 | 0 (1 of 312 added) | Done |
-| Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 (1 of 320 added) | Done |
+| Modern Horizons 3 Commander | M3C | 2024-06-14 | 0 | Done |
 | Double Masters 2022 | 2X2 | 2022-07-08 | 0 (1 of 332 added) | Done |
 | The List | PLST | 2020-09-26 | 6 of 5307 | Blocked: Exchange of Words, Space Beleren (Unfinity card); Hymn of the Wilds, Iterative Analysis (conspiracy); Regicide (draft card); Spy Kit (all-names card) |
 | Secret Lair Drop | SLD | 2019-12-02 | 0 (2 of 1780 added) | Done |
