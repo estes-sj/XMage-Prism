@@ -356,6 +356,19 @@
 }
 /* a small phone: narrower buttons and no greyed Undo, so the hand keeps room */
 @media (max-width: 700px) {
+  /* the attackers' three buttons and Stops fit in 250 */
+  .game.phone .ph-act {
+    min-width: 250px;
+  }
+  .game.phone .ph-act .prompt .prompt-buttons > button {
+    padding: 0 10px;
+  }
+  .game.phone .ph-act .prompt .prompt-buttons > button.primary {
+    padding: 0 14px;
+  }
+  .game.phone .ph-act .prompt .prompt-buttons > button.primary::after {
+    display: none;
+  }
   .phone .ph-act .prompt .prompt-buttons > button {
     padding: 0 12px;
   }
@@ -405,6 +418,11 @@
   /* as wide as the widest usual set of buttons (attackers: three of them), so the fan beside it keeps its size as the
      buttons change */
   min-width: 320px;
+}
+/* Your priority: the chip says it; a frame round the whole action area only drew a box round empty space */
+.phone .ph-act .prompt.active.respond {
+  animation: none;
+  box-shadow: none;
 }
 /* with Your priority showing, the step's name would not fit beside it: the badge and Pass priority say what to do */
 .phone .ph-act .prompt.respond .prompt-title .prompt-text {

@@ -99,7 +99,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       {/* the choice by shape as well as colour; a weak option is not marked as one */}
       {marks && highlight && VERB[highlight] && <span className={`hl-mark ${highlight}`} data-verb={VERB[highlight]} aria-hidden="true" />}
       <div className="card-art">
-        {card.prismImplemented && !card.faceDown && <PrismBadge />}
+        {card.prismImplemented && !card.faceDown && <PrismBadge short={compact || width < 110} />}
         <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />
       </div>
       {compact && !card.faceDown && <span className="tile-name">{card.name}</span>}

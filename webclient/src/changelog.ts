@@ -25,6 +25,9 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-20',
     items: [
+      fix('On a phone held sideways the action buttons sit closer to your hand, with no empty frame round them, and the hand gets the room'),
+      fix('Tapping a pile of creatures while declaring attackers sends the next one in the pile each time, instead of taking the top one back'),
+      fix('The Prism mark on a small card is a small diamond in its corner instead of a label over the name and art'),
       fix('On a phone, text keeps the size it was made at: Chrome had enlarged some lines and not others, so Settings rows came out in different sizes and a taller action bar could push Pass priority off the bottom of the screen'),
       fix('On a phone held sideways the action bar can no longer run off the bottom of the screen: anything taller grows up over the table'),
       fix('On a phone what to pay or target shows over the stack, and the stack moves down under it, instead of the stack covering it'),

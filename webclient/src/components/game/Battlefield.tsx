@@ -28,6 +28,8 @@ interface CellProps {
   stacked: number
   /** the ids of the cards in this card's pile, top last */
   pile: string[] | undefined
+  /** declaring with an attacker on top of a pile: the next card of the pile that does not attack yet, which a click picks */
+  next?: string
   compact: boolean
   /** your creature while you declare attackers */
   declares: boolean
@@ -40,7 +42,7 @@ interface CellProps {
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, next, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
@@ -65,8 +67,10 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
               // shift-click a pile while declaring: every creature in it attacks, the clicked one first
               const rest = declares && e.shiftKey && pile && !attacking ? pile.filter((id) => id !== uuid) : []
               useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
-              if (declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
-              void useStore.getState().answerUuid(uuid)
+              // a tap on a pile whose top card already attacks sends the next one, rather than taking the top one back
+              const pick = next ?? uuid
+              if (declares) useUi.setState({ attackPick: { attacker: pick, defender: null } })
+              void useStore.getState().answerUuid(pick)
             }
           : undefined
       }
@@ -175,6 +179,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 blocking={blockers.has(card.id)}
                 stacked={stackSize.get(card.id) ?? 1}
                 pile={pileOf.get(card.id)}
+                next={declaring && attackers.has(card.id) ? pileOf.get(card.id)?.findLast((id) => !attackers.has(id)) : undefined}
                 compact={tiles}
                 ripple={untapping}
                 declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}

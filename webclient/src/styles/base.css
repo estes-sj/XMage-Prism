@@ -520,6 +520,20 @@ kbd {
   left: 0;
   z-index: 2;
 }
+/* a small tile: a corner mark, clear of the name and the counters */
+.card-art > .prism-badge.short {
+  top: 2px;
+  bottom: auto;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  margin: 0;
+  padding: 0;
+  border-radius: 1px;
+  background: #c79bf2;
+  border-color: #f3e6ff;
+  rotate: 45deg;
+}
 
 /* ---------- on a phone's browser: how to add the site to the home screen, to play without the browser's bars ---------- */
 .install-tip {
