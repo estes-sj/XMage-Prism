@@ -1831,8 +1831,28 @@
   color: #f1e3bd;
 }
 @media (max-width: 900px) {
+  /* the picture, the name over the result, the Replay button at the end */
   .replay-row {
-    grid-template-columns: 90px minmax(0, 1fr);
+    grid-template-columns: 90px minmax(0, 1fr) auto;
+    grid-template-areas: 'img name play' 'img result play';
+    row-gap: 2px;
+    column-gap: 12px;
+  }
+  .replay-row > img {
+    grid-area: img;
+  }
+  .replay-row > .rr-name {
+    grid-area: name;
+  }
+  .replay-row > .rr-result {
+    grid-area: result;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .replay-row > .row {
+    grid-area: play;
   }
   .replay-row > img {
     width: 90px;

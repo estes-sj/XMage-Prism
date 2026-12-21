@@ -776,6 +776,18 @@ ul.legality {
   .deck-editor .results.images {
     justify-content: center;
   }
+  /* the list view's rows would size the column to their widest line, past the screen's edge */
+  .deck-editor .browser,
+  .deck-editor .results.list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the name before the type and the set: a list row keeps the name, the cost, the prints and the two buttons */
+  .deck-editor .results.list .row-line > span.muted {
+    display: none;
+  }
+  .deck-editor .results.list .row-line .n {
+    min-width: 30%;
+  }
   .deck-editor .results.images .result-buttons {
     position: absolute;
     inset: auto 5px 5px;
