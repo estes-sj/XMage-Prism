@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game, Prompt } from '../../protocol/messages'
-import { canBlockAny, cardInteraction, possibleTargets } from './interaction'
+import { canBlockAny, cardInteraction, possibleTargets, wantedFirst } from './interaction'
 
 const card = (id: string, name: string, rules: string[] = []) => ({ id, name, rules }) as unknown as Card
 const game = (attacker: Card, blockers: Card[] = []) =>
@@ -69,4 +69,13 @@ describe('paying mana', () => {
     expect(cardInteraction(prompt, perm('soldier', false), true, null)).toEqual({ highlight: 'weak', uuid: 'soldier' })
     expect(cardInteraction(prompt, perm('theirs', true), false, null)).toBeNull()
   })
+})
+
+describe('a library search', () => {
+  const card = (id: string, types: string[]) => ({ card: { id, types } as Card })
+  const list = [card('a', ['Creature']), card('b', ['Land']), card('c', ['Instant']), card('d', ['Land'])]
+  const ids = (l: typeof list) => l.map((g) => g.card.id).join('')
+  it('lists the cards the engine names first', () => expect(ids(wantedFirst(list, new Set(['c']), 'Choose a card'))).toBe('cabd'))
+  it('else the cards of the type the question names', () => expect(ids(wantedFirst(list, null, 'Search your library for a basic <b>land</b> card'))).toBe('bdac'))
+  it('else keeps the order', () => expect(ids(wantedFirst(list, null, 'Choose a card'))).toBe('abcd'))
 })

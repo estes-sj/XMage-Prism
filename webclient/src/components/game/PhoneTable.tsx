@@ -50,6 +50,10 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   // the stack's size when it was folded: a spell added or resolved unfolds it
   const [foldedAt, setFoldedAt] = useState(-1)
   const [stops, setStops] = useState(false)
+  // a skip running (to the next turn, or the client's own Skip stack): arrows run into the button
+  const passing = useStore((s) => !!s.game?.state?.players.find((p) => p.you)?.passed)
+  const resolving = useUi((s) => s.resolveUntil !== null)
+  const skipping = passing || resolving
   const stopsRef = useRef<HTMLDivElement>(null)
   // a tap anywhere else closes the stops
   useEffect(() => {
@@ -129,7 +133,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           ) : (
             <>
               <div className="ph-stops" ref={stopsRef}>
-                <button className={`ph-icon round ${stops ? 'on' : ''}`} aria-label="Stops: skip ahead" aria-expanded={stops} onClick={() => setStops(!stops)} data-testid="ph-stops">
+                <button className={`ph-icon round ${stops ? 'on' : ''} ${skipping ? 'skipping' : ''}`} aria-label="Stops: skip ahead" aria-expanded={stops} onClick={() => setStops(!stops)} data-testid="ph-stops">
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                     <path d="M5 5l8 7-8 7zM13 5l8 7-8 7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
                   </svg>

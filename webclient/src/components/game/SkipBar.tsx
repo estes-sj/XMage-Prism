@@ -51,7 +51,10 @@ export function SkipBar() {
         void skipAction(stops(s) ? 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' : s.action)
       }}
     >
-      <span className="skip-label">{s.label}</span>
+      <span className="skip-label">
+        {passed === s.action && <span className="skip-arrows" aria-hidden="true">›››</span>}
+        {s.label}
+      </span>
       <span className="skip-key">{s.key}</span>
     </button>
   )

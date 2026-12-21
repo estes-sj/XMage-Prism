@@ -7,7 +7,7 @@ import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
 import { ManaSymbol, plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
-import { chosenTargets, possibleTargets } from './interaction'
+import { chosenTargets, possibleTargets, wantedFirst } from './interaction'
 import { Modal } from './Modal'
 import { isLoopQuestion } from '../../lib/chain'
 import { useSettings } from '../../lib/useSettings'
@@ -119,9 +119,11 @@ function CardListDialog({ event }: { event: GameEvent }) {
   // a long list (a library search) can be narrowed by name, type or rules text; picked cards always stay in sight
   const [find, setFind] = useState('')
   const text = find.trim().toLowerCase()
-  const shown = text
+  const found = text
     ? groups.filter(({ card }) => chosen.includes(card.id) || [card.name, ...card.types, ...card.subtypes, ...card.rules].some((s) => s.toLowerCase().includes(text)))
     : groups
+  // a search ("choose a land card") lists what may be picked first; abilities keep the engine's order
+  const shown = abilities ? found : wantedFirst(found, selectable, event.message ?? '')
 
   // the menu takes the focus when it opens; a press outside closes it, its own keys move through it
   const menuRef = useRef<HTMLDivElement>(null)

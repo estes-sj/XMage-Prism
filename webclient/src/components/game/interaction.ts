@@ -100,3 +100,16 @@ const STEP_LABEL: Record<string, string> = {
 export function stepLabel(step: string | null): string {
   return step ? (STEP_LABEL[step] ?? step) : ''
 }
+
+const TYPE_WORDS = ['Land', 'Creature', 'Artifact', 'Enchantment', 'Instant', 'Sorcery', 'Planeswalker', 'Battle']
+
+/**
+ * A card list with the cards that may be picked first: the ones the engine names, or else the ones of a type the question
+ * names ("Search your library for a basic land card"). Otherwise the order stays as it was.
+ */
+export function wantedFirst<T extends { card: Card }>(list: T[], selectable: Set<string> | null, message: string): T[] {
+  const named = TYPE_WORDS.filter((t) => new RegExp(`\\b${t}`, 'i').test(message.replace(/<[^>]*>/g, '')))
+  const wanted = (c: Card) => (selectable ? selectable.has(c.id) : named.length > 0 && c.types.some((t) => named.includes(t)))
+  if (!selectable && !named.length) return list
+  return [...list.filter((g) => wanted(g.card)), ...list.filter((g) => !wanted(g.card))]
+}
