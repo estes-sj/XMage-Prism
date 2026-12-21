@@ -37,7 +37,16 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
     setBusy(true)
     setFailed(null)
     try {
-      const { deck } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, format, deckType: '' })
+      let list = text
+      // a link to a Moxfield or Archidekt deck: the server reads the deck from the site, the list then shows in the box
+      if (/^\s*https?:\/\/\S+\s*$/.test(text)) {
+        const linked = await rpc<{ name: string; text: string }>('deckFromLink', { url: text.trim() })
+        list = linked.text
+        setText(list)
+        setFormat('')
+        if (linked.name) setName(linked.name)
+      }
+      const { deck } = await rpc<{ deck: DeckPreview }>('deckPreview', { text: list, format: list === text ? format : '', deckType: '' })
       setResult(deck)
     } catch (e) {
       setResult(null)
@@ -69,7 +78,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
       footer={
         <>
           <span className="muted hint">
-            {result ? `${count(result.main)} in the deck, ${count(result.sideboard)} in the sideboard${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or choose a file, then read it.'}
+            {result ? `${count(result.main)} in the deck, ${count(result.sideboard)} in the sideboard${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or a Moxfield or Archidekt link, or choose a file, then read it.'}
           </span>
           <button onClick={() => void read()} disabled={!text.trim() || busy}>
             {busy ? 'Reading…' : 'Read it'}
@@ -107,7 +116,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
         }}
         rows={12}
         spellCheck={false}
-        placeholder={'4 Lightning Bolt\n20 Mountain\n\n2 Smash to Smithereens'}
+        placeholder={'4 Lightning Bolt\n20 Mountain\n\n2 Smash to Smithereens\n\nor a link: https://moxfield.com/decks/…'}
         aria-label="Decklist"
       />
       {failed && <p className="bad small-text">{failed}</p>}

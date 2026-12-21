@@ -157,7 +157,9 @@ final class DeckSupport {
         return String.join("\n", lines);
     }
 
-    private static final Pattern SECTION = Pattern.compile("(?i)^(deck|main|mainboard|main deck|sideboard|side|commanders?|companion|maybeboard|maybe|considering|tokens?)\\s*(\\(\\d+\\))?\\s*:?$");
+    /** a part's name on a line of its own; the card types are MTGGoldfish's headings ("Creatures (16)"), all in the deck */
+    private static final Pattern SECTION = Pattern.compile("(?i)^(deck|main|mainboard|main deck|sideboard|side|commanders?|companions?|maybeboard|maybe|considering|tokens?"
+            + "|creatures?|planeswalkers?|artifacts?|enchantments?|instants?|sorcery|sorceries|lands?|spells?|battles?|other)\\s*(\\(\\d+\\))?\\s*:?$");
     private static final Pattern NOT_FOUND = Pattern.compile("^Could not find card: '(.*)' at line (\\d+)$");
     /** the same from the .dck reader */
     private static final Pattern DCK_NOT_FOUND = Pattern.compile("^Line (\\d+): ERROR, can't find card \\[(.*)\\]$");
@@ -186,8 +188,8 @@ final class DeckSupport {
             java.util.regex.Matcher m = SECTION.matcher(t);
             if (m.matches()) {
                 String name = m.group(1).toLowerCase(Locale.ENGLISH);
-                part = name.startsWith("main") || name.equals("deck") ? "main"
-                        : name.startsWith("side") || name.startsWith("command") || name.equals("companion") ? "side" : "skip";
+                part = name.startsWith("side") || name.startsWith("command") || name.startsWith("companion") ? "side"
+                        : name.startsWith("maybe") || name.equals("considering") || name.startsWith("token") ? "skip" : "main";
                 out.append("//").append(t).append('\n');
             } else if (t.isEmpty() || t.startsWith("//")) {
                 out.append("//\n");

@@ -498,6 +498,36 @@ final class WebSession {
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(preview)));
                 break;
             }
+            case "deckFromLink": {
+                // the deck site can take seconds: answered off the socket thread, in the suggestions' small pool
+                String link = payload.path("url").asText("");
+                if (link.length() > 300 || !DeckLinks.isLink(link)) {
+                    throw new IllegalArgumentException("That is not a link to a deck.");
+                }
+                if (suggesting.incrementAndGet() > 2) {
+                    suggesting.decrementAndGet();
+                    throw new IllegalArgumentException("Wait for the last deck first.");
+                }
+                try {
+                    SUGGESTIONS.execute(() -> {
+                    try {
+                        DeckLinks.Found found = DeckLinks.fetch(link);
+                        reply(id, p -> p.put("name", found.name).put("text", found.text));
+                    } catch (IllegalArgumentException e) {
+                        sendError(id, e.getMessage());
+                    } catch (Exception e) {
+                        logger.warn("deck from " + link + " failed: " + e);
+                        sendError(id, "The deck site could not be read right now, try again in a moment.");
+                    } finally {
+                        suggesting.decrementAndGet();
+                    }
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException e) {
+                    suggesting.decrementAndGet();
+                    throw new IllegalArgumentException("Many players import decks right now, try again in a moment.");
+                }
+                break;
+            }
             case "cardSuggest": {
                 // Scryfall and the model can take seconds: answered off the socket thread, two at a time for the whole server
                 String name = payload.path("name").asText(""), colors = payload.path("colors").asText(""), deckType = payload.path("deckType").asText("");
