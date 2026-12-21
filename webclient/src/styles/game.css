@@ -1315,6 +1315,22 @@ button.chip.action:hover {
   font-size: 18px;
   padding: 0;
 }
+/* a finger needs bigger targets than the pointer: the steppers and the quick amounts */
+@media (pointer: coarse) {
+  .stepper button {
+    width: 44px;
+    height: 44px;
+  }
+  .stepper input {
+    height: 44px;
+  }
+  .amount-quick button {
+    min-width: 44px;
+    min-height: 38px;
+    border-radius: 19px;
+    font-size: 14px;
+  }
+}
 .row-field {
   display: flex;
   align-items: center;
