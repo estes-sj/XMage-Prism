@@ -941,3 +941,40 @@
   border-radius: 16px;
   white-space: nowrap;
 }
+
+/* a question in a window on a phone can be put aside to look at the table (FloatingWindow), then brought back */
+.float-peek,
+.float-back {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone .float-peek {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    /* inside the window, as the zone windows' Close: the header itself sits on the border */
+    margin: 14px 0 0 auto;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+  }
+  .phone .float-win.peeking {
+    display: none;
+  }
+  .phone .float-back {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    translate: -50% 0;
+    z-index: 70;
+    min-height: 40px;
+    padding: 0 20px;
+    border: 1px solid var(--acc-hi);
+    border-radius: 20px;
+    background: #15110b;
+    color: var(--acc-hi);
+    font-weight: 600;
+    box-shadow: 0 8px 24px #000c;
+  }
+}

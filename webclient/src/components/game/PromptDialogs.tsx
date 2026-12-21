@@ -202,6 +202,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
       start={{ x: Math.max(16, (window.innerWidth - 760) / 2 - 120), y: 90 }}
       place="card-list-dialog"
       testId="card-list-dialog"
+      ask={event}
       footer={
         <>
           {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order, or right-click one, to order it automatically.</span>}

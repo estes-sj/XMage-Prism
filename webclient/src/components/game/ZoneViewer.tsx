@@ -15,7 +15,7 @@ const lastPlace = new Map<string, { x: number; y: number }>()
 const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false }: { title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, ask }: { title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean; /** the question this window asks: it can then be put aside on a phone, and comes back with the next one */ ask?: object }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
@@ -23,6 +23,9 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     return last ? clamp(last.x, last.y) : { x: Math.max(0, Math.min(start.x, window.innerWidth - Math.min(760, window.innerWidth * 0.7) - 8)), y: start.y }
   })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
+  // on a phone the window covers the table: a question can be put aside to look, then brought back (phone.css)
+  const [peeking, setPeeking] = useState(false)
+  useEffect(() => setPeeking(false), [ask])
   const win = useRef<HTMLDivElement>(null)
   const head = useId()
   const width = () => win.current?.offsetWidth ?? 120
@@ -50,28 +53,40 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     setPos(next)
   }
   return (
-    <div ref={win} className={`float-win ${raised ? 'raised' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
-      <header
-        className="float-head"
-        onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest('button')) return
-          drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={move}
-        onPointerUp={() => (drag.current = null)}
-      >
-        <h2 id={head}>{title}</h2>
-        {onClose && (
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={16} />
-          </button>
-        )}
-      </header>
-      {/* focusable, so a keyboard can scroll a long list in it */}
-      <div className="float-body" tabIndex={0}>{children}</div>
-      {footer && <footer className="modal-foot">{footer}</footer>}
-    </div>
+    <>
+      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
+        <header
+          className="float-head"
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return
+            drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={move}
+          onPointerUp={() => (drag.current = null)}
+        >
+          <h2 id={head}>{title}</h2>
+          {ask && (
+            <button className="small float-peek" onClick={() => setPeeking(true)}>
+              Look at the table
+            </button>
+          )}
+          {onClose && (
+            <button className="icon-btn" onClick={onClose} aria-label="Close">
+              <CloseIcon size={16} />
+            </button>
+          )}
+        </header>
+        {/* focusable, so a keyboard can scroll a long list in it */}
+        <div className="float-body" tabIndex={0}>{children}</div>
+        {footer && <footer className="modal-foot">{footer}</footer>}
+      </div>
+      {peeking && (
+        <button className="float-back" onClick={() => setPeeking(false)} data-testid="float-back">
+          Back to the choice
+        </button>
+      )}
+    </>
   )
 }
 

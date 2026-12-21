@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('On a phone, a window that asks you to pick cards has a Look at the table button: the window steps aside so you can see the board, and Back to the choice brings it back'),
       fix('On a tablet, a small laptop or a phone on its side, the game kinds under your deck in the lobby could not be clicked: the deck\'s art lay over them'),
       feature('Chat in a game on a phone has one-tap replies over the chat box: Good game!, gg, One moment, Thinking…, Nice play and Good luck, have fun. The step label by Pass priority wraps to two lines instead of being cut off'),
       feature('The deck editor on a phone held upright: the deck’s name and menus on one row, legality, Save and Use this deck on the next, the Find, Deck and Sideboard tabs along the bottom, and + Deck and + Side on each card’s picture instead of a row under it'),
