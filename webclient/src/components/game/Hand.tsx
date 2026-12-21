@@ -321,8 +321,40 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
 export function HandWindow({ cards, interaction }: Props) {
   const setWindow = useUi((s) => s.setHandWindow)
   const { sorted, matches } = useHandView(cards, interaction)
+  const scale = useSettings((s) => s.ui.handScale)
+  const grip = useRef<{ y: number; scale: number } | null>(null)
+  // the same 60-180% as the hand size setting, in its 5% steps
+  const resize = (to: number) => {
+    const next = Math.round(Math.min(1.8, Math.max(0.6, to)) * 20) / 20
+    if (next !== scale) useSettings.getState().setUi({ handScale: next })
+  }
+  const keys: Record<string, number> = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1 }
   return (
     <FloatingWindow title={`Hand (${sorted.length})`} onClose={() => setWindow(false)} testId="hand-window" start={{ x: 120, y: 60 }}>
+      {/* drag up for larger cards, down for smaller */}
+      <div
+        className="hand-grip"
+        role="slider"
+        tabIndex={0}
+        aria-label="Card size"
+        aria-valuemin={60}
+        aria-valuemax={180}
+        aria-valuenow={Math.round(scale * 100)}
+        aria-valuetext={`${Math.round(scale * 100)}%`}
+        onPointerDown={(e) => {
+          grip.current = { y: e.clientY, scale }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => grip.current && resize(grip.current.scale + (grip.current.y - e.clientY) / 150)}
+        onPointerUp={() => (grip.current = null)}
+        onPointerCancel={() => (grip.current = null)}
+        onKeyDown={(e) => {
+          if (!(e.key in keys)) return
+          e.preventDefault()
+          resize(scale + keys[e.key])
+        }}
+        data-testid="hand-grip"
+      />
       <HandTools showAll={false} />
       <div className="card-grid">
         {sorted.map((card) => {
@@ -331,7 +363,7 @@ export function HandWindow({ cards, interaction }: Props) {
             <div key={card.id} className="grid-card">
               <CardTile
                 card={card}
-                width={150}
+                width={Math.round(150 * scale)}
                 highlight={i?.highlight ?? null}
                 className={matches(card) ? undefined : 'hand-dim'}
                 onClick={

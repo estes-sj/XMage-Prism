@@ -23,8 +23,11 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.9.0',
-    date: '2026-12-19',
+    date: '2026-12-20',
     items: [
+      feature('The raised hand has a grip at its top: drag it up for larger cards or down for smaller ones. It sets the same hand size as the setting'),
+      fix('On a phone held sideways the step\'s name over the buttons, such as Play instants and activated abilities, shows whole on two lines instead of cut at the top and bottom'),
+      fix('A face-down card in the compact card style shows the Magic card back cropped to the tile instead of squashed to fit it'),
       fix('On a phone the small buttons are easier to hit: the lobby\'s filter chips, tabs and Play, Watch and Replay buttons are taller and take a tap a little outside their edge, as do the graveyard and exile counts in a player\'s box; no text on the phone game screen is smaller than 11 points'),
       fix('On a phone held sideways your hand keeps its size when the buttons beside it change, and with Your priority showing the step\'s name no longer runs out of the bar, cut off at its top and bottom'),
       fix('On a phone the deck editor\'s List view fits the screen: the rows keep the card\'s name, cost, prints and the Deck and Side buttons, without the type and set. The replays on a narrow screen show the picture, the name over the result and the Replay button on one row'),

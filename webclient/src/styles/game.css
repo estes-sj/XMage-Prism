@@ -375,7 +375,7 @@ button.chip.action:hover {
   inset: 0;
   /* the Magic card back (CARD_BACK in images/resolver.ts); the drawn one behind it shows until it loads */
   background:
-    url('/img?u=https%3A%2F%2Fbacks.scryfall.io%2Fnormal%2F0%2Fa%2F0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / 100% 100% no-repeat,
+    url('/img?u=https%3A%2F%2Fbacks.scryfall.io%2Fnormal%2F0%2Fa%2F0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg') center / cover no-repeat,
     radial-gradient(ellipse 34% 26% at 50% 50%, #e8742a 0 55%, #3a1608 56% 62%, transparent 63%),
     radial-gradient(ellipse 48% 40% at 50% 50%, #6a3417 0 60%, #2b150a 100%),
     #1a0d06;
@@ -2586,4 +2586,25 @@ button.icon-btn.view-toggle {
 }
 .sb-saved.failed {
   color: var(--danger-text);
+}
+
+/* the hand window's size grip: a short bar, the touch area larger than the bar */
+.hand-grip {
+  position: relative;
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: #c9a35a80;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.hand-grip::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+.hand-grip:hover,
+.hand-grip:focus-visible {
+  background: #e6c47a;
 }

@@ -568,7 +568,8 @@
   align-items: center;
   gap: 8px;
   padding-right: 6px;
-  /* two lines rather than cut: "Play instants and activated abilities" fits whole */
+  /* two lines rather than cut: "Play instants and activated abilities" fits whole (polish.css fixes one 18px line) */
+  height: auto;
   white-space: normal;
   text-align: right;
 }
