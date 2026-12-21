@@ -51,6 +51,10 @@ export interface UiSettings {
   voiceVolume: number
   /** when a sound says it is your move: once you are idle, at every question, when you gain priority, or never */
   priorityCue: 'idle' | 'every' | 'priority' | 'never'
+  /** a system notification when it is your move and the page is in the background */
+  notify: boolean
+  /** a short vibration when it is your move or you are attacked, on phones that can */
+  vibrate: boolean
   /** an id from THEMES, the colours of the frames and the menu backgrounds */
   theme: string
   /** draw a token that copies a card with that card's picture, when it has no token art */
@@ -81,7 +85,7 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

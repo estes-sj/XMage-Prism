@@ -25,6 +25,10 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-21',
     items: [
+      feature('Play again on the result: the same deck, opponents and settings in one click'),
+      feature('The result tells the turning point, the biggest hit and commander damage, and can be saved as a picture'),
+      feature('Draw a test hand in the deck editor, under Tools: seven cards, mulligans and the next draws'),
+      feature('Settings can notify you when it is your move while the page is in the background, and an Android phone vibrates'),
       feature('One look: gold checkboxes and sliders, plain dark panels, fewer text sizes and corner shapes, and the deck editor dressed like the lobby'),
       feature('A first visit starts with a commander deck loaded, so Play works at once'),
       feature('On a tablet the hand keeps its room: sort and filters sit behind one button, as on a computer'),

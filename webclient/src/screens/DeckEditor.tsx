@@ -17,6 +17,7 @@ import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog
 import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
+import { TestHand } from './deck/TestHand'
 import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
 import { bracketName, useDeckBracket } from './lobby/Computers'
@@ -28,7 +29,7 @@ import { keepValue } from '../lib/useKept'
 import { fitInView } from '../lib/fitInView'
 import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
-type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
+type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | 'hand' | null
 
 /** the format chosen in the editor's top bar, kept between visits */
 const FORMAT_KEY = 'xmage.deckFormat'
@@ -406,6 +407,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <Menu label="Tools">
           {(close) => (
             <>
+              <button role="menuitem" onClick={() => (close(), setDialog('hand'))} disabled={!deck.main.length} data-testid="open-test-hand">
+                Draw a test hand
+              </button>
               <button role="menuitem" onClick={() => (close(), setDialog('generate'))}>Generate</button>
               <button role="menuitem" onClick={() => (close(), setDialog('lands'))}>Lands</button>
               <button role="menuitem" onClick={() => (close(), setDialog('randomize'))} disabled={!deck.main.length} title="Give every copy of each card a printing picked at random">
@@ -591,6 +595,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       )}
       {dialog === 'randomize' && <RandomizeDialog sets={sets} busy={shuffling} onClose={() => setDialog(null)} onRandomize={() => void randomize()} />}
       {dialog === 'legality' && <LegalityDialog deck={deck} onClose={() => setDialog(null)} />}
+      {dialog === 'hand' && <TestHand deck={deck} commander={commanderShaped} onClose={() => setDialog(null)} />}
       {dialog === 'tokenArt' && <MyTokenArt onClose={() => setDialog(null)} />}
     </div>
   )

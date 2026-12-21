@@ -57,6 +57,16 @@ export function setCount(list: DeckEntry[], name: string, n: number): DeckEntry[
   return n <= 0 ? list.filter((e) => e.name !== name) : list.map((e) => (e.name === name ? { ...e, count: n } : e))
 }
 
+/** Every copy of the list as its own entry, in random order. */
+export function shuffled(list: DeckEntry[], random = Math.random): DeckEntry[] {
+  const out = list.flatMap((e) => Array<DeckEntry>(e.count).fill({ ...e, count: 1 }))
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 export const isLand = (e: DeckEntry) => !!e.card?.types.includes('Land')
 export const typeOf = (e: DeckEntry) => (e.card ? (TYPE_ORDER.find((t) => e.card!.types.includes(t)) ?? 'Other') : 'Unknown')
 

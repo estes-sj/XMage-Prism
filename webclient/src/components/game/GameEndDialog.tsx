@@ -6,6 +6,8 @@ import { plain, Rich } from '../../lib/richText'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { motionOn } from '../../lib/fx/useFx'
+import { storyLines } from '../../lib/matchStory'
+import { saveResult, screenshotName } from '../../lib/screenshot'
 import { sfxBus } from '../../lib/sounds'
 import type { GameEnd } from '../../protocol/dto'
 import { Modal } from './Modal'
@@ -19,6 +21,12 @@ export const lostPattern = (name: string) => new RegExp(`^${escape(name)} (has )
 
 /** How the game ended for this person; the engine reports a draw only in its words. */
 export const outcome = (end: GameEnd): Outcome => (end.won ? 'won' : /\bdraw\b/i.test(end.gameInfo ?? '') ? 'draw' : 'lost')
+
+/** Who won, by name: you, or the only one left standing. */
+const winners = (end: GameEnd, how: Outcome) => {
+  const others = end.players.filter((p) => !p.you && !p.left)
+  return how === 'won' ? end.players.filter((p) => p.you).map((p) => p.name) : how === 'lost' && others.length === 1 ? [others[0].name] : []
+}
 
 /** The players of a finished game by index, in the order the log says they lost. */
 export function lostOrder(names: string[], log: string[]): number[] {
@@ -89,6 +97,9 @@ export function GameEndDialog() {
   const leave = useStore((s) => s.leaveGame)
   const demo = useStore((s) => s.demo)
   const restart = useStore((s) => s.restartDemo)
+  const lastTable = useStore((s) => s.lastTable)
+  const playAgain = useStore((s) => s.playAgain)
+  const [starting, setStarting] = useState(false)
   const [watchOn, setWatchOn] = useState(false)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
@@ -165,6 +176,15 @@ export function GameEndDialog() {
   // the same tree with or without the card, so the animation is not started over when the card comes in
   const showCard = !animated || cardFor === game.gameId
   const how = end ? outcome(end) : null
+  const names = end ? winners(end, how!) : []
+  const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
+  // the match is over, not only one game of it
+  const again = !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
+  const savePicture = !!end && (
+    <button onClick={() => { const card = document.querySelector<HTMLElement>('.end-card .modal'); if (card && me) void saveResult(card, avatarOf(me), screenshotName(game.story?.turn).replace('xmage-', 'xmage-result-')) }} data-testid="save-result">
+      Save picture
+    </button>
+  )
   const lookAtTable = (
     <button onClick={() => hide(game.gameId)} data-testid="look-at-table">
       Look at the table
@@ -182,6 +202,7 @@ export function GameEndDialog() {
           footer={
             demo ? (
               <>
+                {savePicture}
                 {lookAtTable}
                 <button className="primary" onClick={restart} data-testid="restart-demo">
                   Play the demo again
@@ -189,10 +210,16 @@ export function GameEndDialog() {
               </>
             ) : (
               <>
+                {savePicture}
                 {lookAtTable}
-                <button className="primary" onClick={() => (toReplays(demo), leave())} data-testid="back-to-lobby">
+                <button className={again ? undefined : 'primary'} onClick={() => (toReplays(demo), leave())} data-testid="back-to-lobby">
                   Back to the lobby
                 </button>
+                {again && (
+                  <button className="primary" disabled={starting} title="The same deck, opponents and settings" onClick={() => (setStarting(true), void playAgain().finally(() => setStarting(false)))} data-testid="play-again">
+                    Play again
+                  </button>
+                )}
               </>
             )
           }
@@ -218,6 +245,16 @@ export function GameEndDialog() {
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
               )}
+              {lines.length > 0 && (
+                <dl className="end-story" data-testid="end-story">
+                  {lines.map((l) => (
+                    <div key={l.label}>
+                      <dt>{l.label}</dt>
+                      <dd>{l.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               <div style={{ overflowX: 'auto' }}>
                 <table className="stats">
                   <thead>
@@ -231,7 +268,7 @@ export function GameEndDialog() {
                   </thead>
                   <tbody>
                     {end.players.map((p) => {
-                      const win = (how === 'won' && p.you) || (how === 'lost' && !p.you && !p.left && end.players.filter((q) => !q.you && !q.left).length === 1)
+                      const win = names.includes(p.name)
                       const out = !win && how !== 'draw'
                       return (
                         <tr key={p.id} className={win ? 'win' : out ? 'out' : ''}>

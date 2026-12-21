@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
 import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useStore } from '../../state/store'
@@ -5,6 +6,7 @@ import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+import { canNotify, canVibrate } from '../../lib/alerts'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 
 /*
@@ -346,6 +348,7 @@ export function MotionSoundSection() {
   // the system's reduced motion wins over the choices here, which are kept for when it is turned off
   const reduced = useReducedMotion()
   const moving = ui.animations && !reduced
+  const [refused, setRefused] = useState(false)
   return (
     <div className="settings-col">
           <label className="check-row">
@@ -422,6 +425,32 @@ export function MotionSoundSection() {
               <option value="never">Never</option>
             </select>
           </label>
+          {canNotify && (
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={ui.notify}
+                onChange={() => {
+                  if (ui.notify) setUi({ notify: false })
+                  else void Notification.requestPermission().then((p) => (setUi({ notify: p === 'granted' }), setRefused(p === 'denied')))
+                }}
+                data-testid="notify"
+              />
+              <span>
+                Tell me when it is my move
+                <small>{refused ? 'Your browser blocks notifications for this page. Allow them in its site settings first.' : 'A system notification while this page is in the background.'}</small>
+              </span>
+            </label>
+          )}
+          {canVibrate && (
+            <label className="check-row">
+              <input type="checkbox" checked={ui.vibrate} onChange={() => setUi({ vibrate: !ui.vibrate })} data-testid="vibrate" />
+              <span>
+                Vibrate
+                <small>A short tap when it is your move, and two when you are attacked.</small>
+              </span>
+            </label>
+          )}
     </div>
   )
 }

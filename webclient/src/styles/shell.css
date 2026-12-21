@@ -2950,3 +2950,92 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
     display: none;
   }
 }
+
+/* the result card's three lines about the game */
+.end-story {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.end-story > div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+}
+.end-story dt {
+  color: var(--muted);
+}
+.end-story dd {
+  margin: 0;
+  color: #f1dfae;
+}
+.end-card .modal-foot {
+  flex-wrap: wrap;
+}
+.test-hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 28%), 1fr));
+  gap: 8px;
+}
+.test-hand > * {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 63 / 88;
+  border-radius: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+@media (max-height: 500px) {
+  .end-card .modal-body > .end-story {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .end-card .modal-body > .match-info {
+    display: none;
+  }
+  .end-story > div {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+}
+/* the copy of the result card that is saved as a picture, drawn out of sight */
+.share-card {
+  position: fixed;
+  top: 0;
+  left: -2000px;
+}
+.share-card .modal {
+  position: static;
+  width: 560px;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  animation: none;
+  background: #14110c;
+}
+.share-card .modal-head {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.share-card .modal-head img {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--acc-hi);
+  border-radius: 50%;
+}
+.share-card .modal-body {
+  overflow: visible;
+}
+.share-card .modal-body > * {
+  animation: none;
+}
+.share-brand {
+  margin: 0;
+  padding: 0 16px 14px;
+  text-align: right;
+  color: var(--acc-hi);
+  font: 600 15px var(--display);
+}

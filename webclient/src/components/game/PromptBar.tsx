@@ -7,6 +7,7 @@ import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel } from './interaction'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
+import { canVibrate, clearMove, notifyMove } from '../../lib/alerts'
 import { useWaitingFor, WaitingLine } from './Thinking'
 import { autoTap } from '../../lib/autoTap'
 
@@ -90,6 +91,37 @@ function usePromptSounds() {
   useEffect(() => {
     if (mine && cue === 'priority' && !watching) play('FeedbackNeeded')
   }, [mine, cue, watching])
+  // a page in the background: a notification once the question has stood a moment (auto-pass answers most at once)
+  const notify = useSettings((s) => s.ui.notify)
+  useEffect(() => {
+    if (!prompt || watching || !notify) return
+    const tell = () => document.hidden && notifyMove(plain(prompt.event.message ?? '') || 'The game waits for you.')
+    const seen = () => !document.hidden && clearMove()
+    const t = setTimeout(tell, 1500)
+    document.addEventListener('visibilitychange', seen)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', seen)
+      clearMove()
+    }
+  }, [prompt, watching, notify])
+}
+
+/** A phone taps once when the game comes to wait for you, twice when you are attacked. */
+function useVibration(waits: boolean) {
+  const attacked = useStore((s) => {
+    const g = s.game?.watching || s.game?.replay ? null : s.game?.state
+    return !!g?.combat.some((c) => c.defenderId === g.myPlayerId && c.attackers.length > 0)
+  })
+  const on = useSettings((s) => s.ui.vibrate) && canVibrate
+  useEffect(() => {
+    if (on && attacked) navigator.vibrate([30, 60, 30])
+  }, [on, attacked])
+  useEffect(() => {
+    if (on && waits && !attacked) navigator.vibrate(20)
+    // being attacked has its own tap; the end of the attack is no news
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, waits])
 }
 
 /**
@@ -115,6 +147,8 @@ export function PromptBar() {
     g.prompt.type === 'GAME_SELECT' && (g.state.stack.length > 0 || g.state.step === 'DECLARE_BLOCKERS')
   useRespondAlert(respond, g?.prompt)
   usePromptSounds()
+  // your turn starts, or something on another's turn is yours to answer
+  useVibration(!!g?.state && !g.over && !g.watching && !g.replay && (respond || g.state.activePlayerId === g.state.myPlayerId))
   // with Tap lands automatically on, a payment starts by tapping the lands it can
   const payPrompt = useStore((s) => (s.game?.prompt?.type === 'GAME_PLAY_MANA' && !s.game.watching && !s.game.replay ? s.game.prompt : null))
   const tapLands = useSettings((s) => s.ui.autoTapLands)

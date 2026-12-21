@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, chooseToken, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf } from './deckModel'
+import { addCard, chooseToken, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf, shuffled } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -93,6 +93,13 @@ describe('groupDeck by bracket', () => {
     const bracket = { bracket: 4, why: '', gameChangers: ['Sol Ring'], landDenial: ['Armageddon'], extraTurns: ['Time Warp'] }
     const groups = groupDeck([entry(1, card({ name: 'Forest' })), entry(1, card({ name: 'Time Warp' })), entry(1, card({ name: 'Armageddon' })), entry(1, card({ name: 'Sol Ring' }))], 'bracket', bracket)
     expect(groups.map((g) => g.title)).toEqual(['Game Changer', 'Mass land denial', 'Extra turn', 'Other'])
+  })
+})
+
+describe('shuffled', () => {
+  it('deals every copy once, in an order the random source decides', () => {
+    const deck = shuffled([entry(3, card({ name: 'Forest' })), entry(1, card({ name: 'Shock' }))], () => 0)
+    expect(deck.map((e) => `${e.count} ${e.name}`)).toEqual(['1 Forest', '1 Forest', '1 Shock', '1 Forest'])
   })
 })
 

@@ -6,6 +6,7 @@ import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
 import { play, playKey } from '../lib/sounds'
+import { tell, type Story } from '../lib/matchStory'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { DemoEngine, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
@@ -63,6 +64,8 @@ export interface GameSession {
   /** revealed and looked-at cards kept from the update that showed them: the engine clears them with its next update,
    *  the original keeps their windows open until closed */
   shown?: { revealed: CardGroup[]; lookedAt: CardGroup[] }
+  /** what the result card tells about the game */
+  story?: Story
   /** dice, counters and notes on the 3D table, shared with everyone in the game */
   toys?: Toy[]
   /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
@@ -171,6 +174,10 @@ interface Store {
   /** one call to the gateway outside a game, for the deck editor */
   rpc: <T>(type: string, payload?: Record<string, unknown>) => Promise<T>
   createTable: (options: CreateTableOptions) => Promise<void>
+  /** the last table made here, for Play again */
+  lastTable: CreateTableOptions | null
+  /** makes that table again; one with open seats waits for its players in the lobby */
+  playAgain: () => Promise<void>
   joinTable: (tableId: string, deckText: string, password?: string) => Promise<void>
   addAi: (tableId: string, deckText: string, aiType?: string) => Promise<void>
   watchTable: (tableId: string, password?: string) => Promise<void>
@@ -654,7 +661,7 @@ export const useStore = create<Store>((set, get) => {
         if (state.stack.length > g.state.stack.length) play('OnStackNew')
         else if (state.hand.length > g.state.hand.length) play('OnDraw')
       }
-      const next: Partial<GameSession> = { state }
+      const next: Partial<GameSession> = { state, story: tell(g.story, g.state, state) }
       if (state && (state.revealed.length || state.lookedAt.length)) {
         const prev = g.shown ?? { revealed: [], lookedAt: [] }
         next.shown = { revealed: keepGroups(prev.revealed, state.revealed), lookedAt: keepGroups(prev.lookedAt, state.lookedAt) }
@@ -719,6 +726,7 @@ export const useStore = create<Store>((set, get) => {
       useFx.getState().push(diffGame(g.state, state, [...g.log, ...u.log]))
       return {
         state,
+        story: tell(g.story, g.state, state),
         prompt: u.prompt ? { ...u.prompt, event: { ...u.prompt.event, game: state } } : null,
         info: u.info,
         log: [...g.log.slice(-299), ...u.log],
@@ -768,6 +776,7 @@ export const useStore = create<Store>((set, get) => {
     serverState: null,
     tables: [],
     deckText: readDeck(),
+    lastTable: null,
     deckPreview: null,
     game: null,
     chat: [],
@@ -902,12 +911,26 @@ export const useStore = create<Store>((set, get) => {
     /** a refusal is thrown, the lobby shows it next to the button */
     async createTable(options) {
       await client.call('createTable', { ...options })
+      set({ lastTable: options })
       await get().refreshLobby()
+    },
+
+    async playAgain() {
+      const last = get().lastTable
+      if (!last) return
+      try {
+        await get().createTable(last)
+        if (last.seats?.includes('HUMAN')) get().leaveGame()
+      } catch (e) {
+        get().leaveGame()
+        fail(e)
+      }
     },
 
     async joinTable(tableId, deckText, password) {
       try {
         await client.call('joinTable', { tableId, deckText, password: password ?? '' })
+        set({ lastTable: null })
         await get().refreshLobby()
       } catch (e) {
         fail(e)
