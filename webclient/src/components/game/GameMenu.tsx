@@ -26,6 +26,8 @@ export function GameMenu() {
   const concedeMatch = useStore((s) => s.concedeMatch)
   const stopWatching = useStore((s) => s.stopWatching)
   const engine = useSettings((s) => s.engine)
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
   const holding = useUi((s) => s.holdPriority)
   const setHolding = useUi((s) => s.setHoldPriority)
   const openZone = useUi((s) => s.openZone)
@@ -87,7 +89,8 @@ export function GameMenu() {
                 void act(holding ? 'UNHOLD_PRIORITY' : 'HOLD_PRIORITY', null, true)
               })}
               <div className="menu-sep">Mana</div>
-              {check('Pay mana automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}
+              {check('Tap lands to pay automatically', ui.autoTapLands, () => setUi({ autoTapLands: !ui.autoTapLands }))}
+              {check('Pay from the mana pool automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}
               {check('Not automatically with mana already in the pool', engine.autoPayOnlyWhenOneChoice, () =>
                 toggle('autoPayOnlyWhenOneChoice', 'MANA_AUTO_PAYMENT_RESTRICTED_ON', 'MANA_AUTO_PAYMENT_RESTRICTED_OFF'),
               )}

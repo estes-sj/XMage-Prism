@@ -44,6 +44,8 @@ export interface LayoutOptions {
   shareRows?: boolean
   /** lands grouped by name in a row behind the other permanents, see the top of the file */
   rows?: boolean
+  /** artifacts that are not creatures go in the lands' row */
+  artifactsWithLands?: boolean
   /** height over width of a card, default CARD_ASPECT; a compact landscape tile is turned only a little when tapped */
   aspect?: number
 }
@@ -133,11 +135,14 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
   // an attachment whose host is not on this battlefield is laid out as a normal card
   const attachedToHere = (c: Card) => !!c.permanent?.attachedTo && byId.has(c.permanent.attachedTo)
 
+  const withLands = (c: Card) => isLand(c) || (!!options.artifactsWithLands && c.types.includes('Artifact') && !isCreature(c))
+  const rowType = (c: Card): RowType => (withLands(c) && !isCreature(c) ? 'land' : rowTypeOf(c))
+
   // ---- stacks ----
   function createStacks(type: RowType): Stack[] {
     const row: Stack[] = []
     for (const card of cards) {
-      if (rowTypeOf(card) !== type || attachedToHere(card)) continue
+      if (rowType(card) !== type || attachedToHere(card)) continue
       if ((!isLand(card) && !card.token) || (isCreature(card) && !card.token)) {
         row.push(newStack(card))
         continue
@@ -205,7 +210,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     const piles = new Map<string, Stack>()
     const out: Stack[] = []
     for (const card of cards) {
-      if (!isLand(card) || attachedToHere(card)) continue
+      if (!withLands(card) || attachedToHere(card)) continue
       if (hasAttachments(card) || isCreature(card)) {
         out.push(newStack(card))
         continue
@@ -395,8 +400,8 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
   for (const row of rows) {
     let rowBottom = 0
     let x = GUTTER
-    const hasCreatures = row.some((st) => rowTypeOf(st.cards[0]) === 'creature')
-    const tailStart = row.findIndex((st) => (hasCreatures ? rowTypeOf(st.cards[0]) !== 'creature' : rowTypeOf(st.cards[0]) === 'other'))
+    const hasCreatures = row.some((st) => rowType(st.cards[0]) === 'creature')
+    const tailStart = row.findIndex((st) => (hasCreatures ? rowType(st.cards[0]) !== 'creature' : rowType(st.cards[0]) === 'other'))
     // rows are centred
     if (options.rows) x = Math.max(GUTTER, Math.round((options.width - rowWidth(row)) / 2) + GUTTER)
     for (let si = 0; si < row.length; si++) {

@@ -8,6 +8,7 @@ import { optionIds, stepLabel } from './interaction'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { useWaitingFor, WaitingLine } from './Thinking'
+import { autoTap } from '../../lib/autoTap'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
 function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
@@ -114,6 +115,12 @@ export function PromptBar() {
     g.prompt.type === 'GAME_SELECT' && (g.state.stack.length > 0 || g.state.step === 'DECLARE_BLOCKERS')
   useRespondAlert(respond, g?.prompt)
   usePromptSounds()
+  // with Tap lands automatically on, a payment starts by tapping the lands it can
+  const payPrompt = useStore((s) => (s.game?.prompt?.type === 'GAME_PLAY_MANA' && !s.game.watching && !s.game.replay ? s.game.prompt : null))
+  const tapLands = useSettings((s) => s.ui.autoTapLands)
+  useEffect(() => {
+    if (payPrompt && tapLands) void autoTap()
+  }, [payPrompt, tapLands])
   const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
@@ -277,6 +284,7 @@ export function PromptBar() {
           <>
             {secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
+            {secondary('Tap lands', () => void autoTap(), 'tap-lands')}
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}

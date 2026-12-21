@@ -76,9 +76,18 @@ function useEngine() {
 /** Helpers for playing: paying mana, passing priority, triggers, targets. */
 export function GameSection() {
   const { engine, set, check } = useEngine()
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
   return (
     <div className="settings-col">
-          {check('autoPayMana', 'Pay mana automatically', 'Taps lands for you when the cost is clear')}
+          <label className="check-row">
+            <input type="checkbox" checked={ui.autoTapLands} onChange={() => setUi({ autoTapLands: !ui.autoTapLands })} data-testid="auto-tap-lands" />
+            <span>
+              Tap lands to pay automatically
+              <small>A cost starts by tapping the lands that pay it, the ones making the fewest colours first. What lands cannot pay is left to you. Tap lands in the payment bar does the same once.</small>
+            </span>
+          </label>
+          {check('autoPayMana', 'Pay from the mana pool automatically', 'Uses mana already in your pool when the cost is clear')}
           {check('autoPayOnlyWhenOneChoice', 'Only pay automatically when there is one way to pay')}
           {check('useFirstManaAbility', 'Use the first mana ability of a land that has several')}
           {check('passAfterCast', 'Pass priority after casting a spell', 'So your opponent can respond without you clicking Done')}
@@ -221,6 +230,13 @@ export function BoardSection() {
             <span>
               Group lands behind the other permanents
               <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.artifactsWithLands} onChange={() => setUi({ artifactsWithLands: !ui.artifactsWithLands })} data-testid="artifacts-with-lands" />
+            <span>
+              Artifacts in the lands’ row
+              <small>Mana rocks, Treasures and other artifacts that are not creatures sit with your lands, so the front row keeps to creatures and enchantments.</small>
             </span>
           </label>
           <label className="check-row">

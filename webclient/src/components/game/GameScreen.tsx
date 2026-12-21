@@ -93,6 +93,7 @@ export function GameScreen() {
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const boardRows = useSettings((s) => s.ui.boardRows)
+  const artifactsWithLands = useSettings((s) => s.ui.artifactsWithLands)
   const compactCards = useSettings((s) => s.ui.cardLook === 'compact')
   const boardLayout = useSettings((s) => s.ui.boardLayout)
   const followActive = useSettings((s) => s.ui.followActive)
@@ -154,11 +155,11 @@ export function GameScreen() {
     // with several opponents they sit side by side in one row, each with a share of the width
     const side = opponents.length > 1
     const needOf = (p: typeof me, width: number) =>
-      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows, aspect: compactCards ? COMPACT_ASPECT : undefined }).contentHeight, 180)
+      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows, artifactsWithLands, aspect: compactCards ? COMPACT_ASPECT : undefined }).contentHeight, 180)
     const mine = needOf(me, tableSize.w - 200)
     if (side) return [Math.max(...opponents.map((o) => needOf(o, (tableSize.w - 58) / opponents.length - 8))), mine]
     return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
-  }, [state, tableSize.w, scale, shareRows, boardRows, compactCards])
+  }, [state, tableSize.w, scale, shareRows, boardRows, artifactsWithLands, compactCards])
 
   // the rows change only once the boards have stayed put for a moment: a creature blinked out and back, or a token made
   // and sacrificed, would otherwise resize every board in the row and back again

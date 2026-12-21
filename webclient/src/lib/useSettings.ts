@@ -19,6 +19,10 @@ export interface UiSettings {
   shareRows: boolean
   /** every board as two rows: lands grouped by name at the back, the other permanents in front, cards as large as they fit */
   boardRows: boolean
+  /** artifacts that are not creatures sit in the lands' row */
+  artifactsWithLands: boolean
+  /** a mana payment taps the lands that pay it by itself */
+  autoTapLands: boolean
   /** how the flat board places the players: one opponent large, a grid, the opponents in a strip, or round a table */
   boardLayout: BoardLayout
   /** in the Focus layout, bring the board of the opponent whose turn it is (or whom you attack) to the front */
@@ -77,7 +81,7 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

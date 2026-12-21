@@ -290,6 +290,20 @@ describe('rows: lands grouped behind the other permanents', () => {
     expect(y(theirs, cards[4])).toBeLessThan(y(theirs, cards[0]))
   })
 
+  it('puts artifacts that are not creatures in the land row when asked', () => {
+    const ring = card({ name: 'Sol Ring', types: ['Artifact'] })
+    const golem = card({ name: 'Golem', types: ['Artifact', 'Creature'], power: '3', toughness: '3' })
+    const cards = [bear(), bear(), bear(), bear(), ring, golem, land('Forest'), land('Island'), land('Plains'), land('Swamp')]
+    const y = (l: ReturnType<typeof layoutBattlefield>, c: Card) => l.placed.get(c.id)!.y
+    const apart = layoutBattlefield(cards, opts({ width: 420 }))
+    expect(y(apart, ring)).toBeLessThan(y(apart, cards[6]))
+    const joined = layoutBattlefield(cards, opts({ width: 420, artifactsWithLands: true }))
+    expect(y(joined, ring)).toBe(y(joined, cards[6]))
+    expect(y(joined, golem)).toBe(y(joined, cards[0]))
+    const classic = layoutBattlefield(cards, { ...separate, artifactsWithLands: true })
+    expect(y(classic, ring)).toBe(y(classic, cards[6]))
+  })
+
   it('uses one line, lands at its end, when that fits larger cards', () => {
     const cards = [bear(), land('Forest'), land('Forest')]
     const out = layoutBattlefield(cards, opts({ width: 1200, height: 300 }))

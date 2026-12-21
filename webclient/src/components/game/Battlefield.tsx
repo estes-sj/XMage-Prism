@@ -98,6 +98,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const shareRows = useSettings((s) => s.ui.shareRows)
   const rows = useSettings((s) => s.ui.boardRows)
+  const artifactsWithLands = useSettings((s) => s.ui.artifactsWithLands)
   const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
   const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
   const classicMax = Math.round(BASE_MAX_WIDTH * scale)
@@ -106,11 +107,11 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
 
   const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
     if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
-    const lay = (asTiles: boolean) => layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, aspect: asTiles ? COMPACT_ASPECT : undefined })
+    const lay = (asTiles: boolean) => layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, artifactsWithLands, aspect: asTiles ? COMPACT_ASPECT : undefined })
     const full = lay(chosenTiles)
     if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
-  }, [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, chosenTiles, autoTiles])
+  }, [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()
