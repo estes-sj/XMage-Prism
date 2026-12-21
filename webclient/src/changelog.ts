@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      fix('On a phone held sideways your hand keeps its size when the buttons beside it change, and with Your priority showing the step\'s name no longer runs out of the bar, cut off at its top and bottom'),
       fix('On a phone the deck editor\'s List view fits the screen: the rows keep the card\'s name, cost, prints and the Deck and Side buttons, without the type and set. The replays on a narrow screen show the picture, the name over the result and the Replay button on one row'),
       feature('A game on a phone held upright has its own layout instead of asking you to turn the phone: the opponents on a line under the top bar, the boards, then Pass priority and the other buttons across the width over your box and your hand. The windows that ask a question sit in the middle of the screen, as on a phone held sideways'),
       feature('The open tables on a phone held upright show their art as a small picture beside each table, so twice as many fit on the screen, and the waiting room gives each seat a whole row'),

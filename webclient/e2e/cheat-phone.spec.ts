@@ -55,6 +55,28 @@ for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
       await expect(dialog).toBeHidden()
     })
 
+    test('your priority with a spell on the stack: the bar keeps its text inside and the fan its width', async ({ page }) => {
+      await page.goto('/#/demo/board')
+      await page.reload()
+      const fan = () => page.getByTestId('hand').evaluate((e) => Math.round(e.getBoundingClientRect().width))
+      await expect(page.getByTestId('hand')).toBeVisible()
+      const before = await fan()
+      // the opponent's turn with a spell of theirs on the stack, as it is when you may respond
+      await page.evaluate(() => {
+        const store = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (s: any) => void } }).__xmageStore
+        const g = store.getState().game
+        const them = g.state.players.find((p: { you: boolean }) => !p.you)
+        store.setState({ game: { ...g, state: { ...g.state, activePlayerId: them.id, stack: [them.battlefield[0]] } } })
+      })
+      await expect(page.getByTestId('respond-chip')).toBeVisible()
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/respond-${page.viewportSize()!.width}.png` })
+      expect(await fan(), 'the fan keeps its width').toBe(before)
+      // the prompt's title stays inside the bar along the bottom
+      const bar = (await page.locator('.ph-bottom').boundingBox())!
+      const title = (await page.locator('.ph-act .prompt-title').boundingBox())!
+      expect(title.y).toBeGreaterThanOrEqual(bar.y - 1)
+    })
+
     test('pick from the library: the window fits, steps aside to look at the table and comes back', async ({ page }) => {
       await seed(page, 'library')
       await cast(page, 'Demonic Tutor')

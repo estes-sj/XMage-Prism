@@ -398,8 +398,15 @@
 .phone .ph-act {
   display: flex;
   align-items: flex-end;
+  justify-content: flex-end;
   gap: 6px;
-  min-width: 0;
+  /* as wide as the widest usual set of buttons (attackers: three of them), so the fan beside it keeps its size as the
+     buttons change */
+  min-width: 320px;
+}
+/* with Your priority showing, the step's name would not fit beside it: the badge and Pass priority say what to do */
+.phone .ph-act .prompt.respond .prompt-title .prompt-text {
+  display: none;
 }
 .phone .ph-act .prompt {
   overflow: visible;
@@ -972,6 +979,7 @@
   .phone .ph-act {
     grid-area: act;
     justify-content: flex-end;
+    min-width: 0;
   }
   .phone .ph-me {
     grid-area: me;
