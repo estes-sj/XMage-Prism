@@ -2,13 +2,11 @@ import { devices } from '@playwright/test'
 import { expect, test } from './test'
 import { cheatsEnabled, gameState, payAndResolve, seed, snapshot, storeCall } from './cheats'
 
-// The engine's questions on a phone held sideways: each window fits the screen and is answered with taps, on seeded boards
+// The engine's questions on a phone held sideways and upright: each window fits the screen and is answered with taps, on seeded boards
 // from docker/dev/init.txt.  SHOTS=<folder> saves a picture of each.
 //   CHEATS=1 BASE_URL=http://localhost:18081 npm run e2e -- cheat-phone
 test.skip(!cheatsEnabled, 'needs the test-mode dev stack, set CHEATS=1')
 test.describe.configure({ timeout: 300_000 })
-const { defaultBrowserType: _, ...phone } = devices['iPhone 13 landscape']
-test.use(phone)
 test.beforeEach(({ page }) => page.setDefaultTimeout(20_000))
 
 type Page = import('@playwright/test').Page
@@ -26,42 +24,49 @@ const fits = async (page: Page, testId: string, shot: string) => {
   expect(box.y, `${testId} starts on the screen`).toBeGreaterThanOrEqual(-1)
   expect(box.x + box.width, `${testId} ends on the screen`).toBeLessThanOrEqual(view.width + 1)
   expect(box.y + box.height, `${testId} ends on the screen`).toBeLessThanOrEqual(view.height + 1)
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${shot}.png` })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${shot}-${page.viewportSize()!.width}.png` })
 }
 
-test('choose a mode: the choices fit and are tapped', async ({ page }) => {
-  await seed(page, 'modal')
-  await cast(page, "Kolaghan's Command")
-  await expect.poll(async () => (await snapshot(page)).type).toMatch(/GAME_CHOOSE_(MODE|CHOICE|ABILITY)/)
-  const dialog = page.locator('[data-testid=choice-dialog], [data-testid=ability-dialog]').first()
-  await expect(dialog).toBeVisible()
-  await fits(page, await dialog.getAttribute('data-testid') as string, 'mode')
-  await dialog.locator('.choice-list button').first().tap()
-  await expect.poll(async () => (await snapshot(page)).type).not.toBe(null)
-})
+for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
+  test.describe(name, () => {
+    const { defaultBrowserType: _, ...phone } = devices[name]
+    test.use(phone)
 
-test('choose X: the amount window fits, its quick buttons and OK are tapped', async ({ page }) => {
-  await seed(page, 'x-spell')
-  await cast(page, 'Fireball')
-  const dialog = page.getByTestId('amount-dialog')
-  await expect(dialog).toBeVisible()
-  await fits(page, 'amount-dialog', 'amount')
-  await dialog.getByTestId('amount-mana').tap()
-  await dialog.getByRole('button', { name: 'OK' }).tap()
-  await expect(dialog).toBeHidden()
-})
+    test('choose a mode: the choices fit and are tapped', async ({ page }) => {
+      await seed(page, 'modal')
+      await cast(page, "Kolaghan's Command")
+      await expect.poll(async () => (await snapshot(page)).type).toMatch(/GAME_CHOOSE_(MODE|CHOICE|ABILITY)/)
+      const dialog = page.locator('[data-testid=choice-dialog], [data-testid=ability-dialog]').first()
+      await expect(dialog).toBeVisible()
+      await fits(page, await dialog.getAttribute('data-testid') as string, 'mode')
+      await dialog.locator('.choice-list button').first().tap()
+      await expect.poll(async () => (await snapshot(page)).type).not.toBe(null)
+    })
 
-test('pick from the library: the window fits, steps aside to look at the table and comes back', async ({ page }) => {
-  await seed(page, 'library')
-  await cast(page, 'Demonic Tutor')
-  await payAndResolve(page, async () => page.getByTestId('card-list-dialog').isVisible())
-  const dialog = page.getByTestId('card-list-dialog')
-  await fits(page, 'card-list-dialog', 'library')
-  await dialog.getByRole('button', { name: 'Look at the table' }).tap()
-  await expect(dialog).toBeHidden()
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/library-peek.png` })
-  await page.getByTestId('float-back').tap()
-  await expect(dialog).toBeVisible()
-  await dialog.locator('.card-tile').first().tap()
-  await expect(dialog).toBeHidden({ timeout: 15_000 })
-})
+    test('choose X: the amount window fits, its quick buttons and OK are tapped', async ({ page }) => {
+      await seed(page, 'x-spell')
+      await cast(page, 'Fireball')
+      const dialog = page.getByTestId('amount-dialog')
+      await expect(dialog).toBeVisible()
+      await fits(page, 'amount-dialog', 'amount')
+      await dialog.getByTestId('amount-mana').tap()
+      await dialog.getByRole('button', { name: 'OK' }).tap()
+      await expect(dialog).toBeHidden()
+    })
+
+    test('pick from the library: the window fits, steps aside to look at the table and comes back', async ({ page }) => {
+      await seed(page, 'library')
+      await cast(page, 'Demonic Tutor')
+      await payAndResolve(page, async () => page.getByTestId('card-list-dialog').isVisible())
+      const dialog = page.getByTestId('card-list-dialog')
+      await fits(page, 'card-list-dialog', 'library')
+      await dialog.getByRole('button', { name: 'Look at the table' }).tap()
+      await expect(dialog).toBeHidden()
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/library-peek-${page.viewportSize()!.width}.png` })
+      await page.getByTestId('float-back').tap()
+      await expect(dialog).toBeVisible()
+      await dialog.locator('.card-tile').first().tap()
+      await expect(dialog).toBeHidden({ timeout: 15_000 })
+    })
+  })
+}

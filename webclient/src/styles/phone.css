@@ -37,7 +37,8 @@
   z-index: 5;
 }
 .phone .ph-top:has(.game-menu .menu) {
-  z-index: 100;
+  /* over the windows on the table (150) and Back to the choice (160) as well */
+  z-index: 166;
 }
 .phone .ph-top .game-menu {
   flex: none;
@@ -714,7 +715,8 @@
   top: 38px;
   right: 0;
   bottom: 0;
-  z-index: 30;
+  /* opened on purpose: over the windows on the table (150) and Back to the choice (160) */
+  z-index: 165;
   display: flex;
   flex-direction: column;
   width: min(360px, 48vw);
@@ -734,7 +736,7 @@
 
 /* ---------- windows over the board ---------- */
 /* only on a real phone: the Compact layout on a desktop keeps the windows where they were put */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
   /* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
   .phone .float-win {
     left: 3vw !important;
@@ -761,59 +763,6 @@
   }
   .phone .float-win[data-testid='hand-window'] .grid-card {
     flex: none;
-  }
-}
-
-/* a phone held upright in a game: a card over the board asks for it on its side (GameScreen's TurnPhone) */
-.turn-phone {
-  display: none;
-}
-@media (orientation: portrait) and (max-width: 600px) {
-  .game.board .turn-phone {
-    position: fixed;
-    inset: 0;
-    z-index: 400;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 32px;
-    text-align: center;
-    color: var(--acc-hi);
-    background: radial-gradient(120% 80% at 50% 40%, #1d1910, #0b0906);
-  }
-  .turn-phone h2 {
-    margin: 0;
-    font: 700 24px/1.2 var(--display);
-    color: #f6e3b0;
-  }
-  .turn-phone p {
-    max-width: 30ch;
-    margin: 0;
-    color: #cbbd99;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-  .turn-phone button.link {
-    margin-top: 8px;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: #a39a85;
-    font-size: 13px;
-  }
-  .turn-phone svg {
-    animation: turn-phone 2.4s ease-in-out infinite;
-  }
-}
-@keyframes turn-phone {
-  0%, 30% { rotate: 0deg; }
-  60%, 100% { rotate: -90deg; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .turn-phone svg {
-    animation: none;
   }
 }
 
@@ -947,7 +896,7 @@
 .float-back {
   display: none;
 }
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
   .phone .float-peek {
     display: inline-flex;
     align-items: center;
@@ -967,7 +916,8 @@
     left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom));
     translate: -50% 0;
-    z-index: 70;
+    /* over any other window still open (the zone windows are 150) */
+    z-index: 160;
     min-height: 40px;
     padding: 0 20px;
     border: 1px solid var(--acc-hi);
@@ -977,4 +927,89 @@
     font-weight: 600;
     box-shadow: 0 8px 24px #000c;
   }
+}
+
+/* ---------- a phone held upright (useUprightPhone): the same table, stacked ----------
+   the top bar with the opponents on a line of their own under it, the boards, then the actions across the width over
+   your box and the fan */
+@media (orientation: portrait) and (max-width: 600px) {
+  .game.board.phone {
+    --ph-z: 1;
+    --ph-top: calc(84px + env(safe-area-inset-top));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .phone .ph-top {
+    flex-wrap: wrap;
+    align-content: start;
+    row-gap: 2px;
+    height: var(--ph-top);
+    padding: env(safe-area-inset-top) 4px 4px 6px;
+  }
+  /* the first line, 38px high, its items centred on it */
+  .phone .ph-top > .game-menu {
+    display: flex;
+    align-items: center;
+    height: 38px;
+  }
+  .phone .ph-top > .ph-turn {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 38px;
+  }
+  .phone .ph-top > .ph-opps {
+    order: 5;
+    flex: 1 0 100%;
+    height: 40px;
+  }
+  .phone .ph-bottom {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'act act' 'me fan';
+    row-gap: 6px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .phone .ph-act {
+    grid-area: act;
+    justify-content: flex-end;
+  }
+  .phone .ph-me {
+    grid-area: me;
+  }
+  .phone .ph-fan {
+    grid-area: fan;
+    height: 90px;
+  }
+  /* the stack, the log and the question's banner start under the opponents' line */
+  .phone .ph-stack {
+    top: calc(var(--ph-top) + 6px);
+    left: 6px;
+    width: auto;
+    max-height: 45%;
+  }
+  .phone .ph-log {
+    top: var(--ph-top);
+    width: 100%;
+  }
+  /* over the bottom bar, clear of your box and the fan */
+  .phone .float-back {
+    bottom: calc(118px + env(safe-area-inset-bottom));
+  }
+  /* a question's window covers the stack; only a sliver of its header would show over the window */
+  .phone:has(.float-win.raised:not(.peeking)) .ph-stack {
+    visibility: hidden;
+  }
+  .phone .float-win {
+    top: calc(var(--ph-top) + 18px) !important;
+    max-height: calc(100dvh - var(--ph-top) - 150px);
+  }
+  .phone .ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting) .prompt-title {
+    top: calc(var(--ph-top) + 8px);
+    max-width: 90vw;
+  }
+}
+
+/* a question in a window carries its own title: the banner over the table would only show through the window's top */
+.phone:has(.float-win.raised:not(.peeking)) .ph-act .prompt .prompt-title {
+  visibility: hidden;
 }

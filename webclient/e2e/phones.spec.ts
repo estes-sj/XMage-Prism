@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName, editorMenu } from './helpers'
 
@@ -8,12 +7,6 @@ test.skip(!process.env.DEVICE, 'set DEVICE to a Playwright device name')
 test.describe.configure({ timeout: 400_000 })
 test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 
-
-/** a phone held upright is asked to turn it; the tests play on upright */
-async function playUpright(page: Page) {
-  const upright = page.getByRole('button', { name: 'Play upright anyway' })
-  if (await upright.isVisible({ timeout: 3000 }).catch(() => false)) await upright.tap()
-}
 
 test('lobby, deck editor, and a game against the computer to the end', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
@@ -34,14 +27,13 @@ test('lobby, deck editor, and a game against the computer to the end', async ({ 
   await page.getByTestId('create-table').tap()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
   await sideways('game')
-  await playUpright(page)
   // the 3D table is not offered where it cannot draw well, or it falls back to the flat board
   // the opening question is on the screen and its button can be tapped (a whole game is played by the other specs)
   await expect(page.locator('.prompt[data-prompt]')).toBeVisible({ timeout: 30_000 })
   // who starts (when the coin gives it) and the mulligan question are answered with taps
   for (let i = 0; i < 40 && (await page.locator('.prompt[data-prompt]').getAttribute('data-prompt').catch(() => null)) !== 'GAME_SELECT'; i++) {
     if (await page.getByTestId('ask-right').isVisible().catch(() => false)) await page.getByTestId('ask-right').tap()
-    else if (await page.locator('.seat.mine .player-panel.hl-target').isVisible().catch(() => false)) await page.locator('.seat.mine .player-panel.hl-target .pp-head').tap()
+    else if (await page.locator(':is(.seat.mine, .ph-me) .player-panel.hl-target').isVisible().catch(() => false)) await page.locator(':is(.seat.mine, .ph-me) .player-panel.hl-target .pp-head').tap()
     await page.waitForTimeout(500)
   }
   await expect(page.locator('.prompt[data-prompt=GAME_SELECT]')).toBeVisible({ timeout: 30_000 })
@@ -93,7 +85,6 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   await page.goto('/#/demo/board?noprompt')
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible()
-  await playUpright(page)
   const showAll = page.getByTestId('hand-show-all')
   if (await showAll.isVisible()) {
     await showAll.tap()
@@ -110,8 +101,7 @@ test('the 0.8 table and the Play strip fit the screen: nothing runs off sideways
   for (const players of [2, 4]) {
     await page.goto(`/#/demo/board?noprompt&players=${players}`)
     await expect(page.getByTestId('board')).toBeVisible()
-    await playUpright(page)
-    await page.waitForTimeout(800)
+      await page.waitForTimeout(800)
     expect(await sideways(), `${players} players`).toBeLessThanOrEqual(1)
     await expect(page.getByTestId('done')).toBeInViewport()
     await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeInViewport({ ratio: 0.3 })
