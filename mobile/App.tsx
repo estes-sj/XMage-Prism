@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react'
 import { Linking, StyleSheet } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
-import * as ScreenOrientation from 'expo-screen-orientation'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { WebView } from 'react-native-webview'
 import { staysInApp, WATCH_GAME } from './links'
@@ -15,13 +14,8 @@ export default function App() {
   const [inGame, setInGame] = useState(false)
   const view = useRef<WebView<object>>(null)
 
-  const onMessage = (data: string) => {
-    const game = data === 'game'
-    setInGame(game)
-    // the game screen is made for a phone held sideways; the lobby and deck editor work either way
-    if (game) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
-    else ScreenOrientation.unlockAsync()
-  }
+  // the game has a layout for each way the phone is held, so it turns freely; only the status bar goes for the game
+  const onMessage = (data: string) => setInGame(data === 'game')
 
   return (
     <SafeAreaProvider>

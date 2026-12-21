@@ -249,7 +249,7 @@
   border: 0;
 }
 .phone .seat[data-turn]::before {
-  font-size: 10px;
+  font-size: 11px;
   padding: 1px 9px 2px;
 }
 
@@ -426,7 +426,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 10px/12px var(--ui);
+  font: 600 11px/13px var(--ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--acc-hi);
@@ -1020,4 +1020,27 @@
 /* a question in a window carries its own title: the banner over the table would only show through the window's top */
 .phone:has(.float-win.raised:not(.peeking)) .ph-act .prompt .prompt-title {
   visibility: hidden;
+}
+
+/* Touch: Apple's floor is a 44pt touch area, 28pt at least. The small lobby controls grow to 32px and reach 44 with
+   an invisible margin; the player box's zone counters keep their size and reach 28 the same way */
+@media (pointer: coarse) {
+  :is(.lobby, .deck-editor) :is(.chips .chip, .seg button, button.small) {
+    min-height: 32px;
+  }
+  /* a scrolling row clips: room for the chips' touch margin inside it */
+  :is(.lobby, .deck-editor) .chips {
+    padding-block: 6px;
+    margin-block: -6px;
+  }
+  :is(.lobby, .deck-editor) :is(.chips .chip, .seg button, button.small, button.link),
+  .phone .player-panel .pp-zones .chip {
+    position: relative;
+  }
+  :is(.lobby, .deck-editor) :is(.chips .chip, .seg button, button.small, button.link)::after,
+  .phone .player-panel .pp-zones .chip::after {
+    content: '';
+    position: absolute;
+    inset: -6px -2px;
+  }
 }

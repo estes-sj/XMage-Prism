@@ -1,7 +1,7 @@
 # XMage mobile
 
-An Expo app around the web client, for phones. It shows the same phone screen the browser does, and turns the
-screen sideways while a game is up (the lobby and deck editor turn freely).
+An Expo app around the web client, for phones. It shows the same phone screen the browser does, held either way: the
+game has a layout for a phone held upright and one for sideways, and hides the status bar while it is up.
 
     npm install
     npx expo start                                          # scan the code with Expo Go
