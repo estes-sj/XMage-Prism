@@ -30,6 +30,9 @@ import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | null
 
+/** the format chosen in the editor's top bar, kept between visits */
+const FORMAT_KEY = 'xmage.deckFormat'
+
 const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker: '#d06fa0', Instant: '#6f9bd1', Sorcery: '#8f7fd0', Enchantment: '#c9a24a', Artifact: '#b7a98f', Battle: '#c77d5a', Land: '#5d8a5f' }
 const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
 
@@ -128,8 +131,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
   const colors = useMemo(() => deckColors(deck), [deck])
-  const commanders = deck.side.filter((e) => e.card?.supertypes.includes('Legendary') && e.card.types.includes('Creature'))
-  const commanderShaped = commanders.length >= 1 && commanders.length === deck.side.length && deck.side.length <= 2
+  // a commander: a legendary creature, or a legendary planeswalker (Brawl, Oathbreaker); a companion may sit beside it
+  const companions = deck.side.filter((e) => e.card?.rules.some((r) => /^Companion\b/.test(r.replace(/<[^>]*>/g, ''))))
+  const commanders = deck.side.filter((e) => !companions.includes(e) && e.card?.supertypes.includes('Legendary') && (e.card.types.includes('Creature') || e.card.types.includes('Planeswalker')))
+  const commanderShaped = commanders.length >= 1 && commanders.length <= 2 && companions.length <= 1 && commanders.length + companions.length === deck.side.length
   const face = commanders[0] ?? [...deck.main].filter((e) => e.card && !e.card.types.includes('Land')).sort((a, b) => b.count - a.count || (b.card?.manaValue ?? 0) - (a.card?.manaValue ?? 0))[0]
   const [legality, setLegality] = useState<Legality[] | null>(null)
   // while it checks again the badge stays, dimmed, instead of vanishing and moving the bar
@@ -152,11 +157,19 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }, [deck.main, deck.side, rpc])
   const bracketOf = useMemo(() => (commanderShaped ? { main: deck.main, sideboard: deck.side } : null), [commanderShaped, deck.main, deck.side])
   const bracket = useDeckBracket(bracketOf)
-  const commanderRow = legality?.find((l) => l.deckType === 'Variant Magic - Commander')
+  // the format the deck is meant for: its row decides the badge; none chosen, a commander deck is checked for Commander
+  const [format, setFormat] = useState(() => localStorage.getItem(FORMAT_KEY) ?? '')
+  const chooseFormat = (f: string) => {
+    setFormat(f)
+    localStorage.setItem(FORMAT_KEY, f)
+  }
+  const formatRow = legality?.find((l) => l.deckType === (format || (commanderShaped ? 'Variant Magic - Commander' : '')))
+  const deckTypes = useStore((s) => s.serverState?.deckTypes) ?? legality?.map((l) => l.deckType) ?? []
+  const formatName = (t: string) => t.replace(/^[^-]+ - /, '')
   const badge = !legality
     ? null
-    : commanderShaped && commanderRow
-      ? { ok: commanderRow.valid, text: commanderRow.valid ? '✓ Valid for Commander' : '✗ Not valid for Commander' }
+    : formatRow
+      ? { ok: formatRow.valid, text: `${formatRow.valid ? '✓ Valid' : '✗ Not valid'} for ${formatName(formatRow.deckType)}` }
       : { ok: legality.some((l) => l.valid), text: `Legal in ${legality.filter((l) => l.valid).length} of ${legality.length} deck types` }
   // the preview floats beside the pointer
   const pointer = useRef({ x: 0, y: 0 })
@@ -412,6 +425,14 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         {/* after the menus, so a note coming and going does not push them along */}
         <span className={`muted ed-state ${!note && !dirty && loadedName ? 'done-mark' : ''}`}>{note ?? (dirty ? 'Unsaved changes' : loadedName ? 'Saved' : '')}</span>
         <span className="spacer" />
+        <select className="ed-format" value={format} onChange={(e) => chooseFormat(e.target.value)} aria-label="The format this deck is for" title="The format this deck is for: the badge checks the deck against it" data-testid="deck-format">
+          <option value="">Any format</option>
+          {deckTypes.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
         {badge && (
           <button className={`ed-badge ${badge.ok ? 'ok' : 'bad'} ${checking ? 'checking' : ''}`} onClick={() => setDialog('legality')} title={checking ? 'Checking the changes…' : 'See every deck type'}>
             {badge.text}

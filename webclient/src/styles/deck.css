@@ -800,3 +800,14 @@ ul.legality {
     font-size: 12px;
   }
 }
+
+/* the format the deck is for, beside the badge that checks it */
+.ed-format {
+  max-width: 190px;
+}
+@media (max-width: 960px) {
+  .deck-editor > .topbar > .ed-format {
+    order: 5;
+    max-width: 150px;
+  }
+}

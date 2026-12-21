@@ -25,6 +25,7 @@ import { useDeckConfirm } from './lobby/DeckConfirm'
 import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { confirmBox } from '../lib/ask'
+import { deckTypesFor } from '../lib/deckRules'
 import { useKept } from '../lib/useKept'
 import { Pill, isBack, viewSwap } from '../lib/viewSwap'
 import { LOBBY_PAGE_KEY, NAV, PAGES, type LobbyPage } from '../lib/lobbyNav'
@@ -396,6 +397,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const type = serverState?.gameTypes.find((g) => g.name === gameType)
   const players = 1 + computers + humans
   const kindMismatch = isCommander(gameType) !== isCommander(deckType)
+  // only the deck rules that fit the game type; a choice that no longer fits moves to the first that does
+  const deckTypes = deckTypesFor(gameType, serverState?.deckTypes ?? [])
+  const fitKey = deckTypes.join('\n')
+  useEffect(() => {
+    if (deckTypes.length && !deckTypes.includes(deckType)) setDeckType(deckTypes[0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, deckType])
   // the failed check of the list and rules chosen now, never an older one
   const [checked, setChecked] = useState('')
   const preview = useStore((s) => s.deckPreview)
@@ -652,7 +660,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <label>
               Deck rules
               <select value={deckType} onChange={(e) => setDeckType(e.target.value)}>
-                {(serverState?.deckTypes ?? []).map((d) => (
+                {deckTypes.map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
