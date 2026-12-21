@@ -2712,3 +2712,41 @@
     border-top: 1px solid #ffffff12;
   }
 }
+
+/* the open tables on a phone held upright: the art as a thumbnail beside each table instead of a strip over it, so a
+   screen holds twice as many */
+@media (max-width: 600px) and (orientation: portrait) {
+  .lobby .table-card {
+    min-height: 88px;
+    padding: 10px 12px 10px 86px;
+  }
+  .lobby .table-card::before {
+    inset: 10px auto 10px 10px;
+    width: 64px;
+    height: auto;
+    border-radius: 8px;
+    background: var(--tc-art, none) center 30% / cover;
+    opacity: 1;
+  }
+  .lobby .table-card .tc-top {
+    top: 10px;
+    left: auto;
+    right: 10px;
+  }
+  .lobby .table-card h3 {
+    padding-right: 92px;
+  }
+}
+/* the waiting room on a phone held upright: one seat to a row, across the whole card */
+@media (max-width: 600px) and (orientation: portrait) {
+  .lobby .waiting-card .wait-seats {
+    display: grid;
+    gap: 8px;
+  }
+  .lobby .waiting-card .wait-main {
+    padding: 16px 14px;
+  }
+  .lobby .waiting-card .wait-side {
+    padding: 16px 14px;
+  }
+}

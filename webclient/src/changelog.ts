@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-19',
     items: [
+      feature('The open tables on a phone held upright show their art as a small picture beside each table, so twice as many fit on the screen, and the waiting room gives each seat a whole row'),
       feature('On a touch screen the X window\'s − and + and its quick amounts (1, 2, 3, 5, 10, Your mana) are bigger, easier to hit with a finger'),
       feature('On a phone, a window that asks you to pick cards has a Look at the table button: the window steps aside so you can see the board, and Back to the choice brings it back'),
       fix('On a tablet, a small laptop or a phone on its side, the game kinds under your deck in the lobby could not be clicked: the deck\'s art lay over them'),
