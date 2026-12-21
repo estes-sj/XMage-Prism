@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -49,6 +49,15 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const [log, setLog] = useState(false)
   // the stack's size when it was folded: a spell added or resolved unfolds it
   const [foldedAt, setFoldedAt] = useState(-1)
+  // where the stack box was dragged to, from its place in the corner; kept for the rest of the game
+  const [stackAt, setStackAt] = useState({ x: 0, y: 0 })
+  const stackDrag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
+  const stackBox = useRef<HTMLDivElement>(null)
+  // a dragged box that grew (unfolded, a new spell) past the bottom of the screen moves back up
+  useLayoutEffect(() => {
+    const r = stackBox.current?.getBoundingClientRect()
+    if (r && stackAt.y > 0 && r.bottom > innerHeight) setStackAt((at) => ({ ...at, y: Math.max(0, at.y - (r.bottom - innerHeight)) }))
+  })
   const [stops, setStops] = useState(false)
   // a skip running (to the next turn, or the client's own Skip stack): arrows run into the button
   const passing = useStore((s) => !!s.game?.state?.players.find((p) => p.you)?.passed)
@@ -151,7 +160,29 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       </footer>
 
       {(state.stack?.length ?? 0) > 0 && (
-        <div className={`ph-stack ${foldedAt === state.stack!.length ? 'fold' : ''}`} onClick={showWhole}>
+        <div
+          ref={stackBox}
+          className={`ph-stack ${foldedAt === state.stack!.length ? 'fold' : ''}`}
+          style={{ translate: `${stackAt.x}px ${stackAt.y}px` }}
+          onClick={showWhole}
+          // drag by the title, anywhere on the screen
+          onPointerDown={(e) => {
+            const t = e.target as HTMLElement
+            if (!t.closest('.panel-title') || t.closest('button, input, select')) return
+            stackDrag.current = { px: e.clientX, py: e.clientY, ...stackAt, box: e.currentTarget.getBoundingClientRect() }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            const d = stackDrag.current
+            if (!d) return
+            // the whole box stays on screen
+            const dx = Math.min(Math.max(e.clientX - d.px, -d.box.left), innerWidth - d.box.right)
+            const dy = Math.min(Math.max(e.clientY - d.py, -d.box.top), Math.max(0, innerHeight - d.box.bottom))
+            setStackAt({ x: d.x + dx, y: d.y + dy })
+          }}
+          onPointerUp={() => (stackDrag.current = null)}
+          onPointerCancel={() => (stackDrag.current = null)}
+        >
           <button className="ph-stack-fold" aria-label={foldedAt === state.stack!.length ? 'Show the stack' : 'Fold the stack'} aria-expanded={foldedAt !== state.stack!.length} onClick={() => setFoldedAt(foldedAt === state.stack!.length ? -1 : state.stack!.length)} data-testid="ph-stack-fold" />
           <StackPanel />
         </div>

@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-20',
     items: [
+      feature('On a phone the stack can be dragged anywhere by its title bar, and keeps that spot for the rest of the game'),
       feature('Card and engine updates from upstream XMage: 18 new cards, 33 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/)). Now supported upstream: Captain Benjamin Sisko; Desert Warfare; Elim Garak, Simple Tailor; First Contact; Gabriel Lorca, Mirror Menace; Gul Dukat, Colonial Prefect; Jett Reno, Problem Solver; Melkotian Adjudicator; Obsidian Order Operative; Puppet Master, String Puller; Seven of Nine; Tell Me What You See; The Caretaker; Worf, Intelligence Contractor; Bifur, Melodic Rider. Facing a dilemma now uses upstream\'s rules'),
       fix('On a phone held sideways the action buttons sit closer to your hand, with no empty frame round them, and the hand gets the room'),
       fix('Tapping a pile of creatures while declaring attackers sends the next one in the pile each time, instead of taking the top one back'),

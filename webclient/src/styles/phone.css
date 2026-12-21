@@ -695,6 +695,8 @@
   display: none;
 }
 .phone .ph-stack .panel-title {
+  cursor: grab;
+  touch-action: none;
   padding-right: 36px;
 }
 /* the seat's turn tag would peek out under the open stack; the top strip says whose turn it is */
