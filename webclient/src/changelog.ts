@@ -25,6 +25,7 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-21',
     items: [
+      fix('On the 3D table no grey patches flicker over the cards while the camera moves, and a pile no longer shows the numbers and hourglasses of the cards underneath'),
       feature('The opening hand is shown large over the table with its lands counted, and Keep is the main button. Who plays first is asked the same way, with a button for each player'),
       feature('Play starts the game at once. The deck question only comes when the deck does not fit the rules, and says what is wrong'),
       feature('Finished games read as a sentence, such as You beat Hollin, marked won or lost, with your own games first'),

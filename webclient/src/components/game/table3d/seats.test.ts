@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
@@ -107,6 +107,12 @@ describe('cardPose', () => {
       expect(Math.abs(p.z)).toBeLessThanOrEqual(areaD / 2)
       expect(p.tapped).toBe(c.permanent.tapped)
     }
+  })
+
+  it('leaves only the top card of a pile uncovered', () => {
+    const layout = layoutSeat([...['a', 'b', 'c'].map((id) => ({ ...land(id), name: 'Plains' })), land('x')], true)
+    const top = ['a', 'b', 'c'].sort((p, q) => layout.placed.get(q)!.z - layout.placed.get(p)!.z)[0]
+    expect(coveredCards(layout)).toEqual(new Set(['a', 'b', 'c'].filter((id) => id !== top)))
   })
 
   it('has no pose for a card the layout left out', () => {

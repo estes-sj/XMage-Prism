@@ -135,6 +135,9 @@ export function layoutSeat(cards: Card[], shareRows: boolean): Layout {
   return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth: 230, shareRows })
 }
 
+/** The cards that lie under another of their pile, which shows the badges for all of them: from above theirs would show through it. */
+export const coveredCards = (layout: Layout) => new Set(layout.stacks.flatMap((s) => s.ids.slice(0, -1)))
+
 /** A placed card in the seat's frame. Matches Battlefield.tsx: the layout gives the top left corner of the untapped card. */
 export function cardPose(layout: Layout, card: Card): CardPose | null {
   const placed = layout.placed.get(card.id)

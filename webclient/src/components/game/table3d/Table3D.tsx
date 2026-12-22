@@ -18,7 +18,7 @@ import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
-import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, coveredCards, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { LEAN, fitBox, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
@@ -247,7 +247,8 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
         <group rotation-x={FLAT}>
           <mesh position={[0.05, -0.06, -0.001]}>
             <planeGeometry args={[w, h]} />
-            <meshBasicMaterial ref={shadow} color="#000" transparent opacity={0.35} />
+            {/* pushed back in depth like the outline, or patches of it show through the card as the camera moves; gently, to stay above the felt */}
+            <meshBasicMaterial ref={shadow} color="#000" transparent opacity={0.35} polygonOffset polygonOffsetFactor={0.3} polygonOffsetUnits={4} />
           </mesh>
         </group>
       )}
@@ -393,6 +394,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
   const gone = useDeparted(player, layout)
+  const covered = useMemo(() => coveredCards(layout), [layout])
 
   // where each permanent ends up, for the toys that sit on one
   const placedAt = new Map<string, { x: number; z: number; w: number; h: number }>()
@@ -417,7 +419,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         placedAt.set(card.id, at)
         placed.push([card.id, at.x, at.z])
         const i = cardInteraction(prompt, card, mine, step)
-        const props = { card, ...at, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
+        const badges = !covered.has(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
+        const props = { card, ...at, badges, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
         return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
