@@ -61,7 +61,7 @@ function useHandView(cards: Card[], interaction: Interaction) {
     ((!filter.playable || (interaction(card)?.highlight ?? (card.playable ? 'playable' : null)) === 'playable') &&
       (filter.types.length === 0 || filter.types.some((key) => inGroup(card, key))) &&
       (text === '' || card.name.toLowerCase().includes(text) || card.rules.some((r) => r.toLowerCase().includes(text))))
-  return { sorted, matches }
+  return { sorted, matches, filtering }
 }
 
 /** Sort and filter, in the hand's popover and at the top of its window. */
@@ -323,10 +323,13 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   )
 })
 
+/** the raised hand has its sort and filters only when it holds more cards than this */
+const MANY = 10
+
 /** The whole hand as a grid of readable cards, sorted and filtered like the row. The table stays live behind it. */
 export function HandWindow({ cards, interaction }: Props) {
   const setWindow = useUi((s) => s.setHandWindow)
-  const { sorted, matches } = useHandView(cards, interaction)
+  const { sorted, matches, filtering } = useHandView(cards, interaction)
   const scale = useSettings((s) => s.ui.handScale)
   const grip = useRef<{ y: number; scale: number } | null>(null)
   const asks = useStore(canAskWhy)
@@ -362,7 +365,7 @@ export function HandWindow({ cards, interaction }: Props) {
         }}
         data-testid="hand-grip"
       />
-      <HandTools />
+      {(sorted.length > MANY || filtering) && <HandTools />}
       <div className="card-grid">
         {sorted.map((card) => {
           const i = interaction(card)

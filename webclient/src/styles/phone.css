@@ -1088,3 +1088,169 @@
 .phone .opening-box {
   padding: 14px 12px;
 }
+
+/* ---------- the fan: press to read, push up to play (PhoneFan) ---------- */
+.phone .ph-fan {
+  /* room for the lean of the outer cards, so the first and the last are whole */
+  --step: min(46px, (100% - 112px) / var(--n, 1));
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.phone .ph-fan-card.held {
+  opacity: 0.35;
+}
+.phone .ph-read {
+  position: fixed;
+  /* over the raised hand and the questions' windows (150) */
+  z-index: 170;
+  left: clamp(8px, var(--x) - 105px, 100vw - 218px);
+  bottom: calc(146px + min(var(--up), 60vh));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.phone .ph-read.ready {
+  left: clamp(8px, var(--x) - 75px, 100vw - 158px);
+}
+.phone .ph-read .card-tile {
+  box-shadow: 0 14px 34px #000c;
+}
+.phone .ph-read-hint {
+  padding: 4px 12px;
+  border: 1px solid #6b5a33;
+  border-radius: 14px;
+  background: #14110b;
+  font-size: 13px;
+  color: var(--text);
+}
+.phone .ph-read.ready .ph-read-hint {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+}
+@media (max-height: 500px) {
+  /* sideways there is no room over the fan: the card stands beside the finger, as high as the screen allows */
+  .phone .ph-read {
+    bottom: auto;
+    top: 6px;
+  }
+  .phone .ph-read .card-tile {
+    zoom: 0.86;
+  }
+  .phone .ph-read.ready {
+    top: 40px;
+  }
+}
+
+/* ---------- the stack as one line ---------- */
+.phone .ph-strip {
+  position: absolute;
+  z-index: 25;
+  right: 6px;
+  top: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, 100vw - 12px);
+  min-height: 36px;
+  padding: 3px 12px 3px 4px;
+  border: 1px solid var(--acc);
+  border-radius: 10px;
+  background: #0f0d09;
+  box-shadow: 0 6px 18px #0009;
+  font-size: 13px;
+  text-transform: none;
+}
+.phone .ph-strip .stack-art {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+/* the picture on the card, not its frame */
+.phone .ph-strip .stack-art .card-tile {
+  scale: 1.25;
+  translate: 0 -1px;
+  pointer-events: none;
+}
+.phone .ph-strip b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone .ph-strip .aims {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.phone .ph-strip .more {
+  flex: none;
+  color: var(--acc-hi);
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .phone .ph-strip {
+    top: calc(var(--ph-top) + 4px);
+  }
+}
+/* under the banner of a question */
+.phone:has(.ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting)) .ph-strip {
+  top: calc(var(--ph-top, 40px) + 60px);
+}
+
+/* ---------- three rivals: the name under each portrait and life ---------- */
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-name {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  padding: 0 4px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 11px/12px var(--ui);
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px #000;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .ph-opp .player-panel {
+  position: relative;
+  padding-bottom: 12px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .game.board.phone:has(.ph-opp + .ph-opp + .ph-opp) {
+    --ph-top: calc(96px + env(safe-area-inset-top));
+  }
+  .phone .ph-top > .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) {
+    height: 52px;
+  }
+}
+
+/* ---------- a tablet held upright: its height goes to the board ---------- */
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 1100px) {
+  .game.board:not(.phone) {
+    --dock-h: clamp(230px, 24vh, 300px);
+  }
+}
+
+/* the raised hand on a phone held upright: as high as its cards, wrapped, just over your box and the fan */
+@media (orientation: portrait) and (max-width: 600px) {
+  .phone .float-win[data-testid='hand-window']:not(.folded) {
+    top: auto !important;
+    bottom: calc(146px + env(safe-area-inset-bottom));
+    border-radius: 14px;
+  }
+  .phone .float-win[data-testid='hand-window'] .card-grid {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+  }
+}

@@ -130,3 +130,36 @@ test('mana that can only pay for some things is marked in the pool and says what
   await expect(page.locator('.seat.mine .pool-btn.restricted')).toHaveCount(2)
   await expect(page.locator('.seat.mine [data-testid=restricted-mana]')).toContainText('only: Spend this mana only to cast Dragon spells')
 })
+
+test('on a phone, holding a hand card reads it and pushing it up plays it; the stack is one line until pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  await prompt(
+    page,
+    'GAME_SELECT',
+    `event.options = { possibleObjects: Object.fromEntries(state.hand.map((c) => [c.id, {}])) }
+     state.stack = [{ ...state.hand[0], id: '00000000-0000-4000-8000-000000000002', targets: [them.id] }]`,
+  )
+  await page.evaluate(() => {
+    const w = globalThis as unknown as { __xmageStore: { setState: (s: object) => void }; played?: string }
+    w.__xmageStore.setState({ answerUuid: async (id: string) => void (w.played = id) })
+  })
+  const strip = page.getByTestId('ph-strip')
+  await expect(strip).toContainText('to ')
+  await strip.click()
+  await expect(page.getByTestId('stack')).toBeVisible()
+  await page.getByTestId('ph-stack-fold').click()
+  await expect(strip).toBeVisible()
+
+  const last = (await page.locator('.ph-fan-card').last().boundingBox())!
+  await page.mouse.move(last.x + 30, last.y + 30)
+  await page.mouse.down()
+  await expect(page.getByTestId('ph-read')).toBeVisible()
+  await page.mouse.move(last.x + 30, last.y - 120, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.getByTestId('ph-read')).toHaveCount(0)
+  expect(await page.evaluate(() => (globalThis as unknown as { played?: string }).played)).toBeTruthy()
+  // a short tap still raises the whole hand
+  await page.getByTestId('ph-fan').click()
+  await expect(page.getByTestId('hand-window')).toBeVisible()
+})

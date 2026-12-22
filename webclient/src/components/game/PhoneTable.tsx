@@ -14,6 +14,7 @@ import { Battlefield } from './Battlefield'
 import { GameMenu } from './GameMenu'
 import { LogPanel } from './LogPanel'
 import { PlayerPanel } from './PlayerPanel'
+import { PhoneFan } from './PhoneFan'
 import { PromptBar } from './PromptBar'
 import { Opening, openingKind } from './Opening'
 import { ReplayBar } from './ReplayBar'
@@ -53,8 +54,21 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const seatLook = useSeatLook()
   const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
   const [log, setLog] = useState(false)
-  // the stack's size when it was folded: a spell added or resolved unfolds it
-  const [foldedAt, setFoldedAt] = useState(-1)
+  // the stack is a slim strip until it is pressed, or until the question is about something on it
+  const [stackOpen, setStackOpen] = useState(false)
+  const stack = state.stack ?? []
+  const asked = !!game.prompt?.event.targets?.some((id) => stack.some((c) => c.id === id))
+  const unfolded = stackOpen || asked
+  useEffect(() => {
+    if (!stack.length) setStackOpen(false)
+  }, [stack.length])
+  // a swipe across the opponents' half looks at the next board
+  const swipe = useRef<{ x: number; y: number } | null>(null)
+  const turnTo = (by: number) => {
+    const at = front ? opponents.indexOf(front) : by > 0 ? -1 : opponents.length
+    const to = opponents[(at + by + opponents.length) % opponents.length]
+    if (to) pick(to.id)
+  }
   // where the stack box was dragged to, from its place in the corner; kept for the rest of the game
   const [stackAt, setStackAt] = useState({ x: 0, y: 0 })
   const stackDrag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
@@ -108,7 +122,19 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       </header>
 
       <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`} data-season={season || undefined}>
-        <div className="ph-theirs" style={{ '--n': shown.length } as CSSProperties}>
+        <div
+          className="ph-theirs"
+          style={{ '--n': shown.length } as CSSProperties}
+          onTouchStart={(e) => (swipe.current = opponents.length > 1 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
+          onTouchEnd={(e) => {
+            const from = swipe.current
+            swipe.current = null
+            const t = e.changedTouches[0]
+            if (!from || !t) return
+            const dx = t.clientX - from.x
+            if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(t.clientY - from.y)) turnTo(dx < 0 ? 1 : -1)
+          }}
+        >
           {shown.map((o) => (
             <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-mat={seatLook(o).look.mat || undefined} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>
               <Battlefield player={o} top compact attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
@@ -125,15 +151,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         <div className="ph-me" style={seat(me)}>
           <PlayerPanel player={me} everyone={everyone} />
         </div>
-        {/* the fan only shows what is in hand: a tap raises the whole hand, where cards are played */}
-        <div className="ph-fan" style={{ '--n': Math.max(1, hand.length - 1) } as CSSProperties} role="button" tabIndex={0} aria-label={`Show your hand, ${hand.length} cards`} onClick={() => setHandWindow(true)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setHandWindow(true)} data-testid="hand">
-          {hand.map((c, i) => (
-            <span key={c.id} className="ph-fan-card" style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
-              <CardTile card={c} width={64} highlight={handInteraction(c)?.highlight ?? null} />
-            </span>
-          ))}
-          {hand.length === 0 && <span className="muted ph-empty">No cards in hand</span>}
-        </div>
+        <PhoneFan hand={hand} interaction={handInteraction} raise={() => setHandWindow(true)} />
         <div className="ph-act">
           {game.replay ? (
             <ReplayBar />
@@ -166,10 +184,11 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </div>
       </footer>
 
-      {(state.stack?.length ?? 0) > 0 && (
+      {stack.length > 0 && !unfolded && <StackStrip stack={stack} open={() => setStackOpen(true)} />}
+      {stack.length > 0 && unfolded && (
         <div
           ref={stackBox}
-          className={`ph-stack ${foldedAt === state.stack!.length ? 'fold' : ''}`}
+          className="ph-stack"
           style={{ translate: `${stackAt.x}px ${stackAt.y}px` }}
           onClick={showWhole}
           // drag by the title, anywhere on the screen
@@ -190,7 +209,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           onPointerUp={() => (stackDrag.current = null)}
           onPointerCancel={() => (stackDrag.current = null)}
         >
-          <button className="ph-stack-fold" aria-label={foldedAt === state.stack!.length ? 'Show the stack' : 'Fold the stack'} aria-expanded={foldedAt !== state.stack!.length} onClick={() => setFoldedAt(foldedAt === state.stack!.length ? -1 : state.stack!.length)} data-testid="ph-stack-fold" />
+          {!asked && <button className="ph-stack-fold" aria-label="Fold the stack" onClick={() => setStackOpen(false)} data-testid="ph-stack-fold" />}
           <StackPanel />
         </div>
       )}
@@ -203,6 +222,28 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </aside>
       )}
     </>
+  )
+}
+
+/** The stack as one line: what resolves next, what it aims at, and how many wait under it. A press opens it. */
+function StackStrip({ stack, open }: { stack: Card[]; open: () => void }) {
+  const players = useStore((s) => s.game?.state?.players) ?? []
+  const top = stack[0]
+  const name = top.source?.name ?? (top.name || 'Ability')
+  const aims = (top.targets ?? []).flatMap((id) => {
+    const p = players.find((o) => o.id === id)
+    const at = p ? (p.you ? 'you' : p.name) : [...players.flatMap((o) => o.battlefield), ...stack].find((c) => c.id === id)?.name
+    return at ? [at] : []
+  })
+  return (
+    <button className="ph-strip" data-stack-id={top.id} aria-label={`On the stack: ${name}${aims.length ? `, aimed at ${aims.join(', ')}` : ''}. ${stack.length} in all. Open the stack`} onClick={open} data-testid="ph-strip">
+      <span className="stack-art">
+        <CardTile card={top} width={30} />
+      </span>
+      <b>{name}</b>
+      {aims.length > 0 && <span className="aims">to {aims.join(', ')}</span>}
+      {stack.length > 1 && <span className="more">+{stack.length - 1}</span>}
+    </button>
   )
 }
 

@@ -32,6 +32,13 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      feature('On a phone, hold a card in your fan to read it, slide along to read the next, and push it up onto the table to play it. A tap still raises the whole hand.'),
+      feature('On a phone, swipe left or right on an opponent’s board to see the next opponent.'),
+      feature('On a phone, the stack is one slim line with the picture, the name and what it aims at. Press it for the full text.'),
+      feature('On a phone, three opponents show their names under their life totals.'),
+      fix('On a phone held upright, the raised hand wraps its cards and is only as high as they need. Sort and filters show from eleven cards on.'),
+      fix('On a phone held sideways, the first card of the fan is no longer cut.'),
+      fix('On a tablet held upright, the empty band above the hand went to the board.'),
       feature('Portrait frames: each milestone on your record unlocks a thin ring for your portrait, and everyone at the table sees it. Pick one under Settings, Look.'),
       feature('Playmats move: embers rise on Ember, light ripples on Tide, leaves drift on Grove, and the other five have their own. Slow, dim, and still while a question is open.'),
       feature('Foil cards: make your commanders foil in Settings, or any card where you pick its printing. The light follows the pointer or the tilt of a phone.'),
