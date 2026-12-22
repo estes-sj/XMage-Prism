@@ -50,7 +50,7 @@ export interface UiSettings {
   uiVolume: number
   voiceVolume: number
   /** music made in the browser, in the lobby and in games, and how loud it is */
-  lobbyMusic: boolean
+  musicInLobby: boolean
   gameMusic: boolean
   musicVolume: number
   /** when a sound says it is your move: once you are idle, at every question, when you gain priority, or never */
@@ -96,7 +96,7 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, lobbyMusic: true, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', textSize: 1, contrast: false }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', textSize: 1, contrast: false }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -149,11 +149,13 @@ interface SettingsStore {
 }
 
 /** a choice saved before art tiles could switch by themselves: tiles stay tiles, whole cards now switch when crowded */
-export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean }>(ui: T): T {
+export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean; lobbyMusic?: boolean }>(ui: T): T {
   if (ui.cardStyle === 'compact') ui.cardLook = 'compact'
   delete ui.cardStyle
   // was off by default; on by default now, for those who never chose
   delete ui.cardRollToys
+  // was on by default; off by default now, for everyone who has not asked for it
+  delete ui.lobbyMusic
   return ui
 }
 

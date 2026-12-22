@@ -489,7 +489,7 @@ export function MotionSoundSection() {
             </label>
           ))}
           <label className="check-row">
-            <input type="checkbox" checked={ui.lobbyMusic} disabled={!ui.sound} onChange={() => setUi({ lobbyMusic: !ui.lobbyMusic })} data-testid="lobby-music" />
+            <input type="checkbox" checked={ui.musicInLobby} disabled={!ui.sound} onChange={() => setUi({ musicInLobby: !ui.musicInLobby })} data-testid="lobby-music" />
             <span>Music in the lobby</span>
           </label>
           <label className="check-row">

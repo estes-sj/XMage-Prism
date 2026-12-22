@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      feature('The lobby is quiet until you ask for music: Settings, Sound and motion, Music in the lobby'),
       fix('The menu for ordering triggers opens where you press, not at the left of its window, and the phrases at your portrait open above it on a phone, where they fell off the screen'),
       feature('A choice that cannot be made stays in the list with its reason, such as No legal target, Sphinx of Jwar Isle has shroud. Press a card in your hand that cannot be played and it says why'),
       feature('Several triggers of yours ask Which happens first? and one press puts them all in order. Windows with a question open in the middle, and the ones already open fold away under them'),
@@ -63,7 +64,7 @@ export const CHANGES: Version[] = [
       feature('Paying for a spell is smooth: the lands that pay light up at once and tap one after another in their places, the mana flies to the spell, and the board settles once at the end'),
       fix('Arrows follow a blocker as it steps across, and cards that move when a pile spreads'),
       fix('The bottom navigation stays on top on phones while the game settings are open'),
-      feature('Music in the lobby, quiet by default, in the colours of your deck; turn it on for games too and it follows your turn, combat and low life. Settings, Sound and motion, has its volume'),
+      feature('Music in the lobby, in the colours of your deck, when you turn it on; turn it on for games too and it follows your turn, combat and low life. Settings, Sound and motion, has its volume'),
       feature('New sounds for counters, countered spells, blocks, equipment, discards, bounces, untapping, scrying, nightfall and the new card effects, and a voice for each basic land type'),
       feature('Sounds come from the side of the table they happen on, no two hits sound alike, and repeated triggers climb a scale'),
       feature('Buttons stay silent when the table itself makes a sound'),

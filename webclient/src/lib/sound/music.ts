@@ -175,7 +175,7 @@ function wanted(): Mood | null {
   if (!ui.sound || !ui.musicVolume || document.hidden) return null
   if (!game) {
     if (deckPreview) color = deckColors({ main: deckPreview.main, side: deckPreview.sideboard })[0] ?? color
-    return ui.lobbyMusic && status === 'open' && username ? 'lobby' : null
+    return ui.musicInLobby && status === 'open' && username ? 'lobby' : null
   }
   if (!game.state) return null
   color = mainColor(game.state) ?? color
