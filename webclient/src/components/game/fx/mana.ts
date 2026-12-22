@@ -1,6 +1,8 @@
 import { viaGateway } from '../../../images/resolver'
 import type { FxEvent } from '../../../lib/fx/diff'
-import { cardAt } from './where'
+import { useStore } from '../../../state/store'
+import { useFx } from '../../../lib/fx/useFx'
+import { cardAt, stackAt } from './where'
 
 const GLOW: Record<string, string> = { W: '#fff2c4', U: '#5aa6ff', B: '#b58bd6', R: '#ff6a3d', G: '#5fd17a', C: '#cfc8b8' }
 
@@ -9,11 +11,13 @@ const slotOf = (playerId: string, sym: string) => document.querySelector<HTMLEle
 
 /**
  * Mana from tapped sources: each pip rises off its card and arcs into the pool, where the count pops. Mana spent in the
- * same moment only rises and fades. False while a pool slot it needs is not drawn yet, to be tried again.
+ * same moment arcs to the spell it pays for on the stack, or only rises and fades without one. False while a pool slot it needs is not drawn yet, to be tried again.
  */
 export function manaPips(e: Extract<FxEvent, { kind: 'mana' }>, you: boolean, k: number, late: boolean): boolean {
   if (!late && e.pips.some((p) => p.pooled && !slotOf(e.playerId, p.sym))) return false
   const size = you ? 26 : 18
+  const top = useStore.getState().game?.state?.stack[0]
+  const spell = top && useFx.getState().owners[top.id] === e.playerId ? stackAt(top.id) : null
   e.pips.forEach((p, i) => {
     const from = cardAt(p.id)
     if (!from) return
@@ -21,15 +25,16 @@ export function manaPips(e: Extract<FxEvent, { kind: 'mana' }>, you: boolean, k:
     const pip = Object.assign(document.createElement('img'), { src: viaGateway(`https://svgs.scryfall.io/card-symbols/${p.sym}.svg`), className: 'mana-pip', alt: '' })
     pip.style.cssText = `left:${from.x - size / 2}px;top:${from.y - size / 2}px;width:${size}px;height:${size}px;--g:${GLOW[p.sym] ?? GLOW.C}`
     document.body.append(pip)
-    const t = slot?.getBoundingClientRect()
-    const dx = t ? t.left + t.width / 2 - from.x : 0
-    const dy = t ? t.top + t.height / 2 - from.y : -60
+    const r = slot?.getBoundingClientRect()
+    const t = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : p.pooled ? null : spell
+    const dx = t ? t.x - from.x : 0
+    const dy = t ? t.y - from.y : -60
     const frames: Keyframe[] = t
       ? [
           { transform: 'translate(0,0) scale(.3)', opacity: 0 },
           { transform: 'translate(0,-34px) scale(1.25)', opacity: 1, offset: 0.25 },
           { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 70}px) scale(1)`, offset: 0.65 },
-          { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: 1 },
+          { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: slot ? 1 : 0.2 },
         ]
       : [
           { transform: 'translate(0,0) scale(.3)', opacity: 0 },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../protocol/messages'
-import { landColors, nextLand } from './autoTap'
+import { landColors, nextLand, placedAs, planLands } from './autoTap'
 
 const land = (name: string, ...rules: string[]) => ({ id: name, name, types: ['Land'], rules }) as unknown as Card
 const forest = land('Forest', '{T}: Add {G}.')
@@ -25,4 +25,17 @@ describe('autopay with lands', () => {
     expect(nextLand('Pay {G}', [pricey])).toBeNull()
   })
   it('pays a hybrid symbol with either colour', () => expect(nextLand('Pay {W/U}', [forest, island])?.name).toBe('Island'))
+  it('plans the whole payment at once, coloured symbols first', () => {
+    const plan = (cost: string, lands: Card[]) => planLands(`Pay ${cost}`, lands).map((l) => l.name)
+    const more = [1, 2, 3].map((i) => ({ ...forest, id: `f${i}` }))
+    expect(plan('{2}{G}{U}', [...more, island, dual])).toEqual(['Island', 'Forest', 'Forest', 'Forest'])
+    expect(plan('{W/U}{1}', [forest, island])).toEqual(['Island', 'Forest'])
+    // only what lands can pay
+    expect(plan('{R}{1}', [forest])).toEqual([])
+    expect(plan('{3}', [forest, island])).toHaveLength(2)
+  })
+  it('keeps lands tapped during a payment where they were', () => {
+    const tapped = (id: string) => ({ ...forest, id, permanent: { tapped: true } }) as unknown as Card
+    expect(placedAs([tapped('old'), tapped('new')], new Set(['old'])).map((c) => c.permanent!.tapped)).toEqual([true, false])
+  })
 })

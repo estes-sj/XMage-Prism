@@ -844,3 +844,24 @@
 :where([data-motion='on']) .spell-count {
   animation: glass-in var(--dur-3) var(--ease-back);
 }
+
+/* ---------- lands tapped for you: one dot a land, filled as it goes down ---------- */
+.pay-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+}
+.pay-steps i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--amber);
+  border-radius: 50%;
+}
+.pay-steps i.on {
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+}
+:where([data-motion='on']) .pay-steps i {
+  transition: background-color 0.18s, box-shadow 0.18s;
+}

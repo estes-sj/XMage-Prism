@@ -7,6 +7,9 @@ import { useSeatColor } from '../../lib/seats'
 import { stackOwner } from '../../lib/stackOwner'
 import { isDefenderPrompt } from './declare'
 
+/** Cards are moving for `ms` without a new game state: the arrows follow them meanwhile. */
+export const cardsMove = (ms: number) => void window.dispatchEvent(new CustomEvent('cards-move', { detail: ms }))
+
 interface Arrow {
   id: string
   kind: 'attack' | 'block' | 'target' | 'proposed'
@@ -107,11 +110,16 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     compute()
     // cards glide into place for a moment after an update: measure every frame meanwhile so the arrows stay pinned to them
     let glide = 0
-    const until = performance.now() + 450
+    let until = performance.now() + 450
     const follow = () => {
       compute()
-      if (performance.now() < until) glide = requestAnimationFrame(follow)
+      glide = performance.now() < until ? requestAnimationFrame(follow) : 0
     }
+    const moving = (e: Event) => {
+      until = Math.max(until, performance.now() + (e as CustomEvent<number>).detail)
+      if (!glide) glide = requestAnimationFrame(follow)
+    }
+    window.addEventListener('cards-move', moving)
     if (motionOn()) glide = requestAnimationFrame(follow)
     const settle = window.setTimeout(schedule, 480)
     const observer = new ResizeObserver(schedule)
@@ -121,6 +129,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     host.addEventListener('scroll', schedule, true)
     return () => {
       host.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('cards-move', moving)
       window.clearTimeout(settle)
       cancelAnimationFrame(glide)
       cancelAnimationFrame(frame.current)

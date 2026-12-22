@@ -14,6 +14,7 @@ import { useStore } from '../../../state/store'
 import { useTablesReady } from '../../CardImage'
 import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
+import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
@@ -353,7 +354,8 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
 const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
-  const layout = useMemo(() => layoutSeat(player.battlefield, shareRows), [player.battlefield, shareRows])
+  const held = usePaying((s) => s.held)
+  const layout = useMemo(() => layoutSeat(placedAs(player.battlefield, held), shareRows), [player.battlefield, held, shareRows])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
   const strip = areaD / 2 + STRIP_D / 2

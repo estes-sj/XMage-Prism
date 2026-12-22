@@ -1,4 +1,6 @@
-import type { Card } from '../protocol/messages'
+import { useEffect } from 'react'
+import { create } from 'zustand'
+import type { Card, Prompt } from '../protocol/messages'
 import { useStore } from '../state/store'
 
 const COLORS = ['W', 'U', 'B', 'R', 'G']
@@ -41,14 +43,88 @@ export function nextLand(message: string, lands: Card[]): Card | null {
   return symbols.some((s) => /^\d+$/.test(s) && s !== '0') ? fewest(usable) : null
 }
 
+/** The lands that pay all of a cost, in the order they are tapped; fewer when lands alone cannot pay it. */
+export function planLands(message: string, lands: Card[]): Card[] {
+  let owed = [.../Pay\s+((?:\{[^}]+\})+)/.exec(plain(message))?.[1].matchAll(/\{([^}]+)\}/g) ?? []].map((m) => m[1])
+  let free = lands
+  const out: Card[] = []
+  while (owed.some((s) => s !== '0')) {
+    const land = nextLand(`Pay ${owed.map((s) => `{${s}}`).join('')}`, free)
+    if (!land) break
+    out.push(land)
+    free = free.filter((l) => l !== land)
+    const makes = landColors(land)
+    // the symbol this land was picked for: the scarcest colour it can pay, else one generic
+    const at = owed.map((s, i) => ({ i, pays: s.split('/').some((c) => makes.has(c)), left: free.filter((l) => s.split('/').some((c) => landColors(l).has(c))).length })).filter((x) => x.pays).sort((a, b) => a.left - b.left)[0]?.i
+    if (at !== undefined) owed = owed.filter((_, i) => i !== at)
+    else {
+      const n = owed.findIndex((s) => /^\d+$/.test(s) && s !== '0')
+      if (n < 0) break
+      owed = owed.map((s, i) => (i === n ? String(Number(s) - 1) : s))
+    }
+  }
+  return out
+}
+
+interface Paying {
+  /** what was tapped when the payment began: the board keeps its places until it is paid, instead of moving at every tap */
+  held: Set<string> | null
+  /** the lands being tapped automatically, in order, and for what; null while you pay by hand */
+  lands: string[] | null
+  name: string
+}
+export const usePaying = create<Paying>(() => ({ held: null, lands: null, name: '' }))
+
+/** The cards as the layout places them: during a payment, what it taps stays where it was. */
+export function placedAs(cards: Card[], held: Set<string> | null): Card[] {
+  if (!held) return cards
+  return cards.map((c) => (c.permanent?.tapped && !held.has(c.id) ? { ...c, permanent: { ...c.permanent, tapped: false } } : c))
+}
+
+/** the board settles this long after the last question about mana, as the next one may still be on its way */
+const SETTLE_MS = 600
+
+/** Holds the board still while mana is being paid. */
+export function useHoldBoard() {
+  const paying = useStore((s) => s.game?.prompt?.type === 'GAME_PLAY_MANA' && !s.game.watching && !s.game.replay)
+  useEffect(() => {
+    if (paying) {
+      if (!usePaying.getState().held) {
+        const cards = useStore.getState().game?.state?.players.flatMap((p) => p.battlefield) ?? []
+        usePaying.setState({ held: new Set(cards.filter((c) => c.permanent?.tapped).map((c) => c.id)) })
+      }
+      return
+    }
+    const timer = setTimeout(() => usePaying.setState({ held: null, lands: null }), SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [paying])
+}
+
+/** lands go down one after another at least this far apart, so they can be followed */
+const TAP_GAP_MS = 90
+
 let running = false
+let stopped = false
+/** ends the automatic tapping; the engine's question is then yours again */
+export const stopAutoTap = () => void (stopped = true)
+
+/** resolves once the engine asks something else, or after `ms`: nothing more is asked when the cost is paid */
+const answered = (prompt: Prompt, ms: number) =>
+  new Promise<void>((done) => {
+    const end = () => (clearTimeout(timer), off(), done())
+    const timer = setTimeout(end, ms)
+    const off = useStore.subscribe((s) => s.game?.prompt && s.game.prompt !== prompt && end())
+    if (useStore.getState().game?.prompt && useStore.getState().game?.prompt !== prompt) end()
+  })
 
 /** Taps lands one at a time while the engine asks for mana, waiting for its next question between them. */
 export async function autoTap() {
   if (running) return
   running = true
+  stopped = false
+  let planned = 0
   try {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 30 && !stopped; i++) {
       const game = useStore.getState().game
       const prompt = game?.prompt
       const me = game?.state?.players.find((p) => p.you)
@@ -56,10 +132,19 @@ export async function autoTap() {
       const lands = me.battlefield.filter((c) => c.types.includes('Land') && c.permanent && !c.permanent.tapped && c.playable !== false)
       const land = nextLand(prompt.event.message ?? '', lands)
       if (!land) return
-      await useStore.getState().answerUuid(land.id)
-      for (let w = 0; w < 100 && useStore.getState().game?.prompt === prompt; w++) await new Promise((r) => setTimeout(r, 30))
+      // the whole payment is shown at once, then the lands go down in turn
+      if (!i) {
+        const plan = planLands(prompt.event.message ?? '', lands).map((l) => l.id)
+        planned = plan.length
+        usePaying.setState({ lands: plan, name: game?.state?.stack[0]?.name ?? '' })
+      }
+      const next = answered(prompt, i + 1 < planned ? 3000 : 400)
+      await Promise.all([useStore.getState().answerUuid(land.id), new Promise((r) => setTimeout(r, TAP_GAP_MS))])
+      await next
     }
   } finally {
     running = false
+    // paid: the line stays until the board settles, rather than blink to another one
+    if (!usePaying.getState().held || useStore.getState().game?.prompt) usePaying.setState({ lands: null })
   }
 }

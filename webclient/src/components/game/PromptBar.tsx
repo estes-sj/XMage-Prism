@@ -9,7 +9,7 @@ import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { buzz, canVibrate, clearMove, notifyMove } from '../../lib/alerts'
 import { useWaitingFor, WaitingLine } from './Thinking'
-import { autoTap } from '../../lib/autoTap'
+import { autoTap, stopAutoTap, useHoldBoard, usePaying } from '../../lib/autoTap'
 
 /** The original tints the active feedback box by phase: blue in the main phases, red in combat, green elsewhere. */
 function phaseTint(step: string | null | undefined): 'main' | 'combat' | 'other' {
@@ -155,6 +155,8 @@ export function PromptBar() {
   useEffect(() => {
     if (payPrompt && tapLands) void autoTap()
   }, [payPrompt, tapLands])
+  useHoldBoard()
+  const paying = usePaying()
   const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
@@ -192,6 +194,31 @@ export function PromptBar() {
   // swapping to a button-less layout in between made the buttons jump on every step
   const shown = prompt ?? (game.over ? null : game.answered) ?? null
   const idle = !prompt
+  if (paying.lands && state && (!prompt || prompt.type === 'GAME_PLAY_MANA')) {
+    // one steady line for the whole payment, not a new question for every land
+    const down = paying.lands.filter((id) => me?.battlefield.find((c) => c.id === id)?.permanent?.tapped).length
+    return (
+      <div className={`prompt active paying tint-${tint} ${active?.you ? 'mine' : ''}`} data-testid="prompt-paying">
+        <div className="prompt-title">
+          {turnChip}
+          <span className="prompt-text" role="status">
+            Paying for {paying.name || 'your spell'}
+          </span>
+        </div>
+        <div className="prompt-sub">{stepLabel(state.step)}</div>
+        <div className="prompt-buttons">
+          <span className="pay-steps" aria-hidden="true">
+            {paying.lands.map((id, i) => (
+              <i key={id} className={i < down ? 'on' : ''} />
+            ))}
+          </span>
+          <button disabled={down === paying.lands.length} onClick={stopAutoTap}>
+            I'll tap the rest
+          </button>
+        </div>
+      </div>
+    )
+  }
   if (!shown && waitFor) return <WaitingLine holder={waitFor}>{stackChip}</WaitingLine>
   if (!shown) {
     return (
@@ -252,7 +279,7 @@ export function PromptBar() {
       <div className="prompt-title">
         {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
         {turnChip}
-        <span className="prompt-text" key={idle ? 'idle' : String(e.message || e.choice?.message || '')}>{idle ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
+        <span className="prompt-text" key={idle && shown.type !== 'GAME_PLAY_MANA' ? 'idle' : String(e.message || e.choice?.message || '')}>{idle && shown.type !== 'GAME_PLAY_MANA' ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
         {respond && (
           <span className="respond-chip" data-testid="respond-chip">
             <span className="dot" />

@@ -23,6 +23,7 @@ import { SideboardDialog } from './SideboardDialog'
 import { GameEndDialog } from './GameEndDialog'
 import { GameIntro } from './GameIntro'
 import { Hand, HandWindow } from './Hand'
+import { placedAs, usePaying } from '../../lib/autoTap'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
 import { PhaseRail } from './PhaseRail'
@@ -145,6 +146,7 @@ export function GameScreen() {
 
   // each seat gets height in proportion to what it needs at the largest card size, so a crowded board is not squeezed
   // into half the screen while the other half is empty
+  const heldTaps = usePaying((s) => s.held)
   const seatWeights = useMemo(() => {
     if (!state || tableSize.w === 0) return null
     const classicMax = Math.round(BASE_MAX_WIDTH * scale)
@@ -155,11 +157,11 @@ export function GameScreen() {
     // with several opponents they sit side by side in one row, each with a share of the width
     const side = opponents.length > 1
     const needOf = (p: typeof me, width: number) =>
-      Math.max(layoutBattlefield(p.battlefield, { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows, artifactsWithLands, aspect: compactCards ? COMPACT_ASPECT : undefined }).contentHeight, 180)
+      Math.max(layoutBattlefield(placedAs(p.battlefield, heldTaps), { width: Math.max(220, width), height: 100000, top: p !== me, minCardWidth: min, maxCardWidth: max, shareRows, rows: boardRows, artifactsWithLands, aspect: compactCards ? COMPACT_ASPECT : undefined }).contentHeight, 180)
     const mine = needOf(me, tableSize.w - 200)
     if (side) return [Math.max(...opponents.map((o) => needOf(o, (tableSize.w - 58) / opponents.length - 8))), mine]
     return [...opponents.map((o) => needOf(o, tableSize.w - 200)), mine]
-  }, [state, tableSize.w, scale, shareRows, boardRows, artifactsWithLands, compactCards])
+  }, [state, heldTaps, tableSize.w, scale, shareRows, boardRows, artifactsWithLands, compactCards])
 
   // the rows change only once the boards have stayed put for a moment: a creature blinked out and back, or a token made
   // and sacrificed, would otherwise resize every board in the row and back again

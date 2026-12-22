@@ -9,6 +9,8 @@ import { useUi } from '../../lib/useUi'
 import { ATTACK_DRAG } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { playKey } from '../../lib/sounds'
+import { placedAs, usePaying } from '../../lib/autoTap'
+import { cardsMove } from './ArrowsOverlay'
 import { useHover } from '../../lib/hover'
 import { fanPile } from '../../lib/pileFan'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
@@ -112,13 +114,15 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
 
+  const held = usePaying((s) => s.held)
+  const toTap = usePaying((s) => (player.you ? s.lands : null))
   const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
     if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
-    const lay = (asTiles: boolean) => layoutBattlefield(player.battlefield, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, artifactsWithLands, aspect: asTiles ? COMPACT_ASPECT : undefined })
+    const lay = (asTiles: boolean) => layoutBattlefield(placedAs(player.battlefield, held), { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, artifactsWithLands, aspect: asTiles ? COMPACT_ASPECT : undefined })
     const full = lay(chosenTiles)
     if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
-  }, [player.battlefield, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
+  }, [player.battlefield, held, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()
@@ -148,6 +152,8 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     useHover.setState({ fan: new DOMRect(box.left + fan.left, box.top + fan.y, fan.right - fan.left, layout.cardHeight) })
     return () => useHover.setState({ fan: null })
   }, [fan, layout])
+  // a pile spreading, or the board settling after a payment
+  useEffect(() => cardsMove(450), [layout, fan])
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(resting.current), [])
   const pileUnder = (e: PointerEvent) => {
@@ -223,7 +229,8 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
           {player.battlefield.map((card) => {
             const placed = layout.placed.get(card.id)
             if (!placed) return null
-            const i = interaction(card)
+            // while lands are tapped for you, only those are lit, steadily, until each goes down
+            const i = toTap ? (toTap.includes(card.id) && !card.permanent?.tapped ? { highlight: 'pay' as const, uuid: null } : null) : interaction(card)
             return (
               <Cell
                 key={card.id}

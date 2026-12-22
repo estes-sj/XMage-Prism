@@ -23,6 +23,7 @@ import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
 import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, frostBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
 import { hash } from './fx/paint'
+import { cardsMove } from './ArrowsOverlay'
 import { isForty, shieldLevel } from '../../lib/shield'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
@@ -806,6 +807,7 @@ function squareUp(id: string, attacker: string, delay: number, k: number, mine: 
     const dx = b.x - a.x
     const dy = Math.sign(b.y - a.y) * 10
     el.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px`, offset: 0.22 }, { translate: `${dx}px ${dy}px`, offset: 0.78 }, { translate: '0 0' }], { duration: 1700 * k, delay, easing: 'cubic-bezier(.3,0,.2,1)' })
+    cardsMove(delay + 1700 * k + 50)
     return
   }
   // shortcut: sideways only for your own seat, which faces the camera; other seats step straight out, until they are given their angle
