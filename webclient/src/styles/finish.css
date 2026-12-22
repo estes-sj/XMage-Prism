@@ -553,3 +553,14 @@ body:has(.phone):has(.coach) .phone .ph-stack {
 .card-tile.tapped .fate {
   rotate: -90deg;
 }
+/* plain buttons outside a panel wear the lobby's look, not the blue of the first client */
+.lobby .lobby-offer button:not(.primary),
+.lobby .game-drawer footer button:not(.primary) {
+  border: 1px solid #ffffff1c;
+  background: #ffffff0a;
+  box-shadow: none;
+  color: #d8ccb2;
+}
+.wc-day ul[hidden] {
+  display: none;
+}

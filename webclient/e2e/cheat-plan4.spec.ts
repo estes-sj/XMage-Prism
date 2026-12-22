@@ -37,7 +37,7 @@ for (const size of [{ width: 1360, height: 600 }, { width: 800, height: 500 }]) 
   test(`a Room card held up with the zoom key shows whole and centred at ${size.width}x${size.height}`, async ({ page }) => {
     await seed(page, 'room')
     await page.setViewportSize(size)
-    const card = page.locator('.hand .card-tile[data-name="Bottomless Pool // Locker Room"]').first()
+    const card = page.locator(':is(.hand, .ph-fan) .card-tile[data-name="Bottomless Pool // Locker Room"]').first()
     await card.hover()
     await page.keyboard.down('z')
     const zoom = page.locator('.zoom-card.sideways')

@@ -25,7 +25,7 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.9.0',
-    date: '2026-12-21',
+    date: '2026-12-22',
     highlights: [
       { title: 'Know the fight before it happens', text: 'While you block, a line says what the combat will do and each creature shows if it lives.', image: 'combat.webp' },
       { title: 'Your side of the table', text: 'Eight sleeves and playmats that everyone at the table sees, flat and in 3D.', image: 'mats.webp' },

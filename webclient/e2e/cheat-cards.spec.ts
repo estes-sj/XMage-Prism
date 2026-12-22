@@ -266,7 +266,8 @@ test('a creature made unblockable by another card says so on its tile and in its
   await payAndResolve(page, async () => (await restricted()).length > 0, 60_000, async (s) => {
     if (s.type !== 'GAME_TARGET') return false
     if (/triggered ability/i.test(s.message)) {
-      await page.getByTestId('card-list-dialog').getByRole('button', { name: /Hraesvelgr/ }).first().click()
+      // Eris first, so both have happened once she is unblockable
+      await page.getByTestId('order-first').getByRole('button', { name: /^Eris/ }).click()
       return true
     }
     const eris = page.locator('.seat.mine .battlefield .card-tile.hl-target[data-name="Eris, Roar of the Storm"]')

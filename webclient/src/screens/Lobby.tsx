@@ -1288,7 +1288,7 @@ function LearnOffer() {
       <span className="muted">Five short lessons on the real table: a land, a creature, an attack, a block, a response.</span>
       <span className="spacer" />
       <button className="primary" onClick={() => (location.hash = '#/learn')}>
-        Start the lessons
+        Show me how
       </button>
       <button onClick={() => (seeLessons(), setOpen(false))}>No, thanks</button>
     </div>
