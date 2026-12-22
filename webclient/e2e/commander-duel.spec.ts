@@ -17,7 +17,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
     await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
     await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
     await page.getByRole('button', { name: 'Check deck' }).click()
-    await expect(page.locator('.preview')).toContainText(`valid for ${COMMANDER_DECK}`)
+    await expect(page.locator('.preview')).toContainText('valid for Commander')
     await expect(page.locator('.preview')).toContainText('99 main · 1 sideboard')
   }
 

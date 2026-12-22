@@ -2592,3 +2592,73 @@ button.icon-btn.view-toggle {
 .hand-grip:focus-visible {
   background: #e6c47a;
 }
+
+/* ---------- before the first turn: the opening hand, and who plays first, over the empty boards ---------- */
+.opening {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  pointer-events: none;
+}
+/* beside the player panels and the phase rail */
+.table-wrap > .opening {
+  inset: 0 58px 0 var(--pp-w, 170px);
+}
+.table-wrap:has(> .opening) {
+  position: relative;
+}
+.opening-box {
+  max-width: 100%;
+  padding: 18px 20px;
+  border: 1px solid #c9a35a88;
+  border-radius: 12px;
+  background: #0f1512f2;
+  box-shadow: 0 18px 50px #000c;
+  text-align: center;
+  pointer-events: auto;
+}
+.opening-box h2 {
+  margin: 0;
+  font: 600 28px/1.1 var(--display);
+  color: var(--acc-hi);
+}
+.opening-box p {
+  margin: 6px 0 12px;
+}
+.opening-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 14px;
+}
+.opening-cards .card-tile {
+  position: relative;
+}
+.opening-answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.opening-answers button {
+  min-width: 130px;
+  min-height: 44px;
+  font-size: 15px;
+}
+/* the same cards are shown large above */
+.game:has([data-testid='opening-hand']) :is(.hand-row, .ph-fan) {
+  visibility: hidden;
+}
+:where([data-motion='on']) .opening-box {
+  animation: opening-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes opening-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}

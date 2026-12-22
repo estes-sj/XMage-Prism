@@ -1,6 +1,5 @@
 import { Spinner } from '../components/Loading'
 import { useEffect, useRef, useState } from 'react'
-import { fixtureNames } from '../demo/Demo'
 import { COFFEE_URL, useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
 import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
@@ -28,14 +27,6 @@ const elsewhere = (url: string) => {
   } catch {
     return ''
   }
-}
-
-const DEMO_TITLES: Record<string, string> = {
-  board: 'A normal board',
-  swarm: 'Zombie swarm (80 triggers)',
-  attack: 'An attack',
-  block: 'An attack, blocked',
-  target: 'A spell on the stack',
 }
 
 function savedName(): string {
@@ -215,34 +206,6 @@ export function Login() {
             })
           }}
         >
-          {servers.length > 1 && (
-            <fieldset className="srv arrive" data-testid="server-choice">
-              <legend className="lbl">Server</legend>
-              {servers.map((o) => (
-                <label key={o.value} className={server === o.value ? 'on' : ''}>
-                  <input type="radio" name="server" value={o.value} checked={server === o.value} onChange={() => choose(o.value)} />
-                  <b>{o.name}</b>
-                  <small>{o.detail}</small>
-                </label>
-              ))}
-            </fieldset>
-          )}
-          {server === 'custom' && (
-            <span className="row login-custom">
-              <input ref={hostRef} aria-label="Server address" aria-invalid={!!(touched.host && hostError)} aria-describedby="host-help" value={customHost} onChange={(e) => setCustomHost(e.target.value)} onBlur={() => touch('host')} placeholder="xmage.example.org" />
-              <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
-            </span>
-          )}
-          {server === 'custom' && touched.host && hostError && (
-            <small id="host-help" className="lrule bad" role="alert">
-              {hostError}
-            </small>
-          )}
-          {remote && (
-            <p className="muted small-text" data-testid="remote-note">
-              You play on that server through this one. It must run the same XMage version. Games there follow that server's rules engine, without this server's fixes, and it may have no computer opponents. Your saved boards, table toys, token art and registered name stay here.
-            </p>
-          )}
           {server === 'hosted' ? (
             <p className="muted small-text">That XMage Prism opens in this window, sign in there.</p>
           ) : (
@@ -297,16 +260,43 @@ export function Login() {
             <strong>{busy ? 'Connecting…' : waiting ? 'Checking…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
           </button>
           {server === 'here' && !creating && <div className="muted small-text lhint">Register a name later to keep your decks on the server</div>}
+          {servers.length > 1 && (
+            <details className="lsrv" open={server !== 'here' || undefined} data-testid="server-fold">
+              <summary>
+                Server: <b>{servers.find((o) => o.value === server)?.name}</b>, change
+              </summary>
+            {/* kept in the page while folded, so the choice still counts */}
+            <fieldset className="srv arrive" data-testid="server-choice">
+              <legend className="sr-only">Server</legend>
+              {servers.map((o) => (
+                <label key={o.value} className={server === o.value ? 'on' : ''}>
+                  <input type="radio" name="server" value={o.value} checked={server === o.value} onChange={() => choose(o.value)} />
+                  <b>{o.name}</b>
+                  <small>{o.detail}</small>
+                </label>
+              ))}
+            </fieldset>
+          {server === 'custom' && (
+            <span className="row login-custom">
+              <input ref={hostRef} aria-label="Server address" aria-invalid={!!(touched.host && hostError)} aria-describedby="host-help" value={customHost} onChange={(e) => setCustomHost(e.target.value)} onBlur={() => touch('host')} placeholder="xmage.example.org" />
+              <input aria-label="Server port" value={customPort} onChange={(e) => setCustomPort(e.target.value.replace(/\D/g, ''))} inputMode="numeric" maxLength={5} />
+            </span>
+          )}
+          {server === 'custom' && touched.host && hostError && (
+            <small id="host-help" className="lrule bad" role="alert">
+              {hostError}
+            </small>
+          )}
+          {remote && (
+            <p className="muted small-text" data-testid="remote-note">
+              You play on that server through this one. It must run the same XMage version. Games there follow that server's rules engine, without this server's fixes, and it may have no computer opponents. Your saved boards, table toys, token art and registered name stay here.
+            </p>
+          )}
+            </details>
+          )}
         </form>
         <div className="loff" data-testid="demo-links">
-          <span className="muted small-text">No server? Play a captured game offline:</span>
-          {fixtureNames()
-            .filter((n) => !n.includes('-'))
-            .map((n) => (
-              <a key={n} className="chip" href={`#/demo/${n}`}>
-                {DEMO_TITLES[n] ?? n}
-              </a>
-            ))}
+          <a href="#/demo/board">Try a sample board, no sign-in needed</a>
         </div>
         <div className="lfoot small-text">
           {docs && (

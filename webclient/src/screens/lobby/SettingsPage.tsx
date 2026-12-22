@@ -5,9 +5,9 @@ import { BoardSection, GameSection, LookSection, MotionSoundSection, StepsSectio
 import { KeyGroups } from '../../components/game/ShortcutsHelp'
 import { useStore } from '../../state/store'
 import { useDecks } from '../../lib/savedDecks'
-import { useSettings } from '../../lib/useSettings'
+import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type UiSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 /** Your name and what registering it gives; the password and recovery code window for a registered name. */
 function AccountSection({ onAccount }: { onAccount?: () => void }) {
@@ -65,17 +65,66 @@ const TABS = [
 ] as const
 const IDS = TABS.map((t) => t.id)
 
+/** What each section's Restore defaults puts back. Steps has its own button; your avatar is yours, not a default. */
+const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
+  game: ['autoTapLands'],
+  board: ['view', 'battlefieldScale', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactsWithLands', 'shareRows', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
+  look: ['theme', 'arena', 'handView', 'handScale'],
+  sound: ['animations', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicVolume', 'lobbyMusic', 'gameMusic', 'priorityCue', 'notify', 'vibrate'],
+}
+function restore(id: (typeof IDS)[number]) {
+  useSettings.getState().setUi(Object.fromEntries((RESETS[id] ?? []).map((k) => [k, DEFAULT_UI[k]])))
+  if (id === 'game') void useStore.getState().applyEngineSettings({ ...DEFAULT_ENGINE, stops: useSettings.getState().engine.stops })
+}
+
+/** Every section one under the other, with only the rows whose text holds the words looked for. */
+function Found({ find }: { find: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [none, setNone] = useState(false)
+  // after every render: a row that changes its text (a volume, a note) is looked at again
+  useLayoutEffect(() => {
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean)
+    let any = false
+    for (const part of ref.current?.children ?? []) {
+      let hit = false
+      for (const row of part.querySelectorAll<HTMLElement>('.settings-col > *')) {
+        const text = row.textContent?.toLowerCase() ?? ''
+        row.hidden = !words.every((w) => text.includes(w))
+        hit ||= !row.hidden
+      }
+      ;(part as HTMLElement).hidden = !hit
+      any ||= hit
+    }
+    setNone(!any)
+  })
+  return (
+    <>
+      <div ref={ref}>
+        {TABS.filter((t) => t.id in RESETS || t.id === 'steps').map((t) => (
+          <div key={t.id}>
+            <h3 className="found-in">{t.name}</h3>
+            <t.body />
+          </div>
+        ))}
+      </div>
+      {none && <p className="muted">No setting fits “{find}”.</p>}
+    </>
+  )
+}
+
 /** Settings as a page of the lobby: the sections down the side, the one picked beside them. The game keeps its dialog. */
 export function SettingsPage({ onAccount }: { onAccount?: () => void }) {
   const [tab, setTab] = useKept<(typeof IDS)[number]>('settings.tab', 'game')
   const shown = TABS.find((t) => t.id === tab) ?? TABS[0]
   const Body = shown.body
+  const [find, setFind] = useState('')
   return (
     <div className="settings-page" data-testid="settings">
       <nav className="snav" aria-label="Settings sections">
+        <input type="search" placeholder="Find a setting" aria-label="Find a setting" value={find} onChange={(e) => setFind(e.target.value)} />
         {TABS.map((t) => (
-          <button key={t.id} className={t.id === tab ? 'on' : ''} aria-current={t.id === tab ? 'true' : undefined} onClick={() => viewSwap(() => setTab(t.id), isBack(IDS, tab, t.id))}>
-            {t.id === tab && <Pill name="pill-settings" />}
+          <button key={t.id} className={t.id === tab && !find ? 'on' : ''} aria-current={t.id === tab && !find ? 'true' : undefined} onClick={() => viewSwap(() => (setFind(''), setTab(t.id)), isBack(IDS, tab, t.id))}>
+            {t.id === tab && !find && <Pill name="pill-settings" />}
             {t.name}
           </button>
         ))}
@@ -86,10 +135,15 @@ export function SettingsPage({ onAccount }: { onAccount?: () => void }) {
       </nav>
       <section className="card-panel spanel">
         <div className="shead">
-          <h2>{shown.name}</h2>
+          <h2>{find ? 'Settings found' : shown.name}</h2>
           <span className="muted small-text">changes apply right away</span>
         </div>
-        <Body onAccount={onAccount} />
+        {find ? <Found find={find} /> : <Body onAccount={onAccount} />}
+        {!find && shown.id in RESETS && (
+          <button className="small" onClick={() => restore(shown.id)} data-testid="restore-section">
+            Restore defaults
+          </button>
+        )}
       </section>
     </div>
   )

@@ -9,6 +9,7 @@ test.describe.configure({ timeout: 300_000 })
 
 async function selfLogin(p: Page, name: string) {
   await p.goto('/')
+  await p.getByTestId('server-fold').locator('summary').click()
   await p.getByTestId('server-choice').getByRole('radio', { name: /Self/ }).check()
   await p.getByPlaceholder(/letters, digits/).fill(name)
   await p.getByRole('button', { name: 'Enter the lobby' }).click()
@@ -46,6 +47,7 @@ test('with HOSTED_URL set, the sign-in page can send you to that XMage Prism', a
   await expect(choice.getByRole('radio').last()).toBeAttached()
   await page.waitForTimeout(500) // the server's list arrives with config.json
   test.skip(!(await hosted.count()), 'needs a test server with HOSTED_URL=https://tabletop.example.org')
+  await page.getByTestId('server-fold').locator('summary').click()
   await hosted.check()
   await page.getByRole('button', { name: /Go there|Enter the lobby/ }).first().click()
   await expect(page).toHaveURL(/tabletop\.example\.org/)

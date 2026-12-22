@@ -115,7 +115,7 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await page.getByTestId('nav-replays').click()
   await expect(page.getByTestId('replay-help')).toHaveText(/step back or forward, jump ten steps ahead, or Play to step once a second/)
   await expect(page.getByTestId('replay-help')).not.toContainText(/timeline|speed|turn/)
-  const replay = page.getByTestId('finished-matches').locator('.replay-row', { hasText: me }).getByTestId('replay').first()
+  const replay = page.getByTestId('finished-matches').locator('.replay-row', { has: page.locator('.rr-yours') }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()
   await expect(page.getByTestId('replay-bar')).toBeVisible({ timeout: 30_000 })

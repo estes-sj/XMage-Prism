@@ -17,30 +17,27 @@ test('the default table is a commander duel with a free mulligan and a 120 minut
   await expect(page.locator('.seat.theirs')).toHaveCount(1)
 })
 
-test('a deck that breaks the rules is explained before the table is made, even with the question turned off', async ({ page }) => {
+test('a deck that breaks the rules is explained before the table is made', async ({ page }) => {
   await login(page, uniqueName('bad'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await page.getByTestId('create-table').click()
-  await expect(page.getByTestId('deck-confirm-verdict')).toContainText('Not valid for Variant Magic - Commander')
+  await expect(page.getByTestId('deck-confirm-verdict')).toContainText('Not valid for Commander')
   await expect(page.getByTestId('deck-confirm-play')).toBeDisabled()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByTestId('board')).toHaveCount(0)
 })
 
-test('making a table asks which deck to play, and another deck can be picked there', async ({ page }) => {
+test('a deck that does not fit can be swapped for one that does, and the game starts', async ({ page }) => {
   await login(page, uniqueName('ask'))
-  await page.evaluate(() => localStorage.removeItem('xmage.confirmDeck'))
   await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await page.getByTestId('create-table').click()
   const dialog = page.getByTestId('deck-confirm')
   await expect(dialog).toContainText('Mono red burn (60)')
   await dialog.getByLabel('Play another deck').selectOption({ label: 'Krenko goblins (Commander)' })
   await expect(dialog).toContainText('Commander: Krenko, Mob Boss')
-  await expect(page.getByTestId('deck-confirm-verdict')).toContainText('Valid for Variant Magic - Commander')
-  await page.getByText('Don’t ask again').click()
+  await expect(page.getByTestId('deck-confirm-verdict')).toContainText('Valid for Commander')
   await page.getByTestId('deck-confirm-play').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
-  expect(await page.evaluate(() => localStorage.getItem('xmage.confirmDeck'))).toBe('0')
 })
 
 test('a game and a deck rule of different kinds is flagged before creating', async ({ page }) => {

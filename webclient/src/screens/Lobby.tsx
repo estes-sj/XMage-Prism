@@ -9,8 +9,9 @@ import { toText, faceOf, count, statsOf, deckColors, toCard, TYPE_ORDER, type De
 import { artByName, imageCandidates } from '../images/resolver'
 import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
-import { MAX_DECKS, useDecks } from '../lib/savedDecks'
+import { MAX_DECKS, bareName, folderOf, inFolder, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
+import { SKILL_WORDS, formatName } from '../lib/plainWords'
 import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
 import type { DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
@@ -24,7 +25,7 @@ import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
 import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
-import { confirmBox } from '../lib/ask'
+import { askText, confirmBox } from '../lib/ask'
 import { deckTypesFor } from '../lib/deckRules'
 import { useKept } from '../lib/useKept'
 import { Pill, isBack, viewSwap } from '../lib/viewSwap'
@@ -137,7 +138,6 @@ function SavedDecks() {
 const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker: '#d06fa0', Instant: '#6f9bd1', Sorcery: '#8f7fd0', Enchantment: '#c9a24a', Artifact: '#b7a98f', Battle: '#c77d5a', Land: '#5d8a5f' }
 const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
 const COLOR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }
-const shortRules = (deckType: string) => deckType.replace(/^Variant Magic - |^Constructed - /, '')
 
 /** The deck to play: a card with its commander (or its most played card), colours, card types and curve, checked against the deck rules as it changes. */
 function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: string) => void }) {
@@ -222,7 +222,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
             {preview && (
               <>
                 <div className="deck-meta">
-                  {total(main) + total(side)} cards · {shortRules(deckType)}
+                  {total(main) + total(side)} cards · {formatName(deckType)}
                 </div>
                 {deckBracket && (
                   <span className="deck-bracket" title={deckBracket.why} data-testid="deck-bracket">
@@ -230,7 +230,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
                   </span>
                 )}
                 <span className={`deck-valid ${preview.valid ? 'ok' : 'bad'}`} title={[...preview.errors, ...preview.validationErrors].join('\n') || undefined}>
-                  {preview.valid ? `✓ Valid for ${shortRules(deckType)}` : `✗ Not valid for ${shortRules(deckType)}`}
+                  {preview.valid ? `✓ Valid for ${formatName(deckType)}` : `✗ Not valid for ${formatName(deckType)}`}
                 </span>
                 {stats.total > 0 && (
                   <>
@@ -306,7 +306,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
             <div className="preview">
               <div>
                 {total(preview.main)} main · {total(preview.sideboard)} sideboard / commander{' '}
-                <strong className={preview.valid ? 'ok' : 'bad'}>{preview.valid ? `valid for ${deckType}` : `not valid for ${deckType}`}</strong>
+                <strong className={preview.valid ? 'ok' : 'bad'}>{preview.valid ? `valid for ${formatName(deckType)}` : `not valid for ${formatName(deckType)}`}</strong>
               </div>
               {[...preview.errors, ...preview.validationErrors].map((e, i) => (
                 <div key={i} className="bad small-text">
@@ -661,7 +661,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               Deck rules
               <select value={deckType} onChange={(e) => setDeckType(e.target.value)}>
                 {deckTypes.map((d) => (
-                  <option key={d}>{d}</option>
+                  <option key={d} value={d}>
+                    {formatName(d)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -696,7 +698,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             Skill
             <select aria-label="Computer skill" value={Math.max(options.skill, minSkill)} onChange={(e) => setOpt('skill', Number(e.target.value))}>
               {Array.from({ length: 11 - minSkill }, (_, i) => (
-                <option key={i + minSkill} value={i + minSkill}>{i + minSkill}</option>
+                <option key={i + minSkill} value={i + minSkill}>{i + minSkill}, {SKILL_WORDS[i + minSkill]}</option>
               ))}
             </select>
           </label>
@@ -1241,7 +1243,7 @@ function useUnseenChanges(open: boolean) {
 
 /** The Decks page: saved and sample decks as cards with their art, to play, edit or delete, and a way to start a new one. */
 function DecksPage({ onPlay }: { onPlay: () => void }) {
-  const { decks, refresh, remove } = useDecks()
+  const { decks, refresh, remove, save } = useDecks()
   const registered = useStore((s) => s.registered)
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
@@ -1254,8 +1256,19 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
   const size = (text: string) => text.split('\n').reduce((n, l) => n + (Number(/^(?:SB:)?\s*(\d+)/.exec(l)?.[1]) || 0), 0)
   const all = [...decks.map((d) => ({ name: d.name, text: d.text, saved: d as typeof d | null })), ...SAMPLE_DECKS.map((d) => ({ ...d, saved: null }))].map((d) => ({ ...d, cards: size(d.text) }))
   const commander = (cards: number) => cards >= 99
+  const folders = [...new Set(decks.map((d) => folderOf(d.name)).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const [folder, setFolder] = useKept('decks.folder', '')
+  const open = folders.includes(folder) ? folder : ''
+  const move = async (d: (typeof decks)[number]) => {
+    const to = await askText('Move to a folder', `${folders.length ? `Your folders: ${folders.join(', ')}.` : 'A new name makes a new folder.'} Leave it empty to keep “${bareName(d.name)}” outside.`, { label: 'Folder', value: folderOf(d.name), ok: 'Move' })
+    if (to === null) return
+    const name = inFolder(d.name, to)
+    if (name === d.name) return
+    if (decks.some((x) => x.name === name)) return setProblem(`There already is a deck named “${name}”.`)
+    save({ ...d, name }, d.name).then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))
+  }
   const count = (k: typeof kind) => all.filter((d) => k === 'all' || commander(d.cards) === (k === 'commander')).length
-  const shown = all.filter((d) => (kind === 'all' || commander(d.cards) === (kind === 'commander')) && d.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const shown = all.filter((d) => (!open || folderOf(d.name) === open) && (kind === 'all' || commander(d.cards) === (kind === 'commander')) && d.name.toLowerCase().includes(find.trim().toLowerCase()))
   const grid = useRef<HTMLDivElement>(null)
   useFlip(grid, [shown.map((d) => d.name).join('\n')])
   return (
@@ -1270,6 +1283,14 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
             </button>
           ))}
         </div>
+        {folders.length > 0 && (
+          <select aria-label="Folder" value={open} onChange={(e) => setFolder(e.target.value)} data-testid="deck-folder">
+            <option value="">Every folder</option>
+            {folders.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+        )}
         <input type="search" placeholder="Find a deck" aria-label="Find a deck" value={find} onChange={(e) => setFind(e.target.value)} />
         <span className="spacer" />
         <button className="primary" onClick={() => setEditorOpen(true)}>
@@ -1282,10 +1303,10 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
           <article key={(d.saved ? 's:' : 'x:') + d.name} data-flip={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
             <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
             {d.text === deckText && <span className="dt-use">In use</span>}
-            <h3>{d.name}</h3>
+            <h3 title={d.name}>{d.saved ? bareName(d.name) : d.name}</h3>
             <span className="muted small-text">
               {d.cards} cards · {commander(d.cards) ? 'Commander' : 'Constructed'}
-              {!d.saved && ' · sample'}
+              {!d.saved ? ' · sample' : folderOf(d.name) && ` · ${folderOf(d.name)}`}
             </span>
             <div className="row">
               <button className="small primary" onClick={() => (setDeckText(d.text), onPlay())}>
@@ -1295,6 +1316,9 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
                 <>
                   <button className="small" onClick={() => editDeck(d.saved!)}>
                     Edit
+                  </button>
+                  <button className="small" onClick={() => void move(d.saved!)}>
+                    Move…
                   </button>
                   <button
                     className="small danger"

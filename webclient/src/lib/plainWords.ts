@@ -1,0 +1,45 @@
+/** The engine's wording as a player would say it. The engine's own text stays the key for everything sent back. */
+
+/** "Variant Magic - Commander" is "Commander" */
+export const formatName = (deckType: string) => deckType.replace(/^(?:Variant Magic|Constructed|Limited) - /, '')
+
+export const SKILL_WORDS = ['', 'gentle', 'easy', 'steady', 'steady', 'sharp', 'sharp', 'hard', 'hard', 'fierce', 'fierce']
+
+/** the bar has one line: a pass is what both of these come down to */
+export function promptText(message: string): string {
+  return /^play instants and activated abilities\.?$/i.test(message.trim()) ? 'Respond or pass' : message
+}
+
+export interface MatchPlayer {
+  name: string
+  left: boolean
+  wins: number | null
+}
+
+/** Who played and how it ended, from the engine's lists "Ann, Bob [quit]" and "Ann [1-0], Bob [0-1]". */
+export function matchPlayers(players: string, result: string): MatchPlayer[] {
+  const wins = new Map([...result.matchAll(/([^,[\]]+?)\s*\[(\d+)-[\d-]+\]/g)].map((m) => [m[1].trim(), Number(m[2])]))
+  return players
+    .split(/,\s*/)
+    .filter(Boolean)
+    .map((p) => {
+      const name = p.replace(/\s*\[quit\]\s*/i, '').trim()
+      return { name, left: /\[quit\]/i.test(p), wins: wins.get(name) ?? null }
+    })
+}
+
+const list = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/** One line for a finished match: "You beat Ann", "Ann beat you 2 to 1", "Ann and Bob drew". */
+export function matchLine(all: MatchPlayer[], me: string): { text: string; outcome: 'won' | 'lost' | 'drew' | null } {
+  const say = (p: MatchPlayer) => (p.name === me ? 'you' : p.name)
+  const mine = all.find((p) => p.name === me)
+  const best = Math.max(0, ...all.map((p) => p.wins ?? 0))
+  const top = all.filter((p) => (p.wins ?? 0) === best)
+  const up = (s: string) => s[0]?.toUpperCase() + s.slice(1)
+  if (best === 0 || top.length !== 1) return { text: up(`${list(all.map(say))} drew`), outcome: mine ? 'drew' : null }
+  const rest = all.filter((p) => p !== top[0])
+  const second = Math.max(0, ...rest.map((p) => p.wins ?? 0))
+  const score = best > 1 || second > 0 ? ` ${best} to ${second}` : ''
+  return { text: up(`${say(top[0])} beat ${list(rest.map(say))}${score}`), outcome: mine ? (mine === top[0] ? 'won' : 'lost') : null }
+}

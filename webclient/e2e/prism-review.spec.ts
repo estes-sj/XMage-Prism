@@ -932,7 +932,7 @@ test('C7: lobby chat keeps a reader scrolled back in place and counts new lines 
 test('D4: Decks says where a guest deck is kept, beside New deck', async ({ page }) => {
   await login(page, uniqueName('d4'))
   await page.getByTestId('nav-decks').click()
-  await expect(page.getByTestId('deck-store')).toHaveText('0/10 saved in this browser only')
+  await expect(page.getByTestId('deck-store')).toHaveText('0/50 saved in this browser only')
   await page.screenshot({ path: 'test-results/d4-decks.png' })
 })
 
@@ -942,7 +942,7 @@ test('D4: a registered name sees its decks kept on the server', async ({ page })
   await page.getByTestId('recovery-saved').check()
   await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
   await page.getByTestId('nav-decks').click()
-  await expect(page.getByTestId('deck-store')).toHaveText('0/10 saved on the server')
+  await expect(page.getByTestId('deck-store')).toHaveText('0/50 saved on the server')
 })
 
 test('H2: release notes open short, expand per release, and keep the chosen page across the gallery', async ({ page }) => {

@@ -16,8 +16,7 @@ const life = (page: Page, seat: 'mine' | 'theirs') => page.locator(`.seat.${seat
 test('the login page links to the demos', async ({ page }) => {
   await page.goto('/')
   const links = page.getByTestId('demo-links')
-  await expect(links).toContainText('A normal board')
-  await links.getByRole('link', { name: 'A normal board' }).click()
+  await links.getByRole('link', { name: /sample board/ }).click()
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.getByTestId('demo-note')).toContainText('Demo, offline')
 })

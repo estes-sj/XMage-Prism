@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { deckNameOf, MAX_DECKS, putDeck, toDck } from './savedDecks'
+import { bareName, folderOf, inFolder, deckNameOf, MAX_DECKS, putDeck, toDck } from './savedDecks'
 import type { SavedDeck } from '../protocol/dto'
 
 const d = (name: string): SavedDeck => ({ name, text: '1 [M10:146] Lightning Bolt', cards: 1, updated: 0 })
 const full = Array.from({ length: MAX_DECKS }, (_, i) => d(`deck ${i}`))
 
+it('a folder is the part of the name before a spaced slash', () => {
+  expect(inFolder('Krenko', 'Goblins')).toBe('Goblins / Krenko')
+  expect(inFolder('Goblins / Krenko', '')).toBe('Krenko')
+  expect(inFolder('Goblins / Krenko', 'Red/White')).toBe('Red-White / Krenko')
+  expect(folderOf('Burn w/ Bolts')).toBe('')
+  expect(bareName('Burn w/ Bolts')).toBe('Burn w/ Bolts')
+})
+
 describe('putDeck', () => {
-  it('refuses an eleventh deck but replaces or renames one', () => {
+  it('refuses a deck past the limit but replaces or renames one', () => {
     expect(() => putDeck(full, d('new'))).toThrow(/Delete one first/)
     expect(putDeck(full, { ...d('deck 3'), cards: 9 })).toHaveLength(MAX_DECKS)
     const renamed = putDeck(full, d('renamed'), 'deck 3')

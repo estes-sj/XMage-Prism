@@ -3,45 +3,25 @@ import type { DeckPreview } from '../../protocol/dto'
 import { Modal } from '../../components/game/Modal'
 import { count } from '../../lib/deckModel'
 import { deckNameOf, useDecks } from '../../lib/savedDecks'
+import { formatName } from '../../lib/plainWords'
 import { useUi } from '../../lib/useUi'
 import { SAMPLE_DECKS } from '../../sampleDecks'
 import { useStore } from '../../state/store'
 
-const ASK_KEY = 'xmage.confirmDeck'
-
-function asks(): boolean {
-  try {
-    return localStorage.getItem(ASK_KEY) !== '0'
-  } catch {
-    return true
-  }
-}
-
-function stopAsking() {
-  try {
-    localStorage.setItem(ASK_KEY, '0')
-  } catch {
-    // blocked storage: the question comes back next time
-  }
-}
-
 /**
- * Asks "play with this deck?" before a table is made or joined, and lets the player take another deck. A player who
- * turned the question off goes straight on, unless the deck fails the table's rules, which is always shown.
- * `go` must read the deck from the store when it runs: the player may swap it in the dialog.
+ * Checks the deck before a table is made or joined. A valid deck goes straight on; one that fails the table's rules is
+ * explained, with other decks to take instead. `go` must read the deck from the store when it runs: the player may swap it in the dialog.
  */
 export function useDeckConfirm() {
   const rpc = useStore((s) => s.rpc)
   const [pending, setPending] = useState<{ deckType: string; go: () => void } | null>(null)
 
   const confirm = async (deckType: string, go: () => void) => {
-    if (!asks()) {
-      const valid = await rpc<{ deck: DeckPreview }>('deckPreview', { text: useStore.getState().deckText, deckType }).then(
-        (r) => r.deck.valid,
-        () => false,
-      )
-      if (valid) return go()
-    }
+    const valid = await rpc<{ deck: DeckPreview }>('deckPreview', { text: useStore.getState().deckText, deckType }).then(
+      (r) => r.deck.valid,
+      () => false,
+    )
+    if (valid) return go()
     setPending({ deckType, go })
   }
 
@@ -66,7 +46,6 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
   const openEditor = useUi((s) => s.setDeckEditorOpen)
   const [preview, setPreview] = useState<DeckPreview | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
-  const [dontAsk, setDontAsk] = useState(false)
   const choices = [...saved.map((d) => ({ name: d.name, text: d.text })), ...SAMPLE_DECKS]
   const name = deckNameOf(deckText, choices)
 
@@ -92,23 +71,17 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
 
   return (
     <Modal
-      title="Play with this deck?"
+      title={preview?.valid ? 'Play with this deck?' : 'This deck needs a look'}
       onClose={onClose}
       testId="deck-confirm"
       footer={
         <>
-          <label className="check muted">
-            <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} /> Don’t ask again
-          </label>
           <button onClick={onClose}>Cancel</button>
           <button onClick={edit}>Open deck editor</button>
           <button
             className="primary"
             disabled={!preview?.valid}
-            onClick={() => {
-              if (dontAsk) stopAsking()
-              onPlay()
-            }}
+            onClick={onPlay}
             data-testid="deck-confirm-play"
           >
             Play with this deck
@@ -121,7 +94,7 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
         {preview && (
           <span className="muted">
             {' '}
-            · {count(preview.main)} cards{preview.sideboard.length ? ` · ${count(preview.sideboard)} in the sideboard` : ''}
+            · {count(preview.main) + (commanders.length ? count(commanders) : 0)} cards{preview.sideboard.length && !commanders.length ? ` · ${count(preview.sideboard)} in the sideboard` : ''}
           </span>
         )}
       </p>
@@ -130,7 +103,7 @@ function DeckConfirm({ deckType, onPlay, onClose }: { deckType: string; onPlay: 
       {failed && <p className="bad">{failed}</p>}
       {preview && (
         <p className={preview.valid ? 'ok' : 'bad'} data-testid="deck-confirm-verdict">
-          {preview.valid ? `Valid for ${deckType}.` : `Not valid for ${deckType}.`}
+          {preview.valid ? `Valid for ${formatName(deckType)}.` : `Not valid for ${formatName(deckType)}.`}
         </p>
       )}
       {problems.length > 0 && (

@@ -4,6 +4,7 @@ import { expect, test } from './test'
 // use a public server.
 test('choosing another XMage server explains it and hides what only this server has', async ({ page }) => {
   await page.goto('/')
+  await page.getByTestId('server-fold').locator('summary').click()
   const choice = page.getByTestId('server-choice')
   await expect(choice).toBeVisible()
   await expect(choice.getByRole('radio')).toHaveCount(3)

@@ -1080,3 +1080,11 @@
     inset: -6px -2px;
   }
 }
+
+/* the opening questions stand over the boards themselves */
+.phone:has(.opening) .prompt-title {
+  display: none;
+}
+.phone .opening-box {
+  padding: 14px 12px;
+}

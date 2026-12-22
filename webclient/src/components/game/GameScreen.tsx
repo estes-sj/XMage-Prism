@@ -52,6 +52,7 @@ import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 import { GameLoad } from './GameLoad'
 import { PhoneTable } from './PhoneTable'
+import { Opening, openingKind } from './Opening'
 import { useShortScreen, useUprightPhone } from '../../lib/useShortScreen'
 
 // three.js is only downloaded by players who pick the 3D table; a failed download is tried once more before giving up
@@ -383,6 +384,7 @@ export function GameScreen() {
         )}
         <PhaseRail />
         <TurnBanner />
+        <Opening />
       </div>
 
       <aside className={logExpanded ? 'sidebar log-full' : 'sidebar'}>
@@ -444,7 +446,8 @@ export function GameScreen() {
           <>
             <div className="dock-row">
               <PromptBar />
-              <SkipBar />
+              {/* nothing to skip before the first turn */}
+              {!openingKind(prompt) && <SkipBar />}
             </div>
             <Hand cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand ? () => null : mineInteraction} owner={me} />
           </>

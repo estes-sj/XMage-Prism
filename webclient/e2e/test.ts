@@ -32,10 +32,8 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
         c.pages().forEach(watch)
         c.on('page', watch)
       }
-      // the "play with this deck?" question would stop every test that makes a table; its own tests turn it back on
-      const noDeckQuestion = (c: BrowserContext) => c.addInitScript(() => {
+      const startReady = (c: BrowserContext) => c.addInitScript(() => {
         try {
-          localStorage.setItem('xmage.confirmDeck', '0')
           localStorage.setItem('xmage.setupDone', '1')
           // the phone's add-to-home-screen tip would sit over the foot of the page
           localStorage.setItem('xmage.installTip', 'off')
@@ -56,12 +54,12 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
         }
       })
       watchContext(context)
-      await noDeckQuestion(context)
+      await startReady(context)
       const newContext = browser.newContext.bind(browser)
       browser.newContext = async (...args) => {
         const c = await newContext(...args)
         watchContext(c)
-        await noDeckQuestion(c)
+        await startReady(c)
         return c
       }
       await use()

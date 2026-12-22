@@ -5,6 +5,8 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel } from './interaction'
+import { openingKind } from './Opening'
+import { promptText } from '../../lib/plainWords'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { buzz, canVibrate, clearMove, notifyMove } from '../../lib/alerts'
@@ -242,6 +244,8 @@ export function PromptBar() {
     )
   }
 
+  // the opening hand and who plays first are asked over the table (Opening), the bar only says so
+  const opening = openingKind(shown)
   const e = shown.event
   const options = e.options ?? {}
   const left = options['UI.left.btn.text']
@@ -279,7 +283,7 @@ export function PromptBar() {
       <div className="prompt-title">
         {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
         {turnChip}
-        <span className="prompt-text" key={idle && shown.type !== 'GAME_PLAY_MANA' ? 'idle' : String(e.message || e.choice?.message || '')}>{idle && shown.type !== 'GAME_PLAY_MANA' ? waitingTitle : <Rich html={e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type} />}</span>
+        <span className="prompt-text" key={idle && shown.type !== 'GAME_PLAY_MANA' ? 'idle' : String(e.message || e.choice?.message || '')}>{idle && shown.type !== 'GAME_PLAY_MANA' ? waitingTitle : <Rich html={opening === 'hand' ? 'Keep or mulligan your opening hand' : opening ? 'Choose who plays first' : promptText(e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type)} />}</span>
         {respond && (
           <span className="respond-chip" data-testid="respond-chip">
             <span className="dot" />
@@ -289,7 +293,7 @@ export function PromptBar() {
       </div>
       {/* one polite announcement per new question */}
       <span className="sr-only" role="status" data-testid="prompt-live">
-        {idle ? '' : plain(e.message || e.choice?.message || String(options.header ?? options.title ?? ''))}
+        {idle ? '' : plain(promptText(e.message || e.choice?.message || String(options.header ?? options.title ?? '')))}
       </span>
       <div className="prompt-sub">
         {/* in place of the turn, so the bar keeps its height and its buttons stay put */}
@@ -309,7 +313,7 @@ export function PromptBar() {
       </div>
       <div className="prompt-buttons">
         {/* auto-pass, then the answers, then Undo, side by side */}
-        {autoPassBox}
+        {!opening && autoPassBox}
         <RepeatChip />
         {shown.type === 'GAME_SELECT' && (
           <>
@@ -320,14 +324,14 @@ export function PromptBar() {
           </>
         )}
 
-        {shown.type === 'GAME_ASK' && !isLoopQuestion(shown) && (
+        {shown.type === 'GAME_ASK' && !opening && !isLoopQuestion(shown) && (
           <>
             {primary(left ?? 'Yes', 'ask-left', () => void answerBoolean(true))}
             {secondary(right ?? 'No', () => void answerBoolean(false), 'ask-right')}
           </>
         )}
 
-        {shown.type === 'GAME_TARGET' && !(e.cards && e.cards.length > 0) && (
+        {shown.type === 'GAME_TARGET' && !opening && !(e.cards && e.cards.length > 0) && (
           <>
             {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
             {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false), '↵ ␣')}
@@ -349,7 +353,7 @@ export function PromptBar() {
             <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
           </>
         )}
-        <button
+        {!opening && <button
           className="undo"
           data-testid="undo"
           title="Take back your last action"
@@ -363,7 +367,7 @@ export function PromptBar() {
         >
           Undo
           <kbd aria-hidden>U</kbd>
-        </button>
+        </button>}
       </div>
     </div>
   )

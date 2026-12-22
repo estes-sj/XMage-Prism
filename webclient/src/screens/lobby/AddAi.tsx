@@ -33,8 +33,8 @@ export function AddAi({ table, label = 'Add AI ▾', className = 'small' }: { ta
           <>
             <span className="menu-shield" onClick={() => setMenu(null)} />
             <span className="mini-menu" ref={fitInView} style={{ position: 'fixed', top: menu.top, right: menu.right, left: 'auto' }}>
-              <button onClick={() => add('COMPUTER_MAD')}>Computer (mad)</button>
-              {monteCarlo && <button onClick={() => add('COMPUTER_MONTE_CARLO')}>Computer (monte carlo)</button>}
+              <button onClick={() => add('COMPUTER_MAD')}>Computer</button>
+              {monteCarlo && <button onClick={() => add('COMPUTER_MONTE_CARLO')}>Computer, slow thinker</button>}
             </span>
           </>,
           document.body,

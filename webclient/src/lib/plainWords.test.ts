@@ -1,0 +1,18 @@
+import { expect, test } from 'vitest'
+import { formatName, matchLine, matchPlayers, promptText } from './plainWords'
+
+const line = (players: string, result: string, me = 'Ann') => matchLine(matchPlayers(players, result), me)
+
+test('a finished match reads as a sentence', () => {
+  expect(line('Ann, Bob', 'Ann [1-0], Bob [0-1]')).toEqual({ text: 'You beat Bob', outcome: 'won' })
+  expect(line('Ann [quit], Bob', 'Ann [0-1], Bob [1-0]')).toEqual({ text: 'Bob beat you', outcome: 'lost' })
+  expect(line('Ann, Bob, Cy', 'Ann [1-2], Bob [2-1], Cy [0-3]', 'Zoe')).toEqual({ text: 'Bob beat Ann and Cy 2 to 1', outcome: null })
+  expect(line('Ann, Bob', 'Ann [0-1-0], Bob [0-1-0]')).toEqual({ text: 'You and Bob drew', outcome: 'drew' })
+  expect(matchPlayers('Ann [quit], Bob', '')[0]).toEqual({ name: 'Ann', left: true, wins: null })
+})
+
+test('engine words', () => {
+  expect(formatName('Variant Magic - Commander')).toBe('Commander')
+  expect(promptText('Play instants and activated abilities')).toBe('Respond or pass')
+  expect(promptText('Select target creature')).toBe('Select target creature')
+})

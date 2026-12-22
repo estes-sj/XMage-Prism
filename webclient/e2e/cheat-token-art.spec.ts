@@ -126,7 +126,7 @@ test('a replay shows uploaded token art', async ({ page }) => {
   await storeCall(page, 'playerAction', 'CONCEDE')
   await page.getByTestId('back-to-lobby').click({ timeout: 30_000 })
   await page.getByTestId('nav-replays').click()
-  const replay = page.getByTestId('finished-matches').locator('.replay-row', { hasText: me }).getByTestId('replay').first()
+  const replay = page.getByTestId('finished-matches').locator('.replay-row', { has: page.locator('.rr-yours') }).getByTestId('replay').first()
   await expect(replay).toBeVisible({ timeout: 40_000 })
   await replay.click()
   await expect(page.getByTestId('replay-bar')).toBeVisible({ timeout: 30_000 })

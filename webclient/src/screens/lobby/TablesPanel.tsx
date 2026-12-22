@@ -1,3 +1,4 @@
+import { formatName } from '../../lib/plainWords'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
@@ -210,7 +211,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
         {rule && <span className="muted small-text" title="Every deck must be of these brackets"> · {rule}</span>}
       </td>
       <td>{table.gameType}</td>
-      <td className="small-text">{table.deckType}</td>
+      <td className="small-text">{formatName(table.deckType)}</td>
       <td>{seated.map((s) => s.name).join(' vs ') || '—'}{!full && <span className="muted"> ({seated.length}/{table.seats.length})</span>}</td>
       <td className="small-text">
         {table.skillLevel?.toLowerCase()}

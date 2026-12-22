@@ -3,7 +3,12 @@ import type { DeckEntry, SavedDeck } from '../protocol/dto'
 import { useStore } from '../state/store'
 import { count, type Deck } from './deckModel'
 
-export const MAX_DECKS = 10
+export const MAX_DECKS = 50
+
+/** A deck named "Goblins / Krenko" sits in the folder Goblins: the name is all the server and the browser keep. */
+export const folderOf = (name: string) => /^(.+?) \/ \S/.exec(name)?.[1].trim() ?? ''
+export const bareName = (name: string) => (folderOf(name) ? name.slice(name.indexOf(' / ') + 3).trim() : name)
+export const inFolder = (name: string, folder: string) => (folder.trim() ? `${folder.replace(/\//g, '-').trim()} / ${bareName(name)}` : bareName(name))
 
 /**
  * The deck in the .dck format, which keeps each card's printing; the server's deck parser reads it back. Chosen token art

@@ -1789,7 +1789,7 @@
 }
 .replay-row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto minmax(0, 160px) 120px auto;
+  grid-template-columns: 120px minmax(0, 1fr) auto minmax(0, 160px) auto;
   align-items: center;
   gap: 16px;
   min-height: 74px;
@@ -1829,14 +1829,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rr-result {
-  color: #f1e3bd;
+.rr-yours.won {
+  color: #1a1206;
+  background: var(--acc-hi);
+}
+.rr-yours.lost {
+  border-color: #ffffff30;
+  color: var(--muted);
 }
 @media (max-width: 900px) {
   /* the picture, the name over the result, the Replay button at the end */
   .replay-row {
     grid-template-columns: 90px minmax(0, 1fr) auto;
-    grid-template-areas: 'img name play' 'img result play';
+    grid-template-areas: 'img name play';
     row-gap: 2px;
     column-gap: 12px;
   }
@@ -1845,13 +1850,6 @@
   }
   .replay-row > .rr-name {
     grid-area: name;
-  }
-  .replay-row > .rr-result {
-    grid-area: result;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
   }
   .replay-row > .row {
     grid-area: play;
@@ -3040,4 +3038,47 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   text-align: right;
   color: var(--acc-hi);
   font: 600 15px var(--display);
+}
+
+/* find a setting: every section at once, the rows that fit */
+.snav input[type='search'] {
+  width: 100%;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px) {
+  .snav input[type='search'] {
+    flex: none;
+    width: 150px;
+    margin: 0 6px 0 0;
+  }
+}
+.found-in {
+  margin: 18px 0 8px;
+}
+
+/* the servers fold under the sign-in: nearly everyone stays on this one */
+.lsrv {
+  border-top: 1px solid #ffffff14;
+  padding-top: 10px;
+}
+.lsrv > summary {
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lsrv > summary b {
+  color: var(--text);
+  font-weight: 600;
+}
+.lsrv[open] {
+  display: grid;
+  gap: 10px;
+}
+/* rows set their own display, which would win over the hidden attribute */
+.spanel .settings-col > [hidden] {
+  display: none;
+}
+.loff a:not(.chip) {
+  color: var(--acc-hi);
 }

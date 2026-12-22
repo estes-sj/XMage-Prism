@@ -18,7 +18,7 @@ import java.util.List;
  */
 final class DeckStore {
 
-    static final int MAX_DECKS = 10;
+    static final int MAX_DECKS = 50;
     private static final int MAX_NAME = 60;
     private static final int MAX_TEXT = 50_000;
     private static final Path DIR = Paths.get("saved", "decks");

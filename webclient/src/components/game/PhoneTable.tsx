@@ -12,6 +12,7 @@ import { GameMenu } from './GameMenu'
 import { LogPanel } from './LogPanel'
 import { PlayerPanel } from './PlayerPanel'
 import { PromptBar } from './PromptBar'
+import { Opening, openingKind } from './Opening'
 import { ReplayBar } from './ReplayBar'
 import { SkipBar } from './SkipBar'
 import { StackPanel } from './StackPanel'
@@ -112,6 +113,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         <section className="seat mine" data-testid="seat-mine" style={seat(me)} data-turn={me.active && !me.left ? 'Your turn' : undefined}>
           <Battlefield player={me} top={false} compact attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
         </section>
+        <Opening />
       </main>
 
       <footer className="ph-bottom">
@@ -141,7 +143,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
             </div>
           ) : (
             <>
-              <div className="ph-stops" ref={stopsRef}>
+              <div className="ph-stops" ref={stopsRef} hidden={!!openingKind(game.prompt)}>
                 <button className={`ph-icon round ${stops ? 'on' : ''} ${skipping ? 'skipping' : ''}`} aria-label="Stops: skip ahead" aria-expanded={stops} onClick={() => setStops(!stops)} data-testid="ph-stops">
                   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                     <path d="M5 5l8 7-8 7zM13 5l8 7-8 7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

@@ -1,3 +1,4 @@
+import { formatName, matchLine, matchPlayers } from '../../lib/plainWords'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useFlip } from '../../lib/useFlip'
 import { useEffect, useRef, useState } from 'react'
@@ -136,11 +137,13 @@ export function FinishedMatches() {
   const [kind, setKind] = useState<'all' | 'mine' | 'commander'>('all')
   const [find, setFind] = useState('')
   const matches = (polled ?? []).filter((m) => !m.tournament)
-  const mine = (m: FinishedMatch) => m.players.split(/,\s*/).includes(username)
+  const who = (m: FinishedMatch) => matchPlayers(m.players, m.result)
+  const mine = (m: FinishedMatch) => who(m).some((p) => p.name === username)
   const commander = (m: FinishedMatch) => /Commander|Brawl|Oathbreaker/i.test(m.gameType)
   const pass = (m: FinishedMatch, k: typeof kind) => k === 'all' || (k === 'mine' ? mine(m) : commander(m))
   const q = find.trim().toLowerCase()
-  const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players}`.toLowerCase().includes(q)))
+  // your own games first, newest first within each half
+  const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players}`.toLowerCase().includes(q))).sort((a, b) => Number(mine(b)) - Number(mine(a)))
   const list = useRef<HTMLElement>(null)
   useFlip(list, [shown.map((m) => m.id).join(' ')])
   const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
@@ -161,26 +164,30 @@ export function FinishedMatches() {
       </div>
       <h2 className="sr-only">Finished matches</h2>
       {!polled && [0, 1, 2].map((i) => <div key={i} className="replay-row skel" />)}
-      {shown.map((m) => (
+      {shown.map((m) => {
+        const players = who(m)
+        const { text, outcome } = matchLine(players, username)
+        return (
         <article key={m.id} data-flip={m.id} className="replay-row">
           <img src={artFor(m.tableId || m.id)} alt="" loading="lazy" draggable={false} />
           <div className="rr-name">
             <b>
-              {m.name}
-              {mine(m) && <span className="rr-yours">yours</span>}
+              {text}
+              {outcome && <span className={`rr-yours ${outcome}`}>{{ won: 'Won', lost: 'Lost', drew: 'Draw' }[outcome]}</span>}
             </b>
-            <span className="muted small-text">{[m.gameType, when(m.started), took(m)].filter(Boolean).join(' · ')}</span>
+            <span className="muted small-text">{[formatName(m.gameType), when(m.started), took(m)].filter(Boolean).join(' · ')}</span>
           </div>
-          <span className="rr-faces" title={m.players}>
-            {m.players
-              .split(/,\s*/)
-              .slice(0, 4)
-              .map((p) => (
-                <img key={p} src={avatarUrl(avatarFor(p, null))} alt="" width={22} height={22} draggable={false} />
-              ))}
+          <span className="rr-faces" title={players.map((p) => p.name).join(', ')}>
+            {players.slice(0, 4).map((p) => (
+              <img key={p.name} src={avatarUrl(avatarFor(p.name, null))} alt="" width={22} height={22} draggable={false} />
+            ))}
           </span>
-          <span className="muted small-text rr-players">{m.players}</span>
-          <b className="rr-result">{m.result}</b>
+          <span className="muted small-text rr-players">
+            {players
+              .filter((p) => p.left)
+              .map((p) => `${p.name === username ? 'You' : p.name} left early`)
+              .join(', ')}
+          </span>
           <span className="row">
             {m.replayAvailable &&
               m.games.map((g, i) => (
@@ -190,7 +197,8 @@ export function FinishedMatches() {
               ))}
           </span>
         </article>
-      ))}
+        )
+      })}
       {polled && shown.length === 0 && (
         <p className="muted tables-none" data-testid="replays-none">
           {matches.length ? (
