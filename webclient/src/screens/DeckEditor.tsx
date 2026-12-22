@@ -15,6 +15,8 @@ import { useStore } from '../state/store'
 import { CardBrowser } from './deck/CardBrowser'
 import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog, RandomizeDialog } from './deck/DeckDialogs'
 import { keepPrint, usePrintFilter } from '../lib/printFilter'
+import { checkup } from '../lib/checkup'
+import { changesOf } from '../lib/deckModel'
 import { DeckStats } from './deck/DeckStats'
 import { DeckView } from './deck/DeckView'
 import { TestHand } from './deck/TestHand'
@@ -89,6 +91,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const zoomed = useZoom(shown)
   const tilt = useTilt<HTMLDivElement>()
   const [moreStats, setMoreStats] = useState(false)
+  /** the deck as it was when Try a change was pressed; edits since are the trial */
+  const [before, setBefore] = useState<Deck | null>(null)
   /** cards of the loaded list XMage does not have, offered stand-ins above the deck */
   const [missing, setMissing] = useState<Missing[]>([])
 
@@ -131,6 +135,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
 
   const stats = useMemo(() => statsOf(deck.main), [deck.main])
+  const advice = useMemo(() => checkup(deck.main), [deck.main])
+  const old = useMemo(() => (before ? statsOf(before.main) : null), [before])
+  const trial = useMemo(() => (before ? changesOf(before.main, deck.main) : null), [before, deck.main])
+  const curveTop = Math.max(1, ...stats.curve, ...(old?.curve ?? []))
   const colors = useMemo(() => deckColors(deck), [deck])
   // a commander: a legendary creature, or a legendary planeswalker (Brawl, Oathbreaker); a companion may sit beside it
   const companions = deck.side.filter((e) => e.card?.rules.some((r) => /^Companion\b/.test(r.replace(/<[^>]*>/g, ''))))
@@ -262,6 +270,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }
 
   const open = async (name: string, text: string) => {
+    setBefore(null)
     const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType: '' })
     setDeck({ name, main: d.main, side: d.sideboard, tokens: d.tokens })
     setMissing(d.missing ?? [])
@@ -290,6 +299,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       setDeck({ ...deck, name })
       setLoadedName(name)
       setDirty(false)
+      setBefore(null)
       flash(`Saved “${name}”`)
       return true
     } catch (e) {
@@ -530,16 +540,54 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
               <button className="link" aria-expanded={moreStats} onClick={() => setMoreStats(!moreStats)}>
                 {moreStats ? 'Fewer stats' : 'More stats'}
               </button>
+              {!before && deck.main.length > 0 && (
+                <button className="link" onClick={() => setBefore(deck)} title="Add and take out cards, and see the deck both ways before you decide" data-testid="try-change">
+                  Try a change
+                </button>
+              )}
             </div>
             <div className="ed-curve" title="Spells by mana value">
               {stats.curve.map((n, i) => (
                 <div key={i}>
                   <b>{n || ''}</b>
-                  <span style={{ height: `${(n / Math.max(1, ...stats.curve)) * 64}px` }} />
+                  <span className={old ? 'both' : ''} style={{ height: `${(n / curveTop) * 64}px`, ...(old && ({ '--was': n ? `${(old.curve[i] / n) * 100}%` : `${(old.curve[i] / curveTop) * 64}px` } as CSSProperties)) }} />
                   {i === 7 ? '7+' : i}
                 </div>
               ))}
             </div>
+            {before && old && trial && (
+              <div className="ed-trial" data-testid="trial" role="status">
+                <b>Trying a change</b>
+                <span>
+                  {trial.in.length || trial.out.length ? (
+                    <>
+                      {trial.in.length > 0 && <span className="ok">Maybe in: {trial.in.map((c) => `${c.count} ${c.name}`).join(', ')}. </span>}
+                      {trial.out.length > 0 && <span className="bad">Maybe out: {trial.out.map((c) => `${c.count} ${c.name}`).join(', ')}. </span>}
+                      <span className="muted">
+                        Cards {old.total} to {stats.total}, lands {old.lands} to {stats.lands}, average {old.averageValue.toFixed(2)} to {stats.averageValue.toFixed(2)}. The outline is the deck as it was.
+                      </span>
+                    </>
+                  ) : (
+                    'Add or take out cards as usual. The chart shows the deck both ways until you decide.'
+                  )}
+                </span>
+                <button className="small primary" onClick={() => setBefore(null)}>
+                  Keep it
+                </button>
+                <button className="small" onClick={() => (setDeck((d) => ({ ...d, main: before.main, side: before.side })), setBefore(null))}>
+                  Put it back
+                </button>
+              </div>
+            )}
+            {advice.length > 0 && (
+              <ul className="ed-advice" data-testid="deck-advice" aria-label="Deck check-up">
+                {advice.map((a) => (
+                  <li key={a.text} title={a.names?.length ? `Counted: ${a.names.join(', ')}` : undefined}>
+                    {a.text}
+                  </li>
+                ))}
+              </ul>
+            )}
             {moreStats && (
               <div className="ed-more">
                 <DeckStats stats={stats} />

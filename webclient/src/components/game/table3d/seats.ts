@@ -131,8 +131,8 @@ export interface CardPose {
   tapped: boolean
 }
 
-export function layoutSeat(cards: Card[], shareRows: boolean): Layout {
-  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth: 230, shareRows })
+export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false): Layout {
+  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth: 230, shareRows, artifactsWithLands })
 }
 
 /** The cards that lie under another of their pile, which shows the badges for all of them: from above theirs would show through it. */

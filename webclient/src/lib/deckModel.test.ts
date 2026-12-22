@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, chooseToken, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf, shuffled } from './deckModel'
+import { addCard, chooseToken, changesOf, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf, shuffled } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -111,4 +111,9 @@ describe('faceOf', () => {
     expect(faceOf('NAME:Goblins\n1 [M10:146] Lightning Bolt\nSB: 1 [DDT:1] Krenko, Mob Boss')).toBe('Krenko, Mob Boss')
     expect(faceOf('')).toBe('')
   })
+})
+
+it('says what a trial brings in and takes out, by name', () => {
+  const e = (name: string, count: number, number = '1') => ({ name, count, setCode: 'X', number }) as DeckEntry
+  expect(changesOf([e('Shock', 4), e('Bear', 2)], [e('Shock', 1, '2'), e('Shock', 1), e('Bear', 2), e('Opt', 3)])).toEqual({ in: [{ name: 'Opt', count: 3 }], out: [{ name: 'Shock', count: 2 }] })
 })

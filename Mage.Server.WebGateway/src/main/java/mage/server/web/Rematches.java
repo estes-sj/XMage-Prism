@@ -22,6 +22,8 @@ final class Rematches {
         final Set<String> people = ConcurrentHashMap.newKeySet();
         /** the table made for the rematch, once someone asked */
         volatile UUID next;
+        /** the commander its maker plays, for the table's picture */
+        volatile String commander;
 
         Made(ObjectNode options) {
             this.options = options;
@@ -43,6 +45,18 @@ final class Rematches {
         Made made = new Made(options);
         made.people.add(by);
         TABLES.put(table, made);
+    }
+
+    static synchronized void playing(UUID table, String commander) {
+        Made made = TABLES.get(table);
+        if (made != null) {
+            made.commander = commander;
+        }
+    }
+
+    static synchronized String commander(UUID table) {
+        Made made = TABLES.get(table);
+        return made == null ? null : made.commander;
     }
 
     static synchronized void joined(UUID table, String name) {

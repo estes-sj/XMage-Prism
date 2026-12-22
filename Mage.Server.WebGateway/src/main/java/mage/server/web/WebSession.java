@@ -191,7 +191,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot");
+            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -704,6 +704,73 @@ final class WebSession {
             case "rematch":
                 rematch(id, payload);
                 break;
+            // ---- friends, see FriendStore ----
+            case "friends":
+                replyFriends(id);
+                break;
+            case "friendAsk": {
+                String to = payload.path("name").asText("").trim();
+                String me = account();
+                Attempts.CARD_QUERIES.attempt("friend request", ip.isEmpty() ? me : ip);
+                if (AuthorizedUserRepository.getInstance().getByName(to) == null) {
+                    throw new IllegalArgumentException("Only a registered name can be a friend, and “" + to + "” is not one.");
+                }
+                FriendStore.ask(me, to);
+                tellFriends(to);
+                replyFriends(id);
+                break;
+            }
+            case "friendAnswer": {
+                String from = payload.path("name").asText("");
+                boolean yes = payload.path("yes").asBoolean(false);
+                FriendStore.answer(account(), from, yes);
+                if (yes) tellFriends(from);
+                replyFriends(id);
+                break;
+            }
+            case "friendEnd": {
+                String other = payload.path("name").asText("");
+                FriendStore.end(account(), other);
+                tellFriends(other);
+                replyFriends(id);
+                break;
+            }
+            case "friendInvite": {
+                String other = payload.path("name").asText("");
+                UUID table = uuid(payload, "tableId");
+                if (!FriendStore.of(account()).friends().contains(other)) throw new IllegalArgumentException("You and " + other + " are not friends.");
+                TableView at = server.roomGetTableById(mainRoom(), table);
+                if (at == null || at.getSeats().stream().noneMatch(s -> userName.equals(s.getPlayerName()))) throw new IllegalArgumentException("Sit at the table first.");
+                long now = System.currentTimeMillis();
+                if (now - lastInvite < 3000) throw new IllegalArgumentException("One moment between invitations.");
+                lastInvite = now;
+                List<WebSession> theirs = named(other);
+                if (theirs.isEmpty()) throw new IllegalArgumentException(other + " is not here right now.");
+                theirs.forEach(s -> s.send("friendInvite", p -> {
+                    p.put("name", userName);
+                    p.put("tableId", table.toString());
+                    p.put("table", at.getTableName());
+                }));
+                reply(id, p -> p.put("sent", true));
+                break;
+            }
+            // ---- sealed against computers, see Sealed ----
+            case "sealedSets":
+                reply(id, p -> p.set("sets", Json.MAPPER.valueToTree(Sealed.sets())));
+                break;
+            case "sealedOpen": {
+                cardQuery();
+                List<mage.cards.Card> pool = Sealed.open(payload.path("set").asText(""));
+                String text = DeckSupport.export(Sealed.lists(pool), "dck");
+                String built = DeckSupport.export(Sealed.build(pool), "dck");
+                Dto.DeckPreview shown = DeckSupport.preview(text, "");
+                Dto.DeckPreview deck = DeckSupport.preview(built, "");
+                reply(id, p -> {
+                    p.set("pool", Json.MAPPER.valueToTree(shown.main()));
+                    p.set("suggested", Json.MAPPER.valueToTree(deck.main()));
+                });
+                break;
+            }
             // ---- how a seat looks, and a quick reaction from it, for everyone on the web client at the table ----
             case "look":
                 sleeve = lookId(payload, "sleeve");
@@ -756,7 +823,7 @@ final class WebSession {
                 UUID room = mainRoom();
                 List<Dto.Table> tables = new ArrayList<>();
                 for (TableView t : server.roomGetAllTables(room)) {
-                    tables.add(ViewMapper.table(t, server.tableIsOwner(sessionId, room, t.getTableId())));
+                    tables.add(ViewMapper.table(t, server.tableIsOwner(sessionId, room, t.getTableId()), turnOf(t.getTableId())));
                 }
                 reply(id, p -> {
                     p.put("roomId", room.toString());
@@ -1317,6 +1384,50 @@ final class WebSession {
     private volatile String frame = "";
     private volatile long lastReaction;
     private volatile long lastPoint;
+    private volatile long lastInvite;
+    /** the life a gauntlet game starts with, set once at its first question; 0 for the game's own */
+    private volatile int startLife;
+
+    private static List<WebSession> named(String name) {
+        return WebGateway.sessions.values().stream().filter(s -> s.remote == null && s.registered && name.equals(s.userName)).collect(java.util.stream.Collectors.toList());
+    }
+
+    private void replyFriends(String id) throws Exception {
+        Dto.Friends list = FriendStore.of(account());
+        reply(id, p -> p.set("friends", Json.MAPPER.valueToTree(list)));
+    }
+
+    /** The other side's list changed: their open pages get it. */
+    private static void tellFriends(String name) throws Exception {
+        List<WebSession> open = named(name);
+        if (open.isEmpty()) return;
+        Dto.Friends list = FriendStore.of(name);
+        open.forEach(s -> s.send("friends", p -> p.set("friends", Json.MAPPER.valueToTree(list))));
+    }
+
+    /** The turn a table's game is on, 0 when none runs or the table is on another server. */
+    private int turnOf(UUID tableId) {
+        if (remote != null) return 0;
+        try {
+            return managers.tableManager().getTable(tableId).getMatch().getGame().getTurnNum();
+        } catch (RuntimeException e) {
+            return 0; // no such table here, or no game yet
+        }
+    }
+
+    /**
+     * Gives this player the life they kept from the last game of a gauntlet. The mulligan question comes after the
+     * engine hands out the starting life, and the game waits for its answer, so nothing else changes life meanwhile.
+     */
+    private void keepLife(UUID gameId) {
+        int life = startLife;
+        startLife = 0;
+        try {
+            runningGame(gameId).getPlayers().values().stream().filter(p -> p.getName().equals(userName)).forEach(p -> p.initLife(life));
+        } catch (RuntimeException e) {
+            logger.warn("could not set the starting life of game " + gameId, e);
+        }
+    }
     /** how many reactions the page knows, REACTIONS in lib/reactions.ts */
     private static final int REACTIONS = 6;
 
@@ -1421,6 +1532,7 @@ final class WebSession {
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
+        if (remote == null && isCommanderType(deckType) && !deck.getSideboard().isEmpty()) Rematches.playing(table.getTableId(), deck.getSideboard().get(0).getCardName());
         String aiText = payload.path("aiDeckText").asText("");
         for (int i = 0; i < others.size(); i++) {
             PlayerType type = others.get(i);
@@ -1467,13 +1579,14 @@ final class WebSession {
             inviteBot(room, table.getTableId(), botDeck, skill, deckType, gameType, options.getPassword(), people == 1);
         } else if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
             // a table of only computers is full, so there is nobody to wait for
+            startLife = remote == null ? Math.max(0, Math.min(200, payload.path("life").asInt(0))) : 0;
             server.matchStart(sessionId, room, table.getTableId());
         }
         boolean ok = joined;
         TableView fresh = server.roomGetTableById(room, table.getTableId());
         reply(id, p -> {
             p.put("joined", ok);
-            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true)));
+            p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true, 0)));
         });
         return table.getTableId();
     }
@@ -1740,6 +1853,7 @@ final class WebSession {
             requireValid(lists, deckType, "A computer's deck");
             return lists;
         }
+        if ("sealed".equals(source)) return Sealed.build(Sealed.open(seat.path("set").asText("")));
         if (!isCommanderType(deckType)) return randomDeck(deckType);
         int bracket = seat.path("bracket").asInt(0);
         if (bracket < 0) bracket = Brackets.classify(mage.cards.decks.Deck.load(mine, false, false)).bracket();
@@ -1785,6 +1899,9 @@ final class WebSession {
         if (bot && call.getMethod().getType() == mage.interfaces.callback.ClientCallbackType.DIALOG && call.getObjectId() != null) {
             closeSim();
             awaiting = call.getObjectId();
+        }
+        if (startLife > 0 && call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.GAME_ASK && call.getObjectId() != null) {
+            keepLife(call.getObjectId());
         }
         // REPLAY_GAME opens a replay, before the page hears of it and asks replayStart; REPLAY_DONE ends it
         if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_GAME && call.getObjectId() != null) {

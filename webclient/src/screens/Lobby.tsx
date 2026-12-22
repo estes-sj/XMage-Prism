@@ -26,6 +26,12 @@ import { Motd } from './lobby/Motd'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
+import { DeckInside } from './lobby/DeckInside'
+import { sleeveUrl } from '../lib/seatArt'
+import { Challenges } from './lobby/Challenges'
+import { SealedPage } from './lobby/SealedPage'
+import { Friends, InviteBar } from './lobby/Friends'
+import { keepSetup, readSetups, setupLabel } from '../lib/setups'
 import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { askText, confirmBox } from '../lib/ask'
@@ -582,6 +588,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         skill: Math.max(options.skill, minSkill),
         ...over,
       })
+      // a quick start changes the game it makes, so it is not a setting to come back to
+      if (!over.gameType) setSetups(keepSetup({ data: presetNow(), humans }))
     } catch (e) {
       drop?.()
       setProblem(e instanceof Error ? e.message : String(e))
@@ -597,6 +605,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     if (computers > 0) setComputers(seats - 1)
     else setHumans(seats - 1)
   }
+  /** the last three settings that made a table */
+  const [setups, setSetups] = useState(readSetups)
+  const setupNow = setupLabel({ data: presetNow(), humans })
   const [allOpen, toggleAll] = useRemembered('xmage.allOptions')
   // the drawer slides away before it is hidden
   const [closing, setClosing] = useState(false)
@@ -973,6 +984,24 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             {type.name} needs {type.minPlayers === type.maxPlayers ? type.minPlayers : `${type.minPlayers} to ${type.maxPlayers}`} players, this table has {players}.
           </div>
         )}
+        {setups.some((s) => setupLabel(s) !== setupNow) && (
+          <div className="setups" role="group" aria-label="Your last settings" data-testid="setups">
+            {setups.map((s) => (
+              <button
+                key={setupLabel(s)}
+                className={`small ${setupLabel(s) === setupNow ? 'on' : ''}`}
+                title="Set the table as you had it"
+                onClick={() => {
+                  applyPreset(s.data)
+                  setComputers(s.data.computers)
+                  setHumans(s.humans)
+                }}
+              >
+                {setupLabel(s)}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           className="play"
           disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && !each && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
@@ -1116,6 +1145,7 @@ function SocialPanel() {
         <RoomChat />
       </div>
       <div className="social-body" hidden={tab !== 'players'}>
+        <Friends online={users ?? []} />
         <Players polled={users} />
       </div>
     </aside>
@@ -1143,6 +1173,7 @@ export function Lobby() {
   const [account, setAccount] = useState(false)
   const notice = useLobbyNotice()
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
+  const remote = useStore((s) => s.remote)
   const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
   const waiting = tables.filter((t) => !t.tournament && t.state === 'WAITING' && !t.seats.some((s) => s.name === username)).length
 
@@ -1218,11 +1249,13 @@ export function Lobby() {
           <div className="lp lp-play" hidden={page !== 'play'}>
             <Motd />
             <RematchBar />
+            <InviteBar />
             <LearnOffer />
             {/* your own table while it fills takes the place of the play form, which keeps its state underneath */}
             {mine && <WaitingCard table={mine} />}
             <div hidden={!!mine}>
               <NewGame deckType={deckType} setDeckType={setDeckType} />
+              {!remote && <Challenges onSealed={() => go('sealed')} />}
             </div>
           </div>
           <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
@@ -1237,6 +1270,11 @@ export function Lobby() {
           <div className="lp lp-replays" hidden={page !== 'replays'}>
             <FinishedMatches onRecord={() => go('record')} />
           </div>
+          {page === 'sealed' && (
+            <div className="lp lp-sealed">
+              <SealedPage onBack={() => go('play')} />
+            </div>
+          )}
           {page === 'record' && (
             <div className="lp lp-record">
               <RecordPage />
@@ -1333,6 +1371,8 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
   const [kind, setKind] = useKept<'all' | 'commander' | 'other' | 'shelf'>('decks.kind', 'all')
   const [find, setFind] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [opened, setOpened] = useState('')
+  const sleeve = sleeveUrl(useSettings((st) => st.ui.sleeve))
   useEffect(() => void refresh().catch(() => undefined), [refresh, registered])
   const size = (text: string) => text.split('\n').reduce((n, l) => n + (Number(/^(?:SB:)?\s*(\d+)/.exec(l)?.[1]) || 0), 0)
   const all = [...decks.map((d) => ({ name: d.name, text: d.text, saved: d as typeof d | null })), ...SAMPLE_DECKS.map((d) => ({ ...d, saved: null }))].map((d) => ({ ...d, cards: size(d.text) }))
@@ -1390,14 +1430,18 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
       ) : (
       <div className="deck-grid" ref={grid}>
         {shown.map((d) => (
-          <article key={(d.saved ? 's:' : 'x:') + d.name} data-flip={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
-            <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          <article key={(d.saved ? 's:' : 'x:') + d.name} data-flip={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile box ${d.text === deckText ? 'on' : ''} ${opened === d.name ? 'open' : ''}`} style={sleeve ? ({ '--sleeve': `url("${sleeve}")` } as CSSProperties) : undefined}>
+            {/* the lid: its commander, and the sleeve down the side; a press opens the box */}
+            <button className="box-lid" aria-expanded={opened === d.name} aria-label={`${opened === d.name ? 'Close' : 'Open'} ${d.name}`} onClick={() => setOpened(opened === d.name ? '' : d.name)}>
+              <img src={artByName(faceOf(d.text))} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            </button>
             {d.text === deckText && <span className="dt-use">In use</span>}
             <h3 title={d.name}>{d.saved ? bareName(d.name) : d.name}</h3>
             <span className="muted small-text">
               {d.cards} cards · {commander(d.cards) ? 'Commander' : 'Constructed'}
               {!d.saved ? ' · sample' : folderOf(d.name) && ` · ${folderOf(d.name)}`}
             </span>
+            {opened === d.name && <DeckInside deck={d} />}
             <div className="row">
               <button className="small primary" onClick={() => (setDeckText(d.text), onPlay())}>
                 Play

@@ -262,6 +262,10 @@ public final class Dto {
     public record Opponent(String name, boolean human) {
     }
 
+    /** A registered player's friends, and the names that wait for an answer. */
+    public record Friends(List<String> friends, List<String> asks) {
+    }
+
     /** A ready-made Commander deck players may pick. */
     public record Precon(String name, String commander, String colors, int bracket) {
     }
@@ -301,7 +305,11 @@ public final class Dto {
             String quitRatio,
             String minimumRating,
             /** the brackets a Commander table allows (2 for 1-2, 3, 4 for 4-5), null for any */
-            List<Integer> brackets) {
+            List<Integer> brackets,
+            /** its maker's commander, for the picture; null when it has none or was not made here */
+            String commander,
+            /** the turn its game is on, 0 before it starts */
+            int turn) {
     }
 
     /** A card from the database, as the deck editor and the card search show it. */

@@ -11,6 +11,9 @@ import { earned, resultOf } from '../../lib/record'
 import { saveResult, screenshotName } from '../../lib/screenshot'
 import { sfxBus } from '../../lib/sounds'
 import type { GameEnd } from '../../protocol/dto'
+import { GAMES, isOver, nextGame, TITLE, useRunResult } from '../../lib/runs'
+import { RunMarks, verdict } from '../../screens/lobby/Challenges'
+import { AddFriend } from '../../screens/lobby/Friends'
 import { Modal } from './Modal'
 import { fxIdle } from './FxOverlay'
 import { endCast, runOutro, type Outcome } from './intro/end'
@@ -112,6 +115,7 @@ export function GameEndDialog() {
   const offer = useStore((s) => s.rematchOffer)
   const remote = useStore((s) => s.remote)
   const record = useStore((s) => s.record)
+  const lastRun = useRunResult()
   const [watchOn, setWatchOn] = useState(false)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
@@ -196,8 +200,9 @@ export function GameEndDialog() {
   const left = !!end && leftEarly(end)
   const names = end && !left ? winners(end, how!) : []
   const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
-  // the match is over, not only one game of it
-  const again = !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
+  const ran = lastRun.gameId === game.gameId ? lastRun.run : null
+  // the match is over, not only one game of it; a gauntlet or sealed goes on from the lobby instead
+  const again = !ran && !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
   // with a person at the table a rematch asks them too; the game's own Play again is for computers
   const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && Math.max(end.wins, end.loses) >= end.winsNeeded - (how === 'lost' && end.loses === 0 ? end.winsNeeded : 0)
   const asked = people && offer?.tableId === game.tableId ? offer : null
@@ -271,6 +276,12 @@ export function GameEndDialog() {
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
               )}
+              {ran && (
+                <p className="end-run" data-testid="end-run">
+                  <b>{TITLE[ran.kind]}</b> <RunMarks run={ran} />
+                  <span>{isOver(ran) ? verdict(ran) : `Game ${nextGame(ran)} of ${GAMES[ran.kind]} waits in the lobby.${ran.kind === 'gauntlet' && how === 'won' ? ` You keep ${ran.life} life.` : ''}`}</span>
+                </p>
+              )}
               {marks.length > 0 && (
                 <p className="end-marks" data-testid="end-marks">
                   {marks.map((m) => (
@@ -311,6 +322,7 @@ export function GameEndDialog() {
                           <td>
                             <img src={avatarOf(p)} alt="" />
                             {p.name}
+                            {p.human && !p.you && <AddFriend name={p.name} />}
                             {win ? <em>Winner</em> : out ? <em>{left ? 'Left' : 'Out'}</em> : null}
                           </td>
                           <td>{p.life}</td>

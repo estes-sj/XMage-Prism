@@ -428,7 +428,8 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>) {
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
 const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows }: SeatProps) {
   const held = usePaying((s) => s.held)
-  const layout = useMemo(() => layoutSeat(placedAs(player.battlefield, held), shareRows), [player.battlefield, held, shareRows])
+  const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
+  const layout = useMemo(() => layoutSeat(placedAs(player.battlefield, held), shareRows, artifactsWithLands), [player.battlefield, held, shareRows, artifactsWithLands])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
   const strip = areaD / 2 + STRIP_D / 2
@@ -987,7 +988,7 @@ export default function Table3D() {
   const shown = useMemo(() => [...toys, ...cardRolls.map((t, i) => ({ ...t, x: (i - (cardRolls.length - 1) / 2) * 1.5, z: areaD / 2 - 0.6 }))], [toys, cardRolls])
   // table toys live on this server, not on another XMage server
   const canAddToys = useStore((s) => !!s.game && !s.game.watching && !s.game.replay && !s.remote)
-  const shareRows = useSettings((s) => s.ui.shareRows)
+  const shareRows = useSettings((s) => s.ui.rowSharing)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
   const n = state?.players.length ?? 0
   // the same pose objects every render, so a seat whose player did not change is not redrawn

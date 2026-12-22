@@ -114,9 +114,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const scale = useSettings((s) => s.ui.battlefieldScale)
-  const shareRows = useSettings((s) => s.ui.shareRows)
+  const shareRows = useSettings((s) => s.ui.rowSharing)
   const rows = useSettings((s) => s.ui.boardRows)
-  const artifactsWithLands = useSettings((s) => s.ui.artifactsWithLands)
+  const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
   const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
   // a very wide board has room for larger cards: up to 1.7 times on a large screen

@@ -245,17 +245,17 @@ export function BoardSection() {
             </span>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={ui.artifactsWithLands} onChange={() => setUi({ artifactsWithLands: !ui.artifactsWithLands })} data-testid="artifacts-with-lands" />
+            <input type="checkbox" checked={ui.artifactRow} onChange={() => setUi({ artifactRow: !ui.artifactRow })} data-testid="artifacts-with-lands" />
             <span>
               Artifacts in the lands’ row
               <small>Mana rocks, Treasures and other artifacts that are not creatures sit with your lands, so the front row keeps to creatures and enchantments.</small>
             </span>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={ui.shareRows} disabled={ui.boardRows} onChange={() => setUi({ shareRows: !ui.shareRows })} />
+            <input type="checkbox" checked={ui.rowSharing} onChange={() => setUi({ rowSharing: !ui.rowSharing })} />
             <span>
               Let lands and other permanents share the creature rows
-              <small>Fits larger cards when the window is wide. Off gives the original client’s rows.</small>
+              <small>Fits larger cards when the window is wide. Off always keeps the lands in rows of their own.</small>
             </span>
           </label>
           <label className="check-row">

@@ -127,9 +127,9 @@ test('art tiles show the name on a landscape tile, and Auto keeps whole cards on
 })
 
 test('lands of one name share a pile, and the setting puts them back in a row', async ({ page }) => {
-  await open(page, 'board', '?noprompt', { shareRows: true })
+  await open(page, 'board', '?noprompt', { rowSharing: true })
   const grouped = await page.locator('.battlefield .card-tile').count()
-  await open(page, 'board', '?noprompt', { shareRows: false })
+  await open(page, 'board', '?noprompt', { rowSharing: false })
   const apart = await page.locator('.battlefield .card-tile').count()
   expect(apart).toBeGreaterThanOrEqual(grouped)
 })
@@ -184,7 +184,7 @@ test('at 200% zoom (1366x768 seen as 683x384) the table keeps its action bar and
   await open(page, 'board', '?noprompt&players=4')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
   await expect(page.getByTestId('done')).toBeInViewport()
-  await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeInViewport({ ratio: 0.3 })
+  await expect(page.getByTestId('ph-fan').locator('.ph-fan-card').first()).toBeInViewport({ ratio: 0.3 })
   await page.goto('/')
   await expect(page.locator('body')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)

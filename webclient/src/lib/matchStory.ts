@@ -12,11 +12,15 @@ export interface Story {
 
 const EMPTY: Story = { turn: 0, hit: null, leader: null }
 
+/** Whether life can have been lost or gained yet: a gauntlet game sets yours before anyone has played a card. */
+export const begun = (g: Pick<Game, 'players' | 'stack'>) => !!g.stack?.length || g.players.some((p) => (p.battlefield?.length ?? 1) > 0)
+
 /** The story after one more update. */
 export function tell(story: Story = EMPTY, prev: Game | null, next: Game | null): Story {
   if (!prev || !next || prev === next) return story
   let { hit, leader } = story
   for (const p of next.players) {
+    if (!begun(prev)) break
     const lost = (prev.players.find((o) => o.id === p.id)?.life ?? p.life) - p.life
     if (lost > (hit?.amount ?? 0)) hit = { name: p.name, amount: lost, turn: next.turn }
   }

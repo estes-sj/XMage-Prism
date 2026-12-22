@@ -10,7 +10,7 @@
  *   rows (right-aligned), which fits larger cards when the screen is wide and not tall
  * - with `rows`, a simpler board instead: every land of a name in one pile at the back, all other permanents in one row
  *   in front, both centred, the cards as large as the two rows allow and only tapped cards given room to turn; when one
- *   line fits larger cards (a wide board), the piles sit at the end of the permanents' line instead
+ *   line fits larger cards (a wide board) and `shareRows` allows it, the piles sit at the end of the permanents' line instead
  *
  * It is a pure function of the permanents and the available size, so it is tested without a browser.
  */
@@ -40,7 +40,7 @@ export interface LayoutOptions {
   top: boolean
   minCardWidth: number
   maxCardWidth: number
-  /** let lands and other permanents share the creature rows, default true */
+  /** let lands and other permanents share the creature rows, with `rows` the one line of a wide board, default true */
   shareRows?: boolean
   /** lands grouped by name in a row behind the other permanents, see the top of the file */
   rows?: boolean
@@ -342,7 +342,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
     const fits = () => rows.every((r) => rowWidth(r) <= options.width || r.length === 1) && rowsHeight(rows) <= options.height
     // everything on one line when that fits (a wide board), the land piles at its right end
     rows = [[...front, ...back]]
-    if (front.length && back.length && fits()) return true
+    if (options.shareRows !== false && front.length && back.length && fits()) return true
     const frontLines = lines(front)
     const backLines = lines(back)
     rows = options.top ? [...backLines, ...frontLines] : [...frontLines, ...backLines]

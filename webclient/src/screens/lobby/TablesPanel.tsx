@@ -1,7 +1,7 @@
 import { formatName, turnsText, matchLine, matchPlayers } from '../../lib/plainWords'
 import { useUi } from '../../lib/useUi'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { imageCandidates } from '../../images/resolver'
+import { artByName, imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
 import { useFlip } from '../../lib/useFlip'
 import { useKept } from '../../lib/useKept'
@@ -172,7 +172,7 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   )
   if (card)
     return (
-      <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`} style={{ '--tc-art': `url("${artFor(table.id)}")` } as CSSProperties}>
+      <article data-testid="table-row" data-table={table.id} data-flip={table.id} className={`table-card row-${stateGroup(table.state).toLowerCase()} ${invited ? 'invited' : ''}`} style={{ '--tc-art': `url("${table.commander ? artByName(table.commander.split(/ & | \/\/ /)[0]) : artFor(table.id)}")` } as CSSProperties}>
         <div className="tc-top">
           {state}
           {table.passworded && (
@@ -186,6 +186,9 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
         <div className="muted small-text">
           {table.gameType} · {table.skillLevel?.toLowerCase()}
           {table.rated ? ', rated' : ''}
+        </div>
+        <div className="muted small-text">
+          {[table.commander, table.created > 0 && `since ${new Date(table.created).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`, !!table.turn && `turn ${table.turn}`].filter(Boolean).join(' · ')}
         </div>
         <div className="tc-foot">
           <span className="tc-seats" title={seated.map((s) => s.name).join(', ')}>

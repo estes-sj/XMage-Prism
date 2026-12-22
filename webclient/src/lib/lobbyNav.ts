@@ -1,5 +1,5 @@
 /** The lobby's pages and its top nav, shared with the deck editor, which shows the same nav. */
-export type LobbyPage = 'play' | 'tables' | 'decks' | 'replays' | 'record' | 'new' | 'settings'
+export type LobbyPage = 'play' | 'tables' | 'decks' | 'replays' | 'record' | 'new' | 'settings' | 'sealed'
 
 export const NAV: { id: LobbyPage; name: string }[] = [
   { id: 'play', name: 'Play' },
@@ -8,7 +8,7 @@ export const NAV: { id: LobbyPage; name: string }[] = [
   { id: 'replays', name: 'Replays' },
 ]
 
-export const PAGES: LobbyPage[] = ['play', 'tables', 'decks', 'replays', 'record', 'new', 'settings']
+export const PAGES: LobbyPage[] = ['play', 'tables', 'decks', 'replays', 'record', 'new', 'settings', 'sealed']
 
 /** the useKept key of the lobby's current page */
 export const LOBBY_PAGE_KEY = 'lobby.page'

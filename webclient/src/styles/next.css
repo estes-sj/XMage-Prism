@@ -510,3 +510,369 @@ input[type='checkbox']:focus-visible {
 .phase-flag small {
   font-size: max(11px, 0.72em);
 }
+
+/* ---------- challenges on the Play page, and the marks of a run ---------- */
+.challenges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.challenge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #12100b 45%, #12100bb0), var(--art, none) right 20% / 60% auto no-repeat, #12100b;
+}
+.challenge h3 {
+  margin: 0;
+  font: 700 18px var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.challenge p {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary-strong, var(--muted));
+}
+.challenge .row {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.run-marks {
+  display: inline-flex;
+  gap: 5px;
+}
+.run-marks i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--acc);
+  border-radius: 50%;
+}
+.run-marks i.won {
+  background: var(--acc-hi);
+}
+.run-marks i.lost {
+  border-color: #b0563f;
+  background: #6d2f22;
+}
+.end-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* ---------- sealed ---------- */
+.sealed-page {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.sealed-page > * {
+  width: 100%;
+}
+.sealed-page > .link {
+  width: auto;
+}
+.sealed-start p {
+  max-width: 62ch;
+}
+.sealed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.sealed-head h2 {
+  margin: 0;
+}
+.sealed-head .spacer {
+  flex: 1;
+}
+.sealed-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 14px;
+  align-items: start;
+}
+.sealed-pool h3 {
+  margin: 12px 0 8px;
+  font: 600 13px var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sealed-pool section:first-child h3 {
+  margin-top: 0;
+}
+.sealed-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sealed-card {
+  position: relative;
+  height: auto;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  box-shadow: none;
+}
+.sealed-card .card-tile {
+  pointer-events: none;
+}
+.sealed-card.in {
+  border-color: var(--acc-hi);
+}
+.sealed-card:not(.in) .card-tile {
+  filter: brightness(0.72);
+}
+.sealed-card:hover .card-tile {
+  filter: none;
+}
+.sealed-card b {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 99px;
+  background: #0d0b08;
+  font: 600 11px var(--ui);
+  color: var(--acc-hi);
+}
+.sealed-deck {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 12px;
+}
+.sealed-lands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.sealed-lands span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sealed-lands b {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.sealed-list {
+  max-height: 34vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.sealed-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 1px 6px 1px 0;
+}
+.lobby .sealed-page .sealed-list button.link {
+  height: auto;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-decoration: none;
+  text-align: left;
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .sealed-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the count and Play stay in reach over the long pool */
+  .sealed-deck {
+    position: static;
+    order: -1;
+  }
+  .sealed-list {
+    max-height: 22vh;
+  }
+}
+
+/* ---------- friends ---------- */
+.friends {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid #ffffff14;
+}
+.friends h2 {
+  margin: 0 0 2px;
+}
+.friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friend img {
+  border-radius: 50%;
+}
+.friend > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.friend.ask > span {
+  display: block;
+}
+.friend:not(.here, .ask) img {
+  filter: grayscale(1) brightness(0.6);
+}
+.friend:not(.here, .ask) b {
+  color: var(--muted);
+}
+.friend-end {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+/* ---------- the last settings above Play ---------- */
+.setups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.setups button {
+  border-radius: 99px;
+  white-space: normal;
+}
+.setups button.on {
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+}
+
+/* ---------- decks as boxes: the commander on the lid, the sleeve down the side ---------- */
+.deck-grid:has(.box) {
+  align-items: start;
+}
+.deck-tile.box {
+  overflow: visible;
+  margin-right: 14px;
+  padding-top: 142px;
+  border-radius: 10px 0 0 10px;
+}
+.deck-tile.box::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: -7px;
+  left: 100%;
+  width: 14px;
+  transform-origin: 0 50%;
+  transform: skewY(-24deg);
+  translate: 0 -3px;
+  border: 1px solid #ffffff1a;
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(#0000, #0007), var(--sleeve, linear-gradient(180deg, #3a2f1c, #1c160d)) center / 60px auto;
+}
+.box-lid {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 130px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 2px solid #0009;
+  border-radius: 9px 0 0;
+  background: #1a150d;
+  box-shadow: 0 3px 8px #0008;
+}
+.box-lid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  transition: scale 0.3s;
+}
+.deck-tile.box.open .box-lid img {
+  scale: 1.06;
+}
+.box-in {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid #ffffff14;
+}
+.box-in .ed-curve {
+  height: 82px;
+}
+
+/* ---------- the deck editor's check-up and trial ---------- */
+.ed-advice,
+.ed-trial {
+  grid-column: 1 / -1;
+}
+.ed-advice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-secondary-strong, var(--muted));
+}
+.ed-advice li::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 8px;
+  rotate: 45deg;
+  translate: 0 -2px;
+  background: var(--acc);
+}
+.ed-trial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--acc);
+  border-radius: 8px;
+  background: #14110b;
+  font-size: 13px;
+}
+.ed-trial > span {
+  flex: 1 1 300px;
+}
+.ed-curve span.both {
+  position: relative;
+}
+.ed-curve span.both::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--was);
+  border: 1px dashed #f5e9c8;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.lobby :is(.challenge, .friends, .sealed-page, .setups) button:not(.primary, .link, .on, .sealed-card, .friend-end) {
+  border: 1px solid #ffffff1c;
+  background: #ffffff0a;
+  box-shadow: none;
+  color: #d8ccb2;
+}

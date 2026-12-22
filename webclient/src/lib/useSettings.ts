@@ -16,11 +16,11 @@ export interface UiSettings {
   /** after combat damage, list who hit whom beside the table */
   combatSummary: boolean
   /** let lands and other permanents share the creature rows when there is room, so cards can be larger */
-  shareRows: boolean
+  rowSharing: boolean
   /** every board as two rows: lands grouped by name at the back, the other permanents in front, cards as large as they fit */
   boardRows: boolean
   /** artifacts that are not creatures sit in the lands' row */
-  artifactsWithLands: boolean
+  artifactRow: boolean
   /** a mana payment taps the lands that pay it by itself */
   autoTapLands: boolean
   /** how the flat board places the players: one opponent large, a grid, the opponents in a strip, or round a table */
@@ -107,7 +107,10 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false }
+/** a mouse and a wide window: artifacts sit with the lands there and the creatures keep their rows to themselves */
+const DESKTOP = typeof matchMedia === 'undefined' || matchMedia('(pointer: fine) and (min-width: 1001px)').matches
+
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -160,13 +163,18 @@ interface SettingsStore {
 }
 
 /** a choice saved before art tiles could switch by themselves: tiles stay tiles, whole cards now switch when crowded */
-export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean; lobbyMusic?: boolean }>(ui: T): T {
+export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean; lobbyMusic?: boolean; artifactsWithLands?: boolean; shareRows?: boolean; artifactRow?: boolean; rowSharing?: boolean }>(ui: T): T {
   if (ui.cardStyle === 'compact') ui.cardLook = 'compact'
   delete ui.cardStyle
   // was off by default; on by default now, for those who never chose
   delete ui.cardRollToys
   // was on by default; off by default now, for everyone who has not asked for it
   delete ui.lobbyMusic
+  // desktops got new defaults for both rows: whoever had changed one keeps that choice
+  if (ui.artifactsWithLands === true) ui.artifactRow = true
+  if (ui.shareRows === false) ui.rowSharing = false
+  delete ui.artifactsWithLands
+  delete ui.shareRows
   return ui
 }
 

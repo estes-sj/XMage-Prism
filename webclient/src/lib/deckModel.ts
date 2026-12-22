@@ -270,3 +270,12 @@ export function faceOf(text: string): string {
   if (commanders.length >= 1 && commanders.length <= 2) return commanders[0].name
   return rows(main).sort((a, b) => b.count - a.count)[0]?.name ?? ''
 }
+
+/** What came into a list and what left it, by card name whatever the printing. */
+export function changesOf(before: DeckEntry[], after: DeckEntry[]): Record<'in' | 'out', { name: string; count: number }[]> {
+  const tally = new Map<string, number>()
+  for (const e of after) tally.set(e.name, (tally.get(e.name) ?? 0) + e.count)
+  for (const e of before) tally.set(e.name, (tally.get(e.name) ?? 0) - e.count)
+  const list = [...tally].map(([name, count]) => ({ name, count }))
+  return { in: list.filter((c) => c.count > 0), out: list.filter((c) => c.count < 0).map((c) => ({ ...c, count: -c.count })) }
+}

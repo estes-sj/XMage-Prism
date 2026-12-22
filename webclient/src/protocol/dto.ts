@@ -561,6 +561,16 @@ export interface Table {
     minimumRating: string;
     /** the brackets a Commander table allows (2 for 1-2, 3, 4 for 4-5), null for any */
     brackets?: number[] | null;
+    /** its maker's commander, for the picture; null when it has none or was not made here */
+    commander?: string | null;
+    /** the turn its game is on, 0 before it starts */
+    turn?: number;
+}
+
+/** A registered player's friends, and the names that wait for an answer. */
+export interface Friends {
+    friends: string[];
+    asks: string[];
 }
 
 export interface TableEvent {

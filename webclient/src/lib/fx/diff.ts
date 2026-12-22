@@ -1,3 +1,4 @@
+import { begun } from '../matchStory'
 import type { Card, Game, Player } from '../../protocol/messages'
 import { combatSummary, hitsNow, type Summary } from './combat'
 
@@ -202,7 +203,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   for (const p of next.players) {
     const before = prev.players.find((o) => o.id === p.id)
     if (!before) continue
-    if (p.life !== before.life) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
+    if (p.life !== before.life && begun(prev)) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
     counterChanges(p.id, before.counters, p.counters, out)
     // cards left the library and the hand grew (or a hidden hand did): a draw
     const taken = Math.max(0, before.libraryCount - p.libraryCount)

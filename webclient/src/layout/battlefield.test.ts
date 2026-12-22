@@ -310,6 +310,9 @@ describe('rows: lands grouped behind the other permanents', () => {
     const [b, f] = [out.placed.get(cards[0].id)!, out.placed.get(cards[1].id)!]
     expect(f.x).toBeGreaterThan(b.x)
     expect(Math.abs(f.y - b.y)).toBeLessThan(out.cardHeight * 0.2)
+    // without row sharing the lands stay behind, however wide the board
+    const apart = layoutBattlefield(cards, opts({ width: 1200, height: 300, shareRows: false }))
+    expect(apart.placed.get(cards[1].id)!.y).toBeGreaterThan(apart.placed.get(cards[0].id)!.y + apart.cardHeight * 0.9)
   })
 
   it('fans only the top four cards of a large pile and keeps the cards inside the board', () => {

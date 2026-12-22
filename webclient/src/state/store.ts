@@ -1,3 +1,4 @@
+import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
@@ -103,7 +104,7 @@ export interface SeatOptions {
   type: string
   skill: number
   /** bracket 0 is any, -1 the bracket of the creator's deck */
-  deck: { source: 'same' } | { source: 'text'; text: string } | { source: 'random' | 'precon'; bracket: number; colors: string }
+  deck: { source: 'same' } | { source: 'text'; text: string } | { source: 'random' | 'precon'; bracket: number; colors: string } | { source: 'sealed'; set: string }
 }
 
 /** another XMage server, signed in on through the gateway */
@@ -142,6 +143,15 @@ export interface CreateTableOptions {
   edhPowerLevel?: number
   /** the brackets a commander table allows: 2 for 1-2, 3, 4 for 4-5 */
   brackets?: number[]
+  /** a gauntlet game: the life you kept from the last one, only at a table of computers */
+  life?: number
+}
+
+/** A friend asks you to their table. */
+export interface FriendInvite {
+  name: string
+  tableId: string
+  table: string
 }
 
 interface Store {
@@ -206,6 +216,11 @@ interface Store {
   /** the last table again with the same people: the first to ask makes it, the others take their seats */
   rematch: (tableId: string) => Promise<void>
   rematchOffer: RematchOffer | null
+  /** a registered player's friends; null until asked for */
+  friends: Friends | null
+  friendInvite: FriendInvite | null
+  /** friends, friendAsk, friendAnswer or friendEnd: each answers with the new list */
+  friendCall: (what: string, payload?: Record<string, unknown>) => Promise<void>
   /** asks the engine why a card in the hand cannot be played now, and shows it with the prompt */
   whyNot: (cardId: string) => Promise<void>
   /** the finished games of a registered player, newest last; null until asked for */
@@ -712,6 +727,12 @@ let reactionKey = 0
         playKey('ping')
         return
       }
+      case 'friends':
+        set({ friends: (env.payload as { friends: Friends }).friends })
+        return
+      case 'friendInvite':
+        if (!useMuted.getState().names.includes((env.payload as FriendInvite).name)) set({ friendInvite: env.payload as FriendInvite })
+        return
       case 'rematch':
         set({ rematchOffer: env.payload as RematchOffer })
         return
@@ -880,6 +901,8 @@ let reactionKey = 0
     deckText: readDeck(),
     lastTable: null,
     rematchOffer: null,
+    friends: null,
+    friendInvite: null,
     record: null,
     deckPreview: null,
     game: null,
@@ -979,7 +1002,7 @@ let reactionKey = 0
       if (get().remote) {
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
       } else client.close()
-      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, record: null })
+      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, friends: null, friendInvite: null, record: null })
     },
 
     clearError: () => set({ error: null }),
@@ -1040,6 +1063,10 @@ let reactionKey = 0
       } catch (e) {
         fail(e)
       }
+    },
+
+    async friendCall(what, payload = {}) {
+      set({ friends: (await client.call<{ friends: Friends }>(what, payload)).friends })
     },
 
     async whyNot(cardId) {
