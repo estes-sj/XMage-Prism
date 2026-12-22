@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../../protocol/messages'
-import { combatSummary, incoming } from './combat'
+import { combatSummary, inDamage, incoming } from './combat'
 
 const creature = (id: string, power: string, damage = 0, rules: string[] = []) => ({ id, name: id, power, rules, permanent: { damage } }) as unknown as Card
 const game = (step: string, mine: Card[], theirs: Card[], life = 20) =>
@@ -36,4 +36,8 @@ describe('incoming', () => {
     expect(incoming(at('COMBAT_DAMAGE'), 'them')).toBe(0)
     expect(incoming(at('DECLARE_BLOCKERS'), 'me')).toBe(0)
   })
+})
+
+it('knows the damage steps, and a game that has no step yet', () => {
+  expect(['COMBAT_DAMAGE', 'FIRST_COMBAT_DAMAGE', 'DECLARE_BLOCKERS', null, undefined].map(inDamage)).toEqual([true, true, false, false, false])
 })

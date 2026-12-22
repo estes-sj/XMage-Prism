@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 
-/** A short move the page effects ask of a card on the 3D table: a lunge, a hop, a step to face an attacker, a change of size. */
+/** A short move the page effects ask of a card on the 3D table: a lunge, a shove back, a hop, a step to face an attacker, a change of size. */
 export interface Nudge {
-  kind: 'lunge' | 'hop' | 'step' | 'swell' | 'sag' | 'rise' | 'slam'
+  kind: 'lunge' | 'shove' | 'hop' | 'step' | 'swell' | 'sag' | 'rise' | 'slam'
   /** performance.now() when it starts */
   start: number
   ms: number
-  /** how far a step goes sideways, in table units */
+  /** how far a step goes sideways, in table units; how hard a lunge or a shove is, 0 to 1 */
   dx?: number
 }
 
@@ -25,8 +25,14 @@ export function nudgeOffset(kind: Nudge['kind'], u: number, dx = 0): typeof REST
   if (u <= 0 || u >= 1) return kind === 'rise' && u <= 0 ? { ...REST, shade: 0.35 } : REST
   const arc = Math.sin(Math.PI * u)
   switch (kind) {
-    case 'lunge':
-      return { ...REST, y: 0.5 * arc, z: -1.6 * arc }
+    case 'lunge': {
+      // draws back first, further for a heavy one
+      const back = u < 0.24 ? Math.sin((Math.PI * u) / 0.24) * (0.12 + 0.5 * dx) : 0
+      return { ...REST, y: 0.5 * arc, z: -1.6 * (u < 0.24 ? 0 : Math.sin((Math.PI * (u - 0.24)) / 0.76) ** 0.8) + back }
+    }
+    case 'shove':
+      // back, then a step forward to hit in return
+      return { ...REST, y: 0.1 * arc, z: (0.12 + 0.6 * dx) * Math.sin(2 * Math.PI * u ** 0.7) * (1 - u / 2) }
     case 'hop':
       return { ...REST, y: 0.9 * arc }
     case 'step': {

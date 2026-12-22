@@ -218,6 +218,7 @@ test.describe('deck editor', () => {
     await expect(page.locator('[data-testid=deck-deck] .dpile-card')).toHaveCount(3)
 
     // the badge in the deck swaps that entry's printing
+    await page.locator('[data-testid=deck-deck] .dpile-card').first().hover({ position: { x: 30, y: 8 } })
     await page.locator('[data-testid=deck-deck] .dpile-card').first().getByRole('button', { name: /prints: pick a printing of Forest$/ }).click()
     await picker.locator('.print.current').waitFor()
     await picker.locator('.print:not(.current)').nth(10).click()

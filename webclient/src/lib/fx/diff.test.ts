@@ -211,6 +211,38 @@ describe('diffGame', () => {
     expect(kinds(diffGame(base, died))).not.toContain('mill')
   })
 
+  it('says what killed a creature: a burning spell, a destroying one, or combat with deathtouch', () => {
+    const killedBy = (rule: string, log: string[] = []) => {
+      const before = clone(base)
+      const them = before.players.find((p) => !p.you)!
+      const dead = them.battlefield.find((c) => c.types.includes('Creature'))!
+      before.stack = [{ ...before.hand[0], id: 'spell', name: 'Spell', rules: [rule], targets: [dead.id] }]
+      const next = clone(before)
+      next.stack = []
+      const owner = next.players.find((p) => !p.you)!
+      owner.battlefield = owner.battlefield.filter((c) => c.id !== dead.id)
+      owner.graveyard.push(dead)
+      return diffGame(before, next, log).find((e) => e.kind === 'leave')
+    }
+    expect(killedBy('Spell deals 3 damage to any target.')).toMatchObject({ to: 'graveyard', cause: 'fire' })
+    expect(killedBy('Destroy target creature.')).toMatchObject({ cause: 'blade' })
+    expect(killedBy('Target creature gets -3/-3 until end of turn.')).toMatchObject({ cause: 'touch' })
+    expect(killedBy('Draw a card.')).not.toHaveProperty('cause')
+
+    const fight = clone(base)
+    const [me, them] = [fight.players.find((p) => p.you)!, fight.players.find((p) => !p.you)!]
+    const [mine, theirs] = [me, them].map((p) => p.battlefield.find((c) => c.types.includes('Creature'))!)
+    mine.rules = ['Deathtouch']
+    fight.step = 'DECLARE_BLOCKERS'
+    fight.combat = [{ defenderId: them.id, defenderName: them.name, blocked: true, attackers: [mine.id], blockers: [theirs.id] }]
+    const over = clone(fight)
+    over.step = 'COMBAT_DAMAGE'
+    const loser = over.players.find((p) => !p.you)!
+    loser.battlefield = loser.battlefield.filter((c) => c.id !== theirs.id)
+    loser.graveyard.push(theirs)
+    expect(diffGame(fight, over).find((e) => e.kind === 'leave')).toMatchObject({ cause: 'touch' })
+  })
+
   it('tells a sacrifice from a death, by the log', () => {
     const next = clone(base)
     const them = next.players.find((p) => !p.you)!

@@ -132,8 +132,15 @@ export function cardPicture(g: CanvasRenderingContext2D, b: Spot, img: HTMLImage
   g.beginPath()
   g.rect(-w / 2, -h / 2, w, h * (1 - cut))
   g.clip()
-  if (img?.complete && img.naturalWidth) g.drawImage(img, -w / 2, -h / 2, w, h)
-  else {
+  if (img?.complete && img.naturalWidth) {
+    g.drawImage(img, -w / 2, -h / 2, w, h)
+    // the page draws an old white border black with an element beside the picture
+    if (img.parentElement?.querySelector(':scope > .black-border')) {
+      const e = w * 0.047
+      g.fillStyle = '#0d0c0a'
+      for (const [x, y, ew, eh] of [[-w / 2, -h / 2, w, e], [-w / 2, h / 2 - e, w, e], [-w / 2, -h / 2, e, h], [w / 2 - e, -h / 2, e, h]]) g.fillRect(x, y, ew, eh)
+    }
+  } else {
     g.fillStyle = '#2a2219'
     g.fillRect(-w / 2, -h / 2, w, h)
     g.strokeStyle = '#8a6d3b'

@@ -57,6 +57,7 @@ test('the printing, token art and Randomize prints windows', async ({ page }) =>
   await imp.getByRole('button', { name: 'Replace deck' }).click()
   await expect(page.getByTestId('deck-tokens')).toBeVisible()
   await scan(page, 'deck editor with the Tokens panel')
+  await page.locator('[data-testid=deck-deck] .dpile-card').first().hover({ position: { x: 30, y: 8 } })
   await page.locator('[data-testid=deck-deck] .dpile-card').first().getByRole('button', { name: /prints: pick a printing of/ }).click()
   await expect(page.getByTestId('print-picker').locator('.print').first()).toBeVisible()
   await scan(page, 'print picker')

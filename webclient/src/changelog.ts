@@ -32,6 +32,13 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      feature('Hits have weight: an attacker draws back before it strikes, the target is pushed and strikes in return, and a big creature throws dust. Arrows step back while the blows land.'),
+      feature('Creatures die the way they were killed: fire burns the card, a blade parts it, deathtouch turns it grey, and a sacrifice gives itself up as light.'),
+      feature('A spell wears its colours as you cast it: embers for red, drops for blue, leaves for green, smoke for black and rays for white.'),
+      feature('Life outside combat can be felt: a loss knocks the shield, a gain rises through it, and drained life crosses the table to whoever gains it.'),
+      feature('Every card you draw leaves the library on its own, lands press into the felt with a breath of their colour, and equipment closes round its creature with a gold line.'),
+      fix('Two +1/+1 counters say +2/+2 above the card instead of “+2 +1/+1” across it.'),
+      fix('An old card with a black border keeps it while it is exiled, returned to hand or destroyed.'),
       feature('The gauntlet: five computers in a row with the deck you have loaded, each stronger than the last. Your life carries over, you may change five cards between games, and one loss ends it.'),
       feature('Sealed against computers: open six packs of a set, build forty cards or let the page build them, and play three computers that did the same.'),
       feature('Friends, for registered names: ask a player by name, see who is here and at which table, and invite them to yours.'),

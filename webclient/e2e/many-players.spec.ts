@@ -53,7 +53,7 @@ for (const total of [4, 5, 6, 8]) {
     // a few turns with everybody playing, then a concession ends it
     await playUntil([page], async () => (await turnOf(page)) >= total + 1, 240_000)
     await concede(page)
-    await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 60_000 })
+    await expect(page.getByTestId('game-over')).toContainText('You left on turn', { timeout: 60_000 })
   })
 }
 

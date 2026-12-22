@@ -3,6 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { BoxGeometry, ConeGeometry, Quaternion, QuadraticBezierCurve3, TubeGeometry, Vector3 } from 'three'
 import type { Game } from '../../../protocol/messages'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
+import { inDamage } from '../../../lib/fx/combat'
 import { seatColors } from '../../../lib/seats'
 import { stackOwner } from '../../../lib/stackOwner'
 import { useSettings } from '../../../lib/useSettings'
@@ -146,10 +147,12 @@ export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
     return () => clearTimeout(settle)
   }, [state, enabled, colored, pick, prompt, seen, get, stackX])
 
+  // the arrows step back while the blows land, as on the flat board
+  const struck = motionOn() && inDamage(state.step)
   return (
     <>
       {arrows.map((a) => (
-        <ArcArrow key={a.id} kind={a.kind} color={a.color} from={a.from} to={a.to} faded={!!hover && a.stack !== hover} />
+        <ArcArrow key={a.id} kind={a.kind} color={a.color} from={a.from} to={a.to} faded={(!!hover && a.stack !== hover) || (struck && (a.kind === 'attack' || a.kind === 'block'))} />
       ))}
     </>
   )

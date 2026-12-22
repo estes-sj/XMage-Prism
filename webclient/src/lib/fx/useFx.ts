@@ -203,7 +203,7 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
     })
     return { cards }
   }
-  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || !!event.card.token)) || event.kind === 'transform') {
+  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || !!event.card.token || !!event.cause || !!event.sacrificed)) || event.kind === 'transform') {
     const spot = cardAt(event.id)
     return spot ? { spot, img: in3d() ? pictureFor(event.kind === 'leave' || event.kind === 'transform' ? event.card : null) : pictureOf(cardEl(event.id)) } : {}
   }

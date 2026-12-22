@@ -17,8 +17,8 @@ export type FxEvent =
    * back from, `copyOf` the permanent it copies
    */
   | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null; grave?: string; copyOf?: string }
-  /** `sacrificed` when the log says its controller sacrificed it */
-  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean }
+  /** `sacrificed` when the log says its controller sacrificed it; `cause` what killed it, where the update shows it */
+  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean; cause?: 'fire' | 'blade' | 'touch' }
   /** a permanent went to another player's battlefield (control changed), keeping its id */
   | { kind: 'control'; id: string; card: Card; from: string; to: string }
   /** a player scried or surveilled (from the game log: a scry changes nothing the table shows) */
@@ -197,7 +197,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
               ? 'hand'
               : 'other'
     const sacrificed = to === 'graveyard' && said(log, player.name, ` sacrificed ${card.name}`)
-    out.push({ kind: 'leave', id, card, playerId: player.id, to, ...(sacrificed && { sacrificed }) })
+    const cause = to === 'graveyard' && !sacrificed ? causeOf(id, card, prev, next, prevField, out) : undefined
+    out.push({ kind: 'leave', id, card, playerId: player.id, to, ...(sacrificed && { sacrificed }), ...(cause && { cause }) })
   }
 
   for (const p of next.players) {
@@ -322,6 +323,17 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     }
   }
   return aggregate(out)
+}
+
+/** what killed a permanent: combat (deathtouch leaves its own mark), or a spell of this update that burns or destroys */
+function causeOf(id: string, card: Card, prev: Game, next: Game, prevField: ReturnType<typeof battlefieldIndex>, out: FxEvent[]): 'fire' | 'blade' | 'touch' | undefined {
+  const foes = DAMAGE_STEPS.has(next.step) ? prev.combat.flatMap((g) => (g.attackers.includes(id) ? g.blockers : g.blockers.includes(id) ? g.attackers : [])) : []
+  if (foes.length) return foes.some((f) => prevField.get(f) && hasKeyword(prevField.get(f)!.card, 'deathtouch')) ? 'touch' : 'blade'
+  const spell = out.find((e): e is Extract<FxEvent, { kind: 'resolve' }> => e.kind === 'resolve' && (e.targets.includes(id) || e.mass))
+  if (spell?.look === 'damage') return 'fire'
+  if (spell?.look === 'destroy') return 'blade'
+  // shrunk away: -1/-1 effects take its toughness and nothing else touched it
+  return spell && card.types.includes('Creature') && /-\d+\/-\d+|-x\/-x/i.test(spell.card.rules.join()) ? 'touch' : undefined
 }
 
 /** a keyword of its own in the card's rules ("Trample", "First strike, lifelink"), not one it only mentions */

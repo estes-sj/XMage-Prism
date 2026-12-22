@@ -100,3 +100,6 @@ export function incoming(game: Pick<Game, 'combat' | 'step' | 'players'>, player
 
 /** The combat damage summary on screen: it stays until you next answer the engine, unless you pin it. */
 export const useCombatSummary = create<{ summary: Summary | null; pinned: boolean; turn: number }>(() => ({ summary: null, pinned: false, turn: 0 }))
+
+/** the blows are landing; a game that has just started has no step yet, whatever the type says */
+export const inDamage = (step: string | null | undefined) => !!step?.endsWith('COMBAT_DAMAGE')

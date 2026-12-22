@@ -3,6 +3,7 @@ import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { motionOn, useFx } from '../../lib/fx/useFx'
+import { inDamage } from '../../lib/fx/combat'
 import { useSeatColor } from '../../lib/seats'
 import { stackOwner } from '../../lib/stackOwner'
 import { isDefenderPrompt } from './declare'
@@ -138,6 +139,8 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
     }
   }, [game, enabled, root, color, prompt, pick, seen])
 
+  // the blows are landing: what attacks what has been said, and the arrows would cover the hits
+  const struck = motionOn() && inDamage(game?.step)
   if (arrows.length === 0) return null
 
   return (
@@ -145,7 +148,7 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
       {arrows.map((a, i) => {
         const mx = (a.x1 + a.x2) / 2
         const my = (a.y1 + a.y2) / 2 - Math.min(80, Math.hypot(a.x2 - a.x1, a.y2 - a.y1) / 5)
-        const faded = hover && a.stack !== hover
+        const faded = (hover && a.stack !== hover) || (struck && (a.kind === 'attack' || a.kind === 'block'))
         return (
           <g key={a.id} className={`arrow-group ${a.kind} ${faded ? 'faded' : ''} ${hover && a.stack === hover ? 'lit-src' : ''}`} style={{ '--c': a.color } as CSSProperties}>
             {/* a block ends in a flat bar, so it never reads as an attack */}
