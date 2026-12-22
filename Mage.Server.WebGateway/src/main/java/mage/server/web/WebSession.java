@@ -191,7 +191,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "react", "record", "recordAdd", "replayKeep", "rematch", "whyNot");
+            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -708,6 +708,7 @@ final class WebSession {
             case "look":
                 sleeve = lookId(payload, "sleeve");
                 mat = lookId(payload, "mat");
+                frame = lookId(payload, "frame");
                 if (inGame != null) broadcastLooks(inGame);
                 reply(id, p -> p.put("kept", true));
                 break;
@@ -722,6 +723,21 @@ final class WebSession {
                     p.put("gameId", game.toString());
                     p.put("name", userName);
                     p.put("code", code);
+                }));
+                reply(id, p -> p.put("sent", true));
+                break;
+            }
+            // ---- a player points at a card, a spell or a player: everyone at the table sees which one ----
+            case "point": {
+                UUID game = toyGameOf(payload);
+                UUID at = uuid(payload, "id");
+                long now = System.currentTimeMillis();
+                if (now - lastPoint < 700) throw new IllegalArgumentException("One moment between two cards.");
+                lastPoint = now;
+                WebGateway.sessions.values().stream().filter(s -> game.equals(s.inGame)).forEach(s -> s.send("point", p -> {
+                    p.put("gameId", game.toString());
+                    p.put("name", userName);
+                    p.put("id", at.toString());
                 }));
                 reply(id, p -> p.put("sent", true));
                 break;
@@ -823,6 +839,11 @@ final class WebSession {
                 server.replayStart(openReplay(payload), sessionId);
                 reply(id, p -> p.put("sent", true));
                 break;
+            case "replayTimeline": {
+                UUID game = openReplay(payload);
+                reply(id, p -> p.set("timeline", Json.MAPPER.valueToTree(ReplayTimeline.of(game))));
+                break;
+            }
             case "replayNext":
                 server.replayNext(openReplay(payload), sessionId);
                 reply(id, p -> p.put("sent", true));
@@ -1293,7 +1314,9 @@ final class WebSession {
     /** the look this player chose for their seat: ids from the page's lists, drawn by the page */
     private volatile String sleeve = "";
     private volatile String mat = "";
+    private volatile String frame = "";
     private volatile long lastReaction;
+    private volatile long lastPoint;
     /** how many reactions the page knows, REACTIONS in lib/reactions.ts */
     private static final int REACTIONS = 6;
 
@@ -1306,7 +1329,7 @@ final class WebSession {
     private static void broadcastLooks(UUID gameId) {
         List<WebSession> here = WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).collect(java.util.stream.Collectors.toList());
         ObjectNode looks = Json.MAPPER.createObjectNode();
-        here.stream().filter(s -> s.toyPlayer).forEach(s -> looks.putObject(s.userName).put("sleeve", s.sleeve).put("mat", s.mat));
+        here.stream().filter(s -> s.toyPlayer).forEach(s -> looks.putObject(s.userName).put("sleeve", s.sleeve).put("mat", s.mat).put("frame", s.frame));
         here.forEach(s -> s.send("looks", p -> {
             p.put("gameId", gameId.toString());
             p.set("looks", looks.deepCopy());

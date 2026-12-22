@@ -10,6 +10,7 @@ import { play, playKey } from '../lib/sounds'
 import { tell, type Story } from '../lib/matchStory'
 import { formatName } from '../lib/plainWords'
 import { useMuted } from '../lib/reactions'
+import { addMark } from '../lib/marks'
 import { playedGame, resultOf } from '../lib/record'
 import { deckNameOf, useDecks } from '../lib/savedDecks'
 import { SAMPLE_DECKS } from '../sampleDecks'
@@ -30,6 +31,7 @@ import {
   type GameEnd,
   type GameEvent,
   type PlayedGame,
+  type ReplayTimeline,
   type SeatLook,
   type Player,
   type Prompt,
@@ -79,6 +81,11 @@ export interface GameSession {
   cardRolls?: Toy[]
   /** the sleeves and mats the players at this table chose, by name */
   looks?: Record<string, SeatLook>
+  /** a card, spell or player somebody points at right now */
+  pointed?: { key: number; id: string; name: string }
+  /** a replay as a line, and which of its states is on screen */
+  timeline?: ReplayTimeline
+  replayAt?: number
   /** what players just said from their seats, gone after a few seconds */
   reactions?: { key: number; name: string; code: number }[]
 }
@@ -216,6 +223,12 @@ interface Store {
   startReplay: (gameId: string) => Promise<void>
   /** one of next, previous or skip (ten steps), or stop to leave the replay */
   replayStep: (step: 'Next' | 'Previous' | 'Skip' | 'Stop') => Promise<void>
+  /** shows this state of the replay */
+  replaySeek: (to: number) => Promise<void>
+  /** shows everyone at the table which card, spell or player you mean */
+  pointAt: (id: string) => Promise<void>
+  /** marks this moment of the game for its replay */
+  markMoment: () => void
   concedeMatch: () => Promise<void>
   sendRoomChat: (message: string) => Promise<void>
   /** answers a `UserRequest` with one of its buttons, or just dismisses it when `action` is null */
@@ -362,7 +375,9 @@ export const useStore = create<Store>((set, get) => {
   let demoSource: { state: Game; prompt: Prompt | null; script?: Script } | null = null
   /** nobody was signed in when the offline game started */
   let demoAlone = false
-  let reactionKey = 0
+  /** the replay state a jump goes to, until it is on screen */
+let seekTo: number | null = null
+let reactionKey = 0
   let gatewayUrl = ''
   // kept in memory only, so a dropped socket can sign back in without asking again
   let loginPassword = ''
@@ -627,8 +642,22 @@ export const useStore = create<Store>((set, get) => {
         return
       }
       case 'REPLAY_INIT':
+        // a jump starts the replay over: its first state is not shown, the wanted one follows
+        if (seekTo !== null && seekTo > 0) {
+          void client.call('replaySkip', { gameId: get().game?.gameId, moves: seekTo - 1 }).catch(fail)
+          return
+        }
+        updateGame((g) => ({ state: internGame(g.state, (env.payload as GameEvent).game as Game), replayAt: 0 }))
+        seekTo = null
+        if (!get().game?.timeline)
+          void client
+            .call<{ timeline: ReplayTimeline }>('replayTimeline', { gameId: get().game?.gameId })
+            // another server has none: the buttons work without it
+            .then(({ timeline }) => updateGame((g) => (g.replay ? { timeline } : {})), () => undefined)
+        return
       case 'REPLAY_UPDATE':
-        updateGame((g) => ({ state: internGame(g.state, (env.payload as GameEvent).game as Game) }))
+        updateGame((g) => ({ state: internGame(g.state, (env.payload as GameEvent).game as Game), replayAt: seekTo ?? (g.replayAt ?? 0) + 1 }))
+        seekTo = null
         return
       case 'REPLAY_DONE':
         updateGame(() => ({ over: true, info: (env.payload as GameEvent).message ?? 'The replay is over' }))
@@ -674,6 +703,13 @@ export const useStore = create<Store>((set, get) => {
         updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, name: said.name, code: said.code }] }))
         setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
         playKey('whisper')
+        return
+      }
+      case 'point': {
+        const p = env.payload as { gameId: string; name: string; id: string }
+        if (get().game?.gameId !== p.gameId || useMuted.getState().names.includes(p.name)) return
+        updateGame(() => ({ pointed: { key: ++reactionKey, id: p.id, name: p.name } }))
+        playKey('ping')
         return
       }
       case 'rematch':
@@ -1081,6 +1117,39 @@ export const useStore = create<Store>((set, get) => {
         fail(e)
       }
       if (step === 'Stop') get().leaveGame()
+    },
+
+    async replaySeek(to) {
+      const game = get().game
+      if (!game?.replay || to === game.replayAt) return
+      const running = seekTo !== null
+      seekTo = to
+      updateGame(() => ({ replayAt: to }))
+      // a jump still on its way takes the new place with it
+      if (running && to > 0) return
+      try {
+        await client.call('replayStart', { gameId: game.gameId })
+      } catch (e) {
+        seekTo = null
+        fail(e)
+      }
+    },
+
+    async pointAt(id) {
+      const { game, username, demo, remote } = get()
+      if (!game) return
+      const local = () => (updateGame(() => ({ pointed: { key: ++reactionKey, id, name: username } })), playKey('ping'))
+      if (demo || remote || game.replay || game.watching) return local()
+      // one too soon after the last is dropped, not explained
+      await client.call('point', { gameId: game.gameId, id }).catch(() => undefined)
+    },
+
+    markMoment() {
+      const g = get().game
+      if (!g?.state || g.replay || g.watching) return
+      const { turn, step } = g.state
+      const fresh = addMark(g.gameId, { turn, step: step ?? '' })
+      set({ notice: { text: fresh ? `Turn ${turn} is marked. The mark shows on the replay.` : 'This moment is marked already.', ok: true, at: Date.now() } })
     },
 
     async stopWatching() {

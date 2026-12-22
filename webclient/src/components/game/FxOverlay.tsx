@@ -21,7 +21,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
-import { entranceBeat, finalBlowBeat } from './fx/moments'
+import { entranceBeat, finalBlowBeat, pointBeat } from './fx/moments'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
 import { introDealt, introDeals } from './GameIntro'
@@ -29,6 +29,7 @@ import { manaPips } from './fx/mana'
 import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, frostBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
 import { hash } from './fx/paint'
 import { cardsMove } from './ArrowsOverlay'
+import { seatColors } from '../../lib/seats'
 import { isForty, shieldLevel } from '../../lib/shield'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
@@ -111,6 +112,13 @@ export const fxIdle = () => !shown && !waitingFx && !running.live.length && !use
  * 3D table, which moves its own cards, only the beats on the canvas play (a wipe, tokens, ...).
  */
 export function FxOverlay({ flat }: { flat: boolean }) {
+  const pointed = useStore((s) => s.game?.pointed)
+  useEffect(() => {
+    if (!pointed) return
+    const { game } = useStore.getState()
+    const by = game?.state?.players.find((p) => p.name === pointed.name)?.id
+    addBeat(pointBeat(pointed.id, (game?.state && by && seatColors(game.state.players, true)[by]) || '#f0c76a'))
+  }, [pointed])
   const flatRef = useRef(flat)
   useEffect(() => {
     flatRef.current = flat

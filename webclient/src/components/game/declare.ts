@@ -31,6 +31,8 @@ export function stepAttackQueue(queue: AttackQueue, game: Game, prompt: Prompt):
 /** An attacker dropped on a player: when the engine then asks whom it attacks, the drop is the answer. */
 export function useDroppedAttacker() {
   const prompt = useStore((s) => s.game?.prompt ?? null)
+  const declaring = useStore((s) => s.game?.state?.step === 'DECLARE_ATTACKERS')
+  useEffect(() => useUi.setState({ attackGroup: [] }), [declaring])
   useEffect(() => {
     const pick = useUi.getState().attackPick
     const game = useStore.getState().game?.state

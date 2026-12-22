@@ -74,6 +74,8 @@ interface UiStore {
   attackPick: { attacker: string; defender: string | null } | null
   /** a shift-clicked pile: its other attackers, declared one per prompt, and the defender picked for the first */
   attackQueue: { ids: string[]; defender: string | null } | null
+  /** creatures gathered with Ctrl and a click while declaring, to drag onto a player together */
+  attackGroup: string[]
   /** All on the stack: pass priority until the stack is down to this size, through new triggers. Null when not running */
   resolveUntil: number | null
   /** how many target prompts in a row the next picked target answers, a number or every one until the stack is empty */
@@ -138,6 +140,7 @@ export const useUi = create<UiStore>((set) => ({
   hoverStack: null,
   attackPick: null,
   attackQueue: null,
+  attackGroup: [],
   setSetupOpen: (setupOpen) => set({ setupOpen }),
   setLogExpanded: (logExpanded) => set({ logExpanded }),
   hiddenHands: [],

@@ -152,10 +152,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         player.you
           ? undefined
           : (e) => {
-              const attacker = e.dataTransfer.getData(ATTACK_DRAG)
+              const [attacker, ...rest] = e.dataTransfer.getData(ATTACK_DRAG).split(',')
               if (!attacker) return
               e.preventDefault()
-              useUi.setState({ attackPick: { attacker, defender: player.id } })
+              useUi.setState({ attackPick: { attacker, defender: player.id }, attackQueue: rest.length ? { ids: rest, defender: player.id } : null, attackGroup: [] })
               void answerUuid(attacker)
             }
       }

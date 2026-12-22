@@ -243,6 +243,18 @@ public final class Dto {
             java.util.Map<String, String> commanders) {
     }
 
+    /** A saved game as a line: how many states it has, the first state of every step, and its big moments. */
+    public record ReplayTimeline(int size, List<ReplayStep> steps, List<ReplayMoment> moments) {
+    }
+
+    /** The first state of a step; player is whose turn it is. */
+    public record ReplayStep(int index, int turn, String step, String player) {
+    }
+
+    /** kind is hit, out, wipe or commander. */
+    public record ReplayMoment(int index, int turn, String kind, String text) {
+    }
+
     /** A finished game on a player's own record: result is won, lost or draw, `deck` the commander or what the deck is called. */
     public record PlayedGame(String gameId, long at, String result, String gameType, String deck, String colors, List<Opponent> opponents, int turns, int hit, String how) {
     }

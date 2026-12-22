@@ -4,6 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import { SKIPS } from './SkipBar'
 import { skipAction } from './useChain'
+import { usePointing, watchPointing } from '../../lib/pointing'
 
 function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable="true"]')
@@ -33,6 +34,15 @@ export function useGameKeys() {
 
       if (lower === 'z' && !e.repeat) {
         setZoom(true)
+        return
+      }
+
+      if (lower === 'a' && !e.shiftKey) {
+        usePointing.setState({ on: true })
+        return
+      }
+      if (lower === 'r' && !e.repeat) {
+        store.markMoment()
         return
       }
 
@@ -97,8 +107,10 @@ export function useGameKeys() {
 
     const onUp = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'z') setZoom(false)
+      if (e.key.toLowerCase() === 'a') usePointing.setState({ on: false })
     }
-    const onBlur = () => setZoom(false)
+    const onBlur = () => (setZoom(false), usePointing.setState({ on: false }))
+    const stopPointing = watchPointing()
 
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)
@@ -107,6 +119,7 @@ export function useGameKeys() {
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
       window.removeEventListener('blur', onBlur)
+      stopPointing()
     }
   }, [])
 }

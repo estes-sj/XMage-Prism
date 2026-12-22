@@ -32,6 +32,12 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      feature('Replays have a timeline: the whole game as one line with its turns and big moments (heavy hits, commanders, players going out). Press anywhere on it to jump there.'),
+      feature('Mark a moment: press R in a game, or use the game menu, and a flag shows on the replay’s timeline.'),
+      feature('Point at a card: hold A and press a card, a spell or a player, and everyone at the table sees a ring in your colour round it. On a phone it is in the game menu.'),
+      feature('Since your last turn: with two or more opponents, a line at the start of your turn says what they added, what you lost and how your life changed. Press it for the cards.'),
+      feature('Attack as a group: hold Ctrl and click creatures while you declare attackers, then drag one onto a player and all of them attack that player.'),
+      feature('A sound button in the top line of the table: press to mute, hold for the volume.'),
       feature('Every colour of spell has its own casting voice: a chime for white, water for blue, a low hum for black, a spark for red, wood for green. A spell of two colours has both.'),
       feature('A commander makes an entrance: its first cast writes its name across the table and plays a theme of its own, made from its colours. Later casts show the name for a moment.'),
       feature('The hit that ends a game slows down, the table leans in and the life shield bursts, before the result shows.'),

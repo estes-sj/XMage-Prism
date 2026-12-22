@@ -217,6 +217,29 @@ export interface FinishedMatch {
     commanders?: { [index: string]: string } | null;
 }
 
+/** A saved game as a line: how many states it has, the first state of every step, and its big moments. */
+export interface ReplayTimeline {
+    size: number;
+    steps: ReplayStep[];
+    moments: ReplayMoment[];
+}
+
+/** The first state of a step; player is whose turn it is. */
+export interface ReplayStep {
+    index: number;
+    turn: number;
+    step: string;
+    player: string;
+}
+
+/** kind is hit, out, wipe or commander. */
+export interface ReplayMoment {
+    index: number;
+    turn: number;
+    kind: string;
+    text: string;
+}
+
 /** A finished game on a player's own record. */
 export interface PlayedGame {
     gameId: string;

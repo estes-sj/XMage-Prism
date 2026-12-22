@@ -16,7 +16,7 @@ const GROUPS: [string, [string, string][]][] = [
       ['F3 · X', 'Stop skipping'],
     ],
   ],
-  ['Zones and log', [['1 to 9', 'Pick which opponent Shift+G, K and C open'], ['G · Shift+G', 'Your graveyard · the opponent’s'], ['K · Shift+K', 'Your exile · the opponent’s'], ['C', 'Your command zone'], ['L', 'Switch the log and chat'], ['?', 'This list']]],
+  ['Zones and log', [['A (hold)', 'Press a card to show everyone which one you mean'], ['R', 'Mark this moment for the replay'], ['1 to 9', 'Pick which opponent Shift+G, K and C open'], ['G · Shift+G', 'Your graveyard · the opponent’s'], ['K · Shift+K', 'Your exile · the opponent’s'], ['C', 'Your command zone'], ['L', 'Switch the log and chat'], ['?', 'This list']]],
   ['3D table', [['H', 'Back to your seat'], ['V · B', 'Look from above · at your battlefield'], ['F', 'Look at the next opponent'], ['O', 'Free orbit on or off'], ['Middle drag', 'Turn the camera anywhere, H to go back']]],
 ]
 

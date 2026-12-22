@@ -156,3 +156,150 @@
     transition: none;
   }
 }
+
+/* ---------- pointing, sound, recap ---------- */
+body.pointing,
+body.pointing * {
+  cursor: crosshair !important;
+}
+.card-tile.grouped {
+  outline: 2px dashed var(--acc-hi);
+  outline-offset: 2px;
+}
+.sound-btn {
+  position: relative;
+  display: inline-flex;
+}
+.sound-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #4a3f28);
+  border-radius: 8px;
+  background: #15120c;
+}
+.sound-pop input {
+  width: 140px;
+}
+.sound-pop output {
+  min-width: 3.2em;
+  text-align: right;
+  font-size: 12px;
+}
+.recap {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 64px;
+  translate: -50% 0;
+  display: flex;
+  max-width: min(720px, calc(100vw - 24px));
+  border: 1px solid #6b5a33;
+  border-radius: 8px;
+  background: #14110b;
+  box-shadow: 0 8px 24px #000a;
+}
+.fx-on .recap {
+  /* after the turn ribbon, which slides through the same place */
+  animation: recap-in 0.3s 1.5s ease-out backwards;
+}
+@keyframes recap-in {
+  from {
+    opacity: 0;
+    translate: -50% -8px;
+  }
+}
+.recap button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.recap-text {
+  padding: 9px 4px 9px 14px;
+  text-align: left;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+  text-transform: none;
+  color: var(--ink, #e8dfcc);
+  opacity: 1;
+}
+.recap-text b {
+  color: var(--acc-hi);
+  margin-right: 4px;
+}
+.recap-close {
+  min-width: 36px;
+  font-size: 17px;
+}
+
+/* ---------- a replay as a line ---------- */
+.replay-dock {
+  flex-wrap: wrap;
+}
+.timeline {
+  position: relative;
+  flex: 1 1 340px;
+  min-width: 0;
+  margin: 0 14px;
+}
+.timeline input {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+.tl-moments,
+.tl-turns {
+  position: relative;
+  height: 20px;
+  /* the thumb's middle runs from half its width in, to half its width before the end */
+  margin: 0 8px;
+}
+.tl-turns {
+  height: 14px;
+}
+.tl-turns span {
+  position: absolute;
+  translate: -50% 0;
+  font-size: 11px;
+  color: var(--muted, #a99c80);
+}
+.timeline .tl-moment {
+  position: absolute;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #14110b;
+  box-shadow: none;
+  color: #d9b45c;
+}
+.timeline .tl-moment:is(:hover, :focus-visible) {
+  z-index: 1;
+  background: #3a2f18;
+}
+.tl-moment.hit {
+  color: #ff9587;
+}
+.tl-moment.out {
+  color: #ee6464;
+}
+.tl-moment.mark {
+  color: #8fc7ec;
+}
+.phone .replay-dock .timeline {
+  flex-basis: 100%;
+  margin: 0 4px;
+}

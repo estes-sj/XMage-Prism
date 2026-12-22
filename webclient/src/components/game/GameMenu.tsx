@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
+import { usePointing } from '../../lib/pointing'
 import type { Settings } from '../../protocol/messages'
 import { SavedBoards } from './SavedBoards'
 import { fitInView } from '../../lib/fitInView'
@@ -88,6 +89,13 @@ export function GameMenu() {
                 setHolding(!holding)
                 void act(holding ? 'UNHOLD_PRIORITY' : 'HOLD_PRIORITY', null, true)
               })}
+              {check('Sound', ui.sound, () => setUi({ sound: !ui.sound }))}
+              <button className="menu-item" onClick={() => (setOpen(false), useStore.getState().markMoment())} data-testid="mark-moment">
+                Mark this moment for the replay
+              </button>
+              <button className="menu-item" onClick={() => (setOpen(false), usePointing.setState({ once: true }))} data-testid="point-once">
+                Point at a card, for everyone
+              </button>
               <div className="menu-sep">Mana</div>
               {check('Tap lands to pay automatically', ui.autoTapLands, () => setUi({ autoTapLands: !ui.autoTapLands }))}
               {check('Pay from the mana pool automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}

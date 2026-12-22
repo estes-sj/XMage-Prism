@@ -28,6 +28,8 @@ import { Hand, HandWindow } from './Hand'
 import { placedAs, usePaying } from '../../lib/autoTap'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
+import { RecapLine } from './RecapLine'
+import { SoundButton } from './SoundButton'
 import { PhaseRail } from './PhaseRail'
 import { ForgeDefs } from './forge'
 import { PlayerPanel } from './PlayerPanel'
@@ -325,6 +327,7 @@ export function GameScreen() {
             Board
           </button>
         )}
+        <SoundButton />
         <button className="icon-btn" title="Save a picture of the screen" aria-label="Screenshot" disabled={shooting} onClick={() => void shoot()} data-testid="screenshot">
           <CameraIcon size={17} />
         </button>
@@ -464,6 +467,7 @@ export function GameScreen() {
       {/* the 3D table draws its own arrows in the scene */}
       {view !== '3d' && <ArrowsOverlay root={root} />}
       <FxOverlay flat={view !== '3d'} />
+      <RecapLine />
       <ZoomOverlay />
       <CardPreview />
       <PromptDialogs />

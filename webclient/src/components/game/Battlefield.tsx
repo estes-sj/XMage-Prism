@@ -48,6 +48,7 @@ interface CellProps {
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
 const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, next, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
+  const grouped = useUi((s) => declares && s.attackGroup.includes(card.id))
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
   // a compact tile is only tilted, and dimmed by its class
@@ -62,6 +63,7 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       blocking={blocking}
       stacked={stacked}
       compact={compact}
+      className={grouped ? 'grouped' : undefined}
       // a card that can be clicked is raised above the rest of its stack, so the part of a pile you see is the part you can use
       // the turn is its own property, so tapping can overshoot while moving to a new place does not; the origin moves with
       // the place, so the card still turns and scales about its own centre
@@ -69,6 +71,11 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       onClick={
         uuid
           ? (e: MouseEvent) => {
+              if (declares && !attacking && (e.ctrlKey || e.metaKey)) {
+                const group = useUi.getState().attackGroup
+                useUi.setState({ attackGroup: grouped ? group.filter((id) => id !== card.id) : [...group, card.id] })
+                return
+              }
               // shift-click a pile while declaring: every creature in it attacks, the clicked one first
               const rest = declares && e.shiftKey && pile && !attacking ? pile.filter((id) => id !== uuid) : []
               useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
@@ -80,7 +87,7 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
           : undefined
       }
       // an attacker can be dragged onto the player it should attack
-      drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: uuid } : null}
+      drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: grouped ? [uuid, ...useUi.getState().attackGroup.filter((id) => id !== uuid)].join(',') : uuid } : null}
       exiled={exiledCount ? { count: exiledCount, open: () => useUi.getState().openZone({ playerId, zone: 'exileZone', name: exiledZone }) } : undefined}
     />
   )
