@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../../lib/richText'
-import { lostOrder, lostPattern, outcome } from './GameEndDialog'
+import { leftEarly, lostOrder, lostPattern, outcome } from './GameEndDialog'
 import { endCast } from './intro/end'
 import { seatOrder } from './intro/start'
 import type { GameEnd } from '../../protocol/dto'
@@ -23,6 +23,13 @@ describe('the ending', () => {
     expect(outcome(end(true, 'You won the game'))).toBe('won')
     expect(outcome(end(false, 'You lost the game'))).toBe('lost')
     expect(outcome(end(false, 'The game is a draw'))).toBe('draw')
+  })
+
+  it('names no winner when you leave a game of three or more', () => {
+    const conceded = (players: number, loses = 0) => ({ won: false, gameInfo: 'You lost', loses, players: Array(players) }) as unknown as GameEnd
+    expect(leftEarly(conceded(4))).toBe(true)
+    expect(leftEarly(conceded(2))).toBe(false)
+    expect(leftEarly(conceded(4, 1))).toBe(false)
   })
 
   it('reads who lost and in what order from the log', () => {

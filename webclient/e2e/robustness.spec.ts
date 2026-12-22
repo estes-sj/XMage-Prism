@@ -44,7 +44,7 @@ test('signing in with the same name in a second tab leaves one working tab and n
   const two = await (await browser.newContext()).newPage()
   two.on('dialog', (d) => void d.accept())
   await two.goto('/')
-  await two.getByPlaceholder(/letters, digits/).fill(name)
+  await two.getByPlaceholder('Pick any name').fill(name)
   await two.getByRole('button', { name: 'Enter the lobby' }).click()
   // either the server hands the name (and its game) to the new tab, or it refuses the new one with a reason
   await expect

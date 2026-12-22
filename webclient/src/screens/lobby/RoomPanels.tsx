@@ -4,7 +4,8 @@ import { artByName } from '../../images/resolver'
 import { formatName, matchLine, matchPlayers, turnsText } from '../../lib/plainWords'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useFlip } from '../../lib/useFlip'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { foldDoors } from '../../lib/doors'
 import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
@@ -15,7 +16,8 @@ import { artFor } from './TablesPanel'
 
 /** The main room's chat, shared by everyone signed in. */
 export function RoomChat() {
-  const chat = useStore((s) => s.roomChat)
+  const all = useStore((s) => s.roomChat)
+  const chat = useMemo(() => foldDoors(all), [all])
   const send = useStore((s) => s.sendRoomChat)
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)

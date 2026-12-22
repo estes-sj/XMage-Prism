@@ -253,7 +253,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
                     <div className="mini-curve" title="Spells by mana value">
                       {stats.curve.map((n, i) => (
                         <div key={i}>
-                          <span style={{ height: `${(n / top) * 100}%` }} />
+                          <span style={{ height: `calc((100% - 1.7em) * ${n / top})` }} />
                           {i === 7 ? '7+' : i}
                         </div>
                       ))}

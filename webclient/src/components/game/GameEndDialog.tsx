@@ -28,6 +28,12 @@ const winners = (end: GameEnd, how: Outcome) => {
   return how === 'won' ? end.players.filter((p) => p.you).map((p) => p.name) : how === 'lost' && others.length === 1 ? [others[0].name] : []
 }
 
+/**
+ * You left while two or more others played on: the engine still ends the game for you, but nobody has won it. A match lost
+ * without a lost game is one conceded.
+ */
+export const leftEarly = (end: GameEnd) => outcome(end) === 'lost' && end.loses === 0 && end.players.length > 2
+
 /** The players of a finished game by index, in the order the log says they lost. */
 export function lostOrder(names: string[], log: string[]): number[] {
   const order: number[] = []
@@ -53,14 +59,16 @@ function GameOutro({ gameId, end, log, card, skipped }: { gameId: string; end: G
   useEffect(() => {
     if (!host.current) return
     const how = outcome(end)
-    const cast = endCast(how, end.players, lostOrder(end.players.map((p) => p.name), log))
+    const left = leftEarly(end)
+    const me = Math.max(0, end.players.findIndex((p) => p.you))
+    const cast = left ? { heroes: [me], from: -1, to: -1, crumble: [], out: [], winner: -1 } : endCast(how, end.players, lostOrder(end.players.map((p) => p.name), log))
     const winner = end.players[cast.winner]
     const still = ended.has(gameId)
     ctl.current = runOutro(host.current, {
       players: end.players.map((p) => ({ id: p.id, name: p.name, avatar: avatarOf(p) })),
       outcome: how,
       cast,
-      who: how === 'draw' ? 'No one wins this game' : winner ? `${winner.name} wins` : '',
+      who: how === 'draw' ? 'No one wins this game' : left ? 'You left the game' : winner ? `${winner.name} wins` : '',
       speed: speed || 1,
       sound: still ? null : sfxBus(),
       card: () => {
@@ -185,7 +193,8 @@ export function GameEndDialog() {
   // the same tree with or without the card, so the animation is not started over when the card comes in
   const showCard = !animated || cardFor === game.gameId
   const how = end ? outcome(end) : null
-  const names = end ? winners(end, how!) : []
+  const left = !!end && leftEarly(end)
+  const names = end && !left ? winners(end, how!) : []
   const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
   // the match is over, not only one game of it
   const again = !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
@@ -210,7 +219,7 @@ export function GameEndDialog() {
       {outro}
       {showCard && (
         <Modal
-          title={how ? { won: 'You won', draw: 'A draw', lost: 'You lost' }[how] : 'Game over'}
+          title={left ? (game.story?.turn ? `You left on turn ${game.story.turn}` : 'You left the game') : how ? { won: 'You won', draw: 'A draw', lost: 'You lost' }[how] : 'Game over'}
           testId="game-over"
           className={`end-card ${how ?? ''} ${animated ? 'aside' : ''}`}
           footer={
@@ -245,10 +254,8 @@ export function GameEndDialog() {
         >
           {end ? (
             <>
-              <p className="result-line">
-                <Rich html={end.gameInfo} />
-              </p>
-              <div className="end-match">
+              <p className="result-line">{left ? 'The table as it stood when you left.' : <Rich html={end.gameInfo} />}</p>
+              {!left && <div className="end-match">
                 <b>Match</b>
                 {/* conceding counts no lost game: rings at 0 – 0 would contradict the result */}
                 {how === 'lost' && end.loses === 0 ? <span>Conceded</span> : <>
@@ -258,8 +265,8 @@ export function GameEndDialog() {
                   Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
                 </span>
                 </>}
-              </div>
-              {(end.matchInfo || end.additionalInfo) && (
+              </div>}
+              {!left && (end.matchInfo || end.additionalInfo) && (
                 <p className="muted match-info">
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
@@ -289,25 +296,26 @@ export function GameEndDialog() {
                     <tr>
                       <th>Player</th>
                       <th>Life</th>
-                      <th>Hand</th>
-                      <th>Library</th>
+                      {/* the engine empties the hands and libraries of a table you leave */}
+                      {!left && <th>Hand</th>}
+                      {!left && <th>Library</th>}
                       <th>Board</th>
                     </tr>
                   </thead>
                   <tbody>
                     {end.players.map((p) => {
                       const win = names.includes(p.name)
-                      const out = !win && how !== 'draw'
+                      const out = left ? p.you : !win && how !== 'draw'
                       return (
                         <tr key={p.id} className={win ? 'win' : out ? 'out' : ''}>
                           <td>
                             <img src={avatarOf(p)} alt="" />
                             {p.name}
-                            {win ? <em>Winner</em> : out ? <em>Out</em> : null}
+                            {win ? <em>Winner</em> : out ? <em>{left ? 'Left' : 'Out'}</em> : null}
                           </td>
                           <td>{p.life}</td>
-                          <td>{p.handCount}</td>
-                          <td>{p.libraryCount}</td>
+                          {!left && <td>{p.handCount}</td>}
+                          {!left && <td>{p.libraryCount}</td>}
                           <td>{p.battlefield.length}</td>
                         </tr>
                       )

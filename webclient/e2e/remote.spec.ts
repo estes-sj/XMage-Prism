@@ -11,7 +11,7 @@ async function selfLogin(p: Page, name: string) {
   await p.goto('/')
   await p.getByTestId('server-fold').locator('summary').click()
   await p.getByTestId('server-choice').getByRole('radio', { name: /Self/ }).check()
-  await p.getByPlaceholder(/letters, digits/).fill(name)
+  await p.getByPlaceholder('Pick any name').fill(name)
   await p.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(p.getByText(`Signed in as ${name} on localhost`)).toBeAttached({ timeout: 40_000 })
 }

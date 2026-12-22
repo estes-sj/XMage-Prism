@@ -46,3 +46,37 @@ export function clockTime(at: number): string {
   const d = new Date(at)
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
 }
+
+export interface StoryLine {
+  /** its place in the engine's log */
+  at: number
+  /** a new turn: its number, whose it is, and the life totals when they are not those of the turn before */
+  turn?: { n: string; extra: boolean; who: string; life: string }
+}
+
+/**
+ * The engine writes one event as several lines ("puts Forest from hand onto the Battlefield", "plays Forest") and says when
+ * nothing happened. This picks one line per event, by plain text. The Text view of the log shows them all.
+ */
+export function storyLog(texts: string[]): StoryLine[] {
+  const out: StoryLine[] = []
+  let life = ''
+  texts.forEach((raw, at) => {
+    const text = raw.trim()
+    const turn = /^TURN (\d+)( \(extra\))? for (.+) \(([-\d ]+)\)$/.exec(text)
+    if (turn) {
+      out.push({ at, turn: { n: turn[1], extra: !!turn[2], who: turn[3], life: life && life !== turn[4] ? turn[4].replace(/ - /g, ' · ') : '' } })
+      life = turn[4]
+      return
+    }
+    if (/ skips (attack|\w+ step)$/i.test(text) || / as it enters the battlefield, remaining \d+$/.test(text) || /^Attacked player: /.test(text)) return
+    // the line that says it was cast or played tells the rest
+    if (/ puts .+ from stack onto the Battlefield$/.test(text)) return
+    const put = /^(.+) puts (.+) from hand onto the Battlefield$/.exec(text)
+    if (put && texts[at + 1]?.trim() === `${put[1]} plays ${put[2]}`) return
+    // the card for the turn, not one a spell drew
+    if (/ draws a card$/.test(text) && out[out.length - 1]?.turn) return
+    out.push({ at })
+  })
+  return out
+}

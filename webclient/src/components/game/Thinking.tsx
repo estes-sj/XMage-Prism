@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { heldSince, useSeatAvatar, useSeatColor } from '../../lib/seats'
 import type { Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
-import { clock, lowClock, short, useCountdown, useLowTick, useSince } from './MatchClock'
+import { clock, lowClock, short, useClockShown, useCountdown, useLowTick, useSince } from './MatchClock'
 import { stepLabel } from './interaction'
 
 /** a full turn of the ring under the phase rail */
@@ -33,6 +33,7 @@ function Ring({ who, face, since, color }: { who: Player; face: string; since: n
   const left = useCountdown(who.timeLeftSeconds, who.timerActive)
   const run = Math.max(0, 100 - (thinking * 100) / RING_SECONDS)
   const low = lowClock(left, who.timeLeftSeconds)
+  const timed = useClockShown(left)
   useLowTick(low, who.you, who.timerActive)
   return (
     <div className={`rail-clock ${low}`} style={{ '--seat': color } as CSSProperties} title={`${who.you ? 'You have' : `${who.name} has`} priority`} data-testid="rail-clock">
@@ -46,7 +47,7 @@ function Ring({ who, face, since, color }: { who: Player; face: string; since: n
         <img src={face} alt="" draggable={false} />
       </span>
       <span className="t">{short(thinking)}</span>
-      {who.timeLeftSeconds > 0 && <span className="left">{clock(left).replace(/^00:/, '')}</span>}
+      {timed && <span className="left">{clock(left).replace(/^00:/, '')}</span>}
     </div>
   )
 }
@@ -73,6 +74,7 @@ export function WaitingLine({ holder, children }: { holder: NonNullable<ReturnTy
   const { who, state, face, since } = holder
   const thinking = useSince(since)
   const left = useCountdown(who.timeLeftSeconds, who.timerActive)
+  const timed = useClockShown(left)
   const turnOf = state.players.find((p) => p.id === state.activePlayerId)
   return (
     <div className="prompt waiting waiting-for" style={{ '--seat': color(who.id) } as CSSProperties} data-testid="prompt-waiting">
@@ -82,7 +84,7 @@ export function WaitingLine({ holder, children }: { holder: NonNullable<ReturnTy
       </div>
       <div className="prompt-sub">
         {turnOf ? (turnOf.you ? 'Your turn' : turnOf === who ? 'Their turn' : `${turnOf.name}’s turn`) : 'Opening hands'} · {stepLabel(state.step)} · thinking <em>{short(thinking)}</em>
-        {who.timeLeftSeconds > 0 && <> · {clock(left)} left in the match</>}
+        {timed && <> · {clock(left)} left in the match</>}
       </div>
       <div className="prompt-buttons">{children}</div>
     </div>

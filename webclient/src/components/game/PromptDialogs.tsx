@@ -1,3 +1,4 @@
+import { TOUCH } from '../../lib/touch'
 import { promptText } from '../../lib/plainWords'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fitInView } from '../../lib/fitInView'
@@ -212,7 +213,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
       ask={event}
       footer={
         <>
-          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order, or right-click one, to order it automatically.</span>}
+          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order{TOUCH ? '' : ', or right-click one,'} to order it automatically.</span>}
           {optional && (
             <>
               {/* false, as the original sends: a true was left over and passed priority once the list closed */}

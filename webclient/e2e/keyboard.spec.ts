@@ -34,7 +34,7 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
   page.on('dialog', (d) => void d.accept())
   await page.goto('/')
   const name = uniqueName('kbd')
-  await tabTo(page, 'input[placeholder*="letters, digits"]', 'the name box')
+  await tabTo(page, 'input[placeholder="Pick any name"]', 'the name box')
   await focusShows(page, 'the name box')
   await page.keyboard.type(name)
   await page.keyboard.press('Enter')
@@ -110,7 +110,7 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   await page.locator('body').click({ position: { x: 1, y: 1 } })
 
   // a printing of a card in the deck
-  await tabTo(page, '[data-testid=deck-deck] .prints-chip', 'a printings badge in the deck', 300)
+  await tabTo(page, '[data-testid=deck-deck] .prints-btn', 'a printings button in the deck', 300)
   await focusShows(page, 'the printings badge')
   await page.keyboard.press('Enter')
   const picker = page.getByTestId('print-picker')

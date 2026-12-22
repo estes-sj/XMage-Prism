@@ -16,7 +16,7 @@ const lastPlace = new Map<string, { x: number; y: number }>()
 const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, ask }: { title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean; /** the question this window asks: it can then be put aside on a phone, and comes back with the next one */ ask?: object }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, ask, foldOn, at = 0 }: { /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean; /** the question this window asks: it can then be put aside on a phone, and comes back with the next one */ ask?: object }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
@@ -32,6 +32,17 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     if (!raised && asking !== before.current) setFolded(asking > before.current)
     before.current = asking
   }, [raised, asking])
+  // folded, it waits in the free corner of your own board instead of over somebody's panel
+  const [shelf, setShelf] = useState<{ x: number; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const r = folded ? document.querySelector('.seat.mine .battlefield')?.getBoundingClientRect() : null
+    setShelf(r?.width ? { x: r.left + 8, y: r.top + 8 + at * 38 } : null)
+  }, [folded, at])
+  const opened = useRef(foldOn)
+  useEffect(() => {
+    if (foldOn !== opened.current) setFolded(true)
+    opened.current = foldOn
+  }, [foldOn])
   useLayoutEffect(() => {
     if (!raised) return
     useAsking.setState((s) => ({ n: s.n + 1 }))
@@ -69,7 +80,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   }
   return (
     <>
-      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''} ${folded ? 'folded' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
+      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''} ${folded ? 'folded' : ''}`} style={{ left: (shelf ?? pos).x, top: (shelf ?? pos).y }} role="dialog" aria-labelledby={head} data-testid={testId}>
         <header
           className="float-head"
           onPointerDown={(e) => {
@@ -263,7 +274,7 @@ export function AutoWindows() {
         const signature = g.cards.map((c) => c.id).join(',')
         if (closed[key] === signature) return null
         return (
-          <FloatingWindow key={key} title={`${g.name} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
+          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${g.name.replace(/\s*\[[0-9a-f]{3,}\]/gi, '')} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
             <div className="card-grid">
               {g.cards.map((card) => (
                 <div key={card.id} className="grid-card">

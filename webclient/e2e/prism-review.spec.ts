@@ -7,7 +7,7 @@ import { login, playStep, uniqueName } from './helpers'
 
 async function registerUntilCode(page: Page) {
   await page.goto('/')
-  await page.getByPlaceholder(/letters, digits/).fill(uniqueName('rc'))
+  await page.getByPlaceholder('Pick any name').fill(uniqueName('rc'))
   await page.getByPlaceholder('at least 8 characters').or(page.getByPlaceholder('only if the name is registered')).fill('password123')
   await page.getByLabel('Register this name with that password').check()
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
@@ -470,7 +470,7 @@ test('A0: the boot mark is still under reduced motion', async ({ page }) => {
 
 test('A1: a blocked sign-in says why under the field, keeps the input and focuses it, without a layout jump', async ({ page }) => {
   await page.goto('/')
-  const name = page.getByPlaceholder(/letters, digits/)
+  const name = page.getByPlaceholder('Pick any name')
   const help = page.getByTestId('name-help')
   const enter = page.getByRole('button', { name: 'Enter the lobby' })
   await expect(help).toHaveText('3–14 letters, digits or _')

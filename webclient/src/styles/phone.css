@@ -769,7 +769,7 @@
 /* only on a real phone: the Compact layout on a desktop keeps the windows where they were put */
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
   /* over the inline place a window was dragged to: on a screen this short the only place it fits is the middle */
-  .phone .float-win {
+  .phone .float-win:not(.folded) {
     left: 3vw !important;
     top: calc(5dvh + 6px) !important;
     width: 94vw;
@@ -1032,7 +1032,7 @@
   .phone:has(.float-win.raised:not(.peeking)) .ph-stack {
     visibility: hidden;
   }
-  .phone .float-win {
+  .phone .float-win:not(.folded) {
     top: calc(var(--ph-top) + 18px) !important;
     max-height: calc(100dvh - var(--ph-top) - 150px);
   }

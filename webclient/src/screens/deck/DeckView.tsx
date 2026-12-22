@@ -1,6 +1,7 @@
 import { PrismBadge } from '../../components/PrismBadge'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { TOUCH } from '../../lib/touch'
 import { flyIn } from '../../lib/deckFlight'
 import type { Bracket, CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
@@ -8,8 +9,6 @@ import { ManaCost } from '../../lib/richText'
 import { count, entryKey, groupDeck, SORTS, toCard, type SortBy } from '../../lib/deckModel'
 import { PrintPicker, PrintsChip } from './PrintPicker'
 
-/** no mouse: a finger cannot double-click or hold Alt */
-const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
 
 interface Props {
   title: string
@@ -100,7 +99,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
   const by = sort === 'bracket' && !bracket ? 'type' : sort
   const groups = groupDeck(entries, by, bracket)
 
-  const controls = (e: DeckEntry) => (
+  const controls = (e: DeckEntry, prints = false) => (
     <div className="deck-card-buttons">
       <button className="small" title="One fewer" onClick={() => onRemove(entryKey(e))} aria-label={`Remove one ${e.name}`}>
         −
@@ -111,6 +110,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
       <button className="small" title={moveLabel} onClick={() => onMove(entryKey(e))} aria-label={`${moveLabel}: ${e.name}`}>
         ⇄
       </button>
+      {prints && e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} inMenu />}
     </div>
   )
 
@@ -164,8 +164,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
                     onPointerCancel={endDrag}
                   >
                     {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
-                    {e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} compact />}
-                    {controls(e)}
+                    {controls(e, true)}
                   </div>
                 ))}
               </div>

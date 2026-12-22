@@ -212,8 +212,8 @@ export function Login() {
             <>
               <label className="lname">
                 <span className="lbl">Your name</span>
-                <input ref={nameRef} autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name && touch('name')} aria-invalid={!!(touched.name && nameError)} aria-describedby="name-help" placeholder="3–14 letters, digits or _" maxLength={14} autoComplete="username" />
-                <small id="name-help" className={`lrule ${touched.name && nameError ? 'bad' : ''}`} data-testid="name-help" aria-live="polite">
+                <input ref={nameRef} autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name && touch('name')} aria-invalid={!!(touched.name && nameError)} aria-describedby="name-help" placeholder="Pick any name" maxLength={14} autoComplete="username" />
+                <small id="name-help" className={touched.name && nameError ? 'lrule bad' : 'lrule quiet'} data-testid="name-help" aria-live="polite">
                   {touched.name && nameError ? nameError : '3–14 letters, digits or _'}
                 </small>
               </label>

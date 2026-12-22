@@ -27,7 +27,7 @@ for (const size of SIZES) {
     test('sign-in, lobby and deck editor', async ({ page }) => {
       await page.goto('/')
       await noSidewaysScroll(page, 'sign-in')
-      await onScreen(page, 'input[placeholder*="letters, digits"]', 'sign-in')
+      await onScreen(page, 'input[placeholder="Pick any name"]', 'sign-in')
       await login(page, uniqueName('zoom'))
       await noSidewaysScroll(page, 'lobby')
       await onScreen(page, '[data-testid=create-table]', 'lobby')

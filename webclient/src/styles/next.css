@@ -1,0 +1,124 @@
+/* The next list: repairs, the log as a story, windows that leave the board free */
+
+/* ---------- windows ---------- */
+.float-win,
+.modal {
+  background-color: #15120d;
+}
+/* a question dims the table behind it instead of letting it shine through */
+.float-win.raised:not(.folded) {
+  box-shadow: 0 0 0 200vmax #00000070, 0 20px 60px #000d;
+}
+.float-win.folded {
+  opacity: 1;
+  max-width: min(420px, 94vw);
+}
+.float-win.folded .float-head {
+  margin: 0;
+  padding: 2px 4px 2px 0;
+}
+.float-win.folded .float-head h2 {
+  overflow: hidden;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.float-win.folded .float-head .icon-btn {
+  margin-top: 0;
+}
+.phone .float-win.folded {
+  width: auto;
+}
+
+/* ---------- the log as a story ---------- */
+.log-line.visual.turn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 3px;
+  padding: 0 2px 3px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--seat, var(--acc)) 45%, transparent);
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 13px var(--ui);
+}
+.log-turn b {
+  margin-left: 4px;
+  color: var(--seat, var(--acc-hi));
+}
+.log-life {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- the lobby ---------- */
+/* solid ground: the planet stays behind the panels */
+.lobby .card-panel {
+  background: linear-gradient(180deg, #ffffff0a, transparent 40px), #12100b;
+  backdrop-filter: none;
+}
+.lobby .play-strip {
+  background: #0f0d09;
+}
+.lobby .social-body > .card-panel {
+  background: none;
+}
+.mini-curve span {
+  flex: none;
+}
+.table-card.row-waiting {
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 45%, transparent);
+}
+.motd {
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.problem {
+  border-left-width: 1px;
+}
+
+/* ---------- the deck editor ---------- */
+.deck-editor .deck-name {
+  flex: 0 0 auto;
+  max-width: min(340px, 28vw);
+  text-overflow: ellipsis;
+}
+.deck-editor .topbar .ed-nav button {
+  padding-inline: 10px;
+}
+.deck-editor :is(.left, .deck-view, .ed-overview) {
+  background-color: #12100b;
+}
+/* in reach of the keyboard too: hidden by opacity, not taken out of the page */
+.dpile-card > .deck-card-buttons {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+}
+.dpile-card:is(:hover, :focus-within) > .deck-card-buttons {
+  opacity: 1;
+  pointer-events: auto;
+}
+.prints-btn {
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- the table ---------- */
+/* four seats on a laptop's height: the commander stays whole below clock, counters and mana */
+@media (max-height: 960px) {
+  .game:not(.phone) .seat.mine .player-panel .cmdr-card .card-tile {
+    zoom: 0.76;
+  }
+}
+
+/* the rule for names keeps its line, so nothing jumps when it is needed */
+.lrule.quiet {
+  opacity: 0;
+}

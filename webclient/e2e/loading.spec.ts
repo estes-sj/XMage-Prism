@@ -46,7 +46,7 @@ test('signing in names its steps, and the lobby lists shimmer until their first 
   g.hold('lobby', 'roomUsers', 'finishedMatches')
   const me = uniqueName('load')
   await page.goto('/')
-  await page.getByPlaceholder(/letters, digits/).fill(me)
+  await page.getByPlaceholder('Pick any name').fill(me)
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
 
   // the tables are on their way: the veil says which step it is on, the earlier ones ticked off
@@ -160,7 +160,7 @@ test('Enter the lobby pressed before the human check is ready waits for it and s
   })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const name = uniqueName('early')
-  await page.getByPlaceholder(/letters, digits/).fill(name)
+  await page.getByPlaceholder('Pick any name').fill(name)
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByRole('button', { name: /Checking…/ })).toBeVisible()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached({ timeout: 30_000 })

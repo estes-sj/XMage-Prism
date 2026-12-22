@@ -20,7 +20,7 @@ test('lobby, deck editor, and a game against the computer to the end', async ({ 
   await expect(page.getByTestId('deck-editor')).toBeVisible()
   await sideways('deck editor')
   await page.goto('/')
-  if (await page.getByPlaceholder(/letters, digits/).isVisible().catch(() => false)) await login(page, uniqueName('ph'))
+  if (await page.getByPlaceholder('Pick any name').isVisible().catch(() => false)) await login(page, uniqueName('ph'))
   await expect(page.getByTestId('create-table')).toBeVisible()
   await page.getByRole('button', { name: /Load: Mono red/ }).tap()
   await page.getByRole('button', { name: 'Duel', exact: true }).tap()
@@ -64,7 +64,7 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
 
   // a phone shows one of Find / Deck / Sideboard at a time
   if (await page.getByTestId('pane-main').isVisible()) await page.getByTestId('pane-main').tap()
-  await page.locator('[data-testid=deck-deck] .prints-chip').first().tap()
+  await page.locator('[data-testid=deck-deck] .prints-btn').first().tap()
   await expect(page.getByTestId('print-picker').locator('.print').first()).toBeVisible()
   await fits('the print picker', 'print-picker')
   await page.getByTestId('print-picker').locator('.print:not(.current)').first().tap()

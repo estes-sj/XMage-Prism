@@ -6,7 +6,7 @@ import { login, uniqueName } from './helpers'
 
 async function register(page: Page, name: string, password: string) {
   await page.goto('/')
-  await page.getByPlaceholder(/letters, digits/).fill(name)
+  await page.getByPlaceholder('Pick any name').fill(name)
   await page.getByPlaceholder('at least 8 characters').or(page.getByPlaceholder('only if the name is registered')).fill(password)
   await page.getByLabel('Register this name with that password').check()
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
@@ -58,7 +58,7 @@ test('a registered name resets its password with the recovery code, which works 
   await signOut(page)
 
   // the old password no longer works, the new one does
-  await page.getByPlaceholder(/letters, digits/).fill(name)
+  await page.getByPlaceholder('Pick any name').fill(name)
   await page.getByPlaceholder('only if the name is registered').fill('first-password')
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByRole('alert')).toContainText('Wrong password')
@@ -114,7 +114,7 @@ test('after five wrong passwords the name is locked for a while, even for the ri
   const name = uniqueName('pwl')
   await register(page, name, 'first-password')
   await signOut(page)
-  await page.getByPlaceholder(/letters, digits/).fill(name)
+  await page.getByPlaceholder('Pick any name').fill(name)
   for (let i = 0; i < 5; i++) {
     await page.getByPlaceholder('only if the name is registered').fill(`wrong-password-${i}`)
     await page.getByRole('button', { name: 'Enter the lobby' }).click()

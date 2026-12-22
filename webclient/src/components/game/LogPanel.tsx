@@ -3,7 +3,7 @@ import { useSeatColor } from '../../lib/seats'
 import { plain, Rich, RulesLine } from '../../lib/richText'
 import { nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
-import { cardByRef, clockTime, readLogLine, type LogKind } from '../../lib/logLine'
+import { cardByRef, clockTime, readLogLine, storyLog, type LogKind, type StoryLine } from '../../lib/logLine'
 import { motionOn } from '../../lib/fx/useFx'
 import { stableKeys } from '../../lib/stableKeys'
 import { useCardIndex } from '../../lib/useCardIndex'
@@ -109,12 +109,26 @@ export function LogPanel() {
   const timeOf = (i: number) => logAt[logAt.length - (log.length - i)]
   // a key that survives the list being trimmed from the front, so only a new line mounts
   const keys = stableKeys(log, (h, i) => `${timeOf(i) ?? 0}|${h}`)
-  const line = (html: string, i: number) => {
+  // the story keeps one line per event; the Text view shows the engine's own lines
+  const story = useMemo(() => (style === 'text' ? null : storyLog(log.map(plain))), [log, style])
+  const line = (html: string, i: number, turn?: StoryLine['turn']) => {
     const isTurn = /^turn \d+/i.test(plain(html).trim())
     if (style === 'text') {
       return (
         <div key={keys[i]} className={`log-line ${isTurn ? 'turn' : ''}`}>
           <Rich html={html} />
+        </div>
+      )
+    }
+    if (turn) {
+      const owner = players.find((p) => p.name === turn.who)
+      return (
+        <div key={keys[i]} className="log-line visual turn" style={owner ? ({ '--seat': color(owner.id) } as CSSProperties) : undefined}>
+          <span className="log-turn">
+            Turn {turn.n} <b>{turn.who}</b>
+            {turn.extra && ' · extra'}
+          </span>
+          {turn.life && <span className="log-life" title="Life totals">{turn.life}</span>}
         </div>
       )
     }
@@ -141,7 +155,10 @@ export function LogPanel() {
   let body: ReactNode = null
   if (shown === 'log' && !log.length)
     body = <p className="log-empty">No actions yet</p>
-  else if (shown === 'log') body = folded ? log.slice(-1).map((h) => line(h, log.length - 1)) : log.map(line)
+  else if (shown === 'log') {
+    const all = story ?? log.map((_, at): StoryLine => ({ at }))
+    body = (folded ? all.slice(-1) : all).map((l) => line(log[l.at], l.at, l.turn))
+  }
   else if (shown === 'chat')
     body = (folded ? chat.slice(-1) : chat).map((m, i) => (
       <div key={chatKeys[folded ? chat.length - 1 : i]} className="chat-line">

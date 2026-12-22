@@ -20,7 +20,7 @@ const look = (page: Page, id: string) => page.evaluate((t) => (t ? (document.doc
 
 test('the sign-in screen and the lobby', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByPlaceholder(/letters, digits/)).toBeVisible()
+  await expect(page.getByPlaceholder('Pick any name')).toBeVisible()
   for (const id of LOOKS) {
     await look(page, id)
     await scan(page, `sign-in ${id || 'default'}`)

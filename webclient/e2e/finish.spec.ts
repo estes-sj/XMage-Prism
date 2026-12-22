@@ -105,7 +105,7 @@ test('two people: looks, reactions, a rematch, and a record that counts it', asy
   const [a, b] = await twoPeople(browser, names, async (p, name) => {
     if (name !== names[0]) return login(p, name)
     await p.goto('/')
-    await p.getByPlaceholder(/letters, digits/).fill(name)
+    await p.getByPlaceholder('Pick any name').fill(name)
     await p.getByPlaceholder('at least 8 characters').or(p.getByPlaceholder('only if the name is registered')).fill('first-password')
     await p.getByLabel('Register this name with that password').check()
     await p.getByRole('button', { name: 'Enter the lobby' }).click()
@@ -176,7 +176,7 @@ test('two people: looks, reactions, a rematch, and a record that counts it', asy
   const game = await a.evaluate(() => (globalThis as any).__xmageStore.getState().rpc('finishedMatches').then((r: any) => r.matches[0].games.at(-1)))
   const c = await (await browser.newContext()).newPage()
   await c.goto(`/#/replay/${game}`)
-  await c.getByPlaceholder(/letters, digits/).fill(uniqueName('finc'))
+  await c.getByPlaceholder('Pick any name').fill(uniqueName('finc'))
   await c.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(c.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 })

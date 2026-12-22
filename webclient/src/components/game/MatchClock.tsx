@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { ClockIcon } from '../icons'
 import { playKey } from '../../lib/sounds'
+import { useStore } from '../../state/store'
+
+/** below this a clock is news even against computers: running out still loses the match */
+const QUIET_ABOVE = 5 * 60
+
+/** Whether a clock is worth showing: another person waits on it, or it runs low. */
+export function useClockShown(left: number): boolean {
+  const people = useStore((s) => s.game?.state?.players.some((p) => !p.you && p.human) ?? false)
+  return left > 0 && (people || left <= QUIET_ABOVE)
+}
 
 export function clock(seconds: number): string {
   const h = Math.floor(seconds / 3600)
@@ -51,6 +61,7 @@ export function useLowTick(low: string, mine: boolean, running: boolean) {
 
 export function MatchClock({ seconds, running }: { seconds: number; running: boolean }) {
   const left = useCountdown(seconds, running)
+  if (!useClockShown(left)) return null
   return (
     <span className={`pp-timer ${running ? 'running' : ''} ${lowClock(left, seconds)}`} title="Match time left">
       <ClockIcon size={13} /> {clock(left)}
