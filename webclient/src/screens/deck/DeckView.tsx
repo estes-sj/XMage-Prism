@@ -2,7 +2,9 @@ import { PrismBadge } from '../../components/PrismBadge'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { TOUCH } from '../../lib/touch'
+import { flushSync } from 'react-dom'
 import { flyIn } from '../../lib/deckFlight'
+import { motionOn } from '../../lib/fx/useFx'
 import type { Bracket, CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { ManaCost } from '../../lib/richText'
@@ -99,6 +101,16 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
   const by = sort === 'bracket' && !bracket ? 'type' : sort
   const groups = groupDeck(entries, by, bracket)
 
+  /** the cards slide from their old piles to the new ones */
+  const sortBy = (to: SortBy) => {
+    const cards = () => [...(box.current?.querySelectorAll<HTMLElement>('.dpile-card') ?? [])]
+    const was = new Map(cards().map((el) => [el.dataset.key, el.getBoundingClientRect()]))
+    flushSync(() => setSort(to))
+    if (!motionOn()) return
+    const moves = cards().map((el) => ({ el, from: was.get(el.dataset.key), to: el.getBoundingClientRect() }))
+    for (const { el, from, to } of moves) if (from) el.animate([{ translate: `${from.x - to.x}px ${from.y - to.y}px` }, {}], { duration: 620, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' })
+  }
+
   const controls = (e: DeckEntry, prints = false) => (
     <div className="deck-card-buttons">
       <button className="small" title="One fewer" onClick={() => onRemove(entryKey(e))} aria-label={`Remove one ${e.name}`}>
@@ -121,7 +133,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
           {title} <span className="muted">({count(entries)})</span>
         </h3>
         <span className="spacer" />
-        <select value={by} onChange={(e) => setSort(e.target.value as SortBy)} aria-label="Sort by">
+        <select value={by} onChange={(e) => sortBy(e.target.value as SortBy)} aria-label="Sort by">
           {SORTS.filter((s) => s.id !== 'bracket' || bracket).map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
@@ -154,6 +166,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
                 {g.entries.map((e) => (
                   <div
                     key={entryKey(e)}
+                    data-key={entryKey(e)}
                     className={`dpile-card ${moved[entryKey(e)] ? 'moved' : ''} ${dragging === entryKey(e) ? 'dragging' : ''}${fresh(entryKey(e))}`}
                     style={moved[entryKey(e)] && { transform: `translate(${moved[entryKey(e)].x}px, ${moved[entryKey(e)].y}px)` }}
                     title={`Drag to move this card around, or onto the ${zone === 'main' ? 'sideboard' : 'deck'} to move every copy there`}

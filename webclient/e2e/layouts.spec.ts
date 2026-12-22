@@ -39,6 +39,36 @@ test('Pod grid and Round table show every board, the table with its turn dial; t
   await expect(page.getByTestId('layout-select')).toHaveValue('table')
 })
 
+test('a new layout glides: cards start from where they lay and end in place, and every board clips again', async ({ page }) => {
+  // the other specs run with the animations off
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true } }))
+  })
+  await open(page)
+  const card = page.locator('[data-testid=seat-theirs] .battlefield .card-tile').first()
+  const id = await card.getAttribute('data-card-id')
+  const before = (await card.boundingBox())!
+  // the first frame of the glide, held still
+  const first = await page.evaluate((id) => new Promise<{ x: number; y: number; moves: boolean }>((done) => {
+    const select = document.querySelector<HTMLSelectElement>('[data-testid=layout-select]')!
+    select.value = 'grid'
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`.battlefield [data-card-id="${id}"]`)!
+      const r = el.getBoundingClientRect()
+      done({ x: r.x, y: r.y, moves: el.getAnimations().some((a) => a.id === 'glide') })
+    })
+  }), id)
+  expect(first.moves).toBe(true)
+  expect(Math.abs(first.x - before.x)).toBeLessThan(12)
+  expect(Math.abs(first.y - before.y)).toBeLessThan(12)
+  await expect(page.locator('.game[data-glide]')).toHaveCount(0)
+  const after = (await page.locator(`.battlefield [data-card-id="${id}"]`).boundingBox())!
+  expect(Math.abs(after.x - before.x) + Math.abs(after.y - before.y)).toBeGreaterThan(20)
+})
+
 test('Settings offers the same layouts with pictures', async ({ page }) => {
   await open(page)
   await page.getByTestId('settings-button').click()
