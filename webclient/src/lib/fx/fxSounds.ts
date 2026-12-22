@@ -57,6 +57,11 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return e.cards.some((c) => c.to === 'exile') && !e.cards.some((c) => c.to === 'graveyard') ? 'exile' : 'destroy'
     case 'tokens':
       return 'card_land'
+    case 'hold':
+    case 'wake':
+    case 'size':
+    case 'frost':
+    case 'extraTurn':
     case 'damage':
     case 'draw':
       return null

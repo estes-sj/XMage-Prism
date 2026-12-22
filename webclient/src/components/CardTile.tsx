@@ -1,5 +1,7 @@
 import { PrismBadge } from './PrismBadge'
-import { memo, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { CARD_CRACKS, woundLevel } from '../lib/shield'
+import { useFx } from '../lib/fx/useFx'
+import { memo, useEffect, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { useFlash } from '../lib/useFlash'
@@ -57,6 +59,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   // the numbers on a card bump when they change: power and toughness together, damage, loyalty
   const ptFlash = useFlash((Number.parseInt(card.power) || 0) + (Number.parseInt(card.toughness) || 0), 600)
   const loyaltyFlash = useFlash(Number.parseInt(card.loyalty) || 0, 600)
+  const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -108,6 +111,8 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
           <HourglassIcon size={Math.max(18, Math.round(width * 0.42))} />
         </span>
       )}
+      {perm && creature && <Wounds level={woundLevel(perm.damage, card.toughness)} />}
+      {frozen && <span className="frost-rim" title="Did not untap" />}
       {showPt && (
         <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptShift(card)} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">
           {card.power}/{card.toughness}
@@ -176,6 +181,28 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
     </div>
   )
 })
+
+/** Damage on a creature as cracks, deeper as it nears death; they close when it heals. */
+function Wounds({ level }: { level: number }) {
+  // kept in the page while they close
+  const [shown, setShown] = useState(level)
+  useEffect(() => {
+    if (level >= shown) return setShown(level)
+    const t = setTimeout(() => setShown(level), 700)
+    return () => clearTimeout(t)
+  }, [level, shown])
+  if (!shown && !level) return null
+  return (
+    <svg className={`wounds ${level ? '' : 'healing'}`} viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+      {CARD_CRACKS.slice(0, Math.max(shown, level)).map((d) => (
+        <g key={d}>
+          <path d={d} pathLength={1} className="deep" />
+          <path d={d} pathLength={1} />
+        </g>
+      ))}
+    </svg>
+  )
+}
 
 /** a counter on a card, which pulses for a moment when its number changes */
 function CounterChip({ name, count }: { name: string; count: number }) {

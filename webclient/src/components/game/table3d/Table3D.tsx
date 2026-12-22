@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'reac
 import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
+import { CARD_CRACKS, woundLevel } from '../../../lib/shield'
 import { nudgeOffset, useNudge } from '../../../lib/fx/nudge'
 import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
@@ -14,7 +15,7 @@ import { useTablesReady } from '../../CardImage'
 import { toysOf } from '../../../lib/toys'
 import type { Highlight } from '../../CardTile'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
-import { motionOn } from '../../../lib/fx/useFx'
+import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import { STRIP_D, areaD, areaW, cardPose, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { LEAN, fitBox, followSeat, useCamera, viewAngle, type View } from './camera'
@@ -73,6 +74,48 @@ function Hourglass({ size }: { size: number }) {
   )
 }
 
+const overlays = new Map<number | 'frost', Texture>()
+/** the cracks of a wounded creature by how deep they are, or a rim of frost: one texture for every card that shows it */
+function overlay(of: number | 'frost'): Texture {
+  let t = overlays.get(of)
+  if (!t) {
+    t = canvasTexture((ctx, w, h) => {
+      if (of === 'frost') {
+        for (const [x0, y0, x1, y1] of [[0, 0, w * 0.22, 0], [w, 0, w * 0.78, 0], [0, 0, 0, w * 0.22], [0, h, 0, h - w * 0.22]]) {
+          const l = ctx.createLinearGradient(x0, y0, x1, y1)
+          l.addColorStop(0, 'rgba(214,240,255,.85)')
+          l.addColorStop(1, 'rgba(214,240,255,0)')
+          ctx.fillStyle = l
+          ctx.fillRect(0, 0, w, h)
+        }
+        return
+      }
+      ctx.scale(w / 100, h / 140)
+      ctx.lineJoin = 'bevel'
+      for (const d of CARD_CRACKS.slice(0, of)) {
+        const crack = new Path2D(d)
+        ctx.strokeStyle = '#000'
+        ctx.lineWidth = 3.4
+        ctx.stroke(crack)
+        ctx.strokeStyle = '#ff9a5c'
+        ctx.lineWidth = 1.1
+        ctx.stroke(crack)
+      }
+    })
+    overlays.set(of, t)
+  }
+  return t
+}
+
+function Overlay({ texture, w, h }: { texture: Texture; w: number; h: number }) {
+  return (
+    <mesh position-y={0.003} rotation-x={FLAT} raycast={() => null}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
+  )
+}
+
 /** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
 function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number; turn: number; follow?: RefObject<Object3D | null> }) {
   const perm = card.permanent
@@ -82,9 +125,13 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
   const damaged = !!perm && perm.damage > 0
   const counter = card.counters[0]
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
+  const wound = perm && showPt ? woundLevel(perm.damage, card.toughness) : 0
+  const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   return (
     <>
       {sick && <Hourglass size={w * 0.42} />}
+      {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
+      {frozen && <Overlay texture={overlay('frost')} w={w} h={h} />}
       {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
       {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
       {!!perm?.textChanges?.length && <Label lines={['✎']} x={w / 2 - lh / 2 - 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lh} h={lh} fg="#c9a6ff" border="#c9a6ff" turn={turn} follow={follow} />}
@@ -154,13 +201,17 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   // a lunge or hop the page effects asked for, in the seat's frame so a tapped card still lunges forwards
   const nudged = useNudge((s) => s.at[card.id])
   const nudge = useRef<Group>(null)
+  const faceMat = useRef<MeshBasicMaterial>(null)
   const invalidate = useThree((s) => s.invalidate)
   useFrame(() => {
     const g = nudge.current
     if (!g || !nudged) return
     const u = (performance.now() - nudged.start) / nudged.ms
-    const { y, z } = nudgeOffset(nudged.kind, motionOn() ? u : 1)
-    g.position.set(0, y, z)
+    const at = nudgeOffset(nudged.kind, motionOn() ? u : 1, nudged.dx)
+    g.position.set(at.x, at.y, at.z)
+    lift.current?.scale.setScalar(at.scale)
+    // the material's own shade is put back once the card has its colour again
+    if (nudged.kind === 'rise') faceMat.current?.color.set(shade).multiplyScalar(at.shade)
     if (u < 1) invalidate()
   })
   useFrame(() => {
@@ -175,6 +226,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   const face = oldFace ?? texture
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
   const phased = (!!perm && !perm.phasedIn) || leaving
+  const shade = leaving ? '#5a4038' : !face ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'
   const over = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     useHover.getState().setHover(card.id)
@@ -216,7 +268,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
             >
               <planeGeometry args={[w, h]} />
               {/* keyed: three only rebuilds the shader for a map when the material is new */}
-              <meshBasicMaterial key={face?.uuid ?? 'none'} map={face} color={leaving ? '#5a4038' : !face ? '#333' : highlight === 'weak' || sick ? '#b4b4b4' : '#fff'} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
+              <meshBasicMaterial ref={faceMat} key={face?.uuid ?? 'none'} map={face} color={shade} transparent={phased} opacity={phased ? 0.45 : 1} toneMapped={false} />
             </mesh>
         </group>
         </group>

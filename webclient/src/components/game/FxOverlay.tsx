@@ -11,7 +11,7 @@ import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats, played, running } from './fx/runner'
 import { shakeFor } from '../../lib/fx/shake'
 import { conjureBeat, wipeBeat } from './fx/table'
-import { cardAt, playerAt, spotOf, zoneAt } from './fx/where'
+import { cardAt, playerAt, spotOf, stackAt, zoneAt, type Spot } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
@@ -20,6 +20,9 @@ import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
 import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
+import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, frostBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
+import { hash } from './fx/paint'
+import { isForty, shieldLevel } from '../../lib/shield'
 
 /** where a card is on the screen: its centre, its untransformed size and whether it is turned sideways */
 interface Box {
@@ -84,7 +87,7 @@ const FLOOD = 18
 const ALSO_3D = new Set(['cast', 'draw', 'life', 'counter', 'strike', 'enter'])
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap'])
+const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap', 'extraTurn', 'wake'])
 
 // what is on screen or waiting to play, for fxIdle
 let shown = 0
@@ -158,6 +161,26 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const p = s.game?.prompt
       if (p && p !== before.game?.prompt && p.type !== 'GAME_SELECT') useFx.getState().release()
     })
+    // priority comes to you from someone else: an ember goes from them to the bar you answer in
+    let other: string | null = null
+    let last = 0
+    const passed = useStore.subscribe((s, before) => {
+      const g = s.game
+      if (!g?.state || g === before.game || g.watching || g.replay || g.over) return
+      const holder = g.state.players.find((p) => p.hasPriority)
+      if (holder && !holder.you) other = holder.id
+      if (!g.prompt || g.prompt === before.game?.prompt || !other) return
+      const from = other
+      other = null
+      const now = performance.now()
+      if (!motionOn() || document.hidden || now - last < 1500) return
+      last = now
+      const bar = () => {
+        const r = document.querySelector('[data-prompt]')?.getBoundingClientRect()
+        return r?.width ? spotOf(r) : null
+      }
+      addBeat(emberBeat(() => playerAt(from), bar), 1 / (useSettings.getState().ui.animSpeed || 1))
+    })
     // a hidden tab draws no frames: drop what waits rather than play it all on return
     const hidden = () => {
       if (!document.hidden) return
@@ -173,6 +196,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       document.removeEventListener('visibilitychange', hidden)
       unsubscribe()
       unprompt()
+      passed()
       if (frame) cancelAnimationFrame(frame)
       useFx.getState().release()
       shown = waitingFx = 0
@@ -229,11 +253,31 @@ function shake(how: 'big' | 'small' | null, delay: number, k: number, busy: bool
   if (played.length > 30) played.shift()
 }
 
+/**
+ * How long an effect plays for its kind: in full the first time in a turn, then in half the time, so a long combo or a
+ * row of the same triggers stays quick. An event tried again on later frames keeps what it was given.
+ */
+const paced = new WeakMap<Fx, number>()
+let pacedTurn = -1
+const seenNow = new Set<string>()
+function pace(fx: Fx, turn: number): number {
+  const kept = paced.get(fx)
+  if (kept) return kept
+  if (turn !== pacedTurn) (seenNow.clear(), (pacedTurn = turn))
+  const e = fx.event
+  const same = e.kind === 'resolve' || e.kind === 'cast' || e.kind === 'enter' ? `${e.kind} ${e.card.name}` : e.kind === 'tokens' ? `tokens ${e.cards[0]?.card.name}` : e.kind === 'counter' ? `counter ${e.name}` : e.kind === 'size' || e.kind === 'hold' ? e.kind : null
+  const f = same && seenNow.has(same) ? 0.5 : 1
+  if (same) seenNow.add(same)
+  paced.set(fx, f)
+  return f
+}
+
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
-function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
+function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
   const e = fx.event
+  const k = speed * pace(fx, game?.turn ?? 0)
   // only on the first try: an event waiting for its cards comes back here on later frames
   if (!shaken.has(fx) && shaken.add(fx)) shake(shakeFor(e), e.kind === 'wipe' ? 550 * k : e.kind === 'life' && e.combat ? out.strikeMs : 0, k, out.busy)
   // the beats both views share
@@ -251,9 +295,39 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'block':
       if (!e.blockers.some((b) => cardAt(b.id)) && age < WAIT_MS) return false
       addBeat(blockBeat(e.blockers), k)
+      if (!out.busy) e.blockers.slice(0, 8).forEach((b, i) => squareUp(b.id, b.attacker, i * 120 * k, k, !!game?.players.find((p) => p.you)?.battlefield.some((c) => c.id === b.id)))
       return true
+    case 'hold':
+      for (const id of e.ids.slice(0, 6)) addBeat({ ...holdBeat(id), delay: out.strikeMs }, k)
+      return true
+    case 'wake':
+      addBeat(wakeBeat(e.ids), k)
+      if (out.flat) for (const id of e.ids.slice(0, 16)) boardEl(id)?.animate([{ translate: '0 0', filter: 'brightness(1)' }, { translate: '0 -8px', filter: 'brightness(1.25)', offset: 0.35 }, { translate: '0 0', filter: 'brightness(1)' }], { duration: 560 * k, easing: 'ease-out' })
+      else for (const id of e.ids.slice(0, 16)) useNudge.getState().nudge(id, 'hop', 0, 420 * k)
+      return true
+    case 'size':
+      if (out.busy) return true
+      addBeat(sizeBeat(e.changes), k)
+      for (const { id, delta } of e.changes.slice(0, 16)) {
+        if (!out.flat) useNudge.getState().nudge(id, delta > 0 ? 'swell' : 'sag', 0, 640 * k)
+        else boardEl(id)?.animate(delta > 0 ? [{ scale: 1 }, { scale: 1.22, filter: 'brightness(1.3)', offset: 0.35 }, { scale: 0.97, offset: 0.75 }, { scale: 1 }] : [{ scale: 1 }, { scale: 0.86, filter: 'saturate(.4) brightness(.75)', offset: 0.4 }, { scale: 1 }], { duration: 640 * k, easing: 'ease-out' })
+      }
+      return true
+    case 'frost':
+      if (!out.busy) addBeat(frostBeat(e.ids), k)
+      return true
+    case 'extraTurn': {
+      const p = game?.players.find((o) => o.id === e.playerId)
+      addBeat(extraTurnBeat(p?.you ? 'You take an extra turn' : `${p?.name ?? 'They'} takes an extra turn`), k)
+      return true
+    }
     case 'leave': {
       if (e.sacrificed && !out.busy) addBeat(tagBeat('sacrifice', () => zoneAt(e.playerId, 'graveyard'), 'Sacrificed', 500 * k), k)
+      if (e.card.token && cracks(e.card.name) && fx.spot && !out.busy) {
+        const goal = cracks(e.card.name)!.to
+        addBeat(crackBeat(e.id, e.card.name, fx.spot, () => (goal === 'mana' ? manaAt(e.playerId) : goal === 'library' ? zoneAt(e.playerId, 'library') : lifeAt(e.playerId))), k)
+        return true
+      }
       if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command') break
       if (!fx.spot || out.busy) return true
       const you = useStore.getState().game?.state?.players.find((p) => p.you)?.id
@@ -359,8 +433,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     useNudge.getState().nudge(e.id, 'hop', 0, 480 * k)
     return true
   }
-  if (!out.flat && e.kind === 'leave' && e.to === 'graveyard') {
-    addBeat(graveBeat(e.id, e.playerId, out.strikeMs), k)
+  if (!out.flat && e.kind === 'leave') {
+    if (e.to === 'graveyard') addBeat(graveBeat(e.id, e.playerId, out.strikeMs), k)
     return true
   }
   // the 3D table moves its own cards, but a cast flight, a draw, a float and a hit are drawn over it from the same events
@@ -369,6 +443,10 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'cast': {
       const row = stackEl(e.id)
       if (!row) return false
+      if (e.copyOf && !out.busy) {
+        addBeat(copyBeat(() => stackAt(e.copyOf!), () => stackAt(e.id)), k)
+        return true
+      }
       const to = cardBox(row)
       const el = row.querySelector<HTMLElement>('.card-tile') ?? row
       if (e.ability) {
@@ -394,10 +472,24 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       return true
     }
     case 'enter': {
+      const heavy = e.card.types.includes('Creature') && Number(e.card.power) >= 7
+      const twin = e.copyOf
+      const accent = (lands: number) => {
+        if (out.busy) return
+        if (heavy) (addBeat(slamBeat(e.id), k), slammed(e.id, e.playerId, SLAM_S * 1000 * k, k, out.flat))
+        if (e.grave) addBeat(risenBeat(e.id, e.grave), k)
+        if (twin) addBeat(copyBeat(() => cardAt(twin), () => cardAt(e.id)), k)
+        if (e.card.commander) addBeat(gleamBeat(e.id, lands), k)
+        const c = e.card.types.includes('Land') || e.card.token ? null : colourBeat(e.id, e.card.colors[0] ?? '', lands)
+        if (c) addBeat(c, k)
+      }
       if (!out.flat) {
         // on the table the card drops by itself: a ring of light where it lands
         const at3 = cardAt(e.id)
         if (!at3) return age >= WAIT_MS
+        accent(heavy ? SLAM_S * 1000 * k : 380 * k)
+        if (e.grave) useNudge.getState().nudge(e.id, 'rise', 0, 1300 * k)
+        else if (heavy && !out.busy) useNudge.getState().nudge(e.id, 'slam', 0, SLAM_S * 1000 * k)
         out.sparks.push({ key: key(), x: at3.x, y: at3.y, delay: 380 * k })
         return true
       }
@@ -407,14 +499,29 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const land = e.card.types.includes('Land')
       const w = to.w
       const lifted: Box = { ...to, cy: to.cy - to.h * 0.25, rot: 0 }
+      const pile = e.grave && !out.busy ? zoneAt(e.grave, 'graveyard') : null
       const from = fx.from ? rectBox(fx.from) : null
       const start = from ? at(from, w) : { ...at(lifted, w, 0), transform: `${at(lifted, w).transform} scale(1.35)` }
       const hold = e.legendary ? 0.55 : 0.45
       const frames: Keyframe[] = land
         ? [start, at(to, w)]
         : [start, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: 0.35 }, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.3)`, offset: hold }, at(to, w)]
+      if (heavy && !out.busy) {
+        // lifted high, held a moment, then down hard
+        const high: Box = { ...to, cy: to.cy - to.h * 0.7, rot: 0 }
+        const over = { ...at(high, w), transform: `${at(high, w).transform} scale(1.55)` }
+        frames.splice(0, frames.length, start, { ...over, offset: 0.45 }, { ...over, offset: 0.62, easing: 'cubic-bezier(.7,0,1,.6)' }, at(to, w))
+      }
+      if (pile) {
+        // up out of the pile without colour, which comes back as it lands
+        const out0 = at({ cx: pile.x, cy: pile.y, w: Math.min(pile.w, w * 0.5), h: 0, rot: 0 }, w)
+        const up = at({ cx: pile.x, cy: pile.y - 40, w: Math.min(pile.w, w * 0.5) * 1.2, h: 0, rot: 0 }, w)
+        const grey = 'grayscale(1) brightness(.6)'
+        frames.splice(0, frames.length, { ...out0, opacity: 0, filter: 'grayscale(1) brightness(.35)' }, { ...up, filter: grey, offset: 0.28 }, { ...at(lifted, w), transform: `${at(lifted, w).transform} scale(1.12)`, filter: 'grayscale(.9) brightness(.8)', offset: 0.75 }, { ...at(to, w), filter: 'grayscale(0) brightness(1)' })
+      }
       // a short arrival; a legendary keeps a brief accent, a land its quick drop
-      const ms = (land ? 360 : e.legendary ? 650 : 420) * k
+      const ms = (pile ? 1250 : heavy && !out.busy ? SLAM_S * 1000 : land ? 360 : e.legendary ? 650 : 420) * k
+      accent(ms)
       out.flights.push({ ...flight(key(), e.card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', el), ring: e.legendary, track: { from: frames.length - 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), w)) : null) } })
       return true
     }
@@ -458,7 +565,15 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       const spot = el ? null : cardAt(e.target)
       if (!el && !spot) return true
       const r = el ? el.getBoundingClientRect() : new DOMRect(spot!.x - spot!.w / 2, spot!.y - spot!.h / 2, spot!.w, spot!.h)
-      const name = e.name.toLowerCase() === 'loyalty' ? '' : ` ${e.name}`
+      const kind = e.name.toLowerCase()
+      const name = kind === 'loyalty' ? '' : ` ${e.name}`
+      if (!out.busy && kind === 'lore' && e.delta > 0) addBeat(sagaBeat(e.target, e.count), k)
+      // loyalty lost in a main phase was spent, elsewhere it was damage
+      if (!out.busy && kind === 'loyalty' && (e.delta > 0 || /MAIN/.test(game?.step ?? ''))) {
+        addBeat(loyaltyBeat(e.target, e.delta), k)
+        // an ultimate: the table dims for a moment
+        if (e.delta <= -6) out.dim = Math.max(out.dim, 1100 * k)
+      }
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top + r.height * 0.3, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}${name}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1100 * k, delay: 0 })
       return true
     }
@@ -466,6 +581,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
       // a combat loss floats from the strike instead, at its impact
       if (useFx.getState().held[e.playerId] !== undefined) return true
       const el = lifeEl(e.playerId)
+      const forty = game ? isForty(game) : false
+      if (!out.busy && shieldLevel(e.life, forty) > shieldLevel(e.life - e.delta, forty)) addBeat({ ...shieldBeat(() => lifeAt(e.playerId), hash(e.playerId) + e.life + 100), delay: useFx.getState().held[e.playerId] !== undefined ? out.strikeMs : 0 }, k)
       if (!el) return true
       const r = el.getBoundingClientRect()
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: 0 })
@@ -514,6 +631,8 @@ function playOne(fx: Fx, k: number, game: Game | null, out: Played, key: () => n
     case 'strike': {
       const gap = 240 * k
       const lunge = 420 * k
+      const words = out.busy ? null : keywordBeat(e, (id) => cardAt(id) ?? lifeAt(id) ?? (fx.rects?.[id] ? spotOf(fx.rects[id]) : null), 0.24, 0.42 * 0.45)
+      if (words) addBeat(words, k)
       if (!out.flat) return strike3d(e, k, out, key, game)
       e.hits.forEach((hit, i) => {
         const el = boardEl(hit.attacker)
@@ -655,6 +774,48 @@ function panelBox(playerId: string): Box | null {
   if (!el) return null
   const r = el.getBoundingClientRect()
   return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: 60, h: 84, rot: 0 }
+}
+
+/** a player's life total, or their plate on the 3D table */
+const lifeAt = (id: string): Spot | null => {
+  const r = lifeEl(id)?.getBoundingClientRect()
+  return r?.width ? spotOf(r) : playerAt(id)
+}
+
+/** a player's mana pool while it shows mana, else the player */
+const manaAt = (id: string): Spot | null => {
+  const r = document.querySelector(`[data-player-id="${CSS.escape(id)}"] .pool-btn`)?.getBoundingClientRect()
+  return r?.width ? spotOf(r) : playerAt(id)
+}
+
+/** a blocker steps across to face what it blocks, stands there a moment and goes back to its place */
+function squareUp(id: string, attacker: string, delay: number, k: number, mine: boolean) {
+  const a = cardAt(id)
+  const b = cardAt(attacker)
+  if (!a || !b) return
+  const el = boardEl(id)
+  if (el) {
+    const dx = b.x - a.x
+    const dy = Math.sign(b.y - a.y) * 10
+    el.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px`, offset: 0.22 }, { translate: `${dx}px ${dy}px`, offset: 0.78 }, { translate: '0 0' }], { duration: 1700 * k, delay, easing: 'cubic-bezier(.3,0,.2,1)' })
+    return
+  }
+  // shortcut: sideways only for your own seat, which faces the camera; other seats step straight out, until they are given their angle
+  useNudge.getState().nudge(id, 'step', delay, 1700 * k, mine ? (b.x - a.x) / Math.max(1, a.w) : 0)
+}
+
+/** the neighbours of a creature that lands hard hop, and the table gives a little */
+function slammed(id: string, playerId: string, delay: number, k: number, flat: boolean) {
+  const b = cardAt(id)
+  const cards = useStore.getState().game?.state?.players.find((p) => p.id === playerId)?.battlefield ?? []
+  if (!b) return
+  shake('small', delay, k, false)
+  for (const c of cards) {
+    const s = c.id === id ? null : cardAt(c.id)
+    if (!s || Math.hypot(s.x - b.x, s.y - b.y) > b.w * 2.6) continue
+    if (flat) boardEl(c.id)?.animate([{ translate: '0 0' }, { translate: '0 -14px' }, { translate: '0 0' }], { duration: 380 * k, delay, easing: 'ease-out' })
+    else useNudge.getState().nudge(c.id, 'hop', delay, 380 * k)
+  }
 }
 
 const stackEl = (id: string) => document.querySelector<HTMLElement>(`[data-stack-id="${CSS.escape(id)}"]`)

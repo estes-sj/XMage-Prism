@@ -10,9 +10,12 @@ export type FxEvent =
    * a spell or ability went on the stack; `fromHand` when it was in this player's hand, else who cast it if known.
    * `was` is the id the card had where it came from: the engine gives a card a new id in each zone
    */
-  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null }
-  /** a permanent arrived; `from` is the zone it was seen in last, `was` its id there */
-  | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null }
+  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null; turn: number; copyOf?: string }
+  /**
+   * a permanent arrived; `from` is the zone it was seen in last, `was` its id there. `grave` is whose graveyard it came
+   * back from, `copyOf` the permanent it copies
+   */
+  | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null; grave?: string; copyOf?: string }
   /** `sacrificed` when the log says its controller sacrificed it */
   | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean }
   /** a permanent went to another player's battlefield (control changed), keeping its id */
@@ -46,7 +49,7 @@ export type FxEvent =
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
-  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card> }
+  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card>; how?: Record<string, Keywords> }
   /** what that damage did, for the summary beside the table */
   | { kind: 'damage'; summary: Summary; turn: number }
   /** a spell was countered (`how` countered) or lost its targets (fizzled): the log says so, the table only shows it gone */
@@ -71,10 +74,28 @@ export type FxEvent =
   | { kind: 'attack'; attackers: { id: string; defender: string }[]; total: Record<string, number> }
   /** creatures declared as blockers, each with the attacker it blocks */
   | { kind: 'block'; blockers: { id: string; attacker: string }[] }
+  /** a creature that should have died to a destroy spell or lethal damage stayed: it is indestructible */
+  | { kind: 'hold'; ids: string[] }
+  /** creatures whose summoning sickness ended */
+  | { kind: 'wake'; ids: string[] }
+  /** creatures that grew, or shrank below what is printed on them, by this much power and toughness together */
+  | { kind: 'size'; changes: { id: string; delta: number }[] }
+  /** permanents that stayed tapped through their controller's untap step */
+  | { kind: 'frost'; ids: string[] }
+  /** the player who just had a turn takes another */
+  | { kind: 'extraTurn'; playerId: string }
   /** many permanents left at once (a board wipe): one event, so a full board still plays */
   | { kind: 'wipe'; cards: Left[] }
   /** many tokens arrived at once */
   | { kind: 'tokens'; cards: { id: string; card: Card; playerId: string }[] }
+
+/** what an attacker's keywords do as it hits: `trample` the player it breaks through to, `lifelink` who gains the life */
+export interface Keywords {
+  first?: boolean
+  deathtouch?: boolean
+  trample?: string
+  lifelink?: string
+}
 
 export type LeaveTo = 'graveyard' | 'exile' | 'hand' | 'command' | 'other'
 export interface Left {
@@ -102,6 +123,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   // matched by name (each one once): the same id where it kept it, else the first of that name
   const leftHand = gone(prev.hand, next.hand)
   const leftStack = gone(prev.stack, next.stack)
+  const leftGraves = next.players.map((p) => ({ id: p.id, cards: gone(prev.players.find((o) => o.id === p.id)?.graveyard ?? [], p.graveyard) }))
 
   for (const card of next.stack) {
     if (prevStack.has(card.id)) continue
@@ -109,7 +131,10 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const was = ability ? null : take(leftHand, card)
     const fromHand = was !== null
     const by = fromHand ? (next.players.find((p) => p.you)?.id ?? null) : casterOf(prev, next, card)
-    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was })
+    // a copy of a spell: one by that name was there, and the card came from nowhere
+    const twin = ability || fromHand ? undefined : prev.stack.find((c) => c.name === card.name && !c.ability)
+    const copied = twin && !next.players.some((p) => handShrank(prev, p)) && !leftGraves.some((g) => g.cards.has(card.name))
+    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was, turn: next.turn, ...(copied && { copyOf: twin.id }) })
   }
 
   const nextStack = new Set(next.stack.map((c) => c.id))
@@ -126,8 +151,10 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (!before) {
       const onStack = take(leftStack, card)
       const inHand = onStack === null ? take(leftHand, card) : null
+      const grave = onStack === null && inHand === null && !card.token ? leftGraves.find((g) => take(g.cards, card) !== null)?.id : undefined
+      const twin = card.permanent?.copy ? [...prevField.values()].find((o) => o.card.name === card.name)?.card.id : undefined
       const from = onStack !== null ? 'stack' : inHand !== null ? 'hand' : 'other'
-      out.push({ kind: 'enter', id, card, playerId: player.id, from, legendary: card.supertypes.includes('Legendary'), was: onStack ?? inHand })
+      out.push({ kind: 'enter', id, card, playerId: player.id, from, legendary: card.supertypes.includes('Legendary'), was: onStack ?? inHand, ...(grave && { grave }), ...(twin && { copyOf: twin }) })
       continue
     }
     if (before.player.id !== player.id) out.push({ kind: 'control', id, card, from: before.player.id, to: player.id })
@@ -239,6 +266,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
   }
 
   manaEvents(prev, next, prevField, out)
+  creatureEvents(prev, next, prevField, nextField, stopped, out)
 
   // your untap step: what untapped
   const me = next.players.find((p) => p.you)
@@ -274,11 +302,65 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     // the attackers as they were, for one that dies to the damage
     const cards = Object.fromEntries(hits.flatMap((h) => (prevField.get(h.attacker) ? [[h.attacker, prevField.get(h.attacker)!.card]] : [])))
     if (hits.length) {
-      out.push({ kind: 'strike', first, hits, cards })
+      const how: Record<string, Keywords> = {}
+      for (const { attacker } of hits) {
+        const was = prevField.get(attacker)
+        if (!was) continue
+        const g = groups.find((x) => x.attackers.includes(attacker))!
+        const hurt = next.players.some((p) => p.id === g.defenderId && p.life < (prev.players.find((o) => o.id === p.id)?.life ?? 0))
+        const k: Keywords = {
+          ...(first && { first: true }),
+          ...(g.blocked && hasKeyword(was.card, 'deathtouch') && { deathtouch: true }),
+          ...(g.blocked && hurt && hasKeyword(was.card, 'trample') && { trample: g.defenderId }),
+          ...(hasKeyword(was.card, 'lifelink') && { lifelink: was.player.id }),
+        }
+        if (Object.keys(k).length) how[attacker] = k
+      }
+      out.push({ kind: 'strike', first, hits, cards, ...(Object.keys(how).length && { how }) })
       out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
     }
   }
   return aggregate(out)
+}
+
+/** a keyword of its own in the card's rules ("Trample", "First strike, lifelink"), not one it only mentions */
+export const hasKeyword = (c: Card, word: string) =>
+  c.rules.some((r) => r.replace(/<[^>]*>|\([^)]*\)/g, '').split(',').some((x) => x.trim().replace(/\.$/, '').toLowerCase() === word))
+
+const size = (power?: string | null, toughness?: string | null) => (/^-?\d+$/.test(power ?? '') && /^-?\d+$/.test(toughness ?? '') ? Number(power) + Number(toughness) : null)
+
+/** what happened to permanents that stayed: held against death, woke, grew or shrank, did not untap; and an extra turn */
+function creatureEvents(prev: Game, next: Game, prevField: ReturnType<typeof battlefieldIndex>, nextField: ReturnType<typeof battlefieldIndex>, stopped: Set<string>, out: FxEvent[]) {
+  const hold: string[] = []
+  const wake: string[] = []
+  const frost: string[] = []
+  const changes: { id: string; delta: number }[] = []
+  const destroys = out.filter((e): e is Extract<FxEvent, { kind: 'resolve' }> => e.kind === 'resolve' && e.look === 'destroy' && !stopped.has(e.id))
+  // the update that takes the active player out of the untap step: what is still tapped was not allowed to untap
+  const untapped = next.step !== 'UNTAP' && (prev.turn !== next.turn || prev.step === 'UNTAP')
+  for (const [id, { card, player }] of nextField) {
+    const was = prevField.get(id)?.card
+    if (!was) continue
+    const p = card.permanent
+    const before = was.permanent
+    if (untapped && player.id === next.activePlayerId && p?.tapped && before?.tapped) frost.push(id)
+    if (!card.types.includes('Creature')) continue
+    if (before?.summoningSick && p && !p.summoningSick) wake.push(id)
+    const tough = Number(card.toughness)
+    const lethal = tough > 0 && (p?.damage ?? 0) >= tough && (before?.damage ?? 0) < tough
+    if ((lethal || destroys.some((d) => d.targets.includes(id) || (d.mass && /creature|permanent/i.test(d.card.rules.join())))) && hasKeyword(card, 'indestructible')) hold.push(id)
+    const now = size(card.power, card.toughness)
+    const then = size(was.power, was.toughness)
+    if (now === null || then === null || now === then || card.name !== was.name) continue
+    const printed = size(p?.printedPower, p?.printedToughness)
+    // a pump that wears off is no news; smaller than printed is
+    if (now > then || (printed !== null && now < printed)) changes.push({ id, delta: now - then })
+  }
+  if (hold.length) out.push({ kind: 'hold', ids: hold })
+  if (wake.length) out.push({ kind: 'wake', ids: wake })
+  if (changes.length) out.push({ kind: 'size', changes })
+  if (frost.length) out.push({ kind: 'frost', ids: frost })
+  if (next.turn === prev.turn + 1 && next.activePlayerId === prev.activePlayerId && next.players.filter((p) => !p.left).length > 1) out.push({ kind: 'extraTurn', playerId: next.activePlayerId })
 }
 
 /** many leaving or many tokens arriving become one event each, which plays even on a full board */

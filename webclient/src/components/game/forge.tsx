@@ -88,14 +88,19 @@ export const Spark = (p: P) => (
   </Svg>
 )
 
-/** The brass shield the life total sits on; ash once the player is out. */
-export const LifeShield = ({ out }: { out: boolean }) => (
+const SHIELD_CRACKS = ['M31 7 27 15l4 4-6 8', 'M6 19l9 3 2 6 7 2', 'M22 46l2.6-8.6-4.4-5.2 3.5-6.6']
+
+/** The brass shield the life total sits on: it cracks as life runs low, and is ash once the player is out. */
+export const LifeShield = ({ out, cracks = 0 }: { out: boolean; cracks?: number }) => (
   <svg className="life-shield" width="44" height="50" viewBox="0 0 44 50" aria-hidden>
     <path d="M22 1.5 L41.5 6.5 V22 C41.5 35 33 44 22 48.5 C11 44 2.5 35 2.5 22 V6.5 Z" fill="url(#xm-rim)" stroke="#000" />
     <path d="M22 4.6 L38.6 8.9 V22 C38.6 33.4 31.4 41.3 22 45.3 C12.6 41.3 5.4 33.4 5.4 22 V8.9 Z" fill="#1a1208" />
     <path d="M22 6.4 L37 10.3 V22 C37 32.4 30.5 39.6 22 43.4 C13.5 39.6 7 32.4 7 22 V10.3 Z" fill={out ? 'url(#xm-ash)' : 'url(#xm-blood)'} />
     <path d="M22 6.4 L37 10.3 V17 C30 14 14 14 7 17 V10.3 Z" fill="#fff" opacity="0.13" />
     <path d="M22 13.2c-1-1.7-3.6-1.6-3.6.6 0 1.6 2 2.9 3.6 4.1 1.6-1.2 3.6-2.5 3.6-4.1 0-2.2-2.6-2.3-3.6-.6z" fill="#ffd8cc" opacity="0.85" />
+    {SHIELD_CRACKS.map((d, i) => (
+      <path key={d} className={`shield-crack ${!out && i < cracks ? 'on' : ''}`} d={d} pathLength={1} />
+    ))}
   </svg>
 )
 

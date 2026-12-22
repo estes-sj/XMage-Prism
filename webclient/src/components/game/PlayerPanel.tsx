@@ -9,6 +9,8 @@ import { knownHand } from '../../lib/knownHand'
 import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
+import { incoming } from '../../lib/fx/combat'
+import { isForty, shieldLevel } from '../../lib/shield'
 import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, ZoneLibrary } from './forge'
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
@@ -112,6 +114,8 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const held = useFx((s) => s.held[player.id])
   const life = held ?? player.life
   const lifeFlash = useFlash(life)
+  const forty = useStore((s) => !!s.game?.state && isForty(s.game.state))
+  const coming = useStore((s) => (s.game?.state && !s.game.over ? incoming(s.game.state, player.id) : 0))
   const shownLife = useCount(life)
 
   const damage = useMemo(() => {
@@ -230,10 +234,15 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         </span>
         </span>
         <span className="pp-life" aria-label="life" title="Life">
-          <LifeShield out={player.left || life <= 0} />
+          <LifeShield out={player.left || life <= 0} cracks={shieldLevel(life, forty)} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
             {shownLife}
           </b>
+          {coming > 0 && (
+            <span className={`pp-incoming ${coming >= life ? 'lethal' : ''}`} title={`${coming} damage on the way from attackers nobody blocks${coming >= life ? ': lethal' : ''}`} data-testid="incoming">
+              −{coming}
+            </span>
+          )}
         </span>
       </div>
 

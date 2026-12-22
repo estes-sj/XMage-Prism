@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, type MouseEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { layoutBattlefield, type Layout } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
@@ -8,6 +8,8 @@ import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { ATTACK_DRAG } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
+import { useHover } from '../../lib/hover'
+import { fanPile } from '../../lib/pileFan'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
 
 export const BASE_MAX_WIDTH = 150
@@ -131,6 +133,39 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
     return map
   }, [layout])
 
+  // a pile spreads while the pointer rests on it, or after a press and hold on a touch screen, until the pointer or the
+  // next tap is somewhere else
+  const [fanned, setFanned] = useState<string | null>(null)
+  const pile = fanned ? pileOf.get(fanned) : undefined
+  const fan = useMemo(() => {
+    const top = pile && layout?.placed.get(pile[pile.length - 1])
+    return top && layout ? fanPile(pile, top.x, top.y, layout.cardWidth, size.w) : null
+  }, [pile, layout, size.w])
+  useEffect(() => {
+    const box = fan && ref.current?.querySelector('.bf-canvas')?.getBoundingClientRect()
+    if (!fan || !box || !layout) return
+    useHover.setState({ fan: new DOMRect(box.left + fan.left, box.top + fan.y, fan.right - fan.left, layout.cardHeight) })
+    return () => useHover.setState({ fan: null })
+  }, [fan, layout])
+  const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(resting.current), [])
+  const pileUnder = (e: PointerEvent) => {
+    const id = (e.target as Element).closest<HTMLElement>('[data-card-id]')?.dataset.cardId
+    return id && pileOf.has(id) ? id : null
+  }
+  const outside = (e: PointerEvent) => {
+    const box = e.currentTarget.querySelector('.bf-canvas')?.getBoundingClientRect()
+    if (!fan || !box || !layout) return true
+    const x = e.clientX - box.left
+    const y = e.clientY - box.top
+    // a tapped card lies on its side, wider than the others
+    return x < fan.left - 8 || x > fan.right + layout.cardHeight - layout.cardWidth + 8 || y < fan.y - 8 || y > fan.y + layout.cardHeight + 8
+  }
+  const rest = (id: string, ms: number) => {
+    clearTimeout(resting.current)
+    resting.current = setTimeout(() => setFanned(id), ms)
+  }
+
   const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')
 
   const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
@@ -155,6 +190,26 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
       onDragLeave={player.you ? dragLeave : undefined}
       onDrop={player.you ? drop : undefined}
       data-card-width={layout?.cardWidth}
+      onPointerMove={(e) => {
+        // a resting finger always moves a little; one that scrolls cancels its pointer
+        if (e.pointerType !== 'mouse') return
+        if (fanned) return outside(e) ? setFanned(null) : undefined
+        const id = e.buttons ? null : pileUnder(e)
+        if (id) rest(id, 260)
+        else clearTimeout(resting.current)
+      }}
+      onPointerLeave={(e) => {
+        clearTimeout(resting.current)
+        if (e.pointerType === 'mouse') setFanned(null)
+      }}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse') return
+        if (fanned && outside(e)) setFanned(null)
+        const id = pileUnder(e)
+        if (id && !fanned) rest(id, 380)
+      }}
+      onPointerUp={() => clearTimeout(resting.current)}
+      onPointerCancel={() => clearTimeout(resting.current)}
       // a battlefield taller than its place scrolls, and the keyboard can only scroll what it can focus
       tabIndex={scrolls ? 0 : undefined}
       aria-label={scrolls ? `${player.name}'s battlefield` : undefined}
@@ -170,9 +225,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 key={card.id}
                 card={card}
                 width={layout.cardWidth}
-                x={placed.x}
-                y={placed.y}
-                z={placed.z}
+                x={fan?.x.get(card.id) ?? placed.x}
+                y={fan?.x.has(card.id) ? fan.y : placed.y}
+                z={placed.z + (fan?.x.has(card.id) ? 20000 : 0)}
                 highlight={i?.highlight ?? null}
                 uuid={i?.uuid ?? null}
                 attacking={attackers.has(card.id)}

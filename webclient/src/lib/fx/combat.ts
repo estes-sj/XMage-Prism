@@ -79,5 +79,24 @@ export function combatSummary(prev: Game, next: Game, groups: CombatGroup[]): Su
   return { hits, lives }
 }
 
+/** The damage unblocked attackers are about to deal to a player: what is on the way until combat damage is dealt. */
+export function incoming(game: Pick<Game, 'combat' | 'step' | 'players'>, playerId: string): number {
+  if (!/^(DECLARE_ATTACKERS|DECLARE_BLOCKERS|FIRST_COMBAT_DAMAGE)$/.test(game.step)) return 0
+  let sum = 0
+  for (const g of game.combat) {
+    if (g.defenderId !== playerId || g.blocked) continue
+    for (const id of g.attackers) {
+      const c = game.players.flatMap((p) => p.battlefield).find((x) => x.id === id)
+      const power = Math.max(0, Number(c?.power) || 0)
+      if (!c || !power) continue
+      const double = strikes(c, /\bdouble strike\b/i)
+      const early = strikes(c, /\bfirst strike\b/i)
+      // the first damage is dealt already: double strikers have one hit left, first strikers none
+      sum += game.step === 'FIRST_COMBAT_DAMAGE' ? (early && !double ? 0 : power) : power * (double ? 2 : 1)
+    }
+  }
+  return sum
+}
+
 /** The combat damage summary on screen: it stays until you next answer the engine, unless you pin it. */
 export const useCombatSummary = create<{ summary: Summary | null; pinned: boolean; turn: number }>(() => ({ summary: null, pinned: false, turn: 0 }))

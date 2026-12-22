@@ -395,3 +395,53 @@ describe('resolveLook', () => {
     expect(look('<i>Flashback</i> Draw a card.').mass).toBe(false)
   })
 })
+
+describe('what happens to creatures that stay, and to turns', () => {
+  const bear = (over: Partial<Card> = {}, perm: Partial<Card['permanent']> = {}): Card =>
+    ({ ...base.hand[0], id: 'bear', name: 'Bear', types: ['Creature'], supertypes: [], subtypes: [], rules: [], power: '2', toughness: '2', counters: [], token: false, ability: false, ...over, permanent: { tapped: false, damage: 0, summoningSick: false, phasedIn: true, copy: false, attachments: [], attachedTo: '', printedPower: '2', printedToughness: '2', ...perm } }) as unknown as Card
+  const table = (mine: Card[], over: Partial<Game> = {}): Game => {
+    const g = clone(base)
+    g.players.forEach((p) => (p.battlefield = p.you ? mine : []))
+    return Object.assign(g, { stack: [], combat: [] }, over)
+  }
+  const me = base.players.find((p) => p.you)!
+  const them = base.players.find((p) => !p.you)!
+  const find = (events: FxEvent[], kind: FxEvent['kind']) => events.find((e) => e.kind === kind)
+
+  it('sees an indestructible creature hold against lethal damage, and says nothing of one that only mentions the word', () => {
+    const hurt = { damage: 3 }
+    expect(find(diffGame(table([bear({ rules: ['Indestructible'] })]), table([bear({ rules: ['Indestructible'] }, hurt)])), 'hold')).toEqual({ kind: 'hold', ids: ['bear'] })
+    const other = ['Other creatures you control have indestructible.']
+    expect(find(diffGame(table([bear({ rules: other })]), table([bear({ rules: other }, hurt)])), 'hold')).toBeUndefined()
+  })
+  it('sees a creature wake, grow, and shrink below its printed size, but not a pump wearing off', () => {
+    expect(find(diffGame(table([bear({}, { summoningSick: true })]), table([bear()])), 'wake')).toEqual({ kind: 'wake', ids: ['bear'] })
+    const big = bear({ power: '5', toughness: '5' })
+    expect(find(diffGame(table([bear()]), table([big])), 'size')).toEqual({ kind: 'size', changes: [{ id: 'bear', delta: 6 }] })
+    expect(find(diffGame(table([big]), table([bear()])), 'size')).toBeUndefined()
+    expect(find(diffGame(table([bear()]), table([bear({ power: '0', toughness: '1' })])), 'size')).toEqual({ kind: 'size', changes: [{ id: 'bear', delta: -3 }] })
+  })
+  it('sees what stayed tapped through its untap step, and a second turn in a row', () => {
+    const tapped = bear({}, { tapped: true })
+    const before = table([tapped], { turn: 4, step: 'UNTAP', activePlayerId: me.id })
+    expect(find(diffGame(before, table([tapped], { turn: 4, step: 'UPKEEP', activePlayerId: me.id })), 'frost')).toEqual({ kind: 'frost', ids: ['bear'] })
+    expect(find(diffGame(before, table([tapped], { turn: 5, step: 'UNTAP', activePlayerId: me.id })), 'extraTurn')).toEqual({ kind: 'extraTurn', playerId: me.id })
+    expect(find(diffGame(before, table([tapped], { turn: 5, step: 'UNTAP', activePlayerId: them.id })), 'extraTurn')).toBeUndefined()
+  })
+  it('knows a permanent that came back from a graveyard, and one that copies another', () => {
+    const before = table([])
+    before.players.find((p) => p.you)!.graveyard = [bear({ id: 'dead' })]
+    const after = table([bear()])
+    after.players.find((p) => p.you)!.graveyard = []
+    expect(find(diffGame(before, after), 'enter')).toMatchObject({ grave: me.id })
+    expect(find(diffGame(table([bear()]), table([bear(), bear({ id: 'clone' }, { copy: true })])), 'enter')).toMatchObject({ id: 'clone', copyOf: 'bear' })
+  })
+  it('tells what an attacker\'s keywords do as it hits', () => {
+    const attacker = bear({ rules: ['Trample', 'First strike, lifelink'], power: '6' })
+    const combat = [{ defenderId: them.id, defenderName: them.name, blocked: true, attackers: ['bear'], blockers: ['wall'] }]
+    const before = table([attacker], { step: 'DECLARE_BLOCKERS', combat })
+    const after = table([attacker], { step: 'FIRST_COMBAT_DAMAGE', combat })
+    after.players.find((p) => !p.you)!.life -= 2
+    expect(find(diffGame(before, after), 'strike')).toMatchObject({ how: { bear: { first: true, trample: them.id, lifelink: me.id } } })
+  })
+})

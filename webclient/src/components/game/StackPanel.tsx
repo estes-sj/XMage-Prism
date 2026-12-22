@@ -104,6 +104,7 @@ export function StackPanel() {
   useFlip(list, [stack?.map((c) => c.id).join(' ')])
   const color = useSeatColor()
   const seen = useFx((s) => s.owners)
+  const spells = useFx((s) => s.spells)
   const avatarOf = useSeatAvatar()
   // an entry that left while pointed at sends no pointerleave
   useEffect(() => useUi.setState({ hoverStack: null }), [stack?.length])
@@ -121,6 +122,11 @@ export function StackPanel() {
     <section className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
       <header className="panel-title">
         Stack <span className="count">{stack.length}</span>
+        {spells.n >= 3 && spells.turn === board.turn && (
+          <span key={spells.n} className="spell-count" title={`${spells.n} spells cast this turn`} data-testid="spell-count">
+            ×{spells.n}
+          </span>
+        )}
         {!watching && stack.length > 1 && (
           <span className="stack-resolve">
             {resolving ? (

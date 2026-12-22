@@ -39,6 +39,10 @@ interface FxStore {
   held: Record<string, number>
   /** who put each spell or ability on the stack, by its id */
   owners: Record<string, string>
+  /** permanents that did not untap, until they do */
+  frozen: Record<string, true>
+  /** how many spells were cast this turn */
+  spells: { turn: number; n: number }
   push: (events: FxEvent[]) => void
   take: () => Fx[]
   /** shows the true life of this player, or of every player */
@@ -56,6 +60,8 @@ export const useFx = create<FxStore>((set, get) => ({
   recent: [],
   held: {},
   owners: {},
+  frozen: {},
+  spells: { turn: 0, n: 0 },
   push(events) {
     if (!events.length) return
     const { count, queue, held } = get()
@@ -72,6 +78,13 @@ export const useFx = create<FxStore>((set, get) => ({
     const nextHeld = holdLife(events, held)
     const casts = events.flatMap((e) => (e.kind === 'cast' && e.by ? [[e.id, e.by]] : []))
     if (casts.length) set({ owners: { ...get().owners, ...Object.fromEntries(casts) } })
+    for (const e of events) {
+      if (e.kind === 'frost') set({ frozen: { ...get().frozen, ...Object.fromEntries(e.ids.map((id) => [id, true as const])) } })
+      // tapped again: it did untap in between
+      if (e.kind === 'tap' && get().frozen[e.id]) set(({ frozen: { [e.id]: _, ...frozen } }) => ({ frozen }))
+      // a new turn starts the count again; a copy was not cast
+      if (e.kind === 'cast' && !e.ability && !e.copyOf) set(({ spells }) => ({ spells: { turn: e.turn, n: spells.turn === e.turn ? spells.n + 1 : 1 } }))
+    }
     for (const e of events) if (e.kind === 'damage') useCombatSummary.setState({ summary: e.summary, turn: e.turn, pinned: false })
     playFx(events, animationsOn())
     set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, recent, held: nextHeld })
@@ -156,6 +169,14 @@ function describe(e: FxEvent): string {
       return `wipe ${e.cards.length}`
     case 'tokens':
       return `tokens ${e.cards.length}`
+    case 'hold':
+    case 'wake':
+    case 'frost':
+      return `${e.kind} ${e.ids.length}`
+    case 'size':
+      return `size ${e.changes.map((c) => c.delta).join(' ')}`
+    case 'extraTurn':
+      return 'extra turn'
   }
 }
 
@@ -182,7 +203,7 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
     })
     return { cards }
   }
-  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command')) || event.kind === 'transform') {
+  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || !!event.card.token)) || event.kind === 'transform') {
     const spot = cardAt(event.id)
     return spot ? { spot, img: in3d() ? pictureFor(event.kind === 'leave' || event.kind === 'transform' ? event.card : null) : pictureOf(cardEl(event.id)) } : {}
   }
@@ -227,13 +248,16 @@ function strikeRects(hits: { attacker: string; target: string }[]): Record<strin
     const sel = CSS.escape(id)
     const el = document.querySelector(`.bf-canvas [data-card-id="${sel}"]`) ?? document.querySelector(`[data-player-id="${sel}"]`)
     if (el) out[id] = el.getBoundingClientRect()
+    // on the 3D table a permanent is not in the page
+    const spot = el ? null : cardAt(id)
+    if (spot) out[id] = new DOMRect(spot.x - spot.w / 2, spot.y - spot.h / 2, spot.w, spot.h)
   }
   return out
 }
 
 function startRect(event: FxEvent): DOMRect | null {
   if (typeof document === 'undefined') return null
-  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'mana' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage' || event.kind === 'mill' || event.kind === 'discard' || event.kind === 'shuffle' || event.kind === 'mulligan' || event.kind === 'untap' || event.kind === 'scry' || event.kind === 'command') return null
+  if (event.kind === 'counter' || event.kind === 'life' || event.kind === 'strike' || event.kind === 'tap' || event.kind === 'mana' || event.kind === 'damage' || event.kind === 'draw' || event.kind === 'wipe' || event.kind === 'tokens' || event.kind === 'attack' || event.kind === 'block' || event.kind === 'out' || event.kind === 'crown' || event.kind === 'daynight' || event.kind === 'cmdDamage' || event.kind === 'mill' || event.kind === 'discard' || event.kind === 'shuffle' || event.kind === 'mulligan' || event.kind === 'untap' || event.kind === 'scry' || event.kind === 'command' || event.kind === 'hold' || event.kind === 'wake' || event.kind === 'size' || event.kind === 'frost' || event.kind === 'extraTurn') return null
   // a cast or a permanent arriving starts where the card was before it changed zones (and ids)
   const id = event.kind === 'cast' || event.kind === 'enter' ? event.was : event.id
   if (!id) return null

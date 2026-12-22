@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../../protocol/messages'
-import { combatSummary } from './combat'
+import { combatSummary, incoming } from './combat'
 
 const creature = (id: string, power: string, damage = 0, rules: string[] = []) => ({ id, name: id, power, rules, permanent: { damage } }) as unknown as Card
 const game = (step: string, mine: Card[], theirs: Card[], life = 20) =>
@@ -25,5 +25,15 @@ describe('combatSummary', () => {
   it('only counts first strikers in the first strike step', () => {
     const s = combatSummary(before, game('FIRST_COMBAT_DAMAGE', [creature('bear', '2'), creature('angel', '5')], [creature('wall', '1')]), groups)
     expect(s.hits).toEqual([])
+  })
+})
+
+describe('incoming', () => {
+  const at = (step: string) => ({ ...game(step, [creature('bear', '3'), creature('twice', '2', 0, ['Double strike'])], []), combat: [{ defenderId: 'them', defenderName: '', blocked: false, attackers: ['bear', 'twice'], blockers: [] }, { defenderId: 'them', defenderName: '', blocked: true, attackers: ['bear'], blockers: ['x'] }] }) as unknown as Game
+  it('adds up what nobody blocks, a double striker twice until its first hit', () => {
+    expect(incoming(at('DECLARE_BLOCKERS'), 'them')).toBe(7)
+    expect(incoming(at('FIRST_COMBAT_DAMAGE'), 'them')).toBe(5)
+    expect(incoming(at('COMBAT_DAMAGE'), 'them')).toBe(0)
+    expect(incoming(at('DECLARE_BLOCKERS'), 'me')).toBe(0)
   })
 })

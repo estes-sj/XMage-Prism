@@ -741,3 +741,106 @@
 :where([data-motion='on']) .game .rail .phases {
   transition: --rail-at 0.45s var(--ease-out);
 }
+
+/* ---------- what combat does to a life total: cracks at 20 of 40, 10 and 5 life, and the damage on its way ---------- */
+.shield-crack {
+  fill: none;
+  stroke: #1a0705;
+  stroke-width: 1.7;
+  stroke-linejoin: bevel;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.shield-crack.on {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+:where([data-motion='on']) .shield-crack {
+  transition: stroke-dashoffset 0.45s var(--ease-out), opacity 0.2s;
+}
+.pp-incoming {
+  position: absolute;
+  top: calc(100% - 9px);
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  padding: 1px 5px;
+  border: 1px solid #ff9a5c;
+  border-radius: 8px;
+  background: #2a0d08;
+  color: #ffc9a3;
+  font: 700 11px/1.3 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+.pp-incoming.lethal {
+  background: #c22f1f;
+  border-color: #ffd0c4;
+  color: #fff;
+}
+:where([data-motion='on']) .pp-incoming.lethal {
+  animation: incoming-lethal 0.9s ease-in-out infinite alternate;
+}
+@keyframes incoming-lethal {
+  to {
+    box-shadow: 0 0 10px 2px #ff5a3caa;
+  }
+}
+
+/* ---------- damage on a creature cracks its card; frost rims a permanent that did not untap ---------- */
+.wounds {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wounds path {
+  fill: none;
+  stroke: #ff9a5c;
+  stroke-width: 1.1;
+  stroke-linejoin: bevel;
+  stroke-dasharray: 1;
+}
+.wounds .deep {
+  stroke: #000;
+  stroke-width: 3.4;
+}
+:where([data-motion='on']) .wounds path {
+  animation: crack-open 0.26s ease-out;
+}
+:where([data-motion='on']) .wounds.healing path {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.6s ease-in;
+}
+.wounds.healing {
+  opacity: 0;
+}
+:where([data-motion='on']) .wounds.healing {
+  transition: opacity 0.65s ease-in;
+}
+@keyframes crack-open {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.frost-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #e6f6ff, inset 0 0 14px 4px #bfe6ffcc;
+  pointer-events: none;
+}
+.spell-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #241d13;
+  color: #ffd98a;
+  font: 700 12px/18px var(--ui);
+}
+:where([data-motion='on']) .spell-count {
+  animation: glass-in var(--dur-3) var(--ease-back);
+}
