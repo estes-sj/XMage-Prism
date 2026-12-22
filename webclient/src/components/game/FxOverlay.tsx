@@ -6,7 +6,8 @@ import type { FxEvent } from '../../lib/fx/diff'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
-import { playKey } from '../../lib/sounds'
+import { panAt, playKey } from '../../lib/sounds'
+import { isHeavy } from '../../lib/fx/fxSounds'
 import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats, played, running } from './fx/runner'
 import { shakeFor } from '../../lib/fx/shake'
@@ -472,9 +473,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     }
     case 'enter': {
-      const heavy = e.card.types.includes('Creature') && Number(e.card.power) >= 7
+      const heavy = isHeavy(e.card)
       const twin = e.copyOf
       const accent = (lands: number) => {
+        if (heavy) playKey(out.busy ? 'card_land' : 'heavy', out.busy ? 0 : SLAM_S * 1000 * k, panAt(cardAt(e.id)?.x ?? innerWidth / 2))
         if (out.busy) return
         if (heavy) (addBeat(slamBeat(e.id), k), slammed(e.id, e.playerId, SLAM_S * 1000 * k, k, out.flat))
         if (e.grave) addBeat(risenBeat(e.id, e.grave), k)
@@ -633,6 +635,12 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       const lunge = 420 * k
       const words = out.busy ? null : keywordBeat(e, (id) => cardAt(id) ?? lifeAt(id) ?? (fx.rects?.[id] ? spotOf(fx.rects[id]) : null), 0.24, 0.42 * 0.45)
       if (words) addBeat(words, k)
+      if (words)
+        e.hits.forEach((hit, i) => {
+          const how = e.how?.[hit.attacker]
+          const key = how?.trample ? 'trample' : how?.deathtouch ? 'deathtouch' : how?.first ? 'first_strike' : how?.lifelink ? 'lifelink' : null
+          if (key) playKey(key, (i * 240 + 420 * 0.45) * k, panAt((cardAt(hit.target) ?? lifeAt(hit.target))?.x ?? innerWidth / 2))
+        })
       if (!out.flat) return strike3d(e, k, out, key, game)
       e.hits.forEach((hit, i) => {
         const el = boardEl(hit.attacker)
@@ -653,7 +661,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         })
         if (!el) out.lunged[hit.attacker] = i * gap + lunge
         const impact = i * gap + lunge * 0.45
-        playKey('combat_hit', impact)
+        playKey('combat_hit', impact, panAt(t.cx))
         out.sparks.push({ key: key(), x: hitBox.cx + (t.cx - hitBox.cx) * 0.5, y: hitBox.cy + (t.cy - hitBox.cy) * 0.5, delay: impact })
         const held = useFx.getState().held[hit.target]
         if (held !== undefined) {
@@ -685,7 +693,7 @@ function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Playe
     if (!target) return
     const impact = i * gap + lunge * 0.45
     useNudge.getState().nudge(hit.attacker, 'lunge', i * gap, lunge)
-    playKey('combat_hit', impact)
+    playKey('combat_hit', impact, panAt(target.x))
     // the attacker's place if it is still on the table, else the target alone
     out.sparks.push({ key: key(), x: from ? from.x + (target.x - from.x) * 0.9 : target.x, y: from ? from.y + (target.y - from.y) * 0.9 : target.y, delay: impact })
     const held = useFx.getState().held[hit.target]

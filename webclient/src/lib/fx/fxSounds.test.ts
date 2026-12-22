@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Card } from '../../protocol/messages'
 import { laterSoundsFor, soundFor } from './fxSounds'
 
-const card = (types: string[]) => ({ types, name: 'X' }) as unknown as Card
+const card = (types: string[]) => ({ types, name: 'X', subtypes: [], rules: [] }) as unknown as Card
 
 describe('soundFor', () => {
   it('gives each table event its sound', () => {
@@ -30,5 +30,15 @@ describe('soundFor', () => {
     const strike = { kind: 'strike' as const, first: false, hits: [], cards: {} }
     expect(soundFor(strike, true)).toBeNull()
     expect(soundFor(strike, false)).toBe('combat_hit')
+  })
+
+  it('gives lands the voice of their type, else of the first colour they make, and events their own sounds', () => {
+    const land = (over: object) => soundFor({ kind: 'enter', id: 'a', card: { ...card(['Land']), ...over }, playerId: 'p', from: 'hand', legendary: false, was: null }, true)
+    expect(land({ subtypes: ['Island'] })).toBe('island')
+    expect(land({ rules: ['{T}: Add {R} or {G}.'] })).toBe('mountain')
+    expect(land({ rules: ['{T}: Add {C}.'] })).toBe('play_card')
+    expect(soundFor({ kind: 'counter', target: 'a', name: '+1/+1', delta: 1, count: 1 }, true)).toBe('counter')
+    expect(soundFor({ kind: 'leave', id: 'a', card: card(['Creature']), playerId: 'p', to: 'hand' }, true)).toBe('bounce')
+    expect(soundFor({ kind: 'daynight', to: 'night' }, true)).toBe('night')
   })
 })

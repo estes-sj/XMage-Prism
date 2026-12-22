@@ -4,7 +4,7 @@ import { synthesizeSound, type SoundKey } from './sound/synth'
 /** The original client's sounds, by their file names; callers still name these, the modern pack maps them below. */
 export type Sound = 'OnGameStart' | 'OnPlayerJoined' | 'OnPlayerWon' | 'OnPlayerLost' | 'OnStackNew' | 'OnDraw' | 'OnSkipButton' | 'OnSkipButtonCancel' | 'OnAttack' | 'OnBlock' | 'FeedbackNeeded' | 'OnPlayerSubmittedDeck'
 
-type Channel = 'sfx' | 'ui'
+type Channel = 'sfx' | 'ui' | 'music'
 
 const MODERN: Record<Sound, SoundKey> = {
   OnGameStart: 'game_start',
@@ -16,7 +16,7 @@ const MODERN: Record<Sound, SoundKey> = {
   OnSkipButton: 'ui_click',
   OnSkipButtonCancel: 'ui_click',
   OnAttack: 'projectile_launch',
-  OnBlock: 'tap',
+  OnBlock: 'shield',
   FeedbackNeeded: 'priority',
   OnPlayerSubmittedDeck: 'whisper',
 }
@@ -26,6 +26,24 @@ const UI_KEYS = new Set<SoundKey>(['ui_click', 'prompt_open', 'priority', 'whisp
 const VOICES = new Set<Sound>(['OnGameStart', 'OnPlayerJoined', 'OnPlayerWon', 'OnPlayerLost', 'OnPlayerSubmittedDeck'])
 // one sound plays at most this often, so a burst of tokens is one thud, not twenty
 const THROTTLE_MS = 35
+/** no two are alike: each play of a table sound differs a little in pitch and strength */
+const VARY_SEMIS = 0.6
+/** the sounds with a note, which climb this scale while they repeat within `CLIMB_MS` of each other */
+const NOTES = new Set<SoundKey>(['counter', 'stack_cast', 'projectile_launch', 'life_gain', 'coins', 'grow', 'loyalty_up', 'lifelink'])
+const SCALE = [0, 2, 4, 7, 9, 12]
+const CLIMB_MS = 1400
+/** tunes and signals, always the same */
+const FIXED = new Set<SoundKey>(['game_start', 'victory', 'defeat', 'heartbeat', 'timer_tick'])
+
+/** How a play of a sound differs from the last: its pitch in semitones and its strength; `run` is how often it repeated just now. */
+export function vary(key: SoundKey, run: number, random = Math.random): { semis: number; gain: number } {
+  if (FIXED.has(key) || UI_KEYS.has(key)) return { semis: 0, gain: 1 }
+  const gain = 0.86 + 0.28 * random()
+  return NOTES.has(key) ? { semis: SCALE[Math.min(run, SCALE.length - 1)], gain } : { semis: (random() * 2 - 1) * VARY_SEMIS, gain }
+}
+
+/** Where a sound comes from, -0.7 (left) to 0.7, by a place on screen: enough to tell a seat, never one ear alone. */
+export const panAt = (x: number) => Math.max(-0.7, Math.min(0.7, ((x / window.innerWidth) * 2 - 1) * 0.8))
 
 /** Plays one of the original client's sounds: its recording in the classic pack, the matching made sound in the modern one. */
 export function play(sound: Sound) {
@@ -36,16 +54,18 @@ export function play(sound: Sound) {
 }
 
 /** Plays a modern sound by its key; the classic pack has no recording for most, so they are silent there. */
-export function playKey(key: SoundKey, delayMs = 0) {
+export function playKey(key: SoundKey, delayMs = 0, pan = 0) {
   const ui = useSettings.getState().ui
   if (!ui.sound || ui.soundPack !== 'modern') return
   if (delayMs > 0) {
-    setTimeout(() => playKey(key), delayMs)
+    setTimeout(() => playKey(key, 0, pan), delayMs)
     return
   }
   const now = performance.now()
-  if (now - (lastPlayed.get(key) ?? -Infinity) < THROTTLE_MS) return
-  lastPlayed.set(key, now)
+  const last = lastPlayed.get(key)
+  if (last && now - last.at < THROTTLE_MS) return
+  const run = last && now - last.at < CLIMB_MS ? last.run + 1 : 0
+  lastPlayed.set(key, { at: now, run })
   const a = context()
   if (!a) return
   try {
@@ -56,8 +76,20 @@ export function playKey(key: SoundKey, delayMs = 0) {
     }
     const source = a.ctx.createBufferSource()
     source.buffer = buffer
-    source.connect(a.gains[UI_KEYS.has(key) ? 'ui' : 'sfx'])
+    const { semis, gain } = vary(key, run)
+    source.playbackRate.value = 2 ** (semis / 12)
+    const strength = a.ctx.createGain()
+    strength.gain.value = gain
+    source.connect(strength)
+    let end: AudioNode = strength
+    if (pan) {
+      const side = a.ctx.createStereoPanner()
+      side.pan.value = pan
+      end = strength.connect(side)
+    }
+    end.connect(a.gains[UI_KEYS.has(key) ? 'ui' : 'sfx'])
     source.start()
+    if (!UI_KEYS.has(key)) sounding = Math.max(sounding, now + buffer.duration * 1000)
   } catch {
     // no audio device, the game works without it
   }
@@ -71,7 +103,15 @@ export function sfxBus(): { ctx: AudioContext; out: AudioNode } | null {
   return a ? { ctx: a.ctx, out: a.gains.sfx } : null
 }
 
-const lastPlayed = new Map<SoundKey, number>()
+/** The context and the music's channel, once the page may make sound; null before, or with sound off. */
+export function musicBus(): { ctx: AudioContext; out: AudioNode } | null {
+  if (!useSettings.getState().ui.sound || audio?.ctx.state !== 'running') return null
+  return { ctx: audio.ctx, out: audio.gains.music }
+}
+
+/** until when a table sound is heard: no button click on top of it */
+let sounding = 0
+const lastPlayed = new Map<SoundKey, { at: number; run: number }>()
 const buffers = new Map<SoundKey, AudioBuffer>()
 let audio: { ctx: AudioContext; master: GainNode; gains: Record<Channel, GainNode> } | null = null
 
@@ -84,7 +124,7 @@ function context() {
     const ctx = new Ctx()
     const master = ctx.createGain()
     master.connect(ctx.destination)
-    const gains = { sfx: ctx.createGain(), ui: ctx.createGain() }
+    const gains = { sfx: ctx.createGain(), ui: ctx.createGain(), music: ctx.createGain() }
     for (const g of Object.values(gains)) g.connect(master)
     audio = { ctx, master, gains }
     applyVolumes()
@@ -100,6 +140,7 @@ function applyVolumes() {
   audio.master.gain.value = ui.volume
   audio.gains.sfx.gain.value = ui.sfxVolume
   audio.gains.ui.gain.value = ui.uiVolume
+  audio.gains.music.gain.setTargetAtTime(ui.musicVolume * (speaking ? 0.3 : 1), audio.ctx.currentTime, 0.15)
 }
 
 if (typeof window !== 'undefined') {
@@ -111,14 +152,23 @@ if (typeof window !== 'undefined') {
   }
   window.addEventListener('pointerdown', unlock, { capture: true, passive: true })
   window.addEventListener('keydown', unlock, { capture: true })
-  // a soft click for every button
+  // a soft click for every button, unless the button makes the table sound or it still does
   window.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('button:not(:disabled)')) playKey('ui_click')
+    if (!(e.target instanceof Element) || !e.target.closest('button:not(:disabled)')) return
+    setTimeout(() => {
+      if (performance.now() > sounding) playKey('ui_click')
+    }, 40)
   }, { capture: true, passive: true })
 }
 
 const files = new Map<Sound, HTMLAudioElement>()
 let voices = Promise.resolve()
+/** a spoken line plays: the music steps back */
+let speaking = false
+const speak = (on: boolean) => {
+  speaking = on
+  applyVolumes()
+}
 
 function playFile(sound: Sound) {
   const ui = useSettings.getState().ui
@@ -141,8 +191,9 @@ function playFile(sound: Sound) {
           new Promise<void>((done) => {
             a.onended = () => done()
             setTimeout(done, 7000)
+            speak(true)
             start(a).catch(() => done())
-          }),
+          }).then(() => speak(false)),
       )
     } else void start(el).catch(() => {})
   } catch {

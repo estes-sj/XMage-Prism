@@ -1652,9 +1652,11 @@
   height: 90px;
 }
 /* the page column is its own stacking context (its view transition name): raise it over the chat while the drawer is open */
-.lobby-main:has(.game-drawer:not([hidden])) {
-  position: relative;
-  z-index: 41;
+@media (min-width: 1101px) {
+  .lobby-main:has(.game-drawer:not([hidden])) {
+    position: relative;
+    z-index: 41;
+  }
 }
 .gd-row {
   display: grid;

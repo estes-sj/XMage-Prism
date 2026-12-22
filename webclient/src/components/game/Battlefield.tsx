@@ -8,6 +8,7 @@ import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { ATTACK_DRAG } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
+import { playKey } from '../../lib/sounds'
 import { useHover } from '../../lib/hover'
 import { fanPile } from '../../lib/pileFan'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
@@ -163,7 +164,10 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   }
   const rest = (id: string, ms: number) => {
     clearTimeout(resting.current)
-    resting.current = setTimeout(() => setFanned(id), ms)
+    resting.current = setTimeout(() => {
+      setFanned(id)
+      playKey('fan')
+    }, ms)
   }
 
   const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')

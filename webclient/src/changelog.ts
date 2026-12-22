@@ -25,6 +25,11 @@ export const CHANGES: Version[] = [
     version: '0.9.0',
     date: '2026-12-21',
     items: [
+      fix('The bottom navigation stays on top on phones while the game settings are open'),
+      feature('Music in the lobby, quiet by default, in the colours of your deck; turn it on for games too and it follows your turn, combat and low life. Settings, Sound and motion, has its volume'),
+      feature('New sounds for counters, countered spells, blocks, equipment, discards, bounces, untapping, scrying, nightfall and the new card effects, and a voice for each basic land type'),
+      feature('Sounds come from the side of the table they happen on, no two hits sound alike, and repeated triggers climb a scale'),
+      feature('Buttons stay silent when the table itself makes a sound'),
       feature('Combat keywords show in the hit: trample carries on to the player, lifelink light flows to your life, deathtouch spreads in green veins and first strike cuts first'),
       feature('Creatures show their wounds: damage cracks the card, deeper as it nears death, and the cracks close when it heals. A life shield cracks too, at half of 40 life, at 10 and at 5'),
       feature('The damage about to get through stands on the life shield while attackers are unblocked, and turns red when it is lethal'),

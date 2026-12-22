@@ -408,6 +408,7 @@ export function MotionSoundSection() {
               ['sfxVolume', 'Table'],
               ['uiVolume', 'Buttons and questions'],
               ['voiceVolume', 'Spoken lines (classic)'],
+              ['musicVolume', 'Music'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="row-field volume-field">
@@ -416,6 +417,17 @@ export function MotionSoundSection() {
               <output>{Math.round(ui[key] * 100)}%</output>
             </label>
           ))}
+          <label className="check-row">
+            <input type="checkbox" checked={ui.lobbyMusic} disabled={!ui.sound} onChange={() => setUi({ lobbyMusic: !ui.lobbyMusic })} data-testid="lobby-music" />
+            <span>Music in the lobby</span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.gameMusic} disabled={!ui.sound} onChange={() => setUi({ gameMusic: !ui.gameMusic })} data-testid="game-music" />
+            <span>
+              Music in games
+              <small>It takes its scale from your deck's colours and follows the game: your turn, combat, low life.</small>
+            </span>
+          </label>
           <label className="row-field">
             <span>Your-move sound</span>
             <select value={ui.priorityCue} disabled={!ui.sound} onChange={(e) => setUi({ priorityCue: e.target.value as typeof ui.priorityCue })} data-testid="priority-cue">

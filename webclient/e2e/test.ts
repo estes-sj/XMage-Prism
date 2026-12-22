@@ -46,6 +46,8 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
           localStorage.setItem('xmage.tablesView', 'list')
           // the sign-in's password field unfolded, as the account specs type into it
           localStorage.setItem('xmage.pwOpen', '1')
+          // no deck, where a first visit now starts with a ready one
+          if (localStorage.getItem('xmage.deckText') === null) localStorage.setItem('xmage.deckText', '')
           // the board changes at once, as the specs expect; the animation specs turn it back on
           const settings = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
           localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false } }))

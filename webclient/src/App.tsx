@@ -10,6 +10,7 @@ import { Lobby } from './screens/Lobby'
 import { RecoveryCodeDialog } from './screens/Account'
 import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
+import { useMusic } from './lib/sound/music'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { InstallTip } from './components/InstallTip'
@@ -75,6 +76,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [error, sticky, clearError])
 
+  useMusic(!demo && hash !== '#/gallery')
   // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
   const opening = useStore((s) => s.opening)
   const signIn = useStore((s) => s.signIn)

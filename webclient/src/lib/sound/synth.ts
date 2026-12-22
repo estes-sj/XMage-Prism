@@ -6,7 +6,9 @@
  * Victory follows the shape of the CC0 "game-win" recording on Openverse, defeat the MIT earshot "lose/descend"; both made anew here.
  */
 
-export type SoundKey =
+import { TABLE_SOUNDS, isTableSound, tableSound, type TableSound } from './table'
+
+type PackSound =
   | 'tap'
   | 'play_card'
   | 'draw'
@@ -36,7 +38,9 @@ export type SoundKey =
   | 'shuffle'
   | 'dice_roll'
 
-export const SOUND_KEYS: SoundKey[] = ['tap', 'play_card', 'draw', 'stack_cast', 'priority', 'combat_hit', 'life_gain', 'life_loss', 'destroy', 'game_start', 'victory', 'defeat', 'timer_tick', 'ui_click', 'prompt_open', 'whisper', 'player_join', 'player_leave', 'impact_heavy', 'impact_epic', 'heartbeat', 'exile', 'projectile_launch', 'projectile_impact', 'card_land', 'coin_flip', 'shuffle', 'dice_roll']
+export type SoundKey = PackSound | TableSound
+
+export const SOUND_KEYS: SoundKey[] = [...TABLE_SOUNDS, 'tap', 'play_card', 'draw', 'stack_cast', 'priority', 'combat_hit', 'life_gain', 'life_loss', 'destroy', 'game_start', 'victory', 'defeat', 'timer_tick', 'ui_click', 'prompt_open', 'whisper', 'player_join', 'player_leave', 'impact_heavy', 'impact_epic', 'heartbeat', 'exile', 'projectile_launch', 'projectile_impact', 'card_land', 'coin_flip', 'shuffle', 'dice_roll']
 
 const TAU = 2 * Math.PI
 const rnd = () => Math.random() * 2 - 1
@@ -110,7 +114,7 @@ function mellow(d: Float32Array, sr: number) {
 const C3 = 130.81, C4 = 261.63, D4 = 293.66, Eb4 = 311.13, G4 = 392, A4 = 440, B4 = 493.88, C5 = 523.25, D5 = 587.33, Eb5 = 622.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5
 
 type Gen = (sr: number) => Float32Array
-const GEN: Record<Exclude<SoundKey, 'exile'>, Gen> = {
+const GEN: Record<Exclude<PackSound, 'exile'>, Gen> = {
   tap: (sr) => make(sr, 0.05, (t) => (Math.sin(TAU * (580 * Math.exp(-t * 90) + 120) * t) * 0.8 + rnd() * Math.exp(-t * 350) * 0.4) * Math.exp(-t * 85) * 0.9),
   // a thump with a crisp card slap on top
   play_card: (sr) => {
@@ -288,7 +292,7 @@ const GEN: Record<Exclude<SoundKey, 'exile'>, Gen> = {
 }
 
 /** peak level of each sound, so a new design is as loud as the one it replaced */
-const LEVEL: Record<Exclude<SoundKey, 'exile'>, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.2, dice_roll: 0.55 }
+const LEVEL: Record<Exclude<PackSound, 'exile'>, number> = { tap: 0.93, play_card: 0.73, draw: 0.78, stack_cast: 0.58, priority: 0.48, combat_hit: 0.58, life_gain: 0.33, life_loss: 0.57, destroy: 0.3, game_start: 0.37, victory: 0.25, defeat: 0.39, timer_tick: 0.48, ui_click: 0.35, prompt_open: 0.27, whisper: 0.22, player_join: 0.6, player_leave: 0.27, impact_heavy: 0.78, impact_epic: 0.78, heartbeat: 0.63, projectile_launch: 0.15, projectile_impact: 0.56, card_land: 0.68, coin_flip: 0.58, shuffle: 0.2, dice_roll: 0.55 }
 /** last touch: shift by semitones (length moves too) or soften the top */
 const AFTER: Partial<Record<SoundKey, number | 'mellow'>> = { tap: -3, combat_hit: -3, life_gain: 'mellow', victory: 3, defeat: -3, ui_click: -3, prompt_open: 'mellow', whisper: -3, player_join: -3, player_leave: -3, impact_heavy: 3, impact_epic: 'mellow', heartbeat: 'mellow', projectile_impact: -3, dice_roll: 'mellow' }
 
@@ -354,6 +358,12 @@ export function synthesizeSound(ctx: AudioContext, key: SoundKey): AudioBuffer {
     stereo.getChannelData(0).set(l)
     stereo.getChannelData(1).set(r)
     return stereo
+  }
+  if (isTableSound(key)) {
+    const d = tableSound(sr, key)
+    const own = ctx.createBuffer(1, d.length, sr)
+    own.getChannelData(0).set(d)
+    return own
   }
   const raw = GEN[key](sr)
   const g = LEVEL[key] / (peak(raw) || 1)

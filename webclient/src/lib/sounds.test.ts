@@ -31,3 +31,13 @@ describe('play', () => {
     expect(started).toEqual(['OnDraw', 'OnPlayerJoined', 'OnGameStart'])
   })
 })
+
+describe('vary', () => {
+  it('plays no two table sounds alike, climbs with repeats, and leaves tunes and buttons as they are', async () => {
+    const { vary } = await import('./sounds')
+    expect(vary('combat_hit', 0, () => 0).semis).not.toBe(vary('combat_hit', 0, () => 1).semis)
+    expect([0, 1, 2, 9].map((run) => vary('counter', run).semis)).toEqual([0, 2, 4, 12])
+    expect(vary('victory', 3)).toEqual({ semis: 0, gain: 1 })
+    expect(vary('ui_click', 3)).toEqual({ semis: 0, gain: 1 })
+  })
+})
