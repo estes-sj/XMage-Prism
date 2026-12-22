@@ -1151,8 +1151,13 @@ export const useStore = create<Store>((set, get) => {
     },
 
     leaveGame() {
+      if (get().demo) {
+        // the address keeps the demo's screen up, which would wait for a game that is gone
+        location.hash = ''
+        return get().endDemo()
+      }
       set({ game: null, chat: [] })
-      if (!get().demo) void get().refreshLobby()
+      void get().refreshLobby()
     },
 
     async rejoinGame() {

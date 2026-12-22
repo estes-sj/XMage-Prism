@@ -176,3 +176,28 @@ test('the demo says what it does not simulate', async ({ page }) => {
   await open(page, 'board')
   await expect(page.getByTestId('demo-note')).toContainText('not the real rules')
 })
+
+test('Back to the lobby leaves the finished demo, not a loading screen', async ({ page }) => {
+  await open(page, 'board')
+  await concede(page)
+  await page.getByRole('button', { name: 'Look at the table' }).click()
+  await page.getByTestId('leave-game').click()
+  await expect(page.getByTestId('demo-links')).toBeVisible()
+  await expect(page.getByTestId('loading')).toBeHidden()
+})
+
+test('on a phone your four zone counts share one line', async ({ page }) => {
+  for (const [width, height] of [[844, 390], [667, 375], [390, 844]]) {
+    await page.setViewportSize({ width, height })
+    await open(page, 'board')
+    const chips = page.locator('.ph-me .pp-zones .chip')
+    await expect(chips.first()).toBeVisible()
+    // the counts of a long game
+    const tops = await chips.evaluateAll((all) => {
+      for (const c of all) c.lastChild!.textContent = '36'
+      return all.slice(0, 4).map((c) => Math.round(c.getBoundingClientRect().top))
+    })
+    expect(new Set(tops).size, `${width}x${height}: ${tops}`).toBe(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})
