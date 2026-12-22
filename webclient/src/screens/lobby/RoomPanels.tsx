@@ -1,4 +1,7 @@
-import { formatName, matchLine, matchPlayers } from '../../lib/plainWords'
+import { replayLink } from '../../lib/invite'
+import { askText } from '../../lib/ask'
+import { artByName } from '../../images/resolver'
+import { formatName, matchLine, matchPlayers, turnsText } from '../../lib/plainWords'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useFlip } from '../../lib/useFlip'
 import { useEffect, useRef, useState } from 'react'
@@ -74,25 +77,28 @@ export function RoomChat() {
   )
 }
 
-/** Polls a read-only list from the gateway while the lobby is open; null until the first answer. */
-function usePolled<T>(type: string, key: string, every: number): T[] | null {
+/** Asks the gateway for a read-only reply again and again while the lobby is open; null until the first answer. */
+function usePolledReply<T extends object>(type: string, every: number): T | null {
   const rpc = useStore((s) => s.rpc)
-  const [rows, setRows] = useState<T[] | null>(null)
+  const [reply, setReply] = useState<T | null>(null)
   useEffect(() => {
     let live = true
-    const load = () => void rpc<Record<string, T[]>>(type).then((r) => live && setRows(r[key] ?? []), () => live && setRows((old) => old ?? []))
+    const load = () => void rpc<T>(type).then((r) => live && setReply(r), () => live && setReply((old) => old ?? ({} as T)))
     load()
     const timer = setInterval(load, every)
     return () => {
       live = false
       clearInterval(timer)
     }
-  }, [rpc, type, key, every])
-  return rows
+  }, [rpc, type, every])
+  return reply
 }
 
 /** Who is in the lobby, asked again every 10 s. */
-export const useRoomUsers = () => usePolled<RoomUser>('roomUsers', 'users', 10000)
+export const useRoomUsers = () => {
+  const reply = usePolledReply<{ users?: RoomUser[] }>('roomUsers', 10000)
+  return reply && (reply.users ?? [])
+}
 
 export function Players({ polled }: { polled: RoomUser[] | null }) {
   const users = polled ?? []
@@ -130,20 +136,42 @@ export function Players({ polled }: { polled: RoomUser[] | null }) {
 }
 
 /** Finished matches as rows with art, filtered to mine or commander and found by player or table name; each game has a replay button. */
-export function FinishedMatches() {
-  const polled = usePolled<FinishedMatch>('finishedMatches', 'matches', 15000)
+export function FinishedMatches({ onRecord }: { onRecord: () => void }) {
+  const reply = usePolledReply<{ matches: FinishedMatch[]; kept?: string[] }>('finishedMatches', 15000)
+  const polled = reply && (reply.matches ?? [])
+  const registered = useStore((s) => s.registered)
+  const remote = useStore((s) => s.remote)
+  const rpc = useStore((s) => s.rpc)
+  // the server's list, or the answer to the last star pressed since
+  const [starred, setStarred] = useState<{ after: unknown; ids: string[] } | null>(null)
+  const kept = (starred && starred.after === reply ? starred.ids : reply?.kept) ?? []
+  const [copied, setCopied] = useState('')
+  const star = (m: FinishedMatch) =>
+    void rpc<{ kept: string[] }>('replayKeep', { matchId: m.id, keep: !kept.includes(m.id) }).then(
+      (r) => setStarred({ after: reply, ids: r.kept }),
+      (e: unknown) => useStore.setState({ error: e instanceof Error ? e.message : String(e) }),
+    )
+  const share = async (m: FinishedMatch, game: string) => {
+    try {
+      await navigator.clipboard.writeText(replayLink(game))
+      setCopied(m.id)
+      setTimeout(() => setCopied(''), 2000)
+    } catch {
+      void askText('Copy this link', 'Copying was blocked, so here it is to copy by hand.', { label: 'Link', value: replayLink(game), ok: 'Done' })
+    }
+  }
   const username = useStore((s) => s.username)
   const startReplay = useStore((s) => s.startReplay)
-  const [kind, setKind] = useState<'all' | 'mine' | 'commander'>('all')
+  const [kind, setKind] = useState<'all' | 'mine' | 'commander' | 'kept'>('all')
   const [find, setFind] = useState('')
   const matches = (polled ?? []).filter((m) => !m.tournament)
   const who = (m: FinishedMatch) => matchPlayers(m.players, m.result)
   const mine = (m: FinishedMatch) => who(m).some((p) => p.name === username)
   const commander = (m: FinishedMatch) => /Commander|Brawl|Oathbreaker/i.test(m.gameType)
-  const pass = (m: FinishedMatch, k: typeof kind) => k === 'all' || (k === 'mine' ? mine(m) : commander(m))
+  const pass = (m: FinishedMatch, k: typeof kind) => k === 'all' || (k === 'mine' ? mine(m) : k === 'kept' ? kept.includes(m.id) : commander(m))
   const q = find.trim().toLowerCase()
   // your own games first, newest first within each half
-  const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players}`.toLowerCase().includes(q))).sort((a, b) => Number(mine(b)) - Number(mine(a)))
+  const shown = matches.filter((m) => pass(m, kind) && (!q || `${m.name} ${m.players} ${Object.values(m.commanders ?? {}).join(' ')}`.toLowerCase().includes(q))).sort((a, b) => Number(mine(b)) - Number(mine(a)))
   const list = useRef<HTMLElement>(null)
   useFlip(list, [shown.map((m) => m.id).join(' ')])
   const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
@@ -152,30 +180,42 @@ export function FinishedMatches() {
     <section className="replays" data-testid="finished-matches" ref={list}>
       <div className="decks-head">
         <div className="seg" role="group" aria-label="Show matches">
-          {(['all', 'mine', 'commander'] as const).map((k) => (
-            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'mine', 'commander'], kind, k), 'pill')}>
+          {(registered && !remote ? (['all', 'mine', 'commander', 'kept'] as const) : (['all', 'mine', 'commander'] as const)).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'mine', 'commander', 'kept'], kind, k), 'pill')}>
               {kind === k && <Pill name="pill-replays" />}
-              {{ all: 'All', mine: 'Mine', commander: 'Commander' }[k]}
+              {{ all: 'All', mine: 'Mine', commander: 'Commander', kept: 'Kept' }[k]}
               <b key={matches.filter((m) => pass(m, k)).length} className="cnt pop">{matches.filter((m) => pass(m, k)).length}</b>
             </button>
           ))}
         </div>
         <input type="search" placeholder="Find by player or table" aria-label="Find by player or table" value={find} onChange={(e) => setFind(e.target.value)} />
+        <span className="spacer" />
+        <button className="small" onClick={onRecord} data-testid="to-record">Your record</button>
       </div>
       <h2 className="sr-only">Finished matches</h2>
       {!polled && [0, 1, 2].map((i) => <div key={i} className="replay-row skel" />)}
       {shown.map((m) => {
         const players = who(m)
         const { text, outcome } = matchLine(players, username)
+        const led = players.filter((p) => m.commanders?.[p.name]).sort((a, b) => Number(b.name === username) - Number(a.name === username)).slice(0, 4)
         return (
         <article key={m.id} data-flip={m.id} className="replay-row">
-          <img src={artFor(m.tableId || m.id)} alt="" loading="lazy" draggable={false} />
+          <img src={led.length ? artByName(m.commanders![led[0].name].split(/ & | \/\/ /)[0]) : artFor(m.tableId || m.id)} alt="" loading="lazy" draggable={false} />
           <div className="rr-name">
             <b>
               {text}
               {outcome && <span className={`rr-yours ${outcome}`}>{{ won: 'Won', lost: 'Lost', drew: 'Draw' }[outcome]}</span>}
             </b>
-            <span className="muted small-text">{[formatName(m.gameType), when(m.started), took(m)].filter(Boolean).join(' · ')}</span>
+            <span className="muted small-text">{[formatName(m.gameType), when(m.started), m.turns ? turnsText(m.turns) : '', took(m)].filter(Boolean).join(' · ')}</span>
+            {led.length > 0 && (
+              <span className="rr-cmdrs small-text">
+                {led.map((p) => (
+                  <span key={p.name}>
+                    {m.commanders![p.name]} <span className="muted">{p.name === username ? 'yours' : p.name}</span>
+                  </span>
+                ))}
+              </span>
+            )}
           </div>
           <span className="rr-faces" title={players.map((p) => p.name).join(', ')}>
             {players.slice(0, 4).map((p) => (
@@ -195,6 +235,16 @@ export function FinishedMatches() {
                   ▸ {m.games.length > 1 ? `Game ${i + 1}` : 'Replay'}
                 </button>
               ))}
+            {m.replayAvailable && (
+              <button className="small" onClick={() => void share(m, m.games[m.games.length - 1])} title="Copy a link to this replay" data-testid="share-replay">
+                {copied === m.id ? 'Copied' : 'Link'}
+              </button>
+            )}
+            {m.replayAvailable && registered && !remote && (
+              <button className={`small star ${kept.includes(m.id) ? 'on' : ''}`} aria-pressed={kept.includes(m.id)} onClick={() => star(m)} title={kept.includes(m.id) ? 'Kept: it stays after a week. Press to let it go' : 'Keep this replay for longer than a week'} aria-label="Keep this replay" data-testid="keep-replay">
+                {kept.includes(m.id) ? '★' : '☆'}
+              </button>
+            )}
           </span>
         </article>
         )

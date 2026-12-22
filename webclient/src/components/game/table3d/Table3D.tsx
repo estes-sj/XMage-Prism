@@ -1,3 +1,5 @@
+import { useFate } from '../../../lib/combatForecast'
+import { useSeatLook } from '../../../lib/seatLook'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
@@ -24,7 +26,7 @@ import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
-import { acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
+import { matTexture, acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
 import { DRAGGED, FLAT, Label, useCursor } from './parts'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
@@ -42,10 +44,10 @@ const HAND_W = 1.0
 const HAND_Y = ((HAND_W * 1.4) / 2) * Math.sin(HAND_TILT) + 0.01
 
 /** The texture for a card, shared with every other card that has the same picture. */
-function useCardTexture(card: Card): Texture | null {
+function useCardTexture(card: Card, sleeve = ''): Texture | null {
   const ready = useTablesReady()
   const invalidate = useThree((s) => s.invalidate)
-  const key = cardTextureKey(card, ready)
+  const key = cardTextureKey(card, ready, sleeve)
   const [texture, setTexture] = useState<Texture | null>(null)
   useEffect(() => {
     // the card only seeds the text face of a new key, so it is not a dependency
@@ -60,6 +62,17 @@ function useCardTexture(card: Card): Texture | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, invalidate])
   return texture
+}
+
+/** The playmat a player chose, over the felt of their side. */
+function Mat({ id, w, h }: { id: string; w: number; h: number }) {
+  const invalidate = useThree((s) => s.invalidate)
+  return (
+    <mesh rotation-x={FLAT} position-y={0.012} raycast={() => null}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial key={id} map={matTexture(id, invalidate)} transparent opacity={0.6} toneMapped={false} />
+    </mesh>
+  )
 }
 
 let hourglass: Texture | null = null
@@ -128,11 +141,13 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
   const sick = !!perm?.summoningSick && card.types.includes('Creature')
   const wound = perm && showPt ? woundLevel(perm.damage, card.toughness) : 0
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
+  const fate = useFate((s) => s.fate[card.id])
   return (
     <>
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
       {frozen && <Overlay texture={overlay('frost')} w={w} h={h} />}
+      {fate && <Label lines={[fate === 'dies' ? '✕' : '✓']} x={0} z={0} y={0.006} w={lh * 1.5} h={lh * 1.5} bg="#0d0b08e8" fg={fate === 'dies' ? '#ff9587' : '#a7e3a0'} border={fate === 'dies' ? '#ee6464' : '#7be08f'} turn={turn} follow={follow} />}
       {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
       {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
       {!!perm?.textChanges?.length && <Label lines={['✎']} x={w / 2 - lh / 2 - 0.02} z={-h / 2 + lh / 2 + 0.02} y={0.004} w={lh} h={lh} fg="#c9a6ff" border="#c9a6ff" turn={turn} follow={follow} />}
@@ -165,6 +180,8 @@ interface CardMeshProps {
   glide?: boolean
   /** your creature while you declare attackers: a click on it asks the arrows to show whom it could attack */
   declares?: boolean
+  /** what its owner's card backs look like, for a face-down card */
+  sleeve?: string
   /** a card on its way out: it sinks into the table and fades */
   leaving?: boolean
   /** where a gliding card starts when it first appears, in place of the drop from above */
@@ -193,7 +210,7 @@ function ActiveFrame({ on }: { on: boolean }) {
 }
 
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
-const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, from }: CardMeshProps) {
+const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, sleeve, from }: CardMeshProps) {
   // a card that arrives drops onto its place from above, coming from its owner's edge where the hand is
   const place = useGlide({ x, y: leaving ? -0.5 : y, z, turn: tapped ? -Math.PI / 2 : 0 }, glide, leaving ? { y } : (from ?? { y: y + 1.6, z: z + 1.4 }))
   // the card under the pointer lifts a little
@@ -218,7 +235,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   useFrame(() => {
     if (shadow.current && lift.current) shadow.current.opacity = 0.35 * (1 - Math.min(1, lift.current.position.y / 0.18) * 0.5)
   })
-  const texture = useCardTexture(card)
+  const texture = useCardTexture(card, sleeve)
   const cursor = useCursor()
   const border = highlight ? HL[highlight] : ring
   const perm = card.permanent
@@ -282,9 +299,9 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
 })
 
 /** A face-down card of an opponent's hand: just the back, seen from either side. */
-const BackCard = memo(function BackCard({ x, z, from }: { x: number; z: number; from?: Partial<Pose> }) {
+const BackCard = memo(function BackCard({ x, z, sleeve, from }: { x: number; z: number; sleeve: string; from?: Partial<Pose> }) {
   const card = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
-  const texture = useCardTexture(card)
+  const texture = useCardTexture(card, sleeve)
   // slides along when the hand closes up, and a new one comes from the library
   const place = useGlide({ x, y: HAND_Y, z, turn: 0 }, true, from)
   return (
@@ -395,6 +412,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
 
   const gone = useDeparted(player, layout)
   const covered = useMemo(() => coveredCards(layout), [layout])
+  const look = useSeatLook()(player).look
 
   // where each permanent ends up, for the toys that sit on one
   const placedAt = new Map<string, { x: number; z: number; w: number; h: number }>()
@@ -408,6 +426,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
         <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />
       </mesh>
+      {look.mat && <Mat id={look.mat} w={areaW + 0.3} h={areaD + 0.3} />}
       {player.battlefield.map((card) => {
         const at = cardPose(layout, card)
         if (!at) return null
@@ -420,7 +439,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         placed.push([card.id, at.x, at.z])
         const i = cardInteraction(prompt, card, mine, step)
         const badges = !covered.has(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
-        const props = { card, ...at, badges, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
+        const props = { card, sleeve: look.sleeve, ...at, badges, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
         return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
@@ -462,7 +481,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         : hand
           ? // a hand you may see (played revealed, or shared) lies face up, read from your side
             handCards.map((card, i) => <CardMesh key={card.id} card={card} x={handX(i)} y={0.03} z={strip} w={HAND_W} h={HAND_W * 1.4} badges={false} turn={turn} />)
-          : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} from={fromLibrary} />)}
+          : Array.from({ length: handCount }, (_, i) => <BackCard key={i} x={handX(i)} z={strip} sleeve={look.sleeve} from={fromLibrary} />)}
 
       {player.command.map((card, i) => {
         const it = cardInteraction(prompt, card, mine, step)
@@ -477,7 +496,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <group name={`zone:${player.id}:exile`} position={[pileX(0), 0.05, strip - 0.15]} />
       <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
       <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
-      {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} />}
+      {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} sleeve={look.sleeve} />}
       <Label lines={[`Library ${player.libraryCount}`]} x={pileX(2)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
 
       {(['graveyard', 'exile'] as const).map((zone, n) => {
@@ -588,7 +607,7 @@ const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: 
   )
 })
 
-const LibraryPile = memo(function LibraryPile({ x, z, count }: { x: number; z: number; count: number }) {
+const LibraryPile = memo(function LibraryPile({ x, z, count, sleeve }: { x: number; z: number; count: number; sleeve: string }) {
   const back = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
   // a thin box under the top card, as tall as the library is deep
   const height = Math.min(0.6, 0.02 + count * 0.006)
@@ -598,7 +617,7 @@ const LibraryPile = memo(function LibraryPile({ x, z, count }: { x: number; z: n
         <boxGeometry args={[PILE_W, height, PILE_W * 1.4]} />
         <meshBasicMaterial color="#1a0d06" />
       </mesh>
-      <CardMesh card={back} x={x} y={height + 0.001} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
+      <CardMesh card={back} x={x} y={height + 0.001} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} sleeve={sleeve} />
     </group>
   )
 })

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
@@ -7,6 +7,7 @@ import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 import type { Card } from '../../protocol/dto'
 import { useHover } from '../../lib/hover'
+import { useAsking } from '../../lib/seatLook'
 import { seatOrder } from './table3d/seats'
 
 // where each window was last dragged to, so a window opens again where it was closed (for this page load)
@@ -23,6 +24,20 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     return last ? clamp(last.x, last.y) : { x: Math.max(0, Math.min(start.x, window.innerWidth - Math.min(760, window.innerWidth * 0.7) - 8)), y: start.y }
   })
   const drag = useRef<{ dx: number; dy: number } | null>(null)
+  // a question comes in the middle of the table, and the windows opened before it fold to their title while it is asked
+  const [folded, setFolded] = useState(false)
+  const asking = useAsking((s) => s.n)
+  const before = useRef(asking)
+  useEffect(() => {
+    if (!raised && asking !== before.current) setFolded(asking > before.current)
+    before.current = asking
+  }, [raised, asking])
+  useLayoutEffect(() => {
+    if (!raised) return
+    useAsking.setState((s) => ({ n: s.n + 1 }))
+    if (!lastPlace.has(place) && win.current) setPos({ x: Math.max(0, (window.innerWidth - win.current.offsetWidth) / 2), y: Math.max(24, (window.innerHeight - win.current.offsetHeight) / 2 - 30) })
+    return () => useAsking.setState((s) => ({ n: s.n - 1 }))
+  }, [raised, place])
   // on a phone the window covers the table: a question can be put aside to look, then brought back (phone.css)
   const [peeking, setPeeking] = useState(false)
   useEffect(() => setPeeking(false), [ask])
@@ -54,7 +69,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   }
   return (
     <>
-      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
+      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''} ${folded ? 'folded' : ''}`} style={{ left: pos.x, top: pos.y }} role="dialog" aria-labelledby={head} data-testid={testId}>
         <header
           className="float-head"
           onPointerDown={(e) => {
@@ -69,6 +84,11 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
           {ask && (
             <button className="small float-peek" onClick={() => setPeeking(true)}>
               Look at the table
+            </button>
+          )}
+          {folded && (
+            <button className="small" onClick={() => setFolded(false)}>
+              Unfold
             </button>
           )}
           {onClose && (

@@ -236,7 +236,22 @@ public final class Dto {
     }
 
     /** One line of the finished-matches list. */
-    public record FinishedMatch(String id, String tableId, String name, String gameType, String deckType, String players, String result, long started, long ended, List<String> games, boolean replayAvailable, boolean tournament, boolean rated) {
+    public record FinishedMatch(String id, String tableId, String name, String gameType, String deckType, String players, String result, long started, long ended, List<String> games, boolean replayAvailable, boolean tournament, boolean rated,
+            /** the turn the last game reached, 0 when unknown */
+            int turns,
+            /** each player's commander, by player name */
+            java.util.Map<String, String> commanders) {
+    }
+
+    /** A finished game on a player's own record: result is won, lost or draw, `deck` the commander or what the deck is called. */
+    public record PlayedGame(String gameId, long at, String result, String gameType, String deck, String colors, List<Opponent> opponents, int turns, int hit, String how) {
+    }
+
+    public record Opponent(String name, boolean human) {
+    }
+
+    /** A ready-made Commander deck players may pick. */
+    public record Precon(String name, String commander, String colors, int bracket) {
     }
 
     /** A pop-up the engine asks the player, such as a rollback request or a request to see the hand. Each button names a PlayerAction. */

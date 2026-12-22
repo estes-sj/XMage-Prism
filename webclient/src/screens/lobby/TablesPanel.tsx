@@ -1,11 +1,12 @@
-import { formatName } from '../../lib/plainWords'
+import { formatName, turnsText, matchLine, matchPlayers } from '../../lib/plainWords'
+import { useUi } from '../../lib/useUi'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
 import { useFlip } from '../../lib/useFlip'
 import { useKept } from '../../lib/useKept'
 import { useStore } from '../../state/store'
-import type { Table } from '../../protocol/messages'
+import type { FinishedMatch, Table } from '../../protocol/messages'
 import { useDeckConfirm } from './DeckConfirm'
 import { askText, confirmBox } from '../../lib/ask'
 import { useBusy } from '../../lib/useBusy'
@@ -224,6 +225,47 @@ function TableRow({ table, invited, card }: { table: Table; invited?: boolean; c
   )
 }
 
+/** Nobody is waiting: three things to do now instead of an empty list. */
+function EmptyLobby() {
+  const rpc = useStore((s) => s.rpc)
+  const remote = useStore((s) => s.remote)
+  const [last, setLast] = useState<FinishedMatch | null>(null)
+  useEffect(() => {
+    let live = true
+    rpc<{ matches: FinishedMatch[] }>('finishedMatches').then((r) => live && setLast(r.matches.find((m) => m.replayAvailable && !m.tournament) ?? null), () => undefined)
+    return () => {
+      live = false
+    }
+  }, [rpc])
+  const start = (playAsk: 'friend' | 'computer') => {
+    useUi.setState({ playAsk })
+    document.querySelector<HTMLElement>('[data-testid=nav-play]')?.click()
+  }
+  return (
+    <div className="empty-lobby" data-testid="tables-none">
+      <h3>No tables are waiting</h3>
+      <div>
+        <button onClick={() => start('friend')} data-testid="empty-friend">
+          <b>Open one and invite a friend</b>
+          <small>You get a link to send. A computer can take the seat meanwhile.</small>
+        </button>
+        {!remote && (
+          <button onClick={() => start('computer')} data-testid="empty-computer">
+            <b>Play a computer now</b>
+            <small>With the deck you have loaded, against one about as strong.</small>
+          </button>
+        )}
+        {last && (
+          <button onClick={() => void useStore.getState().startReplay(last.games[last.games.length - 1])} data-testid="empty-replay">
+            <b>Watch the last replay</b>
+            <small>{[matchLine(matchPlayers(last.players, last.result), '').text, last.turns ? turnsText(last.turns) : ''].filter(Boolean).join(', ')}</small>
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** Open and running tables with the original's filters: state, format, skill, rated, and passworded. */
 /** join: the Play page's "Join a table" heading; showMine: the waiting card of your own table above the list. */
 export function TablesPanel({ join = false, showMine = true }: { join?: boolean; showMine?: boolean }) {
@@ -282,16 +324,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   // an empty room and a filter that hides every table read differently, and each says what to do
   const none =
     total === 0 ? (
-      <span className="tables-none" data-testid="tables-none">
-        No tables yet.{' '}
-        {join ? (
-          'Set up a game above to start one.'
-        ) : (
-          <button className="link" onClick={() => document.querySelector<HTMLElement>('[data-testid=nav-play]')?.click()}>
-            Set up a game on Play
-          </button>
-        )}
-      </span>
+      <EmptyLobby />
     ) : (
       <span className="tables-none" data-testid="tables-none">
         No tables match your filters ({total} hidden).{' '}

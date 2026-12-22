@@ -7,6 +7,7 @@ import { loadedPictures } from '../../../lib/fx/pictures'
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
 import type { Card } from '../../../protocol/messages'
 import { CARD_BACK, imageCandidates } from '../../../images/resolver'
+import { matUrl, sleeveUrl } from '../../../lib/seatArt'
 
 const FACE_W = 250
 const FACE_H = 350
@@ -22,19 +23,22 @@ interface Entry {
 
 const cache = new Map<string, Entry>()
 
-export function cardTextureKey(card: Card, tablesReady: boolean): string {
-  if (card.faceDown) return 'back'
+/** `sleeve`: what the owner's card backs look like, see lib/seatArt */
+export function cardTextureKey(card: Card, tablesReady: boolean, sleeve = ''): string {
+  if (card.faceDown) return sleeveUrl(sleeve) ? `back|${sleeve}` : 'back'
   const candidates = tablesReady || !card.token ? imageCandidates(card) : []
   return candidates.length ? candidates.join('|') : `face|${card.name}|${card.manaCost}|${card.types.join(' ')}|${card.power}/${card.toughness}|${card.rules.join('\n')}`
 }
+
+const isBack = (key: string) => key === 'back' || key.startsWith('back|')
 
 /** Takes a reference on the texture for this key, creating it on first use. Give it back with releaseCardTexture. */
 export function acquireCardTexture(key: string, card: Card): Entry {
   let entry = cache.get(key)
   if (!entry) {
-    entry = { texture: key === 'back' ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set() }
+    entry = { texture: isBack(key) ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set() }
     cache.set(key, entry)
-    if (key === 'back') load(entry, key, [CARD_BACK])
+    if (isBack(key)) load(entry, key, [sleeveUrl(key.slice(5)) || CARD_BACK])
     else if (!key.startsWith('face|')) load(entry, key, key.split('|'))
   }
   clearTimeout(entry.timer)
@@ -116,6 +120,24 @@ export function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
+  return texture
+}
+
+const mats = new Map<string, CanvasTexture>()
+/** A playmat's picture, drawn once and kept: there are only a few. `drawn` is called when it is ready to show. */
+export function matTexture(id: string, drawn: () => void): CanvasTexture {
+  let texture = mats.get(id)
+  if (!texture) {
+    const made = (texture = canvasTexture(() => undefined, 1200, 480))
+    mats.set(id, made)
+    const img = new Image()
+    img.onload = () => {
+      ;(made.image as HTMLCanvasElement).getContext('2d')?.drawImage(img, 0, 0)
+      made.needsUpdate = true
+      drawn()
+    }
+    img.src = matUrl(id)
+  }
   return texture
 }
 

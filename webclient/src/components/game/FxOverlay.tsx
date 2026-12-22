@@ -1,3 +1,5 @@
+import { sleeveUrl } from '../../lib/seatArt'
+import { lookOfId } from '../../lib/seatLook'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Game } from '../../protocol/messages'
 import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
@@ -50,6 +52,8 @@ interface Flight {
   hide: HTMLElement | null
   ring?: boolean
   ghost?: boolean
+  /** the sleeve on its back */
+  sleeve?: string
   /** a zone that bumps when the flight reaches it */
   land?: HTMLElement
   /** not drawn before its delay is over */
@@ -616,7 +620,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
           const from = rectBox(library.getBoundingClientRect())
           const to = rectBox(hand.getBoundingClientRect())
           out.floats.push(...floatOn(key(), hand, `+${e.ids.length || e.count}`, k))
-          out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 380 * k, 'ease-out', null), land: hand })
+          out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 380 * k, 'ease-out', null), land: hand, sleeve: sleeveUrl(lookOfId(e.playerId).sleeve) })
         }
         return true
       }
@@ -887,7 +891,7 @@ function FlightView({ flight, onDone }: { flight: Flight; onDone: () => void }) 
   }, [])
   return (
     <div ref={ref} className={`fx-card ${flight.ghost ? 'ghost' : ''}`} style={{ opacity: flight.late ? 0 : undefined,  width: flight.w, height: flight.h, marginLeft: -flight.w / 2, marginTop: -flight.h / 2 }}>
-      {flight.card ? <CardImage card={flight.card} large={flight.w > 160} /> : <div className="card-back" />}
+      {flight.card ? <CardImage card={flight.card} large={flight.w > 160} /> : <div className="card-back" style={flight.sleeve ? ({ '--sleeve': `url("${flight.sleeve}")` } as React.CSSProperties) : undefined} />}
       {flight.ring && <Ring delay={flight.delay + flight.ms * 0.8} />}
     </div>
   )

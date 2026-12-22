@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
+import { forecast, forecastLine, useFate } from '../../lib/combatForecast'
 import { useSeatAvatar } from '../../lib/seats'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
@@ -159,6 +160,14 @@ export function PromptBar() {
   }, [payPrompt, tapLands])
   useHoldBoard()
   const paying = usePaying()
+  // while blocks are declared, and until the damage: what this combat does as it stands
+  const deciding = !!g?.prompt && !g.over && g.prompt.type === 'GAME_SELECT' && g.state?.step === 'DECLARE_BLOCKERS'
+  const fight = useMemo(() => (deciding && g?.state ? forecast(g.state) : null), [deciding, g?.state])
+  useEffect(() => {
+    useFate.setState({ fate: fight && g?.state?.combat.some((c) => c.blockers.length) ? fight.fate : {} })
+    return () => useFate.setState({ fate: {} })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fight])
   const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
@@ -300,6 +309,10 @@ export function PromptBar() {
         {!idle && game.hint ? (
           <span className="prompt-hint" data-testid="prompt-hint">
             <Rich html={game.hint} />
+          </span>
+        ) : fight && state ? (
+          <span className="forecast" title="Worked out from power, toughness and keywords. Other effects can still change it." data-testid="forecast">
+            {forecastLine(state, fight)}
           </span>
         ) : (
           state && stepLabel(state.step)

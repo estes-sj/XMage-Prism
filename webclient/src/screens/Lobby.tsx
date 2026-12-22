@@ -1,3 +1,6 @@
+import { RecordPage } from './lobby/RecordPage'
+import { Shelf } from './lobby/Shelf'
+import { lessonsSeen, seeLessons } from '../demo/lessonsSeen'
 import { WhatsChanged } from './lobby/WhatsChanged'
 import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
 import { useFlip } from '../lib/useFlip'
@@ -516,6 +519,24 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       shared ? seatOptions({ ...newBot(aiKind, Math.max(options.skill, minSkill)), deck: aiDeck === 'precon' ? 'precon' : 'random', bracket }) : aiKind,
     )
   }
+  // the quick starts of an empty lobby and the shelf land here, where the deck check and the table form are
+  const ask = useUi((s) => s.playAsk)
+  useEffect(() => {
+    if (!ask || !serverState) return
+    useUi.setState({ playAsk: null })
+    // the form's game if two can play it with this size of deck, else the duel the deck is for
+    const big = [...deckText.matchAll(/^(?:SB:\s*)?(\d+)\s/gm)].reduce((n, m) => n + Number(m[1]), 0) >= 99
+    const fits = !!type && type.minPlayers <= 2 && !kindMismatch && isCommander(gameType) === big
+    const { gameType: duel, deckType: rules } = MODES[big ? 1 : 0]
+    const game = fits ? { gameType, deckType } : { gameType: duel, deckType: rules }
+    const commander = isCommander(game.gameType)
+    create(
+      ask === 'friend'
+        ? { ...game, seats: ['HUMAN'], aiDeckText: undefined, aiRandom: false }
+        : { ...game, seats: [commander ? seatOptions({ ...newBot('COMPUTER_MAD', options.skill), deck: 'precon', bracket: -1 }) : 'COMPUTER_MAD'], aiDeckText: undefined, aiRandom: !commander },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, serverState])
   const presetNow = (): PresetData => ({ gameType, deckType, computers, aiKind, skill: options.skill, aiDeck, bracket, each: each?.map((b) => ({ ...b, text: b.deck === 'saved' ? b.text : '', summary: b.deck === 'saved' ? b.summary : '' })) ?? null })
   const applyPreset = (d: PresetData) => {
     setGameType(d.gameType)
@@ -990,7 +1011,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
 
 
 /** The avatar button at the right of the nav, and its menu: account, shortcuts, feedback, about, sign out. */
-function UserMenu({ onAccount }: { onAccount: () => void }) {
+function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: () => void }) {
   const username = useStore((s) => s.username)
   const remote = useStore((s) => s.remote)
   const registered = useStore((s) => s.registered)
@@ -1032,6 +1053,12 @@ function UserMenu({ onAccount }: { onAccount: () => void }) {
             <div className="muted small-text">{registered ? 'registered name' : 'guest, register to keep your decks'}{remote ? ` · on ${remote}` : ''}</div>
           </div>
         </div>
+        <button role="menuitem" onClick={pick(onRecord)} data-testid="record-button">
+          Your record
+        </button>
+        <button role="menuitem" onClick={pick(() => (location.hash = '#/learn'))} data-testid="learn-button">
+          Learn to play
+        </button>
         {registered && (
           <button role="menuitem" onClick={pick(onAccount)} data-testid="account-button">
             Account
@@ -1183,13 +1210,15 @@ export function Lobby() {
         <button className={`icon-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings" aria-label="Settings" data-testid="settings-button">
           <GearIcon size={19} />
         </button>
-        <UserMenu onAccount={() => setAccount(true)} />
+        <UserMenu onAccount={() => setAccount(true)} onRecord={() => go('record')} />
       </header>
       <div className="lobby-body">
         <main className="lobby-main">
           {/* every page stays mounted, hidden when not on show: the play form, filters and lists keep their state */}
           <div className="lp lp-play" hidden={page !== 'play'}>
             <Motd />
+            <RematchBar />
+            <LearnOffer />
             {/* your own table while it fills takes the place of the play form, which keeps its state underneath */}
             {mine && <WaitingCard table={mine} />}
             <div hidden={!!mine}>
@@ -1206,8 +1235,13 @@ export function Lobby() {
             </div>
           )}
           <div className="lp lp-replays" hidden={page !== 'replays'}>
-            <FinishedMatches />
+            <FinishedMatches onRecord={() => go('record')} />
           </div>
+          {page === 'record' && (
+            <div className="lp lp-record">
+              <RecordPage />
+            </div>
+          )}
           <div className="lp lp-new" hidden={page !== 'new'}>
             {/* closed while hidden: its bullets would match text the specs look for elsewhere */}
             <WhatsChanged key={page === 'new' ? 'open' : 'shut'} startOpen={page === 'new'} />
@@ -1223,7 +1257,53 @@ export function Lobby() {
   )
 }
 
+/** Somebody from the last table wants to play it again. */
+function RematchBar() {
+  const offer = useStore((s) => s.rematchOffer)
+  const rematch = useStore((s) => s.rematch)
+  const [busy, setBusy] = useState(false)
+  if (!offer) return null
+  return (
+    <div className="lobby-offer" role="status" data-testid="rematch-offer">
+      <b>{offer.name} wants a rematch.</b>
+      <span className="muted">Same table, with the deck you have loaded now.</span>
+      <span className="spacer" />
+      <button className="primary" disabled={busy} onClick={() => (setBusy(true), void rematch(offer.tableId).finally(() => setBusy(false)))}>
+        Join
+      </button>
+      <button onClick={() => useStore.setState({ rematchOffer: null })}>Not now</button>
+    </div>
+  )
+}
+
+/** Offered to a newcomer once: nobody who has saved a deck, registered or been here before sees it. */
+function LearnOffer() {
+  const registered = useStore((s) => s.registered)
+  const decks = useDecks((s) => s.decks.length)
+  const [open, setOpen] = useState(() => !lessonsSeen() && !visited)
+  if (!open || registered || decks) return null
+  return (
+    <div className="lobby-offer" data-testid="learn-offer">
+      <b>New to Magic?</b>
+      <span className="muted">Five short lessons on the real table: a land, a creature, an attack, a block, a response.</span>
+      <span className="spacer" />
+      <button className="primary" onClick={() => (location.hash = '#/learn')}>
+        Start the lessons
+      </button>
+      <button onClick={() => (seeLessons(), setOpen(false))}>No, thanks</button>
+    </div>
+  )
+}
+
 const SEEN_KEY = 'xmage.seenChanges'
+/** this browser has been in the lobby before this visit */
+const visited = (() => {
+  try {
+    return localStorage.getItem('xmage.seenChanges') !== null
+  } catch {
+    return true
+  }
+})()
 const CHANGE_COUNT = CHANGES.reduce((n, v) => n + v.items.length, 0)
 /** How many changelog bullets came since What's new was last open; a first visit counts as having seen them all. */
 function useUnseenChanges(open: boolean) {
@@ -1244,12 +1324,13 @@ function useUnseenChanges(open: boolean) {
 /** The Decks page: saved and sample decks as cards with their art, to play, edit or delete, and a way to start a new one. */
 function DecksPage({ onPlay }: { onPlay: () => void }) {
   const { decks, refresh, remove, save } = useDecks()
+  const remote = useStore((s) => s.remote)
   const registered = useStore((s) => s.registered)
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
   const editDeck = useUi((s) => s.editDeck)
   const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
-  const [kind, setKind] = useState<'all' | 'commander' | 'other'>('all')
+  const [kind, setKind] = useKept<'all' | 'commander' | 'other' | 'shelf'>('decks.kind', 'all')
   const [find, setFind] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   useEffect(() => void refresh().catch(() => undefined), [refresh, registered])
@@ -1267,7 +1348,7 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
     if (decks.some((x) => x.name === name)) return setProblem(`There already is a deck named “${name}”.`)
     save({ ...d, name }, d.name).then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))
   }
-  const count = (k: typeof kind) => all.filter((d) => k === 'all' || commander(d.cards) === (k === 'commander')).length
+  const count = (k: 'all' | 'commander' | 'other') => all.filter((d) => k === 'all' || commander(d.cards) === (k === 'commander')).length
   const shown = all.filter((d) => (!open || folderOf(d.name) === open) && (kind === 'all' || commander(d.cards) === (kind === 'commander')) && d.name.toLowerCase().includes(find.trim().toLowerCase()))
   const grid = useRef<HTMLDivElement>(null)
   useFlip(grid, [shown.map((d) => d.name).join('\n')])
@@ -1276,12 +1357,18 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
       <div className="decks-head">
         <div className="seg" role="group" aria-label="Show decks">
           {(['all', 'commander', 'other'] as const).map((k) => (
-            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'commander', 'other'], kind, k), 'pill')}>
+            <button key={k} className={kind === k ? 'on' : ''} aria-pressed={kind === k} onClick={() => viewSwap(() => setKind(k), isBack(['all', 'commander', 'other', 'shelf'], kind, k), 'pill')}>
               {kind === k && <Pill name="pill-decks" />}
               {{ all: 'All', commander: 'Commander', other: '60 card' }[k]}
               <b key={count(k)} className="cnt pop">{count(k)}</b>
             </button>
           ))}
+          {!remote && (
+            <button className={kind === 'shelf' ? 'on' : ''} aria-pressed={kind === 'shelf'} onClick={() => viewSwap(() => setKind('shelf'), false, 'pill')} data-testid="shelf-tab">
+              {kind === 'shelf' && <Pill name="pill-decks" />}
+              Ready-made
+            </button>
+          )}
         </div>
         {folders.length > 0 && (
           <select aria-label="Folder" value={open} onChange={(e) => setFolder(e.target.value)} data-testid="deck-folder">
@@ -1298,6 +1385,9 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
         </button>
       </div>
       {problem && <div className="bad small-text">{problem}</div>}
+      {kind === 'shelf' ? (
+        <Shelf find={find} onPlay={onPlay} />
+      ) : (
       <div className="deck-grid" ref={grid}>
         {shown.map((d) => (
           <article key={(d.saved ? 's:' : 'x:') + d.name} data-flip={(d.saved ? 's:' : 'x:') + d.name} className={`deck-tile ${d.text === deckText ? 'on' : ''}`}>
@@ -1344,6 +1434,7 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
           </span>
         </button>
       </div>
+      )}
     </section>
   )
 }

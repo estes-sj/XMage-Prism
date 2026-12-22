@@ -211,6 +211,43 @@ export interface FinishedMatch {
     replayAvailable: boolean;
     tournament: boolean;
     rated: boolean;
+    /** the turn the last game reached, 0 when unknown */
+    turns?: number;
+    /** each player's commander, by player name */
+    commanders?: { [index: string]: string } | null;
+}
+
+/** A finished game on a player's own record. */
+export interface PlayedGame {
+    gameId: string;
+    at: number;
+    result: 'won' | 'lost' | 'draw';
+    gameType: string;
+    deck: string;
+    colors: string;
+    opponents: Opponent[];
+    turns: number;
+    hit: number;
+    how: string;
+}
+
+export interface Opponent {
+    name: string;
+    human: boolean;
+}
+
+/** A ready-made Commander deck players may pick. */
+export interface Precon {
+    name: string;
+    commander: string;
+    colors: string;
+    bracket: number;
+}
+
+/** How a seat looks to everyone at the table: ids from SLEEVES and MATS in lib/looks.ts. */
+export interface SeatLook {
+    sleeve: string;
+    mat: string;
 }
 
 export interface Game {

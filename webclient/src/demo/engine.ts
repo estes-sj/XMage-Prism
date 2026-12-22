@@ -8,6 +8,12 @@ import type { Card, Game, GameEnd, GameEvent, Player, Prompt } from '../protocol
  * (damage, destroy, +1/+1 counters, drain). Refreshing the page starts over.
  */
 
+/** What a lesson adds to a saved game, see demo/lessons.ts. */
+export interface Script {
+  /** the spells on the stack that are the opponent's, by id */
+  foeSpells?: string[]
+}
+
 export interface Update {
   state: Game
   prompt: Prompt | null
@@ -52,6 +58,7 @@ const freshId = () => `demo-${++serial}-${Math.random().toString(36).slice(2, 8)
 
 export class DemoEngine {
   private g: Game
+  private script: Script
   /** abilities waiting to go on the stack, in the order they are asked for */
   private triggers: Card[] = []
   /** a spell waiting for its target */
@@ -61,8 +68,11 @@ export class DemoEngine {
   private over = false
   private end: GameEnd | null = null
   private drawn = 0
+  /** creatures a spell made larger until the turn ends */
+  private pumped: { card: Card; power: number; toughness: number }[] = []
 
-  constructor(game: Game, prompt: Prompt | null) {
+  constructor(game: Game, prompt: Prompt | null, script: Script = {}) {
+    this.script = script
     this.g = structuredClone(game)
     // the real engine has steps this demo folds into its stops
     if (this.g.step === 'FIRST_COMBAT_DAMAGE') this.g.step = 'COMBAT_DAMAGE'
@@ -114,6 +124,10 @@ export class DemoEngine {
     if (this.g.step === 'DECLARE_ATTACKERS') {
       const mine = this.myPlayer().battlefield.find((c) => c.id === id)
       if (mine && (this.canAttack(mine) || this.isAttacking(mine))) return this.toggleAttack(mine)
+    }
+    if (this.g.step === 'DECLARE_BLOCKERS' && this.foesTurn()) {
+      const mine = this.myPlayer().battlefield.find((c) => c.id === id)
+      if (mine && this.canBlock(mine)) return this.toggleBlock(mine)
     }
     this.log('Activated abilities are not simulated in the demo.')
   }
@@ -234,6 +248,7 @@ export class DemoEngine {
   private advance() {
     for (;;) {
       const next = STEPS[STEPS.indexOf(this.g.step as Step) + 1]
+      if (this.foesTurn() && (!next || next === 'END_TURN')) return this.myTurn()
       if (!next) return this.opponentTurn()
       this.enter(next)
       switch (next) {
@@ -241,7 +256,7 @@ export class DemoEngine {
         case 'POSTCOMBAT_MAIN':
           return
         case 'DECLARE_ATTACKERS':
-          if (this.myPlayer().battlefield.some((c) => this.canAttack(c))) return
+          if (!this.foesTurn() && this.myPlayer().battlefield.some((c) => this.canAttack(c))) return
           break
         case 'DECLARE_BLOCKERS':
           if (this.g.combat.length) {
@@ -281,7 +296,8 @@ export class DemoEngine {
       this.applyEffect(item, text, item.targets[0])
       item.zone = 'GRAVEYARD'
       item.targets = []
-      this.myPlayer().graveyard.push(item)
+      const foes = this.script.foeSpells?.includes(item.id)
+      ;(foes ? this.foe() : this.myPlayer()).graveyard.push(item)
     } else if (isSpell) {
       item.zone = 'BATTLEFIELD'
       item.targets = []
@@ -298,6 +314,7 @@ export class DemoEngine {
   private applyEffect(item: Card, text: string, target: string | undefined) {
     const damage = /deals (\d+) damage/i.exec(text)
     const destroy = /destroy target/i.test(text)
+    const pump = /gets \+(\d+)\/\+(\d+) until end of turn/i.exec(text)
     if (!target) return
     const player = this.g.players.find((p) => p.id === target)
     if (damage) {
@@ -315,6 +332,12 @@ export class DemoEngine {
     } else if (destroy) {
       const hit = this.findPermanent(target)
       if (hit) this.die(hit, 'is destroyed')
+    } else if (pump) {
+      const grown = this.findPermanent(target)
+      if (!grown) return
+      this.grow(grown, Number(pump[1]), Number(pump[2]))
+      this.pumped.push({ card: grown, power: Number(pump[1]), toughness: Number(pump[2]) })
+      this.log(`${grown.name} gets +${pump[1]}/+${pump[2]} until end of turn.`)
     } else {
       this.log(`${item.name} has no effect in the demo.`)
     }
@@ -336,7 +359,35 @@ export class DemoEngine {
     }
   }
 
+  private grow(c: Card, p: number, t: number) {
+    c.power = String(power(c) + p)
+    c.toughness = String(toughness(c) + t)
+  }
+
   // ---- combat ----
+
+  private foesTurn(): boolean {
+    return this.g.activePlayerId === this.foe().id
+  }
+
+  private canBlock(c: Card): boolean {
+    return isCreature(c) && !c.permanent?.tapped
+  }
+
+  /** Your creature blocks the first attacker nobody blocks yet, or stops blocking. */
+  private toggleBlock(c: Card) {
+    const at = this.g.combat.find((grp) => grp.blockers.includes(c.id))
+    if (at) {
+      at.blockers = at.blockers.filter((id) => id !== c.id)
+      at.blocked = at.blockers.length > 0
+      return
+    }
+    const group = this.g.combat.find((grp) => !grp.blocked)
+    if (!group) return this.log('Every attacker is blocked already.')
+    group.blockers = [c.id]
+    group.blocked = true
+    this.log(`${c.name} blocks ${this.nameOf(group.attackers[0])}.`)
+  }
 
   private canAttack(c: Card): boolean {
     return isCreature(c) && !c.permanent?.tapped && !c.permanent?.summoningSick && !c.permanent?.attachedTo
@@ -394,7 +445,7 @@ export class DemoEngine {
         attacker.permanent!.damage += power(blocker)
         this.log(`${attacker.name} and ${blocker.name} deal damage to each other.`)
       } else {
-        const foe = this.foe()
+        const foe = this.g.players.find((p) => p.id === group.defenderId) ?? this.foe()
         foe.life -= power(attacker)
         this.log(`${attacker.name} deals ${power(attacker)} damage to ${foe.name}.`)
         if (attacker.commanderInfo) {
@@ -427,6 +478,8 @@ export class DemoEngine {
 
   private myTurn() {
     const me = this.myPlayer()
+    for (const p of this.pumped) this.grow(p.card, -p.power, -p.toughness)
+    this.pumped = []
     this.g.turn++
     this.g.activePlayerId = me.id
     this.log(`TURN ${this.g.turn} for ${me.name}`)
@@ -592,7 +645,7 @@ export class DemoEngine {
     const me = this.myPlayer()
     const foe = this.foe()
     const main = this.g.step === 'PRECOMBAT_MAIN' || this.g.step === 'POSTCOMBAT_MAIN'
-    const free = main && this.g.stack.length === 0 && !this.triggers.length && !this.casting
+    const free = main && !this.foesTurn() && this.g.stack.length === 0 && !this.triggers.length && !this.casting
     const mana = this.available()
     for (const c of this.g.hand) {
       const castable = isLand(c) ? free && this.landsPlayed < 1 : (isInstant(c) || free) && mana >= c.manaValue && !this.triggers.length && !this.casting
@@ -602,7 +655,7 @@ export class DemoEngine {
     for (const c of me.battlefield) {
       // an attacker stays clickable, clicking it again takes it out of the attack
       c.canAttack = !this.over && attacking && (this.canAttack(c) || this.isAttacking(c))
-      c.canBlock = false
+      c.canBlock = !this.over && this.g.step === 'DECLARE_BLOCKERS' && this.foesTurn() && this.canBlock(c)
     }
     for (const c of foe.battlefield) {
       c.canAttack = false
@@ -623,6 +676,8 @@ export class DemoEngine {
         return 'Play spells and abilities'
       case 'DECLARE_ATTACKERS':
         return 'Select attackers'
+      case 'DECLARE_BLOCKERS':
+        return this.foesTurn() ? 'Select blockers' : 'Play instants and activated abilities'
       default:
         return 'Play instants and activated abilities'
     }
@@ -639,12 +694,13 @@ export class DemoEngine {
         prompt = { type: 'GAME_TARGET', event: event(state, `Select target for ${this.casting.name}`, { targets: this.targetsFor(this.casting), flag: false as never }) }
       } else {
         const attack = this.g.step === 'DECLARE_ATTACKERS'
+        const ids = this.myPlayer().battlefield.filter(isCreature).map((c) => c.id).join(',')
         prompt = {
           type: 'GAME_SELECT',
           event: event(state, this.message(), {
             flag: false as never,
             specialButton: (attack ? 'All attack' : null) as never,
-            options: (attack ? { possibleAttackers: 'yes' } : null) as never,
+            options: (attack ? { possibleAttackers: ids } : this.message() === 'Select blockers' ? { possibleBlockers: ids } : null) as never,
           }),
         }
       }

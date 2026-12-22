@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // The tests drive a running server: BASE_URL=http://localhost:8080 npm run e2e
-//   BROWSERS=firefox,chromium npm run e2e     other engines (WebKit needs system libraries Playwright cannot install on Fedora)
-//   DEVICE="iPhone 13" npm run e2e            a phone or tablet shape, drawn by Chromium
+//   BROWSERS=firefox,chromium npm run e2e     other engines. WebKit needs system libraries Fedora lacks: run it in the image
+//   mcr.microsoft.com/playwright:v<version of @playwright/test>-noble with --network host and this folder mounted
+//   DEVICE="iPhone 13" npm run e2e            a phone or tablet shape, drawn by the first of BROWSERS
 const engines = (process.env.BROWSERS ?? 'chromium').split(',') as ('chromium' | 'firefox' | 'webkit')[]
 const device = process.env.DEVICE
 
@@ -16,7 +17,7 @@ export default defineConfig({
     trace: 'off',
   },
   projects: device
-    ? [{ name: device, use: { ...devices[device], browserName: 'chromium' } }]
+    ? [{ name: device, use: { ...devices[device], browserName: engines[0] } }]
     : engines.map((browserName) => ({ name: browserName, use: { browserName } })),
   reporter: [['list']],
 })

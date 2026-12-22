@@ -169,7 +169,7 @@ test.describe('trigger ordering', () => {
     await page.reload()
     const dialog = page.getByTestId('card-list-dialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('Pick triggered ability')
+    await expect(dialog).toContainText('Order your triggered abilities')
     // 80 triggers, two different abilities
     await expect(dialog.locator('.card-tile')).toHaveCount(2)
     await expect(dialog.locator('.stack-count').first()).toHaveText('×40')

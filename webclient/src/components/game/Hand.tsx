@@ -1,3 +1,4 @@
+import { useSeatLook } from '../../lib/seatLook'
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { CardImage } from '../CardImage'
@@ -102,8 +103,13 @@ function HandTools({ count }: { count?: number }) {
 // a long press on a touch screen would start a drag instead of the card's zoom: there only the 3D table drags
 const FINE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches
 
+/** on your own hand, while the game waits for you to play something */
+const canAskWhy = (s: ReturnType<typeof useStore.getState>) => s.game?.prompt?.type === 'GAME_SELECT' && !s.demo && !s.remote && !s.game.watching && !s.game.replay
+
 const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: { card: Card; width: number; left: number; z: number; dim: boolean; highlight: Highlight; uuid: string | null }) {
   const draggable = useSettings((s) => FINE || s.ui.view === '3d') && !!uuid
+  // a card that cannot be played now says why when pressed
+  const asks = useStore((s) => !uuid && canAskWhy(s))
   return (
     <CardTile
       card={card}
@@ -112,7 +118,7 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: 
       className={dim ? 'hand-card hand-dim' : 'hand-card'}
       // translate, not left: the spread around the pointer then runs on the compositor
       style={{ translate: `${left}px 0`, zIndex: z }}
-      onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : undefined}
+      onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : asks ? () => void useStore.getState().whyNot(card.id) : undefined}
       // a card you can play can also be dragged onto your battlefield
       drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid, start: startHandDrag } : null}
     />
@@ -173,6 +179,7 @@ function SortButton({ count, showAll }: { count: number; showAll: boolean }) {
 /** Your library, graveyard and exile beside the hand, with the hand's sort and filter behind a button. */
 function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
   const openZone = useUi((s) => s.openZone)
+  const look = useSeatLook()
   const zone = (z: 'graveyard' | 'exile', name: string) => {
     const cards = player[z]
     return (
@@ -187,7 +194,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
     )
   }
   return (
-    <div className="zone-piles" data-player={player.id} aria-label="Your zones">
+    <div className="zone-piles" data-player={player.id} aria-label="Your zones" style={look(player).css}>
       {tools && <SortButton count={count} showAll={showAll} />}
       <div className="pile" title={`${player.libraryCount} cards in your library`} data-testid="pile-library">
         <span className="pile-name">
@@ -322,6 +329,7 @@ export function HandWindow({ cards, interaction }: Props) {
   const { sorted, matches } = useHandView(cards, interaction)
   const scale = useSettings((s) => s.ui.handScale)
   const grip = useRef<{ y: number; scale: number } | null>(null)
+  const asks = useStore(canAskWhy)
   // the same 60-180% as the hand size setting, in its 5% steps
   const resize = (to: number) => {
     const next = Math.round(Math.min(1.8, Math.max(0.6, to)) * 20) / 20
@@ -372,7 +380,9 @@ export function HandWindow({ cards, interaction }: Props) {
                         setWindow(false)
                         void useStore.getState().answerUuid(i.uuid)
                       }
-                    : undefined
+                    : asks
+                      ? () => (setWindow(false), void useStore.getState().whyNot(card.id))
+                      : undefined
                 }
               />
             </div>

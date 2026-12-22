@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useUi } from '../../lib/useUi'
 import { Modal } from './Modal'
-import { BoardSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../settings/Sections'
+import { BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 
-type Tab = 'game' | 'steps' | 'board' | 'look' | 'sound'
+type Tab = 'game' | 'steps' | 'board' | 'look' | 'sound' | 'comfort'
 
 const TABS: { id: Tab; name: string }[] = [
   { id: 'game', name: 'Game' },
@@ -11,6 +11,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'board', name: 'Board' },
   { id: 'look', name: 'Look' },
   { id: 'sound', name: 'Sound & motion' },
+  { id: 'comfort', name: 'Comfort' },
 ]
 
 let firstTab: Tab = 'game'
@@ -41,6 +42,7 @@ export function SettingsDialog() {
       {tab === 'board' && <BoardSection />}
       {tab === 'look' && <LookSection />}
       {tab === 'sound' && <MotionSoundSection />}
+      {tab === 'comfort' && <ComfortSection />}
       <p className="muted settings-setup">
         <button className="link" onClick={() => { close(); useUi.getState().setSetupOpen(true) }} data-testid="review-setup">
           Review the first-time setup

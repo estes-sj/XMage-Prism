@@ -1,3 +1,4 @@
+import { matUrl, SEAT_ART, sleeveUrl } from '../../lib/seatArt'
 import { useState } from 'react'
 import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
 import { BOARD_LAYOUTS } from '../../lib/boardFocus'
@@ -46,6 +47,12 @@ const ANIM_SPEEDS = [
   { speed: 0.5, name: 'Slow' },
   { speed: 1, name: 'Normal' },
   { speed: 1.5, name: 'Fast' },
+]
+
+const TEXT_SIZES = [
+  { size: 1, name: 'Normal' },
+  { size: 1.15, name: 'Large' },
+  { size: 1.3, name: 'Largest' },
 ]
 
 export const ALL_ON: StepStops = { upkeep: true, draw: true, main1: true, beforeCombat: true, endOfCombat: true, main2: true, endOfTurn: true }
@@ -323,6 +330,33 @@ export function LookSection() {
               ))}
             </div>
           </div>
+          <div className="pick-field">
+            <span>Card sleeves</span>
+            <div className="art-grid sleeves">
+              <button className={`art-opt ${ui.sleeve === '' ? 'on' : ''}`} aria-pressed={ui.sleeve === ''} aria-label="The usual card back" title="The usual card back" onClick={() => setUi({ sleeve: '' })}>
+                <span className="card-back" />
+              </button>
+              {SEAT_ART.map((a) => (
+                <button key={a.id} className={`art-opt ${ui.sleeve === a.id ? 'on' : ''}`} aria-pressed={ui.sleeve === a.id} aria-label={`${a.name} sleeves`} title={a.name} onClick={() => setUi({ sleeve: a.id })} data-testid={`sleeve-${a.id}`}>
+                  <img src={sleeveUrl(a.id)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pick-field">
+            <span>Playmat</span>
+            <div className="art-grid mats">
+              <button className={`art-opt none ${ui.mat === '' ? 'on' : ''}`} aria-pressed={ui.mat === ''} onClick={() => setUi({ mat: '' })}>
+                none
+              </button>
+              {SEAT_ART.map((a) => (
+                <button key={a.id} className={`art-opt ${ui.mat === a.id ? 'on' : ''}`} aria-pressed={ui.mat === a.id} aria-label={`${a.name} playmat`} title={a.name} onClick={() => setUi({ mat: a.id })} data-testid={`mat-${a.id}`}>
+                  <img src={matUrl(a.id)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="settings-note">Everyone at the table sees your sleeves and your playmat, on the flat board and the 3D table.</p>
           <label className="slider">
             <span>Hand view</span>
             <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
@@ -337,6 +371,43 @@ export function LookSection() {
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
           </label>
+    </div>
+  )
+}
+
+/** What makes the page easier to read and calmer to watch, gathered in one place: some of it is on the other pages too. */
+export function ComfortSection() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  const row = (key: 'contrast' | 'choiceMarks' | 'animations' | 'screenShake', name: string, hint: string, disabled = false) => (
+    <label className="check-row">
+      <input type="checkbox" checked={ui[key]} disabled={disabled} onChange={() => setUi({ [key]: !ui[key] })} data-testid={`comfort-${key}`} />
+      <span>
+        {name}
+        <small>{hint}</small>
+      </span>
+    </label>
+  )
+  return (
+    <div className="settings-col">
+      <div className="pick-field">
+        <span>Text size</span>
+        <div className="row wrap">
+          {TEXT_SIZES.map((t) => (
+            <button key={t.size} className={`small ${ui.textSize === t.size ? 'on' : ''}`} aria-pressed={ui.textSize === t.size} onClick={() => setUi({ textSize: t.size })} data-testid={`text-${t.size}`}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
+      {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
+      {row('animations', 'Animations', 'Off, cards change place at once and nothing flies across the table.')}
+      {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations)}
+      <div className="pick-field">
+        <span>Card size</span>
+        <span className="muted small-text">On the Board page for the table, and on the Look page for your hand. Point at any card, or press and hold it, to read it large.</span>
+      </div>
     </div>
   )
 }

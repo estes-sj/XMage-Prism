@@ -94,7 +94,7 @@ export function bounceBeat(b: Spot, img: HTMLImageElement | null, owner: string,
         g.scale(Math.max(0.02, Math.abs(Math.cos(flip * Math.PI))) * shrink * (1 + 0.08 * eOut(pr(t, 0, 0.2))), shrink)
         // the face until it has turned half way, then the back
         if (flip < 0.5) cardPicture(g, { x: 0, y: 0, w, h }, img, 0, 1)
-        else cardBack(g, { x: 0, y: 0, w, h })
+        else cardBack(g, { x: 0, y: 0, w, h }, 1, owner)
         g.restore()
       }
       if (to && !landing) pilePulse(g, { ...to, w: Math.min(to.w, 40), h: Math.min(to.h, 40) }, t, 1.1, '+1')
@@ -144,14 +144,14 @@ function pictureFor(card: Card): HTMLImageElement | null {
 }
 
 /** a card flying along an arc and turning over on the way: its back at first (`backFirst`), its face at the end */
-function flyTurn(g: CanvasRenderingContext2D, a: Spot, b: Spot, k: number, w: number, h: number, img: HTMLImageElement | null, backFirst: boolean, tilt: number) {
+function flyTurn(g: CanvasRenderingContext2D, a: Spot, b: Spot, k: number, w: number, h: number, img: HTMLImageElement | null, backFirst: boolean, tilt: number, owner: string) {
   const p = arc(a, b, k, 70)
   const turn = pr(k, 0.3, 0.6)
   g.save()
   g.translate(p.x, p.y)
   g.rotate(tilt * Math.sin(Math.PI * k))
   g.scale(Math.max(0.02, Math.abs(Math.cos(turn * Math.PI))), 1)
-  if (backFirst && turn < 0.5) cardBack(g, { x: 0, y: 0, w, h })
+  if (backFirst && turn < 0.5) cardBack(g, { x: 0, y: 0, w, h }, 1, owner)
   else cardPicture(g, { x: 0, y: 0, w, h }, img, 0, 1)
   g.restore()
 }
@@ -170,7 +170,7 @@ export function millBeat(playerId: string, cards: Card[], surveil = false): Beat
       const h = w * 1.4 * (in3d() ? 0.7 : 1)
       shown.forEach((c, i) => {
         const u = eIO(pr(t, 0.1 + i * 0.14, 0.62 + i * 0.14))
-        if (u > 0 && u < 1) flyTurn(g, from, to, u, w, h, c.img, true, (i - 1.5) * 0.1)
+        if (u > 0 && u < 1) flyTurn(g, from, to, u, w, h, c.img, true, (i - 1.5) * 0.1, playerId)
       })
       pilePulse(g, to, t, 0.55 + shown.length * 0.14, surveil ? `+${cards.length} to graveyard` : `+${cards.length} milled`)
     },
@@ -194,7 +194,7 @@ export function discardBeat(playerId: string, cards: Card[], from: { spot: Spot;
         if (u <= 0 || u >= 1) return
         const w = lerp(c.spot ? c.spot.w : Math.min(to.w, 60), Math.min(to.w, 60), u)
         const h = c.spot ? lerp(c.spot.h, w * 1.4, u) : w * 1.4
-        flyTurn(g, a, to, u, w, h, c.img, c.back, -0.3)
+        flyTurn(g, a, to, u, w, h, c.img, c.back, -0.3, playerId)
       })
       pilePulse(g, to, t, 0.6 + shown.length * 0.14, cards.length > 1 ? `${cards.length} discarded` : 'Discarded')
     },
@@ -220,7 +220,7 @@ export function shuffleBeat(playerId: string): Beat {
           g.save()
           g.translate(L.x + (left ? -split : split) * (1 - drop), L.y - 10 - i * 1.2 + drop * 10)
           g.rotate((left ? -1 : 1) * 0.12 * (1 - drop))
-          cardBack(g, { x: 0, y: 0, w, h })
+          cardBack(g, { x: 0, y: 0, w, h }, 1, playerId)
           g.restore()
         }
       }

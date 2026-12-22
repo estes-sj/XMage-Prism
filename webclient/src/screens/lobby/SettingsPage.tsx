@@ -1,7 +1,7 @@
 import { useKept } from '../../lib/useKept'
 import { useUi } from '../../lib/useUi'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
-import { BoardSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../../components/settings/Sections'
+import { BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../../components/settings/Sections'
 import { KeyGroups } from '../../components/game/ShortcutsHelp'
 import { useStore } from '../../state/store'
 import { useDecks } from '../../lib/savedDecks'
@@ -60,6 +60,7 @@ const TABS = [
   { id: 'board', name: 'Board', body: BoardSection },
   { id: 'look', name: 'Look', body: LookSection },
   { id: 'sound', name: 'Sound & motion', body: MotionSoundSection },
+  { id: 'comfort', name: 'Comfort', body: ComfortSection },
   { id: 'account', name: 'Account', body: AccountSection },
   { id: 'keys', name: 'Keyboard', body: KeyGroups },
 ] as const
@@ -69,7 +70,8 @@ const IDS = TABS.map((t) => t.id)
 const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
   game: ['autoTapLands'],
   board: ['view', 'battlefieldScale', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactsWithLands', 'shareRows', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
-  look: ['theme', 'arena', 'handView', 'handScale'],
+  look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat'],
+  comfort: ['textSize', 'contrast', 'choiceMarks', 'animations', 'screenShake'],
   sound: ['animations', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicVolume', 'lobbyMusic', 'gameMusic', 'priorityCue', 'notify', 'vibrate'],
 }
 function restore(id: (typeof IDS)[number]) {

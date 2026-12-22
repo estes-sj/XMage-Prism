@@ -15,4 +15,7 @@ test('engine words', () => {
   expect(formatName('Variant Magic - Commander')).toBe('Commander')
   expect(promptText('Play instants and activated abilities')).toBe('Respond or pass')
   expect(promptText('Select target creature')).toBe('Select target creature')
+  expect(promptText("Choose mode (selected 1 of 2, min 2)<br>Kolaghan's Command [4c4]")).toBe("Choose 2, 1 chosen<br>Kolaghan's Command")
+  expect(promptText('Choose mode (selected 0 of 3, min 1)')).toBe('Choose 1 to 3')
+  expect(promptText('Choose mode')).toBe('Choose one')
 })

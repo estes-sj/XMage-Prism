@@ -1,3 +1,5 @@
+import { useSeatLook } from '../../lib/seatLook'
+import { Bubbles } from './SeatTalk'
 import { Loading } from '../Loading'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
@@ -133,6 +135,7 @@ export function GameScreen() {
   useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
   const seatColor = useSeatColor()
+  const seatLook = useSeatLook()
   useGameKeys()
   useChain()
   useHoverTracking()
@@ -221,7 +224,8 @@ export function GameScreen() {
   const phoneFront = phoneFocus && phoneFocus !== 'all' && !(targets.length > 0 && opponents.some((o) => o.id !== phoneFocus && o.battlefield.some((c) => targets.includes(c.id)))) ? (opponents.find((o) => o.id === phoneFocus) ?? null) : null
   /** the active seat's board is framed, with a tab that says whose turn it is */
   const seatFrame = (p: Player) => ({
-    style: { '--seat': seatColor(p.id) } as CSSProperties,
+    style: { '--seat': seatColor(p.id), ...seatLook(p).css } as CSSProperties,
+    'data-mat': seatLook(p).look.mat || undefined,
     'data-turn': p.active && !p.left ? (p.you ? 'Your turn' : `${p.name}’s turn`) : undefined,
     'data-left': p.left || undefined,
   })
@@ -248,6 +252,7 @@ export function GameScreen() {
   return (
     <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
+      <Bubbles />
       {phone ? (
         <PhoneTable
           me={me}

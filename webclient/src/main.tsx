@@ -18,9 +18,12 @@ import './styles/forge.css'
 import './styles/intro.css'
 import './styles/shell.css'
 import './styles/phone.css'
+import './styles/finish.css'
 import { useSettings } from './lib/useSettings'
+import { watchErrors } from './lib/clientErrors'
 import './lib/invite'
 
+watchErrors()
 void loadImageTables()
 
 const applyTheme = (t: string) => (document.documentElement.dataset.theme = t)
@@ -37,6 +40,14 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const applyMotion = () => (document.documentElement.dataset.motion = useSettings.getState().ui.animations && !reduced.matches ? 'on' : 'off')
 applyMotion()
 useSettings.subscribe(applyMotion)
+const applyComfort = () => {
+  const { textSize, contrast } = useSettings.getState().ui
+  const root = document.documentElement
+  root.style.setProperty('--text-size', String(textSize))
+  root.dataset.contrast = contrast ? 'more' : 'normal'
+}
+applyComfort()
+useSettings.subscribe(applyComfort)
 reduced.addEventListener('change', applyMotion)
 
 createRoot(document.getElementById('root')!).render(

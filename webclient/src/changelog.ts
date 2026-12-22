@@ -15,6 +15,8 @@ export interface Version {
   version: string // 0.x.y
   date: string // YYYY-MM-DD, EST, the day it was finished
   items: Change[]
+  /** the three things to look at first, with a picture from public/news */
+  highlights?: { title: string; text: string; image: string }[]
 }
 
 const fix = (text: string): Change => ({ kind: 'fix', text })
@@ -24,7 +26,29 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.0',
     date: '2026-12-21',
+    highlights: [
+      { title: 'Know the fight before it happens', text: 'While you block, a line says what the combat will do and each creature shows if it lives.', image: 'combat.webp' },
+      { title: 'Your side of the table', text: 'Eight sleeves and playmats that everyone at the table sees, flat and in 3D.', image: 'mats.webp' },
+      { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
+    ],
     items: [
+      feature('A choice that cannot be made stays in the list with its reason, such as No legal target, Sphinx of Jwar Isle has shroud. Press a card in your hand that cannot be played and it says why'),
+      feature('Several triggers of yours ask Which happens first? and one press puts them all in order. Windows with a question open in the middle, and the ones already open fold away under them'),
+      feature('While you declare blocks, a line says what the combat will do, and a mark on each creature shows if it dies or survives'),
+      feature('Your record, for registered names: games won against people and computers, each deck, your best moments and fifteen milestones. Only you see it'),
+      feature('Learn to play: five short lessons on the real table, from the first land to a response, without signing in'),
+      feature('Ready-made on the Decks page: every Commander deck the server holds, by colour, to play at once or save as your own'),
+      feature('Rematch after a game with people: everyone is asked, and the game starts when the last one joins'),
+      feature('Card sleeves and playmats in eight designs, seen by the whole table on the flat board and the 3D table'),
+      feature('Six short phrases to say from your portrait in games with people. Press the bubble on another portrait to mute that player'),
+      feature('Keep a replay with its star, share it with Link, and see its commanders and turns in the list'),
+      feature('What’s new shows three highlights with pictures first and folds the full list under them'),
+      feature('An empty lobby offers a game with a friend, a game against a computer, or the last replay'),
+      feature('Comfort in the settings: larger text, stronger contrast, choice marks and motion in one place'),
+      feature('The lobby loads about a quarter less code; the table and the deck editor load when they are needed'),
+      feature('When the page breaks, the server gets a short report of the error, without names or cards'),
+      feature('Questions read in plain words: Choose 2 instead of Choose mode (selected 0 of 2, min 2), and card names without their code'),
+      fix('The line over the action buttons on phones shows the reason and the combat line, and Your priority no longer cuts the question on smaller screens'),
       fix('On the 3D table no grey patches flicker over the cards while the camera moves, and a pile no longer shows the numbers and hourglasses of the cards underneath'),
       feature('The opening hand is shown large over the table with its lands counted, and Keep is the main button. Who plays first is asked the same way, with a button for each player'),
       feature('Play starts the game at once. The deck question only comes when the deck does not fit the rules, and says what is wrong'),

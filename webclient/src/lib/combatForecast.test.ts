@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import type { Card, Game } from '../protocol/messages'
+import { forecast, forecastLine } from './combatForecast'
+
+const c = (id: string, pt: string, ...rules: string[]) => ({ id, name: id, power: pt.split('/')[0], toughness: pt.split('/')[1], rules, permanent: { damage: 0 } }) as unknown as Card
+const fight = (attackers: Card[], blockers: Card[], blocks: Record<string, string[]>, life = 20) =>
+  ({
+    players: [
+      { id: 'me', name: 'Me', you: true, life, battlefield: blockers },
+      { id: 'foe', name: 'Foe', you: false, life: 20, battlefield: attackers },
+    ],
+    combat: attackers.map((a) => ({ defenderId: 'me', defenderName: 'Me', blocked: !!blocks[a.id], attackers: [a.id], blockers: blocks[a.id] ?? [] })),
+  }) as unknown as Game
+
+const say = (g: Game) => forecastLine(g, forecast(g)!)
+
+describe('what will happen in this combat', () => {
+  it('trades, survives and lets the unblocked through', () => {
+    const g = fight([c('Bear', '2/2'), c('Ogre', '3/3')], [c('Wall', '0/4'), c('Elf', '2/2')], { Bear: ['Elf'] })
+    expect(forecast(g)).toEqual({ fate: { Bear: 'dies', Elf: 'dies', Ogre: 'survives' }, damage: { me: 3 }, poison: {} })
+    expect(say(g)).toBe('You take 3. Bear and Elf die.')
+  })
+  it('first strike kills before the answer, double strike hits twice', () => {
+    expect(forecast(fight([c('Knight', '2/1', 'First strike')], [c('Bear', '2/2')], { Knight: ['Bear'] }))!.fate).toEqual({ Knight: 'survives', Bear: 'dies' })
+    expect(forecast(fight([c('Duo', '2/2', 'Double strike')], [], {}))!.damage).toEqual({ me: 4 })
+  })
+  it('trample passes what the blocker does not need, one point is enough with deathtouch', () => {
+    expect(forecast(fight([c('Beast', '6/6', 'Trample')], [c('Bear', '2/2')], { Beast: ['Bear'] }))!.damage).toEqual({ me: 4 })
+    const g = fight([c('Wurm', '6/6', 'Trample, deathtouch')], [c('God', '5/5', 'Indestructible')], { Wurm: ['God'] })
+    expect(forecast(g)).toEqual({ fate: { Wurm: 'survives', God: 'survives' }, damage: { me: 5 }, poison: {} })
+  })
+  it('says when it is lethal, and poison apart from damage', () => {
+    expect(say(fight([c('Ogre', '3/3')], [], {}, 3))).toBe('You take 3, which is lethal.')
+    expect(say(fight([c('Blight', '2/2', 'Infect')], [], {}, 1))).toBe('You get 2 poison.')
+    expect(say(fight([c('Rat', '1/1')], [c('Wall', '0/4')], { Rat: ['Wall'] }))).toBe('Every creature survives.')
+  })
+  it('is silent with nobody attacking', () => expect(forecast(fight([], [], {}))).toBeNull())
+})

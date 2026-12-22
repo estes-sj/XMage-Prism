@@ -7,6 +7,7 @@ import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { motionOn } from '../../lib/fx/useFx'
 import { storyLines } from '../../lib/matchStory'
+import { earned, resultOf } from '../../lib/record'
 import { saveResult, screenshotName } from '../../lib/screenshot'
 import { sfxBus } from '../../lib/sounds'
 import type { GameEnd } from '../../protocol/dto'
@@ -19,8 +20,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** "Bob has lost the game" and "Bob lost the game due to having 0 or less life", as the engine logs them. */
 export const lostPattern = (name: string) => new RegExp(`^${escape(name)} (has )?lost the game\\b`)
 
-/** How the game ended for this person; the engine reports a draw only in its words. */
-export const outcome = (end: GameEnd): Outcome => (end.won ? 'won' : /\bdraw\b/i.test(end.gameInfo ?? '') ? 'draw' : 'lost')
+export const outcome = (end: GameEnd): Outcome => resultOf(end)
 
 /** Who won, by name: you, or the only one left standing. */
 const winners = (end: GameEnd, how: Outcome) => {
@@ -100,6 +100,10 @@ export function GameEndDialog() {
   const lastTable = useStore((s) => s.lastTable)
   const playAgain = useStore((s) => s.playAgain)
   const [starting, setStarting] = useState(false)
+  const rematch = useStore((s) => s.rematch)
+  const offer = useStore((s) => s.rematchOffer)
+  const remote = useStore((s) => s.remote)
+  const record = useStore((s) => s.record)
   const [watchOn, setWatchOn] = useState(false)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
@@ -148,8 +152,13 @@ export function GameEndDialog() {
   // only while two others play on: in a duel the same line comes just before the end of the game
   const playingOn = (game?.state?.players ?? []).filter((p) => !p.you && !p.left).length >= 2
   const lostLine = !!me && !!game && playingOn && game.log.some((line) => lostPattern(me.name).test(plain(line)))
+  // out while the others play on: the record takes the loss now, whether you stay to watch or leave
+  const out = !!game && !game.over && !game.watching && !game.replay && (!!me?.left || lostLine)
+  useEffect(() => {
+    if (out) void useStore.getState().recordGame('lost')
+  }, [out])
   // with three or more players the game goes on after you lose; the end of the game comes only when the others finish
-  if (game && !game.over && !game.watching && !game.replay && (me?.left || lostLine) && !watchOn) {
+  if (out && !watchOn) {
     return (
       <Modal
         title="You lost"
@@ -180,6 +189,11 @@ export function GameEndDialog() {
   const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
   // the match is over, not only one game of it
   const again = !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
+  // with a person at the table a rematch asks them too; the game's own Play again is for computers
+  const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && Math.max(end.wins, end.loses) >= end.winsNeeded - (how === 'lost' && end.loses === 0 ? end.winsNeeded : 0)
+  const asked = people && offer?.tableId === game.tableId ? offer : null
+  const newest = record?.[record.length - 1]
+  const marks = newest && newest.gameId === game.gameId ? earned(record) : []
   const savePicture = !!end && (
     <button onClick={() => { const card = document.querySelector<HTMLElement>('.end-card .modal'); if (card && me) void saveResult(card, avatarOf(me), screenshotName(game.story?.turn).replace('xmage-', 'xmage-result-')) }} data-testid="save-result">
       Save picture
@@ -212,10 +226,15 @@ export function GameEndDialog() {
               <>
                 {savePicture}
                 {lookAtTable}
-                <button className={again ? undefined : 'primary'} onClick={() => (toReplays(demo), leave())} data-testid="back-to-lobby">
+                <button className={again || people ? undefined : 'primary'} onClick={() => (toReplays(demo), leave())} data-testid="back-to-lobby">
                   Back to the lobby
                 </button>
-                {again && (
+                {people && (
+                  <button className="primary" disabled={starting} title={asked ? undefined : 'Asks everyone at this table. Whoever accepts takes a seat'} onClick={() => (setStarting(true), void rematch(game.tableId!).finally(() => setStarting(false)))} data-testid="rematch">
+                    {asked ? `Join ${asked.name}’s rematch` : 'Rematch'}
+                  </button>
+                )}
+                {again && !people && (
                   <button className="primary" disabled={starting} title="The same deck, opponents and settings" onClick={() => (setStarting(true), void playAgain().finally(() => setStarting(false)))} data-testid="play-again">
                     Play again
                   </button>
@@ -243,6 +262,15 @@ export function GameEndDialog() {
               {(end.matchInfo || end.additionalInfo) && (
                 <p className="muted match-info">
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
+                </p>
+              )}
+              {marks.length > 0 && (
+                <p className="end-marks" data-testid="end-marks">
+                  {marks.map((m) => (
+                    <span key={m.id}>
+                      <i aria-hidden="true">✦</i> {m.name}
+                    </span>
+                  ))}
                 </p>
               )}
               {lines.length > 0 && (

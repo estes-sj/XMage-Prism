@@ -1,3 +1,4 @@
+import { promptText } from '../../lib/plainWords'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fitInView } from '../../lib/fitInView'
 import { createPortal } from 'react-dom'
@@ -107,6 +108,8 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const pickMany = async (ids: string[]) => {
     for (const id of ids) {
       const before = useStore.getState().game?.prompt
+      // the engine may place the last ones by itself and ask something else already
+      if (!before?.event.cards?.some((c) => c.id === id)) return
       await answerUuid(id)
       for (let i = 0; i < 100; i++) {
         const now = useStore.getState().game?.prompt
@@ -165,6 +168,9 @@ function CardListDialog({ event }: { event: GameEvent }) {
     return () => clearTimeout(timer)
   }, [auto, event, answerUuid])
   if (auto) return null
+  const sourceName = (c: Card) => c.source?.name ?? c.name
+  // two to four different triggers of yours: one press puts them all in order
+  const ordering = abilities && !optional && groups.length > 1 && groups.length < 5 && /triggered abilit/i.test(event.message ?? '')
 
   const run = async (card: Card, kind: 'first' | 'last' | 'nameFirst' | 'nameLast' | 'reset') => {
     closeMenu()
@@ -199,9 +205,8 @@ function CardListDialog({ event }: { event: GameEvent }) {
   // a window like the graveyard's, not a dialog: the table, the hand and the zones stay in sight and can be looked at
   return (
     <FloatingWindow
-      title={<Rich html={event.message ?? 'Choose'} />}
+      title={<Rich html={promptText(event.message ?? 'Choose')} />}
       raised
-      start={{ x: Math.max(16, (window.innerWidth - 760) / 2 - 120), y: 90 }}
       place="card-list-dialog"
       testId="card-list-dialog"
       ask={event}
@@ -222,6 +227,26 @@ function CardListDialog({ event }: { event: GameEvent }) {
     >
       {cards.length > 8 && (
         <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
+      )}
+      {ordering && (
+        <div className="order-first" data-testid="order-first">
+          <h3>Which happens first?</h3>
+          <ul className="choice-list">
+            {groups.map((g) => (
+              <li key={g.card.id}>
+                {/* what goes on the stack last happens first: the others go on before it */}
+                <button onClick={() => void pickMany([...groups.filter((o) => o !== g).reverse().flatMap((o) => o.ids), ...g.ids])}>
+                  <b>
+                    {sourceName(g.card)}
+                    {g.count > 1 && `, ${g.count} times`}
+                  </b>
+                  <small>{groups.length === 2 ? `Then ${sourceName(groups.find((o) => o !== g)!.card)}.` : 'Then the others, in this order.'}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">Or place them one by one below. The one you pick first goes under the rest and happens last.</p>
+        </div>
       )}
       <div className="card-grid" data-count={cards.length}>
         {text && shown.length === 0 && <span className="muted">No card matches “{find}”.</span>}
@@ -311,25 +336,44 @@ function CardListDialog({ event }: { event: GameEvent }) {
 /** the engine's own Cancel entry in a list of modes */
 const CANCEL_ID = '0125bd0c-5610-4eba-bc80-fc6d0a7b9de6'
 
+/** The modes the engine left out of this question and why, which the gateway puts in its options. */
+function leftOutModes(event: GameEvent): { text: string; reason: string }[] {
+  try {
+    return JSON.parse(event.options?.leftOutModes ?? '[]') as { text: string; reason: string }[]
+  } catch {
+    return []
+  }
+}
+
 function AbilityDialog({ event }: { event: GameEvent }) {
   const answerUuid = useStore((s) => s.answerUuid)
   const answerBoolean = useStore((s) => s.answerBoolean)
   const abilities = event.abilities ?? []
+  const leftOut = leftOutModes(event)
+  const choice = (a: (typeof abilities)[number]) => (
+    <li key={a.id}>
+      <button onClick={() => void answerUuid(a.id)}>
+        <Rich html={a.text} />
+      </button>
+    </li>
+  )
   return (
     <Modal
-      title={<Rich html={event.message ?? 'Choose an ability'} />}
+      title={<Rich html={promptText(event.message ?? 'Choose an ability')} />}
       testId="ability-dialog"
       // as the original: false backs out of playing the card (a spell cast for free falls back to its main half)
       footer={abilities.some((a) => a.id === CANCEL_ID) ? undefined : <button onClick={() => void answerBoolean(false)} data-testid="ability-cancel">Cancel</button>}
     >
       <ul className="choice-list">
-        {abilities.map((a) => (
-          <li key={a.id}>
-            <button onClick={() => void answerUuid(a.id)}>
-              <Rich html={a.text} />
-            </button>
+        {abilities.filter((a) => a.id !== CANCEL_ID).map(choice)}
+        {/* the engine only offers what can be chosen: the rest stays in sight, with the reason */}
+        {leftOut.map((m) => (
+          <li key={m.text} className="left-out" data-testid="left-out">
+            <Rich html={m.text} />
+            <em>{m.reason}</em>
           </li>
         ))}
+        {abilities.filter((a) => a.id === CANCEL_ID).map(choice)}
       </ul>
     </Modal>
   )
@@ -383,7 +427,7 @@ function AmountDialog({ event, min, max, label }: { event: GameEvent; min: numbe
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.floor(v) || 0))
   return (
     <Modal
-      title={<Rich html={event.message ?? label} />}
+      title={<Rich html={promptText(event.message ?? label)} />}
       testId="amount-dialog"
       footer={
         <button className="primary" disabled={!ok} onClick={() => void answerInteger(value)}>
@@ -439,7 +483,7 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
   const ok = total >= min && total <= max
   return (
     <Modal
-      title={<Rich html={event.message ?? 'Distribute'} />}
+      title={<Rich html={promptText(event.message ?? 'Distribute')} />}
       testId="multi-amount-dialog"
       footer={
         <button className="primary" disabled={!ok} onClick={() => void answerString(amountAnswer(values))}>
@@ -481,7 +525,7 @@ function PileDialog({ event }: { event: GameEvent }) {
     </div>
   )
   return (
-    <Modal title={<Rich html={event.message ?? 'Choose a pile'} />} wide testId="pile-dialog">
+    <Modal title={<Rich html={promptText(event.message ?? 'Choose a pile')} />} wide testId="pile-dialog">
       <div className="pile-choice">
         <section>
           <h3>Pile 1</h3>
@@ -535,7 +579,7 @@ function LoopDialog({ event }: { event: GameEvent }) {
     >
       <p>
         <b>
-          <Rich html={event.message ?? ''} />
+          <Rich html={promptText(event.message ?? '')} />
         </b>
       </p>
       <p>The same abilities have resolved many times in a row. Draw game ends the game as a draw for everyone. No keeps playing.</p>

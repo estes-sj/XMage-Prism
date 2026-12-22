@@ -1,3 +1,4 @@
+import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { diffGame, scryLine } from '../lib/fx/diff'
@@ -7,8 +8,12 @@ import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
 import { play, playKey } from '../lib/sounds'
 import { tell, type Story } from '../lib/matchStory'
+import { formatName } from '../lib/plainWords'
+import { useMuted } from '../lib/reactions'
+import { playedGame, resultOf } from '../lib/record'
+import { deckNameOf, useDecks } from '../lib/savedDecks'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { DemoEngine, type Update } from '../demo/engine'
+import { DemoEngine, type Script, type Update } from '../demo/engine'
 import { applyToy, type ToyCommand, type ToyPayload } from '../lib/toys'
 import { CARD_ROLL_MS, MAX_CARD_ROLLS, cardRollToys, parseCardRoll } from '../lib/cardRolls'
 import {
@@ -24,6 +29,8 @@ import {
   type Game,
   type GameEnd,
   type GameEvent,
+  type PlayedGame,
+  type SeatLook,
   type Player,
   type Prompt,
   type ServerState,
@@ -70,6 +77,17 @@ export interface GameSession {
   toys?: Toy[]
   /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
   cardRolls?: Toy[]
+  /** the sleeves and mats the players at this table chose, by name */
+  looks?: Record<string, SeatLook>
+  /** what players just said from their seats, gone after a few seconds */
+  reactions?: { key: number; name: string; code: number }[]
+}
+
+/** Somebody from the last table asks to play it again: `next` is the table they made. */
+export interface RematchOffer {
+  tableId: string
+  name: string
+  next: string
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
@@ -178,6 +196,17 @@ interface Store {
   lastTable: CreateTableOptions | null
   /** makes that table again; one with open seats waits for its players in the lobby */
   playAgain: () => Promise<void>
+  /** the last table again with the same people: the first to ask makes it, the others take their seats */
+  rematch: (tableId: string) => Promise<void>
+  rematchOffer: RematchOffer | null
+  /** asks the engine why a card in the hand cannot be played now, and shows it with the prompt */
+  whyNot: (cardId: string) => Promise<void>
+  /** the finished games of a registered player, newest last; null until asked for */
+  record: PlayedGame[] | null
+  /** puts the game on screen on the record, once */
+  recordGame: (result: PlayedGame['result']) => Promise<void>
+  /** leaves the offline game (a lesson) for where the player was before */
+  endDemo: () => void
   joinTable: (tableId: string, deckText: string, password?: string) => Promise<void>
   addAi: (tableId: string, deckText: string, aiType?: string) => Promise<void>
   watchTable: (tableId: string, password?: string) => Promise<void>
@@ -199,7 +228,7 @@ interface Store {
   rejoinGame: () => Promise<void>
   sendChat: (message: string) => Promise<void>
   applyEngineSettings: (settings: Settings) => Promise<void>
-  loadFixture: (state: Game, prompt: Prompt | null) => void
+  loadFixture: (state: Game, prompt: Prompt | null, script?: Script) => void
   /** starts the demo over from its captured beginning */
   restartDemo: () => void
   /** the demo only: shows the table changed by `change`, as an update from a server would, to try the table effects */
@@ -330,7 +359,10 @@ const scored = () => motionOn() && useSettings.getState().ui.soundPack === 'mode
 export const useStore = create<Store>((set, get) => {
   // the offline demo: a small local engine answers the commands, see demo/engine.ts
   let demoEngine: DemoEngine | null = null
-  let demoSource: { state: Game; prompt: Prompt | null } | null = null
+  let demoSource: { state: Game; prompt: Prompt | null; script?: Script } | null = null
+  /** nobody was signed in when the offline game started */
+  let demoAlone = false
+  let reactionKey = 0
   let gatewayUrl = ''
   // kept in memory only, so a dropped socket can sign back in without asking again
   let loginPassword = ''
@@ -558,6 +590,11 @@ export const useStore = create<Store>((set, get) => {
         return
       case 'START_GAME': {
         const e = env.payload as TableEvent
+        // a real game starts over a lesson
+        if (get().demo) {
+          get().endDemo()
+          location.hash = ''
+        }
         set({
           opening: null,
           game: { gameId: e.gameId, tableId: e.tableId, state: null, prompt: null, info: null, log: [], over: false, end: null, chatId: null, watching: false, replay: false, intro: true },
@@ -624,6 +661,24 @@ export const useStore = create<Store>((set, get) => {
         updateGame((g) => (g.gameId === t.gameId ? { toys: t.toys } : {}))
         return
       }
+      case 'looks': {
+        const l = env.payload as { gameId: string; looks: Record<string, SeatLook> }
+        updateGame((g) => (g.gameId === l.gameId ? { looks: l.looks } : {}))
+        return
+      }
+      case 'reaction': {
+        const said = env.payload as { gameId: string; name: string; code: number }
+        if (get().game?.gameId !== said.gameId || useMuted.getState().names.includes(said.name)) return
+        const key = ++reactionKey
+        // a new one takes the place of what that player said before
+        updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, name: said.name, code: said.code }] }))
+        setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
+        playKey('whisper')
+        return
+      }
+      case 'rematch':
+        set({ rematchOffer: env.payload as RematchOffer })
+        return
       case 'CHATMESSAGE':
       case 'SERVER_MESSAGE': {
         const message = env.payload as Chat
@@ -641,6 +696,7 @@ export const useStore = create<Store>((set, get) => {
         // so has the end of the game, for a player
         if (!scored() || get().game?.watching || get().game?.replay) play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
         updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null, answered: null }))
+        void get().recordGame(resultOf(env.payload as GameEnd))
         return
       case 'GAME_ERROR':
         fail(new Error(((env.payload as GameEvent).message ?? '').replace(/<[^>]*>/g, '')))
@@ -694,6 +750,15 @@ export const useStore = create<Store>((set, get) => {
       return next
     })
   }
+
+  /** The sleeve and mat this player chose, for the others at a table; another XMage server has no word for them. */
+  function sendLook() {
+    const { sleeve, mat } = useSettings.getState().ui
+    if (get().status === 'open' && !get().remote && get().username && !get().demo) void client.call('look', { sleeve, mat }).catch(() => undefined)
+  }
+  useSettings.subscribe((s, before) => {
+    if (s.ui.sleeve !== before.ui.sleeve || s.ui.mat !== before.ui.mat) sendLook()
+  })
 
   async function joinRoomChat() {
     try {
@@ -777,6 +842,8 @@ export const useStore = create<Store>((set, get) => {
     tables: [],
     deckText: readDeck(),
     lastTable: null,
+    rematchOffer: null,
+    record: null,
     deckPreview: null,
     game: null,
     chat: [],
@@ -857,6 +924,7 @@ export const useStore = create<Store>((set, get) => {
         await get().refreshLobby()
         set({ signIn: null })
         void joinRoomChat()
+        sendLook()
         return true
       } catch (e) {
         dropPassIfRefused(e)
@@ -874,7 +942,7 @@ export const useStore = create<Store>((set, get) => {
       if (get().remote) {
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
       } else client.close()
-      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null })
+      set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, record: null })
     },
 
     clearError: () => set({ error: null }),
@@ -924,6 +992,45 @@ export const useStore = create<Store>((set, get) => {
       } catch (e) {
         get().leaveGame()
         fail(e)
+      }
+    },
+
+    async rematch(tableId) {
+      try {
+        await client.call('rematch', { tableId, deckText: get().deckText })
+        set({ rematchOffer: null, lastTable: null })
+        get().leaveGame()
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async whyNot(cardId) {
+      const game = get().game
+      if (!game?.prompt) return
+      try {
+        const { reason } = await client.call<{ reason: string | null }>('whyNot', { gameId: game.gameId, cardId })
+        // the answer belongs to the question it was asked at
+        if (get().game?.prompt === game.prompt && reason) updateGame(() => ({ hint: reason }))
+      } catch {
+        // too many questions at once: the card just stays where it is
+      }
+    },
+
+    async recordGame(result) {
+      const { game: g, registered, remote, demo, lastTable, deckText } = get()
+      // a guest's name is anyone's, so it has no record
+      if (!g?.state || !registered || remote || demo || g.watching || g.replay) return
+      const end = g.end ?? { players: g.state.players, gameInfo: 'Out before the end' }
+      const deck = deckNameOf(deckText, [...useDecks.getState().decks, ...SAMPLE_DECKS]) ?? (faceOf(deckText) || 'Another deck')
+      // a rematch starts without a look at the lobby, so its table may be new here
+      if (!lastTable && !get().tables.some((t) => t.id === g.tableId)) await get().refreshLobby().catch(() => undefined)
+      const gameType = formatName(get().tables.find((t) => t.id === g.tableId)?.gameType ?? lastTable?.gameType ?? '')
+      try {
+        const { games } = await client.call<{ games: PlayedGame[] }>('recordAdd', { game: playedGame(g.gameId, end as GameEnd, result, { gameType, deck, hand: g.state.hand, story: g.story }) })
+        set({ record: games })
+      } catch {
+        // the game is over either way, only its line on the record is missing
       }
     },
 
@@ -1089,14 +1196,16 @@ export const useStore = create<Store>((set, get) => {
     },
 
     /** Shows a captured game without a server, for the demo route and for layout tests. */
-    loadFixture(state, prompt) {
-      demoSource = { state, prompt }
-      demoEngine = new DemoEngine(state, prompt)
+    loadFixture(state, prompt, script) {
+      demoSource = { state, prompt, script }
+      demoEngine = new DemoEngine(state, prompt, script)
       const start = demoEngine.snapshot()
+      const { username, demo } = get()
+      if (!demo) demoAlone = !username
       set({
         demo: true,
         status: 'open',
-        username: 'demo',
+        username: username || 'demo',
         error: null,
         chat: [],
         game: { gameId: 'demo', tableId: null, state: start.state, prompt: start.prompt, info: start.info, log: [], over: false, end: null, chatId: null, watching: false, replay: false },
@@ -1104,7 +1213,11 @@ export const useStore = create<Store>((set, get) => {
     },
 
     restartDemo() {
-      if (demoSource) get().loadFixture(demoSource.state, demoSource.prompt)
+      if (demoSource) get().loadFixture(demoSource.state, demoSource.prompt, demoSource.script)
+    },
+
+    endDemo() {
+      if (get().demo) set({ demo: false, game: null, chat: [], ...(demoAlone ? { status: 'idle', username: '' } : {}) })
     },
 
     demoChange(change, log = []) {

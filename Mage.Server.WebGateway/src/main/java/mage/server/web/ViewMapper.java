@@ -648,7 +648,7 @@ final class ViewMapper {
         }
         return new Dto.FinishedMatch(str(m.getMatchId()), str(m.getTableId()), m.getName(), m.getGameType(), m.getDeckType(),
                 m.getPlayers(), m.getResult(), m.getStartTime() == null ? 0 : m.getStartTime().getTime(),
-                m.getEndTime() == null ? 0 : m.getEndTime().getTime(), games, m.isReplayAvailable(), m.isTournament(), m.isRated());
+                m.getEndTime() == null ? 0 : m.getEndTime().getTime(), games, m.isReplayAvailable(), m.isTournament(), m.isRated(), 0, java.util.Map.of());
     }
 
     static Dto.Table table(TableView t, boolean owned) {

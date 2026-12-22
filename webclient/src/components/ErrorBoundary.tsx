@@ -1,3 +1,4 @@
+import { reportError } from '../lib/clientErrors'
 import { Component, type ReactNode } from 'react'
 
 interface Props {
@@ -11,6 +12,10 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
 
   static getDerivedStateFromError(error: unknown) {
     return { error: error instanceof Error ? error : new Error(String(error)) }
+  }
+
+  componentDidCatch(error: unknown) {
+    reportError(error)
   }
 
   render() {

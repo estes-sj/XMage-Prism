@@ -15,6 +15,7 @@ import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, 
 import { cardInteraction, playerIsTargetable } from './interaction'
 import { ToyChips } from './ToysUi'
 import { MatchClock } from './MatchClock'
+import { PortraitButton } from './SeatTalk'
 import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import { ATTACK_DRAG } from './declare'
 import { imageCandidates } from '../../images/resolver'
@@ -187,6 +188,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
               ))}
             </span>
           )}
+          <PortraitButton player={player} off={targetable || over} />
         </span>
         <span className="pp-id">
         <span className="pp-name" title={player.name}>

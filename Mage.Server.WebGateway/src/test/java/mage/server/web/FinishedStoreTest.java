@@ -27,7 +27,7 @@ class FinishedStoreTest {
 
     private static Dto.FinishedMatch match(String id, long ended) {
         return new Dto.FinishedMatch(id, "t" + id, "table " + id, "Two Player Duel", "Freeform", "ann, bob", "ann won",
-                ended - 60_000, ended, List.of("g" + id), true, false, false);
+                ended - 60_000, ended, List.of("g" + id), true, false, false, 0, java.util.Map.of());
     }
 
     @Test
@@ -55,5 +55,33 @@ class FinishedStoreTest {
         assertThat(all).hasSize(FinishedStore.MAX);
         assertThat(all.get(0).id()).isEqualTo("m0");
         assertThat(all).extracting(Dto.FinishedMatch::id).doesNotContain("old", "m100");
+    }
+
+    @Test
+    void aStarredReplayOutlivesTheWeekAndTheEnginesOwnFile() throws Exception {
+        long now = System.currentTimeMillis();
+        Files.writeString(tmp.resolve("gold.game"), "x");
+        FinishedStore.merge(List.of(match("old", now - 6 * DAY)));
+        KeptReplays.keep("ann", "old", List.of("gold"), true);
+        assertThat(KeptReplays.of("ann")).containsExactly("old");
+        assertThat(KeptReplays.of("bob")).isEmpty();
+
+        Files.delete(tmp.resolve("gold.game")); // the engine's weekly clean
+        FinishedStore.cache = new ArrayList<>(List.of(match("old", now - 9 * DAY)));
+        List<Dto.FinishedMatch> after = FinishedStore.merge(List.of());
+        assertThat(after).extracting(Dto.FinishedMatch::replayAvailable).containsExactly(true);
+        assertThat(KeptReplays.ready("gold")).isTrue();
+        assertThat(tmp.resolve("gold.game")).exists();
+
+        KeptReplays.keep("ann", "old", List.of("gold"), false);
+        assertThat(KeptReplays.has("old")).isFalse();
+    }
+
+    @Test
+    void notesTurnsAndCommandersOfTheLastGame() {
+        FinishedStore.note("g7", new FinishedStore.Facts(9, java.util.Map.of("ann", "Krenko, Mob Boss")));
+        Dto.FinishedMatch m = FinishedStore.merge(List.of(match("7", System.currentTimeMillis()))).get(0);
+        assertThat(m.turns()).isEqualTo(9);
+        assertThat(m.commanders()).containsEntry("ann", "Krenko, Mob Boss");
     }
 }

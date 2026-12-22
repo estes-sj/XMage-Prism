@@ -1,17 +1,21 @@
 import { create } from 'zustand'
 
 /**
- * An invite link, `#/join/<tableId>`: the table to point out in the lobby once signed in. The hash is taken off the
- * address at once so the other routes keep working and a reload does not invite again.
+ * An invite link, `#/join/<tableId>`: the table to point out in the lobby once signed in; `#/replay/<gameId>` opens a
+ * shared replay the same way. The hash is taken off the address at once so the other routes keep working and a reload
+ * does not invite again.
  */
-export const useInvite = create<{ tableId: string | null }>(() => ({ tableId: null }))
+export const useInvite = create<{ tableId: string | null; replay: string | null }>(() => ({ tableId: null, replay: null }))
 
-export const inviteLink = (tableId: string) => `${location.origin}${location.pathname}#/join/${tableId}`
+/** The gateway answers this address with the table's name for link previews and sends a browser on to `#/join/<tableId>`. */
+export const inviteLink = (tableId: string) => new URL(`join/${tableId}`, location.origin + location.pathname).href
+
+export const replayLink = (gameId: string) => `${location.origin}${location.pathname}#/replay/${gameId}`
 
 function take() {
-  const id = /^#\/join\/([\w-]+)/.exec(location.hash)?.[1]
+  const [, kind, id] = /^#\/(join|replay)\/([\w-]+)/.exec(location.hash) ?? []
   if (!id) return
-  useInvite.setState({ tableId: id })
+  useInvite.setState(kind === 'join' ? { tableId: id } : { replay: id })
   history.replaceState(null, '', location.pathname + location.search)
 }
 

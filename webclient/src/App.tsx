@@ -1,15 +1,13 @@
 import { Loading } from './components/Loading'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { FirstSetup, setupDone } from './components/setup/FirstSetup'
-import { Demo } from './demo/Demo'
-import { GameScreen } from './components/game/GameScreen'
-import { Gallery } from './screens/Gallery'
+import { ErrorBoundary, CrashCard } from './components/ErrorBoundary'
 import { Login } from './screens/Login'
 import { Lobby } from './screens/Lobby'
 import { RecoveryCodeDialog } from './screens/Account'
-import { DeckEditor } from './screens/DeckEditor'
 import { useUi } from './lib/useUi'
+import { useInvite } from './lib/invite'
 import { useMusic } from './lib/sound/music'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
@@ -17,6 +15,33 @@ import { InstallTip } from './components/InstallTip'
 import { Toasts } from './components/Toasts'
 import { SettingsDialog } from './components/game/SettingsDialog'
 import { ShortcutsHelp } from './components/game/ShortcutsHelp'
+
+// the table, the deck editor and the offline pages load when first opened; the table is fetched ahead once the lobby stands
+const game = () => import('./components/game/GameScreen')
+const GameScreen = lazy(() => game().then((m) => ({ default: m.GameScreen })))
+const DeckEditor = lazy(() => import('./screens/DeckEditor').then((m) => ({ default: m.DeckEditor })))
+const Demo = lazy(() => import('./demo/Demo').then((m) => ({ default: m.Demo })))
+const Learn = lazy(() => import('./demo/Learn'))
+const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
+
+/** A part of the page still on its way, or one that never came (an update replaced its file while this page was open). */
+function Part({ children }: { children: React.ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(error) => (
+        <div className="crash-page">
+          <CrashCard title="This part of the page did not load" text="The server may have been updated since you opened the page. A game you are in keeps running: reload to go back to it." error={error}>
+            <button className="primary" onClick={() => location.reload()}>
+              Reload the page
+            </button>
+          </CrashCard>
+        </div>
+      )}
+    >
+      <Suspense fallback={<Loading overlay delay label="Loading" />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash)
@@ -62,7 +87,7 @@ export default function App() {
   const signedInNow = (status === 'open' || reconnecting) && username !== ''
   useEffect(() => {
     // after sign-in, once; never on #/demo or #/gallery (those return before this matters, the flag is only read here)
-    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && !setupDone()) useUi.getState().setSetupOpen(true)
+    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && hash !== '#/learn' && !setupDone()) useUi.getState().setSetupOpen(true)
   }, [signedInNow, inGame, demo, hash])
   const error = useStore((s) => s.error)
   const recoveryCode = useStore((s) => s.recoveryCode)
@@ -75,6 +100,19 @@ export default function App() {
     const timer = setTimeout(clearError, 8000)
     return () => clearTimeout(timer)
   }, [error, sticky, clearError])
+
+  // a shared replay opens once somebody is signed in
+  const replay = useInvite((s) => s.replay)
+  useEffect(() => {
+    if (!replay || status !== 'open' || !signedInNow || inGame) return
+    useInvite.setState({ replay: null })
+    void useStore.getState().startReplay(replay)
+  }, [replay, status, signedInNow, inGame])
+  useEffect(() => {
+    if (!signedInNow) return
+    const t = setTimeout(() => void game().catch(() => undefined), 1500)
+    return () => clearTimeout(t)
+  }, [signedInNow])
 
   useMusic(!demo && hash !== '#/gallery')
   // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
@@ -92,14 +130,15 @@ export default function App() {
   const screen = !signedInNow ? 'login' : inGame ? 'game' : editing ? 'editor' : 'lobby'
   const shown = useScreenTransition(screen)
 
-  if (demo) return <Demo name={demo} />
-  if (hash === '#/gallery') return <Gallery />
+  if (demo) return <Part><Demo name={demo} /></Part>
+  if (hash === '#/gallery') return <Part><Gallery /></Part>
+  if (hash === '#/learn') return <Part><Learn /></Part>
 
   const signedIn = signedInNow
 
   return (
     <>
-      {shown === 'login' ? <Login /> : shown === 'game' ? <GameScreen /> : shown === 'editor' ? <DeckEditor onClose={() => closeEditor(false)} /> : <Lobby />}
+      {shown === 'login' ? <Login /> : shown === 'game' ? <Part><GameScreen /></Part> : shown === 'editor' ? <Part><DeckEditor onClose={() => closeEditor(false)} /></Part> : <Lobby />}
       {signedIn && !inGame && setupOpen && <FirstSetup />}
       {/* the game draws its own; from the lobby and the editor they open here */}
       {signedIn && shown === 'editor' && settingsOpen && <SettingsDialog />}

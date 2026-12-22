@@ -1,3 +1,4 @@
+import { useSeatLook } from '../../lib/seatLook'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
@@ -47,6 +48,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const setSettingsOpen = useUi((s) => s.setSettingsOpen)
   const setHandWindow = useUi((s) => s.setHandWindow)
   const seatColor = useSeatColor()
+  const seatLook = useSeatLook()
   const [log, setLog] = useState(false)
   // the stack's size when it was folded: a spell added or resolved unfolds it
   const [foldedAt, setFoldedAt] = useState(-1)
@@ -75,7 +77,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
 
   const shown = opponents.length > 1 ? (front ? [front] : opponents) : opponents
   const active = everyone.find((p) => p.id === state.activePlayerId)
-  const seat = (p: Player) => ({ '--seat': seatColor(p.id) }) as CSSProperties
+  const seat = (p: Player) => ({ '--seat': seatColor(p.id), ...seatLook(p).css }) as CSSProperties
 
   return (
     <>
@@ -105,12 +107,12 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`}>
         <div className="ph-theirs" style={{ '--n': shown.length } as CSSProperties}>
           {shown.map((o) => (
-            <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>
+            <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-mat={seatLook(o).look.mat || undefined} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>
               <Battlefield player={o} top compact attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
             </section>
           ))}
         </div>
-        <section className="seat mine" data-testid="seat-mine" style={seat(me)} data-turn={me.active && !me.left ? 'Your turn' : undefined}>
+        <section className="seat mine" data-testid="seat-mine" style={seat(me)} data-mat={seatLook(me).look.mat || undefined} data-turn={me.active && !me.left ? 'Your turn' : undefined}>
           <Battlefield player={me} top={false} compact attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
         </section>
         <Opening />

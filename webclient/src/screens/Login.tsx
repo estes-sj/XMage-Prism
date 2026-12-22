@@ -297,6 +297,8 @@ export function Login() {
         </form>
         <div className="loff" data-testid="demo-links">
           <a href="#/demo/board">Try a sample board, no sign-in needed</a>
+          {' · '}
+          <a href="#/learn">Learn to play in five lessons</a>
         </div>
         <div className="lfoot small-text">
           {docs && (

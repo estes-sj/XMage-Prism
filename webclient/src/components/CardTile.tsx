@@ -1,3 +1,4 @@
+import { useFate } from '../lib/combatForecast'
 import { PrismBadge } from './PrismBadge'
 import { CARD_CRACKS, woundLevel } from '../lib/shield'
 import { useFx } from '../lib/fx/useFx'
@@ -60,6 +61,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const ptFlash = useFlash((Number.parseInt(card.power) || 0) + (Number.parseInt(card.toughness) || 0), 600)
   const loyaltyFlash = useFlash(Number.parseInt(card.loyalty) || 0, 600)
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
+  const fate = useFate((s) => s.fate[card.id])
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -112,6 +114,12 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         </span>
       )}
       {perm && creature && <Wounds level={woundLevel(perm.damage, card.toughness)} />}
+      {fate && (
+        <span className={`fate ${fate}`} title={fate === 'dies' ? 'Dies in this combat' : 'Survives this combat'} data-testid="fate">
+          {fate === 'dies' ? '✕' : '✓'}
+          <span className="sr-only">{fate}</span>
+        </span>
+      )}
       {frozen && <span className="frost-rim" title="Did not untap" />}
       {showPt && (
         <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptShift(card)} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">

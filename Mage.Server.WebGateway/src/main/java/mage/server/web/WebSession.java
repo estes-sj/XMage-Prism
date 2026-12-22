@@ -190,7 +190,8 @@ final class WebSession {
 
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
-            "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore");
+            "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
+            "look", "react", "record", "recordAdd", "replayKeep", "rematch", "whyNot");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -666,6 +667,75 @@ final class WebSession {
             }
 
             // ---- lobby and tables ----
+            case "precons": {
+                List<Dto.Precon> decks = new ArrayList<>();
+                for (BotDecks.Precon p : BotDecks.precons()) {
+                    decks.add(new Dto.Precon(p.name(), p.commander(), p.identity(), p.result().bracket()));
+                }
+                reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
+                break;
+            }
+            case "preconDeck": {
+                String name = payload.path("name").asText("");
+                BotDecks.Precon precon = BotDecks.precons().stream().filter(p -> p.name().equals(name)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("That deck is not on the shelf any more."));
+                String text = DeckSupport.export(precon.lists(), "dck");
+                reply(id, p -> p.put("text", text));
+                break;
+            }
+            // ---- a player's own record, see RecordStore ----
+            case "record":
+                reply(id, p -> p.set("games", Json.MAPPER.valueToTree(RecordStore.list(account()))));
+                break;
+            case "recordAdd": {
+                Dto.PlayedGame game = Json.MAPPER.treeToValue(payload.path("game"), Dto.PlayedGame.class);
+                List<Dto.PlayedGame> games = RecordStore.add(account(), game);
+                reply(id, p -> p.set("games", Json.MAPPER.valueToTree(games)));
+                break;
+            }
+            case "replayKeep": {
+                String match = payload.path("matchId").asText("");
+                Dto.FinishedMatch kept = FinishedStore.merge(List.of()).stream().filter(m -> m.id().equals(match)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("That match is not on the list any more."));
+                KeptReplays.keep(account(), match, kept.games(), payload.path("keep").asBoolean(true));
+                reply(id, p -> p.set("kept", Json.MAPPER.valueToTree(KeptReplays.of(userName))));
+                break;
+            }
+            case "rematch":
+                rematch(id, payload);
+                break;
+            // ---- how a seat looks, and a quick reaction from it, for everyone on the web client at the table ----
+            case "look":
+                sleeve = lookId(payload, "sleeve");
+                mat = lookId(payload, "mat");
+                if (inGame != null) broadcastLooks(inGame);
+                reply(id, p -> p.put("kept", true));
+                break;
+            case "react": {
+                UUID game = toyGameOf(payload);
+                int code = payload.path("code").asInt(-1);
+                if (code < 0 || code >= REACTIONS) throw new IllegalArgumentException("Unknown reaction.");
+                long now = System.currentTimeMillis();
+                if (now - lastReaction < 1500) throw new IllegalArgumentException("One moment between reactions.");
+                lastReaction = now;
+                WebGateway.sessions.values().stream().filter(s -> game.equals(s.inGame)).forEach(s -> s.send("reaction", p -> {
+                    p.put("gameId", game.toString());
+                    p.put("name", userName);
+                    p.put("code", code);
+                }));
+                reply(id, p -> p.put("sent", true));
+                break;
+            }
+            case "whyNot": {
+                UUID gameId = toyGameOf(payload);
+                mage.game.Game game = runningGame(gameId);
+                UUID me = game.getPlayers().values().stream().filter(p -> p.getName().equals(userName)).map(mage.players.Player::getId).findFirst().orElse(null);
+                // a copy of the game is made for the answer: as costly as a card search, and limited like one
+                cardQuery();
+                String why = Reasons.unplayable(game, me, uuid(payload, "cardId"));
+                reply(id, p -> p.put("reason", why));
+                break;
+            }
             case "lobby": {
                 UUID room = mainRoom();
                 List<Dto.Table> tables = new ArrayList<>();
@@ -697,7 +767,10 @@ final class WebSession {
                     live.add(ViewMapper.finishedMatch(m));
                 }
                 List<Dto.FinishedMatch> matches = FinishedStore.merge(live);
-                reply(id, p -> p.set("matches", Json.MAPPER.valueToTree(matches)));
+                reply(id, p -> {
+                    p.set("matches", Json.MAPPER.valueToTree(matches));
+                    p.set("kept", Json.MAPPER.valueToTree(registered ? KeptReplays.of(userName) : List.of()));
+                });
                 break;
             }
             case "chatFindByRoom": {
@@ -737,7 +810,7 @@ final class WebSession {
             case "replayInit": {
                 UUID game = uuid(payload, "gameId");
                 // the engine reads saved/<game>.game on a server thread and throws there when it is missing
-                if (!java.nio.file.Files.isRegularFile(java.nio.file.Paths.get("saved", game + ".game"))) {
+                if (!KeptReplays.ready(game.toString())) {
                     throw new IllegalArgumentException("This game has no replay.");
                 }
                 // the replay counts as open once the engine answers with REPLAY_GAME (see sendCallback): it refuses a game
@@ -830,6 +903,7 @@ final class WebSession {
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
                 if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), tokenArt());
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
+                if (ok && remote == null && !bot) Rematches.joined(table, userName);
                 if (ok && bot) {
                     BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
                     if (held != null && held.autoStart()) held.owner().startForBot(table);
@@ -1187,7 +1261,59 @@ final class WebSession {
      * ("HUMAN", "COMPUTER_MAD", "COMPUTER_MONTE_CARLO"); computer seats are filled at once with `aiDeckText`, or
      * with the creator's deck. `vsAi` stays as the short form of one computer seat.
      */
-    private void createTable(String id, JsonNode payload) throws Exception {
+    /** Plays the last table again with the people who sat there: the first to ask makes it, the others join it. */
+    private void rematch(String id, JsonNode payload) throws Exception {
+        UUID old = uuid(payload, "tableId");
+        String deckText = payload.path("deckText").asText("");
+        Rematches.Made made = Rematches.of(old, player());
+        synchronized (made) {
+            mage.game.Table next = made.next == null ? null : managers.tableManager().getTable(made.next);
+            boolean open = next != null && next.getState() == mage.constants.TableState.WAITING;
+            ObjectNode call = made.options.deepCopy();
+            call.put("deckText", deckText);
+            if (open) {
+                call.put("tableId", made.next.toString());
+                handle(id, "joinTable", call);
+                // everyone said yes already: the last one in starts it, in the name of whoever asked first
+                if (next.getState() == mage.constants.TableState.READY_TO_START) {
+                    WebGateway.sessions.values().stream().filter(s -> s.remote == null && next.getControllerName().equals(s.userName)).findFirst().ifPresent(s -> s.startForBot(made.next));
+                }
+                return;
+            }
+            made.next = createTable(id, call);
+        }
+        UUID table = made.next;
+        WebGateway.sessions.values().stream().filter(s -> s != this && s.remote == null && made.people.contains(s.userName)).forEach(s -> s.send("rematch", p -> {
+            p.put("tableId", old.toString());
+            p.put("name", userName);
+            p.put("next", table.toString());
+        }));
+    }
+
+    /** the look this player chose for their seat: ids from the page's lists, drawn by the page */
+    private volatile String sleeve = "";
+    private volatile String mat = "";
+    private volatile long lastReaction;
+    /** how many reactions the page knows, REACTIONS in lib/reactions.ts */
+    private static final int REACTIONS = 6;
+
+    private static String lookId(JsonNode payload, String field) {
+        String v = payload.path(field).asText("");
+        if (!v.matches("[a-z]{0,20}")) throw new IllegalArgumentException("Unknown look.");
+        return v;
+    }
+
+    private static void broadcastLooks(UUID gameId) {
+        List<WebSession> here = WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).collect(java.util.stream.Collectors.toList());
+        ObjectNode looks = Json.MAPPER.createObjectNode();
+        here.stream().filter(s -> s.toyPlayer).forEach(s -> looks.putObject(s.userName).put("sleeve", s.sleeve).put("mat", s.mat));
+        here.forEach(s -> s.send("looks", p -> {
+            p.put("gameId", gameId.toString());
+            p.set("looks", looks.deepCopy());
+        }));
+    }
+
+    private UUID createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
@@ -1268,6 +1394,7 @@ final class WebSession {
             throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
         TableBrackets.set(table.getTableId(), allowed);
+        if (remote == null) Rematches.made(table.getTableId(), ((ObjectNode) payload).deepCopy(), userName);
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
@@ -1325,6 +1452,7 @@ final class WebSession {
             p.put("joined", ok);
             p.set("table", Json.MAPPER.valueToTree(ViewMapper.table(fresh == null ? table : fresh, true)));
         });
+        return table.getTableId();
     }
 
     /** Extra data some actions carry: an ability id, or an ability's rule text for the trigger auto-order actions. */
@@ -1367,6 +1495,7 @@ final class WebSession {
         inGame = gameId;
         toyPlayer = player;
         sendToys(TableToys.of(gameId));
+        broadcastLooks(gameId);
     }
 
     private void leaveToys() {
@@ -1658,9 +1787,30 @@ final class WebSession {
             if (dayNight != null && tree.path("game").isObject()) {
                 ((ObjectNode) tree.get("game")).put("dayNight", dayNight);
             }
+            addLeftOutModes(call, tree);
             node.set("payload", tree);
         }
         write(node);
+    }
+
+    /** "Choose mode": the modes the engine left out, with the reason, as text in the prompt's options (see Reasons). */
+    private void addLeftOutModes(ClientCallback call, JsonNode tree) {
+        if (bot || remote != null || call.getMethod() != mage.interfaces.callback.ClientCallbackMethod.GAME_CHOOSE_ABILITY
+                || call.getObjectId() == null || !tree.path("message").asText("").startsWith("Choose mode")) {
+            return;
+        }
+        try {
+            java.util.Set<String> offered = new java.util.HashSet<>();
+            tree.path("abilities").forEach(a -> offered.add(a.path("id").asText()));
+            com.fasterxml.jackson.databind.node.ArrayNode out = Reasons.modes(runningGame(call.getObjectId()), offered);
+            if (out != null) {
+                ObjectNode options = tree.path("options").isObject() ? (ObjectNode) tree.get("options") : ((ObjectNode) tree).putObject("options");
+                options.put("leftOutModes", out.toString());
+            }
+        } catch (RuntimeException e) {
+            // only an explanation is missing, the question itself goes out
+            logger.debug("no reasons for the modes left out", e);
+        }
     }
 
     private static void checkNewPassword(String password) {

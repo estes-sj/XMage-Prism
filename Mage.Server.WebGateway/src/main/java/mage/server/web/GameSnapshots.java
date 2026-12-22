@@ -144,6 +144,7 @@ final class GameSnapshots {
                 });
             }
             applyAgreed(game, table, controller);
+            FinishedStore.note(game.getId().toString(), new FinishedStore.Facts(game.getTurnNum(), commanders(game)));
         }
         watched.keySet().retainAll(live);
         loads.keySet().retainAll(live);
@@ -152,6 +153,18 @@ final class GameSnapshots {
             lastPrune = System.currentTimeMillis();
             pruneOld();
         }
+    }
+
+    private static Map<String, String> commanders(Game game) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (Player p : game.getPlayers().values()) {
+            String names = game.getCommandersIds(p, mage.constants.CommanderCardType.COMMANDER_OR_OATHBREAKER, false).stream()
+                    .map(game::getCard).filter(java.util.Objects::nonNull).map(mage.cards.Card::getName).collect(Collectors.joining(" & "));
+            if (!names.isEmpty()) {
+                out.put(p.getName(), names);
+            }
+        }
+        return out;
     }
 
     /** Deletes the saved boards of games whose last save is older than KEEP_MS. */

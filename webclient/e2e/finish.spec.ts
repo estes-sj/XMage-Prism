@@ -1,0 +1,192 @@
+import { type Browser, type Page } from '@playwright/test'
+import { expect, test } from './test'
+import { login, playUntil, uniqueName } from './helpers'
+import { gameState, player, snapshot, storeCall, toMyMain, startCheatGame } from './cheats'
+
+// The finish list: lessons, the shelf of decks, the empty lobby, reactions, looks, rematches, the record, kept and
+// shared replays, reasons for cards that cannot be played.
+
+const BURN = '40 [M10:242] Mountain\n20 [M10:146] Lightning Bolt'
+
+async function twoPeople(browser: Browser, names: [string, string], sign: (p: Page, n: string) => Promise<unknown> = login) {
+  const pages = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
+  for (const [i, p] of pages.entries()) {
+    p.on('dialog', (d) => void d.accept())
+    await sign(p, names[i])
+    await p.evaluate((t) => (globalThis as any).__xmageStore.getState().setDeckText(t), BURN)
+  }
+  const [a, b] = pages
+  await a.getByRole('button', { name: 'Duel', exact: true }).click()
+  await a.getByLabel('Deck rules').selectOption('Constructed - Freeform')
+  await a.getByLabel('Play against the computer').uncheck()
+  await a.getByTestId('create-table').click()
+  await b.getByTestId('nav-tables').click()
+  await b.getByTestId('table-row').filter({ hasText: names[0] }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await started(a, b)
+  return [a, b]
+}
+
+/** the host may still have to press Start */
+async function started(a: Page, b: Page) {
+  for (let i = 0; i < 60 && !(await b.getByTestId('board').isVisible()); i++) {
+    await a.getByRole('button', { name: /^Start/ }).click({ timeout: 500 }).catch(() => undefined)
+  }
+  for (const p of [a, b]) await expect(p.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+}
+
+test('the five lessons can be played through without signing in', async ({ page }) => {
+  await page.goto('/#/learn')
+  const coach = page.getByTestId('coach')
+  const card = (name: string, where = '.hand') => page.locator(`${where} .card-tile[data-name="${name}"]`).first()
+  const pass = () => page.getByTestId('done').click()
+  const next = async (title: string) => {
+    await page.getByTestId('lesson-next').click()
+    await expect(coach).toContainText(title)
+  }
+  await expect(coach).toContainText('Play a land')
+  await card('Forest').click()
+  await next('Cast a creature')
+  await card('Grizzly Bears').click()
+  await pass()
+  await next('Attack')
+  await pass()
+  await card('Grizzly Bears', '.seat.mine .battlefield').click()
+  await pass()
+  await pass()
+  await next('Block')
+  await card('Grizzly Bears', '.seat.mine .battlefield').click()
+  await expect(page.getByTestId('forecast')).toBeVisible()
+  await expect(page.getByTestId('fate')).toHaveCount(2)
+  await pass()
+  await next('Respond')
+  await card('Giant Growth').click()
+  await card('Grizzly Bears', '.seat.mine .battlefield').click()
+  await pass()
+  await pass()
+  await page.getByTestId('lesson-done').click()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+})
+
+test('a deck from the shelf plays at once, and a copy can be saved', async ({ page }) => {
+  await login(page, uniqueName('shelf'))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  const tiles = page.getByTestId('shelf').locator('.deck-tile')
+  await expect(tiles.first()).toBeVisible()
+  const all = await tiles.count()
+  await page.getByRole('button', { name: 'Blue', exact: true }).click()
+  expect(await tiles.count()).toBeLessThan(all)
+  await tiles.first().getByRole('button', { name: 'Save a copy' }).click()
+  await expect(page.getByText('is in your decks now')).toBeVisible()
+  await tiles.first().getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => ((globalThis as any).__xmageStore.getState().deckText as string).length)).toBeGreaterThan(500)
+})
+
+test('an empty lobby starts a game against a computer', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page, uniqueName('empty'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByTestId('nav-tables').click()
+  const now = page.getByTestId('empty-computer')
+  test.skip(!(await now.isVisible()), 'other tables are open on this server')
+  await now.click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 40_000 })
+})
+
+test('two people: looks, reactions, a rematch, and a record that counts it', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const names: [string, string] = [uniqueName('fina'), uniqueName('finb')]
+  const [a, b] = await twoPeople(browser, names, async (p, name) => {
+    if (name !== names[0]) return login(p, name)
+    await p.goto('/')
+    await p.getByPlaceholder(/letters, digits/).fill(name)
+    await p.getByPlaceholder('at least 8 characters').or(p.getByPlaceholder('only if the name is registered')).fill('first-password')
+    await p.getByLabel('Register this name with that password').check()
+    await p.getByRole('button', { name: 'Enter the lobby' }).click()
+    await p.getByTestId('recovery-saved').check()
+    await p.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+    await expect(p.getByText(`Signed in as ${name}`)).toBeAttached()
+  })
+
+  // who starts is asked on the portraits, which are targets until it is answered
+  await expect
+    .poll(async () => {
+      for (const p of [a, b]) {
+        const q = await snapshot(p)
+        if (q.type === 'GAME_TARGET') await storeCall(p, 'answerUuid', q.myId)
+      }
+      return (await snapshot(a)).type === 'GAME_ASK' || (await snapshot(b)).type === 'GAME_ASK'
+    }, { timeout: 30_000 })
+    .toBe(true)
+
+  // a sleeve and a mat chosen by one show at the other's table
+  await a.evaluate(() => {
+    const s = (globalThis as any).__xmageStore.getState()
+    return s.rpc('look', { sleeve: 'tide', mat: 'grove' })
+  })
+  await expect(b.locator('.seat.theirs')).toHaveAttribute('data-mat', 'grove')
+
+  // a phrase from a portrait, and muting whoever says it
+  await a.getByTestId('react').click()
+  await a.getByRole('menuitem', { name: 'Good game' }).click()
+  await expect(b.getByTestId('reaction')).toContainText('Good game')
+  await b.getByTestId('mute').click()
+  await b.getByRole('menuitem', { name: /^Mute/ }).click()
+  await expect(b.getByTestId('reaction')).toHaveCount(0, { timeout: 15_000 })
+  await a.getByTestId('react').click()
+  await a.getByRole('menuitem', { name: 'Oops' }).click()
+  await b.waitForTimeout(1000)
+  await expect(b.getByTestId('reaction')).toHaveCount(0)
+
+  // the engine takes a player out when it next runs, so both answer what they are asked meanwhile
+  const giveUp = async () => {
+    await storeCall(b, 'playerAction', 'CONCEDE')
+    await playUntil([a, b], async () => (await a.getByTestId('game-over').count()) > 0, 60_000)
+  }
+  // B gives up; A won a game against a person and asks for another
+  await giveUp()
+  await expect(a.getByTestId('rematch')).toBeVisible()
+  await expect(a.getByTestId('end-marks')).toContainText(/win/i)
+  await a.getByTestId('rematch').click()
+  await expect(b.getByTestId('rematch')).toContainText(`Join ${names[0]}`, { timeout: 30_000 })
+  await b.getByTestId('rematch').click()
+  // the last one in starts it
+  for (const p of [a, b]) await expect.poll(async () => (await gameState(p))?.players.every((x: { left: boolean }) => !x.left) && !(await p.getByTestId('game-over').count()), { timeout: 30_000 }).toBe(true)
+  await giveUp()
+  await a.getByTestId('back-to-lobby').click({ timeout: 60_000 })
+
+  await a.getByTestId('user-menu').click()
+  await a.getByTestId('record-button').click()
+  await expect(a.getByTestId('record')).toContainText('won against people')
+  await expect(a.getByTestId('record')).toContainText('2 of 2')
+
+  // the replay stays when starred, and its link opens it for somebody else
+  await a.getByTestId('nav-replays').click()
+  const row = a.locator('.replay-row').filter({ hasText: names[1] }).first()
+  await expect(row).toBeVisible({ timeout: 40_000 })
+  await row.getByTestId('keep-replay').click()
+  await expect(row.getByTestId('keep-replay')).toHaveAttribute('aria-pressed', 'true')
+  const game = await a.evaluate(() => (globalThis as any).__xmageStore.getState().rpc('finishedMatches').then((r: any) => r.matches[0].games.at(-1)))
+  const c = await (await browser.newContext()).newPage()
+  await c.goto(`/#/replay/${game}`)
+  await c.getByPlaceholder(/letters, digits/).fill(uniqueName('finc'))
+  await c.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(c.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+})
+
+test('a card that cannot be played says why', async ({ page }) => {
+  test.skip(!process.env.CHEATS, 'needs the test-mode server')
+  test.setTimeout(120_000)
+  await startCheatGame(page, 'Mono red')
+  // the first land drop, then the second land has a reason
+  const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
+  await land.click()
+  await expect.poll(async () => (await player(page, true)).battlefield.length).toBeGreaterThan(0)
+  await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_SELECT')
+  const stuck = page.locator('.hand .card-tile:not(.hl-playable)').first()
+  test.skip(!(await stuck.count()), 'everything in this hand can be played')
+  await stuck.click()
+  await expect(page.getByTestId('prompt-hint').first()).toContainText(/land|mana|turn|need/i)
+  await toMyMain(page)
+  expect((await gameState(page)).turn).toBeGreaterThan(0)
+})

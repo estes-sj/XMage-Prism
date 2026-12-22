@@ -7,8 +7,17 @@ export const SKILL_WORDS = ['', 'gentle', 'easy', 'steady', 'steady', 'sharp', '
 
 /** the bar has one line: a pass is what both of these come down to */
 export function promptText(message: string): string {
-  return /^play instants and activated abilities\.?$/i.test(message.trim()) ? 'Respond or pass' : message
+  if (/^play instants and activated abilities\.?$/i.test(message.trim())) return 'Respond or pass'
+  return message
+    .replace(/^Pick triggered ability \(goes to the stack first\)/, 'Order your triggered abilities')
+    .replace(/\bChoose mode(?: \(selected (\d+) of (\d+), min (\d+)\))?/, (_, now?: string, most = '1', least?: string) => {
+      const many = Number(most) > 20 ? 'any number' : least === most || !now ? most.replace(/^1$/, 'one') : least === '0' ? `up to ${most}` : `${least} to ${most}`
+      return `Choose ${many}${Number(now) ? `, ${now} chosen` : ''}`
+    })
+    .replace(/\s*\[[0-9a-f]{3}\]/g, '') // the engine's short id of a card
 }
+
+export const turnsText = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`
 
 export interface MatchPlayer {
   name: string

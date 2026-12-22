@@ -1,0 +1,555 @@
+/* The finish list: reasons, ordering, combat marks, seat talk, sleeves and mats, the record, the shelf, news, lessons */
+
+/* ---------- choices ---------- */
+.card-tile.hl-select {
+  box-shadow: 0 0 0 2px var(--acc-hi, var(--gold)), 0 0 14px 1px color-mix(in srgb, var(--acc-hi, var(--gold)) 50%, transparent);
+}
+.float-win.folded .float-body {
+  display: none;
+}
+.float-win.folded {
+  width: auto;
+  opacity: 0.85;
+}
+.float-win.folded .float-head {
+  margin-bottom: 8px;
+}
+.choice-list .left-out {
+  display: grid;
+  gap: 2px;
+  padding: 7px 12px;
+  border: 1px dashed #ffffff26;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.choice-list .left-out em {
+  color: var(--danger-text);
+  font-style: normal;
+  font-size: 12px;
+}
+.order-first {
+  margin-bottom: 12px;
+}
+.order-first h3 {
+  margin: 0 0 8px;
+  font: 700 15px var(--ui);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.order-first button {
+  display: grid;
+  gap: 2px;
+}
+.order-first small {
+  color: var(--muted);
+}
+
+/* ---------- this combat ---------- */
+.fate {
+  position: absolute;
+  z-index: 5;
+  /* beside the middle, where the arrows start and end */
+  top: 50%;
+  left: 5%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: clamp(18px, 26%, 30px);
+  aspect-ratio: 1;
+  border: 1px solid #7be08f;
+  border-radius: 50%;
+  background: #0d0b08e8;
+  color: #a7e3a0;
+  font: 700 14px/1 var(--ui);
+  pointer-events: none;
+}
+.fate.dies {
+  border-color: var(--red);
+  color: var(--danger-text);
+}
+.forecast {
+  color: var(--text);
+}
+
+/* ---------- seat talk ---------- */
+.pp-talk {
+  position: absolute;
+  z-index: 3;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--acc);
+  border-radius: 50%;
+  background: #15120d;
+  color: var(--acc-hi);
+}
+.pp-talk.other {
+  color: var(--muted);
+}
+.pp-talk.other:not(:hover, :focus-visible, [aria-expanded='true']) {
+  opacity: 0.6;
+}
+/* the button stays small, the finger gets more */
+.pp-talk::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.talk-menu {
+  min-width: 150px;
+}
+.talk-bubble {
+  position: fixed;
+  z-index: 140;
+  max-width: 220px;
+  padding: 6px 12px;
+  border: 1px solid var(--acc-hi);
+  border-radius: 14px 14px 14px 3px;
+  background: #17130df2;
+  color: var(--text);
+  font: 600 14px/1.3 var(--ui);
+  box-shadow: 0 6px 18px #000a;
+  pointer-events: none;
+}
+:where([data-motion='on']) .talk-bubble {
+  animation: talk 0.22s var(--ease-back);
+}
+@keyframes talk {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+/* ---------- playmats ---------- */
+.seat[data-mat] .battlefield,
+.ph-seat[data-mat],
+[data-mat] > .battlefield {
+  background: linear-gradient(#0002, #0002), var(--mat) center / cover no-repeat;
+  border-radius: 8px;
+}
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 8px;
+}
+.art-grid.mats {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.art-opt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  aspect-ratio: 5 / 7;
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  background: #0d0b08;
+  color: var(--muted);
+}
+.mats .art-opt {
+  aspect-ratio: 5 / 2;
+}
+.art-opt img,
+.art-opt .card-back {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-opt.on {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 1px var(--acc-hi);
+}
+
+/* ---------- lessons ---------- */
+.coach {
+  position: fixed;
+  z-index: 145;
+  /* over the log, so it never covers a card or the stack */
+  right: 10px;
+  bottom: 12px;
+  display: grid;
+  gap: 10px;
+  width: 246px;
+  padding: 14px 16px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: #15120df5;
+  box-shadow: 0 16px 40px #000b;
+}
+.coach.done {
+  border-color: var(--acc-hi);
+}
+.coach header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 17px var(--display);
+}
+.coach p {
+  margin: 0;
+  min-height: 3em;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.coach footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coach-dots {
+  display: flex;
+  gap: 5px;
+}
+.coach-dots i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--acc);
+  border-radius: 50%;
+}
+.coach-dots i.on {
+  background: var(--acc-hi);
+}
+.coach-dots i.now {
+  border-color: var(--acc-hi);
+  box-shadow: 0 0 0 1px var(--acc-hi);
+}
+
+/* ---------- the end of a game ---------- */
+.end-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 6px 0;
+  color: var(--acc-hi);
+  font-weight: 600;
+}
+
+/* ---------- lobby offers and the empty lobby ---------- */
+.lobby-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: #15120ddb;
+}
+.lobby-offer .spacer {
+  flex: 1;
+}
+.empty-lobby {
+  padding: 22px 16px;
+  text-align: center;
+}
+.empty-lobby h3 {
+  margin: 0 0 14px;
+  font: 700 18px var(--display);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.empty-lobby > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+.empty-lobby button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  height: auto;
+  padding: 14px 16px;
+  text-align: left;
+  white-space: normal;
+}
+.empty-lobby small {
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* ---------- replays ---------- */
+.rr-cmdrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.star.on {
+  color: var(--acc-hi);
+}
+/* ---------- the shelf ---------- */
+.shelf-head {
+  margin: 0 0 12px;
+}
+.shelf-head .spacer {
+  flex: 1;
+}
+.shelf-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- your record ---------- */
+.record {
+  display: grid;
+  gap: 14px;
+}
+.lp-record .card-panel {
+  padding: 18px 20px;
+}
+.rec-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+}
+.rec-fact {
+  display: grid;
+  align-content: start;
+}
+.rec-fact b {
+  font: 700 32px/1.1 var(--display);
+  color: var(--acc-hi);
+}
+.rec-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 14px;
+}
+.record ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rec-decks,
+.rec-games {
+  display: grid;
+  gap: 10px;
+}
+.rec-decks li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 90px auto;
+  align-items: center;
+  gap: 12px;
+}
+.rec-decks li > img {
+  width: 56px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.rec-deck {
+  display: grid;
+  min-width: 0;
+}
+.rec-deck b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-pips {
+  display: flex;
+  gap: 2px;
+}
+.rec-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--acc-hi) var(--won), #ffffff1f 0);
+}
+.rec-n {
+  min-width: 52px;
+  text-align: right;
+}
+.record .rec-marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.rec-marks li {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+}
+.rec-marks li.on {
+  color: var(--text);
+}
+.rec-marks li.on i {
+  color: var(--acc-hi);
+}
+.rec-marks i {
+  font-style: normal;
+}
+.rec-marks span {
+  display: grid;
+  align-content: start;
+}
+.rec-games li {
+  display: grid;
+  grid-template-columns: 62px auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+}
+.rec-games .rr-yours {
+  margin: 0;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .rec-games li {
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+  }
+  .rec-games li > .muted:not(time) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .rec-decks li {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+  .rec-bar {
+    display: none;
+  }
+}
+
+/* ---------- news ---------- */
+.wc-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.wc-top figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 12px;
+  background: #17140e;
+}
+.wc-top img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.wc-top figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  line-height: 1.45;
+}
+.wc-top figcaption b {
+  font: 700 17px/1.25 var(--display);
+}
+
+/* ---------- comfort ---------- */
+:root[data-contrast='more'] {
+  --bg: #000;
+  --panel: #0d1013;
+  --panel-2: #12161b;
+  --panel-3: #1a2027;
+  --line: #6b7785;
+  --line-2: #8a97a6;
+  --text: #fff;
+  --muted: #c8d0da;
+  --text-secondary-strong: #e6ebf1;
+  --danger-text: #ffb3a8;
+}
+
+.phone .pp-talk {
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+}
+/* on a phone the lesson takes the top line, and the stack starts under it */
+body:has(.phone) .coach {
+  inset: 4px 6px auto;
+  width: auto;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 12px;
+  gap: 4px;
+}
+body:has(.phone) .coach p {
+  min-height: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+body:has(.phone):has(.coach) .phone .ph-stack {
+  top: 142px !important;
+}
+/* why a card cannot be played, and what the combat will do, over the buttons */
+.phone .ph-act .prompt .prompt-sub:has(> .prompt-hint, > .forecast) {
+  display: block;
+  order: -1;
+  width: max-content;
+  max-width: min(320px, 92vw);
+  height: auto;
+  padding: 5px 10px;
+  border: 1px solid var(--acc);
+  border-radius: 10px;
+  background: #0a0e0cee;
+  white-space: normal;
+  font: 500 13px/17px var(--ui);
+  color: var(--text);
+}
+.phone .ph-act .prompt .prompt-sub > .prompt-hint {
+  display: inline;
+}
+/* on an opponent's turn the badge needs the room: the frame's colour and the bar above say whose turn it is */
+@media (max-width: 1500px) {
+  .dock .prompt.respond .turn-chip {
+    display: none;
+  }
+}
+
+/* a pressed small button looks pressed on the lobby's pages too, as it does in the windows */
+.lobby button.small.on {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+  color: var(--acc-hi);
+}
+.lobby .lp-record .card-panel > h2 {
+  position: static;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  translate: none;
+}
+.deck-tile .row > button {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .decks-head .seg {
+    width: 100%;
+  }
+  .decks-head .seg button {
+    flex: auto;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  .shelf-colors {
+    width: 100%;
+    justify-content: center;
+  }
+}
+.stack-resolve button {
+  border: 1px solid #5a4a24;
+  background: #1d1608;
+}
+/* the mark stays upright on a tapped card */
+.card-tile.tapped .fate {
+  rotate: -90deg;
+}

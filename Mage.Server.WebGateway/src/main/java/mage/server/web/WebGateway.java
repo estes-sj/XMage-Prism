@@ -100,6 +100,18 @@ public final class WebGateway {
                 "remoteServers", RemoteServers.listed(),
                 "remoteCustom", RemoteServers.customAllowed(),
                 "turnstileSiteKey", Turnstile.siteKey())));
+        // an invite link: its preview in a chat names the table, a browser goes on to the lobby
+        app.get("/join/{id}", ctx -> ctx.html(InvitePage.html(managers, ctx.pathParam("id"), "https://" + ctx.host())));
+        // errors the page hit in a browser, see ClientErrors
+        app.post("/client-error", ctx -> {
+            java.net.InetAddress peer = java.net.InetAddress.getByName(ctx.req().getRemoteAddr());
+            try {
+                ClientErrors.add(ctx.body(), WebSession.clientIp(peer, ctx.header("CF-Connecting-IP"), ctx.header("X-Forwarded-For")));
+                ctx.status(204);
+            } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+                ctx.status(400);
+            }
+        });
         // card images and mana symbols, fetched from Scryfall once and cached, see ImageProxy
         ScryfallPrints prints = ScryfallPrints.fromSettings();
         ImageProxy images = ImageProxy.fromSettings(prints);

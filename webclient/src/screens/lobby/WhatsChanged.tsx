@@ -79,7 +79,20 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
               <h3>
                 v{d.version} · {when(d.date)}
               </h3>
-              <ul id={`wc-${d.version}`}>
+              {d.highlights && (
+                <div className="wc-top">
+                  {d.highlights.map((h) => (
+                    <figure key={h.title}>
+                      <img src={`${import.meta.env.BASE_URL}news/${h.image}`} alt="" loading="lazy" width={640} height={360} />
+                      <figcaption>
+                        <b>{h.title}</b>
+                        <span>{h.text}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+              <ul id={`wc-${d.version}`} hidden={!!d.highlights && !more.includes(d.version)}>
                 {(more.includes(d.version) ? d.items : d.items.slice(0, FIRST_GROUP)).map((c) => (
                   <li key={c.text} className={`wc-${c.kind}`}>
                     <span className={`wc-kind ${c.kind}`}>{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
@@ -88,7 +101,7 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
               </ul>
               {!more.includes(d.version) && d.items.length > FIRST_GROUP && (
                 <button className="small wc-more" data-testid="wc-more" aria-expanded={false} aria-controls={`wc-${d.version}`} onClick={() => showMore(d.version)}>
-                  Show {d.items.length - FIRST_GROUP} more in v{d.version}
+                  {d.highlights ? `All ${d.items.length} changes in v${d.version}` : `Show ${d.items.length - FIRST_GROUP} more in v${d.version}`}
                 </button>
               )}
             </div>

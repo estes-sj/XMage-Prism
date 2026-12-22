@@ -10,12 +10,12 @@ const STEP = 0.11
 const FLY = 0.5
 
 /** a card on its way, turning over at `turn` (0 to 1): from its back to `img` (`up`), or from `img` to its back */
-function card(g: CanvasRenderingContext2D, p: Pt, w: number, h: number, turn: number, img: HTMLImageElement | null, up: boolean, tilt: number) {
+function card(g: CanvasRenderingContext2D, p: Pt, w: number, h: number, turn: number, img: HTMLImageElement | null, up: boolean, tilt: number, owner: string) {
   g.save()
   g.translate(p.x, p.y)
   g.rotate(tilt)
   g.scale(Math.max(0.02, Math.abs(Math.cos(turn * Math.PI))), 1)
-  if (turn < 0.5 === up) cardBack(g, { x: 0, y: 0, w, h })
+  if (turn < 0.5 === up) cardBack(g, { x: 0, y: 0, w, h }, 1, owner)
   else cardPicture(g, { x: 0, y: 0, w, h }, img, 0, 1)
   g.restore()
 }
@@ -42,7 +42,7 @@ export function dealBeat(playerId: string, ids: string[], after: number, k: numb
         const to = spotOf(el.getBoundingClientRect())
         const fly = eOut(u)
         const w = lerp(to.w * 0.6, to.w, fly)
-        card(g, arc(from, to, fly, 60), w, w * (to.h / to.w), pr(u, 0.55, 0.95), pictureOf(el), true, (1 - fly) * -0.25)
+        card(g, arc(from, to, fly, 60), w, w * (to.h / to.w), pr(u, 0.55, 0.95), pictureOf(el), true, (1 - fly) * -0.25, playerId)
       })
     },
   }
@@ -60,7 +60,7 @@ export function mulliganBeat(playerId: string, cards: { spot: Spot; img: HTMLIma
         const u = eIO(pr(t, i * 0.05, 0.5 + i * 0.05))
         if (u <= 0 || u >= 1) return
         const w = lerp(c.spot.w, Math.min(to.w, c.spot.w) * 0.8, u)
-        card(g, arc(c.spot, to, u, 70), w, w * (c.spot.h / c.spot.w), pr(u, 0, 0.4), c.img, false, u * 0.2)
+        card(g, arc(c.spot, to, u, 70), w, w * (c.spot.h / c.spot.w), pr(u, 0, 0.4), c.img, false, u * 0.2, playerId)
       })
       pilePulse(g, to, t, 0.55, 'Mulligan')
     },

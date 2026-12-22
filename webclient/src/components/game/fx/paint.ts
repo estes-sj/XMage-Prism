@@ -1,3 +1,5 @@
+import { sleeveUrl } from '../../../lib/seatArt'
+import { lookOfId } from '../../../lib/seatLook'
 import { TAU, drawRune, eOut, goldStroke, makeRunes, pr, seeded } from '../intro/kit'
 import type { Spot } from './where'
 import { CARD_BACK } from '../../../images/resolver'
@@ -149,12 +151,23 @@ export function cardPicture(g: CanvasRenderingContext2D, b: Spot, img: HTMLImage
 
 /** the back of a card: dark leather, a gold frame and an oval in the middle */
 // started when the fx code loads, so the first deal already has it
-const backImg = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: CARD_BACK })
-export function cardBack(g: CanvasRenderingContext2D, b: Spot, alpha = 1) {
+const magicBack = typeof Image === 'undefined' ? null : Object.assign(new Image(), { src: CARD_BACK })
+const sleeves = new Map<string, HTMLImageElement>()
+/** the picture on the back of a player's cards: their sleeve, or the usual back */
+function backOf(owner?: string): HTMLImageElement | null {
+  const url = owner ? sleeveUrl(lookOfId(owner).sleeve) : ''
+  if (!url) return magicBack
+  let img = sleeves.get(url)
+  if (!img) sleeves.set(url, (img = Object.assign(new Image(), { src: url })))
+  return img
+}
+
+export function cardBack(g: CanvasRenderingContext2D, b: Spot, alpha = 1, owner?: string) {
   if (alpha <= 0) return
   const { x, y, w, h } = b
   g.save()
   g.globalAlpha = alpha
+  const backImg = backOf(owner)
   if (backImg?.complete && backImg.naturalWidth) {
     // the real Magic card back, clipped to rounded corners; the drawn one below shows until it loads
     g.beginPath()
