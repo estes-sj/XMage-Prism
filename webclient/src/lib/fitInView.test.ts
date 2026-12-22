@@ -19,10 +19,16 @@ describe('fitInView', () => {
     fitInView(el)
     expect(el.style.left).toBe('192px')
   })
+  it('keeps the place a menu was given', () => {
+    const el = menu(120, 100)
+    el.style.left = '120px'
+    fitInView(el)
+    expect(el.style.left).toBe('120px')
+  })
   it('leaves a menu that fits alone, and lets a tall one scroll', () => {
     const el = menu(20, 100, 10, 400)
     fitInView(el)
-    expect(el.style.left).toBe('')
+    expect(el.style.left).toBeUndefined()
     expect(el.style.maxHeight).toBe('282px')
   })
 })

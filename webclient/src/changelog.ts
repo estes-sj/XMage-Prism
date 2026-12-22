@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      fix('The menu for ordering triggers opens where you press, not at the left of its window, and the phrases at your portrait open above it on a phone, where they fell off the screen'),
       feature('A choice that cannot be made stays in the list with its reason, such as No legal target, Sphinx of Jwar Isle has shroud. Press a card in your hand that cannot be played and it says why'),
       feature('Several triggers of yours ask Which happens first? and one press puts them all in order. Windows with a question open in the middle, and the ones already open fold away under them'),
       feature('While you declare blocks, a line says what the combat will do, and a mark on each creature shows if it dies or survives'),

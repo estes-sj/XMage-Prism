@@ -140,6 +140,7 @@ test('two people: looks, reactions, a rematch, and a record that counts it', asy
   await b.getByRole('menuitem', { name: /^Mute/ }).click()
   await expect(b.getByTestId('reaction')).toHaveCount(0, { timeout: 15_000 })
   await a.getByTestId('react').click()
+  await expect(a.getByRole('menuitem', { name: 'Oops' })).toBeInViewport({ ratio: 1 })
   await a.getByRole('menuitem', { name: 'Oops' }).click()
   await b.waitForTimeout(1000)
   await expect(b.getByTestId('reaction')).toHaveCount(0)

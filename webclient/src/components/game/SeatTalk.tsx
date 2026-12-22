@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Player } from '../../protocol/messages'
 import { REACTIONS, toggleMuted, useMuted } from '../../lib/reactions'
-import { fitInView } from '../../lib/fitInView'
 import { useStore } from '../../state/store'
 
 /**
@@ -19,9 +18,10 @@ export function PortraitButton({ player, off }: { player: Player; off: boolean }
   useLayoutEffect(() => {
     if (!open || !menu.current || !ref.current) return
     const r = ref.current.getBoundingClientRect()
-    menu.current.style.left = `${r.left}px`
-    menu.current.style.top = `${r.bottom + 6}px`
-    fitInView(menu.current)
+    const { offsetWidth: w, offsetHeight: h } = menu.current
+    menu.current.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 8 - w))}px`
+    // over a portrait at the foot of a phone, under any other
+    menu.current.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`
     menu.current.querySelector<HTMLElement>('button')?.focus()
   }, [open])
   useEffect(() => {

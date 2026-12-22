@@ -2,12 +2,11 @@ const MARGIN = 8
 
 /**
  * Brings a dropdown that sticks out past a side of the screen back in, and lets one taller than the room below it
- * scroll. It moves left/right (not translate, which the menu-in animation owns). Call it when the menu opens.
+ * scroll. It moves left/right (not translate, which the menu-in animation owns). Call it when the menu opens;
+ * the place its owner gave it stays unless it sticks out.
  */
 export function fitInView(el: HTMLElement | null) {
   if (!el) return
-  el.style.left = ''
-  el.style.right = ''
   el.style.maxHeight = ''
   const r = el.getBoundingClientRect()
   const w = document.documentElement.clientWidth
