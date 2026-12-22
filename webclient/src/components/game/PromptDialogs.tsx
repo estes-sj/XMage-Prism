@@ -225,7 +225,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
         </>
       }
     >
-      {cards.length > 8 && (
+      {(abilities ? groups.length : cards.length) > 8 && (
         <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
       )}
       {ordering && (

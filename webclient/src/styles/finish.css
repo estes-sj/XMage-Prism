@@ -554,6 +554,7 @@ body:has(.phone):has(.coach) .phone .ph-stack {
   rotate: -90deg;
 }
 /* plain buttons outside a panel wear the lobby's look, not the blue of the first client */
+.coach button:not(.primary),
 .lobby .lobby-offer button:not(.primary),
 .lobby .game-drawer footer button:not(.primary) {
   border: 1px solid #ffffff1c;

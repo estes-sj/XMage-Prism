@@ -37,16 +37,22 @@ async function started(a: Page, b: Page) {
 test('the five lessons can be played through without signing in', async ({ page }) => {
   await page.goto('/#/learn')
   const coach = page.getByTestId('coach')
-  const card = (name: string, where = '.hand') => page.locator(`${where} .card-tile[data-name="${name}"]`).first()
+  const card = (name: string, where: string) => page.locator(`${where} .card-tile[data-name="${name}"]`).first()
+  // a phone raises its hand first
+  const play = async (name: string) => {
+    const phone = (await page.locator('.game.phone').count()) > 0
+    if (phone) await page.getByTestId('hand').click()
+    await card(name, phone ? '[data-testid="hand-window"]' : '.hand').click()
+  }
   const pass = () => page.getByTestId('done').click()
   const next = async (title: string) => {
     await page.getByTestId('lesson-next').click()
     await expect(coach).toContainText(title)
   }
   await expect(coach).toContainText('Play a land')
-  await card('Forest').click()
+  await play('Forest')
   await next('Cast a creature')
-  await card('Grizzly Bears').click()
+  await play('Grizzly Bears')
   await pass()
   await next('Attack')
   await pass()
@@ -59,7 +65,7 @@ test('the five lessons can be played through without signing in', async ({ page 
   await expect(page.getByTestId('fate')).toHaveCount(2)
   await pass()
   await next('Respond')
-  await card('Giant Growth').click()
+  await play('Giant Growth')
   await card('Grizzly Bears', '.seat.mine .battlefield').click()
   await pass()
   await pass()

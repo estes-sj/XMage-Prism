@@ -5,6 +5,12 @@ import { useFx } from '../lib/fx/useFx'
 import { LESSONS } from './lessons'
 import { seeLessons } from './lessonsSeen'
 
+/** The lessons are written for a mouse and a hand in reach: a touch screen taps, and a phone raises its hand first. */
+function inWords(text: string) {
+  const said = matchMedia('(pointer: coarse)').matches ? text.replace(/\bClick\b/g, 'Tap') : text
+  return document.querySelector('.game.phone') ? said.replace(' in your hand.', ' in your hand. A tap on your cards raises them.') : said
+}
+
 /** The guided first game, `#/learn`: five lessons on the real table, no connection needed. */
 export default function Learn() {
   const load = useStore((s) => s.loadFixture)
@@ -46,7 +52,7 @@ export default function Learn() {
           </span>
         </header>
         <p role="status" key={`${at}${done}`}>
-          {done ? lesson.learned : lesson.tell(state)}
+          {inWords(done ? lesson.learned : lesson.tell(state))}
         </p>
         <footer>
           {done && !last && (
