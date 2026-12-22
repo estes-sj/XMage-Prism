@@ -446,6 +446,13 @@
 .bf-canvas > .card-tile.tapped {
   box-shadow: 0 6px 12px #0009;
 }
+/* a new board layout: the cards fly to their new places (lib/boardGlide.ts), over the edges of their boards */
+.game[data-glide] .bf-canvas > .card-tile {
+  transition: none;
+}
+.game[data-glide] .table .battlefield {
+  overflow: visible;
+}
 .game.fx-on .hand-row > .hand-card {
   transition:
     transform 0.16s ease-out,

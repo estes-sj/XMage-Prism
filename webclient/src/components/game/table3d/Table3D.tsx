@@ -700,7 +700,8 @@ function CameraRig({ n }: { n: number }) {
     if (moving.current) slowFrames.current = delta > 1 / 15 ? slowFrames.current + 1 : 0
     if (slowFrames.current === 40) useSlow.setState({ slow: true })
     // keep drawing while a move eases in, then stop
-    moving.current = controls.update(delta)
+    // the first frame after a rest counts the whole rest: without the cap a move would begin with a leap
+    moving.current = controls.update(Math.min(delta, 1 / 15))
     if (moving.current) invalidate()
   })
 
@@ -727,6 +728,7 @@ function CameraRig({ n }: { n: number }) {
     // only the followed seat changed: leave a camera you moved, or one held still while a card is dragged
     const key = JSON.stringify([size.width, size.height, n, view, nonce])
     const leanOnly = key === fitted.current
+    const opening = !fitted.current && motionOn()
     fitted.current = key
     if (leanOnly && (moved.current || freeNow.current || !controls.enabled || !follow || view.kind !== 'seat')) return
     const scratch = camera.clone()
@@ -743,7 +745,12 @@ function CameraRig({ n }: { n: number }) {
     const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 ? seatPose(seat, n) : null
     const dx = to ? (to.x - fit.target.x) * LEAN : 0
     const dz = to ? (to.z - fit.target.z) * LEAN : 0
-    void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : nonce > 0)
+    // the table opens from straight above, as the flat board shows it, and the camera leans down into its place
+    if (opening) {
+      const above = fitBox(scratch, tableBounds(n), 0.5)
+      void controls.setLookAt(above.position.x, above.position.y, above.position.z, above.target.x, above.target.y, above.target.z, false)
+    }
+    void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
     invalidate()
     // nonce: choosing the same view again moves back to it
   }, [controls, camera, size, n, view, nonce, invalidate, follow, seat])

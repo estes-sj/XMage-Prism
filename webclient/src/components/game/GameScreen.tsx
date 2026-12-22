@@ -49,6 +49,7 @@ import { useDroppedAttacker } from './declare'
 import { useSeatColor } from '../../lib/seats'
 import { TableSeats } from './TableSeats'
 import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
+import { useBoardGlide } from '../../lib/boardGlide'
 import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
@@ -142,6 +143,7 @@ export function GameScreen() {
   useTouchZoom()
   useOpenTargetZone()
   useDroppedAttacker()
+  useBoardGlide(root)
 
   const state = game?.state ?? null
   const prompt = game?.prompt ?? null
