@@ -15,3 +15,8 @@ export function notifyMove(text: string) {
 }
 
 export const clearMove = () => (shown?.close(), (shown = null))
+
+/** Vibrates, once the page was tapped: before that the browser refuses and logs an error. */
+export function buzz(pattern: number | number[]) {
+  if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(pattern)
+}

@@ -56,6 +56,8 @@ test('conceding asks in our own dialog, Keep playing and Escape keep the game go
 })
 
 test('leaving the deck editor with changes asks first: keep editing, leave, or save and leave', async ({ page }) => {
+  // the editor's bar shows all four lobby pages from 1361 px
+  await page.setViewportSize({ width: 1440, height: 860 })
   const done = noNativeDialogs(page)
   await login(page, uniqueName('ask'))
   const open = async () => {

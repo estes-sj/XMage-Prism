@@ -7,7 +7,7 @@ import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel } from './interaction'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
-import { canVibrate, clearMove, notifyMove } from '../../lib/alerts'
+import { buzz, canVibrate, clearMove, notifyMove } from '../../lib/alerts'
 import { useWaitingFor, WaitingLine } from './Thinking'
 import { autoTap } from '../../lib/autoTap'
 
@@ -115,10 +115,10 @@ function useVibration(waits: boolean) {
   })
   const on = useSettings((s) => s.ui.vibrate) && canVibrate
   useEffect(() => {
-    if (on && attacked) navigator.vibrate([30, 60, 30])
+    if (on && attacked) buzz([30, 60, 30])
   }, [on, attacked])
   useEffect(() => {
-    if (on && waits && !attacked) navigator.vibrate(20)
+    if (on && waits && !attacked) buzz(20)
     // being attacked has its own tap; the end of the attack is no news
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, waits])
