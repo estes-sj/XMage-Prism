@@ -22,9 +22,10 @@ export function useSeatLook(): (p: Pick<Player, 'name' | 'you'>) => { look: Seat
   useStore((s) => s.game?.looks)
   useSettings((s) => s.ui.sleeve)
   useSettings((s) => s.ui.mat)
+  useSettings((s) => s.ui.frame)
   return (p) => {
-    const { sleeve, mat } = lookOf(p)
-    return { look: { sleeve, mat }, css: { ...(sleeveUrl(sleeve) && { '--sleeve': `url("${sleeveUrl(sleeve)}")` }), ...(matUrl(mat) && { '--mat': `url("${matUrl(mat)}")` }) } as CSSProperties }
+    const { sleeve, mat, frame } = lookOf(p)
+    return { look: { sleeve, mat, frame }, css: { ...(sleeveUrl(sleeve) && { '--sleeve': `url("${sleeveUrl(sleeve)}")` }), ...(matUrl(mat) && { '--mat': `url("${matUrl(mat)}")` }) } as CSSProperties }
   }
 }
 

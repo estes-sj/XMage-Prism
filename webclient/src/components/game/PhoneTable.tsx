@@ -1,4 +1,6 @@
 import { useSeatLook } from '../../lib/seatLook'
+import { seasonOf } from '../../lib/season'
+import { useSettings } from '../../lib/useSettings'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
@@ -49,6 +51,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const setHandWindow = useUi((s) => s.setHandWindow)
   const seatColor = useSeatColor()
   const seatLook = useSeatLook()
+  const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
   const [log, setLog] = useState(false)
   // the stack's size when it was folded: a spell added or resolved unfolds it
   const [foldedAt, setFoldedAt] = useState(-1)
@@ -104,7 +107,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </button>
       </header>
 
-      <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`}>
+      <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`} data-season={season || undefined}>
         <div className="ph-theirs" style={{ '--n': shown.length } as CSSProperties}>
           {shown.map((o) => (
             <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-mat={seatLook(o).look.mat || undefined} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>

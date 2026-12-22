@@ -28,6 +28,8 @@ import { Hand, HandWindow } from './Hand'
 import { placedAs, usePaying } from '../../lib/autoTap'
 import { cardInteraction, combatSets, stepLabel } from './interaction'
 import { LogPanel } from './LogPanel'
+import { useFoilLight } from '../../lib/foil'
+import { seasonOf } from '../../lib/season'
 import { RecapLine } from './RecapLine'
 import { SoundButton } from './SoundButton'
 import { PhaseRail } from './PhaseRail'
@@ -136,9 +138,11 @@ export function GameScreen() {
   }, [liveState, boardLayout, focusPick, followActive, focusLast, phone])
   useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
+  const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
   const seatColor = useSeatColor()
   const seatLook = useSeatLook()
   useGameKeys()
+  useFoilLight()
   useChain()
   useHoverTracking()
   useTouchZoom()
@@ -339,7 +343,7 @@ export function GameScreen() {
         </button>
       </header>
 
-      <div className="table-wrap" style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
+      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         {view === '3d' ? (
           <div className="table3d-wrap">
             <div className="panels3d">

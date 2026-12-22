@@ -4,6 +4,8 @@ import { CardTile } from '../../components/CardTile'
 import { Modal } from '../../components/game/Modal'
 import { toCard } from '../../lib/deckModel'
 import { keepPrint, printLanguage, sortPrints, usePrintFilter, type PrintSort } from '../../lib/printFilter'
+import { askForTilt } from '../../lib/foil'
+import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 
 const PAGE = 48
@@ -69,6 +71,8 @@ export function PrintFilterControls({ sets }: { sets: SetInfo[] }) {
 export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: { card: CardResult; sets: SetInfo[]; action: string; onPick: (print: CardResult, altKey: boolean) => void; onClose: () => void; onPreview: (card: CardResult | null) => void }) {
   const rpc = useStore((s) => s.rpc)
   const filter = usePrintFilter((s) => s.filter)
+  const foils = useSettings((s) => s.ui.foils)
+  const setUi = useSettings((s) => s.setUi)
   const [prints, setPrints] = useState<CardResult[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [sort, setSort] = useState<PrintSort>('newest')
@@ -126,6 +130,9 @@ export function PrintPicker({ card, sets, action, onPick, onClose, onPreview }: 
         </button>
       </div>
       <PrintFilterControls sets={sets} />
+      <label className="check">
+        <input type="checkbox" checked={foils.includes(card.name)} onChange={() => (askForTilt(), setUi({ foils: foils.includes(card.name) ? foils.filter((n) => n !== card.name) : [...foils, card.name] }))} data-testid="foil-card" /> Foil finish, in every deck and at the table
+      </label>
       <p className="muted small-text">Click a printing to {action}.</p>
       {failed && <p className="bad small-text">{failed}</p>}
       {!prints && !failed && (

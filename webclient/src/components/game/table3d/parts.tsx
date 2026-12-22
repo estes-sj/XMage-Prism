@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import type { Mesh, Object3D, Texture } from 'three'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Vector3, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import { canvasTexture, drawLabel } from './textures'
 
 /** turns a plane, which faces the viewer, to lie on the table */
@@ -22,12 +22,23 @@ export function useCursor() {
   return (on: boolean) => void (get().gl.domElement.style.cursor = on ? 'pointer' : '')
 }
 
-export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, follow, name, onClick }: { /** the group this label rides on: while it turns (a card tapping), the text turns back with it */ follow?: RefObject<Object3D | null>; name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
+/** the height a line of a label should have on screen, in pixels */
+const LINE_PX = 20
+const spot = new Vector3()
+/** how many pixels high a line of this size is, seen from the camera */
+function linePx(camera: PerspectiveCamera, at: Object3D, screen: number, line: number) {
+  return (line * screen) / (2 * Math.tan(((camera.fov ?? 40) * Math.PI) / 360) * camera.position.distanceTo(at.getWorldPosition(spot)))
+}
+const growth = (camera: PerspectiveCamera, mesh: Mesh, screen: number, line: number, most: number) => Math.min(most, Math.max(1, LINE_PX / linePx(camera, mesh, screen, line)))
+
+export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, follow, name, onClick, grows = 1 }: { /** seen from far it is drawn larger, at most this many times, so its text stays readable */ grows?: number;  /** the group this label rides on: while it turns (a card tapping), the text turns back with it */ follow?: RefObject<Object3D | null>; name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
   const texture = useLabel(lines, bg, fg, border, Math.round(w * 200), Math.round(h * 200))
   const cursor = useCursor()
+  const { camera, size } = useThree()
   const mesh = useRef<Mesh>(null)
   useFrame(() => {
     if (follow?.current && mesh.current) mesh.current.rotation.z = turn - follow.current.rotation.y
+    if (grows > 1 && mesh.current) mesh.current.scale.setScalar(growth(camera as PerspectiveCamera, mesh.current, size.height, h / lines.length, grows))
   })
   return (
     <mesh
@@ -45,3 +56,23 @@ export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5
   )
 }
 
+
+/**
+ * The name and count under a pile. From far the words are a smear, so there it becomes a large count: G for the graveyard, E for exile.
+ */
+export function ZoneLabel({ name, count, x, z, turn, onClick }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+  const [far, setFar] = useState(false)
+  const at = useRef<Group>(null)
+  const { camera, size } = useThree()
+  useFrame(() => {
+    if (!at.current) return
+    const px = linePx(camera as PerspectiveCamera, at.current, size.height, 0.26)
+    // two limits, so it does not flicker between the two at one distance
+    if (px < 13 !== far && (px < 12 || px > 14)) setFar(px < 13)
+  })
+  return (
+    <group ref={at} position={[x, 0, z]}>
+      {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} />}
+    </group>
+  )
+}

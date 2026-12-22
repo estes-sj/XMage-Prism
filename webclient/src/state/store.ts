@@ -790,11 +790,11 @@ let reactionKey = 0
 
   /** The sleeve and mat this player chose, for the others at a table; another XMage server has no word for them. */
   function sendLook() {
-    const { sleeve, mat } = useSettings.getState().ui
-    if (get().status === 'open' && !get().remote && get().username && !get().demo) void client.call('look', { sleeve, mat }).catch(() => undefined)
+    const { sleeve, mat, frame } = useSettings.getState().ui
+    if (get().status === 'open' && !get().remote && get().username && !get().demo) void client.call('look', { sleeve, mat, frame }).catch(() => undefined)
   }
   useSettings.subscribe((s, before) => {
-    if (s.ui.sleeve !== before.ui.sleeve || s.ui.mat !== before.ui.mat) sendLook()
+    if (s.ui.sleeve !== before.ui.sleeve || s.ui.mat !== before.ui.mat || s.ui.frame !== before.ui.frame) sendLook()
   })
 
   async function joinRoomChat() {

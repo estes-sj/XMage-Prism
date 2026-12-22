@@ -5,6 +5,8 @@
  */
 import { loadedPictures } from '../../../lib/fx/pictures'
 import { CanvasTexture, SRGBColorSpace, type Texture } from 'three'
+import { whiteBorder } from '../../../lib/border'
+import { useSettings } from '../../../lib/useSettings'
 import type { Card } from '../../../protocol/messages'
 import { CARD_BACK, imageCandidates } from '../../../images/resolver'
 import { matUrl, sleeveUrl } from '../../../lib/seatArt'
@@ -19,6 +21,22 @@ interface Entry {
   /** called when the picture replaces the text face, so a canvas that only draws on demand draws again */
   listeners: Set<() => void>
   timer?: ReturnType<typeof setTimeout>
+  /** an old white-bordered card, drawn with a black border */
+  black?: boolean
+}
+
+/** the picture with its border painted black */
+function blackened(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  const g = c.getContext('2d')
+  if (!g) return c
+  g.drawImage(img, 0, 0)
+  const b = c.width * 0.046
+  g.fillStyle = '#0d0c0a'
+  for (const [x, y, w, h] of [[0, 0, c.width, b], [0, c.height - b, c.width, b], [0, 0, b, c.height], [c.width - b, 0, b, c.height]]) g.fillRect(x, y, w, h)
+  return c
 }
 
 const cache = new Map<string, Entry>()
@@ -36,7 +54,7 @@ const isBack = (key: string) => key === 'back' || key.startsWith('back|')
 export function acquireCardTexture(key: string, card: Card): Entry {
   let entry = cache.get(key)
   if (!entry) {
-    entry = { texture: isBack(key) ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set() }
+    entry = { texture: isBack(key) ? canvasTexture(drawBack) : canvasTexture((ctx) => drawFace(ctx, card)), refs: 0, listeners: new Set(), black: whiteBorder(card) }
     cache.set(key, entry)
     if (isBack(key)) load(entry, key, [sleeveUrl(key.slice(5)) || CARD_BACK])
     else if (!key.startsWith('face|')) load(entry, key, key.split('|'))
@@ -73,9 +91,10 @@ function load(entry: Entry, key: string, candidates: string[], index = 0) {
     loadedPictures.set(src, img)
     if (!cache.has(key)) return
     const swap = () => {
+      const shown = entry.black && useSettings.getState().ui.blackBorders ? blackened(img) : img
       // the picture has another size than the text face: free the old upload so it is created again at the new size
       entry.texture.dispose()
-      entry.texture.image = img
+      entry.texture.image = shown
       entry.texture.needsUpdate = true
       entry.listeners.forEach((l) => l())
     }

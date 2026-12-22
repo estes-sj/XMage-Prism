@@ -303,3 +303,210 @@ body.pointing * {
   flex-basis: 100%;
   margin: 0 4px;
 }
+
+/* ---------- switches: one look for every on and off ---------- */
+input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #5b5138;
+  border-radius: 9px;
+  background: #2a2519;
+  cursor: pointer;
+  vertical-align: middle;
+}
+input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b3a88c;
+}
+input[type='checkbox']:checked {
+  border-color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 55%, #1a160e);
+}
+input[type='checkbox']:checked::after {
+  left: 16px;
+  background: #fff8e6;
+}
+input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--acc-hi);
+  outline-offset: 2px;
+}
+:root[data-motion='on'] input[type='checkbox']::after {
+  transition: left 0.15s ease-out;
+}
+/* the same switch in the game menu */
+.game:not(.phone) .game-menu .menu-item[role='checkbox'] .menu-check {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 1px solid #5b5138;
+  border-radius: 9px;
+  background: #2a2519;
+  font-size: 0;
+}
+.game:not(.phone) .game-menu .menu-item[role='checkbox'] .menu-check::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b3a88c;
+}
+.game .game-menu .menu-item[role='checkbox'][aria-checked='true'] .menu-check {
+  background: color-mix(in srgb, var(--acc-hi) 55%, #1a160e);
+}
+.game:not(.phone) .game-menu .menu-item[aria-checked='true'] .menu-check::after {
+  left: 16px;
+  background: #fff8e6;
+}
+
+/* ---------- buttons large enough to hit ---------- */
+.game .topbar button,
+.game .topbar select,
+.game .dock button.small,
+.game .rail-steps {
+  min-height: 32px;
+}
+.game .auto-pass {
+  min-height: 32px;
+  gap: 8px;
+}
+@media (pointer: coarse) {
+  .game .topbar button,
+  .game .topbar select,
+  .game .dock button.small,
+  .game .auto-pass {
+    min-height: 44px;
+  }
+}
+
+/* ---------- portraits, foils, borders ---------- */
+.seat-frame {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  fill: none;
+  stroke-width: 1.8;
+  pointer-events: none;
+  rotate: -90deg;
+}
+.frame-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.frame-opt {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+.frame-opt img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.frame-opt .seat-frame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.frame-opt:disabled {
+  opacity: 0.38;
+}
+.frame-opt.on {
+  outline: 2px solid var(--acc-hi);
+  outline-offset: 3px;
+}
+.foil-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0.4;
+  background:
+    radial-gradient(circle at var(--fx, 35%) var(--fy, 30%), #ffffff66, transparent 45%),
+    repeating-linear-gradient(115deg, #ff5f6d55 0 6%, #ffd76a55 10%, #6affa855 16%, #5fc4ff55 22%, #c98aff55 28%, #ff5f6d55 34%) var(--fx, 35%) var(--fy, 30%) / 260% 260%;
+}
+.black-border {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(#0d0c0a 0 0) top / 100% 3.4% no-repeat,
+    linear-gradient(#0d0c0a 0 0) bottom / 100% 3.4% no-repeat,
+    linear-gradient(#0d0c0a 0 0) left / 4.7% 100% no-repeat,
+    linear-gradient(#0d0c0a 0 0) right / 4.7% 100% no-repeat;
+}
+
+/* ---------- mats that move, tables that follow the year ---------- */
+.battlefield {
+  isolation: isolate;
+}
+.live-mat {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.battlefield:has(> .live-mat) {
+  position: relative;
+}
+[data-season]::before {
+  content: '';
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+}
+[data-season='snow']::before {
+  height: 12px;
+  opacity: 0.8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='12'%3E%3Cpath d='M0 0H420V4C404 5 398 9 380 9 360 9 356 5 338 5 318 5 312 11 288 11 262 11 258 5 236 5 214 5 210 8 190 8 168 8 164 4 142 5 120 6 116 11 92 11 66 11 62 5 40 5 24 5 16 5 0 4Z' fill='%23eef6fb'/%3E%3Cpath d='M0 4C16 5 24 5 40 5 62 5 66 11 92 11 116 11 120 6 142 5 164 4 168 8 190 8 210 8 214 5 236 5 258 5 262 11 288 11 312 11 318 5 338 5 356 5 360 9 380 9 398 9 404 5 420 4' fill='none' stroke='%23a9c3d6'/%3E%3C/svg%3E") 0 -2px 0 -2px repeat-x;
+  filter: drop-shadow(0 2px 2px #0006);
+}
+[data-season='lanterns']::before {
+  height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='34'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d9701f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 2Q65 12 130 2T260 2' fill='none' stroke='%236b5a33'/%3E%3Cg stroke='%235c2f10'%3E%3Cpath d='M65 7v4M195 7v4' /%3E%3Crect x='58' y='11' width='14' height='17' rx='6' fill='url(%23g)'/%3E%3Crect x='188' y='11' width='14' height='17' rx='6' fill='url(%23g)'/%3E%3C/g%3E%3Cpath d='M61 11h8M61 28h8M191 11h8M191 28h8' stroke='%233a1f0c' stroke-width='2'/%3E%3C/svg%3E") repeat-x;
+  filter: drop-shadow(0 0 6px #ff9a3c88);
+}
+.ph-boards {
+  position: relative;
+}
+
+/* no text under 11 pixels, also where a size follows its parent */
+.game .counter-chip,
+.phase-flag small {
+  font-size: max(11px, 0.72em);
+}

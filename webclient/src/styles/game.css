@@ -417,7 +417,7 @@ button.chip.action:hover {
   border: 1px solid #ffffff40;
   border-radius: 3px;
   color: #fff;
-  font: 700 max(10px, 11.5cqw) / 1.35 var(--ui);
+  font: 700 max(11px, 11.5cqw) / 1.35 var(--ui);
   font-variant-numeric: lining-nums tabular-nums;
   z-index: 3;
   pointer-events: none;
@@ -453,12 +453,12 @@ button.chip.action:hover {
   background: #0a0d10ee;
   border: 1px solid #ffffff40;
   border-radius: 3px;
-  font: 700 max(9px, 9.5cqw) / 1.35 var(--ui);
+  font: 700 max(11px, 9.5cqw) / 1.35 var(--ui);
   color: #fff;
 }
 .counter-chip small {
   font-weight: 500;
-  font-size: 0.78em;
+  font-size: inherit;
   opacity: 0.8;
 }
 .corner-badges {

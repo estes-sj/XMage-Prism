@@ -17,6 +17,8 @@ import { ToyChips } from './ToysUi'
 import { MatchClock } from './MatchClock'
 import { PortraitButton } from './SeatTalk'
 import { useSeatAvatar, useSeatColor } from '../../lib/seats'
+import { useSeatLook } from '../../lib/seatLook'
+import { SeatFrame } from '../SeatFrame'
 import { ATTACK_DRAG } from './declare'
 import { imageCandidates } from '../../images/resolver'
 
@@ -101,6 +103,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const payMana = useStore((s) => s.payMana)
   const openZone = useUi((s) => s.openZone)
   const avatarOf = useSeatAvatar()
+  const { frame } = useSeatLook()(player).look
 
   const targetable = playerIsTargetable(prompt, player)
   const color = useSeatColor()
@@ -180,6 +183,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       <div className="pp-head">
         <span className="pp-medal">
           <img className="pp-avatar" src={avatarOf(player)} alt="" width={44} height={44} draggable={false} />
+          <SeatFrame id={frame} />
           {damage.length > 0 && (
             <span className="cmdr-badges" aria-hidden="true">
               {damage.map((d) => (

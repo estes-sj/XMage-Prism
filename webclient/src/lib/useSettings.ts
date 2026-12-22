@@ -83,6 +83,17 @@ export interface UiSettings {
   /** an id from SEAT_ART for the back of your cards and the mat under them, '' for the usual ones; everyone at the table sees them */
   sleeve: string
   mat: string
+  /** an id from FRAMES: the ring round your portrait, earned on the record */
+  frame: string
+  /** embers, ripples and leaves on the playmats */
+  livingMats: boolean
+  /** snow in December and lanterns in October */
+  seasonal: boolean
+  /** names of cards drawn as foils, and whether your commanders always are */
+  foils: string[]
+  foilCommander: boolean
+  /** old white-bordered cards are drawn with a black border */
+  blackBorders: boolean
   /** how large text is: 1, 1.15 or 1.3 times */
   textSize: number
   /** brighter text and lines on darker panels */
@@ -96,7 +107,7 @@ export type CardLook = 'full' | 'compact' | 'auto'
 export type HandView = 'peek' | 'open' | 'whole' | 'large'
 export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', textSize: 1, contrast: false }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, shareRows: true, boardRows: true, artifactsWithLands: false, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

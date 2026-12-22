@@ -1,3 +1,4 @@
+import { useFoil } from '../lib/foil'
 import { useFate } from '../lib/combatForecast'
 import { PrismBadge } from './PrismBadge'
 import { CARD_CRACKS, woundLevel } from '../lib/shield'
@@ -62,6 +63,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const loyaltyFlash = useFlash(Number.parseInt(card.loyalty) || 0, 600)
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
+  const foil = useFoil(card)
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -106,6 +108,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
       <div className="card-art">
         {card.prismImplemented && !card.faceDown && <PrismBadge short={compact || width < 110} />}
         <CardImage card={card} large={width > 200} size={compact ? 'art_crop' : undefined} />
+        {foil && <span className="foil-sheen" />}
       </div>
       {compact && !card.faceDown && <span className="tile-name">{card.name}</span>}
       {perm?.summoningSick && creature && (

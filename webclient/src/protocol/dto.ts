@@ -271,6 +271,7 @@ export interface Precon {
 export interface SeatLook {
     sleeve: string;
     mat: string;
+    frame?: string;
 }
 
 export interface Game {

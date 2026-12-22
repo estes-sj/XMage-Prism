@@ -1,3 +1,6 @@
+import { frameId, useFrames } from '../../lib/frames'
+import { askForTilt } from '../../lib/foil'
+import { SeatFrame } from '../SeatFrame'
 import { matUrl, SEAT_ART, sleeveUrl } from '../../lib/seatArt'
 import { useState } from 'react'
 import { DEFAULT_ENGINE, useSettings, type BoardLayout, type CardLook, type HandView } from '../../lib/useSettings'
@@ -6,7 +9,7 @@ import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
-import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl } from '../../lib/looks'
+import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { canNotify, canVibrate } from '../../lib/alerts'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 
@@ -356,7 +359,36 @@ export function LookSection() {
               ))}
             </div>
           </div>
-          <p className="settings-note">Everyone at the table sees your sleeves and your playmat, on the flat board and the 3D table.</p>
+          <FramePicker />
+          <p className="settings-note">Everyone at the table sees your sleeves, your playmat and your frame, on the flat board and the 3D table.</p>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.livingMats} disabled={!ui.animations} onChange={() => setUi({ livingMats: !ui.livingMats })} data-testid="living-mats" />
+            <span>
+              Living playmats
+              <small>Embers rise, light ripples and leaves drift on the mats, slowly, and hold still while a question is open.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.foilCommander} onChange={() => (askForTilt(), setUi({ foilCommander: !ui.foilCommander }))} data-testid="foil-commander" />
+            <span>
+              Your commanders are foil
+              <small>Light runs over them as you move the pointer or tilt the phone. Any other card can be made foil where you pick its printing.{ui.foils.length > 0 && ` Foil now: ${ui.foils.join(', ')}.`}</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.blackBorders} onChange={() => setUi({ blackBorders: !ui.blackBorders })} data-testid="black-borders" />
+            <span>
+              Black borders on old cards
+              <small>White-bordered printings glare on a dark table. Off shows them as they were printed.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.seasonal} onChange={() => setUi({ seasonal: !ui.seasonal })} data-testid="seasonal" />
+            <span>
+              Seasonal tables
+              <small>Snow on the table’s edge in December, lanterns in October.</small>
+            </span>
+          </label>
           <label className="slider">
             <span>Hand view</span>
             <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
@@ -371,6 +403,36 @@ export function LookSection() {
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
           </label>
+    </div>
+  )
+}
+
+/** The rings round your portrait: one for each milestone, the ones still closed say how to open them. */
+function FramePicker() {
+  const chosen = useSettings((s) => s.ui.frame)
+  const setUi = useSettings((s) => s.setUi)
+  const avatar = useSettings((s) => s.ui.avatar)
+  const name = useStore((s) => s.username)
+  const marks = useFrames()
+  return (
+    <div className="pick-field">
+      <span>Portrait frame</span>
+      <div className="frame-grid">
+        <button className={`frame-opt ${chosen === '' ? 'on' : ''}`} aria-pressed={chosen === ''} onClick={() => setUi({ frame: '' })}>
+          none
+        </button>
+        {marks?.map((m) => {
+          const id = frameId(m.id)
+          const text = m.by ? m.name : `Closed. ${m.what}`
+          return (
+            <button key={id} className={`frame-opt ${chosen === id ? 'on' : ''}`} aria-pressed={chosen === id} disabled={!m.by} title={text} aria-label={`${m.name} frame. ${m.by ? 'Earned' : text}`} onClick={() => setUi({ frame: id })} data-testid={`frame-${id}`}>
+              <img src={avatarUrl(avatarFor(name || 'you', avatar || null))} alt="" draggable={false} />
+              <SeatFrame id={id} />
+            </button>
+          )
+        })}
+      </div>
+      <span className="muted small-text">{marks ? 'Each milestone on your record opens a frame. Point at a closed one to see how.' : 'Each milestone on your record opens a frame. A registered name has a record.'}</span>
     </div>
   )
 }

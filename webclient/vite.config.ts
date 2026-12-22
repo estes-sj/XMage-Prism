@@ -14,12 +14,16 @@ const proxy = {
   '/client-error': { target: `http://${gateway}` },
 }
 
+/** Text comes in six sizes, none under 11 pixels: whatever a stylesheet asks for, it gets the nearest. Titles from 24 up keep theirs, and 0 hides. */
+const SIZES = [11, 12, 13, 15, 18, 22]
+const step = (px: number) => (px === 0 || px >= 24 ? px : SIZES.reduce((a, b) => (Math.abs(b - px) < Math.abs(a - px) ? b : a)))
+
 /** Every text size in the stylesheets follows the Comfort setting: `13px` becomes `calc(13px * var(--text-size, 1))`. */
 const textSize = {
   postcssPlugin: 'text-size',
   Declaration(d: { prop: string; value: string }) {
     if ((d.prop !== 'font-size' && d.prop !== 'font') || d.value.includes('(--text-size') || /(clamp|max|min|calc)\(/.test(d.value)) return
-    d.value = d.value.replace(/(^|\s)(\d*\.?\d+)px(?=$|[\s/])/, '$1calc($2px * var(--text-size, 1))')
+    d.value = d.value.replace(/(^|\s)(\d*\.?\d+)px(?=$|[\s/])/, (_, lead: string, px: string) => `${lead}calc(${step(Number(px))}px * var(--text-size, 1))`)
   },
 }
 

@@ -1,10 +1,13 @@
+import { light, useFoil } from '../../../lib/foil'
+import { matLives, paintMat } from '../../../lib/liveMat'
+import { matsRest } from '../LiveMat'
 import { useFate } from '../../../lib/combatForecast'
 import { useSeatLook } from '../../../lib/seatLook'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { AdditiveBlending, RepeatWrapping, Box3, DoubleSide, Matrix4, MeshBasicMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { CARD_CRACKS, woundLevel } from '../../../lib/shield'
@@ -27,7 +30,7 @@ import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { matTexture, acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
-import { DRAGGED, FLAT, Label, useCursor } from './parts'
+import { DRAGGED, FLAT, Label, ZoneLabel, useCursor } from './parts'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
 import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
@@ -67,10 +70,60 @@ function useCardTexture(card: Card, sleeve = ''): Texture | null {
 /** The playmat a player chose, over the felt of their side. */
 function Mat({ id, w, h }: { id: string; w: number; h: number }) {
   const invalidate = useThree((s) => s.invalidate)
+  const lives = useSettings((s) => s.ui.livingMats && s.ui.animations) && matLives(id)
   return (
+    <>
+    {lives && <MatLife id={id} w={w} h={h} />}
     <mesh rotation-x={FLAT} position-y={0.012} raycast={() => null}>
       <planeGeometry args={[w, h]} />
       <meshBasicMaterial key={id} map={matTexture(id, invalidate)} transparent opacity={0.6} toneMapped={false} />
+    </mesh>
+    </>
+  )
+}
+
+/** The moving part of a mat, a second picture just over it. */
+function MatLife({ id, w, h }: { id: string; w: number; h: number }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const texture = useMemo(() => canvasTexture(() => undefined, 640, Math.round((640 * h) / w)), [w, h])
+  useEffect(() => () => texture.dispose(), [texture])
+  useEffect(() => {
+    let t = 0
+    const canvas = texture.image as HTMLCanvasElement
+    const g = canvas.getContext('2d')
+    // fewer frames than the flat board: each one draws the whole table again
+    const timer = setInterval(() => {
+      if (!g || matsRest()) return
+      t += 0.1
+      paintMat(g, id, canvas.width, canvas.height, t)
+      texture.needsUpdate = true
+      invalidate()
+    }, 100)
+    return () => clearInterval(timer)
+  }, [id, texture, invalidate])
+  return (
+    <mesh rotation-x={FLAT} position-y={0.014} raycast={() => null}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
+    </mesh>
+  )
+}
+
+let sheen: Texture | null = null
+/** The light over a foil card: one picture for all of them, which slides with the camera and the pointer. */
+function Sheen({ w, h }: { w: number; h: number }) {
+  sheen ??= canvasTexture((ctx, cw, ch) => {
+    const g = ctx.createLinearGradient(0, ch, cw, 0)
+    ;['#ff6a6a00', '#ffd76a77', '#7affa877', '#6ac8ff77', '#d58aff77', '#ff6a6a00'].forEach((c, i, all) => g.addColorStop(i / (all.length - 1), c))
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, cw, ch)
+  })
+  sheen.wrapS = sheen.wrapT = RepeatWrapping
+  useFrame(({ camera }) => sheen?.offset.set(light.x * 0.8 + camera.position.x * 0.04, camera.position.z * 0.02 + light.y * 0.3))
+  return (
+    <mesh position-y={0.0025} rotation-x={FLAT} raycast={() => null}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={sheen} transparent opacity={0.55} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
     </mesh>
   )
 }
@@ -142,8 +195,10 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
   const wound = perm && showPt ? woundLevel(perm.damage, card.toughness) : 0
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
+  const foil = useFoil(card)
   return (
     <>
+      {foil && <Sheen w={w} h={h} />}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
       {frozen && <Overlay texture={overlay('frost')} w={w} h={h} />}
@@ -467,6 +522,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         z={strip}
         w={1.7}
         h={1.05}
+        grows={1.7}
         turn={turn}
         bg={player.hasPriority ? '#2a2310f0' : '#10161bf0'}
         border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'}
@@ -487,7 +543,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         const it = cardInteraction(prompt, card, mine, step)
         return <CardMesh key={card.id} card={card} x={pileX(3) - i * 0.25} y={0.03 + i * 0.002} z={strip - 0.15} w={PILE_W} h={PILE_W * 1.4} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} badges={false} />
       })}
-      <Label lines={['Command']} x={pileX(3)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
+      <ZoneLabel name="Command" x={pileX(3)} z={strip + 0.85} turn={turn} />
 
       {/* places the effects over the table aim at */}
       <group name={`zone:${player.id}:command`} position={[pileX(3), 0.05, strip - 0.15]} />
@@ -497,7 +553,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
       <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
       {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} sleeve={look.sleeve} />}
-      <Label lines={[`Library ${player.libraryCount}`]} x={pileX(2)} z={strip + 0.85} w={1.05} h={0.26} turn={turn} />
+      <ZoneLabel name="Library" count={player.libraryCount} x={pileX(2)} z={strip + 0.85} turn={turn} />
 
       {(['graveyard', 'exile'] as const).map((zone, n) => {
         const cards = player[zone]
@@ -506,7 +562,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         return (
           <group key={zone}>
             {cards.length > 0 && <PileTop card={top(cards)} x={x} z={strip - 0.15} onClick={open} />}
-            <Label lines={[`${zone === 'graveyard' ? 'Graveyard' : 'Exile'} ${cards.length}`]} x={x} z={strip + 0.85} w={1.05} h={0.26} turn={turn} onClick={open} />
+            <ZoneLabel name={zone === 'graveyard' ? 'Graveyard' : 'Exile'} count={cards.length} x={x} z={strip + 0.85} turn={turn} onClick={open} />
           </group>
         )
       })}

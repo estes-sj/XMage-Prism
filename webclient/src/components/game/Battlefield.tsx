@@ -11,6 +11,8 @@ import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { playKey } from '../../lib/sounds'
 import { placedAs, usePaying } from '../../lib/autoTap'
 import { cardsMove } from './ArrowsOverlay'
+import { useSeatLook } from '../../lib/seatLook'
+import { LiveMat } from './LiveMat'
 import { useHover } from '../../lib/hover'
 import { fanPile } from '../../lib/pileFan'
 import { CardTile, COMPACT_ASPECT, type Highlight } from '../CardTile'
@@ -117,10 +119,14 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const artifactsWithLands = useSettings((s) => s.ui.artifactsWithLands)
   const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
   const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
-  const classicMax = Math.round(BASE_MAX_WIDTH * scale)
+  // a very wide board has room for larger cards: up to 1.7 times on a large screen
+  const classicMax = Math.round(BASE_MAX_WIDTH * scale * Math.min(1.7, Math.max(1, size.w / 1500)))
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
-  const minWidth = compact ? Math.max(32, Math.round(classicMax * 0.25)) : Math.max(40, Math.round(classicMax * 0.4))
+  // the smallest does not grow with the screen
+  const least = BASE_MAX_WIDTH * scale
+  const minWidth = compact ? Math.max(32, Math.round(least * 0.25)) : Math.max(40, Math.round(least * 0.4))
 
+  const { mat } = useSeatLook()(player).look
   const held = usePaying((s) => s.held)
   const toTap = usePaying((s) => (player.you ? s.lands : null))
   const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
@@ -231,6 +237,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
       tabIndex={scrolls ? 0 : undefined}
       aria-label={scrolls ? `${player.name}'s battlefield` : undefined}
     >
+      <LiveMat key={mat} id={mat} />
       {layout && (
         <div className="bf-canvas" style={{ height: Math.max(layout.contentHeight, size.h), width: size.w }}>
           {player.battlefield.map((card) => {

@@ -8,6 +8,7 @@ import {
   type ImageSize,
 } from "../images/resolver";
 import { ManaCost, RulesLine } from "../lib/richText";
+import { whiteBorder } from "../lib/border";
 import { useSettings } from "../lib/useSettings";
 import { useStore } from "../state/store";
 import type { Game } from "../protocol/messages";
@@ -193,6 +194,7 @@ export const CardImage = memo(function CardImage({
 }: Props) {
   const ready = useTablesReady();
   useSettings((s) => s.ui.copyArt); // redraw when the setting changes
+  const black = useSettings((s) => s.ui.blackBorders);
   const candidates = ready || !card.token ? imageCandidates(card, size) : [];
   const key = candidates.join("|");
   // fresh: the picture arrived while the card was on screen, so it fades in over the text face instead of popping
@@ -248,6 +250,7 @@ export const CardImage = memo(function CardImage({
         }
       />
       {card.faceDown && <span className="face-down-tag">Face down</span>}
+      {black && loaded && size !== "art_crop" && whiteBorder(card) && <span className="black-border" />}
     </>
   );
 });
