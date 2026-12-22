@@ -714,7 +714,8 @@ export const useStore = create<Store>((set, get) => {
       if (events.some((e) => e.kind === 'attack')) play('OnAttack')
       if (events.some((e) => e.kind === 'block')) play('OnBlock')
       if (g.state && state) {
-        if (state.stack.length > g.state.stack.length) play('OnStackNew')
+        // the modern pack gives every cast its own voice, with the table events
+        if (state.stack.length > g.state.stack.length) useSettings.getState().ui.soundPack === 'classic' && play('OnStackNew')
         else if (state.hand.length > g.state.hand.length) play('OnDraw')
       }
       const next: Partial<GameSession> = { state, story: tell(g.story, g.state, state) }

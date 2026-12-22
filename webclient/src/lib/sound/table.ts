@@ -22,7 +22,28 @@ const casts = (p: number) => [[329.63, 1], [440, 0.7], [659.25, 0.5], [110, 0.8]
 
 type Make = (sr: number) => (t: number) => number
 
+/** in over `a` seconds without a corner, then away: for the soft fronts of the casting voices */
+const soften = (t: number, a: number, k: number) => (t < 0 ? 0 : (t < a ? 0.5 - 0.5 * Math.cos((Math.PI * t) / a) : 1) * ex(-Math.max(0, t - a) * k))
+/** the front every cast shares, the element of its colour follows it */
+const castFront = (t: number) => ((sin(329.63, t) + 0.7 * sin(440, t) + 0.5 * sin(659.25, t)) * soften(t, 0.06, 8) + (sin(110, t) + 0.35 * sin(220, t) + 0.15 * sin(330, t)) * soften(t, 0.06, 5) * 0.8 + sin(55, t) * soften(t, 0.06, 4.5) * 0.4) * 0.3
+const mallet = (f: number, t: number, k: number) => (t < 0 ? 0 : Math.min(1, t / 0.003) * (sin(f, t) * ex(-t * k) + 0.25 * sin(4 * f, t) * ex(-t * k * 6)))
+const chime = (f: number, t: number, k: number) => (t < 0 ? 0 : (sin(f, t) + 0.4 * sin(f * 2.76, t) * ex(-t * k) + 0.15 * sin(f * 5.4, t) * ex(-t * k * 2)) * ex(-t * k) * Math.min(1, t / 0.004))
+/** a tone whose pitch may change while it sounds */
+const glide = (sr: number) => { let p = 0; return (f: number) => Math.sin((p += (TAU * f) / sr)) }
+const pad = (f: number, t: number) => sin(f, t) + 0.4 * sin(f * 2.003, t) + 0.2 * sin(f * 2.996, t)
+const horn = (f: number, t: number) => (t < 0 ? 0 : Math.min(1, t / 0.03) * (sin(f, t) + 0.35 * sin(2 * f, t) + 0.15 * sin(3 * f, t)) * ex(-t * 2.6))
+
 const SOUNDS = {
+  // the five casting voices: light, water, breath, fire, wood
+  cast_w: [1.05, () => (t) => castFront(t) + [1046.5, 1318.5, 1568].reduce((v, f, i) => v + chime(f, t - 0.1 - i * 0.075, 6) * 0.1, 0) + (sin(523.25, t) + 0.22 * sin(1046.5, t)) * soften(t - 0.08, 0.14, 6) * 0.1],
+  cast_u: [1, (sr) => { const drops = [0.1, 0.23, 0.31].map((s) => ({ s, tone: glide(sr) })); return (t) => castFront(t) + drops.reduce((v, { s, tone }, i) => v + at(t, s, (u) => tone(430 + i * 150 + 520 * (1 - ex(-u * 26))) * soften(u, 0.012, 17) * (0.24 - i * 0.05)), 0) }],
+  cast_b: [1.1, (sr) => { const l = lowpass(sr, 900), m = lowpass(sr, 900), d = lowpass(sr, 140); return (t) => { const x = m(l(nz())); return castFront(t) + (x - d(x)) * soften(t - 0.04, 0.28, 6) * 1.5 + (sin(82.4, t) + 0.8 * sin(87.3, t)) * soften(t, 0.2, 4) * 0.2 } }],
+  cast_r: [1, (sr) => { const l = lowpass(sr, 2600), b = lowpass(sr, 420); let spark = 0; return (t) => { if (Math.random() < (26 / sr) * (t < 0.6 ? 1.6 : 0.5)) spark = 1; spark *= 1 - 420 / sr; return castFront(t) + l(nz()) * spark * soften(t - 0.03, 0.05, 3.2) * 1.5 + b(nz()) * soften(t, 0.05, 6) * 1.1 } }],
+  cast_g: [1, (sr) => { const l = lowpass(sr, 1900), d = lowpass(sr, 500); return (t) => { const x = l(nz()); return castFront(t) + mallet(196, t - 0.02, 9) * 0.3 + mallet(293.66, t - 0.12, 10) * 0.24 + (x - d(x)) * soften(t - 0.12, 0.14, 7) * (0.6 + 0.4 * sin(11, t)) * 0.55 } }],
+  // somebody points at a card
+  ping: [0.6, () => (t) => mallet(783.99, t, 7) + mallet(1046.5, t - 0.09, 7) * 0.8],
+  // the last hit of a game
+  final_blow: [1.6, (sr) => { const l = lowpass(sr, 500), h = lowpass(sr, 5000); return (t) => Math.tanh(sin(70 * ex(-t * 5) + 30, t) * ex(-t * 3) * 2.4) + l(nz()) * ex(-t * 5) * 1.8 + at(t, 0.05, (u) => h(nz()) * (Math.random() > 0.94 ? 3 : 0.15) * ex(-u * 4) * 0.7) }],
   // a counter put on a card: a soft chord, no click
   counter: [0.75, () => (t) => (sin(261.63, t) + 0.7 * sin(392, t) + 0.45 * sin(523.25, t) + 0.12 * sin(1046.5, t)) * swell(t, 0.07, 6.5)],
   // a spell countered: the cast's own chord winds down like a record stopping; the phase is the integral of a pitch that sinks
@@ -82,11 +103,26 @@ export const isTableSound = (key: string): key is TableSound => key in SOUNDS
 
 /** the usual loudness, near the pack's own, and the sounds that sit below or above it: what plays often is quieter */
 const LOUD = 0.17
-const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.06, untap: 0.07, wake: 0.09, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25 }
+const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.06, untap: 0.07, wake: 0.09, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
+
+/** each colour is one note; a commander's colours make its theme */
+const NOTE: Record<string, number> = { W: 523.25, U: 587.33, B: 311.13, R: 392, G: 440 }
+
+/** A commander's theme: one horn note for each of its colours, rising, then all of them together. */
+export function themeSound(sr: number, colors: string): Float32Array {
+  const notes = [...(colors || 'W')].map((c) => NOTE[c] ?? NOTE.W)
+  const line = notes.length < 3 ? [...notes, ...notes.map((f) => f * 1.5)].slice(0, 3) : notes
+  const end = line.length * 0.17
+  return render(sr, end + 1.6, () => (t) => line.reduce((v, f, i) => v + horn(f / 2, t - i * 0.17) * 0.7, 0) + at(t, end, (u) => line.reduce((v, f) => v + (pad(f / 2, u) * swell(u, 0.05, 2.4)) / line.length, 0)), LOUD)
+}
 
 export function tableSound(sr: number, key: TableSound): Float32Array {
   const [seconds, make] = SOUNDS[key]
-  const f = (make as Make)(sr)
+  return render(sr, seconds, make, LOUDNESS[key] ?? LOUD)
+}
+
+function render(sr: number, seconds: number, make: Make, loudness: number): Float32Array {
+  const f = make(sr)
   const n = Math.floor(sr * seconds)
   const d = new Float32Array(n)
   const w = Math.floor(sr * 0.06)
@@ -97,6 +133,6 @@ export function tableSound(sr: number, key: TableSound): Float32Array {
     run += d[i] ** 2 - (i >= w ? d[i - w] ** 2 : 0)
     loudest = Math.max(loudest, run / w)
   }
-  const g = Math.min((LOUDNESS[key] ?? LOUD) / Math.sqrt(loudest || 1), 0.85 / (peak || 1))
+  const g = Math.min(loudness / Math.sqrt(loudest || 1), 0.85 / (peak || 1))
   return d.map((v) => v * g)
 }

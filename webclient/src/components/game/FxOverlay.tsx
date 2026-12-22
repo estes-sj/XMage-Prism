@@ -10,6 +10,8 @@ import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { panAt, playKey } from '../../lib/sounds'
 import { isHeavy } from '../../lib/fx/fxSounds'
+import { isEntrance } from '../../lib/fx/entrance'
+import { identity } from '../../lib/record'
 import { BeatCanvas } from './fx/Beats'
 import { addBeat, clearBeats, played, running } from './fx/runner'
 import { shakeFor } from '../../lib/fx/shake'
@@ -19,6 +21,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
+import { entranceBeat, finalBlowBeat } from './fx/moments'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
 import { introDealt, introDeals } from './GameIntro'
@@ -137,11 +140,22 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const busy = pending.length > BUSY
       const flood = pending.length > FLOOD
       // k scales every duration: a backlog plays at twice the speed
-      const k = (busy ? 0.5 : 1) / speed
+      let k = (busy ? 0.5 : 1) / speed
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
       const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {}, pulsed: new Set() }
+      // the hit that ends the game takes its time: the table leans in, and the shield bursts as it lands
+      const last = game && !finished.has(game) && game.players.filter((p) => !p.left && p.life > 0).length <= 1 ? pending.find((p) => p.fx.event.kind === 'life' && p.fx.event.life <= 0)?.fx.event : undefined
+      if (last?.kind === 'life' && !busy) {
+        finished.add(game!)
+        k *= 1.9
+        const hits = strike?.kind === 'strike' ? strike.hits.length : 0
+        play.strikeMs = hits ? strikeLength(hits, k) : 0
+        addBeat({ ...finalBlowBeat(last.playerId, () => lifeAt(last.playerId)), delay: play.strikeMs }, 1 / speed)
+        playKey('final_blow', play.strikeMs)
+        leanIn(last.playerId, play.strikeMs + 900 / speed)
+      }
       const waiting: typeof pending = []
       // the strike first, so the cards dying to it know when it is over
       pending.sort((a, b) => Number(b.fx.event.kind === 'strike') - Number(a.fx.event.kind === 'strike'))
@@ -276,6 +290,18 @@ function pace(fx: Fx, turn: number): number {
   if (same) seenNow.add(same)
   paced.set(fx, f)
   return f
+}
+
+/** games whose last hit has been shown */
+const finished = new WeakSet<Game>()
+
+/** the whole table comes a little closer to where the last hit lands, and goes back */
+function leanIn(playerId: string, ms: number) {
+  const board = document.querySelector<HTMLElement>('[data-testid=board]')
+  const at = playerAt(playerId)
+  if (!board || !at) return
+  const transformOrigin = `${at.x}px ${at.y}px`
+  board.animate([{ scale: 1, transformOrigin }, { scale: 1.07, transformOrigin, offset: 0.55, easing: 'ease-out' }, { scale: 1.07, transformOrigin, offset: 0.75 }, { scale: 1, transformOrigin }], { duration: ms, easing: 'ease-in' })
 }
 
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
@@ -475,6 +501,8 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         track: { from: 3, at: () => (row.isConnected ? transformOf(at(cardBox(row), w)) : null) },
       })
       if (!out.busy) out.dim = Math.max(out.dim, ms)
+      // the name as the card leaves the middle for the stack
+      if (e.card.commander && !out.busy) addBeat({ ...entranceBeat(e.card.name, identity(e.card), !isEntrance(e)), delay: ms * 0.66 }, k)
       return true
     }
     case 'enter': {

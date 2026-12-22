@@ -97,7 +97,7 @@ export function glowText(g: CanvasRenderingContext2D, text: string, x: number, y
   if (alpha <= 0) return
   g.save()
   g.globalAlpha = alpha
-  g.font = `700 ${size}px "Cormorant SC", serif`
+  g.font = `700 ${size}px "Xm Display", serif`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.shadowColor = color

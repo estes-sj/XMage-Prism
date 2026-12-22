@@ -32,6 +32,11 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      feature('Every colour of spell has its own casting voice: a chime for white, water for blue, a low hum for black, a spark for red, wood for green. A spell of two colours has both.'),
+      feature('A commander makes an entrance: its first cast writes its name across the table and plays a theme of its own, made from its colours. Later casts show the name for a moment.'),
+      feature('The hit that ends a game slows down, the table leans in and the life shield bursts, before the result shows.'),
+      feature('Life totals roll to their new number digit by digit.'),
+      fix('Words drawn over the table (extra turn, storm count, damage words) use the game’s own lettering again.'),
       feature('The game log reads like a story: one line per event, a heading for each turn, and life totals only when they changed. Text still shows every line the engine writes'),
       fix('Windows with revealed cards fold to a small strip in the corner of your own board when the next turn starts, instead of covering an opponent for turns'),
       fix('Windows are solid, and the table dims behind a window that asks you something'),

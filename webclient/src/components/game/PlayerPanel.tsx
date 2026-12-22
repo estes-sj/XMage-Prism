@@ -1,5 +1,5 @@
 import { useFlash } from '../../lib/useFlash'
-import { useCount } from '../../lib/useCount'
+import { LifeRoll } from './LifeRoll'
 import { useFx } from '../../lib/fx/useFx'
 import { memo, useMemo, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
@@ -117,7 +117,6 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const lifeFlash = useFlash(life)
   const forty = useStore((s) => !!s.game?.state && isForty(s.game.state))
   const coming = useStore((s) => (s.game?.state && !s.game.over ? incoming(s.game.state, player.id) : 0))
-  const shownLife = useCount(life)
 
   const damage = useMemo(() => {
     const out: { commander: string; damage: number; card: Card }[] = []
@@ -238,7 +237,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         <span className="pp-life" aria-label="life" title="Life">
           <LifeShield out={player.left || life <= 0} cracks={shieldLevel(life, forty)} />
           <b className={`life ${lifeFlash ? `flash-${lifeFlash}` : ''}`} data-testid="life">
-            {shownLife}
+            <LifeRoll value={life} />
           </b>
           {coming > 0 && (
             <span className={`pp-incoming ${coming >= life ? 'lethal' : ''}`} title={`${coming} damage on the way from attackers nobody blocks${coming >= life ? ': lethal' : ''}`} data-testid="incoming">

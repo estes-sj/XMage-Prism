@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../protocol/messages'
-import { laterSoundsFor, soundFor } from './fxSounds'
+import { castVoices, laterSoundsFor, soundFor } from './fxSounds'
 
-const card = (types: string[]) => ({ types, name: 'X', subtypes: [], rules: [] }) as unknown as Card
+const card = (types: string[]) => ({ types, name: 'X', subtypes: [], rules: [], colors: [] }) as unknown as Card
 
 describe('soundFor', () => {
   it('gives each table event its sound', () => {
@@ -40,5 +40,15 @@ describe('soundFor', () => {
     expect(soundFor({ kind: 'counter', target: 'a', name: '+1/+1', delta: 1, count: 1 }, true)).toBe('counter')
     expect(soundFor({ kind: 'leave', id: 'a', card: card(['Creature']), playerId: 'p', to: 'hand' }, true)).toBe('bounce')
     expect(soundFor({ kind: 'daynight', to: 'night' }, true)).toBe('night')
+  })
+})
+
+describe('castVoices', () => {
+  it('gives each colour its voice, two at most, and none without a colour', () => {
+    const of = (...colors: string[]) => castVoices({ colors } as unknown as Card)
+    expect(of()).toEqual([])
+    expect(of('R')).toEqual(['cast_r'])
+    expect(of('G', 'W')).toEqual(['cast_w', 'cast_g'])
+    expect(of('W', 'U', 'B', 'R', 'G')).toEqual(['cast_w', 'cast_u'])
   })
 })

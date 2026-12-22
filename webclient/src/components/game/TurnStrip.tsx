@@ -1,9 +1,9 @@
 import { type CSSProperties } from 'react'
 import { useFx } from '../../lib/fx/useFx'
-import { useCount } from '../../lib/useCount'
 import { useFlash } from '../../lib/useFlash'
 import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import type { Player } from '../../protocol/messages'
+import { LifeRoll } from './LifeRoll'
 import { seatOrder } from './table3d/seats'
 
 /** The seats in turn order in the top bar: the active one lit, a diamond on whoever has priority, leavers struck out. */
@@ -36,5 +36,5 @@ export function TurnStrip({ players, activeId, onPick }: { players: Player[]; ac
 
 function Life({ life }: { life: number }) {
   const flash = useFlash(life)
-  return <span className={`lf ${flash ? `flash-${flash}` : ''}`}>{useCount(life)}</span>
+  return <span className={`lf ${flash ? `flash-${flash}` : ''}`}><LifeRoll value={life} /></span>
 }

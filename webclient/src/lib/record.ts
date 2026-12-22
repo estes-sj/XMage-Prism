@@ -6,15 +6,18 @@ import { plain } from './richText'
 const COLORS = ['W', 'U', 'B', 'R', 'G'] as const
 export const COLOR_NAMES: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' }
 
+/** The colours of a commander's identity: its own and those of the mana on it. */
+export function identity(card: Pick<Card, 'colors' | 'manaCost' | 'rules'>): string {
+  const marks = [...`${card.manaCost} ${card.rules.join(' ')}`.matchAll(/\{([^}]+)\}/g)].flatMap((m) => m[1].split('/'))
+  return COLORS.filter((k) => card.colors.includes(k) || marks.includes(k)).join('')
+}
+
 /** The colours of a deck as far as the game showed them: the commander's identity, else the cards you played. */
 export function deckColors(me: Pick<Player, 'command' | 'battlefield' | 'graveyard' | 'exile'>, hand: Card[]): string {
   const seen = [...me.command, ...me.battlefield, ...me.graveyard, ...me.exile, ...hand].filter((c) => !c.token)
   const commanders = seen.filter((c) => c.commander)
   const found = new Set<string>()
-  for (const c of commanders.length ? commanders : seen) {
-    for (const k of c.colors) found.add(k)
-    if (commanders.length) for (const m of `${c.manaCost} ${c.rules.join(' ')}`.matchAll(/\{([^}]+)\}/g)) for (const k of m[1].split('/')) found.add(k)
-  }
+  for (const c of commanders.length ? commanders : seen) for (const k of commanders.length ? identity(c) : c.colors) found.add(k)
   return COLORS.filter((k) => found.has(k)).join('')
 }
 

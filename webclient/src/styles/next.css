@@ -122,3 +122,37 @@
 .lrule.quiet {
   opacity: 0;
 }
+
+/* a life total turns digit by digit: the digit itself is unseen text, the strip of ten over it moves */
+.life-roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.life-roll i {
+  font-style: normal;
+}
+.life-roll .dg {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  line-height: 1.2;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.life-roll .dg::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  position: absolute;
+  inset: 0 0 auto;
+  white-space: pre;
+  text-align: center;
+  -webkit-text-fill-color: currentColor;
+  translate: 0 calc(var(--d) * -10%);
+}
+.fx-on .life-roll .dg::before {
+  transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-on .life-roll .dg::before {
+    transition: none;
+  }
+}

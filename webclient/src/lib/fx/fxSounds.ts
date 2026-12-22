@@ -1,6 +1,8 @@
 import { cardAt, playerAt, seatAt } from '../../components/game/fx/where'
 import { landColors } from '../autoTap'
-import { panAt, playKey } from '../sounds'
+import { identity } from '../record'
+import { panAt, playKey, playTheme } from '../sounds'
+import { isEntrance } from './entrance'
 import type { Card } from '../../protocol/messages'
 import type { SoundKey } from '../sound/synth'
 import type { FxEvent } from './diff'
@@ -14,11 +16,15 @@ function landSound(card: Card): SoundKey {
   return basic ? BASICS[basic] : (LANDS[[...landColors(card)][0]] ?? 'play_card')
 }
 
+const VOICE: Record<string, SoundKey> = { W: 'cast_w', U: 'cast_u', B: 'cast_b', R: 'cast_r', G: 'cast_g' }
+/** The voices of a cast: its colour's, both of two colours, the first two of more; none for a colourless card. */
+export const castVoices = (card: Card): SoundKey[] => ['W', 'U', 'B', 'R', 'G'].filter((c) => card.colors.includes(c)).slice(0, 2).map((c) => VOICE[c])
+
 /** The modern sound for a table event, or none. A strike's hits sound at each impact, which the animation times. */
 export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
   switch (e.kind) {
     case 'cast':
-      return e.ability ? 'projectile_launch' : 'stack_cast'
+      return e.ability ? 'projectile_launch' : (castVoices(e.card)[0] ?? 'stack_cast')
     case 'enter':
       // a heavy creature sounds as it slams down, which the animation times
       if (animated && isHeavy(e.card)) return null
@@ -112,13 +118,23 @@ function panOf(e: FxEvent): number {
 
 /** Plays the sounds of one update's events, each sound once however many events share it. */
 export function playFx(events: FxEvent[], animated: boolean) {
-  const keys = new Map<SoundKey, { ms: number; pan: number }>()
+  const keys = new Map<SoundKey, { ms: number; pan: number; level?: number }>()
   // loyalty lost to damage was not spent
   const fought = events.some((e) => e.kind === 'strike')
   for (const e of events) {
+    // a commander's first cast has its own theme in place of the voice
+    if (e.kind === 'cast' && isEntrance(e)) {
+      playTheme(identity(e.card))
+      continue
+    }
     const key = soundFor(e, animated)
     if (key && !(fought && key === 'loyalty_down')) keys.set(key, { ms: 0, pan: panOf(e) })
+    const second = e.kind === 'cast' && !e.ability ? castVoices(e.card)[1] : undefined
+    if (key && second) {
+      keys.set(key, { ms: 0, pan: panOf(e), level: 0.8 })
+      keys.set(second, { ms: 120, pan: panOf(e), level: 0.55 })
+    }
     for (const [later, ms] of laterSoundsFor(e)) if (!keys.has(later)) keys.set(later, { ms, pan: panOf(e) })
   }
-  for (const [key, { ms, pan }] of keys) playKey(key, ms, pan)
+  for (const [key, { ms, pan, level }] of keys) playKey(key, ms, pan, level)
 }

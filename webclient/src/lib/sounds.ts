@@ -1,5 +1,6 @@
 import { useSettings } from './useSettings'
 import { synthesizeSound, type SoundKey } from './sound/synth'
+import { themeSound } from './sound/table'
 
 /** The original client's sounds, by their file names; callers still name these, the modern pack maps them below. */
 export type Sound = 'OnGameStart' | 'OnPlayerJoined' | 'OnPlayerWon' | 'OnPlayerLost' | 'OnStackNew' | 'OnDraw' | 'OnSkipButton' | 'OnSkipButtonCancel' | 'OnAttack' | 'OnBlock' | 'FeedbackNeeded' | 'OnPlayerSubmittedDeck'
@@ -29,7 +30,7 @@ const THROTTLE_MS = 35
 /** no two are alike: each play of a table sound differs a little in pitch and strength */
 const VARY_SEMIS = 0.6
 /** the sounds with a note, which climb this scale while they repeat within `CLIMB_MS` of each other */
-const NOTES = new Set<SoundKey>(['counter', 'stack_cast', 'projectile_launch', 'life_gain', 'coins', 'grow', 'loyalty_up', 'lifelink'])
+const NOTES = new Set<SoundKey>(['counter', 'stack_cast', 'projectile_launch', 'life_gain', 'coins', 'grow', 'loyalty_up', 'lifelink', 'cast_w', 'cast_u', 'cast_b', 'cast_r', 'cast_g'])
 const SCALE = [0, 2, 4, 7, 9, 12]
 const CLIMB_MS = 1400
 /** tunes and signals, always the same */
@@ -54,11 +55,11 @@ export function play(sound: Sound) {
 }
 
 /** Plays a modern sound by its key; the classic pack has no recording for most, so they are silent there. */
-export function playKey(key: SoundKey, delayMs = 0, pan = 0) {
+export function playKey(key: SoundKey, delayMs = 0, pan = 0, level = 1) {
   const ui = useSettings.getState().ui
   if (!ui.sound || ui.soundPack !== 'modern') return
   if (delayMs > 0) {
-    setTimeout(() => playKey(key, 0, pan), delayMs)
+    setTimeout(() => playKey(key, 0, pan, level), delayMs)
     return
   }
   const now = performance.now()
@@ -79,7 +80,7 @@ export function playKey(key: SoundKey, delayMs = 0, pan = 0) {
     const { semis, gain } = vary(key, run)
     source.playbackRate.value = 2 ** (semis / 12)
     const strength = a.ctx.createGain()
-    strength.gain.value = gain
+    strength.gain.value = gain * level
     source.connect(strength)
     let end: AudioNode = strength
     if (pan) {
@@ -90,6 +91,29 @@ export function playKey(key: SoundKey, delayMs = 0, pan = 0) {
     end.connect(a.gains[UI_KEYS.has(key) ? 'ui' : 'sfx'])
     source.start()
     if (!UI_KEYS.has(key)) sounding = Math.max(sounding, now + buffer.duration * 1000)
+  } catch {
+    // no audio device, the game works without it
+  }
+}
+
+const themes = new Map<string, AudioBuffer>()
+/** Plays the theme of a commander with these colours ("BR"). */
+export function playTheme(colors: string) {
+  const bus = sfxBus()
+  if (!bus) return
+  try {
+    let buffer = themes.get(colors)
+    if (!buffer) {
+      const data = themeSound(bus.ctx.sampleRate, colors)
+      buffer = bus.ctx.createBuffer(1, data.length, bus.ctx.sampleRate)
+      buffer.getChannelData(0).set(data)
+      themes.set(colors, buffer)
+    }
+    const source = bus.ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(bus.out)
+    source.start()
+    sounding = Math.max(sounding, performance.now() + buffer.duration * 1000)
   } catch {
     // no audio device, the game works without it
   }
