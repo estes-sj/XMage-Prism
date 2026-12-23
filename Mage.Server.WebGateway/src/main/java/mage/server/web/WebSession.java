@@ -973,6 +973,7 @@ final class WebSession {
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 if (remote == null) TableBrackets.check(TableBrackets.of(uuid(payload, "tableId")), lists, "Your deck");
+                keepDeckName(uuid(payload, "tableId"), lists);
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
                 if (ok) ImageProxy.warm(lists);
                 reply(id, p -> p.put("submitted", ok));
@@ -981,6 +982,7 @@ final class WebSession {
             case "deckSave": {
                 // keeps the timer running: the player may still change the deck before it runs out
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                keepDeckName(uuid(payload, "tableId"), lists);
                 server.deckSave(sessionId, uuid(payload, "tableId"), lists);
                 reply(id, p -> p.put("saved", true));
                 break;
@@ -1026,7 +1028,7 @@ final class WebSession {
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
                 if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), tokenArt());
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, forTable(table, deck), payload.path("password").asText(""));
                 if (ok && remote == null && !bot) Rematches.joined(table, userName);
                 if (ok && bot) {
                     BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
@@ -1048,7 +1050,7 @@ final class WebSession {
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 if (remote == null) ServerLimits.checkComputers(managers, 1);
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), forTable(table, deck), "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -1489,6 +1491,10 @@ final class WebSession {
     private UUID createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
+        if (gameType.contains("Tiny Leaders") && !deckType.contains("Tiny Leaders")) {
+            // without the leader these rules ask for, the engine stops the game at its start
+            throw new IllegalArgumentException("Tiny Leaders is played with the Tiny Leaders deck rules.");
+        }
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
         // the brackets this table allows, for every deck at it, this one first
@@ -1569,7 +1575,7 @@ final class WebSession {
         }
         TableBrackets.set(table.getTableId(), allowed);
         if (remote == null) Rematches.made(table.getTableId(), ((ObjectNode) payload).deepCopy(), userName);
-        boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
+        boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, DeckSupport.forType(deck, deckType), options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
         if (remote == null && isCommanderType(deckType) && !deck.getSideboard().isEmpty()) Rematches.playing(table.getTableId(), deck.getSideboard().get(0).getCardName());
@@ -1596,7 +1602,7 @@ final class WebSession {
                 throw e;
             }
             int skill = own != null && own.has("skill") ? aiSkill(own, type) : aiSkill(payload, type);
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, DeckSupport.forType(aiDeck, deckType), "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());
@@ -1928,6 +1934,20 @@ final class WebSession {
             }
         }
         throw new IllegalStateException("Could not make a random deck that is legal for " + deckType + ", pick a deck for the computer.");
+    }
+
+    /** See DeckSupport.forType; a table of another server keeps the deck as it is. */
+    private DeckCardLists forTable(UUID tableId, DeckCardLists deck) {
+        mage.game.Table table = remote == null ? managers.tableManager().getTable(tableId) : null;
+        return table == null ? deck : DeckSupport.forType(deck, table.getDeckType());
+    }
+
+    /** Between the games of a match the page sends cards only: the name, a Tiny Leaders deck's leader, stays the one it had. */
+    private void keepDeckName(UUID tableId, DeckCardLists lists) {
+        mage.game.Table table = remote == null ? managers.tableManager().getTable(tableId) : null;
+        if (table == null || table.getMatch() == null) return;
+        table.getMatch().getPlayers().stream().filter(p -> p.getName().equals(userName) && p.getDeck() != null).findFirst()
+                .ifPresent(p -> lists.setName(p.getDeck().getName()));
     }
 
     private static DeckCardLists deckOrFail(String text) throws Exception {

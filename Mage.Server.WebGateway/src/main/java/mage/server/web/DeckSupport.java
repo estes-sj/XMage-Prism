@@ -694,9 +694,26 @@ final class DeckSupport {
         return out;
     }
 
+    /**
+     * The deck as the engine wants it for this deck type. The page keeps a leader first in the sideboard, as it does a
+     * commander; Tiny Leaders reads it from the deck's name instead, the field of the original client's deck editor.
+     */
+    static DeckCardLists forType(DeckCardLists lists, String deckType) {
+        if (deckType == null || !deckType.contains("Tiny Leaders") || lists.getSideboard().isEmpty()
+                || lists.getName() != null && !lists.getName().isEmpty()) {
+            return lists;
+        }
+        DeckCardLists out = new DeckCardLists();
+        out.setAuthor(lists.getAuthor());
+        out.setName(lists.getSideboard().get(0).getCardName());
+        out.setCards(new ArrayList<>(lists.getCards()));
+        out.setSideboard(new ArrayList<>(lists.getSideboard().subList(1, lists.getSideboard().size())));
+        return out;
+    }
+
     static boolean validate(DeckCardLists lists, String deckType, List<String> out) {
         try {
-            return validate(Deck.load(lists, false, false), deckType, out);
+            return validate(Deck.load(forType(lists, deckType), false, false), deckType, out);
         } catch (Exception e) {
             out.add(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             return false;
@@ -742,6 +759,9 @@ final class DeckSupport {
     private static final Pattern TOO_FEW = Pattern.compile("^Must contain (at least )?(\\d+) cards\\s*: has (only )?(\\d+) cards$");
 
     private static String friendly(String message) {
+        if (message.contains("DECK NAME")) {
+            return "put the leader first in the sideboard, a legendary creature or planeswalker of mana value 3 or less";
+        }
         java.util.regex.Matcher many = TOO_MANY.matcher(message);
         if (many.matches()) {
             return many.group(1) + " copies, more than this format allows";
