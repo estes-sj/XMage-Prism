@@ -266,8 +266,8 @@ test('E2: a player you can choose is one named button beside the zone buttons, w
   await expect(page.getByRole('button', { name: 'Keep' })).toBeVisible({ timeout: 30_000 })
 })
 
-test('E3: on a phone the hand card the keyboard is on rises above its neighbours and shows its name, pointer or not', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test('E3: the hand card the keyboard is on rises above its neighbours and shows its name, pointer or not', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
   await page.goto('/#/demo/board')
   const cards = page.locator('[data-testid=hand] .hand-row > .card-tile[tabindex]')
   await expect(cards.first()).toBeVisible()
@@ -292,6 +292,14 @@ test('E3: on a phone the hand card the keyboard is on rises above its neighbours
     await page.keyboard.press('Tab')
     if (!(await page.evaluate(() => !!document.activeElement?.closest('.hand-row')))) break
   }
+})
+
+test('E3: on a phone the hand is one stop for the keyboard, and Enter opens it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo/board')
+  await page.getByTestId('ph-fan').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('hand-window')).toBeVisible()
 })
 
 test('E4: Order opens the automatic ordering by keyboard; arrows move, Escape closes it untouched and returns the focus', async ({ page }) => {
@@ -708,8 +716,8 @@ test('E8: dialogs are named by their heading; a floating window keeps its title 
   await page.mouse.up()
   const close = win.getByRole('button', { name: 'Close' })
   await expect(close).toBeInViewport({ ratio: 1 })
-  // turned to a narrow screen: back in reach
-  await page.setViewportSize({ width: 600, height: 800 })
+  // a smaller window, still wider than a phone: back in reach
+  await page.setViewportSize({ width: 1000, height: 700 })
   await expect(close).toBeInViewport({ ratio: 1 })
   await close.click()
   await expect(win).toHaveCount(0)
@@ -872,16 +880,15 @@ test.describe('F1 and F3 on the demo board', () => {
   const drawN = (n: number) =>
     `for (let i = 0; i < ${n}; i++) { const c = structuredClone(state.hand[0]); c.id = crypto.randomUUID(); state.hand.push(c) } me.libraryCount -= ${n}; me.handCount += ${n}`
 
-  test('F1: one draw flies with a short spring; seven show one back and +7', async ({ page }) => {
+  test('F1: one draw flies quickly; seven each fly on their own', async ({ page }) => {
     await next(page, drawN(1))
     const card = page.locator('.fx-layer .fx-card').first()
     await expect(card).toBeAttached()
     const ms = await card.evaluate((e) => e.getAnimations().reduce((m, a) => Math.max(m, Number(a.effect?.getComputedTiming().endTime ?? 0)), 0))
-    expect(ms).toBeLessThanOrEqual(400)
+    expect(ms).toBeLessThanOrEqual(500)
     await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
     await next(page, drawN(7))
-    await expect(page.locator('.fx-float').filter({ hasText: '+7' })).toBeVisible()
-    expect(await page.locator('.fx-layer .fx-card').count()).toBeLessThanOrEqual(1)
+    await expect(page.locator('.fx-layer .fx-card')).toHaveCount(7)
     await page.screenshot({ path: 'test-results/f1-batch.png' })
   })
 

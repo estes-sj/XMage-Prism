@@ -40,11 +40,15 @@ test('a deck that does not fit can be swapped for one that does, and the game st
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
 })
 
-test('a game and a deck rule of different kinds is flagged before creating', async ({ page }) => {
+test('the deck rules on offer fit the kind of game', async ({ page }) => {
   await login(page, uniqueName('mix'))
-  await page.getByLabel('Deck rules').selectOption('Constructed - Freeform')
-  await expect(page.getByTestId('mismatch')).toBeVisible()
-  await expect(page.getByTestId('create-table')).toBeDisabled()
+  const rules = page.getByLabel('Deck rules')
+  await expect(rules).toHaveValue('Variant Magic - Commander')
+  await expect(rules.locator('option[value="Constructed - Freeform"]')).toHaveCount(0)
+  await page.getByLabel('Game type').selectOption('Two Player Duel')
+  await expect(rules.locator('option[value="Constructed - Freeform"]')).toBeAttached()
+  await expect(rules.locator('option[value="Variant Magic - Commander"]')).toHaveCount(0)
+  await expect(page.getByTestId('mismatch')).toHaveCount(0)
 })
 
 test('a player who sits in the lobby for four minutes can still create a table', async ({ page }) => {

@@ -42,7 +42,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('board')).toBeVisible()
       await noSidewaysScroll(page, 'game')
       await onScreen(page, '.prompt', 'game')
-      await onScreen(page, '.hand .card-tile', 'game')
+      await onScreen(page, ':is(.hand, .ph-fan) .card-tile', 'game') // the smaller size gets the phone's table
       await onScreen(page, '[data-testid=game-menu-button]', 'game')
       await onScreen(page, '[data-testid=done]', 'game')
     })

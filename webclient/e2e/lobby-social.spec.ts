@@ -123,11 +123,12 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await page.getByTestId('replay-next').click()
   // the controls the Replays page describes (G3): previous, next, ten ahead, play and pause, stop
   await page.getByTestId('replay-previous').click()
-  await page.getByRole('button', { name: 'Ten ahead' }).click()
   await page.getByTestId('replay-play').click()
   await expect(page.getByTestId('replay-play')).toHaveText('Pause')
   await page.getByTestId('replay-play').click()
   await expect(page.getByTestId('replay-play')).toHaveText('Play')
+  // last: in a short game it reaches the end, where Play and Next are off
+  await page.getByRole('button', { name: 'Ten ahead' }).click()
   await page.getByTestId('replay-stop').click()
   await expect(page.getByTestId('board')).toHaveCount(0)
 })
