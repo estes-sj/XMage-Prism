@@ -63,7 +63,7 @@ test.describe('deck editor', () => {
     await drag(bolt, page.getByTestId('deck-sideboard'))
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (56)')
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (4)')
-    const back = page.locator('[data-testid=deck-sideboard] .dentry', { has: page.locator('[data-name="Lightning Bolt"]') })
+    const back = page.locator('[data-testid=deck-sideboard] .dentry[data-name="Lightning Bolt"]')
     await drag(back, page.getByTestId('deck-deck'))
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (60)')
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (0)')
@@ -417,10 +417,13 @@ test.describe('deck editor', () => {
     await page.getByRole('button', { name: 'Fold away' }).click()
     await expect(page.getByLabel('Search cards')).toBeHidden()
     await expect.poll(async () => (await page.getByTestId('deck-deck').boundingBox())!.width).toBeGreaterThan(before + 200)
-    await page.reload()
+    const unfold = page.getByRole('button', { name: 'Show the card search' })
+    await unfold.click()
+    await expect(page.getByLabel('Search cards')).toHaveValue('Shock')
+    await page.getByRole('button', { name: 'Fold away' }).click()
+    await page.getByRole('button', { name: 'Use this deck' }).click()
     await page.getByTestId('open-editor').click()
-    await page.getByRole('button', { name: 'Show the card search' }).click()
-    await expect(page.getByLabel('Search cards')).toBeVisible()
+    await expect(unfold).toBeVisible()
   })
 
   test('the large picture never covers the search box', async ({ page }) => {
@@ -446,6 +449,8 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('pane-side')).toHaveText('Commander')
     const name = (await row.getAttribute('data-name'))!
     await row.locator('.n').tap()
+    // the tap shows the buttons and presses none of them
+    await expect(page.getByTestId('pane-main')).toContainText('100')
     await page.getByRole('button', { name: `Remove one ${name}` }).tap()
     await expect(page.getByTestId('pane-main')).toContainText('99')
     await page.getByRole('button', { name: 'Undo' }).tap()

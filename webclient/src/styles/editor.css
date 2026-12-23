@@ -2,6 +2,8 @@
 .deck-editor .editor-body {
   gap: 14px;
   padding-top: 14px;
+  /* its layers stay under the bar's menus */
+  isolation: isolate;
 }
 .deck-editor .editor-body > .right {
   gap: 12px;
@@ -126,6 +128,10 @@
     display: none;
   }
 }
+/* a long name gives way to the note beside it */
+.deck-editor .deck-name {
+  flex-shrink: 1;
+}
 .deck-editor .topbar select.ed-format {
   min-width: 124px;
 }
@@ -194,6 +200,13 @@
 .dentry:is(:hover, :focus-within) > .deck-card-buttons {
   opacity: 1;
   pointer-events: auto;
+}
+/* a tap hovers before it presses: the buttons wait for the focus it leaves, or it would press the one that appears under it */
+@media (hover: none) {
+  .dentry:hover:not(:focus-within) > .deck-card-buttons {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .deck-editor .dentry > .deck-card-buttons button {
   min-height: 24px;
@@ -278,6 +291,7 @@
 }
 .dentry.row-line {
   height: 30px;
+  border-left: 0;
   padding: 0 4px;
   break-inside: avoid;
 }
@@ -315,13 +329,18 @@
   position: sticky;
   top: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   max-height: calc(100dvh - 90px);
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* shortcut: a card dragged out of a scrolled column jumps by the scroll, draw it over the page if lists get that long */
+.ed-rail:has(.dragging) {
+  overflow: visible;
+}
 .ed-rail .deck-view {
-  padding: 10px 12px;
+  padding: 10px 8px;
 }
 .ed-rail .pad {
   margin: 0;
@@ -332,6 +351,10 @@
 .ed-rail .row-art,
 .ed-rail .row-line > img ~ .mana-cost {
   display: none;
+}
+.deck-editor .ed-rail .row-line > .deck-card-buttons button {
+  min-width: 18px;
+  padding-inline: 2px;
 }
 .lead-slot {
   display: grid;
@@ -468,6 +491,12 @@
   .row-art {
     width: 58px;
     height: 35px;
+  }
+}
+/* a phone on its side has no height to spare for a head that stays */
+@media (max-height: 500px) {
+  .deck-view[data-zone='main'] > .deck-view-head {
+    position: static;
   }
 }
 @media (pointer: coarse) {

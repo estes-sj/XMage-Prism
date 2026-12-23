@@ -101,7 +101,8 @@ export function DeckView({ zone, entries, onAdd, onRemove, onMove, moves, onPrin
   })
   const drag = useRef<{ key: string; x: number; y: number; from: { x: number; y: number }; started: boolean } | null>(null)
   const startDrag = (key: string) => (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
+    // a drag may start on a card's buttons, which cover most of a narrow row: a press that does not move still clicks them
+    if (e.button !== 0) return
     drag.current = { key, x: e.clientX, y: e.clientY, from: moved[key] ?? { x: 0, y: 0 }, started: false }
   }
   const moveDrag = (e: PointerEvent<HTMLDivElement>) => {
