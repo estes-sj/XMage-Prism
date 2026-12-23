@@ -309,6 +309,22 @@ let finished;
   check('the page and its script are still served', !!script && (await fetch(web + script)).headers.get('content-type')?.includes('javascript'), script);
 }
 
+// ---- 16. the life a gauntlet game starts with stays out of games against people ----
+{
+  const [one, two] = [await member('Lone' + stamp), await member('Ltwo' + stamp)];
+  const table = { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText: '60 Mountain' };
+  await one.call('createTable', { ...table, vsAi: true, life: 200 });
+  const made = await one.call('createTable', table);
+  let joined; for (let i = 0; i < 12 && !joined?.value?.joined; i++) { joined = await two.call('joinTable', { tableId: made.value?.table.id, deckText: '60 Mountain' }); if (!joined.value?.joined) await sleep(500); }
+  await one.call('startMatch', { tableId: made.value?.table.id });
+  let g; for (let i = 0; i < 40 && !g; i++) { await sleep(250); g = two.events.find((e) => e.type === 'START_GAME')?.payload.gameId; }
+  for (const c of [one, two]) await c.call('gameJoin', { gameId: g });
+  for (let i = 0; i < 16; i++) { await sleep(250); for (const c of [one, two]) { const q = c.events.filter((e) => e.type === 'GAME_TARGET' && !e.done).at(-1); if (q) { q.done = true; await c.call('playerUUID', { gameId: g, value: q.payload.targets?.[0] }); } } }
+  const lives = two.events.filter((e) => e.payload?.game?.players).at(-1)?.payload.game.players.map((p) => p.life);
+  check('gauntlet life is not brought into a game against a person', lives?.length === 2 && lives.every((l) => l === 20), JSON.stringify(lives));
+  await one.call('playerAction', { gameId: g, action: 'CONCEDE' });
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');

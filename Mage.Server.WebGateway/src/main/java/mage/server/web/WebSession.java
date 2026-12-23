@@ -27,6 +27,7 @@ import mage.server.WebGatewayAccess;
 import org.apache.log4j.Logger;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
@@ -1483,9 +1484,13 @@ final class WebSession {
      */
     private void keepLife(UUID gameId) {
         int life = startLife;
-        startLife = 0;
         try {
-            runningGame(gameId).getPlayers().values().stream().filter(p -> p.getName().equals(userName)).forEach(p -> p.initLife(life));
+            Collection<mage.players.Player> players = runningGame(gameId).getPlayers().values();
+            if (players.stream().filter(mage.players.Player::isHuman).count() > 1) {
+                return; // a game against people, opened while the gauntlet's own game waits: its life is not theirs to bring
+            }
+            startLife = 0;
+            players.stream().filter(p -> p.getName().equals(userName)).forEach(p -> p.initLife(life));
         } catch (RuntimeException e) {
             logger.warn("could not set the starting life of game " + gameId, e);
         }
