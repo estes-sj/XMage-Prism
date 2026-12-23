@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta name="robots" content="noindex" />
+    <title>XMage Prism is down</title>
+    <link rel="icon" type="image/svg+xml" href="/down/icon.svg" />
+    <style>
+      /* the sign-in page's look (webclient/src/styles/shell.css), with every file from /down/: the server cannot help here */
+      @font-face { font-family: 'Xm Display'; font-weight: 400; font-display: swap; size-adjust: 116%; src: url('/down/cormorant-sc-latin-400-normal.woff2') format('woff2'); }
+      @font-face { font-family: 'Xm Display'; font-weight: 600; font-display: swap; size-adjust: 116%; src: url('/down/cormorant-sc-latin-600-normal.woff2') format('woff2'); }
+      @font-face { font-family: 'Xm Text'; font-display: swap; size-adjust: 97%; src: url('/down/inter-latin-400-normal.woff2') format('woff2'); }
+      :root { color-scheme: dark; --gold: #e9c566; --display: 'Xm Display', Georgia, 'Palatino Linotype', serif; }
+      * { box-sizing: border-box; }
+      body { display: grid; grid-template-columns: minmax(0, 560px); align-items: center; min-height: 100vh; min-height: 100dvh; margin: 0; padding: 40px 6vw; color: #e5e9ee; font: 15px/1.5 'Xm Text', system-ui, sans-serif; }
+      /* 8px past the bottom: the picture ends in a dark line */
+      body::before { content: ''; position: fixed; z-index: -1; inset: 0 0 -8px; background: linear-gradient(90deg, #060504f5 0%, #060504c8 38%, #06050440 70%, #06050490 100%), #0b0906 url('/down/nebula.webp') center / cover; }
+      main { display: grid; gap: 16px; }
+      .brand { display: flex; align-items: center; gap: 14px; font: 600 28px var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+      .brand span { font-weight: 400; color: #e5e9ee; }
+      h1 { margin: 6px 0 0; font: 600 clamp(34px, 4.2vw, 54px) / 1.04 var(--display); letter-spacing: 0.01em; color: #f3e7c9; text-wrap: balance; }
+      p { max-width: 46ch; margin: 0; text-wrap: balance; color: #cfc4ac; }
+      .box { display: grid; gap: 14px; padding: 20px; border: 1px solid #ffffff14; border-radius: 12px; background: #0d0b07e6; box-shadow: 0 20px 50px #000a; }
+      button { min-height: 52px; padding: 10px 18px; border: 1px solid #654912; border-radius: 12px; background: linear-gradient(180deg, #e9c566, #b98a2c); color: #221804; font: 600 22px var(--display); cursor: pointer; }
+      button:hover { background: #e9c566; }
+      :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      a { color: var(--gold); }
+      @media (max-width: 900px) { body { padding: 32px 18px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand"><img src="/down/icon.svg" alt="" width="44" height="44" /><div>XMage <span>Prism</span></div></div>
+      <h1>The server is down.</h1>
+      <p>XMage Prism is not answering right now. It may be restarting, or something broke.</p>
+      <div class="box">
+        <p id="state" role="status">This page checks every 20 seconds and takes you back in when the server answers.</p>
+        <button type="button" id="retry">Try again now</button>
+      </div>
+      <p><a href="https://estes-sj.github.io/xmage-prism/">Documentation</a></p>
+    </main>
+    <script>
+      const state = document.getElementById('state')
+      async function check() {
+        try {
+          const res = await fetch('/healthz', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+          // the down page stands at the address the player asked for, so a reload goes there, invite links too
+          if (res.ok) return location.pathname.startsWith('/down/') ? location.replace('/') : location.reload()
+        } catch {
+          // still down
+        }
+        state.textContent = `Still down at ${new Date().toLocaleTimeString()}. Checking again soon.`
+      }
+      setInterval(check, 20000)
+      document.getElementById('retry').onclick = () => {
+        state.textContent = 'Checking…'
+        check()
+      }
+    </script>
+  </body>
+</html>
