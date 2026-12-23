@@ -1050,7 +1050,8 @@ final class WebSession {
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 if (remote == null) ServerLimits.checkComputers(managers, 1);
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), forTable(table, deck), "");
+                boolean ok = remote == null ? fillSeat(table, kind, aiSkill(payload, kind), deck)
+                        : server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
@@ -1934,6 +1935,34 @@ final class WebSession {
             }
         }
         throw new IllegalStateException("Could not make a random deck that is legal for " + deckType + ", pick a deck for the computer.");
+    }
+
+    /** Seats a computer at the player's own table; a seat opened for a person is handed over when none waits for a computer. */
+    private boolean fillSeat(UUID tableId, PlayerType kind, int skill, DeckCardLists deck) throws Exception {
+        mage.game.Table table = managers.tableManager().getTable(tableId);
+        if (table == null || !server.tableIsOwner(sessionId, mainRoom(), tableId)) {
+            throw new IllegalArgumentException("Only the table's owner can add a computer.");
+        }
+        if (!BotRegistry.BOTS.mayJoin(tableId, this)) {
+            throw new IllegalArgumentException("That seat is held for a bot.");
+        }
+        // the engine removes the table when its owner brings an illegal deck, so it is refused here first
+        requireValid(deck, table.getDeckType(), "The computer's deck");
+        String name = aiName(mainRoom(), tableId);
+        // joins lock the controller too: nobody takes the seat between the look and the change
+        synchronized (managers.tableManager().getController(tableId).orElseThrow(() -> new IllegalArgumentException("That table is gone."))) {
+            mage.game.Seat given = table.getNextAvailableSeat(kind) == null ? java.util.Arrays.stream(table.getSeats())
+                    .filter(s -> s.getPlayer() == null).findFirst().orElse(null) : null;
+            PlayerType before = given == null ? null : given.getPlayerType();
+            if (given != null) given.setPlayerType(kind);
+            boolean ok = false;
+            try {
+                ok = server.roomJoinTable(sessionId, mainRoom(), tableId, name, kind, skill, DeckSupport.forType(deck, table.getDeckType()), "");
+            } finally {
+                if (!ok && given != null) given.setPlayerType(before);
+            }
+            return ok;
+        }
     }
 
     /** See DeckSupport.forType; a table of another server keeps the deck as it is. */

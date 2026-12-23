@@ -245,6 +245,18 @@ let finished;
   check('the old password is dead', !s.value?.connected, s.message);
 }
 
+// ---- 11. a computer for a seat that was opened for a person ----
+{
+  const host = await guest('host' + stamp), stranger = await guest('strn' + stamp), deckText = '60 Mountain';
+  const made = await host.call('createTable', { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: ['HUMAN'], vsAi: false });
+  const tableId = made.value.table.id;
+  check('a stranger cannot seat a computer at a table', !(await stranger.call('addAi', { tableId, deckText })).ok);
+  const bad = await host.call('addAi', { tableId, deckText: '1 Mountain' });
+  const filled = await host.call('addAi', { tableId, deckText });
+  check('an illegal computer deck is refused and the table stays', !bad.ok && filled.value?.joined === true, bad.message);
+  await host.call('removeTable', { tableId });
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');
