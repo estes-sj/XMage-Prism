@@ -49,9 +49,9 @@ test('a new layout glides: cards start from where they lay and end in place, and
   await open(page)
   const card = page.locator('[data-testid=seat-theirs] .battlefield .card-tile').first()
   const id = await card.getAttribute('data-card-id')
-  const before = (await card.boundingBox())!
-  // the first frame of the glide, held still
-  const first = await page.evaluate((id) => new Promise<{ x: number; y: number; moves: boolean }>((done) => {
+  // the first frame of the glide, held still; where the card lay is read in the same breath, as late pictures move the row
+  const { before, ...first } = await page.evaluate((id) => new Promise<{ x: number; y: number; moves: boolean; before: DOMRect }>((done) => {
+    const before = document.querySelector(`.battlefield [data-card-id="${id}"]`)!.getBoundingClientRect().toJSON()
     const select = document.querySelector<HTMLSelectElement>('[data-testid=layout-select]')!
     select.value = 'grid'
     select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -61,7 +61,7 @@ test('a new layout glides: cards start from where they lay and end in place, and
       // a slow browser is some way into it by now
       for (const a of glides) a.currentTime = 0
       const r = el.getBoundingClientRect()
-      done({ x: r.x + r.width / 2, y: r.y + r.height / 2, moves: glides.length > 0 })
+      done({ x: r.x + r.width / 2, y: r.y + r.height / 2, moves: glides.length > 0, before })
     })
   }), id)
   expect(first.moves).toBe(true)

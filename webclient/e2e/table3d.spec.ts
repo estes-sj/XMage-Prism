@@ -5,7 +5,7 @@ import { expect, test } from './test'
 // so these tests turn the override on. Cards on the canvas are found through window.__table3d.
 
 async function open(page: Page, fixture = 'board', query = '') {
-  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await page.addInitScript(() => location.protocol === 'about:' || localStorage.setItem('xmage.force3d', '1'))
   await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}?noprompt${query}`)
   await expect(page.getByTestId('board')).toBeVisible()

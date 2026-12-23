@@ -20,6 +20,7 @@ async function everyScreen(page: Page, prefix: string) {
 for (const [what, value] of [['null', 'null'], ['a list', '[]'], ['a list of nothing', '[null]'], ['an object', '{"a":null}'], ['a number', '5'], ['half a save', '{"ui":{"cardSc']] as const) {
   test(`every kept value is ${what}: sign-in, lobby and deck editor still open`, async ({ page }) => {
     await page.addInitScript(([keys, v]) => {
+      if (location.protocol === 'about:') return
       for (const k of keys as string[]) localStorage.setItem(k, v as string)
     }, [KEYS, value] as const)
     await everyScreen(page, 'bad')
@@ -33,7 +34,7 @@ const OLD = {
 
 test('the settings and decks of 0.8.0 are kept', async ({ page }) => {
   await page.addInitScript((old) => {
-    if (localStorage.getItem('xmage.decks.v2')) return
+    if (location.protocol === 'about:' || localStorage.getItem('xmage.decks.v2')) return
     localStorage.setItem('xmage.settings.v1', JSON.stringify(old))
     localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Old burn', text: '4 [M10:146] Lightning Bolt\n20 [M10:242] Mountain', cards: 24, updated: 1 }]))
   }, OLD)
