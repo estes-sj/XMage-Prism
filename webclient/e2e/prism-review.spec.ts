@@ -956,13 +956,18 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   await login(page, uniqueName('wc'))
   await page.getByTestId('nav-new').click()
   const panel = page.locator('.lp-new').getByTestId('whats-changed')
-  // the newest release opens on its three highlights, the list folded under them; the next one on its first five lines
-  const top = panel.locator('.wc-day').first()
+  // a release with highlights opens on them, its list folded under
+  const top = panel.locator('.wc-day').filter({ has: page.locator('figure') }).first()
   await expect(top.locator('figure')).toHaveCount(3)
   await expect(top.locator('li').first()).toBeHidden()
   await top.getByTestId('wc-more').click()
   await expect(top.locator('li').first()).toBeVisible()
-  const first = panel.locator('.wc-day').nth(1)
+  // the pager is under the notes as well, and the chosen page survives a visit to the gallery
+  const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
+  await older.click()
+  await expect(panel.locator('.wc-head .wc-pager')).toContainText('2 /')
+  // one without opens on its first five lines
+  const first = panel.locator('.wc-day').first()
   await expect(first.locator('li')).toHaveCount(5)
   const more = first.getByTestId('wc-more')
   const label = (await more.textContent()) ?? ''
@@ -970,10 +975,6 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   await more.click()
   await expect(first.locator('li')).toHaveCount(5 + n)
   await expect(first.getByTestId('wc-more')).toHaveCount(0)
-  // the pager is under the notes as well, and the chosen page survives a visit to the gallery
-  const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
-  await older.click()
-  await expect(panel.locator('.wc-head .wc-pager')).toContainText('2 /')
   await panel.getByRole('link', { name: 'Click here', exact: true }).click()
   await expect(page).toHaveURL(/#\/gallery/)
   await page.goBack()

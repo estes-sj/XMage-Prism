@@ -62,6 +62,9 @@ function readView(page: Page): Promise<View> {
   })
 }
 
+/** the game may end between looking and clicking, and then the button never comes: give up and look again */
+const CLICK = { timeout: 5_000 }
+
 /**
  * Plays one step for this player if the engine is waiting for them: keeps the opening hand, picks themselves to
  * go first (or any highlighted target, such as a card to discard), plays lands, casts the commander from the command zone, pays with untapped lands, and otherwise passes.
@@ -74,13 +77,13 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
   switch (view.kind) {
     case 'GAME_ASK':
       // the right-hand button answers no: "Keep" for the mulligan question
-      await page.getByTestId('ask-right').click()
+      await page.getByTestId('ask-right').click(CLICK)
       return
     case 'GAME_TARGET':
-      if (view.selfTarget) await mine.locator('.player-panel.hl-target .pp-head').click()
-      else if (view.listCard) await page.locator('[data-testid=card-list-dialog] .card-tile').first().click() // e.g. which trigger goes first
-      else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click() // e.g. discard down to seven
-      else await page.getByTestId('done').click()
+      if (view.selfTarget) await mine.locator('.player-panel.hl-target .pp-head').click(CLICK)
+      else if (view.listCard) await page.locator('[data-testid=card-list-dialog] .card-tile').first().click(CLICK) // e.g. which trigger goes first
+      else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click(CLICK) // e.g. discard down to seven
+      else await page.getByTestId('done').click(CLICK)
       return
     case 'GAME_SELECT':
       if (options.attack && view.step === 'ATK' && view.attacker) {
@@ -88,14 +91,14 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
         attacked.set(page, done)
         if (!done.has(view.turn ?? '')) {
           done.add(view.turn ?? '')
-          await mine.locator('.battlefield .card-tile.hl-playable[data-types~="Creature"]').first().click()
+          await mine.locator('.battlefield .card-tile.hl-playable[data-types~="Creature"]').first().click(CLICK)
           return
         }
       }
-      if (view.commander) await mine.locator('.command-zone .card-tile.hl-playable').first().click()
+      if (view.commander) await mine.locator('.command-zone .card-tile.hl-playable').first().click(CLICK)
       else if (view.land) await page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first().dispatchEvent('click')
       // the quick pass would also skip the attackers step, so a page that wants to attack passes one step at a time
-      else if (options.attack) await page.getByTestId('done').click()
+      else if (options.attack) await page.getByTestId('done').click(CLICK)
       else await skip(page, /To your turn/)
       return
     case 'GAME_PLAY_MANA':
@@ -107,12 +110,12 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
           const best = (list: HTMLElement[]) => list.sort((a, b) => Number(getComputedStyle(b).zIndex) - Number(getComputedStyle(a).zIndex))[0]
           return (best(lands.filter((l) => l.dataset.name === 'Mountain')) ?? best(lands))?.dataset.cardId
         })
-        if (id) await page.locator(`[data-card-id="${id}"]`).first().click()
+        if (id) await page.locator(`[data-card-id="${id}"]`).first().click(CLICK)
       }
-      else await prompt.getByRole('button', { name: 'Cancel' }).click()
+      else await prompt.getByRole('button', { name: 'Cancel' }).click(CLICK)
       return
     case 'GAME_CHOOSE_ABILITY':
-      await page.locator('[data-testid=ability-dialog] .choice-list button').first().click()
+      await page.locator('[data-testid=ability-dialog] .choice-list button').first().click(CLICK)
       return
     default:
       await prompt.getByRole('button', { name: 'Cancel' }).click({ timeout: 1000 })
