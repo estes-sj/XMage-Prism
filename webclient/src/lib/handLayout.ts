@@ -23,14 +23,15 @@ export function handLayout(n: number, width: number, row: number, focus: number 
   const MIN = 3
   const [fixedL, fixedR, looseL, looseR] = [sum(0, focus), sum(focus), count(0, focus), count(focus)]
   const free = row - width
-  if (fixedL + fixedR + (looseL + looseR) * MIN > free) return evenLefts
-  // the focused card stays where the even layout has it, so it stays under the pointer, as far as the room allows
-  const at = Math.min(Math.max(evenLefts[focus], fixedL + looseL * MIN), free - fixedR - looseR * MIN)
-  const left = looseL ? at : fixedL
-  const shareL = looseL ? (at - fixedL) / looseL : 0
-  const shareR = looseR ? (free - left - fixedR) / looseR : 0
+  const [needL, needR] = [fixedL + looseL * MIN, fixedR + looseR * MIN]
+  if (needL + needR > free) return evenLefts
+  // the focused card stays where the even layout has it, as far as the room allows, and always under the pointer, which is
+  // somewhere in the card's even step: else a click there would take its neighbour
+  const at = Math.min(Math.max(Math.min(Math.max(evenLefts[focus], needL), free - needR), (focus + 1) * even - width), evenLefts[focus])
+  // near an end there may be less room than the neighbours want: they give way evenly
+  const step = (s: number | null, room: number, need: number, fixed: number, loose: number) => (room < need ? ((s ?? MIN) * room) / need : (s ?? (room - fixed) / loose))
   const lefts = [0]
-  steps.forEach((s, i) => lefts.push(lefts[i] + (s ?? (i < focus ? shareL : shareR))))
+  steps.forEach((s, i) => lefts.push(lefts[i] + (i < focus ? step(s, at, needL, fixedL, looseL) : step(s, free - at, needR, fixedR, looseR))))
   return lefts
 }
 

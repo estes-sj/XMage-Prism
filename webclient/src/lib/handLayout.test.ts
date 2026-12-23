@@ -16,7 +16,8 @@ describe('handLayout', () => {
     for (const focus of [0, 1, 20, 38, 39]) {
       const lefts = handLayout(40, 140, 1100, focus)
       if (focus < 39) expect(lefts[focus + 1] - lefts[focus]).toBeCloseTo(140)
-      if (focus > 0) expect(lefts[focus] - lefts[focus - 1]).toBeCloseTo(140)
+      // by the left end there is no room for the neighbour: the card under the pointer comes first
+      if (focus > 1) expect(lefts[focus] - lefts[focus - 1]).toBeCloseTo(140)
       expect(lefts[39] + 140).toBeLessThanOrEqual(1100.001)
       for (let i = 1; i < 40; i++) expect(lefts[i]).toBeGreaterThan(lefts[i - 1])
     }
@@ -25,6 +26,16 @@ describe('handLayout', () => {
   it('keeps the focused card where the even layout has it, under the pointer', () => {
     const even = handLayout(40, 140, 1100, null)
     expect(handLayout(40, 140, 1100, 20)[20]).toBeCloseTo(even[20])
+  })
+
+  it('puts the focused card under the pointer all along the row, so a click takes the card that is raised', () => {
+    for (const [n, width, row] of [[20, 93, 766], [20, 147, 766], [60, 64, 766], [40, 140, 1100], [12, 160, 1328]]) {
+      for (let x = 0; x < row; x++) {
+        const focus = handFocus(n, width, row, x)!
+        const left = handLayout(n, width, row, focus)[focus]
+        expect(x >= left - 0.001 && x <= left + width + 0.001, `card ${focus} of ${n} at ${left}, pointer at ${x}`).toBe(true)
+      }
+    }
   })
 
   it('does not spread cards that do not cover each other, nor bring any closer than even', () => {
