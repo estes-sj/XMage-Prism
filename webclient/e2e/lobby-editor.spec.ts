@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test'
+import { CHANGES } from '../src/changelog'
 import { expect, test } from './test'
 import { editorMenu, login, newDuel, uniqueName } from './helpers'
 
@@ -18,10 +19,12 @@ async function importDeck(page: Page, lines: string[]) {
 
 test("What's changed lists versions, newest first, with fixes and features marked", async ({ page }) => {
   await login(page, uniqueName('chg'))
-  const panel = page.getByTestId('whats-changed')
-  await expect(panel).toContainText('0.9.0')
-  const text = (await panel.textContent()) ?? ''
-  if (text.includes('0.8.0')) expect(text.indexOf('0.9.0')).toBeLessThan(text.indexOf('0.8.0'))
+  await page.getByTestId('nav-new').click()
+  const heads = page.getByTestId('whats-changed').locator('.wc-day h3')
+  await expect(heads).toHaveCount(2)
+  const shown = (await heads.allTextContents()).map((t) => t.match(/v([\d.]+)/)![1])
+  expect(shown).toEqual(CHANGES.slice(0, 2).map((c) => c.version))
+  expect(shown[0].localeCompare(shown[1], undefined, { numeric: true })).toBe(1)
 })
 
 test('More filters folds the rarely used table filters away', async ({ page }) => {

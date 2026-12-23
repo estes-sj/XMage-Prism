@@ -228,6 +228,81 @@ test('all eight mats and sleeves show on both seats, move, and hold still while 
   expect(await drawn()).toEqual(still)
 })
 
+test('a watcher sees the looks both players chose, not their own', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { mat: 'prism', sleeve: 'prism' } })))
+  await demo(page, 'board')
+  await expect(page.locator('.seat.mine')).toHaveAttribute('data-mat', 'prism')
+  await change(page, "g.watching = true; g.looks = Object.fromEntries(s.players.map((p) => [p.name, { sleeve: 'tide', mat: p.you ? 'ember' : 'frost' }]))")
+  await expect(page.locator('.seat.mine')).toHaveAttribute('data-mat', 'ember')
+  await expect(page.locator('.seat.theirs').first()).toHaveAttribute('data-mat', 'frost')
+})
+
+test('a foil card shines on the flat board and only that card, until it is taken off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { foils: ['Grizzly Bears'] } })))
+  await demo(page, 'board')
+  const names = () => page.locator('.battlefield .card-tile:has(.foil-sheen)').evaluateAll((els) => [...new Set(els.map((e) => (e as HTMLElement).dataset.name))])
+  await expect.poll(names).toEqual(['Grizzly Bears'])
+  const sheen = page.locator('.battlefield .foil-sheen').first()
+  await page.mouse.move(200, 200)
+  await expect.poll(() => sheen.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--fx'))).not.toBe('')
+  const before = await sheen.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--fx'))
+  await page.mouse.move(900, 300)
+  await expect.poll(() => sheen.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--fx')), 'the light follows the pointer').not.toBe(before)
+})
+
+test('the 3D table shows every mat, moves it, holds still during a question, and draws a foil', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'headless Firefox cannot draw 3D')
+  test.setTimeout(120_000)
+  // the harness turns animations off at every load, so these settings are written after it
+  await page.addInitScript(() => {
+    const u = sessionStorage.getItem('test.ui')
+    if (u) localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: JSON.parse(u) }))
+  })
+  const ui = (patch: Record<string, unknown>) => page.evaluate((u) => sessionStorage.setItem('test.ui', JSON.stringify(u)), { view: '3d', animations: true, ...patch })
+  const show = async (patch: Record<string, unknown>) => {
+    await ui(patch)
+    await page.reload()
+    await page.waitForFunction(() => !!window.__table3d, null, { timeout: 20_000 })
+    await page.waitForTimeout(1500)
+  }
+  const frames = () => page.evaluate(() => window.__table3d!.stats().frames)
+  const canvas = page.getByTestId('table3d').locator('canvas')
+  await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
+  await demo(page, 'board')
+
+  // still pictures: each mat looks unlike the one before it
+  let last = Buffer.alloc(0)
+  for (const mat of ['', 'prism', 'ember', 'tide', 'grove', 'dusk', 'dawn', 'forge', 'frost']) {
+    await show({ mat, sleeve: mat, livingMats: false })
+    const shot = await canvas.screenshot(process.env.SHOTS ? { path: `${process.env.SHOTS}/mat3d-${mat || 'none'}.png` } : {})
+    expect(shot.equals(last), `${mat || 'no mat'} looks different`).toBe(false)
+    last = shot
+  }
+  await show({ mat: 'tide', livingMats: true })
+  const from = await frames()
+  await expect.poll(frames, 'a living mat draws on').toBeGreaterThan(from + 3)
+  await change(page, "g.prompt = { type: 'GAME_ASK', event: { message: 'Pay 2 life?', options: {} } }")
+  await page.waitForTimeout(1500)
+  const still = await frames()
+  await page.waitForTimeout(1000)
+  expect((await frames()) - still, 'frames drawn while a question is open').toBeLessThan(3)
+
+  // the same card without foil twice, then with it; no motion, and drawn until nothing changes any more
+  const card = async (foils: string[]) => {
+    await show({ livingMats: false, animations: false, foils })
+    await expect.poll(async () => { const f = await frames(); await page.waitForTimeout(1000); return (await frames()) === f }, { timeout: 20_000, intervals: [0] }).toBe(true)
+    const at = await page.evaluate(() => {
+      const me = (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => p.you)
+      return window.__table3d!.screenOf(me.battlefield.find((c: any) => c.name === 'Grizzly Bears').id)!
+    })
+    const name = foils.length ? 'on' : 'off'
+    return page.screenshot({ clip: { x: at.x - 25, y: at.y - 25, width: 50, height: 50 }, ...(process.env.SHOTS && { path: `${process.env.SHOTS}/foil3d-${name}.png` }) })
+  }
+  const plain = await card([])
+  expect((await card([])).equals(plain), 'without foil the card is the same twice').toBe(true)
+  expect((await card(['Grizzly Bears'])).equals(plain), 'foil changes the card').toBe(false)
+})
+
 test.describe('when the page breaks', () => {
   test.use({ allowErrors: /error|players|TypeError|HTTP/i })
 
