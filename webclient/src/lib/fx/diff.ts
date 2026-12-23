@@ -18,7 +18,7 @@ export type FxEvent =
    */
   | { kind: 'enter'; id: string; card: Card; playerId: string; from: 'stack' | 'hand' | 'other'; legendary: boolean; was: string | null; grave?: string; copyOf?: string }
   /** `sacrificed` when the log says its controller sacrificed it; `cause` what killed it, where the update shows it */
-  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean; cause?: 'fire' | 'blade' | 'touch' }
+  | { kind: 'leave'; id: string; card: Card; playerId: string; to: LeaveTo; sacrificed?: boolean; cause?: Killer }
   /** a permanent went to another player's battlefield (control changed), keeping its id */
   | { kind: 'control'; id: string; card: Card; from: string; to: string }
   /** a player scried or surveilled (from the game log: a scry changes nothing the table shows) */
@@ -50,7 +50,7 @@ export type FxEvent =
   /** a permanent became tapped */
   | { kind: 'tap'; id: string; playerId: string }
   /** combat damage is being dealt: each attacker and what it hits, in combat order */
-  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card>; how?: Record<string, Keywords> }
+  | { kind: 'strike'; first: boolean; hits: { attacker: string; target: string }[]; cards: Record<string, Card>; how?: Record<string, Keywords>; styles?: Record<string, Style> }
   /** what that damage did, for the summary beside the table */
   | { kind: 'damage'; summary: Summary; turn: number }
   /** a spell was countered (`how` countered) or lost its targets (fizzled): the log says so, the table only shows it gone */
@@ -86,7 +86,14 @@ export type FxEvent =
   /** the player who just had a turn takes another */
   | { kind: 'extraTurn'; playerId: string }
   /** many permanents left at once (a board wipe): one event, so a full board still plays */
-  | { kind: 'wipe'; cards: Left[] }
+  /** a vehicle became a creature, crewed by those that tapped for it in this update */
+  | { kind: 'crew'; id: string; by: string[] }
+  /** cards exiled off a library by cascade, in order: the last one is the spell found */
+  | { kind: 'cascade'; playerId: string; cards: Card[] }
+  /** a player lost by something other than life, as the log tells it */
+  | { kind: 'lost'; playerId: string; how: 'poison' | 'decked' }
+  /** `as` the way it goes, by the spell behind it */
+  | { kind: 'wipe'; cards: Left[]; as?: WipeAs }
   /** many tokens arrived at once */
   | { kind: 'tokens'; cards: { id: string; card: Card; playerId: string }[] }
 
@@ -96,6 +103,49 @@ export interface Keywords {
   deathtouch?: boolean
   trample?: string
   lifelink?: string
+}
+
+/** the shape damage takes: lightning, or the way of the spell's colour */
+export type Element = 'bolt' | 'fire' | 'ice' | 'thorns' | 'shadow' | 'light'
+/** how a wipe goes over the table: a wall of fire, a flood, judgement from above or a hole in the middle */
+export type WipeAs = 'fire' | 'ice' | 'light' | 'void'
+/** what killed a permanent, for the way it dies */
+export type Killer = 'blade' | 'touch' | Exclude<Element, 'bolt'>
+
+const BY_COLOR: Record<string, Element> = { R: 'fire', U: 'ice', G: 'thorns', B: 'shadow', W: 'light' }
+const LETTERS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }
+/** the first colour of a spell, or of what an ability came from */
+const colorOf = (card: Card) => {
+  const c = card.colors?.[0] ?? card.source?.colors?.[0]
+  return c ? (LETTERS[c.toLowerCase()] ?? c) : null
+}
+
+/** damage looks like its name when that says so (Lightning Bolt, Fireball, Frost Bite), else like its colour */
+export function elementOf(card: Card): Element {
+  const name = card.name.toLowerCase()
+  if (/lightning|\bbolt|shock|thunder|spark|storm/.test(name)) return 'bolt'
+  if (/fire|flame|burn|blaze|lava|magma|inferno/.test(name)) return 'fire'
+  if (/frost|\bice|icy|snow|freez/.test(name)) return 'ice'
+  return BY_COLOR[colorOf(card) ?? ''] ?? 'bolt'
+}
+
+/** how a wipe goes: a bounce is a flood and an exile a hole in the middle, the rest by colour; combat has no spell behind it */
+function wipeAs(cards: Left[], by: { card: Card } | undefined): WipeAs | undefined {
+  if (!by) return undefined
+  const most = (to: LeaveTo) => cards.filter((c) => c.to === to).length * 2 > cards.length
+  if (most('hand')) return 'ice'
+  if (most('exile')) return 'void'
+  return ({ R: 'fire', U: 'ice', W: 'light', G: 'fire' } as const)[colorOf(by.card) as 'R'] ?? 'void'
+}
+
+/** how an attacker comes in, by the keyword that shows most */
+export type Style = 'flying' | 'haste' | 'double' | 'sneak'
+
+function styleOf(c: Card): Style | null {
+  if (hasKeyword(c, 'double strike')) return 'double'
+  if (/can't be blocked/i.test(c.rules.join()) || ['shadow', 'fear', 'intimidate', 'skulk', 'horsemanship'].some((k) => hasKeyword(c, k))) return 'sneak'
+  if (hasKeyword(c, 'haste') && c.permanent?.summoningSick) return 'haste'
+  return hasKeyword(c, 'flying') ? 'flying' : null
 }
 
 export type LeaveTo = 'graveyard' | 'exile' | 'hand' | 'command' | 'other'
@@ -114,9 +164,16 @@ const COMBAT_WIPE_AT = 12
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
 const EARLY_STEPS = new Set(['UNTAP', 'UPKEEP', 'DRAW'])
 
+/** the ways to lose that the life total does not show, by the engine's words for them */
+const LOST = [['poison', '10 or more poison counters'], ['decked', 'drawing from an empty library']] as const
+
 export function diffGame(prev: Game | null, next: Game | null, log: string[] = []): FxEvent[] {
-  if (!prev || !next || prev === next) return []
-  const out: FxEvent[] = []
+  if (!prev || !next) return []
+  // the line may come with a table that has not changed, and who won is told after it
+  const last = log.slice(-5).map((l) => l.replace(/<[^>]*>/g, ''))
+  const lost: FxEvent[] = next.players.flatMap((p) => LOST.flatMap(([how, words]) => (last.some((l) => l.startsWith(`${p.name} lost the game due`) && l.includes(words)) ? [{ kind: 'lost', playerId: p.id, how } as const] : [])))
+  if (prev === next) return lost
+  const out: FxEvent[] = lost
   const prevField = battlefieldIndex(prev.players)
   const nextField = battlefieldIndex(next.players)
   const prevStack = new Set(prev.stack.map((c) => c.id))
@@ -165,6 +222,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const now = card.permanent?.attachedTo || null
     if (now && now !== was) out.push({ kind: 'attach', id, card, from: was, to: now })
     const face = (c: Card) => `${!!c.permanent?.transformed}${!!c.permanent?.flipped}`
+    if (card.subtypes.includes('Vehicle') && card.types.includes('Creature') && !before.card.types.includes('Creature'))
+      out.push({ kind: 'crew', id, by: player.battlefield.filter((c) => c.id !== id && c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped === false).map((c) => c.id) })
     if (face(card) !== face(before.card) || (before.card.faceDown && !card.faceDown)) out.push({ kind: 'transform', id, card, playerId: player.id })
   }
 
@@ -206,6 +265,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (!before) continue
     if (p.life !== before.life && begun(prev)) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
     counterChanges(p.id, before.counters, p.counters, out)
+    const fled = p.exile.filter((c) => !before.exile.some((o) => o.id === c.id) && !prevField.has(c.id))
+    if (fled.length && before.libraryCount - p.libraryCount >= fled.length && [...prev.stack, ...next.stack].some((c) => (c.ability || c.source) && /\bcascade\b/i.test([...c.rules, c.abilityRule ?? ''].join()))) out.push({ kind: 'cascade', playerId: p.id, cards: fled })
     // cards left the library and the hand grew (or a hidden hand did): a draw
     const taken = Math.max(0, before.libraryCount - p.libraryCount)
     // before the first turn (no one's turn yet) cards that leave your hand go back for a mulligan, and new ones are
@@ -318,7 +379,8 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
         }
         if (Object.keys(k).length) how[attacker] = k
       }
-      out.push({ kind: 'strike', first, hits, cards, ...(Object.keys(how).length && { how }) })
+      const styles = Object.fromEntries(hits.flatMap(({ attacker }) => (cards[attacker] && styleOf(cards[attacker]) ? [[attacker, styleOf(cards[attacker])!]] : [])))
+      out.push({ kind: 'strike', first, hits, cards, ...(Object.keys(how).length && { how }), ...(Object.keys(styles).length && { styles }) })
       out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
     }
   }
@@ -326,12 +388,12 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
 }
 
 /** what killed a permanent: combat (deathtouch leaves its own mark), or a spell of this update that burns or destroys */
-function causeOf(id: string, card: Card, prev: Game, next: Game, prevField: ReturnType<typeof battlefieldIndex>, out: FxEvent[]): 'fire' | 'blade' | 'touch' | undefined {
+function causeOf(id: string, card: Card, prev: Game, next: Game, prevField: ReturnType<typeof battlefieldIndex>, out: FxEvent[]): Killer | undefined {
   const foes = DAMAGE_STEPS.has(next.step) ? prev.combat.flatMap((g) => (g.attackers.includes(id) ? g.blockers : g.blockers.includes(id) ? g.attackers : [])) : []
   if (foes.length) return foes.some((f) => prevField.get(f) && hasKeyword(prevField.get(f)!.card, 'deathtouch')) ? 'touch' : 'blade'
   const spell = out.find((e): e is Extract<FxEvent, { kind: 'resolve' }> => e.kind === 'resolve' && (e.targets.includes(id) || e.mass))
-  if (spell?.look === 'damage') return 'fire'
-  if (spell?.look === 'destroy') return 'blade'
+  if (spell?.look === 'damage') return elementOf(spell.card) === 'bolt' ? 'fire' : (elementOf(spell.card) as Killer)
+  if (spell?.look === 'destroy' || spell?.look === 'fight') return 'blade'
   // shrunk away: -1/-1 effects take its toughness and nothing else touched it
   return spell && card.types.includes('Creature') && /-\d+\/-\d+|-x\/-x/i.test(spell.card.rules.join()) ? 'touch' : undefined
 }
@@ -385,7 +447,11 @@ function aggregate(out: FxEvent[]): FxEvent[] {
   const swarm = tokens.length >= WIPE_AT
   if (!wipe && !swarm) return out
   const kept = out.filter((e) => !(wipe && e.kind === 'leave') && !(swarm && e.kind === 'enter' && e.card.token))
-  if (wipe) kept.push({ kind: 'wipe', cards: leaves.map(({ id, card, playerId, to }) => ({ id, card, playerId, to })) })
+  if (wipe) {
+    const cards = leaves.map(({ id, card, playerId, to }) => ({ id, card, playerId, to }))
+    const as = strike ? undefined : wipeAs(cards, out.find((e): e is Extract<FxEvent, { kind: 'resolve' }> => e.kind === 'resolve'))
+    kept.push({ kind: 'wipe', cards, ...(as && { as }) })
+  }
   if (swarm) kept.push({ kind: 'tokens', cards: tokens.map(({ id, card, playerId }) => ({ id, card, playerId })) })
   return kept
 }
@@ -433,9 +499,11 @@ export function counteredHow(name: string, log: string[]): 'countered' | 'fizzle
 }
 
 /** how a resolving spell or ability looks, by what its text says it does */
-export type Look = 'damage' | 'destroy' | 'exile' | 'bounce' | 'counter' | 'draw' | 'pump' | 'gain' | 'tutor' | 'flare'
+export type Look = 'wheel' | 'fight' | 'damage' | 'destroy' | 'exile' | 'bounce' | 'counter' | 'draw' | 'pump' | 'gain' | 'tutor' | 'flare'
 
 const LOOKS: [Look, RegExp][] = [
+  ['wheel', /each player[^.]*(discards (their|his or her) hand|shuffles (their|his or her) hand)[^.]*,? then draws/],
+  ['fight', /\bfights? (target|another target|up to one)|\bfight each other\b/],
   ['counter', /\bcounter target\b/],
   ['damage', /\bdeals? (\d+|x|that much|damage equal)[^.]*damage|\bdeals? damage\b/],
   ['destroy', /\bdestroy (target|all|each|up to)\b/],

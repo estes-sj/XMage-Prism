@@ -1,3 +1,5 @@
+import { scoreOf } from '../../../lib/fx/effectSounds'
+import { playMade } from '../../../lib/sounds'
 import { in3d } from './where'
 
 /**
@@ -14,6 +16,8 @@ export interface Beat {
   draw: (g: CanvasRenderingContext2D, t: number, w: number, h: number) => void
   /** waits this many ms before it starts */
   delay?: number
+  /** drawn before the others: a dying card, so what kills it closes in front */
+  under?: boolean
 }
 
 interface Live {
@@ -30,7 +34,9 @@ export const played: string[] = []
 
 /** Starts a beat; `k` scales its time like the flights (a backlog plays at twice the speed, the speed setting). */
 export function addBeat(beat: Beat, k = 1) {
-  live.push({ beat, start: performance.now() + (beat.delay ?? 0), scale: 1000 * k })
+  live[beat.under ? 'unshift' : 'push']({ beat, start: performance.now() + (beat.delay ?? 0), scale: 1000 * k })
+  const score = scoreOf(beat.name)
+  if (score) playMade(score.key, (beat.delay ?? 0) + score.hit * 1000 * k, score.peak)
   played.push(`${beat.name}${in3d() ? ' 3d' : ''}`)
   if (played.length > 30) played.shift()
   wake?.()

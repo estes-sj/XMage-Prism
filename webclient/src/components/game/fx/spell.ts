@@ -1,6 +1,7 @@
 import { MANA, TAU, clamp, eIO, eIn, eOut, lerp, pr, seeded } from '../intro/kit'
 import type { Card } from '../../../protocol/messages'
-import type { Look } from '../../../lib/fx/diff'
+import { elementOf, type Look } from '../../../lib/fx/diff'
+import { strikeWith } from './elements'
 import type { Beat } from './runner'
 import { MOTES, cardPicture, embers, glow, glowText, hash, pilePulse, ring, runeCircle } from './paint'
 import { cardAt, middle, playerAt, squash, zoneAt, type Spot } from './where'
@@ -229,12 +230,13 @@ function lifeOfCard(g: CanvasRenderingContext2D, t: number, s: Spot, img: HTMLIm
 
 export function resolveBeat(p: SpellPlan): Beat {
   const colors = palette(p.card, p.look)
+  const element = elementOf(p.card)
   const seed = hash(p.id)
   const ids = Object.keys(p.targets)
   const live = (id: string): Spot => cardAt(id) ?? playerAt(id) ?? p.targets[id]
   const s0 = p.from
   return {
-    name: `resolve ${p.look}`,
+    name: `resolve ${p.look}${p.look === 'damage' ? ` ${element}` : ''}`,
     dur: 2.3,
     draw(g, t) {
       const s = s0 ?? { ...middle(), w: 70, h: 98 }
@@ -248,6 +250,7 @@ export function resolveBeat(p: SpellPlan): Beat {
         case 'damage':
           tg.forEach((b, i) => {
             const d = i * 0.08
+            if (element !== 'bolt') return strikeWith(g, element, t - d, src, b, seed + i, !cardAt(ids[i]))
             lightning(g, src, b, eOut(pr(t, 0.55 + d, 0.76 + d)), 1 - pr(t, 0.88 + d, 1.08 + d), Math.floor(t * 28) + 3 + i, colors)
             impact(g, b, pr(t, 0.74 + d, 1.2 + d), colors, seed + i)
           })

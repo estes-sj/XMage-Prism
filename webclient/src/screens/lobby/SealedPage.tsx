@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DeckEntry, SetInfo } from '../../protocol/dto'
 import { CardTile } from '../../components/CardTile'
 import { Loading } from '../../components/Loading'
@@ -8,7 +8,9 @@ import { confirmBox } from '../../lib/ask'
 import { ManaSymbol } from '../../lib/richText'
 import { GAMES, isOver, nextGame, playNext, setRun, useRuns, type Run } from '../../lib/runs'
 import { useStore } from '../../state/store'
+import { motionOn } from '../../lib/fx/useFx'
 import { RunMarks, verdict } from './Challenges'
+import { PackOpening } from './PackOpening'
 
 const SIZE = 40
 const GROUPS: [string, string][] = [['W', 'White'], ['U', 'Blue'], ['B', 'Black'], ['R', 'Red'], ['G', 'Green'], ['M', 'Several colours'], ['', 'Colourless'], ['L', 'Lands']]
@@ -90,6 +92,8 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
   const run = useRuns((s) => s.sealed)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const [opening, setOpening] = useState(false)
+  const endOpening = useCallback(() => setOpening(false), [])
   const [over, setOver] = useState<DeckEntry | null>(null)
   const zoomed = useZoom(over?.card ? toCard(over.card) : null)
   const pool = run?.pool
@@ -103,7 +107,7 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
         <button className="link" onClick={onBack}>
           ‹ Back to Play
         </button>
-        <ChooseSet onOpened={(r) => setRun('sealed', r)} />
+        <ChooseSet onOpened={(r) => (setRun('sealed', r), setOpening(motionOn()))} />
       </div>
     )
   const change = (part: Partial<Run>) => setRun('sealed', { ...run, ...part })
@@ -226,6 +230,7 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
         </aside>
       </div>
       {zoomed && <CardZoom card={zoomed} />}
+      {opening && <PackOpening pool={pool} onDone={endOpening} />}
     </div>
   )
 }

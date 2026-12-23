@@ -1,6 +1,8 @@
-import { TAU, clamp, eOut, pr, seeded } from '../intro/kit'
+import { TAU, clamp, eIn, eOut, pr, seeded } from '../intro/kit'
 import type { Card } from '../../../protocol/messages'
-import type { Left, LeaveTo } from '../../../lib/fx/diff'
+import type { Left, LeaveTo, WipeAs } from '../../../lib/fx/diff'
+import { frontAt, wipeSky } from './elements'
+import { burst, fire, puff, shaft } from './pen'
 import type { Beat } from './runner'
 import { MOTES, cardPicture, embers, glow, hash, pilePulse, ring, runeCircle } from './paint'
 import { cardAt, cardEl, in3d, middle, pictureOf, squash, zoneAt, type Spot } from './where'
@@ -23,11 +25,19 @@ const MAX_DRAWN = 120
 /** on the 3D table, how long each wiped card stays before it sinks, so it goes as the wave reaches it (ms) */
 export const sinkAfter = new Map<string, number>()
 
+/** when a wipe of this kind takes a card: the wall passes over it, or light and the hole take them one after another */
+function reach(as: WipeAs, b: Spot, near: number): number {
+  if (as === 'void') return 0.35 + 0.5 * near
+  if (as === 'light') return 0.3 + 0.7 * ((b.x * 0.37 + b.y * 0.11) % 1)
+  for (let t = 0; t < 2; t += 0.04) if (frontAt(as, t, innerWidth) > b.x - b.w / 2) return t
+  return 2
+}
+
 /**
  * Where the cards a wipe takes are and when the wave reaches each, worked out while the page still shows them (they
  * are gone from the board once the update is drawn).
  */
-export function planWipe(cards: Left[], speed: number): WipePlan {
+export function planWipe(cards: Left[], speed: number, as?: WipeAs): WipePlan {
   const o = middle()
   const sq = squash()
   const step = Math.max(1, cards.length / MAX_DRAWN)
@@ -41,7 +51,7 @@ export function planWipe(cards: Left[], speed: number): WipePlan {
   const dist = (b: Spot) => Math.hypot(b.x - o.x, (b.y - o.y) / sq)
   const far = Math.max(1, ...found.map((v) => dist(v.spot)))
   // a card burns when the wave's ring reaches it (the ring grows as eOut over 0.55 to 1.6 s out to far + 160)
-  const victims = found.map((v) => ({ ...v, hit: 0.55 + (1 - Math.cbrt(1 - dist(v.spot) / (far + 160))) * 1.05 }))
+  const victims = found.map((v) => ({ ...v, hit: as ? reach(as, v.spot, dist(v.spot) / far) : 0.55 + (1 - Math.cbrt(1 - dist(v.spot) / (far + 160))) * 1.05 }))
   if (!flat) for (const v of victims) sinkAfter.set(v.id, (v.hit * 1000) / speed)
   return { o, sq, far, victims }
 }
@@ -134,6 +144,71 @@ export function wipeBeat(cards: Left[], plan: WipePlan): Beat {
         embers(g, b, hash(vic.id), vic.hit + 0.05, t)
       })
       for (const [pid, n] of graves) pilePulse(g, zoneAt(pid, 'graveyard'), t, 2.25, `+${n}`)
+    },
+  }
+}
+
+/**
+ * A wipe by a spell, in its own way: a wall of fire crosses the table, a flood carries the cards off, light takes them
+ * up one by one, or a hole in the middle pulls them in. On the 3D table, which sinks its own cards, only the way itself.
+ */
+export function wipeAsBeat(cards: Left[], plan: WipePlan, as: WipeAs): Beat {
+  const { o, victims } = plan
+  const flat = !in3d()
+  const graves = new Map<string, number>()
+  for (const c of cards) if (c.to === 'graveyard') graves.set(c.playerId, (graves.get(c.playerId) ?? 0) + 1)
+  const size = clamp((victims[0]?.spot.h ?? 120) / 165, 0.4, 1.2)
+  const every = Math.max(1, Math.ceil(victims.length / DETAILED))
+  return {
+    name: `wipe ${cards.length} ${as}`,
+    dur: 3,
+    draw(g, t, w, h) {
+      const dark = (as === 'light' || as === 'void' ? 0.5 : 0.25) * eOut(pr(t, 0, 0.4)) * (1 - pr(t, 1.9, 2.6))
+      g.fillStyle = `rgba(5,3,6,${dark})`
+      g.fillRect(0, 0, w, h)
+      if (as === 'light') wipeSky(g, as, t, w, h, o, size, 5)
+      victims.forEach((v, i) => {
+        const b = v.spot
+        const u = t - v.hit
+        const seed = hash(v.id)
+        const rich = i % every === 0
+        if (as === 'fire') {
+          const k = pr(u, 0.02, 0.75)
+          if (flat) cardPicture(g, b, v.img, k, 1, clamp(k * 1.6))
+          if (rich && k > 0 && k < 1) fire(g, b.x, b.y + b.h / 2 - b.h * k, b.w, t, 10, 1 - 0.5 * k, seed, b.h * 0.5)
+        } else if (as === 'ice') {
+          const k = clamp(u / 1.1)
+          if (flat && k < 1) {
+            g.save()
+            g.translate(b.x + b.h * 1.6 * k * k, b.y - b.h * 0.2 * Math.sin(Math.PI * k) + Math.sin(t * 5 + b.x) * 6 * k)
+            g.rotate((seed % 2 ? 1 : -1) * 0.7 * k)
+            cardPicture(g, { ...b, x: 0, y: 0 }, v.img, 0, 1 - pr(k, 0.45, 1))
+            g.restore()
+          }
+        } else if (as === 'light') {
+          const lit = pr(u, 0, 0.25)
+          const k = pr(u, 0.2, 1)
+          if (rich) shaft(g, b.x, b.w * 0.55, b.y + b.h / 2, '#fff1c6', 0.75 * lit * (1 - pr(u, 0.5, 1.1)))
+          if (flat) cardPicture(g, { ...b, y: b.y - b.h * 0.42 * k * k, w: b.w * (1 - 0.1 * k), h: b.h * (1 - 0.1 * k) }, v.img, 0, 1 - k)
+          puff(g, b.x, b.y - b.h * 0.42 * k * k, b.h * 0.75, '#fff6d8', 0.6 * lit * (1 - k))
+          if (rich) burst(g, seed, u - 0.2, b.x, b.y, 16, ['#fffdf0', '#ffe08a'], { v: 120 * size, dir: -1.57, arc: 1.2, z: 5, life: 1.3, w: b.w, h: b.h, spread: 0.5 })
+        } else {
+          const k = eIn(pr(u, 0, 1.05))
+          if (flat && k < 1) {
+            const a = Math.atan2(b.y - o.y, b.x - o.x) + 3.4 * k
+            const d = Math.hypot(b.x - o.x, b.y - o.y) * (1 - k)
+            const z = 1 - 0.93 * k
+            g.save()
+            g.translate(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d)
+            g.rotate(4 * k)
+            g.scale(z * (1 - 0.35 * k), z)
+            cardPicture(g, { ...b, x: 0, y: 0 }, v.img, 0, 1, 0.8 * k)
+            g.restore()
+          }
+        }
+      })
+      if (as !== 'light') wipeSky(g, as, t, w, h, o, size, 5)
+      for (const [pid, n] of graves) pilePulse(g, zoneAt(pid, 'graveyard'), t, 1.9, `+${n}`)
     },
   }
 }

@@ -1,5 +1,7 @@
 import { useSettings } from './useSettings'
 import { synthesizeSound, type SoundKey } from './sound/synth'
+import type { EffectSound } from './sound/effects'
+import { warm, whenMade } from './sound/made'
 import { themeSound } from './sound/table'
 
 /** The original client's sounds, by their file names; callers still name these, the modern pack maps them below. */
@@ -7,11 +9,10 @@ export type Sound = 'OnGameStart' | 'OnPlayerJoined' | 'OnPlayerWon' | 'OnPlayer
 
 type Channel = 'sfx' | 'ui' | 'music'
 
-const MODERN: Record<Sound, SoundKey> = {
-  OnGameStart: 'game_start',
+/** made in the worker, see effects.ts */
+const MADE: Partial<Record<Sound, EffectSound>> = { OnGameStart: 'start', OnPlayerWon: 'vicDrums', OnPlayerLost: 'defCello' }
+const MODERN: Partial<Record<Sound, SoundKey>> = {
   OnPlayerJoined: 'player_join',
-  OnPlayerWon: 'victory',
-  OnPlayerLost: 'defeat',
   OnStackNew: 'stack_cast',
   OnDraw: 'draw',
   OnSkipButton: 'ui_click',
@@ -50,8 +51,10 @@ export const panAt = (x: number) => Math.max(-0.7, Math.min(0.7, ((x / window.in
 export function play(sound: Sound) {
   const ui = useSettings.getState().ui
   if (!ui.sound) return
-  if (ui.soundPack === 'modern') playKey(MODERN[sound])
-  else playFile(sound)
+  if (ui.soundPack !== 'modern') return playFile(sound)
+  const [made, key] = [MADE[sound], MODERN[sound]]
+  if (made) playMade(made)
+  else if (key) playKey(key)
 }
 
 /** Plays a modern sound by its key; the classic pack has no recording for most, so they are silent there. */
@@ -94,6 +97,48 @@ export function playKey(key: SoundKey, delayMs = 0, pan = 0, level = 1) {
   } catch {
     // no audio device, the game works without it
   }
+}
+
+/** a sound still being made when its moment is this long gone is left out */
+const LATE_S = 0.4
+/** the tunes may start later than their moment */
+const TUNES = new Set<EffectSound>(['start', 'vicDrums', 'defCello', 'booster'])
+const lastMade = new Map<EffectSound, number>()
+
+/** Plays an effect's sound so that its moment `peak` (s) is heard in `inMs` ms: it waits, or starts part way in. */
+export function playMade(key: EffectSound, inMs = 0, peak = 0) {
+  const bus = sfxBus()
+  if (!bus) return
+  const now = performance.now()
+  // several of one kind at once are heard once
+  if (now + inMs - (lastMade.get(key) ?? -1000) < 250) return
+  lastMade.set(key, now + inMs)
+  scheduleMade(bus.ctx, bus.out, key, bus.ctx.currentTime + inMs / 1000, peak)
+}
+
+/** The same on the audio clock and any channel, for a score: `peak` seconds of the sound are heard at `at`. */
+export function scheduleMade(ctx: BaseAudioContext, out: AudioNode, key: EffectSound, at: number, peak = 0) {
+  whenMade(key, (buffer, late) => {
+    const lead = at - ctx.currentTime - peak
+    if (lead < -peak - LATE_S && !TUNES.has(key)) return
+    // a tune that was not ready in time plays whole
+    const from = late && TUNES.has(key) ? 0 : Math.max(0, -lead)
+    if (from >= buffer.duration) return
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const fade = ctx.createGain()
+    // one that starts part way in comes up without a click
+    fade.gain.setValueAtTime(from ? 0 : 1, ctx.currentTime)
+    fade.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.03)
+    source.connect(fade).connect(out)
+    source.start(ctx.currentTime + Math.max(0, lead), from)
+    sounding = Math.max(sounding, performance.now() + (Math.max(0, lead) + buffer.duration - from) * 1000)
+  })
+}
+
+/** Has effects' sounds made ahead. */
+export function warmEffects(keys: readonly EffectSound[]) {
+  if (sfxBus()) warm(keys)
 }
 
 const themes = new Map<string, AudioBuffer>()
@@ -150,12 +195,36 @@ function context() {
     master.connect(ctx.destination)
     const gains = { sfx: ctx.createGain(), ui: ctx.createGain(), music: ctx.createGain() }
     for (const g of Object.values(gains)) g.connect(master)
+    room(ctx, gains.sfx, master)
     audio = { ctx, master, gains }
     applyVolumes()
     return audio
   } catch {
     return null
   }
+}
+
+/** how much of the room is heard behind the table's sounds */
+const ROOM = 0.13
+/** One soft room for every table sound: what `from` plays is heard again as the walls give it back, for a second and a half. */
+function room(ctx: AudioContext, from: AudioNode, to: AudioNode) {
+  const n = Math.round(ctx.sampleRate * 1.5)
+  const walls = ctx.createBuffer(2, n, ctx.sampleRate)
+  for (let c = 0; c < 2; c++) {
+    const d = walls.getChannelData(c)
+    let y = 0
+    for (let i = 0; i < n; i++) {
+      const t = i / ctx.sampleRate
+      // its top goes first, as in a room of wood and cloth
+      y += (1 - Math.exp((-2 * Math.PI * (3600 * Math.exp(-t * 2.2) + 300)) / ctx.sampleRate)) * (Math.random() * 2 - 1 - y)
+      d[i] = y * Math.exp(-t * 4.2) * Math.min(1, t / 0.012)
+    }
+  }
+  const hall = ctx.createConvolver()
+  hall.buffer = walls
+  const back = ctx.createGain()
+  back.gain.value = ROOM
+  from.connect(hall).connect(back).connect(to)
 }
 
 function applyVolumes() {
@@ -173,6 +242,8 @@ if (typeof window !== 'undefined') {
   const unlock = () => {
     const a = context()
     if (a && a.ctx.state === 'suspended') a.ctx.resume().catch(() => {})
+    // the first game opens with it
+    warmEffects(['start'])
   }
   window.addEventListener('pointerdown', unlock, { capture: true, passive: true })
   window.addEventListener('keydown', unlock, { capture: true })

@@ -876,3 +876,184 @@ input[type='checkbox']:focus-visible {
   box-shadow: none;
   color: #d8ccb2;
 }
+
+/* keywords at rest: a flier floats, hexproof shimmers, indestructible gleams */
+@media (prefers-reduced-motion: no-preference) {
+  .battlefield .card-tile.rest-flying:not(.tapped, .attacking, .blocking) {
+    animation: rest-float 4.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes rest-float {
+  from { translate: 0 1px; }
+  to { translate: 0 -4px; }
+}
+.rest-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.rest-mark::before {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  opacity: 0;
+}
+.rest-mark.hexproof::before {
+  background: linear-gradient(115deg, transparent 42%, #8fe6c84d 48%, #b9d8ff66 51%, transparent 58%);
+}
+.rest-mark.indestructible {
+  box-shadow: inset 0 0 0 1px #ffe6a34d;
+}
+.rest-mark.indestructible::before {
+  background: linear-gradient(115deg, transparent 46%, #fff1c070 50%, transparent 54%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rest-mark::before {
+    animation: rest-sweep 7s ease-in-out infinite;
+  }
+  .rest-mark.indestructible::before {
+    animation-delay: 2.5s;
+  }
+}
+@keyframes rest-sweep {
+  0%, 60% { transform: translateX(-60%); opacity: 0; }
+  70% { opacity: 1; }
+  90%, 100% { transform: translateX(60%); opacity: 0; }
+}
+
+/* six packs torn open, then the rares turn over */
+.pack-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 20px;
+  overflow: hidden auto;
+  background: radial-gradient(circle at 50% 45%, #2a1c10f5, #080605fa 70%);
+  animation: pack-in 0.25s ease-out;
+}
+@keyframes pack-in {
+  from { opacity: 0; }
+}
+.packs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.4vw, 18px);
+  pointer-events: none;
+}
+.pack {
+  position: relative;
+  flex: 0 1 118px;
+  aspect-ratio: 0.68;
+  animation: pack-shake 0.7s ease-in-out both, pack-drop 0.55s cubic-bezier(0.5, 0, 0.9, 0.5) calc(1.15s + var(--i) * 0.05s) forwards;
+}
+.pack i,
+.pack b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 1px solid #ffdc8f66;
+  background: linear-gradient(115deg, #7a1e14, #e2683a 28%, #8f2418 46%, #ffb765 62%, #6a160e);
+}
+.pack i {
+  inset-block: 14% 0;
+  border-radius: 0 0 5px 5px;
+}
+.pack i::after {
+  content: '';
+  position: absolute;
+  inset: 26% 24%;
+  border: 2px solid #ffe6a3cc;
+  rotate: 45deg;
+  aspect-ratio: 1;
+  height: auto;
+}
+.pack b {
+  top: 0;
+  height: 14%;
+  border-radius: 5px 5px 0 0;
+  transform-origin: 0 100%;
+  animation: pack-tear 0.5s ease-in calc(0.65s + var(--i) * 0.05s) forwards;
+}
+@keyframes pack-shake {
+  0% { transform: translateY(40px); opacity: 0; }
+  30% { transform: none; opacity: 1; }
+  50%, 80% { transform: rotate(1.6deg); }
+  65%, 95% { transform: rotate(-1.6deg); }
+  100% { transform: none; }
+}
+@keyframes pack-tear {
+  30% { transform: rotate(-8deg); }
+  100% { transform: translate(60%, -160%) rotate(50deg); opacity: 0; }
+}
+@keyframes pack-drop {
+  to { transform: translateY(70vh); opacity: 0; }
+}
+.pack-best {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  max-width: min(720px, 94vw);
+}
+.pack-card {
+  --at: calc(1.35s + var(--i) * 0.22s);
+  width: 150px;
+  height: 210px;
+  perspective: 900px;
+  animation: pack-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.1) calc(1.1s + var(--i) * 0.05s) both;
+}
+@keyframes pack-rise {
+  from { transform: translateY(60px) scale(0.6); opacity: 0; }
+}
+.pack-card .turn {
+  position: relative;
+  height: 100%;
+  border-radius: 8px;
+  transform-style: preserve-3d;
+  animation: pack-turn 0.55s ease-in-out var(--at) both, pack-glow 1.2s ease-out calc(var(--at) + 0.3s) both;
+  --glow: #ffd27a;
+}
+.pack-card.mythic .turn {
+  --glow: #ff8a3a;
+}
+.pack-card .turn > * {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.pack-card .card-back {
+  border-radius: 8px;
+  transform: rotateY(180deg);
+}
+@keyframes pack-turn {
+  from { transform: rotateY(180deg); }
+  to { transform: none; }
+}
+@keyframes pack-glow {
+  from { box-shadow: 0 0 0 0 transparent; }
+  30% { box-shadow: 0 0 46px 14px var(--glow); }
+  to { box-shadow: 0 0 16px 1px color-mix(in srgb, var(--glow) 60%, transparent); }
+}
+@media (max-width: 700px) {
+  .pack-best {
+    gap: 8px;
+  }
+  .pack-card {
+    width: 92px;
+    height: 129px;
+  }
+  .pack-card .card-tile {
+    width: 92px !important;
+    height: 129px !important;
+  }
+}

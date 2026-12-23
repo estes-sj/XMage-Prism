@@ -1,3 +1,4 @@
+import { scheduleMade } from '../../../lib/sounds'
 import { MANA, TAU, clamp, eBack, eIn, eIO, eOut, fadeOut, fitCanvas, goldStroke, lerp, makeRunes, mixer, pr, seeded, drawRune, timeline } from './kit'
 
 /** One seat at the start of the game, in roll call order (you first). */
@@ -699,20 +700,11 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
       noise(SLAM - 0.5, CUT - SLAM + 0.52).connect(hp).connect(rgn)
       route(rgn, 1, 0.4)
     }
+    // drums that roll up to the slam, and brass on it
+    scheduleMade(ac, x.bus, 'start', t0 + (SLAM - from) / o.speed, 1.4)
     if (live(SLAM)) {
       const s = SLAM
       x.strike(s, 1, 0.55, 0.045)
-      // brass stab: C and G with a sus2 on top, the filter closing
-      const lp = filt('lowpass', 2600, 1.5)
-      const bg = gain()
-      lp.frequency.setValueAtTime(2600, at(s))
-      lp.frequency.exponentialRampToValueAtTime(380, at(s + 1.4))
-      lp.connect(bg)
-      bg.gain.setValueAtTime(0, at(s))
-      bg.gain.linearRampToValueAtTime(0.5, at(s + 0.015))
-      bg.gain.setTargetAtTime(0, at(s + 0.2), 0.55)
-      route(bg, 0.9, 0.7)
-      for (const f of [65.4, 98, 130.8, 196, 293.7]) for (const dt of [-0.12, 0.12]) osc('sawtooth', f * (1 + dt / 100), s, 2.2).connect(gain(0.09)).connect(lp)
     }
     if (live(OPEN)) {
       const s = OPEN

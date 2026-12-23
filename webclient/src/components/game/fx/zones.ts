@@ -134,7 +134,7 @@ export function commandBeat(b: Spot, img: HTMLImageElement | null, owner: string
 }
 
 /** a card's picture, loading in the background: drawn once it has come (else a plain card face) */
-function pictureFor(card: Card): HTMLImageElement | null {
+export function pictureFor(card: Card): HTMLImageElement | null {
   const src = imageCandidates(card, 'normal')[0]
   if (!src) return null
   const img = new Image()

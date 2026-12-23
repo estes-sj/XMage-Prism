@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import block from '../../fixtures/block.json'
 import type { Card, Game } from '../../protocol/messages'
-import { counteredHow, diffGame, resolveLook, scryLine, wasCountered, type FxEvent } from './diff'
+import { counteredHow, diffGame, elementOf, resolveLook, scryLine, wasCountered, type FxEvent } from './diff'
 
 const base = board.game as unknown as Game
 const clone = (g: Game): Game => structuredClone(g)
@@ -475,5 +475,55 @@ describe('what happens to creatures that stay, and to turns', () => {
     const after = table([attacker], { step: 'FIRST_COMBAT_DAMAGE', combat })
     after.players.find((p) => !p.you)!.life -= 2
     expect(find(diffGame(before, after), 'strike')).toMatchObject({ how: { bear: { first: true, trample: them.id, lifelink: me.id } } })
+  })
+})
+
+describe('effects with a character', () => {
+  const card = (part: Partial<Card>): Card => ({ ...clone(base).players[0].battlefield[0], rules: [], subtypes: [], colors: [], counters: [], ...part })
+  const find = <K extends FxEvent['kind']>(events: FxEvent[], kind: K) => events.find((e): e is Extract<FxEvent, { kind: K }> => e.kind === kind)
+
+  it('gives a damage spell the shape of its name, else of its colour', () => {
+    expect(elementOf(card({ name: 'Frost Bite', colors: ['R'] }))).toBe('ice')
+    expect(elementOf(card({ name: 'Fireball', colors: ['R'] }))).toBe('fire')
+    expect(elementOf(card({ name: 'Ram Through', colors: ['G'] }))).toBe('thorns')
+    expect(elementOf(card({ name: 'Lightning Bolt', colors: ['R'] }))).toBe('bolt')
+  })
+
+  it('sees a cascade by the cards off the library while its trigger is on the stack, and not without it', () => {
+    const prev = clone(base)
+    prev.stack = [card({ id: 'trigger', types: [], ability: true, rules: ['Cascade'] })]
+    const next = clone(prev)
+    const fled = [card({ id: 'f1' }), card({ id: 'f2' })]
+    next.players[0].exile.push(...fled)
+    next.players[0].libraryCount -= 2
+    expect(find(diffGame(prev, next), 'cascade')?.cards.map((c) => c.id)).toEqual(['f1', 'f2'])
+    prev.stack = []
+    next.stack = []
+    expect(find(diffGame(prev, next), 'cascade')).toBeUndefined()
+  })
+
+  it('sees a vehicle crewed by those that tapped for it', () => {
+    const prev = clone(base)
+    const field = prev.players[0].battlefield
+    const pilot = card({ id: 'pilot', types: ['Creature'], permanent: { ...field[0].permanent!, tapped: false } })
+    field.push(card({ id: 'car', types: ['Artifact'], subtypes: ['Vehicle'] }), pilot)
+    const next = clone(prev)
+    const after = next.players[0].battlefield
+    after.find((c) => c.id === 'car')!.types = ['Artifact', 'Creature']
+    after.find((c) => c.id === 'pilot')!.permanent!.tapped = true
+    expect(find(diffGame(prev, next), 'crew')).toMatchObject({ id: 'car', by: ['pilot'] })
+  })
+
+  it('reads how a player lost from the log, even when the table did not change', () => {
+    const name = base.players[1].name
+    const line = (why: string) => [`<font color="#fff">${name}</font> lost the game due ${why}`, 'Someone has won the game']
+    expect(diffGame(base, base, line('to having 10 or more poison counters'))).toEqual([{ kind: 'lost', playerId: base.players[1].id, how: 'poison' }])
+    expect(diffGame(base, base, line('drawing from an empty library'))).toEqual([{ kind: 'lost', playerId: base.players[1].id, how: 'decked' }])
+    expect(diffGame(base, base, line('to having 0 or less life'))).toEqual([])
+  })
+
+  it('knows a fight and a wheel by their words', () => {
+    expect(resolveLook(card({ types: ['Sorcery'], rules: ['Target creature you control fights target creature you do not control.'] }))).toMatchObject({ look: 'fight' })
+    expect(resolveLook(card({ types: ['Sorcery'], rules: ['Each player discards their hand, then draws seven cards.'] }))).toMatchObject({ look: 'wheel' })
   })
 })

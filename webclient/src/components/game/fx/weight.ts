@@ -1,7 +1,9 @@
+import type { Killer } from '../../../lib/fx/diff'
 import type { Card } from '../../../protocol/messages'
-import { eOut, pr, seeded, TAU } from '../intro/kit'
+import { eIn, eOut, pr, seeded, TAU } from '../intro/kit'
 import type { Beat } from './runner'
 import { cardPicture, embers, glow, hash, ring } from './paint'
+import { frost, many } from './pen'
 import { cardAt, in3d, squash, type Spot } from './where'
 
 /** The beats that give the everyday moves their weight: hits, deaths, casts, life, lands and equipment, on both tables. */
@@ -45,13 +47,13 @@ export function hitBeat(at: { x: number; y: number }, f: number, dir: number, de
   }
 }
 
-export type Cause = 'fire' | 'blade' | 'touch' | 'sacrifice'
+export type Cause = Killer | 'sacrifice'
 
-const ASH: Record<Cause, string[]> = { fire: ['#ffb347', '#e0553a', '#4a3a32'], blade: ['#fff4d6', '#d0c7b0', '#7a705c'], touch: ['#9cc25a', '#5f7048', '#8c8c7a'], sacrifice: ['#fff6d8', '#ffe08a', '#c9a24a'] }
+const ASH: Record<Cause, string[]> = { fire: ['#ffb347', '#e0553a', '#4a3a32'], blade: ['#fff4d6', '#d0c7b0', '#7a705c'], touch: ['#9cc25a', '#5f7048', '#8c8c7a'], ice: ['#f2fcff', '#8fd8ff', '#4aa3dc'], thorns: ['#a8d86a', '#5f9c38', '#5a4a30'], shadow: ['#b98cf0', '#6a36a8', '#30164a'], light: ['#fffdf0', '#ffe9a8', '#e9b84a'], sacrifice: ['#fff6d8', '#ffe08a', '#c9a24a'] }
 
 /**
  * A permanent dies the way it was killed: fire burns it from below, a blade parts it, deathtouch leaves it grey and
- * brittle, a sacrifice gives itself up as light. It stands as it was for `wait` seconds first (the strikes before it).
+ * brittle, ice breaks it to pieces, shadow pulls it under, a sacrifice (or light) lets it go as light. It stands as it was for `wait` seconds first (the strikes before it).
  * The 3D table sinks its own card, so there only the sparks and the light play.
  */
 export function deathBeat(id: string, cause: Cause, b: Spot, img: HTMLImageElement | null, wait: number, still: boolean): Beat {
@@ -59,6 +61,7 @@ export function deathBeat(id: string, cause: Cause, b: Spot, img: HTMLImageEleme
   const flat = !in3d()
   return {
     name: `death ${cause}`,
+    under: true,
     dur: wait + 1.3,
     draw(g, all) {
       const t = all - wait
@@ -101,7 +104,47 @@ export function deathBeat(id: string, cause: Cause, b: Spot, img: HTMLImageEleme
         g.lineTo(b.x - l + 2 * l * cut, b.y + l * 0.35 - 0.7 * l * cut)
         g.stroke()
         g.globalAlpha = 1
-      } else if (cause === 'touch') {
+      } else if (cause === 'ice') {
+        // frozen through, then in pieces
+        const u = pr(t, 0.42, 1.1)
+        const cold = pr(t, 0, 0.3)
+        const draw = () => {
+          cardPicture(g, b, img, 0, 1 - u)
+          g.save()
+          g.globalAlpha = 1 - u
+          g.translate(b.x, b.y)
+          frost(g, b.w, b.h, cold, seed)
+          g.restore()
+        }
+        if (flat && !u) draw()
+        else if (flat && u < 1)
+          many(seed, 24, (r, i) => {
+            const cx = b.x + (((i % 4) - 1.5) / 4) * b.w
+            const cy = b.y + ((Math.floor(i / 4) - 2.5) / 6) * b.h
+            const a = Math.atan2(cy - b.y, cx - b.x) + r() - 0.5
+            const far = b.h * (0.4 + r() * 0.8) * eOut(u)
+            g.save()
+            g.translate(cx + Math.cos(a) * far, cy + Math.sin(a) * far + b.h * 0.9 * u * u)
+            g.rotate((r() - 0.5) * 3 * u)
+            g.translate(-cx, -cy)
+            g.beginPath()
+            for (const [x, y] of [[-0.14, -0.09], [0.13, -0.1], [0.1, 0.1], [-0.12, 0.08]]) g.lineTo(cx + x * b.w, cy + y * b.h)
+            g.clip()
+            draw()
+            g.restore()
+          })
+      } else if (cause === 'shadow') {
+        // pulled down through the table
+        const u = eIn(pr(t, 0.1, 0.95))
+        if (flat && u < 1) {
+          g.save()
+          g.beginPath()
+          g.rect(b.x - b.w, b.y - b.h, b.w * 2, b.h * 1.56)
+          g.clip()
+          cardPicture(g, { ...b, x: b.x + Math.sin(t * 34) * b.w * 0.015 * (1 - u), y: b.y + b.h * u, w: b.w * (1 - 0.06 * u) }, img, 0, 1, 0.8 * pr(t, 0, 0.8))
+          g.restore()
+        }
+      } else if (cause === 'touch' || cause === 'thorns') {
         const u = pr(t, 0, 0.95)
         if (flat) {
           g.save()
@@ -121,7 +164,7 @@ export function deathBeat(id: string, cause: Cause, b: Spot, img: HTMLImageEleme
 
 const ELEMENTS: Record<string, string[]> = { W: ['#fffbe8', '#ffe9a8'], U: ['#c6ecff', '#5bb8ff'], B: ['#4a3660', '#8a62b0'], R: ['#ffc14d', '#ff5a24'], G: ['#bfe58e', '#4f9a3e'] }
 const LETTER: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }
-const letters = (card: Pick<Card, 'colors'>) => card.colors.map((c) => LETTER[c.toLowerCase()] ?? c).filter((c) => ELEMENTS[c])
+export const letters = (card: Pick<Card, 'colors'>) => card.colors.map((c) => LETTER[c.toLowerCase()] ?? c).filter((c) => ELEMENTS[c])
 /** the light round a card as it is cast: its first colour, a pale silver for none */
 export const castLight = (card: Pick<Card, 'colors'>) => ELEMENTS[letters(card)[0]]?.[1] ?? '#cfd6dd'
 

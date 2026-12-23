@@ -120,7 +120,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
   const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
   // a very wide board has room for larger cards: up to 1.7 times on a large screen
-  const classicMax = Math.round(BASE_MAX_WIDTH * scale * Math.min(1.7, Math.max(1, size.w / 1500)))
+  const classicMax = Math.round(BASE_MAX_WIDTH * Math.max(1, scale) * Math.min(1.7, Math.max(1, size.w / 1500)))
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   // the smallest does not grow with the screen
   const least = BASE_MAX_WIDTH * scale
@@ -131,11 +131,17 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const toTap = usePaying((s) => (player.you ? s.lands : null))
   const { layout, tiles } = useMemo((): { layout: Layout | null; tiles: boolean } => {
     if (size.w <= 0 || size.h <= 0) return { layout: null, tiles: chosenTiles }
-    const lay = (asTiles: boolean) => layoutBattlefield(placedAs(player.battlefield, held), { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: maxWidth, shareRows, rows, artifactsWithLands, aspect: asTiles ? COMPACT_ASPECT : undefined })
+    const cards = placedAs(player.battlefield, held)
+    const fit = (asTiles: boolean, max: number) => layoutBattlefield(cards, { width: size.w, height: size.h, top, minCardWidth: minWidth, maxCardWidth: max, shareRows, rows, artifactsWithLands, aspect: asTiles ? COMPACT_ASPECT : undefined })
+    // below 100% the cards are that much smaller than what fits
+    const lay = (asTiles: boolean) => {
+      const full = fit(asTiles, maxWidth)
+      return scale < 1 ? fit(asTiles, Math.max(minWidth, Math.round(full.cardWidth * scale))) : full
+    }
     const full = lay(chosenTiles)
     if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
-  }, [player.battlefield, held, size.w, size.h, top, minWidth, maxWidth, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
+  }, [player.battlefield, held, size.w, size.h, top, minWidth, maxWidth, scale, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()

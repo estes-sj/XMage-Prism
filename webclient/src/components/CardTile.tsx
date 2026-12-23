@@ -2,8 +2,9 @@ import { useFoil } from '../lib/foil'
 import { useFate } from '../lib/combatForecast'
 import { PrismBadge } from './PrismBadge'
 import { CARD_CRACKS, woundLevel } from '../lib/shield'
+import { hasKeyword } from '../lib/fx/diff'
 import { useFx } from '../lib/fx/useFx'
-import { memo, useEffect, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { memo, useEffect, useMemo, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../protocol/messages'
 import { CardImage } from './CardImage'
 import { useFlash } from '../lib/useFlash'
@@ -64,6 +65,8 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
   const foil = useFoil(card)
+  const rests = useSettings((s) => s.ui.restKeywords && s.ui.animations)
+  const rest = useMemo(() => (rests && creature && perm && !card.faceDown ? ['flying', 'hexproof', 'indestructible'].filter((k) => hasKeyword(card, k)) : []), [rests, creature, perm, card])
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -74,6 +77,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
     blocking ? 'blocking' : '',
     onClick ? 'clickable' : '',
     compact ? 'compact' : '',
+    rest.includes('flying') ? 'rest-flying' : '',
     card.supertypes.includes('Legendary') ? 'legendary' : '',
     className ?? '',
   ]
@@ -123,6 +127,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
           <span className="sr-only">{fate}</span>
         </span>
       )}
+      {rest.map((k) => k !== 'flying' && <span key={k} className={`rest-mark ${k}`} />)}
       {frozen && <span className="frost-rim" title="Did not untap" />}
       {showPt && (
         <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptShift(card)} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">

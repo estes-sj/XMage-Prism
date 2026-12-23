@@ -5,7 +5,7 @@ import { panAt, playKey, playTheme } from '../sounds'
 import { isEntrance } from './entrance'
 import type { Card } from '../../protocol/messages'
 import type { SoundKey } from '../sound/synth'
-import type { FxEvent } from './diff'
+import { elementOf, type FxEvent } from './diff'
 
 const LANDS: Record<string, SoundKey> = { W: 'plains', U: 'island', B: 'swamp', R: 'mountain', G: 'forest' }
 const BASICS: Record<string, SoundKey> = { Plains: 'plains', Island: 'island', Swamp: 'swamp', Mountain: 'mountain', Forest: 'forest' }
@@ -24,7 +24,8 @@ export const castVoices = (card: Card): SoundKey[] => ['W', 'U', 'B', 'R', 'G'].
 export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
   switch (e.kind) {
     case 'cast':
-      return e.ability ? 'projectile_launch' : (castVoices(e.card)[0] ?? 'stack_cast')
+      // an ability's sign brings its own sound
+      return e.ability ? (animated ? null : 'projectile_launch') : (castVoices(e.card)[0] ?? 'stack_cast')
     case 'enter':
       // a heavy creature sounds as it slams down, which the animation times
       if (animated && isHeavy(e.card)) return null
@@ -33,6 +34,7 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       if (e.card.token && /^(Treasure|Clue|Food)$/.test(e.card.name)) return e.card.name === 'Treasure' ? 'coins' : 'crack'
       return e.to === 'exile' ? 'exile' : e.to === 'graveyard' ? 'destroy' : e.to === 'hand' ? 'bounce' : null
     case 'counter':
+      if (animated && e.delta > 0 && /^(poison|energy)$/i.test(e.name)) return null
       return e.name.toLowerCase() !== 'loyalty' ? 'counter' : e.delta > 0 ? 'loyalty_up' : 'loyalty_down'
     case 'life':
       return e.delta > 0 ? 'life_gain' : e.delta <= -5 ? 'impact_heavy' : 'life_loss'
@@ -76,8 +78,10 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       // the pack's own attack and block sounds, played with the update
       return null
     case 'resolve':
+      if (animated && e.look === 'damage' && elementOf(e.card) !== 'bolt') return null
       return e.look === 'damage' ? 'projectile_impact' : e.look === 'destroy' ? 'destroy' : e.look === 'exile' ? 'exile' : null
     case 'wipe':
+      if (animated && e.as) return null
       return e.cards.some((c) => c.to === 'exile') && !e.cards.some((c) => c.to === 'graveyard') ? 'exile' : 'destroy'
     case 'tokens':
       return 'card_land'
@@ -87,6 +91,9 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'wake'
     case 'size':
       return e.changes.some((c) => c.delta > 0) ? 'grow' : null
+    case 'crew':
+    case 'cascade':
+    case 'lost':
     case 'frost':
     case 'extraTurn':
     case 'damage':
@@ -111,7 +118,7 @@ export const isHeavy = (c: Card) => c.types.includes('Creature') && Number(c.pow
 /** where on screen an event is, for its side of the stereo picture: its card, else its player's seat */
 function panOf(e: FxEvent): number {
   const id = 'id' in e ? e.id : 'target' in e ? e.target : null
-  const player = 'playerId' in e ? e.playerId : 'by' in e ? e.by : null
+  const player = 'playerId' in e ? e.playerId : e.kind === 'cast' ? e.by : null
   const spot = (id && cardAt(id)) || (player && (seatAt(player) ?? playerAt(player))) || null
   return spot ? panAt(spot.x) : 0
 }

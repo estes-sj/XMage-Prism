@@ -200,7 +200,7 @@ export function BoardSection() {
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
             <output>{Math.round(ui.battlefieldScale * 100)}%</output>
           </label>
-          <p className="muted">Cards shrink on their own until everything fits, this sets the largest they grow.</p>
+          <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board.</p>
           <div className="pick-field">
             <span>Board layout</span>
             <div className="layout-picks">
@@ -511,6 +511,13 @@ export function MotionSoundSection() {
             <span>
               Screen shake
               <small>The table shakes on a board wipe, a big hit to you and a player knocked out.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.restKeywords} disabled={!moving} onChange={() => setUi({ restKeywords: !ui.restKeywords })} data-testid="rest-keywords" />
+            <span>
+              Show keywords on cards at rest
+              <small>On the flat board fliers float, hexproof shimmers and indestructible gleams, faintly.</small>
             </span>
           </label>
           <label className="check-row">
