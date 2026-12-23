@@ -1,3 +1,4 @@
+import { zoneTitle } from '../../lib/exileZone'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -162,15 +163,15 @@ export function ZoneViewer() {
       break
     case 'revealed':
       cards = state.revealed.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
     case 'lookedAt':
       cards = state.lookedAt.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
     case 'exileZone':
       cards = state.exileZones.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
   }
 
@@ -286,7 +287,7 @@ export function AutoWindows() {
         const signature = g.cards.map((c) => c.id).join(',')
         if (closed[key] === signature) return null
         return (
-          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${g.name.replace(/\s*\[[0-9a-f]{3,}\]/gi, '')} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
+          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${zoneTitle(g.name)} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
             <div className="card-grid">
               {g.cards.map((card) => (
                 <div key={card.id} className="grid-card">

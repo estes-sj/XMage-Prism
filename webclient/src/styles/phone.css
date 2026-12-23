@@ -4,7 +4,7 @@
 .game.board.phone {
   --ph-z: 1;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: calc(38px * var(--ph-z)) minmax(0, 1fr) calc(86px * var(--ph-z));
+  grid-template-rows: calc(var(--ph-bar, 38px) * var(--ph-z)) minmax(0, 1fr) calc(86px * var(--ph-z));
   grid-template-areas: 'top' 'table' 'bottom';
   --pp-w: 0px;
   /* the fan reaches past the bottom edge: a window that takes the focus must not pull the page up by that much */
@@ -1239,7 +1239,23 @@
 }
 .phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .ph-opp .player-panel {
   position: relative;
-  padding-bottom: 12px;
+  padding: 1px 8px 13px 4px;
+}
+/* so that the whole tab, its name included, stands inside the bar */
+.game.board.phone:has(.ph-opp + .ph-opp + .ph-opp) {
+  --ph-bar: 40px;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-medal {
+  width: 26px;
+  height: 26px;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .player-panel .pp-avatar {
+  width: 22px;
+  height: 22px;
+}
+.phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-life {
+  width: 23px;
+  height: 26px;
 }
 @media (orientation: portrait) and (max-width: 600px) {
   .game.board.phone:has(.ph-opp + .ph-opp + .ph-opp) {

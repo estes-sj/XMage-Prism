@@ -1,5 +1,8 @@
 import type { Card, CardGroup } from '../protocol/messages'
 
+/** A card window's name without the engine's own marks: "Name [abc] [4] (may be played using life) - Exile" */
+export const zoneTitle = (name: string) => name.replace(/\s*\[[0-9a-f]{3,}\]( \[\d+\])?/gi, '').replace(/ - Exile$/, '')
+
 /**
  * The cards exiled with a permanent. The engine names the zone "Name [abc]", "Name [abc] - Exile" (CardUtil.getExileZoneName)
  * or "Name [abc] [4] (may be played using life)" (createObjectRelatedWindowTitle). The number counts the card's moves

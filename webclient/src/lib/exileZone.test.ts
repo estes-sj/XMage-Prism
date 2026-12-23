@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { CardGroup } from '../protocol/messages'
-import { exileZoneOf } from './exileZone'
+import { exileZoneOf, zoneTitle } from './exileZone'
 
 const zone = (name: string) => ({ name, cards: [{}] }) as unknown as CardGroup
 
@@ -12,4 +12,6 @@ it('finds the cards exiled with a permanent under each name the engine gives the
   // it died and came back: the cards of its present life
   expect(exileZoneOf(v, [zone('Valgavoth, Terror Eater [1f9] [4]'), zone('Valgavoth, Terror Eater [1f9] [10]')])?.name).toContain('[10]')
   expect(exileZoneOf(v, undefined)).toBeUndefined()
+  expect(zoneTitle('Valgavoth, Terror Eater [1f9] [4] (may be played using life) - Exile')).toBe('Valgavoth, Terror Eater (may be played using life)')
+  expect(zoneTitle('Orb of Dragonkind')).toBe('Orb of Dragonkind')
 })

@@ -26,3 +26,35 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
   await win.getByRole('button', { name: 'Unfold' }).click()
   await expect(tile).toBeVisible()
 })
+
+test('cards zoom in the deck list, a sideboard and a companion window too', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const { game, rpc } = store.getState()
+    const card = (id: string) => ({ ...game.state.hand[0], id })
+    store.setState({
+      rpc: (type: string, ...rest: unknown[]) => (type === 'myDeck' ? Promise.resolve({ main: [card('deck-1')], sideboard: [card('deck-2')] }) : rpc(type, ...rest)),
+      game: { ...game, state: { ...game.state, companions: [{ name: 'Lurrus of the Dream-Den', cards: [card('companion-1')] }], players: game.state.players.map((p: any) => (p.you ? { ...p, sideboard: [card('side-1')] } : p)) } },
+    })
+  })
+  const zooms = async (id: string) => {
+    await page.locator(`[data-card-id=${id}]`).hover()
+    await expect(page.getByTestId('inspector'), id).toBeVisible()
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom'), id).toBeVisible()
+    await page.keyboard.up('z')
+    await page.mouse.move(2, 2)
+    await expect(page.getByTestId('inspector')).toBeHidden()
+  }
+  await zooms('companion-1')
+  await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
+  for (const [item, id] of [['View my deck list', 'deck-2'], ['View my sideboard', 'side-1']]) {
+    await page.locator('.game-menu > button').first().click()
+    await page.getByText(item, { exact: false }).first().click()
+    await zooms(id)
+    await page.locator('.float-win').getByRole('button', { name: 'Close' }).click()
+  }
+})

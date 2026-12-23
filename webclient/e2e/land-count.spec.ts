@@ -38,5 +38,8 @@ for (const { layout, players, size } of CASES) {
     )
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${layout}-${players}-${size[0]}.png` })
     expect(bad).toEqual([])
+    // the names in the Compact layout's tabs stand inside its bar
+    const under = await page.locator('.ph-opps .pp-name:visible').evaluateAll((all) => all.map((n) => Math.round(n.getBoundingClientRect().bottom - n.closest('.ph-top')!.getBoundingClientRect().bottom)).filter((d) => d > 0))
+    expect(under).toEqual([])
   })
 }

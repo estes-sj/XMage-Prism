@@ -92,6 +92,10 @@
   border-color: #4a3d20;
   color: #bba975;
 }
+/* a finger's height, whatever the font's rounding */
+.filter-row .tog {
+  min-height: 26px;
+}
 .tog.on {
   background: linear-gradient(180deg, #e9c566, #a8791d);
   border-color: #ffe9a0;
