@@ -153,6 +153,12 @@ test('decks made as a guest come along when the name is registered, and follow i
   await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
   await expect(page.getByTestId('decks-offer')).toHaveCount(0)
 
+  // a second account made in this browser gets them too
+  await signOut(page)
+  await register(page, uniqueName('sec'), 'goblin-king-1')
+  await decksPage(page)
+  await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+
   // a browser with nothing in it, as a private window: the account's deck is there
   const other = await browser.newContext()
   const p = await other.newPage()

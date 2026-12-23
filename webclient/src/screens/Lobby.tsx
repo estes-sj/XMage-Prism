@@ -1441,7 +1441,7 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
       </div>
       {problem && <div className="bad small-text">{problem}</div>}
       {local.length > 0 && (
-        <div className="row wrap small-text" data-testid="decks-offer">
+        <div className="row wrap small-text decks-offer" data-testid="decks-offer">
           {local.length} deck{local.length > 1 ? 's are' : ' is'} only in this browser, not in your account.
           <button className="small" onClick={() => void upload().then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))}>
             Copy to my account

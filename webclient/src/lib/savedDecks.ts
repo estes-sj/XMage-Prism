@@ -63,12 +63,12 @@ function writeLocal(list: SavedDeck[]) {
   }
 }
 
-/** the browser's decks copied to an account before, as name and time: not offered again, also after a delete there */
-const COPIED_KEY = 'xmage.decks.copied'
+/** the browser's decks copied to this account before, as name and time: not offered again, also after a delete there */
+const copiedKey = () => `xmage.decks.copied.${useStore.getState().username}`
 const copyMark = (d: SavedDeck) => `${d.updated} ${d.name}`
 function readCopied(): string[] {
   try {
-    const kept: unknown = JSON.parse(localStorage.getItem(COPIED_KEY) ?? '[]')
+    const kept: unknown = JSON.parse(localStorage.getItem(copiedKey()) ?? '[]')
     return Array.isArray(kept) ? kept.filter((x) => typeof x === 'string') : []
   } catch {
     return []
@@ -123,7 +123,7 @@ export const useDecks = create<DecksStore>((set, get) => ({
     for (const d of get().local.slice(0, MAX_DECKS)) {
       await get().save(d)
       try {
-        localStorage.setItem(COPIED_KEY, JSON.stringify([...readCopied(), copyMark(d)].slice(-200)))
+        localStorage.setItem(copiedKey(), JSON.stringify([...readCopied(), copyMark(d)].slice(-200)))
       } catch {
         // offered once more next time
       }

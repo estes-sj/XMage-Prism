@@ -25,6 +25,22 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fold-shut.png` })
   await win.getByRole('button', { name: 'Unfold' }).click()
   await expect(tile).toBeVisible()
+
+  // folded by hand, it stays folded after a question came and went
+  await win.getByRole('button', { name: 'Fold to the title' }).click()
+  const ask = (on: boolean) =>
+    page.evaluate((open) => {
+      const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+      const game = store.getState().game
+      const prompt = { type: 'GAME_TARGET', event: { message: 'Choose a card', cards: [{ ...game.state.hand[0], id: 'pick-1' }], targets: ['pick-1'], options: {} } }
+      store.setState({ game: { ...game, prompt: open ? prompt : null } })
+    }, on)
+  await ask(true)
+  await expect(page.getByTestId('card-list-dialog')).toBeVisible()
+  await ask(false)
+  await expect(page.getByTestId('card-list-dialog')).toHaveCount(0)
+  await expect(tile).toBeHidden()
+  await expect(win.getByRole('button', { name: 'Unfold' })).toBeVisible()
 })
 
 test('cards zoom in the deck list, a sideboard and a companion window too', async ({ page }) => {

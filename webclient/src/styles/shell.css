@@ -1711,6 +1711,9 @@
   gap: 12px;
   margin-bottom: 16px;
 }
+.decks-offer {
+  margin-bottom: 12px;
+}
 .decks-head input[type='search'] {
   width: 240px;
 }

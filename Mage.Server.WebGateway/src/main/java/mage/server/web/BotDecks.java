@@ -125,6 +125,11 @@ final class BotDecks {
                         skipped++;
                         continue;
                     }
+                    // a card banned since, or a slip in the upstream list: no Commander table takes it
+                    if (!DeckSupport.validate(lists, "Variant Magic - Commander", new ArrayList<>())) {
+                        skipped++;
+                        continue;
+                    }
                     Brackets.Result result = Brackets.classify(Deck.load(lists, false, false));
                     String name = file.getFileName().toString().replaceAll("\\.dck$", "");
                     out.add(new Precon(name, commanders.stream().map(CardInfo::getName).collect(Collectors.joining(" & ")), identity(commanders), result, lists));
