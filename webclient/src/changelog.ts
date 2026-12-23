@@ -36,6 +36,7 @@ export const CHANGES: Version[] = [
       fix('In Firefox and Safari the Settings window in a game no longer lays the Board page over its tabs, which kept you from Look, Sound and Comfort'),
       fix('In a big hand the card that rises stays under the pointer near both ends of the row. A click there could take its neighbour'),
       feature('The forecast in combat reads protection from a colour, and creatures that prevent their own combat damage'),
+      fix('Leaving a game, or losing it, while two or more computers still play no longer names one of them the winner'),
       fix('With dozens of abilities on the stack the table shows much sooner, above all in Firefox, where it could stand still for many seconds'),
       fix('The text of an ability is no longer cut off at the end when the page’s font loads late'),
       fix('Messages from the server, such as a wrong table password, show in the lobby too. They stayed hidden until your next game'),
