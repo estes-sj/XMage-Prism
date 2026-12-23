@@ -27,6 +27,12 @@ class DeckSupportTokensTest {
     }
 
     @Test
+    void cardInfoAfterTheNameIsLeftOut() {
+        assertThat(DeckSupport.withoutInfo("4 [M10:146] Lightning Bolt ;; red ;; [Instant] ;; 1 \r\nSB: 2 [M21:1] Forest ;;  ;; [Land] ;; 0\n1 Forest ;; kept"))
+                .isEqualTo("4 [M10:146] Lightning Bolt \r\nSB: 2 [M21:1] Forest \n1 Forest ;; kept");
+    }
+
+    @Test
     void textThatOnlyLooksLikeJsonIsRefusedBeforeTheEngineSeesIt() {
         for (String text : new String[]{"{not json", "{\"a\": [1, 2"}) {
             assertThatThrownBy(() -> DeckSupport.parse(text, "", new java.util.ArrayList<>()))

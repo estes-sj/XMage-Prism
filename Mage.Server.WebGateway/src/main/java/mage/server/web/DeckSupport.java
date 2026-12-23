@@ -82,6 +82,7 @@ final class DeckSupport {
         // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
         text = MAYBE_LINE.matcher(text).replaceAll("// maybe");
+        text = withoutInfo(text);
         if (longLine == 0) {
             text = frontFaces(text);
         }
@@ -329,6 +330,13 @@ final class DeckSupport {
             out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2)), m.group(4)));
         }
         return out;
+    }
+
+    private static final Pattern INFO_LINE = Pattern.compile("(?m)^((?:SB:)?[ \\t]*+\\d++[ \\t]*+\\[[^\\]\\r\\n]*+\\][^;\\r\\n]*+);;[^\\r\\n]*+");
+
+    /** The export "XMage with card info" writes "4 [M10:146] Lightning Bolt ;; red ;; [Instant] ;; 1": only the card counts here. */
+    static String withoutInfo(String text) {
+        return INFO_LINE.matcher(text).replaceAll("$1");
     }
 
     /** "MAYBE: 1 [M21:159] Shock": a card kept beside the deck in the deck editor, never part of a game. */

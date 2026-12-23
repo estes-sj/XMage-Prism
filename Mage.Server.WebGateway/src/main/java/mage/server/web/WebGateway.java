@@ -91,6 +91,14 @@ public final class WebGateway {
             ctx.header("X-Content-Type-Options", "nosniff");
             ctx.header("Referrer-Policy", "strict-origin-when-cross-origin");
         });
+        if (!clientDir.isEmpty()) {
+            // a script of an older build: without this the start page answers for it, and a proxy may keep that
+            app.before("/assets/*", ctx -> {
+                if (!new File(clientDir, ctx.path()).isFile()) {
+                    throw new io.javalin.http.NotFoundResponse();
+                }
+            });
+        }
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
         // and where else a player may sign in: another XMage Prism (HOSTED_URL, a link) and other XMage servers (RemoteServers)

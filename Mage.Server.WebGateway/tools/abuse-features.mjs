@@ -301,6 +301,14 @@ let finished;
   check('wrong passwords count for the name, not for each spelling', guesses.some((g) => /Too many|minutes|Wait/i.test(g.message)), guesses.at(-1).message);
 }
 
+// ---- 15. files that do not exist ----
+{
+  const web = url.replace(/^ws/, 'http').replace(/\/ws$/, '');
+  check('a script that does not exist is a 404', (await fetch(web + '/assets/gone-abc.js')).status === 404);
+  const page = await (await fetch(web + '/')).text(), script = page.match(/\/assets\/[\w.-]+\.js/)?.[0];
+  check('the page and its script are still served', !!script && (await fetch(web + script)).headers.get('content-type')?.includes('javascript'), script);
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');
