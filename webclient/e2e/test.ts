@@ -28,8 +28,9 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
           problems.push(`console error: ${text}`)
         })
         page.on('response', (r) => {
-          // card pictures try several addresses on purpose, as the original does: a 404 there moves to the next one
-          if (r.status() >= 400 && !(r.status() === 404 && new URL(r.url()).pathname === '/img')) problems.push(`HTTP ${r.status()}: ${r.url()}`)
+          // card pictures try several addresses on purpose, as the original does: a 404 there moves to the next one.
+          // 503 is the picture proxy with too many pictures to fetch at once, as with the empty cache in CI
+          if (r.status() >= 400 && !([404, 503].includes(r.status()) && new URL(r.url()).pathname === '/img')) problems.push(`HTTP ${r.status()}: ${r.url()}`)
         })
       }
       const watchContext = (c: BrowserContext) => {

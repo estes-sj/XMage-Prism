@@ -58,6 +58,7 @@ test('the connection drops in the deck editor: the deck stays, and it can be sav
   await login(page, uniqueName('drop'))
   await page.getByTestId('open-editor').click()
   await editorLoad(page, { label: 'Krenko goblins (Commander)' })
+  await expect(page.getByTestId('deck-stats')).toContainText('100 of 100 cards')
   await page.locator('[data-testid=card-browser] .result').first().getByRole('button', { name: /to the deck|Deck/ }).first().click()
   await expect(page.getByTestId('deck-stats')).toContainText('101 of 100 cards')
   down = true
