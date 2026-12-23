@@ -135,13 +135,14 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
   const deadline = Date.now() + timeoutMs
   const tried = new Set<string>()
   while (Date.now() < deadline) {
+    // the prompt first: one that comes up while until() looks is for the scenario, not for this loop
+    const s = await snapshot(page)
     if (await until()) {
       // the hand stays spread around the card that was clicked until the pointer moves; a person moves it to the next
       // card, a test clicks straight at it and can hit the neighbour lying over it
       await page.mouse.move(1, 1)
       return
     }
-    const s = await snapshot(page)
     if (on && s.type && (await on(s))) {
       // answered by the scenario
     } else if (s.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) {
@@ -225,8 +226,9 @@ export async function passUntil(page: Page, stop: () => Promise<boolean>, timeou
   const deadline = Date.now() + timeoutMs
   let last = 0
   while (Date.now() < deadline) {
-    if (await stop()) return
+    // the prompt first: one that comes up while stop() looks must not be passed
     const s = await snapshot(page)
+    if (await stop()) return
     if (s.type && Date.now() - last > 400) {
       last = Date.now()
       if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', false)
