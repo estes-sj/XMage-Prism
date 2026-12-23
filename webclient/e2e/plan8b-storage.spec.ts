@@ -26,6 +26,31 @@ for (const [what, value] of [['null', 'null'], ['a list', '[]'], ['a list of not
   })
 }
 
+// what 0.8.0 wrote, with choices off their defaults
+const OLD = {
+  ui: { battlefieldScale: 1.2, handScale: 0.9, handView: 'peek', arrows: false, seatColors: true, combatSummary: true, shareRows: false, boardRows: true, cardLook: 'compact', boardLayout: 'grid', followActive: true, logStyle: 'text', logFolded: false, arena: 'felt', avatar: '', sound: false, soundPack: 'classic', volume: 0.3, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, priorityCue: 'idle', theme: 'gold', copyArt: true, rollToys: false, autoPass: false, view: '2d', handSort: 'cost', animations: false, animSpeed: 1, screenShake: true },
+}
+
+test('the settings and decks of 0.8.0 are kept', async ({ page }) => {
+  await page.addInitScript((old) => {
+    if (localStorage.getItem('xmage.decks.v2')) return
+    localStorage.setItem('xmage.settings.v1', JSON.stringify(old))
+    localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Old burn', text: '4 [M10:146] Lightning Bolt\n20 [M10:242] Mountain', cards: 24, updated: 1 }]))
+  }, OLD)
+  await login(page, uniqueName('old'))
+  await page.getByTestId('nav-decks').click()
+  await expect(page.getByRole('heading', { name: 'Old burn', exact: true })).toBeVisible()
+  // any change writes the settings again: the old choices are still there, under their new names
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('checkbox', { name: /Tap lands to pay automatically/ }).check()
+  const ui = await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui)
+  const { shareRows, ...same } = OLD.ui
+  expect(ui).toMatchObject({ ...same, rowSharing: shareRows, autoTapLands: true })
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 })
+})
+
 test('with storage blocked, sign-in, lobby and deck editor still open', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get: () => { throw new DOMException('blocked', 'SecurityError') } })
