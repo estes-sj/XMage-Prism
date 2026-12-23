@@ -344,3 +344,20 @@ test('a tapped card turns on its own rotate and stays in its place, and the tran
   const after = (await tapped.boundingBox())!
   expect(Math.abs(after.y + after.height / 2 - (before!.y + before!.height / 2))).toBeLessThan(2)
 })
+
+test('a flier that enters lands and shows, floating only once it is down', async ({ page }) => {
+  await motion(page, true)
+  await open(page)
+  await change(
+    page,
+    `const me = g.players.find((p) => p.you)
+     const bear = g.players.flatMap((p) => p.battlefield).find((c) => c.types.includes('Creature'))
+     me.battlefield.push({ ...structuredClone(bear), id: 'new-flier', rules: ['Flying'], permanent: { ...structuredClone(bear.permanent), tapped: false, attacking: false, blocking: false } })`
+  )
+  const flier = page.locator('.bf-canvas > .card-tile[data-card-id="new-flier"]')
+  await expect(flier).toHaveClass(/rest-flying/)
+  await expect(page.locator('.fx-layer .fx-card').first()).toBeAttached()
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
+  await expect(flier).toHaveCSS('opacity', '1')
+  expect(await flier.evaluate((e) => getComputedStyle(e).animationName)).toBe('rest-float')
+})

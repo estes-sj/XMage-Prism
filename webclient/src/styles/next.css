@@ -864,7 +864,8 @@ input[type='checkbox']:focus-visible {
 
 /* keywords at rest: a flier floats, hexproof shimmers, indestructible gleams */
 @media (prefers-reduced-motion: no-preference) {
-  .battlefield .card-tile.rest-flying:not(.tapped, .attacking, .blocking) {
+  /* not while its flight hides it (FlightView): the flight aims at the card, and never lands on one that moves */
+  .battlefield .card-tile.rest-flying:not(.tapped, .attacking, .blocking, [style*='opacity: 0']) {
     animation: rest-float 4.6s ease-in-out infinite alternate;
   }
 }

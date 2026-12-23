@@ -33,6 +33,7 @@ export const CHANGES: Version[] = [
     ],
     items: [
       fix('Table sounds are drier: the echo behind them is much shorter and quieter'),
+      fix('A creature with flying shows on the table again as soon as it lands: its card no longer stays behind over the log'),
       feature('The deck editor fits your deck on the screen: long piles split into several, and the cards take the size that shows them all'),
       feature('Two more ways to see your deck: Rows, one line for each card, and Whole cards, uncovered in a grid'),
       feature('Find in this deck: search your deck by name, type or rules text, or press a card type to see only those'),
