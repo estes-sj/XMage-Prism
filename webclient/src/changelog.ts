@@ -24,6 +24,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.9.3',
+    date: '2026-12-23',
+    items: [
+      fix('When your connection drops in a game against computers, the chat shows the full hour you have to come back, once, not five minutes again and again'),
+    ],
+  },
+  {
     version: '0.9.2',
     date: '2026-12-23',
     items: [
