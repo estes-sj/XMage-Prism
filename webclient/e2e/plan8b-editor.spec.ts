@@ -112,6 +112,7 @@ test('mixed changes are undone in order, also after a save, and another deck sta
   await page.getByRole('button', { name: 'Rows', exact: true }).click()
   const row = (name: string) => page.locator(`[data-testid=deck-deck] .dentry[data-name="${name}"]`)
   const state = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=deck-] .dentry')].map((e) => `${e.closest('[data-zone]')?.getAttribute('data-zone')} ${(e as HTMLElement).dataset.name} ${e.textContent}`))
+  await expect(row('Shock')).toBeVisible()
   const steps = [await state()]
   const press = async (card: string, button: string) => {
     await row(card).hover()
