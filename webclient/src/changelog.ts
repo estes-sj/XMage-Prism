@@ -297,6 +297,7 @@ export const CHANGES: Version[] = [
       fix('Copying your recovery code now says when the browser refused: the code is selected so you can copy it by hand or download it, instead of the Copy button doing nothing'),
       feature('Two more Prism cards: S.S. Botany Bay and U.S.S. Farragut, Bold Explorer from the Star Trek Commander decks'),
       feature('Prism now adds cards that XMage does not have yet, starting with H.M.S. Bounty, Unlikely Timeship. They carry a ◆ badge, and the deck editor\'s ◆ Prism cards button lists only them. The guide lists every one'),
+      fix('A creature with flying shows on the table again as soon as it lands: it stayed unseen after it arrived'),
       feature('The gallery and the docs show the current table, lobby and deck editor in full HD, and the four recordings are new'),
     ],
   },
