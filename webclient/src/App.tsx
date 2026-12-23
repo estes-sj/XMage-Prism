@@ -13,6 +13,7 @@ import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { InstallTip } from './components/InstallTip'
 import { Toasts } from './components/Toasts'
+import { RequestDialogs } from './components/game/RequestDialogs'
 import { SettingsDialog } from './components/game/SettingsDialog'
 import { ShortcutsHelp } from './components/game/ShortcutsHelp'
 
@@ -151,6 +152,7 @@ export default function App() {
       {/* the game draws its own; from the lobby and the editor they open here */}
       {signedIn && shown === 'editor' && settingsOpen && <SettingsDialog />}
       {signedIn && shown !== 'game' && helpOpen && <ShortcutsHelp />}
+      {signedIn && shown !== 'game' && <RequestDialogs />}
       {signedIn && !inGame && opening && <Loading overlay label={opening} />}
       {signIn !== null && (
         <Loading overlay delay label="Signing in" steps={['Connecting to the server', `Signing in as ${signIn.name}`, 'Getting tables and players']} at={signIn.step} />
