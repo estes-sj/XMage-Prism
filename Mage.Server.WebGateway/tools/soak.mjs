@@ -119,7 +119,8 @@ class SoakBot extends Bot {
       }
       case 'GAME_CHOOSE_PILE': return this.send('playerBoolean', { ...g, value: true });
       // "you still have mana in your pool, pass anyway?": yes, a no brings the same priority back forever
-      case 'GAME_ASK': return this.send('playerBoolean', { ...g, value: /mana pool/i.test(ev.message ?? '') });
+      // "you got control of ...": Continue, the other button is Wait and asks again
+      case 'GAME_ASK': return this.send('playerBoolean', { ...g, value: /mana pool|switch hands button/i.test(ev.message ?? '') });
       default: return super.respond(type, ev);
     }
   }
