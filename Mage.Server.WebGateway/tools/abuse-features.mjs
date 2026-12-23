@@ -304,7 +304,8 @@ let finished;
 // ---- 15. files that do not exist ----
 {
   const web = url.replace(/^ws/, 'http').replace(/\/ws$/, '');
-  check('a script that does not exist is a 404', (await fetch(web + '/assets/gone-abc.js')).status === 404);
+  const gone = await fetch(web + '/assets/gone-abc.js');
+  check('a script that does not exist is a 404 that nobody keeps', gone.status === 404 && gone.headers.get('cache-control') === 'no-store');
   const page = await (await fetch(web + '/')).text(), script = page.match(/\/assets\/[\w.-]+\.js/)?.[0];
   check('the page and its script are still served', !!script && (await fetch(web + script)).headers.get('content-type')?.includes('javascript'), script);
 }

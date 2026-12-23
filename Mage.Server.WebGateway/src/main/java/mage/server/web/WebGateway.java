@@ -95,6 +95,7 @@ public final class WebGateway {
             // a script of an older build: without this the start page answers for it, and a proxy may keep that
             app.before("/assets/*", ctx -> {
                 if (!new File(clientDir, ctx.path()).isFile()) {
+                    ctx.header("Cache-Control", "no-store");
                     throw new io.javalin.http.NotFoundResponse();
                 }
             });
