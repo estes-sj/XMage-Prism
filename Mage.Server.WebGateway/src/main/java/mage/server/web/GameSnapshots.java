@@ -152,6 +152,7 @@ final class GameSnapshots {
         if (System.currentTimeMillis() - lastPrune > 3_600_000L) {
             lastPrune = System.currentTimeMillis();
             pruneOld();
+            FinishedStore.pruneReplays();
         }
     }
 

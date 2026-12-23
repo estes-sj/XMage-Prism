@@ -103,6 +103,27 @@ final class FinishedStore {
         return cache;
     }
 
+    /**
+     * Deletes replay files older than a week or past the newest 100, about 3 MB each. The engine does the same, but only at
+     * its start, and a server that runs for weeks would fill the disk. Starred ones have a copy of their own, see KeptReplays.
+     */
+    static void pruneReplays() {
+        try (java.util.stream.Stream<Path> all = Files.list(dir)) {
+            List<java.io.File> replays = new ArrayList<>();
+            all.map(Path::toFile).filter(f -> f.getName().endsWith(".game")).forEach(replays::add);
+            Map<java.io.File, Long> ages = new LinkedHashMap<>();
+            replays.forEach(f -> ages.put(f, f.lastModified()));
+            replays.sort(Comparator.comparing(ages::get, Comparator.reverseOrder()));
+            for (int i = 0; i < replays.size(); i++) {
+                if (i >= MAX || ages.get(replays.get(i)) < System.currentTimeMillis() - WEEK) {
+                    Files.deleteIfExists(replays.get(i).toPath());
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.warn("could not delete old replays", e);
+        }
+    }
+
     /** the engine prunes replay files on its own, so a kept match may have lost its file */
     private static boolean hasReplay(Dto.FinishedMatch m) {
         for (String g : m.games()) {

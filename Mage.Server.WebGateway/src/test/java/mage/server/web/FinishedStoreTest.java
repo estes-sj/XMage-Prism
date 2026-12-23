@@ -78,6 +78,23 @@ class FinishedStoreTest {
     }
 
     @Test
+    void replaysPastAWeekOrTheNewestHundredGo() throws Exception {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 103; i++) {
+            Files.writeString(tmp.resolve("g" + i + ".game"), "x");
+            assertThat(tmp.resolve("g" + i + ".game").toFile().setLastModified(now - i * 60_000L)).isTrue();
+        }
+        assertThat(tmp.resolve("g5.game").toFile().setLastModified(now - 8 * DAY)).isTrue();
+        Files.writeString(tmp.resolve("finished.json"), "[]");
+        FinishedStore.pruneReplays();
+        assertThat(tmp.resolve("g0.game")).exists();
+        assertThat(tmp.resolve("g100.game")).exists();
+        assertThat(tmp.resolve("g101.game")).doesNotExist();
+        assertThat(tmp.resolve("g5.game")).doesNotExist();
+        assertThat(tmp.resolve("finished.json")).exists();
+    }
+
+    @Test
     void notesTurnsAndCommandersOfTheLastGame() {
         FinishedStore.note("g7", new FinishedStore.Facts(9, java.util.Map.of("ann", "Krenko, Mob Boss")));
         Dto.FinishedMatch m = FinishedStore.merge(List.of(match("7", System.currentTimeMillis()))).get(0);
