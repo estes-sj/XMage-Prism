@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      fix('In the deck editor’s piles, the power and toughness of covered cards no longer show on top of the last card'),
       fix('Every card in your deck shows its Prints badge again, on a computer and a phone: press it to pick another printing'),
       feature('Damage spells look like what they are: a fireball, ice that shatters, thorns, a shadow hand or a sword of light, by the card’s name and colour'),
       feature('Board wipes have a character: a wall of fire, a flood, beams of light, or a hole in the middle of the table'),

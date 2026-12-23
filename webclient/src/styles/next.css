@@ -96,6 +96,10 @@
   background-color: #12100b;
 }
 /* in reach of the keyboard too: hidden by opacity, not taken out of the page */
+/* a covered card keeps its power box under the next card */
+.dpile-card {
+  isolation: isolate;
+}
 .dpile-card > .deck-card-buttons {
   display: flex;
   opacity: 0;
