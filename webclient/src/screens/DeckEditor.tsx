@@ -477,12 +477,12 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   return (
     <div className="deck-editor" data-testid="deck-editor">
       <header className="topbar topnav">
-        <span className="brand">
+        <a className="brand" href="./" onClick={(e) => (e.preventDefault(), void back('play'))} title="Play">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
-          <span className="wordmark" aria-hidden="true">
+          <span className="wordmark">
             XMage <span>Prism</span>
           </span>
-        </span>
+        </a>
         {/* the lobby's nav: the editor is the Decks page, and any page is one click away */}
         <nav aria-label="Lobby" className="ed-nav">
           {NAV.map((n) => (

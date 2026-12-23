@@ -117,4 +117,16 @@ test('leaving the deck editor with changes asks first: keep editing, leave, or s
   await dialog(page).getByTestId('confirm-yes').click()
   await expect(saved).toHaveCount(0)
   done()
+
+  // the logo leads to the lobby too, and asks the same when there is something to lose
+  const logo = page.locator('.deck-editor a.brand')
+  await page.getByTestId('open-editor').click()
+  await page.getByLabel('Deck name').fill('Logo')
+  await logo.click()
+  await expect(dialog(page)).toContainText('Leave the deck editor?')
+  await dialog(page).getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page.locator('.lobby.page-play')).toBeVisible()
+  await page.getByTestId('open-editor').click()
+  await logo.click()
+  await expect(page.locator('.lobby.page-play')).toBeVisible()
 })
