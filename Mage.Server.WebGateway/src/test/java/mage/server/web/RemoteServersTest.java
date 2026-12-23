@@ -17,10 +17,13 @@ class RemoteServersTest {
 
     @Test
     void privateAddressesAreNotPublic() throws Exception {
-        for (String ip : new String[]{"127.0.0.1", "10.1.2.3", "192.168.1.25", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0", "::1", "fd00::1"}) {
+        for (String ip : new String[]{"127.0.0.1", "10.1.2.3", "192.168.1.25", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0", "0.1.2.3", "198.18.0.1", "240.0.0.1",
+                "255.255.255.255", "::1", "fd00::1", "::ffff:10.0.0.1", "64:ff9b::a00:1", "2002:a00:1::1"}) {
             assertThat(RemoteServers.isPublic(InetAddress.getByName(ip))).as(ip).isFalse();
         }
         assertThat(RemoteServers.isPublic(InetAddress.getByName("1.1.1.1"))).isTrue();
+        assertThat(RemoteServers.isPublic(InetAddress.getByName("198.20.0.1"))).isTrue();
+        assertThat(RemoteServers.isPublic(InetAddress.getByName("2606:4700::1111"))).isTrue();
     }
 
     @Test
