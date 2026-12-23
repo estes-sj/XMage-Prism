@@ -259,6 +259,16 @@ let finished;
   check('a stranger cannot start a full table, its owner still can', !pushed.ok && started.value?.started === true && await until(() => host.of('START_GAME').length), pushed.message);
 }
 
+// ---- 12. card searches ----
+{
+  const query = { text: 'phyrexian', inTypes: true, inNames: false, inRules: false, unique: true, limit: 60 };
+  const one = await bob.call('cardSearch', { query });
+  check('a type search reads every card, not the first few thousand', one.value?.result?.more === true, one.message);
+  const people = await Promise.all(Array.from({ length: 20 }, (_, i) => guest('srch' + i + stamp)));
+  const all = await Promise.all(people.map((p) => p.call('cardSearch', { query: { text: 'goblin' } })));
+  check('twenty people search at once', all.every((r) => r.ok && r.ms < 10000), Math.max(...all.map((r) => r.ms)) + ' ms');
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');

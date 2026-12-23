@@ -156,6 +156,11 @@ public final class WebGateway {
             ws.onError(ctx -> logger.info("web socket error: " + ctx.error()));
         });
 
+        // read once in the background, so the first person to search does not wait for it
+        Thread names = new Thread(CardSearch::warm, "web-gateway-card-names");
+        names.setDaemon(true);
+        names.start();
+
         // save each running game's board every turn, so a game survives a restart, see GameSnapshots
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "web-gateway-snapshots");

@@ -180,6 +180,10 @@ final class CardSearch {
         return words;
     }
 
+    static void warm() {
+        words();
+    }
+
     /** The first `wanted` cards with the text and one more, in the order of their names; null when too many would have to be read. */
     private static List<CardInfo> byName(Dto.CardQuery q, String text, boolean inNames, boolean inRules, boolean inTypes, int wanted) {
         List<Words> all = words();
