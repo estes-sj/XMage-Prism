@@ -15,13 +15,22 @@ const TYPES = ['Land', 'Creature', 'Artifact', 'Sorcery', 'Instant', 'Enchantmen
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Special']
 const PAGE = 60
 
+interface Copies {
+  deck: number
+  side: number
+  maybe: number
+}
+
 interface Props {
-  /** anyPrint false: a printing picked on purpose, kept apart from the card's other prints in the deck */
-  onAdd: (card: CardResult, toSide: boolean, anyPrint?: boolean) => void
+  /** `second`: to where the second button puts it. anyPrint false: a printing picked on purpose, kept apart from the card's other prints in the deck */
+  onAdd: (card: CardResult, second: boolean, anyPrint?: boolean) => void
+  /** the second button's name and the list it adds to, by card: the sideboard, the Maybe list or the commander's slot */
+  second: (card: CardResult) => { label: string; to: string }
+  onFold: () => void
   onPreview: (card: CardResult | null) => void
   sets: SetInfo[]
-  /** copies of a card name already in the main deck and the sideboard, shown beside its add buttons */
-  countOf?: (name: string) => [number, number]
+  /** copies of a card name already in the deck and beside it, shown beside its add buttons */
+  countOf: (name: string) => Copies
 }
 
 /** A double-click that started on a button (an add button, the prints chip) already did that button's job. */
@@ -47,13 +56,15 @@ const TYPE_GLYPH: Record<string, string> = {
 }
 
 /** Flip one value in a list; alt keeps only it, ctrl keeps everything else, as the original's toggles do. */
-/** "2 + 1" beside a result: copies in the deck and the sideboard, nothing when there are none */
-function InDeck({ n }: { n?: [number, number] }) {
-  if (!n || (!n[0] && !n[1])) return null
+/** "2 + 1" beside a result: copies in the deck and beside it, nothing when there are none */
+function InDeck({ n }: { n: Copies }) {
+  const beside = n.side + n.maybe
+  if (!n.deck && !beside) return null
+  const text = [`${n.deck} in the deck`, n.side && `${n.side} in the sideboard`, n.maybe && `${n.maybe} in the Maybe list`].filter(Boolean).join(', ')
   return (
-    <span className="in-deck" title={`${n[0]} in the deck, ${n[1]} in the sideboard`}>
-      <span aria-hidden="true">{n[1] ? `${n[0]} + ${n[1]}` : n[0]}</span>
-      <span className="sr-only">{`${n[0]} in the deck, ${n[1]} in the sideboard`}</span>
+    <span className="in-deck" title={text}>
+      <span aria-hidden="true">{beside ? `${n.deck} + ${beside}` : n.deck}</span>
+      <span className="sr-only">{text}</span>
     </span>
   )
 }
@@ -78,7 +89,7 @@ function plusOne(x: number, y: number) {
   document.body.append(chip)
 }
 
-export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
+export function CardBrowser({ onAdd, second, onFold, onPreview, sets, countOf }: Props) {
   const add = (c: CardResult, side: boolean, e: React.MouseEvent) => {
     markLaunch(c.name, (e.currentTarget as HTMLElement).closest('.result'))
     onAdd(c, side)
@@ -157,7 +168,12 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
 
   return (
     <section className="browser" data-testid="card-browser">
-      <h2 className="panel-tab">Find cards</h2>
+      <div className="browser-head">
+        <h2 className="panel-tab">Add cards</h2>
+        <button className="small fold" onClick={onFold} title="Put the card search away and give the deck its room">
+          Fold away
+        </button>
+      </div>
       <div className="search-row">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search cards, or mana symbols like {W}" aria-label="Search cards" />
         <button className="small" onClick={clear}>
@@ -232,16 +248,16 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
         {busy && !cards.length && Array.from({ length: images ? 12 : 10 }, (_, i) => (images ? <span key={i} className="skel card" style={{ width: 118, animationDelay: `${i * 60}ms` }} /> : <Skel key={i} w={`${50 + ((i * 17) % 40)}%`} />))}
         {images
           ? cards.map((c) => (
-              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onFocus={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)} title="Double-click to add to the deck, alt + double-click for the sideboard">
+              <div key={`${c.setCode}|${c.number}|${c.name}`} className="result" onMouseEnter={() => onPreview(c)} onFocus={() => onPreview(c)} onDoubleClick={(e) => !onControl(e) && add(c, e.altKey, e)} title={`Double-click to add to the deck, alt + double-click for ${second(c).to}`}>
                 <CardTile card={toCard(c)} width={118} />
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
-                <InDeck n={countOf?.(c.name)} />
+                <InDeck n={countOf(c.name)} />
                 <div className="result-buttons">
                   <button className="small" onClick={(e) => add(c, false, e)} aria-label={`Deck: add ${c.name}`}>
                     + Deck
                   </button>
-                  <button className="small" onClick={(e) => add(c, true, e)} aria-label={`Side: add ${c.name} to the sideboard`}>
-                    + Side
+                  <button className="small" onClick={(e) => add(c, true, e)} title={`Add to ${second(c).to}`} aria-label={`${second(c).label}: add ${c.name} to ${second(c).to}`}>
+                    + {second(c).label}
                   </button>
                 </div>
               </div>
@@ -253,12 +269,12 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
                 <span className="t muted">{[...c.supertypes, ...c.types].join(' ')}</span>
                 <span className="muted">{c.setCode}</span>
                 <PrintsChip card={c} onOpen={() => setPicking(c)} />
-                <InDeck n={countOf?.(c.name)} />
+                <InDeck n={countOf(c.name)} />
                 <button className="small" onClick={(e) => add(c, false, e)} aria-label={`Deck: add ${c.name}`}>
                   Deck
                 </button>
-                <button className="small" onClick={(e) => add(c, true, e)} aria-label={`Side: add ${c.name} to the sideboard`}>
-                  Side
+                <button className="small" onClick={(e) => add(c, true, e)} title={`Add to ${second(c).to}`} aria-label={`${second(c).label}: add ${c.name} to ${second(c).to}`}>
+                  {second(c).label}
                 </button>
               </div>
             ))}
@@ -273,7 +289,7 @@ export function CardBrowser({ onAdd, onPreview, sets, countOf }: Props) {
         <PrintPicker
           card={picking}
           sets={sets}
-          action="add it to the deck, alt-click for the sideboard"
+          action={`add it to the deck, alt-click for ${second(picking).to}`}
           onPreview={onPreview}
           onClose={() => setPicking(null)}
           onPick={(p, alt) => {

@@ -1,0 +1,478 @@
+/* ---------- the deck editor's layout: the card search, the deck, and beside it its commander or sideboard and the Maybe list ---------- */
+.deck-editor .editor-body {
+  gap: 14px;
+  padding-top: 14px;
+}
+.deck-editor .editor-body > .right {
+  gap: 12px;
+  /* a pile that opens under the pointer must not bring a scrollbar that narrows it */
+  scrollbar-gutter: stable;
+}
+
+/* the card search folded away: a strip that opens it again */
+.unfold {
+  display: none;
+}
+.browser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (min-width: 961px) {
+  .deck-editor .editor-body.folded {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .editor-body.folded .browser {
+    display: none;
+  }
+  .editor-body.folded .unfold {
+    display: block;
+    flex: 1;
+    padding: 0;
+    writing-mode: vertical-rl;
+    border: 1px solid #ffffff17;
+    border-radius: 12px;
+    background: #12100b;
+    box-shadow: none;
+    color: #efe3c6;
+    font: 600 16px var(--display);
+  }
+}
+@media (max-width: 960px) {
+  .browser-head .fold {
+    display: none;
+  }
+}
+
+/* the overview on one line; the bars of the curve are buttons that filter the deck */
+.ed-overview {
+  display: block;
+  padding: 8px 16px;
+}
+.ed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: #cfc3aa;
+  font-size: 14px;
+}
+.ed-total b {
+  font-size: 18px;
+  color: #f3e6c4;
+}
+.ed-total.full b {
+  color: #9fe0b0;
+}
+.ed-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-left: auto;
+}
+.deck-editor .ed-bars button {
+  display: grid;
+  align-content: end;
+  justify-items: stretch;
+  width: 24px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 11px/14px var(--ui);
+}
+.ed-bars span {
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo));
+}
+.ed-bars button:hover:not(:disabled) span {
+  filter: brightness(1.2);
+}
+.ed-bars.chosen button[aria-pressed='false'] span {
+  opacity: 0.35;
+}
+.deck-editor .ed-bars button[aria-pressed='true'] {
+  color: var(--acc-hi);
+}
+.ed-more {
+  display: grid;
+  gap: 10px;
+  padding: 10px 0 6px;
+}
+.ed-more .type-bar {
+  width: 100%;
+  margin: 0;
+}
+.ed-trial {
+  margin-top: 8px;
+}
+
+/* the buttons, fields and lists of a panel's head are not titles */
+.deck-editor .deck-view-head :is(input, select, button, .deck-types) {
+  font-family: var(--ui);
+  font-variant: normal;
+  letter-spacing: normal;
+}
+.deck-editor .deck-view-head :is(.small, .tog, select, input) {
+  font-size: 13px;
+}
+/* room for Undo in the bar */
+@media (max-width: 1600px) {
+  .deck-editor .ed-crumb {
+    display: none;
+  }
+}
+.deck-editor .topbar select.ed-format {
+  min-width: 124px;
+}
+/* the deck's own head: count, search, order and views, then the types; it stays while the cards scroll */
+.deck-editor .deck-view {
+  padding: 12px 14px;
+}
+.deck-view[data-zone='main'] > .deck-view-head {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  margin: -12px -14px 8px;
+  padding: 10px 14px 8px;
+  border-radius: 12px 12px 0 0;
+  background: #12100b;
+}
+.deck-find {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.deck-types {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.deck-editor .deck-types .tog {
+  padding: 3px 10px;
+}
+.deck-view h4 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the cards of every view */
+.dentry {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dentry.moved {
+  z-index: 6;
+}
+.dentry.dragging {
+  z-index: 70;
+  cursor: grabbing;
+  opacity: 0.9;
+  transition: none;
+}
+/* a finger scrolls the list; one list shows at a time there, so there is nowhere to drag to */
+@media (hover: none) {
+  .dentry {
+    touch-action: auto;
+  }
+}
+/* in reach of the keyboard too: hidden by opacity, not taken out of the page */
+.dentry > .deck-card-buttons {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  opacity: 0;
+  pointer-events: none;
+}
+.dentry:is(:hover, :focus-within) > .deck-card-buttons {
+  opacity: 1;
+  pointer-events: auto;
+}
+.deck-editor .dentry > .deck-card-buttons button {
+  min-height: 24px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 55%, transparent);
+  background: #15110bf2;
+  box-shadow: none;
+  color: var(--acc-hi);
+}
+
+/* piles: sizes from lib/fitPiles.ts */
+.piles {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.dcol {
+  display: grid;
+  gap: 10px;
+  flex: none;
+  width: var(--card);
+}
+.dpile h4 {
+  height: 20px;
+  margin: 0 0 6px;
+  line-height: 20px;
+}
+.dpile-card {
+  /* a covered card keeps its power box under the next card */
+  isolation: isolate;
+  margin-top: calc(var(--strip) - var(--card) * 1.4);
+  transition: margin-top 0.12s ease-out;
+}
+.dpile-card:first-child {
+  margin-top: 0;
+}
+.dpile-card:hover {
+  z-index: 5;
+}
+/* the card under the pointer shows whole and the next one half, the cards below make room instead of being covered */
+.dpile-card:hover + .dpile-card {
+  margin-top: 0;
+}
+.dpile-card:hover + .dpile-card + .dpile-card {
+  margin-top: calc(var(--card) * -0.7);
+}
+/* under the name, small enough to show whole on a covered card */
+.dentry .prints-chip {
+  right: auto;
+  left: 3px;
+  top: var(--badge, 22px);
+  padding: 0 5px;
+  font: 600 11px/13px var(--ui);
+}
+
+/* whole cards */
+.whole-cards {
+  display: grid;
+  gap: 10px;
+}
+.whole-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* rows: one line for each card, in as many columns as fit */
+/* .deck-list is also the lobby's scrolling list: here the page scrolls */
+.deck-view .deck-list {
+  max-height: none;
+  overflow: visible;
+}
+.deck-view[data-zone='main'] .deck-list {
+  columns: 270px;
+  column-gap: 18px;
+}
+.drows {
+  margin-bottom: 8px;
+}
+.drows h4 {
+  break-after: avoid;
+}
+.dentry.row-line {
+  height: 30px;
+  padding: 0 4px;
+  break-inside: avoid;
+}
+.dentry.row-line .qty {
+  width: 18px;
+  flex: none;
+}
+.row-art {
+  flex: none;
+  width: 42px;
+  height: 25px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: 50% 17%;
+}
+.dentry.row-line .prints-chip {
+  position: static;
+}
+.deck-editor .dentry.row-line:is(:hover, :focus-within) {
+  background: #221d13;
+  box-shadow: none;
+}
+/* over the end of the row while it is pointed at, left of its Prints badge */
+.dentry.row-line > .deck-card-buttons {
+  position: absolute;
+  inset: 0 50px 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-left: 8px;
+  background: #221d13;
+}
+
+/* beside the deck: the commander, the sideboard, the Maybe list */
+.ed-rail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 12px;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ed-rail .deck-view {
+  padding: 10px 12px;
+}
+.ed-rail .pad {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ed-rail .row-art,
+.ed-rail .row-line > img ~ .mana-cost {
+  display: none;
+}
+.lead-slot {
+  display: grid;
+  gap: 8px;
+}
+.lead-card {
+  position: relative;
+  width: 150px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.lead-card .prints-chip {
+  right: auto;
+  left: 4px;
+  top: 24px;
+}
+.lead-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lead-buttons button {
+  flex: 1;
+}
+.deck-editor .slot-empty {
+  padding: 10px;
+  border: 1px dashed #ffffff45;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+}
+.deck-editor .slot-empty:hover {
+  border-color: var(--acc-hi);
+}
+.lead-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lead-choice {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+}
+.lead-choice:is(:hover, :focus-visible) {
+  border-color: var(--acc-hi);
+}
+
+/* a phone: one list at a time, the deck's head in reach while its cards scroll */
+@media (max-width: 960px) {
+  .deck-editor .editor-body {
+    padding-top: 12px;
+  }
+  .ed-rail {
+    position: static;
+    max-height: none;
+  }
+  .ed-rail .row-art {
+    display: block;
+  }
+  .deck-view[data-zone='main'] > .deck-view-head {
+    /* under the Add cards / Deck / Sideboard switch, and over the page's own padding */
+    top: 32px;
+  }
+}
+@media (max-width: 600px) {
+  .deck-view[data-zone='main'] > .deck-view-head {
+    top: -12px;
+  }
+  .ed-average {
+    display: none;
+  }
+  /* the count and the bars on one line, the rest under them */
+  .ed-overview {
+    padding: 8px 12px;
+  }
+  .ed-line {
+    gap: 6px 12px;
+  }
+  .ed-bars {
+    order: -1;
+  }
+  .ed-line > :is(.ed-total, .ed-total + span) {
+    order: -2;
+  }
+  .deck-editor .ed-bars button {
+    width: 17px;
+  }
+  .ed-bars {
+    gap: 2px;
+  }
+  /* the tab below says Deck and how many */
+  .deck-view[data-zone='main'] > .deck-view-head h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .deck-view[data-zone='main'] > .deck-view-head > select {
+    flex: 1 1 90px;
+    min-width: 0;
+  }
+  .deck-editor .results.images .result-buttons button {
+    flex: 1 1 auto;
+    padding-inline: 0;
+  }
+  .deck-types {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .deck-types > * {
+    flex: none;
+  }
+  .deck-find {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .deck-types {
+    order: 2;
+  }
+  .dentry.row-line {
+    height: 44px;
+  }
+  .row-art {
+    width: 58px;
+    height: 35px;
+  }
+}
+@media (pointer: coarse) {
+  .deck-editor .dentry.row-line > .deck-card-buttons button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

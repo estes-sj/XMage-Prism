@@ -7,7 +7,7 @@ import { CardImage } from '../components/CardImage'
 import { CardZoom, useZoom } from '../components/CardZoom'
 import { useTilt } from '../lib/useTilt'
 import { SAMPLE_DECKS } from '../sampleDecks'
-import { addCard, chooseToken, count, deckColors, EMPTY_DECK, entryKey, randomizePrints, removeCard, setPrint, statsOf, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
+import { addCard, canLead, chooseToken, count, deckColors, EMPTY_DECK, entryKey, isCompanion, moveCard, NO_FILTER, randomizePrints, removeCard, setPrint, sideParts, statsOf, toCard, TYPE_ORDER, type Deck, type SortBy, type Zone } from '../lib/deckModel'
 import { loadCardTokens, tokenNames } from '../lib/cardTokens'
 import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
@@ -18,7 +18,8 @@ import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { checkup } from '../lib/checkup'
 import { changesOf } from '../lib/deckModel'
 import { DeckStats } from './deck/DeckStats'
-import { DeckView } from './deck/DeckView'
+import { CommanderSlot } from './deck/CommanderSlot'
+import { DeckView, type View } from './deck/DeckView'
 import { TestHand } from './deck/TestHand'
 import { MissingCards } from './deck/MissingCards'
 import { MyTokenArt, TokensPanel } from './deck/TokensPanel'
@@ -27,14 +28,35 @@ import { askText, choose, confirmBox } from '../lib/ask'
 import { Loading, Spinner } from '../components/Loading'
 import { GearIcon, HelpIcon } from '../components/icons'
 import { Pill } from '../lib/viewSwap'
-import { keepValue } from '../lib/useKept'
+import { keepValue, useKept } from '../lib/useKept'
 import { fitInView } from '../lib/fitInView'
+import { TOUCH } from '../lib/touch'
 import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
 type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | 'hand' | null
 
 /** the format chosen in the editor's top bar, kept between visits */
 const FORMAT_KEY = 'xmage.deckFormat'
+/** how the deck was last looked at, kept in this browser */
+const LOOK_KEY = 'xmage.deckLook'
+interface Look {
+  view: View
+  sort: SortBy
+  /** the card search is folded away */
+  folded: boolean
+}
+const PHONE = '(max-width: 960px)'
+function readLook(): Look {
+  // piles are too narrow to read on a phone, where rows can be tapped
+  const look: Look = { view: matchMedia('(max-width: 600px)').matches ? 'rows' : 'piles', sort: 'type', folded: false }
+  try {
+    return { ...look, ...(JSON.parse(localStorage.getItem(LOOK_KEY) ?? '{}') as Partial<Look>) }
+  } catch {
+    return look
+  }
+}
+/** how many changes Undo can take back */
+const UNDO = 100
 
 const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker: '#d06fa0', Instant: '#6f9bd1', Sorcery: '#8f7fd0', Enchantment: '#c9a24a', Artifact: '#b7a98f', Battle: '#c77d5a', Land: '#5d8a5f' }
 const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
@@ -65,12 +87,27 @@ function Menu({ label, children }: { label: string; children: (close: () => void
   )
 }
 
-/** The original's deck editor: a card selector on the left, the deck and its sideboard on the right. */
+/** The deck editor: the card search, the deck, and beside it the commander or sideboard and the Maybe list. */
 export function DeckEditor({ onClose }: { onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
   const deckText = useStore((s) => s.deckText)
   const setDeckText = useStore((s) => s.setDeckText)
-  const [deck, setDeck] = useState<Deck>(EMPTY_DECK)
+  const [deck, setDeckState] = useState<Deck>(EMPTY_DECK)
+  // the deck as it is now, for changes made before the next draw
+  const now = useRef(deck)
+  const setDeck = (d: Deck) => {
+    now.current = d
+    setDeckState(d)
+  }
+  /** the deck before each change, newest last */
+  const [past, setPast] = useState<{ deck: Deck; dirty: boolean }[]>([])
+  const [look, setLookState] = useState(readLook)
+  const setLook = (l: Partial<Look>) => {
+    const next = { ...look, ...l }
+    setLookState(next)
+    localStorage.setItem(LOOK_KEY, JSON.stringify(next))
+  }
+  const [filter, setFilter] = useState(NO_FILTER)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [preview, setPreview] = useState<CardResult | null>(null)
   // a token under the pointer in the Tokens panel or its picker, shown and zoomed like a card
@@ -109,7 +146,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         ? rpc<{ deck: DeckPreview }>('deckPreview', { text: deckText, deckType: '' }).then((r) => {
             if (!alive) return
             // a sample keeps its name; Save still makes it a new saved deck, as nothing was loaded
-            setDeck({ name: SAMPLE_DECKS.find((s) => s.text === deckText)?.name ?? '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens })
+            show({ name: SAMPLE_DECKS.find((s) => s.text === deckText)?.name ?? '', main: r.deck.main, side: r.deck.sideboard, tokens: r.deck.tokens, maybe: r.deck.maybe })
             setMissing(r.deck.missing ?? [])
           })
         : null
@@ -121,10 +158,42 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** another deck on the table: nothing to undo, nothing filtered, and a phone turns to it */
+  const show = (d: Deck) => {
+    setDeck(d)
+    setPast([])
+    setFilter(NO_FILTER)
+    if (d.main.length) setPane('main')
+  }
   const change = (fn: (d: Deck) => Deck) => {
-    setDeck(fn)
+    const was = now.current
+    const next = fn(was)
+    if (next === was) return
+    setPast((p) => [...p.slice(1 - UNDO), { deck: was, dirty }])
+    setDeck(next)
     setDirty(true)
   }
+  const undo = () => {
+    const last = past.at(-1)
+    if (!last) return
+    // the name is typed, not changed card by card: it stays
+    setDeck({ ...last.deck, name: now.current.name })
+    setDirty(last.dirty || last.deck.name !== now.current.name)
+    setPast(past.slice(0, -1))
+  }
+  const undoRef = useRef(undo)
+  undoRef.current = undo
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+      // a field undoes its own typing, and a dialog has the keyboard to itself
+      if ((e.target as Element).closest?.('input, textarea, select') || document.querySelector('.modal')) return
+      e.preventDefault()
+      undoRef.current()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
   // one note at a time: a new one restarts the clock instead of being cut short by the last one's timer
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(noteTimer.current), [])
@@ -140,10 +209,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const trial = useMemo(() => (before ? changesOf(before.main, deck.main) : null), [before, deck.main])
   const curveTop = Math.max(1, ...stats.curve, ...(old?.curve ?? []))
   const colors = useMemo(() => deckColors(deck), [deck])
-  // a commander: a legendary creature, or a legendary planeswalker (Brawl, Oathbreaker); a companion may sit beside it
-  const companions = deck.side.filter((e) => e.card?.rules.some((r) => /^Companion\b/.test(r.replace(/<[^>]*>/g, ''))))
-  const commanders = deck.side.filter((e) => !companions.includes(e) && e.card?.supertypes.includes('Legendary') && (e.card.types.includes('Creature') || e.card.types.includes('Planeswalker')))
-  const commanderShaped = commanders.length >= 1 && commanders.length <= 2 && companions.length <= 1 && commanders.length + companions.length === deck.side.length
+  // the format the deck is meant for: its row decides the badge; none chosen, a commander deck is checked for Commander
+  const [format, setFormat] = useState(() => localStorage.getItem(FORMAT_KEY) ?? '')
+  const parts = useMemo(() => sideParts(deck, format), [deck, format])
+  const { commanders, companions } = parts
+  const commanderShaped = commanders.length >= 1 && commanders.length <= 2 && companions.length <= 1 && !parts.rest.length
+  /** the cards of the deck itself: a commander is one of them, a companion and a sideboard are not */
+  const total = stats.total + count(commanders)
   const face = commanders[0] ?? [...deck.main].filter((e) => e.card && !e.card.types.includes('Land')).sort((a, b) => b.count - a.count || (b.card?.manaValue ?? 0) - (a.card?.manaValue ?? 0))[0]
   const [legality, setLegality] = useState<Legality[] | null>(null)
   // while it checks again the badge stays, dimmed, instead of vanishing and moving the bar
@@ -166,8 +238,6 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   }, [deck.main, deck.side, rpc])
   const bracketOf = useMemo(() => (commanderShaped ? { main: deck.main, sideboard: deck.side } : null), [commanderShaped, deck.main, deck.side])
   const bracket = useDeckBracket(bracketOf)
-  // the format the deck is meant for: its row decides the badge; none chosen, a commander deck is checked for Commander
-  const [format, setFormat] = useState(() => localStorage.getItem(FORMAT_KEY) ?? '')
   const chooseFormat = (f: string) => {
     setFormat(f)
     localStorage.setItem(FORMAT_KEY, f)
@@ -180,32 +250,44 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     : formatRow
       ? { ok: formatRow.valid, text: `${formatRow.valid ? '✓ Valid' : '✗ Not valid'} for ${formatName(formatRow.deckType)}` }
       : { ok: legality.some((l) => l.valid), text: `Legal in ${legality.filter((l) => l.valid).length} of ${legality.length} deck types` }
-  // the preview floats beside the pointer
-  const pointer = useRef({ x: 0, y: 0 })
+  // the large picture stands beside the card it shows, and beside the whole search panel for a card found there
+  const anchor = useRef<Element | null>(null)
   useEffect(() => {
-    const track = (e: PointerEvent) => (pointer.current = { x: e.clientX, y: e.clientY })
-    // keyboard focus previews a card too: float beside the focused control
-    const focus = (e: FocusEvent) => {
-      const r = (e.target as Element).getBoundingClientRect?.()
-      if (r) pointer.current = { x: r.right, y: r.top + r.height / 2 }
+    const track = (e: Event) => {
+      const el = (e.target as Element).closest?.('.result, .dentry, .row-line, .lead-card, .lead-choice, .print, .token-slot')
+      if (el) anchor.current = el
     }
-    window.addEventListener('pointermove', track, { passive: true })
-    window.addEventListener('focusin', focus)
+    window.addEventListener('pointerover', track, { passive: true })
+    // keyboard focus previews a card too
+    window.addEventListener('focusin', track)
     return () => {
-      window.removeEventListener('pointermove', track)
-      window.removeEventListener('focusin', focus)
+      window.removeEventListener('pointerover', track)
+      window.removeEventListener('focusin', track)
     }
   }, [])
   const previewAt = () => {
     const [w, h] = [250, 350]
-    const { x, y } = pointer.current
-    const left = x + 24 + w < window.innerWidth ? x + 24 : Math.max(8, x - 24 - w)
-    return { left, top: Math.min(Math.max(8, y - h / 2), window.innerHeight - h - 8) }
+    const card = anchor.current?.getBoundingClientRect() ?? { left: 0, right: 0, top: 0, height: 0 }
+    const { left, right } = anchor.current?.closest('.editor-body > .left')?.getBoundingClientRect() ?? card
+    return {
+      left: right + 12 + w <= window.innerWidth ? right + 12 : Math.max(8, left - 12 - w),
+      top: Math.min(Math.max(8, card.top + card.height / 2 - h / 2), window.innerHeight - h - 8),
+    }
   }
-  const add = (card: CardResult, toSide: boolean, anyPrint = true) =>
-    change((d) => (toSide ? { ...d, side: addCard(d.side, card, 1, anyPrint) } : { ...d, main: addCard(d.main, card, 1, anyPrint) }))
+  const addTo = (to: Zone) => (card: CardResult, anyPrint = true) => change((d) => ({ ...d, [to]: addCard(d[to] ?? [], card, 1, anyPrint) }))
+  const addMain = addTo('main')
+  /** where the search's second button puts a card: a commander deck has no sideboard, so its slot while empty, or the Maybe list */
+  const secondFor = (card: CardResult): { label: string; to: string; zone: Zone } =>
+    !parts.commander
+      ? { label: 'Side', to: 'the sideboard', zone: 'side' }
+      : !commanders.length && canLead(card)
+        ? { label: 'Lead', to: 'the commander’s slot', zone: 'side' }
+        : { label: 'Maybe', to: 'the Maybe list', zone: 'maybe' }
   // on a phone one of three panes shows, each keeping its own scroll position
   const [pane, setPane] = useState<'find' | 'main' | 'side'>('find')
+  // where the deck was scrolled to, for the next visit to the same deck
+  const [place, setPlace] = useKept('ed-place', { name: '', top: 0 })
+  const deckPlace = useRef(0)
   const body = useRef<HTMLDivElement>(null)
   const paneScroll = useRef({ find: 0, main: 0, side: 0 })
   const showPane = (p: typeof pane) => {
@@ -215,8 +297,25 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = paneScroll.current[pane]
   }, [pane])
-  const countOf = (name: string): [number, number] => [deck.main, deck.side].map((l) => l.reduce((n, e) => n + (e.name === name ? e.count : 0), 0)) as [number, number]
-  const reprint = (part: 'main' | 'side') => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part], key, card) }))
+  /** the box that scrolls the deck: its own column, or the page on a phone */
+  const scroller = () => (matchMedia(PHONE).matches ? body.current : body.current?.querySelector<HTMLElement>(':scope > .right'))
+  useEffect(() => {
+    if (opening || !place.top || place.name !== deck.name) return
+    // once the piles have measured their room
+    const frame = requestAnimationFrame(() => scroller()?.scrollTo(0, place.top))
+    return () => cancelAnimationFrame(frame)
+    // only as the deck opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening])
+  const leave = () => {
+    setPlace({ name: deck.name, top: deckPlace.current })
+    onClose()
+  }
+  const countOf = (name: string) => {
+    const copies = (list: DeckEntry[]) => list.reduce((n, e) => n + (e.name === name ? e.count : 0), 0)
+    return { deck: copies(deck.main) + copies(commanders), side: copies(companions) + copies(parts.rest), maybe: copies(deck.maybe ?? []) }
+  }
+  const reprint = (part: Zone) => (key: string, card: CardResult) => change((d) => ({ ...d, [part]: setPrint(d[part] ?? [], key, card) }))
 
   /** each card's printings, fetched once per name while the editor is open */
   const printsCache = useRef(new Map<string, CardResult[]>())
@@ -252,15 +351,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
   }
 
-  /** One copy across, or every copy when `all` (a card dragged onto the other list). */
-  const move = (from: 'main' | 'side') => (key: string, all = false) =>
-    change((d) => {
-      const entry = d[from].find((e) => entryKey(e) === key)
-      if (!entry?.card) return d
-      const to = from === 'main' ? 'side' : 'main'
-      const n = all ? entry.count : 1
-      return { ...d, [from]: removeCard(d[from], key, n), [to]: addCard(d[to], entry.card, n, false) }
-    })
+  /** One copy to another list, or every copy when `all` (a card dragged there). */
+  const move = (from: Zone) => (key: string, to: Zone | 'lead', all = false) => {
+    if (to !== 'lead') return change((d) => moveCard(d, from, key, to, all))
+    const card = now.current[from]?.find((e) => entryKey(e) === key)?.card
+    if (!card || !(canLead(card) || isCompanion(card))) return flash(`${card?.name ?? 'This card'} cannot be a commander`)
+    change((d) => moveCard(d, from, key, 'side'))
+  }
 
   const take = (generated: GeneratedDeck) => {
     change((d) => ({ ...d, main: generated.main, side: generated.sideboard }))
@@ -272,7 +369,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const open = async (name: string, text: string) => {
     setBefore(null)
     const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType: '' })
-    setDeck({ name, main: d.main, side: d.sideboard, tokens: d.tokens })
+    show({ name, main: d.main, side: d.sideboard, tokens: d.tokens, maybe: d.maybe })
     setMissing(d.missing ?? [])
     setLoadedName(name)
     setDirty(false)
@@ -296,9 +393,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     setSaving(true)
     try {
       await saveDeck(savedOf(deck, name), oldName)
-      setDeck({ ...deck, name })
+      // a card changed while it was saving is not in the saved deck
+      setDirty(now.current !== deck)
+      setDeck({ ...now.current, name })
+      setPast((p) => p.map((x) => ({ ...x, dirty: true })))
       setLoadedName(name)
-      setDirty(false)
       setBefore(null)
       flash(`Saved “${name}”`)
       return true
@@ -322,7 +421,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       if (how === 'save' && !(await save())) return
     }
     keepValue(LOBBY_PAGE_KEY, to)
-    onClose()
+    leave()
   }
 
   const load = async (value: string) => {
@@ -335,7 +434,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       const sample = SAMPLE_DECKS.find((s) => s.name === value.slice(7))
       if (sample) {
         const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text: sample.text, deckType: '' })
-        setDeck({ name: sample.name, main: d.main, side: d.sideboard, tokens: d.tokens })
+        show({ name: sample.name, main: d.main, side: d.sideboard, tokens: d.tokens, maybe: d.maybe })
         setMissing(d.missing ?? [])
         setLoadedName('')
       }
@@ -351,7 +450,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const done = () => {
     // .dck text keeps the printings the deck was built with
     if (deck.main.length) setDeckText(toDck(deck))
-    onClose()
+    leave()
   }
 
   return (
@@ -375,11 +474,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <span className="ed-crumb" aria-hidden="true">
           ›
         </span>
-        <input className="deck-name" value={deck.name} onChange={(e) => change((d) => ({ ...d, name: e.target.value }))} placeholder="Untitled deck" aria-label="Deck name" />
+        <input className="deck-name" value={deck.name} onChange={(e) => (setDeck({ ...now.current, name: e.target.value }), setDirty(true))} placeholder="Untitled deck" aria-label="Deck name" />
         <Menu label="Deck">
           {(close) => (
             <>
-              <button role="menuitem" onClick={async () => (close(), (!dirty || (await confirmBox('Start a new deck?', 'Throw away the changes to this deck and start over?', 'Start over', { danger: true }))) && (setDeck(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
+              <button role="menuitem" onClick={async () => (close(), (!dirty || (await confirmBox('Start a new deck?', 'Throw away the changes to this deck and start over?', 'Start over', { danger: true }))) && (show(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
               <label className="menu-load">
                 <span>Load</span>
                 <select value="" onChange={(e) => (close(), void load(e.target.value))} aria-label="Load a deck">
@@ -452,6 +551,9 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             {badge.text}
           </button>
         )}
+        <button onClick={undo} disabled={!past.length} title="Take back the last change (Ctrl+Z)">
+          Undo
+        </button>
         <button onClick={() => void save()} disabled={saving || opening}>
           {saving && <Spinner />}
           Save
@@ -467,13 +569,20 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </button>
       </header>
 
-      <div className="editor-body" ref={body} data-pane={pane}>
+      <div
+        className={`editor-body ${look.folded ? 'folded' : ''}`}
+        ref={body}
+        data-pane={pane}
+        onScrollCapture={(e) => {
+          if (e.target === scroller() && (pane === 'main' || !matchMedia(PHONE).matches)) deckPlace.current = (e.target as HTMLElement).scrollTop
+        }}
+      >
         <div className="ed-panes" role="group" aria-label="Show">
           {(
             [
-              ['find', 'Find', null],
-              ['main', 'Deck', count(deck.main)],
-              ['side', 'Sideboard', count(deck.side)],
+              ['find', 'Add cards', null],
+              ['main', 'Deck', total],
+              ['side', parts.commander ? 'Commander' : 'Sideboard', parts.commander ? null : count(deck.side)],
             ] as const
           ).map(([id, name, n]) => (
             <button key={id} aria-pressed={pane === id} className={pane === id ? 'on' : ''} onClick={() => showPane(id)} data-testid={`pane-${id}`}>
@@ -483,7 +592,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <aside className="left">
-          <CardBrowser onAdd={add} onPreview={setPreview} sets={sets} countOf={countOf} />
+          {/* folded, the search keeps its words and results for when it opens again */}
+          <button className="unfold" onClick={() => setLook({ folded: false })} aria-label="Show the card search">
+            Add cards
+          </button>
+          <CardBrowser onAdd={(c, second, anyPrint) => addTo(second ? secondFor(c).zone : 'main')(c, anyPrint)} second={secondFor} onFold={() => setLook({ folded: true })} onPreview={setPreview} sets={sets} countOf={countOf} />
         </aside>
         <main className={`right ${opening ? 'opening' : ''}`}>
           {opening && <Loading label="Opening the deck" delay />}
@@ -491,7 +604,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
             missing={missing}
             colors={colors}
             onPreview={setPreview}
-            onAdd={(c) => add(c, false)}
+            onAdd={(c) => addMain(c)}
             onDismiss={(m) => setMissing((list) => list.filter((x) => x !== m))}
             onReplace={(m, c) => {
               change((d) => ({ ...d, main: addCard(d.main, c, m.count) }))
@@ -501,59 +614,38 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
           />
           <section className="ed-overview" data-testid="deck-stats" style={face?.card ? ({ '--deck-art': `url("${imageCandidates(toCard(face.card), 'art_crop')[0]}")` } as CSSProperties) : undefined}>
             <h2>Overview</h2>
-            <div className="ed-face" onMouseEnter={() => face?.card && setPreview(face.card)} onMouseLeave={() => setPreview(null)}>{face?.card ? <CardImage card={toCard(face.card)} /> : <div className="deck-face-empty" />}</div>
-            <div className="ed-sum">
-              <div className="ed-title">
-                {commanders.length ? commanders.map((c) => c.name).join(' & ') : deck.name || 'New deck'}
-                <span className="pips">
-                  {[...colors].map((c) => (
-                    <i key={c} style={{ background: PIP_COLORS[c] }} />
-                  ))}
+            <div className="ed-line">
+              <span className={`ed-total ${parts.size && total === parts.size ? 'full' : ''}`}>
+                <FlashNum value={total} />
+                {parts.size ? ` of ${parts.size}` : ''} cards
+              </span>
+              <span>{stats.lands} lands</span>
+              <span className="ed-average">average cost {stats.averageValue.toFixed(2)}</span>
+              {bracket && (
+                <span className="deck-bracket" title={bracket.why} data-testid="deck-bracket">
+                  Bracket {bracketName(bracket.bracket)}
                 </span>
-              </div>
-              <div className="stat-totals">
-                {bracket && (
-                  <span className="deck-bracket" title={bracket.why} data-testid="deck-bracket">
-                    Bracket {bracketName(bracket.bracket)}
-                  </span>
-                )}
-                {commanders.length ? 'Commander · ' : ''}
-                <FlashNum value={stats.total} /> cards · {stats.spells} spells · {stats.lands} lands · average mana value {stats.averageValue.toFixed(2)}
-              </div>
-              {stats.total > 0 && (
-                <>
-                  <div className="type-bar" aria-hidden="true">
-                    {TYPE_ORDER.filter((t) => stats.types[t]).map((t) => (
-                      <span key={t} style={{ flex: stats.types[t], background: TYPE_COLORS[t] }} />
-                    ))}
-                  </div>
-                  <div className="type-legend">
-                    {TYPE_ORDER.filter((t) => stats.types[t]).map((t) => (
-                      <span key={t}>
-                        <i style={{ background: TYPE_COLORS[t] }} />
-                        {t} {stats.types[t]}
-                      </span>
-                    ))}
-                  </div>
-                </>
               )}
               <button className="link" aria-expanded={moreStats} onClick={() => setMoreStats(!moreStats)}>
                 {moreStats ? 'Fewer stats' : 'More stats'}
+                {!moreStats && advice.length > 0 && <span className="muted">{` · ${advice.length} ${advice.length === 1 ? 'tip' : 'tips'}`}</span>}
               </button>
               {!before && deck.main.length > 0 && (
                 <button className="link" onClick={() => setBefore(deck)} title="Add and take out cards, and see the deck both ways before you decide" data-testid="try-change">
                   Try a change
                 </button>
               )}
-            </div>
-            <div className="ed-curve" title="Spells by mana value">
-              {stats.curve.map((n, i) => (
-                <div key={i}>
-                  <b>{n || ''}</b>
-                  <span className={old ? 'both' : ''} style={{ height: `${(n / curveTop) * 64}px`, ...(old && ({ '--was': n ? `${(old.curve[i] / n) * 100}%` : `${(old.curve[i] / curveTop) * 64}px` } as CSSProperties)) }} />
-                  {i === 7 ? '7+' : i}
-                </div>
-              ))}
+              <div className={`ed-bars ${filter.value !== null ? 'chosen' : ''}`} role="group" aria-label="Spells by mana value">
+                {stats.curve.map((n, i) => {
+                  const cost = i === 7 ? '7 or more' : i
+                  return (
+                    <button key={i} aria-pressed={filter.value === i} disabled={!n && filter.value !== i} title={`${n} spells that cost ${cost}`} aria-label={`Show the ${n} spells that cost ${cost}`} onClick={() => setFilter({ ...filter, value: filter.value === i ? null : i })}>
+                      <span className={old ? 'both' : ''} style={{ height: `${(n / curveTop) * 24}px`, ...(old && ({ '--was': `${(old.curve[i] / curveTop) * 24}px` } as CSSProperties)) }} />
+                      {i === 7 ? '7+' : i}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
             {before && old && trial && (
               <div className="ed-trial" data-testid="trial" role="status">
@@ -574,29 +666,95 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                 <button className="small primary" onClick={() => setBefore(null)}>
                   Keep it
                 </button>
-                <button className="small" onClick={() => (setDeck((d) => ({ ...d, main: before.main, side: before.side })), setBefore(null))}>
+                <button className="small" onClick={() => (change((d) => ({ ...d, main: before.main, side: before.side, maybe: before.maybe })), setBefore(null))}>
                   Put it back
                 </button>
               </div>
             )}
-            {advice.length > 0 && (
-              <ul className="ed-advice" data-testid="deck-advice" aria-label="Deck check-up">
-                {advice.map((a) => (
-                  <li key={a.text} title={a.names?.length ? `Counted: ${a.names.join(', ')}` : undefined}>
-                    {a.text}
-                  </li>
-                ))}
-              </ul>
-            )}
             {moreStats && (
               <div className="ed-more">
+                <div className="ed-title">
+                  {commanders.length ? commanders.map((c) => c.name).join(' & ') : deck.name || 'New deck'}
+                  <span className="pips">
+                    {[...colors].map((c) => (
+                      <i key={c} style={{ background: PIP_COLORS[c] }} />
+                    ))}
+                  </span>
+                </div>
+                {stats.total > 0 && (
+                  <div className="type-bar" aria-hidden="true">
+                    {TYPE_ORDER.filter((t) => stats.types[t]).map((t) => (
+                      <span key={t} style={{ flex: stats.types[t], background: TYPE_COLORS[t] }} />
+                    ))}
+                  </div>
+                )}
+                {advice.length > 0 && (
+                  <ul className="ed-advice" data-testid="deck-advice" aria-label="Deck check-up">
+                    {advice.map((a) => (
+                      <li key={a.text} title={a.names?.length ? `Counted: ${a.names.join(', ')}` : undefined}>
+                        {a.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <DeckStats stats={stats} />
               </div>
             )}
           </section>
           <div className="deck-columns">
-            <DeckView title="Deck" zone="main" entries={deck.main} onAdd={(c) => add(c, false)} onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))} onMove={move('main')} onPrint={reprint('main')} moveLabel="Move to the sideboard" sets={sets} onPreview={setPreview} bracket={bracket} />
-            <DeckView title="Sideboard" zone="side" entries={deck.side} onAdd={(c) => add(c, true)} onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))} onMove={move('side')} onPrint={reprint('side')} moveLabel="Move to the deck" sets={sets} onPreview={setPreview} bracket={bracket} />
+            <DeckView
+              zone="main"
+              entries={deck.main}
+              onAdd={(c) => addMain(c, false)}
+              onRemove={(n) => change((d) => ({ ...d, main: removeCard(d.main, n) }))}
+              onMove={move('main')}
+              moves={parts.commander ? ['maybe'] : ['side', 'maybe']}
+              onPrint={reprint('main')}
+              sets={sets}
+              onPreview={setPreview}
+              empty={TOUCH ? 'Nothing here yet. Tap + Deck on a card to add it.' : 'Nothing here yet. Double-click a card to add it.'}
+              main={{ view: look.view, setView: (view) => setLook({ view }), sort: look.sort, setSort: (sort) => setLook({ sort }), filter, setFilter, bracket }}
+            />
+            <div className="ed-rail">
+              {(parts.commander || parts.open) && (
+                <CommanderSlot
+                  deck={deck}
+                  parts={parts}
+                  format={format}
+                  sets={sets}
+                  onPreview={setPreview}
+                  onChoose={(from, key, instead) => change((d) => moveCard(instead ? moveCard(d, 'side', instead, 'main') : d, from, key, 'side'))}
+                  onBack={(key) => change((d) => moveCard(d, 'side', key, 'main'))}
+                  onPrint={reprint('side')}
+                />
+              )}
+              {(!parts.commander || parts.rest.length > 0) && (
+                <DeckView
+                  zone="side"
+                  entries={parts.rest}
+                  onAdd={(c) => addTo('side')(c, false)}
+                  onRemove={(n) => change((d) => ({ ...d, side: removeCard(d.side, n) }))}
+                  onMove={move('side')}
+                  moves={['main', 'maybe']}
+                  onPrint={reprint('side')}
+                  sets={sets}
+                  onPreview={setPreview}
+                  empty={TOUCH ? 'Cards to swap in between games. Tap + Side on a card to put it here.' : 'Cards to swap in between games. Alt + double-click a card, or drag one here.'}
+                />
+              )}
+              <DeckView
+                zone="maybe"
+                entries={deck.maybe ?? []}
+                onAdd={(c) => addTo('maybe')(c, false)}
+                onRemove={(n) => change((d) => ({ ...d, maybe: removeCard(d.maybe ?? [], n) }))}
+                onMove={move('maybe')}
+                moves={parts.commander ? ['main'] : ['main', 'side']}
+                onPrint={reprint('maybe')}
+                sets={sets}
+                onPreview={setPreview}
+                empty="Cards you are thinking about. They are saved with the deck and never enter a game."
+              />
+            </div>
           </div>
           <TokensPanel deck={deck} onPreview={setTokenPreview} onChoose={(v, p) => change((d) => ({ ...d, tokens: p ? chooseToken(d.tokens, p) : (d.tokens ?? []).filter((t) => t.name !== v.name || (t.pt ?? null) !== v.pt) }))} />
         </main>
@@ -614,10 +772,10 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
       {dialog === 'import' && (
         <ImportDialog
           onClose={() => setDialog(null)}
-          onImport={(incoming, addTo, name, lost) => {
-            setMissing((list) => (addTo ? [...list, ...lost] : lost))
+          onImport={(incoming, onto, name, lost) => {
+            setMissing((list) => (onto ? [...list, ...lost] : lost))
             change((d) => {
-              if (!addTo) return { name: name ?? d.name, main: incoming.main, side: incoming.side }
+              if (!onto) return { name: name ?? d.name, main: incoming.main, side: incoming.side, maybe: incoming.maybe }
               let main = d.main
               let side = d.side
               for (const e of incoming.main) main = e.card ? addCard(main, e.card, e.count) : [...main, e]

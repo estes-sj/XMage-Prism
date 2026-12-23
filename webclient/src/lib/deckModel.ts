@@ -7,7 +7,12 @@ export interface Deck {
   side: DeckEntry[]
   /** token art chosen for what the deck's cards make: one printing per token name, or per name and power/toughness */
   tokens?: TokenPrint[]
+  /** cards kept beside the deck while deciding; they never enter a game */
+  maybe?: DeckEntry[]
 }
+
+/** the lists of a deck; the commander is kept in `side`, where the engine looks for it */
+export type Zone = 'main' | 'side' | 'maybe'
 
 export const EMPTY_DECK: Deck = { name: '', main: [], side: [] }
 
@@ -55,6 +60,72 @@ export function randomizePrints(list: DeckEntry[], printsOf: (name: string) => C
 
 export function setCount(list: DeckEntry[], name: string, n: number): DeckEntry[] {
   return n <= 0 ? list.filter((e) => e.name !== name) : list.map((e) => (e.name === name ? { ...e, count: n } : e))
+}
+
+/** One copy (or every copy) of an entry from one of the deck's lists to another, in the printing it has. */
+export function moveCard(d: Deck, from: Zone, key: string, to: Zone, all = false): Deck {
+  const entry = d[from]?.find((e) => entryKey(e) === key)
+  if (!entry?.card || from === to) return d
+  const n = all ? entry.count : 1
+  return { ...d, [from]: removeCard(d[from]!, key, n), [to]: addCard(d[to] ?? [], entry.card, n, false) }
+}
+
+const rulesOf = (c: CardResult) => c.rules.join('\n').replace(/<[^>]*>/g, '')
+export const isCompanion = (c: CardResult) => /^Companion\b/m.test(rulesOf(c))
+/** Whether a card can sit in the command zone: the engine's rule (AbstractCommander), with Brawl's and Oathbreaker's planeswalkers. */
+export const canLead = (c: CardResult) =>
+  (c.supertypes.includes('Legendary') && (c.types.includes('Creature') || c.types.includes('Planeswalker') || c.subtypes.some((s) => ['Vehicle', 'Spacecraft', 'Background'].includes(s)))) ||
+  /can be your commander/i.test(rulesOf(c))
+/** Whether a second commander may join this one. */
+export const canPair = (c: CardResult) => /\bPartner\b|Choose a Background|Friends forever|Doctor's companion/i.test(rulesOf(c)) || c.subtypes.includes('Doctor') || c.subtypes.includes('Background')
+
+const COMMANDER_FORMAT = /commander|brawl|oathbreaker|tiny leaders/i
+
+export interface SideParts {
+  /** a deck with a commander, so the side holds no sideboard */
+  commander: boolean
+  /** an empty side and nothing that tells which kind of deck this will be */
+  open: boolean
+  commanders: DeckEntry[]
+  companions: DeckEntry[]
+  /** what is left for the sideboard */
+  rest: DeckEntry[]
+  /** cards the finished deck has with its commander, 0 when the format sets no number */
+  size: number
+}
+
+/** What the side of a deck holds, by the format it is for (empty: any) and by what is in it. */
+export function sideParts(deck: Pick<Deck, 'main' | 'side'>, format: string): SideParts {
+  const known = (e: DeckEntry, is: (c: CardResult) => boolean) => !!e.card && is(e.card)
+  let companions = deck.side.filter((e) => known(e, isCompanion))
+  let commanders = deck.side.filter((e) => !companions.includes(e) && known(e, canLead))
+  // a companion alone is the commander itself
+  if (!commanders.length) [commanders, companions] = [companions.slice(0, 1), companions.slice(1)]
+  const rest = deck.side.filter((e) => !companions.includes(e) && !commanders.includes(e))
+  const shaped = commanders.length >= 1 && commanders.length <= 2 && companions.length <= 1 && !rest.length
+  const playset = deck.main.some((e) => e.count > 1 && !e.card?.supertypes.includes('Basic'))
+  const commander = COMMANDER_FORMAT.test(format) || (shaped && (count(deck.main) > 75 || (!format && !playset)))
+  if (!commander) return { commander, open: !format && !deck.side.length && !playset, commanders: [], companions: [], rest: deck.side, size: 0 }
+  return { commander, open: false, commanders, companions, rest, size: /brawl|oathbreaker/i.test(format) ? 60 : /tiny|unlimited/i.test(format) ? 0 : 100 }
+}
+
+export interface DeckFilter {
+  text: string
+  type: string
+  /** the bar of the curve, 7 for seven or more; null for all */
+  value: number | null
+}
+export const NO_FILTER: DeckFilter = { text: '', type: '', value: null }
+export const isFiltered = (f: DeckFilter) => !!f.text.trim() || !!f.type || f.value !== null
+
+/** The entries whose name, type line or rules hold every word, of one type and one mana value (lands have no place in the curve). */
+export function filterDeck(list: DeckEntry[], f: DeckFilter): DeckEntry[] {
+  const words = f.text.toLowerCase().split(/\s+/).filter(Boolean)
+  return list.filter((e) => {
+    const c = e.card
+    const all = [e.name, ...(c ? [...c.supertypes, ...c.types, ...c.subtypes, rulesOf(c)] : [])].join(' ').toLowerCase()
+    return words.every((w) => all.includes(w)) && (!f.type || typeOf(e) === f.type) && (f.value === null || (!!c && !isLand(e) && Math.min(c.manaValue, 7) === f.value))
+  })
 }
 
 /** Every copy of the list as its own entry, in random order. */

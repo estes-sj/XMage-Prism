@@ -400,9 +400,9 @@ public final class Dto {
     public record BotDeck(String name, String text, Bracket bracket, List<DeckEntry> main, List<DeckEntry> sideboard) {
     }
 
-    /** `missing` holds the lines the engine does not know (tokens left out), for the deck editor's suggestions. */
+    /** `missing` holds the lines the engine does not know (tokens left out), for the deck editor's suggestions; `maybe` the cards kept beside the deck. */
     public record DeckPreview(List<DeckEntry> main, List<DeckEntry> sideboard, List<String> errors, List<String> validationErrors, boolean valid,
-            List<Missing> missing, List<TokenPrint> tokens) {
+            List<Missing> missing, List<TokenPrint> tokens, List<DeckEntry> maybe) {
     }
 
     /**

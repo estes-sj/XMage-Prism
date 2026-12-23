@@ -206,28 +206,9 @@ button.small.on {
 .pad {
   padding: 8px 0;
 }
-.piles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: flex-start;
-}
-.dpile {
-  width: 118px;
-}
 .dpile-cards {
   display: flex;
   flex-direction: column;
-}
-.dpile-card {
-  position: relative;
-  margin-top: -122px;
-}
-.dpile-card:first-child {
-  margin-top: 0;
-}
-.dpile-card:hover {
-  z-index: 5;
 }
 .deck-card-buttons {
   position: absolute;
@@ -238,12 +219,6 @@ button.small.on {
   justify-content: center;
   gap: 3px;
   z-index: 6;
-}
-.dpile-card:hover .deck-card-buttons {
-  display: flex;
-}
-.dpile-card:hover {
-  margin-bottom: 0;
 }
 .row-line .deck-card-buttons {
   position: static;
@@ -494,11 +469,6 @@ ul.legality {
 .row-line .prints-chip {
   position: static;
 }
-/* a pile shows only the top of each card, and its own count sits top right */
-.dpile-card .prints-chip {
-  right: auto;
-  left: 4px;
-}
 .prints-chip:hover,
 .prints-chip:focus-visible {
   background-color: #3a2f12;
@@ -529,27 +499,7 @@ ul.legality {
 
 /* a card can be dragged out of its pile and stays where it is dropped, until Reset view */
 .dpile-card {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.dpile-card.moved {
-  z-index: 6;
-}
-.dpile-card.dragging {
-  z-index: 20;
-  cursor: grabbing;
-  transition: none;
-}
-/* the card under the pointer shows whole and the next one half, the cards below make room instead of being covered */
-.dpile-card {
   transition: margin-top 0.12s ease-out;
-}
-.dpile-card:hover + .dpile-card {
-  margin-top: 0;
-}
-.dpile-card:hover + .dpile-card + .dpile-card {
-  margin-top: -82px;
 }
 .print-tools,
 .print-filter {
@@ -650,7 +600,7 @@ ul.legality {
   transition: opacity 0.2s;
 }
 
-/* phone: a pinned Find / Deck / Sideboard switch shows one pane at a time; wider screens show both columns */
+/* phone: a pinned Add cards / Deck / Sideboard switch shows one pane at a time; wider screens show both columns */
 .ed-panes {
   display: none;
 }
@@ -684,14 +634,15 @@ ul.legality {
   .editor-body[data-pane='find'] > .right,
   .editor-body[data-pane='main'] > .left,
   .editor-body[data-pane='side'] > .left,
-  .editor-body[data-pane='main'] .deck-columns > [data-zone='side'],
+  .editor-body[data-pane='main'] .ed-rail,
   .editor-body[data-pane='side'] .deck-columns > [data-zone='main'],
+  .editor-body[data-pane='side'] [data-testid='deck-tokens'],
   .editor-body[data-pane='side'] .ed-overview {
     display: none;
   }
 }
 
-/* the editor on a phone held upright: a two-row header, the Find / Deck / Sideboard tabs along the bottom, and the add
+/* the editor on a phone held upright: a two-row header, the Add cards / Deck / Sideboard tabs along the bottom, and the add
    buttons over each card's foot instead of a row under it */
 @media (max-width: 600px) and (orientation: portrait) {
   .deck-editor > .topbar {

@@ -1784,25 +1784,6 @@ kbd {
 }
 
 /* overview: what the deck is at a glance */
-.ed-overview {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) minmax(200px, 300px);
-  gap: 18px;
-  align-items: center;
-}
-.ed-face {
-  position: relative;
-  aspect-ratio: 5 / 7;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 6px 18px #000b;
-}
-.ed-sum {
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
 .ed-title {
   font: 700 22px/1.2 var(--display);
   color: #f3e6c4;
@@ -1818,14 +1799,6 @@ kbd {
   height: 14px;
   border-radius: 50%;
   box-shadow: inset 0 -2px 0 #0004, 0 0 0 1px #0008;
-}
-.ed-overview .stat-totals {
-  color: #a39780;
-  font-size: 13px;
-}
-.ed-overview .type-bar {
-  width: 100%;
-  margin: 4px 0 0;
 }
 .ed-overview button.link {
   justify-self: start;
@@ -1870,38 +1843,16 @@ kbd {
   padding: 0;
 }
 
-/* the deck, and the sideboard as a column beside it that stays in view */
+/* the deck, and what stands beside it as a column that stays in view */
 .deck-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 180px;
+  grid-template-columns: minmax(0, 1fr) 190px;
   gap: 14px;
   align-items: start;
-}
-.deck-columns .piles {
-  gap: 10px;
-}
-.deck-columns > [data-zone='side'] {
-  position: sticky;
-  top: 14px;
-}
-.deck-columns > [data-zone='side'] .deck-view-head select {
-  display: none;
-}
-/* the narrow column: a smaller title so the count fits */
-.deck-columns > [data-zone='side'] .deck-view-head h3 {
-  font-size: 18px;
-  white-space: nowrap;
-}
-.deck-columns > [data-zone='side'] .piles {
-  flex-direction: column;
 }
 .deck-view.drop-target {
   border-color: var(--acc-hi);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc-hi) 45%, transparent), 0 0 24px color-mix(in srgb, var(--acc-hi) 25%, transparent);
-}
-.dpile-card.dragging {
-  z-index: 50;
-  opacity: 0.9;
 }
 
 /* the card under the pointer, floating beside it */
@@ -1925,19 +1876,8 @@ kbd {
   .deck-name {
     width: min(280px, 100%);
   }
-  .ed-overview {
-    grid-template-columns: 80px minmax(0, 1fr);
-  }
-  .ed-curve {
-    grid-column: 1 / -1;
-    height: 80px;
-  }
   .deck-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .deck-columns > [data-zone='side'] {
-    position: static;
-    max-height: none;
   }
   .card-preview {
     display: none;

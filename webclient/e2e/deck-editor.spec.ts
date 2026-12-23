@@ -63,7 +63,7 @@ test.describe('deck editor', () => {
     await drag(bolt, page.getByTestId('deck-sideboard'))
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (56)')
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (4)')
-    const back = page.locator('[data-testid=deck-sideboard] .dpile-card', { has: page.locator('[data-name="Lightning Bolt"]') })
+    const back = page.locator('[data-testid=deck-sideboard] .dentry', { has: page.locator('[data-name="Lightning Bolt"]') })
     await drag(back, page.getByTestId('deck-deck'))
     await expect(page.getByTestId('deck-deck')).toContainText('Deck (60)')
     await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (0)')
@@ -83,7 +83,7 @@ test.describe('deck editor', () => {
     await expect(page.getByTestId('zoom')).toHaveCount(0)
   })
 
-  test('the deck\'s card in the overview and in the lobby can be zoomed', async ({ page }) => {
+  test('the commander in its slot and the deck\'s card in the lobby can be zoomed', async ({ page }) => {
     await login(page, uniqueName('deckz'))
     await page.locator('.deck-chip', { hasText: 'Krenko' }).first().click()
     await expect(page.getByTestId('deck-card')).toContainText('Krenko')
@@ -94,10 +94,10 @@ test.describe('deck editor', () => {
     await page.keyboard.up('z')
     await expect(page.getByTestId('zoom')).toHaveCount(0)
     await page.getByTestId('open-editor').click()
-    await expect(page.locator('.ed-face').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
+    await expect(page.getByTestId('commander-slot').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
     // the editor can open with the card right under the pointer, which then never enters it
     await page.mouse.move(0, 0)
-    await page.locator('.ed-face').hover()
+    await page.locator('.lead-card').hover()
     await expect(page.locator('.card-preview .preview-card')).toBeVisible()
     await page.keyboard.down('z')
     await expect(page.getByTestId('zoom')).toBeVisible()
@@ -335,11 +335,122 @@ test.describe('deck editor', () => {
       ].join('\n'),
     )
     await imp.getByRole('button', { name: 'Read it' }).click()
-    await expect(imp).toContainText('14 in the deck, 1 in the sideboard')
+    await expect(imp).toContainText('14 in the deck, with Krenko, Mob Boss as commander')
     await expect(imp.locator('.bad')).toHaveCount(0)
     await imp.getByRole('button', { name: 'Replace deck' }).click()
-    await expect(page.getByTestId('deck-stats')).toContainText('14 cards')
-    await expect(page.getByTestId('deck-sideboard')).toContainText('Sideboard (1)')
+    await expect(page.getByTestId('deck-stats')).toContainText('15 of 100 cards')
+    await expect(page.getByTestId('commander-slot').getByRole('img', { name: 'Krenko, Mob Boss' })).toBeVisible()
+    await expect(page.getByTestId('deck-sideboard')).toHaveCount(0)
+  })
+
+  const krenko = async (page: import('@playwright/test').Page) => {
+    await openEditor(page)
+    await editorLoad(page, { label: 'Krenko goblins (Commander)' })
+    await expect(page.getByTestId('deck-stats')).toContainText('100 of 100 cards')
+  }
+
+  test('a Commander deck fits the screen as piles, and the search, a type and the curve narrow it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await krenko(page)
+    const cards = page.locator('[data-testid=deck-deck] .dentry')
+    await expect(cards).toHaveCount(64)
+    const bottom = await page.locator('.piles').evaluate((e) => e.getBoundingClientRect().bottom)
+    expect(bottom).toBeLessThanOrEqual(900)
+    // every card's Prints badge can be pressed, covered cards too
+    const covered = await page.locator('.dpile-card .prints-chip').evaluateAll((els) =>
+      els.filter((e) => {
+        const r = e.getBoundingClientRect()
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== e
+      }).length,
+    )
+    expect(covered).toBe(0)
+
+    await page.getByLabel('Find in this deck').fill('goblin haste')
+    await expect.poll(() => cards.count()).toBeLessThan(20)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await expect(cards).toHaveCount(64)
+    await page.getByTestId('deck-deck').getByRole('button', { name: 'Instant 10' }).click()
+    await expect(cards).toHaveCount(10)
+    await page.getByRole('button', { name: 'Show all' }).click()
+    await page.getByRole('button', { name: /^Show the 16 spells that cost 1$/ }).click()
+    await expect(cards).toHaveCount(16)
+  })
+
+  test('the commander is changed in its slot, a card waits on the Maybe list, and both survive a save', async ({ page }) => {
+    await krenko(page)
+    const slot = page.getByTestId('commander-slot')
+    await expect(page.getByTestId('deck-sideboard')).toHaveCount(0)
+    await slot.getByRole('button', { name: /^Change the commander/ }).click()
+    await page.getByTestId('commander-picker').getByRole('button', { name: 'Zurgo Bellstriker' }).click()
+    await expect(slot.getByRole('img', { name: 'Zurgo Bellstriker' })).toBeVisible()
+    // Krenko went back to the deck, so the count is the same
+    await expect(page.locator('[data-testid=deck-deck] .dentry[data-name="Krenko, Mob Boss"]')).toHaveCount(1)
+    await expect(page.getByTestId('deck-stats')).toContainText('100 of 100 cards')
+
+    await page.getByRole('button', { name: 'Rows', exact: true }).click()
+    await page.locator('[data-testid=deck-deck] .dentry[data-name="Shock"]').hover()
+    await page.getByRole('button', { name: 'Move to the Maybe list: Shock' }).click()
+    await expect(page.getByTestId('deck-maybe')).toContainText('Maybe (1)')
+    await expect(page.getByTestId('deck-stats')).toContainText('99 of 100 cards')
+    await page.keyboard.press('Control+z')
+    await expect(page.getByTestId('deck-maybe')).toContainText('Maybe (0)')
+    await expect(page.getByTestId('deck-stats')).toContainText('100 of 100 cards')
+    await page.locator('[data-testid=deck-deck] .dentry[data-name="Shock"]').hover()
+    await page.getByRole('button', { name: 'Move to the Maybe list: Shock' }).click()
+
+    await page.getByLabel('Deck name').fill('Maybe test')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('button', { name: 'Use this deck' }).click()
+    // the lobby counts the deck without it
+    await expect(page.getByTestId('deck-card')).toContainText('99 cards')
+    await page.getByTestId('saved-decks').getByRole('button', { name: 'Edit' }).click()
+    await expect(page.getByTestId('deck-maybe').locator('.dentry[data-name="Shock"]')).toBeVisible()
+    await expect(slot.getByRole('img', { name: 'Zurgo Bellstriker' })).toBeVisible()
+    // the view is the one left behind
+    await expect(page.getByRole('button', { name: 'Rows', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('the card search folds away and stays folded, keeping its words', async ({ page }) => {
+    await krenko(page)
+    await page.getByLabel('Search cards').fill('Shock')
+    const before = (await page.getByTestId('deck-deck').boundingBox())!.width
+    await page.getByRole('button', { name: 'Fold away' }).click()
+    await expect(page.getByLabel('Search cards')).toBeHidden()
+    await expect.poll(async () => (await page.getByTestId('deck-deck').boundingBox())!.width).toBeGreaterThan(before + 200)
+    await page.reload()
+    await page.getByTestId('open-editor').click()
+    await page.getByRole('button', { name: 'Show the card search' }).click()
+    await expect(page.getByLabel('Search cards')).toBeVisible()
+  })
+
+  test('the large picture never covers the search box', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await krenko(page)
+    const field = (await page.getByLabel('Search cards').boundingBox())!
+    for (const i of [0, 1, 2]) {
+      await page.locator('[data-testid=card-browser] .result').nth(i).hover()
+      await expect(page.locator('.card-preview')).toBeVisible()
+      expect((await page.locator('.card-preview').boundingBox())!.x).toBeGreaterThan(field.x + field.width)
+    }
+  })
+
+  test('on a phone a loaded deck shows first, and a tapped row has its buttons', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: test.info().project.use.baseURL })
+    const page = await context.newPage()
+    await login(page, uniqueName('deckp'))
+    await page.getByRole('button', { name: /Load: Krenko/ }).first().tap()
+    await expect(page.getByTestId('deck-card')).toContainText('Krenko')
+    await page.getByTestId('open-editor').tap()
+    const row = page.locator('[data-testid=deck-deck] .row-line').first()
+    await expect(row).toBeInViewport()
+    await expect(page.getByTestId('pane-side')).toHaveText('Commander')
+    const name = (await row.getAttribute('data-name'))!
+    await row.locator('.n').tap()
+    await page.getByRole('button', { name: `Remove one ${name}` }).tap()
+    await expect(page.getByTestId('pane-main')).toContainText('99')
+    await page.getByRole('button', { name: 'Undo' }).tap()
+    await expect(page.getByTestId('pane-main')).toContainText('100')
+    await context.close()
   })
 
   test('the computer can be given a generated deck', async ({ page }) => {

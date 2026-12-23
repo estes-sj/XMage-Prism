@@ -20,6 +20,13 @@ class DeckSupportTokensTest {
     }
 
     @Test
+    void maybeLinesBecomeAListOfTheirOwn() {
+        assertThat(DeckSupport.maybe("4 [M21:1] Forest\nMAYBE: 1 [M21:159] Shock\r\nTOKEN: [M21:2] Goblin\nMAYBE:\t2 [M10:146] Lightning Bolt"))
+                .isEqualTo("1 [M21:159] Shock\n2 [M10:146] Lightning Bolt\n");
+        assertThat(DeckSupport.maybe("1 Forest\n1 Maybe: a card")).isEmpty();
+    }
+
+    @Test
     void textThatOnlyLooksLikeJsonIsRefusedBeforeTheEngineSeesIt() {
         for (String text : new String[]{"{not json", "{\"a\": [1, 2"}) {
             assertThatThrownBy(() -> DeckSupport.parse(text, "", new java.util.ArrayList<>()))

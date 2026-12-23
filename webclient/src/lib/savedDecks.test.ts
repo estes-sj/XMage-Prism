@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bareName, folderOf, inFolder, deckNameOf, MAX_DECKS, putDeck, toDck } from './savedDecks'
+import { faceOf } from './deckModel'
 import type { SavedDeck } from '../protocol/dto'
 
 const d = (name: string): SavedDeck => ({ name, text: '1 [M10:146] Lightning Bolt', cards: 1, updated: 0 })
@@ -31,6 +32,13 @@ describe('toDck', () => {
   it('keeps printings and marks the sideboard', () => {
     const e = (name: string, setCode: string, number: string, count: number) => ({ name, setCode, number, count }) as never
     expect(toDck({ name: '', main: [e('Lightning Bolt', 'M10', '146', 4)], side: [e('Sol Ring', '', '', 1)] })).toBe('4 [M10:146] Lightning Bolt\nSB: 1 Sol Ring')
+  })
+
+  it('keeps the Maybe list on lines of its own, which are no part of the deck', () => {
+    const e = (name: string, count: number) => ({ name, setCode: 'M10', number: '1', count }) as never
+    const text = toDck({ name: '', main: [e('Shock', 4)], side: [], maybe: [e('Krenko, Mob Boss', 1)] })
+    expect(text).toBe('4 [M10:1] Shock\nMAYBE: 1 [M10:1] Krenko, Mob Boss')
+    expect(faceOf(text)).toBe('Shock')
   })
 
   it('writes the chosen token art on TOKEN: lines after the cards', () => {

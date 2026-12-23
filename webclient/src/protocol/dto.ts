@@ -145,6 +145,8 @@ export interface DeckPreview {
     missing?: Missing[];
     /** the token art chosen in the deck editor, from the deck's TOKEN: lines */
     tokens?: TokenPrint[];
+    /** the cards kept beside the deck, from its MAYBE: lines */
+    maybe?: DeckEntry[];
 }
 
 /** One printing of a token, as XMage's token list has it: the image is the set's `imageNumber`th token of that name. */

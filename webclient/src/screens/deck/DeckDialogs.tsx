@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CardResult, DeckPreview, GenOptions, GeneratedDeck, Legality, Missing, SetInfo } from '../../protocol/dto'
 import { Modal } from '../../components/game/Modal'
-import { BASIC_LANDS, COLOR_NAMES, count, suggestLands, type Deck } from '../../lib/deckModel'
+import { BASIC_LANDS, COLOR_NAMES, count, sideParts, suggestLands, type Deck } from '../../lib/deckModel'
 import { useStore } from '../../state/store'
 import { ManaSymbol } from '../../lib/richText'
 import { PrintFilterControls } from './PrintPicker'
@@ -24,7 +24,13 @@ export const IMPORT_FORMATS: { id: string; label: string }[] = [
   { id: 'json', label: 'MTGJSON (.json)' },
 ]
 
-export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side'>, add: boolean, name: string | undefined, missing: Missing[]) => void }) {
+/** what an imported list has beside the deck, by the name it gets in the editor */
+function sideName(d: DeckPreview) {
+  const { commander, commanders } = sideParts({ main: d.main, side: d.sideboard }, '')
+  return commander ? `with ${commanders.map((c) => c.name).join(' and ')} as commander` : `${count(d.sideboard)} in the sideboard`
+}
+
+export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side' | 'maybe'>, add: boolean, name: string | undefined, missing: Missing[]) => void }) {
   const rpc = useStore((s) => s.rpc)
   const [text, setText] = useState('')
   const [format, setFormat] = useState('')
@@ -78,7 +84,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
       footer={
         <>
           <span className="muted hint">
-            {result ? `${count(result.main)} in the deck, ${count(result.sideboard)} in the sideboard${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or a Moxfield or Archidekt link, or choose a file, then read it.'}
+            {result ? `${count(result.main)} in the deck, ${sideName(result)}${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or a Moxfield or Archidekt link, or choose a file, then read it.'}
           </span>
           <button onClick={() => void read()} disabled={!text.trim() || busy}>
             {busy ? 'Reading…' : 'Read it'}
@@ -86,7 +92,7 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           <button disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, true, undefined, result.missing ?? [])}>
             Add to deck
           </button>
-          <button className="primary" disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, false, name, result.missing ?? [])}>
+          <button className="primary" disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard, maybe: result.maybe }, false, name, result.missing ?? [])}>
             Replace deck
           </button>
         </>

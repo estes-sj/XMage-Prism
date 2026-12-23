@@ -95,21 +95,6 @@
 .deck-editor :is(.left, .deck-view, .ed-overview) {
   background-color: #12100b;
 }
-/* in reach of the keyboard too: hidden by opacity, not taken out of the page */
-/* a covered card keeps its power box under the next card */
-.dpile-card {
-  isolation: isolate;
-}
-.dpile-card > .deck-card-buttons {
-  display: flex;
-  opacity: 0;
-  pointer-events: none;
-}
-.dpile-card:is(:hover, :focus-within) > .deck-card-buttons {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* ---------- the table ---------- */
 /* four seats on a laptop's height: the commander stays whole below clock, counters and mana */
 @media (max-height: 960px) {
@@ -858,10 +843,10 @@ input[type='checkbox']:focus-visible {
 .ed-trial > span {
   flex: 1 1 300px;
 }
-.ed-curve span.both {
+:is(.ed-curve, .ed-bars) span.both {
   position: relative;
 }
-.ed-curve span.both::after {
+:is(.ed-curve, .ed-bars) span.both::after {
   content: '';
   position: absolute;
   inset: auto 0 0;

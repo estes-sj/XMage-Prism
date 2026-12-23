@@ -156,7 +156,7 @@
 }
 
 /* C1: editor bars grow and shrink when the deck changes */
-:where([data-motion='on']) :is(.ed-curve span, .bar-col .bar) {
+:where([data-motion='on']) :is(.ed-curve span, .ed-bars span, .bar-col .bar) {
   transition: height var(--dur-3) var(--ease-out);
 }
 :where([data-motion='on']) :is(.type-bar, .color-counts) > * {
@@ -164,10 +164,10 @@
 }
 
 /* C3: a picked-up card lifts and tilts, a card sent home glides (the drag itself must not lag) */
-:where([data-motion='on']) .dpile-card {
+:where([data-motion='on']) .dentry {
   transition: margin-top 0.12s ease-out, transform var(--dur-3) var(--ease-out), scale var(--dur-2) var(--ease-out), rotate var(--dur-2) var(--ease-out), box-shadow var(--dur-2);
 }
-:where([data-motion='on']) .dpile-card.dragging {
+:where([data-motion='on']) .dentry.dragging {
   scale: 1.05;
   rotate: -2deg;
   box-shadow: 0 18px 30px #000c;
@@ -348,7 +348,7 @@ details[open] > summary::before {
     translate: -50% -180%;
   }
 }
-:where([data-motion='on']) :is(.dpile-card, .deck-list .row-line).fresh {
+:where([data-motion='on']) .dentry.fresh {
   animation: rise-in var(--dur-3) var(--ease-out);
 }
 

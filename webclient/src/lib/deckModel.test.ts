@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CardResult, DeckEntry } from '../protocol/dto'
-import { addCard, chooseToken, changesOf, deckColors, groupDeck, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf, shuffled } from './deckModel'
+import { addCard, chooseToken, changesOf, deckColors, filterDeck, groupDeck, moveCard, NO_FILTER, sideParts, entryKey, faceOf, randomizePrints, removeCard, setPrint, statsOf, shuffled } from './deckModel'
 
 const card = (over: Partial<CardResult>): CardResult => ({
   name: 'x', setCode: 'ABC', number: '1', manaCost: '', manaValue: 0, types: ['Creature'], subtypes: [], supertypes: [],
@@ -116,4 +116,49 @@ describe('faceOf', () => {
 it('says what a trial brings in and takes out, by name', () => {
   const e = (name: string, count: number, number = '1') => ({ name, count, setCode: 'X', number }) as DeckEntry
   expect(changesOf([e('Shock', 4), e('Bear', 2)], [e('Shock', 1, '2'), e('Shock', 1), e('Bear', 2), e('Opt', 3)])).toEqual({ in: [{ name: 'Opt', count: 3 }], out: [{ name: 'Shock', count: 2 }] })
+})
+
+describe('sideParts', () => {
+  const krenko = entry(1, card({ name: 'Krenko, Mob Boss', supertypes: ['Legendary'] }))
+  const lurrus = entry(1, card({ name: 'Lurrus of the Dream-Den', supertypes: ['Legendary'], rules: ['<b>Companion</b> &mdash; Each permanent card'] }))
+  const shock = entry(4, card({ name: 'Shock', types: ['Instant'] }))
+  const forest = entry(60, card({ name: 'Forest', types: ['Land'], supertypes: ['Basic'] }))
+  const names = (l: DeckEntry[]) => l.map((e) => e.name)
+
+  it('a legendary creature beside single cards is the commander, a companion sits apart', () => {
+    const p = sideParts({ main: [forest], side: [krenko, lurrus] }, '')
+    expect([p.commander, names(p.commanders), names(p.companions), p.size]).toEqual([true, ['Krenko, Mob Boss'], ['Lurrus of the Dream-Den'], 100])
+    expect(names(sideParts({ main: [forest], side: [lurrus] }, '').commanders)).toEqual(['Lurrus of the Dream-Den'])
+  })
+  it('a deck with playsets keeps its sideboard, whatever is in it', () => {
+    const p = sideParts({ main: [shock, forest], side: [krenko] }, '')
+    expect([p.commander, p.open, names(p.rest)]).toEqual([false, false, ['Krenko, Mob Boss']])
+  })
+  it('the format decides, and no card of the side is ever hidden', () => {
+    const p = sideParts({ main: [shock], side: [krenko, shock] }, 'Variant Magic - Commander')
+    expect([p.commander, names(p.commanders), names(p.rest)]).toEqual([true, ['Krenko, Mob Boss'], ['Shock']])
+    expect(sideParts({ main: [forest], side: [krenko] }, 'Constructed - Modern').commander).toBe(false)
+    expect(sideParts({ main: [], side: [] }, '').open).toBe(true)
+  })
+})
+
+it('one copy or all of them move to another list in their own printing', () => {
+  const deck = { name: '', main: [entry(4, card({ name: 'Shock', number: '7' }))], side: [] }
+  const one = moveCard(deck, 'main', 'Shock|ABC|7', 'maybe')
+  expect([one.main[0].count, one.maybe![0].count, one.maybe![0].number]).toEqual([3, 1, '7'])
+  expect(moveCard(one, 'main', 'Shock|ABC|7', 'maybe', true)).toMatchObject({ main: [], maybe: [{ count: 4 }] })
+  expect(moveCard(deck, 'maybe', 'Shock|ABC|7', 'main')).toBe(deck)
+})
+
+it('finds cards by name, type and rules, by type and by the bar of the curve', () => {
+  const list = [
+    entry(1, card({ name: 'Goblin Guide', subtypes: ['Goblin'], rules: ['Haste'], manaValue: 1 })),
+    entry(1, card({ name: 'Shivan Dragon', subtypes: ['Dragon'], rules: ['Flying'], manaValue: 8 })),
+    entry(9, card({ name: 'Mountain', types: ['Land'] })),
+  ]
+  const find = (f: object) => filterDeck(list, { ...NO_FILTER, ...f }).map((e) => e.name)
+  expect(find({ text: 'goblin HASTE' })).toEqual(['Goblin Guide'])
+  expect(find({ type: 'Land' })).toEqual(['Mountain'])
+  expect(find({ value: 7 })).toEqual(['Shivan Dragon'])
+  expect(find({ value: 0 })).toEqual([])
 })

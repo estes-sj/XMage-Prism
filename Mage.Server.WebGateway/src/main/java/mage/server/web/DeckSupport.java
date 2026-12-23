@@ -57,6 +57,7 @@ final class DeckSupport {
         }
         // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
+        text = MAYBE_LINE.matcher(text).replaceAll("// maybe");
         if (longLine == 0) {
             text = frontFaces(text);
         }
@@ -306,6 +307,19 @@ final class DeckSupport {
         return out;
     }
 
+    /** "MAYBE: 1 [M21:159] Shock": a card kept beside the deck in the deck editor, never part of a game. */
+    private static final Pattern MAYBE_LINE = Pattern.compile("(?m)^MAYBE:[ \\t]*+([^\\r\\n]*+)");
+
+    /** The cards on the MAYBE: lines, as a decklist of their own. */
+    static String maybe(String text) {
+        StringBuilder out = new StringBuilder();
+        java.util.regex.Matcher m = MAYBE_LINE.matcher(text);
+        while (m.find()) {
+            out.append(m.group(1)).append('\n');
+        }
+        return out.toString();
+    }
+
     static final int MAX_TOKEN_PRINTS = 50;
 
     /** The engine uses these token printings for what this player's cards make, until they join with another deck. */
@@ -494,7 +508,18 @@ final class DeckSupport {
         if (deckType != null && !deckType.isEmpty()) {
             valid = validate(lists, deckType, validation);
         }
-        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid, missing(text, errors), tokens(text));
+        List<Dto.Missing> missing = new ArrayList<>(missing(text, errors));
+        List<Dto.DeckEntry> maybe = new ArrayList<>();
+        String maybeText = maybe(text);
+        if (!maybeText.isBlank()) {
+            List<String> maybeErrors = new ArrayList<>();
+            DeckCardLists considered = parse(maybeText, "dck", maybeErrors);
+            maybe.addAll(entries(considered.getCards()));
+            // a list of 100 gets its commander split off, which means nothing here
+            maybe.addAll(entries(considered.getSideboard()));
+            missing.addAll(missing(maybeText, maybeErrors));
+        }
+        return new Dto.DeckPreview(entries(lists.getCards()), entries(lists.getSideboard()), errors, validation, valid, missing, tokens(text), maybe);
     }
 
     private static final Pattern MISSING = Pattern.compile("^Line (\\d+): '(.*)' is not in this XMage version\\.");
