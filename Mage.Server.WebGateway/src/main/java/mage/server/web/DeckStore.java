@@ -37,11 +37,8 @@ final class DeckStore {
 
     static synchronized List<Dto.SavedDeck> list(String user) throws IOException {
         Path f = file(user);
-        if (!Files.exists(f)) {
-            return new ArrayList<>();
-        }
-        return Json.MAPPER.readValue(f.toFile(), new TypeReference<List<Dto.SavedDeck>>() {
-        });
+        return Json.load(f, new TypeReference<List<Dto.SavedDeck>>() {
+        }, new ArrayList<>());
     }
 
     /** Saves under the name, replacing a deck of that name. With {@code oldName} set, that deck is renamed. */

@@ -35,11 +35,8 @@ final class RecordStore {
 
     static synchronized List<Dto.PlayedGame> list(String user) throws IOException {
         Path f = file(user);
-        if (!Files.exists(f)) {
-            return new ArrayList<>();
-        }
-        return Json.MAPPER.readValue(f.toFile(), new TypeReference<List<Dto.PlayedGame>>() {
-        });
+        return Json.load(f, new TypeReference<List<Dto.PlayedGame>>() {
+        }, new ArrayList<>());
     }
 
     /** Adds a finished game; one that is already there (a second tab, a reconnect) counts once. */
@@ -62,8 +59,8 @@ final class RecordStore {
     }
 
     private static Dto.PlayedGame checked(Dto.PlayedGame g) {
-        if (g.gameId() == null || g.gameId().length() > 40 || !List.of("won", "lost", "draw").contains(g.result())
-                || g.opponents() == null || g.opponents().size() > 10) {
+        if (g.gameId() == null || g.gameId().length() > 40 || g.result() == null || !List.of("won", "lost", "draw").contains(g.result())
+                || g.opponents() == null || g.opponents().size() > 10 || g.opponents().stream().anyMatch(java.util.Objects::isNull)) {
             throw new IllegalArgumentException("That is not a finished game.");
         }
         List<Dto.Opponent> opponents = new ArrayList<>();

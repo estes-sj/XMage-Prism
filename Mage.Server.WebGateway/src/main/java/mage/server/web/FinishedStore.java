@@ -93,14 +93,11 @@ final class FinishedStore {
     private static List<Dto.FinishedMatch> load() {
         if (cache == null) {
             cache = new ArrayList<>();
-            Path file = dir.resolve("finished.json");
-            if (Files.exists(file)) {
-                try {
-                    cache = Json.MAPPER.readValue(file.toFile(), new TypeReference<List<Dto.FinishedMatch>>() {
-                    });
-                } catch (IOException e) {
-                    LOGGER.warn("could not read the finished matches, starting a new list", e);
-                }
+            try {
+                cache = Json.loadShared(dir.resolve("finished.json"), new TypeReference<List<Dto.FinishedMatch>>() {
+                }, cache);
+            } catch (IOException e) {
+                LOGGER.warn("could not read the finished matches, starting a new list", e);
             }
         }
         return cache;

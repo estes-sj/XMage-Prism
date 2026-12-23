@@ -128,11 +128,8 @@ final class TokenArtStore {
 
     private static Index index() throws IOException {
         Path f = dir.resolve("index.json");
-        if (!Files.exists(f)) {
-            return new Index(1, new ArrayList<>());
-        }
-        return Json.MAPPER.readValue(f.toFile(), new TypeReference<Index>() {
-        });
+        return Json.load(f, new TypeReference<Index>() {
+        }, new Index(1, new ArrayList<>()));
     }
 
     private static void save(Index index) throws IOException {

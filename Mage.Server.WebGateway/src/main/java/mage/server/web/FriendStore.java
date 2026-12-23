@@ -1,5 +1,7 @@
 package mage.server.web;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import mage.server.web.dto.Dto;
 
 import java.io.IOException;
@@ -35,7 +37,8 @@ final class FriendStore {
 
     static synchronized Dto.Friends of(String user) throws IOException {
         Path f = file(user);
-        return Files.exists(f) ? Json.MAPPER.readValue(f.toFile(), Dto.Friends.class) : new Dto.Friends(new ArrayList<>(), new ArrayList<>());
+        return Json.load(f, new TypeReference<Dto.Friends>() {
+        }, new Dto.Friends(new ArrayList<>(), new ArrayList<>()));
     }
 
     /** `from` asks `to`; when `to` had asked already, that is the yes. The caller checks that `to` is a registered name. */
@@ -80,13 +83,17 @@ final class FriendStore {
         write(user, mine);
     }
 
-    static synchronized void end(String user, String other) throws IOException {
+    /** Whether they were friends: anyone else's page is not told. */
+    static synchronized boolean end(String user, String other) throws IOException {
+        boolean were = false;
         for (String[] pair : new String[][]{{user, other}, {other, user}}) {
             Dto.Friends list = of(pair[0]);
             if (list.friends().remove(pair[1])) {
                 write(pair[0], list);
+                were = true;
             }
         }
+        return were;
     }
 
     private static void write(String user, Dto.Friends list) throws IOException {
