@@ -171,7 +171,12 @@ const SOUNDS = {
   finMill: [3.2, () => { for (let i = 0; i < 9; i++) air(0.15 + i * 0.12, 0.13, 400, 2400, arch, 0.8, i / 9); air(1, 1.9, (k) => 300 + 500 * k, (k) => 2400 - 1300 * k, arch, 0.7); swell(1.1, 1.9, [N.A3, N.C4], { hz: 700, att: 0.7, rel: 1, v: 0.2, bend: -0.06 }); bar(1.5, N.A2, 0.4, 0.9, 1) }],
   finBurn: [3.2, () => { sub(0.35, 110, 28, 1.3, 1); air(0.3, 2.7, 80, (k) => 1200 + 1900 * Math.sin(Math.PI * k), (k) => Math.min(1, k * 12) * (1 - k) ** 1.2, 2); grains(0.4, 2.3, 130, 400, 2200, 150, 0.32); swell(0.6, 2, [N.D2, N.A2], { hz: 420, att: 0.6, rel: 1.2, v: 0.35 }) }],
   crew: [3, () => { drum(0.25, 210, 0.4, 0.12, -0.5); drum(0.45, 230, 0.4, 0.12, 0.5); let ph = 0; put(0.85, 2.1, 0, (u) => { const f = 24 + 44 * Math.min(1, u / 1) ** 0.6; ph += f / SR; return Math.tanh((2 * (ph % 1) - 1 + 0.6 * Math.sin(TAU * ph * 2)) * 1.4) * 0.3 * Math.min(1, u * 9) * Math.min(1, (2.1 - u) * 1.6) * (0.75 + 0.25 * Math.sin(TAU * ph * 0.5)) }); air(1.2, 1.6, 200, (k) => 700 + 1300 * k, arch, 1); drum(0.88, 80, 0.6, 0.4) }],
-  trigger: [1.2, () => { pluck(0, N.G4, 0.3, 0.8, 0.8, -0.3); air(0, 0.5, 300, 1500, arch, 0.4); bar(0.5, N.G3, 0.34, 5, 0, 0.3); drum(0.5, 190, 0.22, 0.1, 0.3) }],
+  // a warm chord swells while the sign flies, and a firm low knock as it lands on the stack
+  trigger: [1.2, () => {
+    put(0, 1.2, 0, (u) => [130.81, 196, 261.63].reduce((v, f, i) => v + (Math.sin(TAU * f * u) + 0.3 * Math.sin(TAU * f * 2.003 * u)) * [1, 0.7, 0.35][i], 0) * (u < 0.45 ? 0.5 - 0.5 * Math.cos((Math.PI * u) / 0.45) : Math.exp(-(u - 0.45) * 6)) * 0.8)
+    const l = lp()
+    put(0.5, 0.7, 0, (u) => Math.sin(TAU * (120 * Math.exp(-u * 12) + 70) * u) * Math.exp(-u * 14) * 1.5 + l(nz(), 700) * Math.exp(-u * 60) * 1.4)
+  }],
   vicDrums: [5, () => { const b = 0.23; [0, 1, 1.5, 2, 3, 3.5, 4, 5, 5.5, 6, 6.5, 7, 7.25, 7.5, 7.75].forEach((a, i) => drum(a * b * 1.2, i % 3 ? 86 : 58, 0.55 + i * 0.025, 0.7, i % 2 ? 0.45 : -0.45)); const e = 8 * b * 1.2; for (let i = 0; i < 3; i++) drum(e, 48 + i * 11, 0.85, 1.6, i * 0.5 - 0.5); swell(0.9, e - 0.9, [N.D3, N.A3], { hz: 1000, att: 1.2, rel: 0.05, v: 0.3 }); brass(e, 2, [N.D2, N.D3, N.A3, N.D4, 370], { rel: 1.3, v: 0.22 }); brass(e + 0.02, 0.5, [N.D5], { v: 0.15 }); choir(e, 2.1, [N.D4, 370, N.A4], { att: 0.06, rel: 1.4, v: 0.14 }); air(e, 1.6, 200, 3000, fall(2), 0.8) }],
   defCello: [5.8, () => { [[0, 1.05, N.G3], [0.95, 0.75, N.F3], [1.6, 0.75, N.Eb3], [2.25, 1.1, N.D3], [3.2, 2.5, N.C3]].forEach(([a, l, f]) => swell(a, l, [f], { hz: 1050, att: 0.16, rel: 0.4, v: 0.42, vib: 0.006 })); swell(1.5, 4, [N.C2, N.G2], { hz: 420, att: 1.4, rel: 2, v: 0.3 }); swell(3.2, 2.5, [N.Eb3, N.G3], { hz: 700, att: 0.7, rel: 1.6, v: 0.14 }); drum(3.2, 52, 0.5, 1.6); air(3.4, 2.2, 300, 1300, arch, 0.22) }],
   start: [3.6, () => { drum(0, 60, 0.7, 1.1, -0.3); drum(0.45, 60, 0.75, 1.1, 0.3); drum(0.9, 66, 0.85, 1.1); for (let i = 0; i < 10; i++) drum(1.05 + i * 0.03, 78, 0.12 + i * 0.04, 0.2, i / 5 - 1); drum(1.4, 52, 1, 1.5); brass(1.4, 0.5, [N.D3, N.A3]); brass(1.85, 1.4, [N.D3, N.A3, N.D4], { rel: 0.9 }); swell(0.3, 3, [N.D2, N.A2], { hz: 520, att: 1, rel: 1.2, v: 0.3 }) }],
@@ -182,6 +187,8 @@ export const EFFECT_SOUNDS = Object.keys(SOUNDS) as EffectSound[]
 
 /** the loudness of the loudest 60 ms, like the table's sounds */
 const LOUD = 0.17
+/** abilities trigger often, so theirs is quieter */
+const LOUDNESS: Partial<Record<EffectSound, number>> = { trigger: 0.14 }
 
 export function renderEffect(key: EffectSound): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const [seconds, make] = SOUNDS[key]
@@ -199,7 +206,7 @@ export function renderEffect(key: EffectSound): [Float32Array<ArrayBuffer>, Floa
     }
     loud = Math.max(loud, Math.sqrt(s / w))
   }
-  const g = Math.min(LOUD / (loud || 1), 0.9 / (peak || 1))
+  const g = Math.min((LOUDNESS[key] ?? LOUD) / (loud || 1), 0.9 / (peak || 1))
   for (let i = 0; i < l.length; i++) {
     l[i] *= g
     r[i] *= g
