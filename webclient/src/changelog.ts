@@ -34,6 +34,7 @@ export const CHANGES: Version[] = [
       feature('A report about a player goes to the people who run the server, with the latest chat between the two of you'),
       feature('The chat stops anyone who sends many lines in a few seconds'),
       feature('Swear words in the chat show as asterisks. Settings, Comfort has the switch'),
+      feature('A softer sound as your turn begins: a hand sweeping over the felt, in place of the ticks and the chip of glass'),
       fix('A player the server muted can no longer whisper'),
     ],
   },
