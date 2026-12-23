@@ -134,3 +134,23 @@ test('on a phone the Tap lands button is in reach and pays', async ({ page }) =>
   await button.click()
   await expect.poll(async () => before - (await untapped(page)), { timeout: 20_000 }).toBe(3)
 })
+
+test('floating mana for creatures only is left alone, and the lands pay for another spell', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { autoTapLands: true, animations: false } })))
+  await seed(page, 't8b-creature-mana')
+  const ids = await page.evaluate(() => {
+    const st = (globalThis as any).__xmageStore.getState().game.state
+    const me = st.players.find((p: any) => p.you)
+    return { zig: me.battlefield.find((c: any) => c.name === 'Ancient Ziggurat').id, strike: st.hand.find((c: any) => c.name === 'Lightning Strike').id, them: st.players.find((p: any) => !p.you).id } as Record<string, string>
+  })
+  await storeCall(page, 'answerUuid', ids.zig)
+  await expect(page.getByTestId('color-dialog').or(page.getByRole('button', { name: /^red$/i })).first()).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: /^red$/i }).first().click()
+  await expect.poll(() => page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => p.you).mana.red)).toBe(1)
+  await storeCall(page, 'answerUuid', ids.strike)
+  await prompt(page, 'GAME_TARGET')
+  await storeCall(page, 'answerUuid', ids.them)
+  await expect.poll(() => untapped(page), { timeout: 20_000 }).toBe(1)
+  await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_PLAY_MANA')
+})

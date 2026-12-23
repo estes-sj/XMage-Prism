@@ -655,3 +655,9 @@ battlefield:Computer:Darksteel Myr:2
 battlefield:Computer:Fog Bank:1
 battlefield:Computer:Silver Knight:2
 battlefield:Computer:Child of Night:1
+
+// Mana for creature spells only waits in the pool while another spell is paid (webclient/e2e/cheat-plan8b-reasons.spec.ts)
+[t8b-creature-mana]
+battlefield:Human:Ancient Ziggurat:1
+battlefield:Human:Mountain:3
+hand:Human:Lightning Strike:1
