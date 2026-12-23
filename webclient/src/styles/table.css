@@ -1034,8 +1034,16 @@ button.pile:focus-visible .pile-cards {
     gap: 2px 8px;
     padding: 3px 7px;
   }
+  /* room for the picture, some of the name and the life: with less beside the counts, those take a line of their own */
   .opponents.side .seat.theirs .pp-head {
-    flex: 1 1 0;
+    flex: 1 1 150px;
+  }
+  .game .opponents.side .seat.theirs .pp-name {
+    min-width: 0;
+  }
+  .game .opponents.side .seat.theirs .pp-zones {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .opponents.side .seat.theirs .pp-avatar {
     width: 24px;
@@ -1043,6 +1051,16 @@ button.pile:focus-visible .pile-cards {
   }
   .opponents.side .seat.theirs .pp-life b {
     font-size: 19px;
+  }
+}
+/* the three seats across a round table of six: four counts in some 130 px */
+@container (max-width: 170px) {
+  .game .opponents.side .seat.theirs .player-panel .pp-zones {
+    gap: 2px;
+  }
+  .game .opponents.side .seat.theirs .player-panel .pp-zones .chip {
+    gap: 2px;
+    padding: 3px 3px 3px 2px;
   }
 }
 .turn-strip li:first-child {
