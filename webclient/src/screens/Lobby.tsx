@@ -22,7 +22,8 @@ import { TablesPanel } from './lobby/TablesPanel'
 import { WaitingCard } from './lobby/WaitingCard'
 import { FinishedMatches, Players, RoomChat, useRoomUsers } from './lobby/RoomPanels'
 import { CHANGES } from '../changelog'
-import { Motd } from './lobby/Motd'
+import { Motd, useServerMessages } from './lobby/Motd'
+import { Rich } from '../lib/richText'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
 import { AccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
@@ -1172,6 +1173,7 @@ export function Lobby() {
   const settingsOpen = useUi((s) => s.settingsOpen)
   const [account, setAccount] = useState(false)
   const notice = useLobbyNotice()
+  const { alerts, motd } = useServerMessages()
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
   const remote = useStore((s) => s.remote)
   const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
@@ -1197,6 +1199,11 @@ export function Lobby() {
   return (
     <div className={`lobby page-${page}`}>
       {notice && <div className="ip-note arrive">{notice}</div>}
+      {alerts.map((a) => (
+        <div key={a} className="ip-note arrive" role="status" data-testid="server-alert">
+          <Rich html={a} />
+        </div>
+      ))}
       <header className="topnav">
         <a className="brand" href="./" onClick={(e) => (e.preventDefault(), go('play'))} title="Play">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={30} height={30} />
@@ -1247,7 +1254,7 @@ export function Lobby() {
         <main className="lobby-main">
           {/* every page stays mounted, hidden when not on show: the play form, filters and lists keep their state */}
           <div className="lp lp-play" hidden={page !== 'play'}>
-            <Motd />
+            <Motd messages={motd} />
             <RematchBar />
             <InviteBar />
             <LearnOffer />

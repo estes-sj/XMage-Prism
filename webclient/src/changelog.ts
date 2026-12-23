@@ -25,8 +25,9 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 export const CHANGES: Version[] = [
   {
     version: '0.9.1',
-    date: '2026-12-22',
+    date: '2026-12-23',
     items: [
+      feature('The lobby can show a banner from the server, for example before a restart, also while you have the lobby open'),
       fix('Hold a card on a phone held upright and its picture shows large with the text under it. It showed only a thin strip of text.'),
       fix('Damaged, full or blocked browser storage no longer keeps you out of the lobby or the deck editor'),
       fix('A big hand on a phone stays inside the screen: the last card of the fan was cut and the page could slide sideways'),

@@ -136,6 +136,18 @@ lobby offers it as a computer choice while it is signed in and free. The protoco
 The lobby shows the server's `server.msg.txt`, which the image copies from upstream XMage. To show your own, mount a file
 over it: add `- ./motd.txt:/opt/xmage/server.msg.txt:ro` to the server's `volumes`. The lines are shown as HTML.
 
+A line that starts with `!` is an alert: a banner above every page of the lobby, for example before a restart. The server
+reads the file again each minute and so does an open lobby, so it shows within about two minutes, with no restart. Games do
+not show it. Put one up, and take it down again:
+
+```bash
+docker compose exec server sed -i '1i !Server restart about 22:00 UTC, please finish your games' server.msg.txt
+docker compose exec server sed -i '/^!/d' server.msg.txt
+```
+
+A new container starts without it. With your own file mounted, edit that file in place instead: `sed -i` cannot replace a
+mounted file.
+
 ## Card images
 
 Card pictures and mana symbols come from Scryfall, but the browser never asks Scryfall itself. It asks the gateway
