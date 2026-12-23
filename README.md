@@ -41,7 +41,7 @@ The rules engine, the cards and the computer players are XMage's. Prism adds:
 - Computer opponents with Commander bracket decks, rollback, saved boards and replays.
 - Engine fixes that keep a public server stable, kept as documented patches.
 
-[Prism and XMage](https://estes-sj.github.io/xmage-prism/Prism-and-XMage) lists what comes from XMage, what Prism
+[Prism and XMage](https://estes-sj.github.io/XMage-Prism/Prism-and-XMage) lists what comes from XMage, what Prism
 changes and what it adds.
 
 ## Run it
@@ -61,7 +61,7 @@ Then open <http://localhost:8080>.
 - If port 8080 is taken, start with `WEB_PORT=9090 docker compose up --build`.
 - The Swing client can still connect on port 17171.
 - Optional settings (ports, memory, feedback webhook, admin password, deck suggestions, Turnstile, other servers, outside bots) go in `.env`: copy
-  [`.env.example`](.env.example) and see [Running with Docker](https://estes-sj.github.io/xmage-prism/Guide-Running-with-Docker).
+  [`.env.example`](.env.example) and see [Running with Docker](https://estes-sj.github.io/XMage-Prism/Guide-Running-with-Docker).
 
 The login page also links to an offline demo that needs no server.
 
@@ -90,7 +90,7 @@ GATEWAY=localhost:8080 npm run dev     # the client with hot reload, against a s
 npm test                               # unit tests
 ```
 
-The [docs](https://estes-sj.github.io/xmage-prism/) cover client development, the browser tests, the test mode stack with seeded boards, building the
+The [docs](https://estes-sj.github.io/XMage-Prism/) cover client development, the browser tests, the test mode stack with seeded boards, building the
 gateway with Maven, and how it all fits together. See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
 
 ## Credits and license

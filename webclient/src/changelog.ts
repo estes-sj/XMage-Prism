@@ -33,6 +33,7 @@ export const CHANGES: Version[] = [
     ],
     items: [
       fix('The list of players online fits its panel: what each player is doing stands under the name, and the numbers line up'),
+      fix('The Documentation links open the documentation again. They led to a page that was not found'),
       fix('Table sounds are drier: the echo behind them is much shorter and quieter'),
       fix('A creature with flying shows on the table again as soon as it lands: its card no longer stays behind over the log'),
       feature('The deck editor fits your deck on the screen: long piles split into several, and the cards take the size that shows them all'),
