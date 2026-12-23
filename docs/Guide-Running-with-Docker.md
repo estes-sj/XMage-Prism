@@ -102,6 +102,8 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` | Cloudflare Turnstile on the sign-in and on registering a name, see below. On only when both are set |
 | `TURNSTILE_HOSTNAMES` | The page hosts a Turnstile token may come from, comma separated. Empty allows any |
 | `BOT_KEYS` | Keys that outside computer players sign in with, comma separated. Empty: no outside bots |
+| `MAX_AI_PLAYERS` | Computer players across all tables. 7 for each GB of `XMAGE_HEAP` when unset, so 28 at `4g` |
+| `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes. Off when unset |
 
 ## Signing in on other servers
 
