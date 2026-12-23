@@ -106,7 +106,7 @@ public final class WebGateway {
         app.post("/client-error", ctx -> {
             java.net.InetAddress peer = java.net.InetAddress.getByName(ctx.req().getRemoteAddr());
             try {
-                ClientErrors.add(ctx.body(), WebSession.clientIp(peer, ctx.header("CF-Connecting-IP"), ctx.header("X-Forwarded-For")));
+                ClientErrors.add(ctx.body(), WebSession.network(WebSession.clientIp(peer, ctx.header("CF-Connecting-IP"), ctx.header("X-Forwarded-For"))));
                 ctx.status(204);
             } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
                 ctx.status(400);
@@ -152,7 +152,8 @@ public final class WebGateway {
                     session.close();
                 }
             });
-            ws.onError(ctx -> logger.warn("web socket error", ctx.error()));
+            // a phone that loses its signal ends here too: one line, not a stack trace each
+            ws.onError(ctx -> logger.info("web socket error: " + ctx.error()));
         });
 
         // save each running game's board every turn, so a game survives a restart, see GameSnapshots

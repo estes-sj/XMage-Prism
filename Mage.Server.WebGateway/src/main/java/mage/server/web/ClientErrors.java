@@ -30,6 +30,9 @@ final class ClientErrors {
             throw new IllegalArgumentException("That report is too large.");
         }
         JsonNode in = Json.parse(body);
+        if (!in.isObject()) {
+            throw new IllegalArgumentException("That is not a report.");
+        }
         LIMIT.attempt("client error", ip);
         ObjectNode line = Json.MAPPER.createObjectNode();
         line.put("at", java.time.Instant.now().toString());

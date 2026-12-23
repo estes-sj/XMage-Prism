@@ -66,6 +66,14 @@ final class Rematches {
         }
     }
 
+    /** Left before the game: they did not play, so a rematch (and the password it carries) is not theirs. */
+    static synchronized void left(UUID table, String name) {
+        Made made = TABLES.get(table);
+        if (made != null) {
+            made.people.remove(name);
+        }
+    }
+
     /** The table this player sat at, or a refusal. */
     static synchronized Made of(UUID table, String name) {
         Made made = TABLES.get(table);
