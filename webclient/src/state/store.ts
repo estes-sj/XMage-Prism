@@ -10,7 +10,7 @@ import { noteTarget } from '../lib/chain'
 import { play, playKey } from '../lib/sounds'
 import { tell, type Story } from '../lib/matchStory'
 import { formatName } from '../lib/plainWords'
-import { useMuted } from '../lib/reactions'
+import { muteCommand, useMuted } from '../lib/reactions'
 import { addMark } from '../lib/marks'
 import { playedGame, resultOf } from '../lib/record'
 import { deckNameOf, useDecks } from '../lib/savedDecks'
@@ -312,6 +312,9 @@ function dropPassIfRefused(e: unknown) {
 /** Says how to carry on after a restart, so it stays until the player closes it. */
 export const NO_RECONNECT = 'Could not reconnect to the server. Reload the page to try again.'
 export const GAME_GONE = 'The server restarted and this game is gone. Start a new game with the same players, then use Game, Load a saved board to carry on.'
+/** a chat line only this player sees */
+const ownLine = (message: string): Chat => ({ username: '', time: Date.now(), message, color: '', messageType: 'USER_INFO', turnInfo: '' })
+
 const WAITING = /(^|\s-\s)Waiting for /
 
 /** The deck kept from the last visit; a first visit gets the sample commander deck, so Play works at once. */
@@ -1214,6 +1217,8 @@ let reactionKey = 0
     async sendRoomChat(message) {
       const chatId = get().roomChatId
       if (!chatId || !message.trim()) return
+      const told = muteCommand(message)
+      if (told) return set((s) => ({ roomChat: [...s.roomChat.slice(-299), ownLine(told)] }))
       try {
         await client.call('chatSend', { chatId, message })
       } catch (e) {
@@ -1289,6 +1294,8 @@ let reactionKey = 0
       if (get().demo) return
       const chatId = get().game?.chatId
       if (!chatId || !message.trim() || get().demo) return
+      const told = muteCommand(message)
+      if (told) return set((s) => ({ chat: [...s.chat.slice(-199), ownLine(told)] }))
       try {
         await client.call('chatSend', { chatId, message })
       } catch (e) {

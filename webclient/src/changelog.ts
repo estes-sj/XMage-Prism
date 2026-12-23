@@ -37,6 +37,10 @@ export const CHANGES: Version[] = [
     date: '2026-12-23',
     items: [
       feature('The lobby can show a banner from the server, for example before a restart, also while you have the lobby open'),
+      feature('Click a player\'s name in the chat or the player list to mute or report them. A mute hides their chat, reactions and invites, and lasts until you end it'),
+      feature('A report about a player goes to the people who run the server, with the latest chat between the two of you'),
+      feature('The chat stops anyone who sends many lines in a few seconds'),
+      fix('A player the server muted can no longer whisper'),
       fix('The lobby shows the server\'s message of the day. It stayed empty'),
       fix('Hold a card on a phone held upright and its picture shows large with the text under it. It showed only a thin strip of text.'),
       fix('Damaged, full or blocked browser storage no longer keeps you out of the lobby or the deck editor'),

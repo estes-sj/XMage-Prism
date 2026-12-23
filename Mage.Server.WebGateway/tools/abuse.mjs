@@ -224,6 +224,20 @@ const stamp = String(Date.now() % 1e6);
   bot.ws.close();
 }
 
+{
+  const chatter = await client('chatty' + stamp);
+  const { chatId } = await chatter.call('chatFindByRoom', {});
+  let refused = 0;
+  for (let i = 0; i < 20; i++) {
+    const r = await tryCall(chatter, 'chatSend', { chatId, message: 'flood ' + i });
+    if (!r.ok) refused++;
+  }
+  check('20 chat lines in a row are limited', refused === 12, `${refused} refused`);
+  const long = await tryCall(chatter, 'chatSend', { chatId, message: 'x'.repeat(501) });
+  check('a chat line over 500 characters is refused', !long.ok && /500/.test(long.message), long.message);
+  chatter.ws.close();
+}
+
 // ---- 5. flooding and thread starvation ----
 {
   const probe = await client('probe' + stamp);

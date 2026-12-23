@@ -82,6 +82,8 @@ final class WebSession {
     private boolean direct;
     private final String userIdStr = UUID.randomUUID().toString();
     private UUID mainRoomId;
+    /** what people wrote to this player lately, for a report */
+    private final ChatLines chatLines = new ChatLines();
     /** the game this session plays or watches, for the table toys and the load notice, and whether it plays in it */
     private volatile UUID inGame;
     private volatile boolean toyPlayer;
@@ -1015,10 +1017,19 @@ final class WebSession {
                 if (title.isEmpty() || message.isEmpty()) {
                     throw new IllegalArgumentException("Write a title and a message");
                 }
+                boolean report = FeedbackSender.REPORT.equals(kind);
+                if (report) {
+                    if (remote != null) throw new IllegalArgumentException("Players on " + remote.host() + " can only be reported there.");
+                    FeedbackSender.clip(message, FeedbackSender.MAX_REPORT, "message");
+                }
                 List<FeedbackSender.Image> images = FeedbackSender.images(payload.get("images"));
                 player();
                 // per address, not per name: new names must not take every one of the server's slots
                 FeedbackSender.throttle(ip.isEmpty() ? userName : ip);
+                if (report) {
+                    // from what this session was sent, never from the page: a reporter cannot make lines up
+                    message += "\n\n" + chatLines.between(title, userName, FeedbackSender.MAX_MESSAGE - message.length() - 2);
+                }
                 if ("Card Request".equals(kind)) {
                     Dto.ScryfallCard card = CardSuggest.scryfall(title);
                     if (card == null || !card.name().equalsIgnoreCase(title)) {
@@ -1302,7 +1313,10 @@ final class WebSession {
                 reply(id, p -> p.put("joined", true));
                 break;
             case "chatSend":
-                server.chatSendMessage(uuid(payload, "chatId"), userName, payload.path("message").asText(""));
+                // the engine drops a longer line without a word
+                String line = FeedbackSender.clip(payload.path("message").asText(""), mage.constants.Constants.MAX_CHAT_MESSAGE_SIZE, "message");
+                Attempts.CHAT.attempt(player(), ip);
+                server.chatSendMessage(uuid(payload, "chatId"), userName, line);
                 reply(id, p -> p.put("sent", true));
                 break;
             default:
@@ -2042,6 +2056,9 @@ final class WebSession {
             node.put("objectId", call.getObjectId().toString());
         }
         Object mapped = ViewMapper.payload(call);
+        if (mapped instanceof Dto.Chat) {
+            chatLines.add((Dto.Chat) mapped);
+        }
         if (mapped == null) {
             // no DTO for this callback yet: forward a raw dump and mark it so the client can ignore it
             node.put("unmapped", true);

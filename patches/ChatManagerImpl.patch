@@ -1,0 +1,56 @@
+diff --git a/Mage.Server/src/main/java/mage/server/ChatManagerImpl.java b/Mage.Server/src/main/java/mage/server/ChatManagerImpl.java
+index 8a5a54cd66..2c0252d0c4 100644
+--- a/Mage.Server/src/main/java/mage/server/ChatManagerImpl.java
++++ b/Mage.Server/src/main/java/mage/server/ChatManagerImpl.java
+@@ -139,18 +139,8 @@ public class ChatManagerImpl implements ChatManager {
+                 if (user.isPresent()) {
+ 
+                     // muted by admin
+-                    if (messageType == MessageType.TALK) {
+-                        if (user.get().getChatLockedUntil() != null) {
+-                            if (user.get().getChatLockedUntil().compareTo(Calendar.getInstance().getTime()) > 0) {
+-                                // still muted
+-                                chatSessions.get(chatId).broadcastInfoToUser(user.get(), "Your chat is muted until "
+-                                        + SystemUtil.dateFormat.format(user.get().getChatLockedUntil()));
+-                                return;
+-                            } else {
+-                                // reset and allows
+-                                user.get().setChatLockedUntil(null);
+-                            }
+-                        }
++                    if (messageType == MessageType.TALK && isMuted(user.get(), chatId)) {
++                        return;
+                     }
+ 
+                     // spam protection
+@@ -201,6 +191,20 @@ public class ChatManagerImpl implements ChatManager {
+         }
+     }
+ 
++    /** Tells a muted user until when, and lifts a mute that is over. */
++    private boolean isMuted(User user, UUID chatId) {
++        if (user.getChatLockedUntil() == null) {
++            return false;
++        }
++        if (user.getChatLockedUntil().compareTo(Calendar.getInstance().getTime()) > 0) {
++            chatSessions.get(chatId).broadcastInfoToUser(user, "Your chat is muted until "
++                    + SystemUtil.dateFormat.format(user.getChatLockedUntil()));
++            return true;
++        }
++        user.setChatLockedUntil(null);
++        return false;
++    }
++
+     private static final String COMMANDS_LIST
+             = "<br/>List of commands:"
+             + "<br/>\\history or \\h [username] - shows the history of a player"
+@@ -317,6 +321,9 @@ public class ChatManagerImpl implements ChatManager {
+             return true;
+         }
+         if (command.startsWith("W ") || command.startsWith("WHISPER ")) {
++            if (isMuted(user, chatId)) {
++                return true;
++            }
+             String rest = message.substring(command.startsWith("W ") ? 3 : 9);
+             int first = rest.indexOf(' ');
+             if (first > 1) {

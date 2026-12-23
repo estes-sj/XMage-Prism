@@ -1,73 +1,46 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { Player } from '../../protocol/messages'
-import { REACTIONS, toggleMuted, useMuted } from '../../lib/reactions'
+import { REACTIONS, useMuted } from '../../lib/reactions'
 import { useStore } from '../../state/store'
+import { MenuButton } from '../MenuButton'
+import { PlayerMenu } from '../PlayerName'
 
 /**
- * The portrait as a button: yours offers six short phrases, another person's mutes theirs. Only where somebody can hear
+ * The portrait as a button: yours offers six short phrases, another person's mutes or reports them. Only where somebody can hear
  * it, so never against computers alone, and not while the portrait is a target.
  */
 export function PortraitButton({ player, off }: { player: Player; off: boolean }) {
-  const [open, setOpen] = useState(false)
   const heard = useStore((s) => !s.demo && !s.remote && !!s.game && !s.game.watching && !s.game.replay && !!s.game.state?.players.some((p) => !p.you && p.human))
   const muted = useMuted((s) => s.names.includes(player.name))
   const rpc = useStore((s) => s.rpc)
-  const ref = useRef<HTMLButtonElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (!open || !menu.current || !ref.current) return
-    const r = ref.current.getBoundingClientRect()
-    const { offsetWidth: w, offsetHeight: h } = menu.current
-    menu.current.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 8 - w))}px`
-    // over a portrait at the foot of a phone, under any other
-    menu.current.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`
-    menu.current.querySelector<HTMLElement>('button')?.focus()
-  }, [open])
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent) => !menu.current?.contains(e.target as Node) && !ref.current?.contains(e.target as Node) && setOpen(false)
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false), ref.current?.focus())
-    document.addEventListener('pointerdown', away)
-    window.addEventListener('keydown', key, { capture: true })
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      window.removeEventListener('keydown', key, { capture: true })
-    }
-  }, [open])
   if (off || !heard || (!player.you && !player.human)) return null
-  const say = (code: number) => {
-    setOpen(false)
-    // a phrase too soon after the last is dropped, not explained
-    void rpc('react', { gameId: useStore.getState().game?.gameId, code }).catch(() => undefined)
-  }
-  const label = player.you ? 'Say something from your seat' : `${player.name}: reactions`
+  // a phrase too soon after the last is dropped, not explained
+  const say = (code: number) => void rpc('react', { gameId: useStore.getState().game?.gameId, code }).catch(() => undefined)
   return (
-    <>
-      <button ref={ref} className={`pp-talk ${player.you ? '' : 'other'}`} title={label} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => (e.stopPropagation(), setOpen(!open))} data-testid={player.you ? 'react' : 'mute'}>
+    <MenuButton
+      className={`pp-talk ${player.you ? '' : 'other'}`}
+      label={player.you ? 'Say something from your seat' : `${player.name}: mute or report`}
+      testId={player.you ? 'react' : 'mute'}
+      face={
         <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
           <path d="M4 5h16v11H11l-5 4v-4H4z" fill="currentColor" />
           {muted && <path d="M3 3l18 18" stroke="#ff9587" strokeWidth="3" />}
         </svg>
-      </button>
-      {open &&
-        createPortal(
-          <div ref={menu} className="context-menu talk-menu" role="menu" aria-label={label} onClick={(e) => e.stopPropagation()} data-testid="talk-menu">
-            {player.you ? (
-              REACTIONS.map((text, code) => (
-                <button key={text} role="menuitem" onClick={() => say(code)}>
-                  {text}
-                </button>
-              ))
-            ) : (
-              <button role="menuitem" onClick={() => (toggleMuted(player.name), setOpen(false))}>
-                {muted ? `Show ${player.name}’s reactions` : `Mute ${player.name}’s reactions`}
-              </button>
-            )}
-          </div>,
-          document.body,
-        )}
-    </>
+      }
+    >
+      {(close) =>
+        player.you ? (
+          REACTIONS.map((text, code) => (
+            <button key={text} role="menuitem" onClick={() => (close(), say(code))}>
+              {text}
+            </button>
+          ))
+        ) : (
+          <PlayerMenu name={player.name} close={close} />
+        )
+      }
+    </MenuButton>
   )
 }
 

@@ -18,6 +18,8 @@ final class Attempts {
     static final Attempts REGISTRATIONS = new Attempts("Too many new names from your address. Try again later.");
     /** card-database queries (search, printings, random decks) per address: a deck's new printings ask about 100 at once */
     static final Attempts CARD_QUERIES = new Attempts("Too many card searches. Wait a minute and try again.", 300, 0, 60_000L);
+    /** chat lines and whispers per player, in every chat together */
+    static final Attempts CHAT = new Attempts("You are writing too fast. Wait a few seconds.", 8, 0, 10_000L);
     static final int MAX_WRONG = 5;
     static final int MAX_PER_NAME = 50;
     static final long WINDOW_MS = 15 * 60_000L;

@@ -10,14 +10,17 @@ import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
 import { Rich } from '../../lib/richText'
+import { toggleMuted, useMuted } from '../../lib/reactions'
 import { stableKeys } from '../../lib/stableKeys'
+import { PlayerName } from '../../components/PlayerName'
 import { SkeletonRows } from '../../components/Skeleton'
 import { artFor } from './TablesPanel'
 
 /** The main room's chat, shared by everyone signed in. */
 export function RoomChat() {
   const all = useStore((s) => s.roomChat)
-  const chat = useMemo(() => foldDoors(all), [all])
+  const muted = useMuted((s) => s.names)
+  const chat = useMemo(() => foldDoors(all.filter((m) => !muted.includes(m.username ?? ''))), [all, muted])
   const send = useStore((s) => s.sendRoomChat)
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)
@@ -52,7 +55,11 @@ export function RoomChat() {
         {!chat.length && <p className="chat-empty"><b>Quiet in here</b>Say hello, or start a table and others will see it.</p>}
         {chat.map((m, i) => (
           <div key={keys[i]} className={`chat-line ${m.messageType ?? ''}`} title={m.time ? new Date(m.time).toLocaleString() : undefined}>
-            {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
+            {m.username && (
+              <PlayerName name={m.username}>
+                <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>
+              </PlayerName>
+            )}
             <Rich html={m.message} />
           </div>
         ))}
@@ -61,6 +68,16 @@ export function RoomChat() {
         <button className="small chat-unread" onClick={toEnd} data-testid="chat-unread">
           {unread} new {unread === 1 ? 'message' : 'messages'} ↓
         </button>
+      )}
+      {muted.length > 0 && (
+        <div className="muted-names small-text" role="group" aria-label="Players you muted" data-testid="muted-names">
+          Muted:
+          {muted.map((n) => (
+            <button key={n} className="small" onClick={() => toggleMuted(n)} title={`Unmute ${n}`} aria-label={`Unmute ${n}`}>
+              {n} ✕
+            </button>
+          ))}
+        </div>
       )}
       <form
         className="row"
@@ -124,7 +141,9 @@ export function Players({ polled }: { polled: RoomUser[] | null }) {
                 <div className="who">
                   <img src={avatarUrl(avatarFor(u.name, null))} alt="" width={26} height={26} draggable={false} />
                   <span>
-                    <b>{u.name}</b>
+                    <PlayerName name={u.name}>
+                      <b>{u.name}</b>
+                    </PlayerName>
                     <small>{playerDoing(u.infoGames)}</small>
                   </span>
                 </div>

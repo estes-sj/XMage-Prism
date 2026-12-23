@@ -55,6 +55,7 @@ CHEATS=1 BASE_URL=http://localhost:18081 npx playwright test cheat- --trace off
 | `multiplayer.spec.ts` | Three people in a free for all |
 | `ui-pass.spec.ts` | Phone width, Escape, dialog focus, button names |
 | `feedback.spec.ts` | The Feedback dialog with a name and three pictures, a big one shrunk and a fake one refused. It posts to the server's webhook, so it runs only with `FEEDBACK_E2E=1` against a server whose `FEEDBACK_WEBHOOK` points at a stand-in, never the live channel |
+| `chat-abuse.spec.ts` | Muting, unmuting and reporting a player from the lobby chat (the report is caught before it leaves the page), and the stop on a flood of lines |
 | `table3d.spec.ts` | The 3D table on the offline demo: clicks, hover, a player target, drag to play, toys, idle drawing, camera presets, the greyed-out button without a graphics card |
 
 The game specs play through the real UI. `helpers.ts` holds the small bot that answers prompts.

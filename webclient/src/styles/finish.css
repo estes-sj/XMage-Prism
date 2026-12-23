@@ -103,6 +103,35 @@
 .talk-menu {
   min-width: 150px;
 }
+/* a player's name that opens the mute and report menu: it reads as the name it was */
+button.player-name,
+.lobby .card-panel button.player-name:not(:disabled) {
+  display: inline;
+  white-space: pre-wrap;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.player-name:hover,
+.player-name:focus-visible {
+  text-decoration: underline;
+}
+.muted-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-height: 72px;
+  margin-top: 6px;
+  overflow: auto;
+}
 .talk-bubble {
   position: fixed;
   z-index: 140;

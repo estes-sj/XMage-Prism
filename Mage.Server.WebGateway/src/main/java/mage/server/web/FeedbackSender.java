@@ -31,6 +31,10 @@ final class FeedbackSender {
     static final int MAX_TITLE = 200;
     static final int MAX_MESSAGE = 3500;
     static final int MAX_CONTACT = 100;
+    /** the kind of a report about another player: its title is that player's name, see ChatLines */
+    static final String REPORT = "Player Report";
+    /** shorter than other messages, so the chat lines fit under it */
+    static final int MAX_REPORT = 1000;
     static final long MIN_INTERVAL_MS = 30_000;
     static final long SERVER_MIN_INTERVAL_MS = 5_000;
 
@@ -126,7 +130,7 @@ final class FeedbackSender {
         ObjectNode embed = Json.MAPPER.createObjectNode();
         embed.put("title", truncate(title, 250));
         embed.put("description", message);
-        embed.put("color", kind.startsWith("Bug") ? 0xee6464 : 0xd8a63f);
+        embed.put("color", kind.startsWith("Bug") || kind.equals(REPORT) ? 0xee6464 : 0xd8a63f);
         ArrayNode fields = embed.putArray("fields");
         field(fields, "Kind", kind);
         field(fields, "Player", player.isEmpty() ? "not signed in" : player);

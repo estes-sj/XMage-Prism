@@ -5,6 +5,7 @@ import { nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
 import { cardByRef, clockTime, readLogLine, storyLog, type LogKind, type StoryLine } from '../../lib/logLine'
 import { motionOn } from '../../lib/fx/useFx'
+import { useMuted } from '../../lib/reactions'
 import { stableKeys } from '../../lib/stableKeys'
 import { useCardIndex } from '../../lib/useCardIndex'
 import { useSettings } from '../../lib/useSettings'
@@ -12,6 +13,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Player } from '../../protocol/messages'
 import { CollapseIcon, ExpandIcon } from '../icons'
+import { PlayerName } from '../PlayerName'
 
 type Tab = 'log' | 'chat' | 'commander' | 'rules'
 
@@ -46,7 +48,9 @@ export function LogPanel() {
   const log = useStore((s) => s.game?.log ?? [])
   const logAt = useStore((s) => s.game?.logAt ?? NO_TIMES)
   const players = useStore((s) => s.game?.state?.players ?? NO_PLAYERS)
-  const chat = useStore((s) => s.chat)
+  const allChat = useStore((s) => s.chat)
+  const muted = useMuted((s) => s.names)
+  const chat = useMemo(() => allChat.filter((m) => !muted.includes(m.username ?? '')), [allChat, muted])
   const canChat = useStore((s) => !!s.game?.chatId)
   const sendChat = useStore((s) => s.sendChat)
   const tab = useUi((s) => s.logTab)
@@ -162,7 +166,11 @@ export function LogPanel() {
   else if (shown === 'chat')
     body = (folded ? chat.slice(-1) : chat).map((m, i) => (
       <div key={chatKeys[folded ? chat.length - 1 : i]} className="chat-line">
-        {m.username && <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>}
+        {m.username && (
+          <PlayerName name={m.username}>
+            <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>
+          </PlayerName>
+        )}
         <Rich html={m.message ?? ''} />
       </div>
     ))
@@ -282,7 +290,7 @@ export function LogPanel() {
             setText('')
           }}
         >
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={canChat ? 'Say something…' : 'Chat unavailable'} disabled={!canChat} />
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={canChat ? 'Say something…' : 'Chat unavailable'} disabled={!canChat} />
         </form>
       )}
     </section>
