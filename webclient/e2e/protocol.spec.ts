@@ -75,6 +75,13 @@ test.describe('deck API', () => {
     return { ws, call }
   }
 
+  test('the server\'s messages arrive', async ({ baseURL }) => {
+    const { ws, call } = await connected(baseURL)
+    // the last one is always the server's own line about itself
+    expect(((await call('serverMessages', {})).payload.messages as string[]).at(-1)).toContain('Server uptime')
+    ws.close()
+  })
+
   test('a generated deck has the asked size, only the asked colours and no more than four copies', async ({ baseURL }) => {
     const { ws, call } = await connected(baseURL)
     const reply = await call('deckGenerate', { options: { colors: 'RG', format: 'modern', size: 60, singleton: false, artifacts: false, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } })
