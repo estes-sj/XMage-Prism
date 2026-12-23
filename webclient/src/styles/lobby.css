@@ -536,3 +536,13 @@ tr.invited td:first-child {
   align-self: center;
   margin: 4px 0;
 }
+
+/* a thumb needs more than a line of text to land on */
+@media (pointer: coarse) {
+  .login-page :is(.loff a, .lfoot a, .link, .lpw > summary, .row.check) {
+    padding-block: 10px;
+  }
+  .login-page :is(.loff a, .lfoot a) {
+    display: inline-block;
+  }
+}
