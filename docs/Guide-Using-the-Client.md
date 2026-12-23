@@ -173,6 +173,9 @@ Click another player's name in the chat or the player list, or the bubble on the
 - **Report** them to the people who run the server. The server adds the latest chat lines between the two of you, so
   there is no need to copy them. On another XMage server you can only mute.
 
+English swear words in the chat show as asterisks. **Settings, Comfort, Hide swear words in the chat** turns that off
+for you. A report always holds the words as they were written.
+
 In a game, the **Game** menu in the top bar holds the hold-priority toggle (it keeps priority until your next spell or
 ability uses it), the mana options, resetting automatic answers, rollback, loading a saved board after a restart (see [Recovering a broken game](Guide-Recovering-a-Game)), asking to see a hand, viewing sideboards, **View my deck list** (the deck you play this game with, after sideboarding, sorted by name and never in library order), and conceding the game or the whole match. A rollback, a request to load a saved board or a request to see a hand opens a dialog on the other players' screens. A spectator can switch between the hands players shared.
 

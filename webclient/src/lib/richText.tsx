@@ -121,8 +121,8 @@ interface Style {
   italic?: boolean
 }
 
-/** Engine messages and log lines: <font color>, <b>, <i> and <br> are kept, everything else is text. */
-export function Rich({ html, cards }: { html: string; cards?: (ref: string) => string | null }) {
+/** Engine messages and log lines: <font color>, <b>, <i> and <br> are kept, everything else is text, which goes through `clean`. */
+export function Rich({ html, cards, clean }: { html: string; cards?: (ref: string) => string | null; clean?: (text: string) => string }) {
   const nodes: ReactNode[] = []
   const stack: Style[] = [{}]
   let key = 0
@@ -131,6 +131,7 @@ export function Rich({ html, cards }: { html: string; cards?: (ref: string) => s
   const push = (text: string) => {
     let decoded = decode(text)
     if (!decoded) return
+    if (clean) decoded = clean(decoded)
     const style = stack[stack.length - 1]
     // with `cards`, a card named with the engine's short id ("Grizzly Bears [eb8]") loses the id and points at the card
     let cardId: string | null = null

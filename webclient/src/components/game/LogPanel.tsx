@@ -13,6 +13,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Player } from '../../protocol/messages'
 import { CollapseIcon, ExpandIcon } from '../icons'
+import { ChatText } from '../ChatText'
 import { PlayerName } from '../PlayerName'
 
 type Tab = 'log' | 'chat' | 'commander' | 'rules'
@@ -171,7 +172,7 @@ export function LogPanel() {
             <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>
           </PlayerName>
         )}
-        <Rich html={m.message ?? ''} />
+        <ChatText html={m.message ?? ''} />
       </div>
     ))
   else if (shown === 'commander') body = <CommanderDamage />

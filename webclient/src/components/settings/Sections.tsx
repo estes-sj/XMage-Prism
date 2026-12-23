@@ -441,7 +441,7 @@ function FramePicker() {
 export function ComfortSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
-  const row = (key: 'contrast' | 'choiceMarks' | 'animations' | 'screenShake', name: string, hint: string, disabled = false) => (
+  const row = (key: 'contrast' | 'cleanChat' | 'choiceMarks' | 'animations' | 'screenShake', name: string, hint: string, disabled = false) => (
     <label className="check-row">
       <input type="checkbox" checked={ui[key]} disabled={disabled} onChange={() => setUi({ [key]: !ui[key] })} data-testid={`comfort-${key}`} />
       <span>
@@ -463,6 +463,7 @@ export function ComfortSection() {
         </div>
       </div>
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
+      {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
       {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
       {row('animations', 'Animations', 'Off, cards change place at once and nothing flies across the table.')}
       {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations)}

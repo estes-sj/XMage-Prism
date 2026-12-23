@@ -63,6 +63,19 @@ test('a player can be muted, unmuted and reported from the lobby chat', async ({
   expect(reports[1]).toEqual({ type: 'Player Report', title: nb, message: 'swears at me' })
 })
 
+test('swear words show as asterisks until Settings lets them through', async ({ page }) => {
+  await login(page, uniqueName('swe'))
+  const chat = page.getByTestId('room-chat')
+  await say(page, 'this shit again, [[Booby Trap]]')
+  await expect(chat).toContainText('this **** again, [[Booby Trap]]')
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('searchbox', { name: 'Find a setting' }).fill('swear')
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-swear.png` })
+  await page.getByTestId('comfort-cleanChat').uncheck()
+  await page.getByTestId('nav-tables').click()
+  await expect(chat).toContainText('this shit again')
+})
+
 test('a flood of chat lines is stopped and the sender is told', async ({ page }) => {
   await login(page, uniqueName('flo'))
   for (let i = 0; i < 9; i++) await say(page, `line ${i}`)

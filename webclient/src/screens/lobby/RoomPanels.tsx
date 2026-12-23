@@ -9,9 +9,9 @@ import { foldDoors } from '../../lib/doors'
 import { useStore } from '../../state/store'
 import type { FinishedMatch, RoomUser } from '../../protocol/messages'
 import { avatarFor, avatarUrl, nameColor } from '../../lib/looks'
-import { Rich } from '../../lib/richText'
 import { toggleMuted, useMuted } from '../../lib/reactions'
 import { stableKeys } from '../../lib/stableKeys'
+import { ChatText } from '../../components/ChatText'
 import { PlayerName } from '../../components/PlayerName'
 import { SkeletonRows } from '../../components/Skeleton'
 import { artFor } from './TablesPanel'
@@ -60,7 +60,7 @@ export function RoomChat() {
                 <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>
               </PlayerName>
             )}
-            <Rich html={m.message} />
+            <ChatText html={m.message} />
           </div>
         ))}
       </div>

@@ -71,7 +71,7 @@ const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
   game: ['autoTapLands'],
   board: ['view', 'battlefieldScale', 'boardSplit', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactRow', 'rowSharing', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
   look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat'],
-  comfort: ['textSize', 'contrast', 'choiceMarks', 'animations', 'screenShake'],
+  comfort: ['textSize', 'contrast', 'cleanChat', 'choiceMarks', 'animations', 'screenShake'],
   sound: ['animations', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'priorityCue', 'notify', 'vibrate'],
 }
 function restore(id: (typeof IDS)[number]) {
