@@ -1,7 +1,7 @@
 import { replayLink } from '../../lib/invite'
 import { askText } from '../../lib/ask'
 import { artByName } from '../../images/resolver'
-import { formatName, matchLine, matchPlayers, turnsText } from '../../lib/plainWords'
+import { formatName, matchLine, matchPlayers, playerDoing, quitDetail, turnsText } from '../../lib/plainWords'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { useFlip } from '../../lib/useFlip'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -111,23 +111,26 @@ export function Players({ polled }: { polled: RoomUser[] | null }) {
       <table className="tables">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Games</th>
+            <th>Player</th>
             <th>Matches</th>
-            <th>Quit %</th>
+            <th>Quit</th>
           </tr>
         </thead>
         <tbody>
-          {!polled && <SkeletonRows cols={4} />}
+          {!polled && <SkeletonRows cols={3} />}
           {users.map((u) => (
             <tr key={u.name}>
-              <td className="who">
-                <img src={avatarUrl(avatarFor(u.name, null))} alt="" width={22} height={22} draggable={false} />
-                {u.name}
+              <td>
+                <div className="who">
+                  <img src={avatarUrl(avatarFor(u.name, null))} alt="" width={26} height={26} draggable={false} />
+                  <span>
+                    <b>{u.name}</b>
+                    <small>{playerDoing(u.infoGames)}</small>
+                  </span>
+                </div>
               </td>
-              <td className="small-text">{u.infoGames}</td>
-              <td className="small-text">{u.matchHistory}</td>
-              <td className="small-text">{u.matchQuitRatio}</td>
+              <td>{parseInt(u.matchHistory) || 0}</td>
+              <td title={quitDetail(u.matchHistory)}>{u.matchQuitRatio}%</td>
             </tr>
           ))}
         </tbody>

@@ -52,3 +52,15 @@ export function matchLine(all: MatchPlayer[], me: string): { text: string; outco
   const score = best > 1 || second > 0 ? ` ${best} to ${second}` : ''
   return { text: up(`${say(top[0])} beat ${list(rest.map(say))}${score}`), outcome: mine ? (mine === top[0] ? 'won' : 'lost') : null }
 }
+
+const DOING: Record<string, string> = { Wait: 'Waiting for players', Match: 'In a match', Sideb: 'Sideboarding', Draft: 'Drafting', Const: 'Building a deck', Tourn: 'In a tournament', Watch: 'Watching' }
+/** "Match: 2 Watch: 1" is "In a match (2), Watching" */
+export const playerDoing = (info = '') =>
+  [...info.matchAll(/(\w+): (\d+)/g)].map(([, what, n]) => (DOING[what] ?? what) + (n === '1' ? '' : ` (${n})`)).join(', ') || 'In the lobby'
+
+const QUIT: Record<string, string> = { I: 'idle too long', T: 'ran out of time', Q: 'quit' }
+/** "170 (T:1 Q:5)" is "Of 170 matches: 1 ran out of time, 5 quit" */
+export const quitDetail = (history = '') => {
+  const parts = [...history.matchAll(/([ITQ]):(\d+)/g)].map(([, k, n]) => `${n} ${QUIT[k]}`)
+  return parts.length ? `Of ${parseInt(history)} matches: ${parts.join(', ')}` : undefined
+}

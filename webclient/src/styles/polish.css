@@ -78,12 +78,28 @@ button.primary {
 .tables td {
   border-bottom-color: #ffffff10;
 }
-.tables td.who {
+.tables .who {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
-.tables td.who img {
+.tables .who > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tables .who small {
+  color: var(--muted);
+  font-size: 12px;
+}
+[data-testid='room-users'] :is(th, td):not(:first-child) {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tables .who img {
   border-radius: 50%;
   border: 1px solid var(--acc);
   object-fit: cover;
@@ -1587,10 +1603,10 @@ kbd {
   .lobby .topbar > .pips {
     display: none;
   }
-  .lobby .tables th:nth-child(3),
-  .lobby .tables td:nth-child(3),
-  .lobby .tables th:nth-child(5),
-  .lobby .tables td:nth-child(5) {
+  .lobby .tables:not([data-testid='room-users'] *) th:nth-child(3),
+  .lobby .tables:not([data-testid='room-users'] *) td:nth-child(3),
+  .lobby .tables:not([data-testid='room-users'] *) th:nth-child(5),
+  .lobby .tables:not([data-testid='room-users'] *) td:nth-child(5) {
     display: none;
   }
 }
