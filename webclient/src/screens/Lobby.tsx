@@ -634,10 +634,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const modeName = MODES.find((m) => m.gameType === gameType)?.name ?? gameType
   const against_text = vsAi
     ? [`${computers} computer${computers > 1 ? 's' : ''}`, !each && `skill ${Math.max(options.skill, minSkill)}`, !each && { precon: 'precon', random: 'random deck', same: 'same deck as mine', generated: 'generated deck', saved: 'a saved deck' }[aiDeck], humans > 0 && `${humans} open seat${humans > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
-    : `${humans} open seat${humans > 1 ? 's' : ''} for people`
+    : `${humans} open seat${humans === 1 ? '' : 's'} for people`
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
-    : `${modeName}, ${humans} open seat${humans > 1 ? 's' : ''}`
+    : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
   // what Play waits for, shown on it in place of the summary
   const missing = !deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText && !each ? 'Pick the computer’s deck first' : undefined
 

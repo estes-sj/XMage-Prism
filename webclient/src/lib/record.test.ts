@@ -22,6 +22,26 @@ describe('your record', () => {
     expect(earned([])).toEqual([])
     expect(earned(Array.from({ length: 5 }, () => game())).map((m) => m.id)).toEqual(['streak'])
   })
+  const bots = (k: number) => Array.from({ length: k }, () => ({ name: 'Bot', human: false }))
+  const lost = { result: 'lost' as const }
+  it.each<[string, Partial<PlayedGame>[], Partial<PlayedGame>[]]>([
+    ['first', [{}], [lost, { result: 'draw' }]],
+    ['person', [{ opponents: [{ name: 'Ann', human: true }] }], [{}, { opponents: [{ name: 'Ann', human: true }], ...lost }]],
+    ...(['W', 'U', 'B', 'R', 'G'] as const).map((c): [string, Partial<PlayedGame>[], Partial<PlayedGame>[]] => [`color-${c}`, [{ colors: c }], [{ colors: '' }, { colors: c, ...lost }]]),
+    ['five', [{ colors: 'WUBRG' }], [{ colors: 'WUBR' }]],
+    ['pod', [{ opponents: bots(3) }], [{ opponents: bots(2) }]],
+    ['quick', [{ turns: 8 }], [{ turns: 9 }, { turns: 0 }]],
+    ['long', [{ turns: 31 }], [{ turns: 30 }, { turns: 40, ...lost }]],
+    ['hit', [{ hit: 20, ...lost }], [{ hit: 19 }]],
+    ['streak', [{}, {}, {}, {}, {}], [{}, {}, {}, {}, { result: 'draw' }, {}]],
+    ['decks', ['a', 'b', 'c', 'd', 'e'].map((deck) => ({ deck })), ['a', 'b', 'c', 'd', 'd'].map((deck) => ({ deck }))],
+    ['hundred', Array<object>(100).fill(lost), Array<object>(99).fill({})],
+  ])('the mark %s comes with its game and not just short of it', (id, enough, short) => {
+    const by = (games: PlayedGame[]) => milestones(games).find((m) => m.id === id)!.by
+    const games = enough.map(game)
+    expect(by(games)).toBe(games[games.length - 1])
+    expect(by(short.map(game))).toBeNull()
+  })
   it('reads colours from the commander, or from the cards played', () => {
     const me = { command: [card({ commander: true, colors: ['G'], rules: ['{B}: Regenerate'] })], battlefield: [card({ colors: ['U'] })], graveyard: [], exile: [] }
     expect(deckColors(me, [])).toBe('BG')

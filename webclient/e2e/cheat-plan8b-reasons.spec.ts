@@ -1,0 +1,61 @@
+import { expect, test } from './test'
+import { cheatsEnabled, myCard, permanent, prompt, seed, snapshot, storeCall } from './cheats'
+
+test.skip(!cheatsEnabled, 'needs the test-mode server, set CHEATS=1')
+
+test('a card that cannot be played says why, and a mode without a target stays in sight with its reason', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seed(page, 't8b-reasons')
+  for (const [name, why] of [
+    ['Craterhoof Behemoth', /Craterhoof Behemoth costs .*You can make 6 mana now/],
+    ['Grizzly Bears', /Your mana does not have the right colours/],
+    ['Doom Blade', /No legal target for Doom Blade/],
+  ] as const) {
+    await myCard(page, 'hand', name).dispatchEvent('click')
+    await expect(page.getByTestId('prompt-hint').first(), name).toContainText(why)
+  }
+  await myCard(page, 'hand', "Kolaghan's Command").dispatchEvent('click')
+  const dialog = page.getByTestId('ability-dialog')
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await expect(dialog).toContainText('Sphinx of the Steel Wind has protection')
+  await expect(dialog).toContainText('No legal target')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/reasons.png` })
+})
+
+test('Tap lands to pay automatically: on it pays by itself, off the button does, and cancel gives the lands back', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seed(page, 't8b-reasons')
+  const untapped = () => page.evaluate(() => {
+    const s = (globalThis as any).__xmageStore.getState().game.state
+    return s.players.find((p: any) => p.you).battlefield.filter((c: any) => c.types.includes('Land') && !c.permanent.tapped).length as number
+  })
+  const cast = async () => {
+    await myCard(page, 'hand', "Kolaghan's Command").dispatchEvent('click')
+    const dialog = page.getByTestId('ability-dialog')
+    // both modes that aim at a player: discard, and 2 damage
+    for (const mode of [/discards/i, /2 damage/i]) {
+      await expect(dialog).toBeVisible({ timeout: 15_000 })
+      await dialog.locator('.choice-list button').filter({ hasText: mode }).first().click()
+    }
+    const them = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => !p.you).id as string)
+    for (let i = 0; i < 2; i++) {
+      await prompt(page, 'GAME_TARGET')
+      await storeCall(page, 'answerUuid', them)
+      await page.waitForTimeout(500)
+    }
+  }
+  const before = await untapped()
+  await cast()
+  await prompt(page, 'GAME_PLAY_MANA')
+  expect(await untapped(), 'off: nothing is tapped by itself').toBe(before)
+  await page.locator('.prompt').getByRole('button', { name: 'Cancel' }).click()
+  await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_SELECT')
+  expect(await untapped()).toBe(before)
+
+  await cast()
+  await prompt(page, 'GAME_PLAY_MANA')
+  await page.getByTestId('tap-lands').click()
+  await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).not.toBe('GAME_PLAY_MANA')
+  expect(before - (await untapped()), 'the button pays three mana').toBe(3)
+  expect(await permanent(page, false, 'Sphinx of the Steel Wind')).toBeTruthy()
+})
