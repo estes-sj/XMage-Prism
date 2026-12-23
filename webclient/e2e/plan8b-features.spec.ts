@@ -178,6 +178,56 @@ test('on a phone the note for no tables fits the list view', async ({ page }) =>
   }
 })
 
+test('a phone taps once when your turn starts, twice when you are attacked, and not with the switch off', async ({ browser }) => {
+  for (const on of [true, false]) {
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage()
+    await page.addInitScript((vibrate) => {
+      const felt: unknown[] = []
+      ;(globalThis as any).__felt = felt
+      Object.defineProperty(navigator, 'vibrate', { value: (p: unknown) => (felt.push(p), true) })
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { vibrate, animations: false } }))
+    }, on)
+    await demo(page, 'board')
+    await page.locator('.ph-top').tap({ position: { x: 180, y: 10 } })
+    const felt = () => page.evaluate(() => (globalThis as any).__felt)
+    await change(page, 's.activePlayerId = s.players.find((p) => !p.you).id')
+    await page.evaluate(() => ((globalThis as any).__felt.length = 0))
+    await change(page, 's.activePlayerId = s.myPlayerId')
+    if (on) await expect.poll(felt).toEqual([20])
+    await change(page, "const o = s.players.find((p) => !p.you); s.activePlayerId = o.id; s.combat = [{ defenderId: s.myPlayerId, defenderName: 'you', attackers: [o.battlefield.find((c) => c.types.includes('Creature'))], blockers: [], blocked: false }]")
+    if (on) await expect.poll(felt).toEqual([20, [30, 60, 30]])
+    else {
+      await page.waitForTimeout(500)
+      expect(await felt()).toEqual([])
+    }
+    await page.context().close()
+  }
+})
+
+test('all eight mats and sleeves show on both seats, move, and hold still while a question is open', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true, mat: 'prism', sleeve: 'prism' } })))
+  await demo(page, 'board')
+  const drawn = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>('canvas.live-mat')].map((c) => c.toDataURL()))
+  for (const id of ['prism', 'ember', 'tide', 'grove', 'dusk', 'dawn', 'forge', 'frost']) {
+    await change(page, `g.looks = Object.fromEntries(s.players.filter((p) => !p.you).map((p) => [p.name, { sleeve: '${id}', mat: '${id}' }]))`)
+    const theirs = page.locator('.seat.theirs').first()
+    await expect(theirs).toHaveAttribute('data-mat', id)
+    const art = await theirs.evaluate((e) => [getComputedStyle(e).getPropertyValue('--mat'), getComputedStyle(e).getPropertyValue('--sleeve')])
+    expect(art[0], `${id} mat`).toContain('data:image/svg')
+    expect(art[1], `${id} sleeve`).toContain('data:image/svg')
+    await expect(page.locator('canvas.live-mat')).toHaveCount(2)
+    await page.waitForTimeout(250)
+    const first = await drawn()
+    await expect.poll(async () => (await drawn())[0] !== first[0], { message: `${id} moves` }).toBe(true)
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/mat-${id}.png` })
+  }
+  await change(page, "g.prompt = { type: 'GAME_ASK', event: { message: 'Pay 2 life?', options: {} } }")
+  await page.waitForTimeout(200)
+  const still = await drawn()
+  await page.waitForTimeout(600)
+  expect(await drawn()).toEqual(still)
+})
+
 test.describe('when the page breaks', () => {
   test.use({ allowErrors: /error|players|TypeError|HTTP/i })
 
