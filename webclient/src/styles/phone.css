@@ -7,6 +7,8 @@
   grid-template-rows: calc(38px * var(--ph-z)) minmax(0, 1fr) calc(86px * var(--ph-z));
   grid-template-areas: 'top' 'table' 'bottom';
   --pp-w: 0px;
+  /* the fan reaches past the bottom edge: a window that takes the focus must not pull the page up by that much */
+  overflow: clip;
 }
 
 /* the Compact layout on a taller screen: the strips and what is in them grow with it */

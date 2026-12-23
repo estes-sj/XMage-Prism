@@ -5,7 +5,7 @@ nav_order: 4
 
 # Using the game screen
 
-To try it without a server, open a demo from the login page: a captured game that you can play, with a small stand-in for the
+To try it without a server, open a demo from the sign-in page: a captured game that you can play, with a small stand-in for the
 rules. See [the offline demo](Guide-Offline-Demo) for a walkthrough and what it does and does not simulate.
 
 The screen follows the original client: your battlefield at the bottom, your opponent's at the top, each next to a panel

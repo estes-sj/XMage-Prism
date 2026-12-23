@@ -25,7 +25,7 @@ Maven cache.
 If port 8080 is already used on your machine, pick another one: `WEB_PORT=9090 docker compose up --build`
 and open `http://localhost:9090`.
 
-The game shows a *Documentation* link on its login page and in a game. It opens this documentation site, or `DOCS_URL` when set.
+The game shows a *Documentation* link on its sign-in page and in a game. It opens this documentation site, or `DOCS_URL` when set.
 
 State lives in three volumes: `xmage-db` (card database and user data), `xmage-saved`, and `xmage-images` (card pictures,
 see below). The first start is slow because the server indexes every card into the

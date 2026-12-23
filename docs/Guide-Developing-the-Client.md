@@ -16,7 +16,7 @@ cd webclient && GATEWAY=localhost:8080 npm run dev
 
 The full guide to playing it is [The offline demo](Guide-Offline-Demo). What follows is the developer's view.
 
-`http://localhost:5173/#/demo/<name>` starts from a game captured from a real server and lets you play it. The login page links
+`http://localhost:5173/#/demo/<name>` starts from a game captured from a real server and lets you play it. The sign-in page links
 to the demos. A local stand-in for the server (`webclient/src/demo/engine.ts`) answers the same commands the gateway does and
 returns the same shapes, so the whole screen is exercised. Refreshing, or the Restart button, starts over.
 

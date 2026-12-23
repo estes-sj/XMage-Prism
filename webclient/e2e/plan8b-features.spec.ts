@@ -372,3 +372,19 @@ test.describe('when the page breaks', () => {
     await expect(page.getByTestId('deck-editor')).toBeVisible()
   })
 })
+
+test('the text of an ability still fits its tile when the page\'s font comes late', async ({ page }) => {
+  let late = 0
+  await page.route(/\.woff2/, async (route) => {
+    late++
+    await new Promise((r) => setTimeout(r, 2500))
+    await route.continue()
+  })
+  await page.goto('/#/demo/swarm')
+  const texts = page.getByTestId('card-list-dialog').locator('.ability-text')
+  await expect(texts).toHaveCount(2)
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(500)
+  expect(late).toBeGreaterThan(0)
+  expect(await texts.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
+})
