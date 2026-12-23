@@ -66,7 +66,8 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
     if (!file) return
     if (file.size > 200_000) return setFailed('That file is too big for a decklist (over 200 KB).')
     const ext = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? ''
-    setFormat(IMPORT_FORMATS.some((f) => f.id === ext) ? ext : '')
+    // Arena, Moxfield and MTGGoldfish all save as .txt: what is in it says which
+    setFormat(ext !== 'txt' && IMPORT_FORMATS.some((f) => f.id === ext) ? ext : '')
     setName(file.name.replace(/\.[^.]+$/, ''))
     setText(await file.text())
     setResult(null)

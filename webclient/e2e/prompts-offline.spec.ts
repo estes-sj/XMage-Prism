@@ -5,9 +5,9 @@ import { expect, test } from './test'
 // no server. The live versions are in cheat-*.spec.ts.
 
 async function open(page: Page) {
+  await page.goto('about:blank')
   await page.goto('/#/demo/board?noprompt')
-  await page.reload()
-  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible({ timeout: 15_000 }) // WebKit draws in software: 5 s is too short on a busy machine
 }
 
 /** Puts a prompt on the board; `edit` fills it in and may change the game state, which it gets as a copy. */

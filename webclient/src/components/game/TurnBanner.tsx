@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSeatAvatar } from '../../lib/seats'
 import { motionOn, useFx } from '../../lib/fx/useFx'
+import { news } from '../../lib/news'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 
@@ -37,5 +38,22 @@ export function TurnBanner() {
         {active.you ? 'Your turn' : `${active.name}’s turn`}
       </span>
     </div>
+  )
+}
+
+/** Whose turn begins and the life totals that change, for a screen reader: on the page they are only seen. */
+export function TableNews() {
+  const state = useStore((s) => s.game?.state ?? null)
+  const last = useRef(state)
+  const [text, setText] = useState('')
+  useEffect(() => {
+    const said = news(last.current, state)
+    last.current = state
+    if (said) setText(said)
+  }, [state])
+  return (
+    <span className="sr-only" role="status" data-testid="table-news">
+      {text}
+    </span>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../../lib/richText'
-import { leftEarly, lostGames, lostOrder, lostPattern, matchOver, outcome } from './GameEndDialog'
+import { conceded, lostGames, lostOrder, lostPattern, matchOver, outcome, outEarly } from './GameEndDialog'
 import { endCast } from './intro/end'
 import { seatOrder } from './intro/start'
 import type { GameEnd } from '../../protocol/dto'
@@ -26,20 +26,32 @@ describe('the ending', () => {
   })
 
   // the engine's own count of lost games is always 0
-  const over = (wins: number[], o: Partial<GameEnd> = {}) => ({ won: false, gameInfo: 'You lost the game on turn 9.', additionalInfo: '', wins: wins[0], loses: 0, winsNeeded: 1, players: wins.map((w, i) => ({ you: i === 0, wins: w })), ...o }) as GameEnd
-  it('names no winner when you leave a game of three or more', () => {
-    expect(leftEarly(over([0, 0, 0, 0]))).toBe(true)
-    expect(leftEarly(over([0, 0]))).toBe(false)
-    expect(leftEarly(over([0, 0, 1, 0]))).toBe(false)
+  const over = (wins: number[], o: Partial<GameEnd> = {}) => ({ won: false, gameInfo: 'You lost the game on turn 9.', additionalInfo: '', wins: wins[0], loses: 0, winsNeeded: 1, players: wins.map((w, i) => ({ you: i === 0, name: 'P' + i, left: i === 0, human: i === 0, wins: w })), ...o }) as GameEnd
+  it('names no winner when the last person goes out while two computers are still in, though the engine gives one the win', () => {
+    // as a real game logs it: no line about your loss, and all but the first computer beaten in the same moment
+    expect(outEarly(over([0, 1, 0, 0]), ['P0 wants to concede', 'P2 has lost the game', 'P3 has lost the game', 'P1 has won the game'])).toBe(true)
+    expect(outEarly(over([0, 1, 0, 0]), ['P3 has lost the game', 'P0 has lost the game', 'P2 has lost the game'])).toBe(true)
+    // only one was left: that one has won
+    expect(outEarly(over([0, 1, 0]), ['P2 has lost the game', 'P0 has lost the game'])).toBe(false)
+    expect(outEarly(over([0, 1]), ['P0 has lost the game'])).toBe(false)
+    // a card that wins the game beats the people last or first, a person who is still in goes on playing
+    const people = over([0, 0, 1])
+    people.players[2].human = true
+    expect(outEarly(people, ['P0 has lost the game', 'P1 has lost the game'])).toBe(false)
+  })
+
+  it('knows giving up from being beaten', () => {
+    expect(conceded(over([0, 1, 0]), ["<font color='#20B2AA'>P0</font> wants to concede"])).toBe(true)
+    expect(conceded(over([0, 1, 0]), ['P1 wants to concede', 'P0 has lost the game'])).toBe(false)
   })
 
   it('counts the games you lost by the wins of the others, and knows a match that goes on', () => {
     expect(lostGames(over([0, 1]))).toBe(1)
-    expect(matchOver(over([0, 1]))).toBe(true)
-    expect(matchOver(over([0, 1], { winsNeeded: 2 }))).toBe(false)
-    expect(matchOver(over([1, 2], { winsNeeded: 2 }))).toBe(true)
-    expect(matchOver(over([0, 1], { winsNeeded: 2, additionalInfo: 'You have quit the match. ' }))).toBe(true)
-    expect(matchOver(over([0, 0, 0]))).toBe(true)
+    expect(matchOver(over([0, 1]), [])).toBe(true)
+    expect(matchOver(over([0, 1], { winsNeeded: 2 }), [])).toBe(false)
+    expect(matchOver(over([1, 2], { winsNeeded: 2 }), [])).toBe(true)
+    expect(matchOver(over([0, 1], { winsNeeded: 2, additionalInfo: 'You have quit the match. ' }), [])).toBe(true)
+    expect(matchOver(over([0, 0, 0], { winsNeeded: 2 }), ['P0 has lost the game'])).toBe(true)
   })
 
   it('reads who lost and in what order from the log', () => {

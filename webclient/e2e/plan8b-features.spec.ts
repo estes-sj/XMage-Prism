@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
@@ -100,8 +101,10 @@ test.describe('telling a player who looks elsewhere', () => {
   for (const [why, permission, notify, patch] of [['switched off', 'granted', false, ''], ['refused by the browser', 'denied', true, ''], ['watching', 'granted', true, 'g.watching = true;']] as const) {
     test(`no notification when ${why}`, async ({ page }) => {
       await setup(page, permission, notify)
+      // before the page hides: the saved game has a question of its own open
+      await change(page, `${patch} g.prompt = null`)
       await hide(page, true)
-      await change(page, `${patch} ${ask}`)
+      await change(page, ask)
       await page.waitForTimeout(2500)
       expect(await sent(page)).toEqual([])
     })
@@ -125,7 +128,7 @@ for (const [month, season] of [['2026-12-10', 'snow'], ['2026-10-10', 'lanterns'
 for (const size of [{ width: 1360, height: 860 }, { width: 390, height: 844 }]) {
   test(`largest text and stronger contrast fit the lobby, the editor and the table at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size)
-    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { textSize: 1.3, contrast: true, animations: false } })))
+    await page.addInitScript(() => location.protocol === 'about:' || localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { textSize: 1.3, contrast: true, animations: false } })))
     const fits = async (where: string) => {
       const d = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
       expect(d[0], where).toBeLessThanOrEqual(d[1] + 1)
@@ -139,8 +142,8 @@ for (const size of [{ width: 1360, height: 860 }, { width: 390, height: 844 }]) 
     }
     await page.getByTestId('settings-button').click()
     await fits('settings')
+    await page.goto('about:blank')
     await page.goto('/#/demo/swarm')
-    await page.reload()
     await expect(page.locator('.battlefield .card-tile').first()).toBeVisible({ timeout: 15_000 })
     await fits('table')
   })
@@ -150,8 +153,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { 
   test(`a hand of 1, 7 and 16 cards stays inside its fan on a phone of ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size)
     for (const n of [1, 7, 16]) {
+      await page.goto('about:blank')
       await page.goto(`/#/demo/swarm?noprompt&hand=${n}`)
-      await page.reload()
       await expect(page.locator('.ph-fan-card')).toHaveCount(n, { timeout: 15_000 })
       const at = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('.ph-fan-card')].map((e) => e.getBoundingClientRect())
@@ -361,7 +364,7 @@ test.describe('when the page breaks', () => {
     const deck = () => page.evaluate(() => (globalThis as any).__xmageStore.getState().deckText as string)
     const before = await deck()
     expect(before).toContain('Mountain')
-    await page.route('**/assets/DeckEditor*.js', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }))
+    await page.route('**/assets/DeckEditor*.js', (r) => r.fulfill({ status: 200, contentType: 'text/html', headers: { 'cache-control': 'no-store' }, body: '<!doctype html>' }))
     await page.getByTestId('open-editor').click()
     await expect(page.getByRole('alert')).toContainText('This part of the page did not load')
     await page.unroute('**/assets/DeckEditor*.js')
@@ -387,4 +390,48 @@ test('the text of an ability still fits its tile when the page\'s font comes lat
   await page.waitForTimeout(500)
   expect(late).toBeGreaterThan(0)
   expect(await texts.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
+})
+
+for (const width of [1360, 390]) {
+  test(`a screen reader hears the turn and the life totals once, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await demo(page, 'board')
+    const said = page.getByTestId('table-news')
+    await expect(said).toHaveText('')
+    await change(page, "const o = s.players.find((p) => !p.you); s.turn += 1; s.activePlayerId = o.id; s.players.find((p) => p.you).life -= 3")
+    await expect(said).toHaveText(/^Turn \d+, .+’s turn\. You have 17 life, 3 less\.$/)
+    // an update that changes neither says nothing new
+    const before = await said.textContent()
+    await change(page, "s.players.find((p) => p.you).handCount = 3")
+    await expect(said).toHaveText(before!)
+  })
+}
+
+// the scan of a11y.spec.ts runs with the normal contrast and the browser's own colours
+test('with stronger contrast in every look, and with the system\'s forced colours, the scan finds nothing serious', async ({ page }) => {
+  await page.addInitScript(() => location.protocol === 'about:' || localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { contrast: true, animations: false } })))
+  const scan = async (where: string) => {
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`), where).toEqual([])
+  }
+  const looks = async (where: string) => {
+    for (const id of ['', 'island', 'coffee', 'carbon']) {
+      await page.evaluate((t) => (t ? (document.documentElement.dataset.theme = t) : delete document.documentElement.dataset.theme), id)
+      await scan(`${where} ${id || 'default'}`)
+    }
+  }
+  await demo(page, 'board')
+  await looks('table')
+  await page.goto('about:blank')
+  await login(page, uniqueName('con'))
+  await looks('lobby')
+  await page.getByTestId('open-editor').click()
+  await expect(page.getByTestId('deck-editor')).toBeVisible()
+  await looks('editor')
+  await page.emulateMedia({ forcedColors: 'active' })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/forced-editor.png` })
+  await page.goto('about:blank')
+  await demo(page, 'board')
+  await expect(page.getByRole('button', { name: /Pass priority/ })).toBeVisible()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/forced-table.png` })
 })

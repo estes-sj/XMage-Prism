@@ -8,7 +8,7 @@ async function open(page: Page, fixture: string, query = '?noprompt') {
   // import, which Firefox reports as a page error
   await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}${query}`)
-  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 }) // WebKit draws in software: 5 s is too short on a busy machine
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.waitForTimeout(600) // cards glide into place
 }
@@ -180,8 +180,8 @@ test.describe('trackers', () => {
 
 test.describe('trigger ordering', () => {
   test('identical triggers are grouped and the right-click menu offers automatic ordering', async ({ page }) => {
+    await page.goto('about:blank')
     await page.goto('/#/demo/swarm')
-    await page.reload()
     const dialog = page.getByTestId('card-list-dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('Order your triggered abilities')
@@ -191,8 +191,8 @@ test.describe('trigger ordering', () => {
     // each shows the card it comes from
     await expect(dialog).toContainText('Ayara, First of Locthwain')
     // a long rule shrinks until the whole of it fits on the tile
-    const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
-    expect(cut).toBe(0)
+    // measured again when the page's font arrives, which may be after the first look
+    await expect.poll(() => dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
     await dialog.locator('.card-tile').first().click({ button: 'right' })
     await expect(page.locator('.context-menu [role=menuitem]')).toHaveText([
       'Always put this ability first',
@@ -206,8 +206,8 @@ test.describe('trigger ordering', () => {
 
 test.describe('choosing several triggers', () => {
   test('a stacked ability can be chosen N at a time or all at once', async ({ page }) => {
+    await page.goto('about:blank')
     await page.goto('/#/demo/swarm')
-    await page.reload()
     const dialog = page.getByTestId('card-list-dialog')
     await dialog.getByLabel(/How many of these 40/).first().fill('7')
     await dialog.getByRole('button', { name: 'Choose' }).first().click()

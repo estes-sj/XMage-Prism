@@ -21,6 +21,10 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
           const args = await Promise.all(m.args().slice(1).map((a) => a.jsonValue().catch(() => '?')))
           let text = m.text()
           for (const a of args) text = text.replace('%s', String(a).slice(0, 300))
+          // an object logged alone: Firefox names it only "JSHandle@object"
+          if (text.startsWith('JSHandle@')) text = String(await m.args()[0]?.evaluate((o) => (o instanceof Error ? o.stack || o.message : JSON.stringify(o))).catch(() => text)).slice(0, 500)
+          // Firefox logs what a reload or a new address cut short: 2152398850 is NS_BINDING_ABORTED
+          if (/NS_BINDING_ABORTED|status=2152398850/.test(text)) return
           problems.push(`console error: ${text}`)
         })
         page.on('response', (r) => {

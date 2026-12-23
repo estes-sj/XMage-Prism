@@ -47,7 +47,7 @@ import { AutoWindows, BoardList, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
 import { TurnStrip } from './TurnStrip'
-import { TurnBanner } from './TurnBanner'
+import { TableNews, TurnBanner } from './TurnBanner'
 import { CombatSummary } from './CombatSummary'
 import { useDroppedAttacker } from './declare'
 import { useSeatColor } from '../../lib/seats'
@@ -481,6 +481,7 @@ export function GameScreen() {
       {view === '3d' && boardList && <BoardList onClose={() => setBoardList(false)} />}
       {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
       <AutoWindows />
+      <TableNews />
       <GameEndDialog />
       <GameIntro />
       <RequestDialogs />

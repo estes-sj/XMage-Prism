@@ -284,9 +284,40 @@ body.pointing * {
 .tl-moment.mark {
   color: #8fc7ec;
 }
+/* on a phone the bar takes the whole width given to it: title, line, then the buttons in as many rows as they need */
+.phone .replay-dock {
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+}
+.phone .replay-dock > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
 .phone .replay-dock .timeline {
-  flex-basis: 100%;
   margin: 0 4px;
+}
+.phone .replay-dock .skip-bar {
+  display: flex;
+  flex-wrap: wrap;
+}
+.phone .replay-dock .skip-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 40px;
+}
+/* sideways the bar shares its row with your box and the hand; the top line already names the turn */
+@media (orientation: landscape) {
+  .phone .ph-act:has(> .replay-dock) {
+    width: 58vw;
+  }
+  .phone .replay-dock .prompt {
+    display: none;
+  }
+  .phone .replay-dock .skip-btn {
+    padding-inline: 4px;
+  }
 }
 
 /* ---------- switches: one look for every on and off ---------- */

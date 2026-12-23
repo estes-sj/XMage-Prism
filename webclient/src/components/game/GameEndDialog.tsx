@@ -23,6 +23,8 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** "Bob has lost the game" and "Bob lost the game due to having 0 or less life", as the engine logs them. */
 export const lostPattern = (name: string) => new RegExp(`^${escape(name)} (has )?lost the game\\b`)
 
+const gaveUp = (name: string, line: string) => line.startsWith(`${name} wants to concede`) || line.startsWith(`${name} has conceded`)
+
 export const outcome = (end: GameEnd): Outcome => resultOf(end)
 
 /** Who won, by name: you, or the only one left standing. */
@@ -34,11 +36,25 @@ const winners = (end: GameEnd, how: Outcome) => {
 /** The games of the match you have lost, by the wins of the others: the engine has a count of its own but never fills it in. */
 export const lostGames = (end: GameEnd) => Math.max(end.loses, ...end.players.filter((p) => !p.you).map((p) => p.wins))
 
-/** You left while two or more others played on: the engine still ends the game for you, but nobody has won it. */
-export const leftEarly = (end: GameEnd) => outcome(end) === 'lost' && lostGames(end) === 0 && end.players.length > 2
+/**
+ * Two or more computers were still in when the last person went out. The game stops there, and the engine then logs all
+ * but the first of them as beaten and gives that one the win: nobody has won it.
+ */
+// shortcut: bots from outside count as computers here though they do play on, ask the server for the reason of the end if they matter
+export const outEarly = (end: GameEnd, log: string[]) => {
+  const lines = log.map(plain)
+  // where the log takes each player out, -1 for never; somebody who gives up gets no line about losing
+  const at = end.players.map((p) => lines.findLastIndex((line) => lostPattern(p.name).test(line) || gaveUp(p.name, line)))
+  if (outcome(end) !== 'lost' || end.players.some((p, i) => p.human && !p.left && at[i] < 0)) return false
+  const last = Math.max(...at.filter((_, i) => end.players[i].human))
+  return end.players.filter((p, i) => !p.human && (at[i] > last || (at[i] < 0 && !p.left))).length >= 2
+}
+
+/** You gave the game up. */
+export const conceded = (end: GameEnd, log: string[]) => log.some((line) => end.players.some((p) => p.you && gaveUp(p.name, plain(line))))
 
 /** The match is over, not only one game of it: somebody has the wins, or you gave it up. */
-export const matchOver = (end: GameEnd) => leftEarly(end) || /\byou have quit\b/i.test(end.additionalInfo ?? '') || Math.max(end.wins, lostGames(end)) >= end.winsNeeded
+export const matchOver = (end: GameEnd, log: string[]) => outEarly(end, log) || /\byou have quit\b/i.test(end.additionalInfo ?? '') || Math.max(end.wins, lostGames(end)) >= end.winsNeeded
 
 /** The players of a finished game by index, in the order the log says they lost. */
 export function lostOrder(names: string[], log: string[]): number[] {
@@ -65,16 +81,16 @@ function GameOutro({ gameId, end, log, card, skipped }: { gameId: string; end: G
   useEffect(() => {
     if (!host.current) return
     const how = outcome(end)
-    const left = leftEarly(end)
+    const early = outEarly(end, log)
     const me = Math.max(0, end.players.findIndex((p) => p.you))
-    const cast = left ? { heroes: [me], from: -1, to: -1, crumble: [], out: [], winner: -1 } : endCast(how, end.players, lostOrder(end.players.map((p) => p.name), log))
+    const cast = early ? { heroes: [me], from: -1, to: -1, crumble: [], out: [], winner: -1 } : endCast(how, end.players, lostOrder(end.players.map((p) => p.name), log))
     const winner = end.players[cast.winner]
     const still = ended.has(gameId)
     ctl.current = runOutro(host.current, {
       players: end.players.map((p) => ({ id: p.id, name: p.name, avatar: avatarOf(p) })),
       outcome: how,
       cast,
-      who: how === 'draw' ? 'No one wins this game' : left ? 'You left the game' : winner ? `${winner.name} wins` : '',
+      who: how === 'draw' ? 'No one wins this game' : early ? (conceded(end, log) ? 'You left the game' : 'You are out of the game') : winner ? `${winner.name} wins` : '',
       speed: speed || 1,
       sound: still ? null : sfxBus(),
       card: () => {
@@ -200,14 +216,15 @@ export function GameEndDialog() {
   // the same tree with or without the card, so the animation is not started over when the card comes in
   const showCard = !animated || cardFor === game.gameId
   const how = end ? outcome(end) : null
-  const left = !!end && leftEarly(end)
-  const names = end && !left ? winners(end, how!) : []
+  const early = !!end && outEarly(end, game.log)
+  const left = early && conceded(end, game.log)
+  const names = end && !early ? winners(end, how!) : []
   const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
   const ran = lastRun.gameId === game.gameId ? lastRun.run : null
   // a gauntlet or sealed goes on from the lobby instead
-  const again = !ran && !!lastTable && !!end && !game.watching && !game.replay && matchOver(end)
+  const again = !ran && !!lastTable && !!end && !game.watching && !game.replay && matchOver(end, game.log)
   // with a person at the table a rematch asks them too; the game's own Play again is for computers
-  const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && matchOver(end)
+  const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && matchOver(end, game.log)
   const asked = people && offer?.tableId === game.tableId ? offer : null
   const newest = record?.[record.length - 1]
   const marks = newest && newest.gameId === game.gameId ? earned(record) : []
@@ -262,8 +279,8 @@ export function GameEndDialog() {
         >
           {end ? (
             <>
-              <p className="result-line">{left ? 'The table as it stood when you left.' : <Rich html={end.gameInfo} />}</p>
-              {!left && <div className="end-match">
+              <p className="result-line">{left ? 'The table as it stood when you left.' : early ? 'The others were still playing when you went out.' : <Rich html={end.gameInfo} />}</p>
+              {!early && <div className="end-match">
                 <b>Match</b>
                 <span className="mp">You {pips(end.wins, end.winsNeeded)}</span>
                 <span className="mp">{end.players.length === 2 ? end.players.find((p) => !p.you)?.name : 'Others'} {pips(lostGames(end), end.winsNeeded)}</span>
@@ -271,7 +288,7 @@ export function GameEndDialog() {
                   Match score {end.wins} – {lostGames(end)}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
                 </span>
               </div>}
-              {!left && (end.matchInfo || end.additionalInfo) && (
+              {!early && (end.matchInfo || end.additionalInfo) && (
                 <p className="muted match-info">
                   <Rich html={end.matchInfo} /> {end.additionalInfo && <Rich html={end.additionalInfo} />}
                 </p>
@@ -307,16 +324,16 @@ export function GameEndDialog() {
                     <tr>
                       <th>Player</th>
                       <th>Life</th>
-                      {/* the engine empties the hands and libraries of a table you leave */}
-                      {!left && <th>Hand</th>}
-                      {!left && <th>Library</th>}
+                      {/* the engine empties the hands and libraries when it stops with several still in */}
+                      {!early && <th>Hand</th>}
+                      {!early && <th>Library</th>}
                       <th>Board</th>
                     </tr>
                   </thead>
                   <tbody>
                     {end.players.map((p) => {
                       const win = names.includes(p.name)
-                      const out = left ? p.you : !win && how !== 'draw'
+                      const out = early ? p.you : !win && how !== 'draw'
                       return (
                         <tr key={p.id} className={win ? 'win' : out ? 'out' : ''}>
                           <td>
@@ -326,8 +343,8 @@ export function GameEndDialog() {
                             {win ? <em>Winner</em> : out ? <em>{left ? 'Left' : 'Out'}</em> : null}
                           </td>
                           <td>{p.life}</td>
-                          {!left && <td>{p.handCount}</td>}
-                          {!left && <td>{p.libraryCount}</td>}
+                          {!early && <td>{p.handCount}</td>}
+                          {!early && <td>{p.libraryCount}</td>}
                           <td>{p.battlefield.length}</td>
                         </tr>
                       )
