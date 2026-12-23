@@ -88,6 +88,25 @@ test('a deck from the shelf plays at once, and a copy can be saved', async ({ pa
   await expect.poll(() => page.evaluate(() => ((globalThis as any).__xmageStore.getState().deckText as string).length)).toBeGreaterThan(500)
 })
 
+test('a 60 card deck from the shelf plays against a computer', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page, uniqueName('starter'))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  const shelf = page.getByTestId('shelf')
+  await expect(shelf.locator('.deck-tile').first()).toBeVisible()
+  await page.getByRole('group', { name: 'Deck size' }).getByRole('button', { name: '60 card' }).click()
+  expect(await shelf.locator('.deck-tile').count()).toBeGreaterThan(35)
+  await shelf.locator('.deck-tile', { hasText: 'Elves vs. Goblins: Elves' }).getByRole('button', { name: 'Play', exact: true }).click()
+  // the server takes the deck at a table
+  const started = await page.evaluate(async () => {
+    const s = (globalThis as any).__xmageStore.getState()
+    return s.rpc('createTable', { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText: s.deckText, name: 'starter', vsAi: true }).then(() => 'ok', (e: Error) => e.message)
+  })
+  expect(started).toBe('ok')
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 40_000 })
+})
+
 test('an empty lobby starts a game against a computer', async ({ page }) => {
   test.setTimeout(90_000)
   await login(page, uniqueName('empty'))

@@ -204,7 +204,8 @@
 .phone .ph-opp.on .player-panel {
   box-shadow: inset 0 -2px 0 var(--acc-hi);
 }
-.phone .ph-opps:has(.ph-opp + .ph-opp) .pp-zones {
+/* a pod: of the counts only the lands have room */
+.phone .ph-opps:has(.ph-opp + .ph-opp) .pp-zones .chip:not(.land-chip) {
   display: none;
 }
 /* three or more, or a small phone: the portrait says who it is */
@@ -212,6 +213,15 @@
   display: none;
 }
 @media (max-width: 640px) {
+  /* three opponents side by side on a phone held upright */
+  .phone .ph-opps:has(.ph-opp + .ph-opp) .player-panel {
+    gap: 3px;
+    padding-right: 4px;
+  }
+  .phone .ph-opps:has(.ph-opp + .ph-opp) .player-panel .pp-zones .land-chip {
+    gap: 2px;
+    padding: 2px 0;
+  }
   .phone .ph-opp .pp-name {
     display: none;
   }

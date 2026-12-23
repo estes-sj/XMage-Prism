@@ -275,6 +275,12 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             <ZoneCommand /> {player.command.length}
           </button>
         )}
+        {/* your own are in the mana line below */}
+        {!player.you && mana.lands > 0 && (
+          <span className="chip land-chip" title={`Lands: ${mana.untappedLands} of ${mana.lands} untapped`} data-testid="land-chip">
+            <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
+          </span>
+        )}
       </div>
 
       {player.counters.length > 0 && (

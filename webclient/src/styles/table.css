@@ -1044,6 +1044,7 @@ button.pile:focus-visible .pile-cards {
   .game .opponents.side .seat.theirs .pp-zones {
     flex: 0 1 auto;
     min-width: 0;
+    flex-wrap: wrap; /* the land count takes a second line beside many opponents */
   }
   .opponents.side .seat.theirs .pp-avatar {
     width: 24px;

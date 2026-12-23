@@ -1,12 +1,14 @@
 diff --git a/Mage.Server/src/main/java/mage/server/UserManagerImpl.java b/Mage.Server/src/main/java/mage/server/UserManagerImpl.java
-index dc746b9..7bdde8e 100644
+index dc746b9..1675f1c 100644
 --- a/Mage.Server/src/main/java/mage/server/UserManagerImpl.java
 +++ b/Mage.Server/src/main/java/mage/server/UserManagerImpl.java
-@@ -26,7 +26,8 @@ public class UserManagerImpl implements UserManager {
+@@ -25,8 +25,9 @@ public class UserManagerImpl implements UserManager {
+ 
      // timeouts on user's activity (on connection problems)
      private static final int USER_CONNECTION_TIMEOUTS_CHECK_SECS = 30;
-     private static final int USER_CONNECTION_TIMEOUT_INFORM_AFTER_SECS = 30; // inform user's opponents about problem
+-    private static final int USER_CONNECTION_TIMEOUT_INFORM_AFTER_SECS = 30; // inform user's opponents about problem
 -    private static final int USER_CONNECTION_TIMEOUT_SESSION_EXPIRE_AFTER_SECS = 3 * 60; // session expire - remove from all tables and chats (can't reconnect after it)
++    private static final int USER_CONNECTION_TIMEOUT_INFORM_AFTER_SECS = 75; // inform user's opponents about problem; fork: was 30, a browser tab in the background speaks once a minute
 +    private static final int USER_CONNECTION_TIMEOUT_SESSION_EXPIRE_AFTER_SECS = 5 * 60; // session expire - remove from all tables and chats (can't reconnect after it)
 +    private static final int USER_CONNECTION_TIMEOUT_AGAINST_COMPUTERS_SECS = 60 * 60; // fork: the same while nobody but computers waits for the user
      private static final int USER_CONNECTION_TIMEOUT_REMOVE_FROM_SERVER_SECS = 8 * 60; // removes from users list
@@ -51,7 +53,7 @@ index dc746b9..7bdde8e 100644
 -                                ));
 +                                int limit = againstComputers ? USER_CONNECTION_TIMEOUT_AGAINST_COMPUTERS_SECS : USER_CONNECTION_TIMEOUT_SESSION_EXPIRE_AFTER_SECS;
 +                                // fork: against computers only the first check writes a line, or an hour away fills the chat
-+                                if (!againstComputers || secsInfo < USER_CONNECTION_TIMEOUT_INFORM_AFTER_SECS + USER_CONNECTION_TIMEOUTS_CHECK_SECS) {
++                                if (user.isAtTable() && (!againstComputers || secsInfo < USER_CONNECTION_TIMEOUT_INFORM_AFTER_SECS + USER_CONNECTION_TIMEOUTS_CHECK_SECS)) {
 +                                    informUserOpponents(user.getId(), String.format("%s catch connection problems for %s secs (left before expire: %d secs)",
 +                                            user.getName(),
 +                                            secsInfo,

@@ -28,6 +28,12 @@ export const CHANGES: Version[] = [
     date: '2026-12-23',
     items: [
       fix('When your connection drops in a game against computers, the chat shows the full hour you have to come back, once, not five minutes again and again'),
+      fix('The chat no longer counts down for somebody who only watched, or for a player whose tab is in the background'),
+      fix('Cards in a window can be zoomed again: looked at, revealed, your deck list, sideboards and companions'),
+      fix('A card you look at, as with Glasses of Urza, always shows: some printings came up blank'),
+      feature('Every opponent shows how many lands they have and how many are untapped, on every layout and on phones'),
+      feature('More ready-made decks for new players: about 40 simple 60 card decks, under Decks, Ready-made, 60 card'),
+      feature('Windows of cards, such as revealed cards or a graveyard, fold to their title with a button beside Close'),
     ],
   },
   {

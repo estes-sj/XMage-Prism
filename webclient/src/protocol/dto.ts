@@ -261,7 +261,7 @@ export interface Opponent {
     human: boolean;
 }
 
-/** A ready-made Commander deck players may pick. */
+/** A ready-made deck players may pick: a Commander deck, or with bracket 0 a 60 card deck and the card that stands for it. */
 export interface Precon {
     name: string;
     commander: string;

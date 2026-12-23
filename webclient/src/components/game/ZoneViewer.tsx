@@ -102,6 +102,13 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
               Unfold
             </button>
           )}
+          {!folded && !ask && onClose && (
+            <button className="icon-btn" onClick={() => setFolded(true)} aria-label="Fold to the title" title="Fold to the title">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
           {onClose && (
             <button className="icon-btn" onClick={onClose} aria-label="Close">
               <CloseIcon size={16} />
@@ -214,6 +221,11 @@ function DeckList({ onClose }: { onClose: () => void }) {
     )
     return () => void (alive = false)
   }, [rpc, gameId])
+  useEffect(() => {
+    if (typeof deck !== 'object' || !deck) return
+    useHover.setState({ listed: [...deck.main, ...deck.sideboard] })
+    return () => useHover.setState({ listed: null })
+  }, [deck])
   const grid = (cards: Card[]) => (
     <div className="card-grid">
       {cards.map((card) => (

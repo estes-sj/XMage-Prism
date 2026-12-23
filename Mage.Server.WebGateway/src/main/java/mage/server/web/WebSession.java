@@ -733,14 +733,19 @@ final class WebSession {
                 for (BotDecks.Precon p : BotDecks.precons()) {
                     decks.add(new Dto.Precon(p.name(), p.commander(), p.identity(), p.result().bracket()));
                 }
+                for (BotDecks.Starter s : BotDecks.starters()) {
+                    decks.add(new Dto.Precon(s.name(), s.face(), s.colors(), 0));
+                }
                 reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
                 break;
             }
             case "preconDeck": {
                 String name = payload.path("name").asText("");
-                BotDecks.Precon precon = BotDecks.precons().stream().filter(p -> p.name().equals(name)).findFirst()
+                mage.cards.decks.DeckCardLists precon = java.util.stream.Stream.concat(
+                                BotDecks.precons().stream().filter(p -> p.name().equals(name)).map(BotDecks.Precon::lists),
+                                BotDecks.starters().stream().filter(s -> s.name().equals(name)).map(BotDecks.Starter::lists)).findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("That deck is not on the shelf any more."));
-                String text = DeckSupport.export(precon.lists(), "dck");
+                String text = DeckSupport.export(precon, "dck");
                 reply(id, p -> p.put("text", text));
                 break;
             }
