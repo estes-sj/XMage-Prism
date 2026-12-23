@@ -170,7 +170,7 @@ for (const view of ['2d', '3d'] as const) {
     await openView(page, view)
     const tag = view === '3d' ? ' 3d' : ''
     for (const [id, rules, log, beat] of [
-      ['bolt', 'Spell bolt deals 3 damage to any target.', 'Spell bolt resolves.', 'resolve damage'],
+      ['bolt', 'Spell bolt deals 3 damage to any target.', 'Spell bolt resolves.', 'resolve damage bolt'],
       ['negated', 'Spell negated deals 3 damage to any target.', 'Spell negated [a1] is countered by Negate', 'shatter'],
       ['lost', 'Spell lost deals 3 damage to any target.', 'Spell lost has been fizzled.', 'fizzle'],
     ]) {
