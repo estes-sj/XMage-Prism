@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/game/match/MatchImpl.java b/Mage/src/main/java/mage/game/match/MatchImpl.java
+index 0e0e2b1..f9739a8 100644
+--- a/Mage/src/main/java/mage/game/match/MatchImpl.java
++++ b/Mage/src/main/java/mage/game/match/MatchImpl.java
+@@ -463,7 +463,7 @@ public abstract class MatchImpl implements Match {
+         for (MatchPlayer matchPlayer : players) {
+             matchPlayer.cleanUpOnMatchEnd();
+         }
+-        if ((!isSaveGameActivated && !isTournament) || this.getGame().isSimulation()) {
++        if ((!isSaveGameActivated && !isTournament) || this.getGame() != null && getGame().isSimulation()) {
+             this.getGames().clear();
+         }
+     }

@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index 69ab32f..61b2cf6 100644
+index 69ab32f..b0271ab 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
 @@ -502,7 +502,18 @@ public class GameController implements GameCallback {
@@ -45,7 +45,7 @@ index 69ab32f..61b2cf6 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1054,7 +1074,22 @@ public class GameController implements GameCallback {
+@@ -1054,7 +1074,27 @@ public class GameController implements GameCallback {
      }
  
      public boolean saveGame() {
@@ -55,6 +55,11 @@ index 69ab32f..61b2cf6 100644
 +        Path target = Paths.get("saved", game.getId().toString() + ".game");
 +        Path partial = Paths.get("saved", game.getId().toString() + ".game.part");
 +        if (!saveGame(game, partial)) {
++            try {
++                Files.deleteIfExists(partial);
++            } catch (IOException ex) {
++                logger.warn("Cannot delete " + partial, ex);
++            }
 +            return false;
 +        }
 +        try {
