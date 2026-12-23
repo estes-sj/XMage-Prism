@@ -125,6 +125,23 @@ later sign-ins use. Connections from this machine or the local network without p
 test), bots with a key and a recovery code reset need no check. Cloudflare's test keys do not pass the server's check of
 the token, so try it with real keys.
 
+### A page for when the server is down
+
+`cloudflare/` holds a small Cloudflare Worker that shows a page in the client's look when the server does not answer. The
+page lives at Cloudflare, so it works with the whole machine off. It checks every 20 seconds and goes back to the game when
+the server answers. Only page loads (`/` and `/join/`) pass through the Worker, not the games' traffic.
+
+For your own site, put your domain in `cloudflare/wrangler.toml`. The domain's DNS record must be proxied. Then:
+
+```bash
+cd cloudflare
+npx wrangler login
+npx wrangler deploy
+```
+
+In Cloudflare's dashboard set the Worker's routes to **fail open**, so the site still loads if the free plan's 100,000
+requests a day run out.
+
 ## Computer players from outside
 
 A program outside the server can play as a computer. Put a key in `BOT_KEYS` and give the same key to the program. The

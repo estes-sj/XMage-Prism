@@ -1,0 +1,18 @@
+# The page players see when the server is down, see docs/Guide-Running-with-Docker.md
+name = "xmage-prism-down"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# Page loads only: the game's socket, pictures and scripts go straight to the server and never count against the limit.
+# shortcut: a home page address with a ?query is not caught, use "xmageprism.com/*" if such links matter
+routes = [
+  { pattern = "xmageprism.com/", zone_name = "xmageprism.com" },
+  { pattern = "xmageprism.com/join/*", zone_name = "xmageprism.com" },
+  { pattern = "xmageprism.com/down/*", zone_name = "xmageprism.com" },
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
