@@ -157,3 +157,47 @@ test('closing the tab asks while the deck has unsaved changes, and not after a s
   await expect.poll(() => page.isClosed()).toBe(true)
   expect(asked).toHaveLength(1)
 })
+
+// not 'xmage-info': the server cannot read back what it writes in that one
+for (const format of ['xmage', 'arena', 'mtgo'])
+  test(`a deck exported as ${format} and read back is the same deck, and the Maybe list stays out of it`, async ({ page }) => {
+    await login(page, uniqueName('trip'))
+    await page.getByTestId('open-editor').click()
+    const read = async (text: string) => {
+      await editorMenu(page, 'Import')
+      const imp = page.getByTestId('import-dialog')
+      await imp.getByLabel('Decklist').fill(text)
+      await imp.getByRole('button', { name: 'Read it' }).click()
+      await imp.getByRole('button', { name: 'Replace deck' }).click()
+      await expect(imp).toHaveCount(0)
+    }
+    const text = async (as: string) => {
+      await editorMenu(page, 'Export')
+      const exp = page.getByTestId('export-dialog')
+      await exp.getByRole('combobox').selectOption(as)
+      await expect(exp.getByLabel('Exported deck')).not.toHaveValue('')
+      await page.waitForTimeout(500) // the text of the format before stays until the new one is here
+      const out = await exp.getByLabel('Exported deck').inputValue()
+      await exp.getByRole('button', { name: 'Close' }).click()
+      return out
+    }
+    // two printings of one card, a card with two faces, an accent, a comma, a sideboard and a Maybe card
+    await read('13 Forest\n4 [M10:146] Lightning Bolt\n2 [M11:149] Lightning Bolt\n1 Fire // Ice\n1 Lim-D\u00fbl\u2019s Vault\n1 Krenko, Mob Boss\nSB: 3 Shatter\nMAYBE: 1 [M21:159] Shock')
+    await expect(page.getByTestId('deck-maybe')).toContainText('Shock')
+    const before = await text('xmage')
+    expect(before).toContain('[M11:149]')
+    expect(before).not.toContain('Shock')
+    const out = await text(format)
+    expect(out).not.toContain('Shock')
+    await read(out)
+    const lines = (t: string) => t.split('\n').filter((l) => /^(SB: )?\d/.test(l)).sort()
+    // plain text has no place for printings, so there only names and numbers can come back
+    const names = (t: string) => Object.entries(lines(t).reduce<Record<string, number>>((all, l) => {
+      const [, side = '', n, name] = /^(SB: )?(\d+) (?:\[[^\]]*\] )?(.*)$/.exec(l)!
+      all[side + name.trim()] = (all[side + name.trim()] ?? 0) + Number(n)
+      return all
+    }, {})).sort()
+    const after = await text('xmage')
+    expect(names(after)).toEqual(names(before))
+    if (format !== 'mtgo') expect(lines(after)).toEqual(lines(before))
+  })
