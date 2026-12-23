@@ -22,6 +22,7 @@ import mage.constants.RangeOfInfluence;
 import mage.constants.SkillLevel;
 import mage.game.match.MatchOptions;
 import mage.players.PlayerType;
+import mage.utils.CompressUtil;
 import mage.view.TableView;
 import mage.server.WebGatewayAccess;
 import org.apache.log4j.Logger;
@@ -525,7 +526,7 @@ final class WebSession {
                 break;
             case "serverMessages": {
                 // the message of the day, what the Swing client shows under the table list
-                Object messages = server.serverGetPromotionMessages(sessionId);
+                Object messages = CompressUtil.decompress(server.serverGetPromotionMessages(sessionId));
                 List<String> out = new ArrayList<>();
                 if (messages instanceof List) {
                     for (Object m : (List<?>) messages) {
