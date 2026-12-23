@@ -1,0 +1,205 @@
+import { type Page } from '@playwright/test'
+import { expect, test } from './test'
+import { login, uniqueName } from './helpers'
+
+// Features of 0.9.0 that had no test (test plan 8, B1), on the saved games: no server game is played.
+
+async function demo(page: Page, fixture: string, query = '?noprompt') {
+  await page.goto(`/#/demo/${fixture}${query}`)
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+}
+
+/** Changes the game in the store: `patch` is the body of a function of the game state `s` and the store's game `g`. */
+const change = (page: Page, patch: string) =>
+  page.evaluate((body) => {
+    const store = (globalThis as any).__xmageStore
+    const g = structuredClone(store.getState().game)
+    new Function('s', 'g', body)(g.state, g)
+    store.setState({ game: g })
+  }, patch)
+
+test.describe('since your last turn', () => {
+  const others = 's.activePlayerId = s.players.find((p) => !p.you).id;'
+  const mine = 's.activePlayerId = s.myPlayerId;'
+
+  test('with two opponents a line says what changed, and its window shows the cards', async ({ page }) => {
+    await demo(page, 'swarm', '?noprompt&players=3')
+    await change(page, mine)
+    await change(page, others)
+    const lost = await page.evaluate(() => {
+      const me = (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => p.you)
+      return me.battlefield.find((c: any) => !c.token).name as string
+    })
+    await change(page, `const me = s.players.find((p) => p.you); me.life -= 4; const c = me.battlefield.find((c) => !c.token); me.battlefield = me.battlefield.filter((x) => x.id !== c.id);
+      const o = s.players.find((p) => !p.you); o.battlefield.push({ ...c, id: 'new-1', name: 'Fresh Face', types: ['Creature'], token: false }); ${mine}`)
+    const line = page.getByTestId('recap')
+    // the saved game has a window open where the line comes
+    await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
+    await expect(line).toContainText('Since your last turn')
+    await expect(line).toContainText(`You lost ${lost}`)
+    await expect(line).toContainText('added Fresh Face')
+    await line.getByTitle('Show the cards').click()
+    await expect(page.getByTestId('recap-window').locator('.card-tile')).toHaveCount(2)
+  })
+
+  test('no line when nothing changed, on an extra turn, or against one opponent', async ({ page }) => {
+    await demo(page, 'swarm', '?noprompt&players=3')
+    const line = page.getByTestId('recap')
+    await change(page, mine)
+    await change(page, others)
+    await change(page, mine)
+    await expect(line).toHaveCount(0)
+    // an extra turn: nobody else had one, so there is nothing to tell
+    await change(page, 's.turn += 1; s.players.find((p) => p.you).life -= 3')
+    await expect(line).toHaveCount(0)
+    await page.goto('about:blank')
+    await demo(page, 'swarm')
+    await change(page, mine)
+    await change(page, others)
+    await change(page, `s.players.find((p) => p.you).life -= 3; ${mine}`)
+    await expect(line).toHaveCount(0)
+  })
+})
+
+test.describe('telling a player who looks elsewhere', () => {
+  const ask = "g.prompt = { type: 'GAME_ASK', event: { message: 'Pay 2 life?', options: {} } }"
+  const setup = async (page: Page, permission: string, notify: boolean) => {
+    await page.addInitScript(([perm, on]) => {
+      const sent: string[] = []
+      ;(globalThis as any).__sent = sent
+      ;(globalThis as any).__asked = 0
+      class Fake {
+        static permission = perm as string
+        static requestPermission = () => (((globalThis as any).__asked++), Promise.resolve(perm))
+        onclick: unknown = null
+        constructor(_title: string, o: { body: string }) { sent.push(o.body) }
+        close() {}
+      }
+      ;(globalThis as any).Notification = Fake
+      const saved = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...saved, ui: { ...saved.ui, notify: on } }))
+    }, [permission, notify] as const)
+    await demo(page, 'board')
+  }
+  const hide = (page: Page, hidden: boolean) => page.evaluate((h) => Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }), hidden)
+  const sent = (page: Page) => page.evaluate(() => (globalThis as any).__sent as string[])
+
+  test('a question in the background sends one notification, one in view sends none', async ({ page }) => {
+    await setup(page, 'granted', true)
+    await change(page, ask)
+    await page.waitForTimeout(2200)
+    expect(await sent(page)).toEqual([])
+    await change(page, 'g.prompt = null')
+    await hide(page, true)
+    await change(page, ask)
+    await expect.poll(() => sent(page), { timeout: 5000 }).toEqual(['Pay 2 life?'])
+    expect(await page.evaluate(() => (globalThis as any).__asked)).toBe(0)
+  })
+
+  for (const [why, permission, notify, patch] of [['switched off', 'granted', false, ''], ['refused by the browser', 'denied', true, ''], ['watching', 'granted', true, 'g.watching = true;']] as const) {
+    test(`no notification when ${why}`, async ({ page }) => {
+      await setup(page, permission, notify)
+      await hide(page, true)
+      await change(page, `${patch} ${ask}`)
+      await page.waitForTimeout(2500)
+      expect(await sent(page)).toEqual([])
+    })
+  }
+})
+
+for (const [month, season] of [['2026-12-10', 'snow'], ['2026-10-10', 'lanterns'], ['2026-07-10', null]] as const) {
+  test(`the table in ${month.slice(0, 7)} wears ${season ?? 'nothing'}, and nothing with the switch off`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${month}T12:00:00`))
+    await demo(page, 'board')
+    const table = page.locator('.table-wrap')
+    if (season) await expect(table).toHaveAttribute('data-season', season)
+    else await expect(table).not.toHaveAttribute('data-season')
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { seasonal: false, animations: false } })))
+    await page.reload()
+    await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 })
+    await expect(table).not.toHaveAttribute('data-season')
+  })
+}
+
+for (const size of [{ width: 1360, height: 860 }, { width: 390, height: 844 }]) {
+  test(`largest text and stronger contrast fit the lobby, the editor and the table at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { textSize: 1.3, contrast: true, animations: false } })))
+    const fits = async (where: string) => {
+      const d = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+      expect(d[0], where).toBeLessThanOrEqual(d[1] + 1)
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/comfort-${where}-${size.width}.png` })
+    }
+    await login(page, uniqueName('comf'))
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more')
+    for (const nav of ['play', 'tables', 'decks', 'replays']) {
+      await page.getByTestId(`nav-${nav}`).click()
+      await fits(nav)
+    }
+    await page.getByTestId('settings-button').click()
+    await fits('settings')
+    await page.goto('/#/demo/swarm')
+    await page.reload()
+    await expect(page.locator('.battlefield .card-tile').first()).toBeVisible({ timeout: 15_000 })
+    await fits('table')
+  })
+}
+
+for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 844, height: 390 }]) {
+  test(`a hand of 1, 7 and 16 cards stays inside its fan on a phone of ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size)
+    for (const n of [1, 7, 16]) {
+      await page.goto(`/#/demo/swarm?noprompt&hand=${n}`)
+      await page.reload()
+      await expect(page.locator('.ph-fan-card')).toHaveCount(n, { timeout: 15_000 })
+      const at = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('.ph-fan-card')].map((e) => e.getBoundingClientRect())
+        const fan = document.querySelector('.ph-fan')!.getBoundingClientRect()
+        return { left: Math.min(...cards.map((r) => r.left)) - fan.left, right: fan.right - Math.max(...cards.map((r) => r.right)), wide: document.documentElement.scrollWidth - innerWidth }
+      })
+      expect(at.left, `${n} cards, left`).toBeGreaterThanOrEqual(-1)
+      expect(at.right, `${n} cards, right`).toBeGreaterThanOrEqual(-1)
+      expect(at.wide, `${n} cards, the page`).toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test.describe('when the page breaks', () => {
+  test.use({ allowErrors: /error|players|TypeError|HTTP/i })
+
+  test('the player gets a way out, and the server one report without a name', async ({ page }) => {
+    const reports: string[] = []
+    await page.route('**/client-error', (r) => (reports.push(r.request().postData() ?? ''), r.fulfill({ status: 204 })))
+    await demo(page, 'board')
+    const names = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.map((p: any) => p.name) as string[])
+    // a listener of the store may throw as well, the page is what counts
+    await change(page, 's.players = null').catch(() => undefined)
+    await expect(page.getByRole('alert')).toContainText('Something went wrong')
+    await expect(page.getByRole('button', { name: 'Reload the page' })).toBeVisible()
+    await expect.poll(() => reports.length).toBeGreaterThan(0)
+    await page.waitForTimeout(500)
+    expect(new Set(reports.map((r) => JSON.parse(r).message)).size, 'each message once').toBe(reports.length)
+    for (const r of reports) for (const n of names) expect(r).not.toContain(n)
+    await page.getByRole('button', { name: 'Reload the page' }).click()
+    await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 })
+  })
+
+  // the server answers a file that a release took away with the page itself, as it does for any unknown address
+  test('a page left open across a release says so, and a reload opens the deck editor with the deck still loaded', async ({ page }) => {
+    await login(page, uniqueName('old'))
+    await page.getByRole('button', { name: /Load: Mono red/ }).click()
+    const deck = () => page.evaluate(() => (globalThis as any).__xmageStore.getState().deckText as string)
+    const before = await deck()
+    expect(before).toContain('Mountain')
+    await page.route('**/assets/DeckEditor*.js', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }))
+    await page.getByTestId('open-editor').click()
+    await expect(page.getByRole('alert')).toContainText('This part of the page did not load')
+    await page.unroute('**/assets/DeckEditor*.js')
+    await page.getByRole('button', { name: 'Reload the page' }).click()
+    await page.getByRole('button', { name: 'Enter the lobby' }).or(page.getByTestId('open-editor')).first().click()
+    expect(await deck()).toBe(before)
+    if (!(await page.getByTestId('deck-editor').isVisible())) await page.getByTestId('open-editor').click()
+    await expect(page.getByTestId('deck-editor')).toBeVisible()
+  })
+})

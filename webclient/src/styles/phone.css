@@ -395,8 +395,9 @@
 .phone .ph-fan-card {
   position: absolute;
   left: calc(50% + var(--i) * var(--step) - 32px);
-  top: calc(14px + var(--i) * var(--i) * 0.8px);
-  rotate: calc(var(--i) * 3deg);
+  /* past seven cards the whole fan leans no further, or the outer ones would hang off the screen */
+  top: calc(14px + var(--i) * var(--i) * min(0.8px, 40px / (var(--n, 1) * var(--n, 1))));
+  rotate: calc(var(--i) * min(3deg, 22deg / var(--n, 1)));
   transform-origin: 50% 140%;
   pointer-events: none;
 }

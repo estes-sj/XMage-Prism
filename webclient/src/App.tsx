@@ -24,13 +24,21 @@ const Demo = lazy(() => import('./demo/Demo').then((m) => ({ default: m.Demo }))
 const Learn = lazy(() => import('./demo/Learn'))
 const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
 
-/** A part of the page still on its way, or one that never came (an update replaced its file while this page was open). */
+/** how Chrome, Firefox and Safari word a file that did not come */
+const NOT_LOADED = /dynamically imported module|module script|preload CSS/i
+
+/** A part of the page still on its way, or one that never came (an update replaced its file while this page was open), or one that broke. */
 function Part({ children }: { children: React.ReactNode }) {
   return (
     <ErrorBoundary
       fallback={(error) => (
         <div className="crash-page">
-          <CrashCard title="This part of the page did not load" text="The server may have been updated since you opened the page. A game you are in keeps running: reload to go back to it." error={error}>
+          <CrashCard
+            {...(NOT_LOADED.test(error.message)
+              ? { title: 'This part of the page did not load', text: 'The server may have been updated since you opened the page. A game you are in keeps running: reload to go back to it.' }
+              : { title: 'Something went wrong', text: 'The page hit an error it could not get past. A game you were in keeps running on the server: reload to go back to it.' })}
+            error={error}
+          >
             <button className="primary" onClick={() => location.reload()}>
               Reload the page
             </button>
