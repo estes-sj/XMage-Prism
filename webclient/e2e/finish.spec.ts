@@ -88,6 +88,34 @@ test('a deck from the shelf plays at once, and a copy can be saved', async ({ pa
   await expect.poll(() => page.evaluate(() => ((globalThis as any).__xmageStore.getState().deckText as string).length)).toBeGreaterThan(500)
 })
 
+test('the shelf sorts by bracket, name and colours', async ({ page }) => {
+  await login(page, uniqueName('sorts'))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  const tiles = page.getByTestId('shelf').locator('.deck-tile')
+  await expect(tiles.first()).toBeVisible()
+  const sort = page.getByLabel('Sort', { exact: true })
+  const brackets = () => tiles.locator('.shelf-line').evaluateAll((all) => all.map((l) => Number(/bracket (\d)/.exec(l.textContent!)![1])))
+  await sort.selectOption('low')
+  const low = await brackets()
+  expect(new Set(low).size, 'more than one bracket on the shelf').toBeGreaterThan(1)
+  expect(low).toEqual([...low].sort((a, b) => a - b))
+  await sort.selectOption('high')
+  expect(await brackets()).toEqual([...low].sort((a, b) => b - a))
+  if (process.env.SHOTS) {
+    await page.waitForTimeout(4000)
+    await page.screenshot({ path: `${process.env.SHOTS}/sort.png` })
+  }
+  // 60 card decks have no bracket: back to the name, and that choice is gone
+  await page.getByRole('button', { name: '60 card', exact: true }).last().click()
+  await expect(sort).toHaveValue('name')
+  await expect(sort.locator('option')).toHaveCount(3)
+  const symbols = () => tiles.evaluateAll((all) => all.map((t) => t.querySelectorAll('.shelf-line > :not(.muted)').length))
+  await sort.selectOption('many')
+  const many = await symbols()
+  expect(many).toEqual([...many].sort((a, b) => b - a))
+})
+
 test('a 60 card deck from the shelf plays against a computer', async ({ page }) => {
   test.setTimeout(90_000)
   await login(page, uniqueName('starter'))

@@ -165,6 +165,29 @@ test('library: scry, and searching for basic lands', async ({ page }) => {
   await payAndResolve(page, async () => (await count(page, true, 'graveyard', 'Cultivate')) === 1)
 })
 
+test('a library search sorts by card type, with the cards that may be picked on top', async ({ page }) => {
+  await seed(page, 'library')
+  const list = page.getByTestId('card-list-dialog')
+  const types = () => list.locator('.card-tile').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.types ?? ''))
+  await myCard(page, 'hand', 'Demonic Tutor').click()
+  await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await list.isVisible()))
+  await page.getByTestId('card-list-sort').selectOption('type')
+  const rank = (t: string) => (/Land/.test(t) ? 2 : /Creature/.test(t) ? 0 : 1)
+  const sorted = (await types()).map(rank)
+  expect(new Set(sorted).size, 'creatures, spells and lands').toBe(3)
+  expect(sorted).toEqual([...sorted].sort((a, b) => a - b))
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pick.png` })
+  await list.locator('.card-tile').first().click()
+  await payAndResolve(page, async () => (await count(page, true, 'graveyard', 'Demonic Tutor')) === 1)
+  // Cultivate takes basic lands: on top, though lands come last by type; the order chosen before is kept
+  await myCard(page, 'hand', 'Cultivate').click()
+  await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await list.isVisible()))
+  await expect(page.getByTestId('card-list-sort')).toHaveValue('type')
+  const next = await types()
+  expect(next[0]).toContain('Land')
+  expect(next.at(-1)).not.toContain('Land')
+})
+
 test('two triggers at once ask for their order when automatic ordering is off', async ({ page }) => {
   await seed(page, 'triggers')
   // the engine orders triggers with the same text itself by default: switch that off in the settings
