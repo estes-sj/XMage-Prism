@@ -290,6 +290,17 @@ let finished;
   check('a concession ends the game at once, whoever is being asked', over?.payload.message.includes(asked.name), over?.payload.message ?? 'nobody was told');
 }
 
+// ---- 14. one name, several spellings ----
+{
+  const mixed = await member('MiXed' + stamp);
+  await mixed.call('savedDeckPut', { name: 'mine', text: '60 Mountain', cards: 60 });
+  const lower = await open(); const r = await lower.call('connect', { username: mixed.name.toLowerCase(), password: PASSWORD });
+  check('another spelling signs in as the registered name, with its decks', r.value?.userName === mixed.name && (await lower.call('savedDecks')).value?.decks.length === 1, r.message || JSON.stringify(r.value));
+  const spellings = [mixed.name, mixed.name.toLowerCase(), mixed.name.toUpperCase()], guesses = [];
+  for (let i = 0; i < 12; i++) { const c = await open('203.0.113.99'); guesses.push(await c.call('connect', { username: spellings[i % 3], password: 'wrong password ' + i })); c.ws.close(); }
+  check('wrong passwords count for the name, not for each spelling', guesses.some((g) => /Too many|minutes|Wait/i.test(g.message)), guesses.at(-1).message);
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');

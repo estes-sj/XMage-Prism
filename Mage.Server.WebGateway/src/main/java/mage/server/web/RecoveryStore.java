@@ -12,6 +12,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * The recovery code of a registered name, one file per name under saved/recovery. It holds a salted hash, the code itself is
@@ -41,10 +42,16 @@ final class RecoveryStore {
      * Refuses a name that has a code but no account: only registering makes a code, so the account was lost (a damaged or
      * missing database). Its decks and friends are still here and belong to the holder of the code, not to the next to ask.
      */
-    static void refuseLost(String user) {
-        if (Files.exists(file(user))) {
+    static void refuseLost(String user) throws IOException {
+        if (Files.exists(file(owner(user)))) {
             throw new IllegalArgumentException("This name is registered, but the server lost its password. Set a new one with your recovery code, under Forgot password?");
         }
+    }
+
+    /** The name as it is spelled in the code file, whatever the case it is typed in. */
+    static String owner(String user) throws IOException {
+        List<String> others = Files.exists(file(user)) ? List.of() : NameFiles.spellings(dir, user);
+        return others.isEmpty() ? user : others.get(0);
     }
 
     /** XXXX-XXXX-XXXX-XXXX-XXXX, 100 bits */

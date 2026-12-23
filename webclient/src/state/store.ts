@@ -957,7 +957,7 @@ let reactionKey = 0
         set({ signIn: { step: 0, name: username } })
         await client.connect(url)
         set({ signIn: { step: 1, name: username } })
-        const { connected, registered, tokenArt, remote: on, restoreId: newRestoreId, pass } = await client.call<{ connected: boolean; registered: boolean; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
+        const { connected, registered, userName, tokenArt, remote: on, restoreId: newRestoreId, pass } = await client.call<{ connected: boolean; userName?: string; registered: boolean; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
           username,
           password,
           turnstile,
@@ -975,7 +975,9 @@ let reactionKey = 0
           return false
         }
         signedOut = false
-        set({ username, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name: username } })
+        // the server's spelling: a name registered as Sam also signs in as sam, and sits at the table as Sam
+        const name = userName ?? username
+        set({ username: name, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
         keepAlive = setInterval(() => void client.call('ping').catch(() => {}), 30_000)

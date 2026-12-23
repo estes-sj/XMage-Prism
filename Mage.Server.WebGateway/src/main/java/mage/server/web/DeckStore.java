@@ -21,7 +21,7 @@ final class DeckStore {
     static final int MAX_DECKS = 50;
     private static final int MAX_NAME = 60;
     private static final int MAX_TEXT = 50_000;
-    private static final Path DIR = Paths.get("saved", "decks");
+    static Path DIR = Paths.get("saved", "decks"); // tests point it elsewhere
 
     private DeckStore() {
     }
@@ -58,6 +58,33 @@ final class DeckStore {
         decks.add(new Dto.SavedDeck(n, text, Math.max(0, cards), System.currentTimeMillis()));
         write(user, decks);
         return decks;
+    }
+
+    /** Adds the decks saved under another spelling of the name, see NameFiles; a deck name used by both gets a number. */
+    static synchronized void bringHome(String user, String other) throws IOException {
+        List<Dto.SavedDeck> decks = list(user);
+        for (Dto.SavedDeck d : list(other)) {
+            String name = d.name();
+            boolean same = false;
+            for (int n = 2; ; n++) {
+                String wanted = name;
+                Dto.SavedDeck there = decks.stream().filter(x -> x.name().equals(wanted)).findFirst().orElse(null);
+                if (there == null) {
+                    break;
+                }
+                if (there.text().equals(d.text())) {
+                    same = true;
+                    break;
+                }
+                name = d.name() + " (" + n + ")";
+            }
+            if (!same) {
+                decks.add(new Dto.SavedDeck(name, d.text(), d.cards(), d.updated()));
+            }
+        }
+        write(user, decks);
+        // kept, but under a name nothing reads
+        Files.move(file(other), DIR.resolve(NameFiles.hex(other) + ".json.moved"), StandardCopyOption.REPLACE_EXISTING);
     }
 
     static synchronized List<Dto.SavedDeck> delete(String user, String name) throws IOException {

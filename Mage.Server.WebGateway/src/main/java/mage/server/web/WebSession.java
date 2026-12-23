@@ -301,6 +301,12 @@ final class WebSession {
         return direct ? null : Turnstile.check(payload.path("pass").asText(""), payload.path("turnstile").asText(""), address);
     }
 
+    /** The account of the name in any case: the unique placeholder address is in lower case, older tables tell Zed from zed. */
+    private static AuthorizedUser accountOf(String user) {
+        AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
+        return account != null ? account : AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user));
+    }
+
     private static String placeholderEmail(String user) {
         return user.toLowerCase(java.util.Locale.ROOT) + "@web.invalid";
     }
@@ -376,20 +382,17 @@ final class WebSession {
                 // the server runs without authentication so anyone may join by name. A registered name is the
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
                 AuthorizedUser account;
-                boolean tooClose;
                 String restore = payload.path("restoreSessionId").asText("");
                 // setPassword removes and re-adds the row under this lock: read in between, the name would look unregistered
                 synchronized (AuthorizedUserRepository.getInstance()) {
-                    account = AuthorizedUserRepository.getInstance().getByName(user);
-                    tooClose = account == null && AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null;
-                }
-                if (tooClose) {
-                    // Zed is registered, so zed would look like Zed to the other players
-                    throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
+                    account = accountOf(user);
                 }
                 if (account == null) {
                     RecoveryStore.refuseLost(user);
                 } else {
+                    // Sam signs in as sam too, and is Sam: decks, friends and the rest are kept under the name as registered, and
+                    // wrong passwords are counted for it, not for each spelling
+                    user = account.getName();
                     if (password.isEmpty()) {
                         throw new IllegalArgumentException("This name is registered. Enter its password.");
                     }
@@ -397,6 +400,7 @@ final class WebSession {
                     if (!account.doCredentialsMatch(user, password)) {
                         throw new IllegalArgumentException("Wrong password for this name.");
                     }
+                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir);
                     Attempts.PASSWORDS.success(user, ip);
                     mage.server.User before = managers.userManager().getUserByName(user).orElse(null);
                     if (before != null) {
@@ -464,7 +468,12 @@ final class WebSession {
                 break;
             }
             case "resetPassword": {
-                String user = payload.path("username").asText("");
+                String typed = payload.path("username").asText("");
+                AuthorizedUser known;
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    known = accountOf(typed);
+                }
+                String user = known == null ? RecoveryStore.owner(typed) : known.getName();
                 String newPassword = payload.path("newPassword").asText("");
                 checkNewPassword(newPassword);
                 // one message for a wrong code, an unknown name and a name without a code, so names cannot be probed
