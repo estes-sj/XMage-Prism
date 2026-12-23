@@ -111,7 +111,7 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
     for (const { el, from, to } of moves) if (from) el.animate([{ translate: `${from.x - to.x}px ${from.y - to.y}px` }, {}], { duration: 620, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' })
   }
 
-  const controls = (e: DeckEntry, prints = false) => (
+  const controls = (e: DeckEntry) => (
     <div className="deck-card-buttons">
       <button className="small" title="One fewer" onClick={() => onRemove(entryKey(e))} aria-label={`Remove one ${e.name}`}>
         −
@@ -122,7 +122,6 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
       <button className="small" title={moveLabel} onClick={() => onMove(entryKey(e))} aria-label={`${moveLabel}: ${e.name}`}>
         ⇄
       </button>
-      {prints && e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} inMenu />}
     </div>
   )
 
@@ -177,7 +176,8 @@ export function DeckView({ title, zone, entries, onAdd, onRemove, onMove, onPrin
                     onPointerCancel={endDrag}
                   >
                     {e.card ? <CardTile card={toCard(e.card)} width={118} stacked={e.count} /> : <div className="unknown-card">{e.name}</div>}
-                    {controls(e, true)}
+                    {e.card && <PrintsChip card={e.card} onOpen={() => setPicking(e)} plain />}
+                    {controls(e)}
                   </div>
                 ))}
               </div>

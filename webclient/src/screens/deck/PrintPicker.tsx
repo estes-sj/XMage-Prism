@@ -10,12 +10,12 @@ import { useStore } from '../../state/store'
 
 const PAGE = 48
 
-/** The badge or button on a card that has other printings; a click opens the print picker. */
-export function PrintsChip({ card, onOpen, inMenu }: { card: CardResult; onOpen: () => void; /** a button among the card's others, without a number: on a pile a number means copies */ inMenu?: boolean }) {
+/** The badge on a card that has other printings; a click opens the print picker. */
+export function PrintsChip({ card, onOpen, plain }: { card: CardResult; onOpen: () => void; /** without its number: on a pile a number means copies */ plain?: boolean }) {
   if ((card.prints ?? 0) < 2) return null
   return (
     <button
-      className={inMenu ? 'small prints-btn' : 'prints-chip'}
+      className="prints-chip"
       title={`${card.prints} printings, click to pick one`}
       aria-label={`${card.prints} prints: pick a printing of ${card.name}`}
       onClick={(e) => {
@@ -24,13 +24,7 @@ export function PrintsChip({ card, onOpen, inMenu }: { card: CardResult; onOpen:
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      {inMenu ? (
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M8 3h12v14H8zM4 7v14h12" />
-        </svg>
-      ) : (
-        `${card.prints} prints`
-      )}
+      {plain ? 'Prints' : `${card.prints} prints`}
     </button>
   )
 }

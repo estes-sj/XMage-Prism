@@ -110,7 +110,7 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   await page.locator('body').click({ position: { x: 1, y: 1 } })
 
   // a printing of a card in the deck
-  await tabTo(page, '[data-testid=deck-deck] .prints-btn', 'a printings button in the deck', 300)
+  await tabTo(page, '[data-testid=deck-deck] .prints-chip', 'a printings button in the deck', 300)
   await focusShows(page, 'the printings badge')
   await page.keyboard.press('Enter')
   const picker = page.getByTestId('print-picker')

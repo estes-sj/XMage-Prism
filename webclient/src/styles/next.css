@@ -105,10 +105,6 @@
   opacity: 1;
   pointer-events: auto;
 }
-.prints-btn {
-  display: grid;
-  place-items: center;
-}
 
 /* ---------- the table ---------- */
 /* four seats on a laptop's height: the commander stays whole below clock, counters and mana */
