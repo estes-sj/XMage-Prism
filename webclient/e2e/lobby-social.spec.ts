@@ -29,7 +29,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click()
   await b.getByTestId('confirm-input').fill('sesame')
   await b.getByTestId('confirm-yes').click()
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 

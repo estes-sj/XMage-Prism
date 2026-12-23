@@ -29,7 +29,7 @@ async function twoPeople(browser: Browser, names: [string, string], sign: (p: Pa
 /** the host may still have to press Start */
 async function started(a: Page, b: Page) {
   for (let i = 0; i < 60 && !(await b.getByTestId('board').isVisible()); i++) {
-    await a.getByRole('button', { name: /^Start/ }).click({ timeout: 500 }).catch(() => undefined)
+    await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 500 }).catch(() => undefined)
   }
   for (const p of [a, b]) await expect(p.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 }

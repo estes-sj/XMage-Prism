@@ -55,7 +55,7 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
   await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // to A's first main phase, then seed: the Elemental for A, two Bears for B
@@ -166,7 +166,7 @@ test('a creature that must block: Done without its block is refused, and the pro
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
   await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // a hasty Lightning Elemental for A, a Watchdog (blocks each combat if able) for B

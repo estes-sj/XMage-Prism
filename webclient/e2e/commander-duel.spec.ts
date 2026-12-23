@@ -26,7 +26,7 @@ test('two players play a Commander duel, with an attack and commander damage', a
   await a.getByTestId('create-table').click()
   // A's table by name: an earlier spec's table can still be waiting in the list
   await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
   await expect(b.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 

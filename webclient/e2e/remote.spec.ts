@@ -28,7 +28,7 @@ test('a remote game survives a reload', async ({ browser }) => {
   await page.getByRole('button', { name: 'Duel', exact: true }).click()
   await page.getByTestId('create-table').click()
   await other.getByTestId('table-row').filter({ hasText: name }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
   await expect(other.getByTestId('board')).toBeVisible({ timeout: 90_000 })
   for (let i = 0; i < 4; i++) await Promise.all([playStep(page), playStep(other)])

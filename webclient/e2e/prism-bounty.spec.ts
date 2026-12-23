@@ -29,7 +29,7 @@ test('Bounty stations and grants a single extra turn in a two-player duel', asyn
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
   await b.getByRole('button', { name: 'Join' }).click()
-  await a.getByRole('button', { name: 'Start' }).click()
+  await a.getByRole('button', { name: /^Start the game/ }).click()
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30000 })
   const both = (stop: () => Promise<boolean>) => Promise.all([
     passUntil(a, stop, 45000), passUntil(b, stop, 45000, async () => (await player(a, true))?.id),

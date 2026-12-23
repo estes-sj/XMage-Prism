@@ -84,7 +84,7 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
   await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // both want A to start

@@ -22,7 +22,7 @@ test('three people play a free for all: every seat shows, the game goes on after
   await a.getByTestId('seats').getByLabel('Open seats').fill('2')
   await a.getByTestId('create-table').click()
   for (const p of [b, c]) await p.getByTestId('table-row').filter({ hasText: names[0] }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
-  await a.getByRole('button', { name: 'Start' }).click({ timeout: 30_000 })
+  await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   for (const p of pages) await expect(p.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
   // each player sees itself and two opponents
