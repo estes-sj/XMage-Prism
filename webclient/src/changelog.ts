@@ -30,6 +30,7 @@ export const CHANGES: Version[] = [
       fix('Hold a card on a phone held upright and its picture shows large with the text under it. It showed only a thin strip of text.'),
       fix('Damaged, full or blocked browser storage no longer keeps you out of the lobby or the deck editor'),
       fix('A big hand on a phone stays inside the screen: the last card of the fan was cut and the page could slide sideways'),
+      fix('With no tables waiting, the list view on a phone shows the whole note and its buttons'),
       fix('When the table breaks, the page says that something went wrong, not that a part of it did not load'),
     ],
   },

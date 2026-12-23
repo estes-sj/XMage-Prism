@@ -400,7 +400,8 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
         </details>
       </div>
-      {view === 'cards' ? (
+      {/* the note for no tables is wider than a phone inside the list's own columns */}
+      {view === 'cards' || (shown.length === 0 && !signingIn) ? (
         <div className="table-cards" ref={cards}>
           {shown.map((t) => (
             <TableRow key={t.id} table={t} invited={t.id === invited} card />
@@ -428,13 +429,6 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           ))}
           {/* under the sign-in veil, which fades in late, the first tables are still on their way: not "no tables" */}
           {shown.length === 0 && signingIn && <SkeletonRows cols={7} />}
-          {shown.length === 0 && !signingIn && (
-            <tr>
-              <td colSpan={7} className="muted">
-                {none}
-              </td>
-            </tr>
-          )}
         </tbody>
       </table>
       </div>

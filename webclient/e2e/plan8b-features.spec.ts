@@ -165,6 +165,19 @@ for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { 
   })
 }
 
+test('on a phone the note for no tables fits the list view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page, uniqueName('none'))
+  await page.getByTestId('nav-tables').click()
+  await page.evaluate(() => (globalThis as any).__xmageStore.setState({ tables: [] }))
+  const note = page.getByTestId('tables-none')
+  await expect(note).toBeVisible()
+  for (const el of [note.locator('h3'), note.getByTestId('empty-friend'), note.getByTestId('empty-computer')]) {
+    const box = (await el.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(390)
+  }
+})
+
 test.describe('when the page breaks', () => {
   test.use({ allowErrors: /error|players|TypeError|HTTP/i })
 
