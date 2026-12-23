@@ -10,6 +10,9 @@ import { staysInApp, WATCH_GAME } from './links'
 const URL = process.env.EXPO_PUBLIC_XMAGE_URL || 'https://xmageprism.com'
 const BG = '#0b0d12'
 
+// The page runs under the notch and the home bar, and its own CSS (safe-area-inset) keeps the controls clear of them.
+const FULL_HEIGHT = `document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');`
+
 export default function App() {
   const [inGame, setInGame] = useState(false)
   const view = useRef<WebView<object>>(null)
@@ -19,14 +22,14 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.root} edges={['top', 'left', 'right', 'bottom']}>
+      <SafeAreaView style={styles.root} edges={['left', 'right']}>
         <StatusBar style="light" hidden={inGame} />
         <WebView<object>
           ref={view}
           source={{ uri: URL }}
           style={styles.root}
           originWhitelist={['*']}
-          injectedJavaScript={WATCH_GAME}
+          injectedJavaScript={FULL_HEIGHT + WATCH_GAME}
           onMessage={(e) => onMessage(e.nativeEvent.data)}
           onShouldStartLoadWithRequest={(r) => {
             if (staysInApp(r.url, URL, r.isTopFrame ?? true)) return true

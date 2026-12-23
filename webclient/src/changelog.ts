@@ -99,6 +99,8 @@ export const CHANGES: Version[] = [
       fix('Waiting tables have a plain outline, and the planet in the background no longer shines through the panels'),
       feature('Pick another board layout and the cards fly to their new places, and a board folded into a panel deals itself out of it. The 3D table opens from above, like the flat board, and leans down into its view. Turn Animations off to keep both still.'),
       feature('Sort a deck another way and its cards slide into their new piles'),
+      fix('On a phone, your hand, library, graveyard and exile counts stay on one line'),
+      fix('Back to the lobby works after the demo, which stayed on the loading screen'),
       fix('A camera move on the 3D table starts gently instead of with a leap.'),
       feature('The lobby is quiet until you ask for music: Settings, Sound and motion, Music in the lobby'),
       fix('The menu for ordering triggers opens where you press, not at the left of its window, and the phrases at your portrait open above it on a phone, where they fell off the screen'),
