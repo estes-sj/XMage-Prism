@@ -54,6 +54,7 @@ import { useSeatColor } from '../../lib/seats'
 import { TableSeats } from './TableSeats'
 import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
 import { useBoardGlide } from '../../lib/boardGlide'
+import { SplitBar, splitRows } from './SplitBar'
 import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
@@ -100,6 +101,7 @@ export function GameScreen() {
   const tableRef = useRef<HTMLElement>(null)
   const tableSize = useElementSize(tableRef)
   const scale = useSettings((s) => s.ui.battlefieldScale)
+  const split = useSettings((s) => s.ui.boardSplit)
   const shareRows = useSettings((s) => s.ui.rowSharing)
   const boardRows = useSettings((s) => s.ui.boardRows)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
@@ -244,10 +246,12 @@ export function GameScreen() {
     panel?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     panel?.animate([{ boxShadow: `inset 0 0 0 3px var(--acc-hi), 0 0 22px var(--acc-hi)` }, { boxShadow: 'inset 0 0 0 3px transparent, 0 0 0 transparent' }], { duration: 1100, easing: 'ease-in' })
   }
+  // two rows, the opponents' and yours, with a line between them to drag
+  const splittable = layout === 'arena' || layout === 'focus'
   const theirSeat = (o: Player, side: boolean) => (
     <section key={o.id} className="seat theirs" data-testid="seat-theirs" {...seatFrame(o)}>
       <PlayerPanel player={o} everyone={state.players} focus={layout !== 'focus' ? undefined : allBoards ? { on: false, toggle: () => pick(o.id) } : { on: true, toggle: () => pick('all') }} />
-      <Battlefield player={o} top compact={side} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
+      <Battlefield player={o} top compact={side} fill={splittable && split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={theirInteraction} />
     </section>
   )
   const miniSeat = (o: Player) => (
@@ -255,7 +259,7 @@ export function GameScreen() {
       <PlayerPanel player={o} everyone={state.players} focus={{ on: false, toggle: () => pick(o.id) }} />
     </section>
   )
-  const rowsStyle = rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
+  const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
     <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
@@ -390,8 +394,9 @@ export function GameScreen() {
               </div>
             )}
             <section className="seat mine" data-testid="seat-mine" {...seatFrame(me)}>
+              {splittable && <SplitBar />}
               <PlayerPanel player={me} everyone={state.players} />
-              <Battlefield player={me} top={false} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
+              <Battlefield player={me} top={false} fill={splittable && split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={mineInteraction} />
             </section>
             <CardRolls />
           </main>

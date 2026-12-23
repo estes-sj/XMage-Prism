@@ -75,6 +75,33 @@
 .seat.theirs {
   border-bottom: 1px solid #ffffff14;
 }
+/* over the line between the boards, a little wider than the line so it is easy to take hold of */
+.split-bar {
+  position: absolute;
+  inset: -6px 0 auto;
+  z-index: 7;
+  height: 12px;
+  cursor: row-resize;
+  touch-action: none;
+}
+/* a finger takes it by the middle, taps on the cards beside the line go to the cards */
+@media (pointer: coarse) {
+  .split-bar {
+    inset: -12px calc(50% - 45px) auto;
+    height: 24px;
+  }
+}
+.split-bar::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 3px) calc(50% - 28px);
+  border-radius: 3px;
+  background: var(--acc);
+  opacity: 0.45;
+}
+.split-bar:is(:hover, :active, :focus-visible)::before {
+  opacity: 1;
+}
 
 /* ---------- player panel ---------- */
 .player-panel {

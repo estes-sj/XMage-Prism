@@ -103,12 +103,16 @@ interface Props {
   interaction: (card: Card) => { highlight: Highlight; uuid: string } | null
   /** a narrow seat beside other opponents: its cards may shrink further before the rows scroll, so lands are not cut off */
   compact?: boolean
+  /** the player shared out the table by hand: cards may grow past their usual largest size to fill their side */
+  fill?: boolean
 }
+
+const FILL_GROWTH = 1.6
 
 /** whole cards narrower than this are hard to read, art tiles of the same board are not */
 const AUTO_TILE_WIDTH = 72
 
-export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact: narrow }: Props) {
+export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact: narrow, fill }: Props) {
   // a phone held sideways has the height of a narrow seat: its cards shrink the same way before the rows scroll
   const compact = useShortScreen() || narrow
   const ref = useRef<HTMLDivElement>(null)
@@ -120,7 +124,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const chosenTiles = useSettings((s) => s.ui.cardLook === 'compact')
   const autoTiles = useSettings((s) => s.ui.cardLook === 'auto') && !!compact
   // a very wide board has room for larger cards: up to 1.7 times on a large screen
-  const classicMax = Math.round(BASE_MAX_WIDTH * Math.max(1, scale) * Math.min(1.7, Math.max(1, size.w / 1500)))
+  const classicMax = Math.round(BASE_MAX_WIDTH * Math.max(1, scale) * Math.min(1.7, Math.max(1, size.w / 1500)) * (fill ? FILL_GROWTH : 1))
   const maxWidth = Math.round(classicMax * (rows ? ROWS_GROWTH : 1))
   // the smallest does not grow with the screen
   const least = BASE_MAX_WIDTH * scale

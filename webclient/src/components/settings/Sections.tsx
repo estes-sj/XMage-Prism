@@ -200,7 +200,7 @@ export function BoardSection() {
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
             <output>{Math.round(ui.battlefieldScale * 100)}%</output>
           </label>
-          <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board.</p>
+          <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board. On the flat board, drag the line between the two sides to give one more room; double-click it to share the room by itself again.</p>
           <div className="pick-field">
             <span>Board layout</span>
             <div className="layout-picks">

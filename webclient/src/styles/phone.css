@@ -232,7 +232,7 @@
   position: absolute;
   left: 24px;
   right: 24px;
-  top: 50%;
+  top: var(--line, 50%);
   height: 1px;
   background: #c9a35a55;
   pointer-events: none;

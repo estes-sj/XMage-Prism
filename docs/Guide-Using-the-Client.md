@@ -34,6 +34,8 @@ The inspector keeps the last card, so you can move away and still read it.
   the battlefield scrolls. *Settings → Board → Battlefield card size* sets the largest size.
 - Lands and other permanents **share rows** with the creatures when the window is wide, which fits larger cards. Turn it off in
   *Settings → Board* for the original client's rows.
+- In the Arena, Focus and Compact layouts, drag the line between the opponents' side and yours to give one more room: its
+  cards grow and the other side's shrink. Double-click it to share the room by itself again. This browser remembers it.
 - *Settings → Board → Board layout* arranges the opponents' boards. In **Focus**, the board of the opponent whose turn it
   is, or whom you attack, comes to the front.
 - Auras and equipment sit behind the permanent they are attached to.

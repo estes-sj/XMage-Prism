@@ -13,6 +13,7 @@ import { GearIcon } from '../icons'
 import { Battlefield } from './Battlefield'
 import { GameMenu } from './GameMenu'
 import { LogPanel } from './LogPanel'
+import { SplitBar, splitRows } from './SplitBar'
 import { PlayerPanel } from './PlayerPanel'
 import { PhoneFan } from './PhoneFan'
 import { PromptBar } from './PromptBar'
@@ -78,6 +79,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
     const r = stackBox.current?.getBoundingClientRect()
     if (r && stackAt.y > 0 && r.bottom > innerHeight) setStackAt((at) => ({ ...at, y: Math.max(0, at.y - (r.bottom - innerHeight)) }))
   })
+  const split = useSettings((s) => s.ui.boardSplit)
   const [stops, setStops] = useState(false)
   // a skip running (to the next turn, or the client's own Skip stack): arrows run into the button
   const passing = useStore((s) => !!s.game?.state?.players.find((p) => p.you)?.passed)
@@ -121,7 +123,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </button>
       </header>
 
-      <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`} data-season={season || undefined}>
+      <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`} data-season={season || undefined} style={split ? splitRows(split) : undefined}>
         <div
           className="ph-theirs"
           style={{ '--n': shown.length } as CSSProperties}
@@ -137,12 +139,13 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         >
           {shown.map((o) => (
             <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-mat={seatLook(o).look.mat || undefined} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>
-              <Battlefield player={o} top compact attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
+              <Battlefield player={o} top compact fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
             </section>
           ))}
         </div>
         <section className="seat mine" data-testid="seat-mine" style={seat(me)} data-mat={seatLook(me).look.mat || undefined} data-turn={me.active && !me.left ? 'Your turn' : undefined}>
-          <Battlefield player={me} top={false} compact attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
+          <SplitBar />
+          <Battlefield player={me} top={false} compact fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
         </section>
         <Opening />
       </main>

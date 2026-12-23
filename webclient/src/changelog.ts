@@ -28,6 +28,7 @@ export const CHANGES: Version[] = [
     date: '2026-12-23',
     items: [
       feature('A game against computers waits an hour for you when your phone is switched off or the connection is lost, and a game with other people five minutes. Both were three'),
+      feature('Drag the line between the two sides of the flat table to give one more room: its cards grow and the other side’s shrink. Double-click it to go back'),
       fix('A phone that wakes up connects again by itself. After a minute without a connection it asked you to reload the page'),
     ],
   },
