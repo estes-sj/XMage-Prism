@@ -46,6 +46,7 @@ test('three people play a free for all: every seat shows, the game goes on after
   // B concedes: C wins
   await playUntil([b, c], async () => (await b.getByTestId('game-menu-button').isVisible()) && (await b.locator('.prompt[data-prompt]').count()) > 0, 60_000).catch(() => undefined)
   await concede(b)
-  await expect(b.getByTestId('game-over')).toContainText('You left on turn', { timeout: 30_000 })
+  // two were left, so C has really won
+  await expect(b.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
   await expect(c.getByTestId('game-over')).toContainText('You won', { timeout: 30_000 })
 })
