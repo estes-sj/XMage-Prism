@@ -1,3 +1,4 @@
+import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { cheatsEnabled, myCard, permanent, prompt, seed, snapshot, storeCall } from './cheats'
 
@@ -22,40 +23,53 @@ test('a card that cannot be played says why, and a mode without a target stays i
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/reasons.png` })
 })
 
-test('Tap lands to pay automatically: on it pays by itself, off the button does, and cancel gives the lands back', async ({ page }) => {
-  test.setTimeout(150_000)
-  await seed(page, 't8b-reasons')
-  const untapped = () => page.evaluate(() => {
+const untapped = (page: Page) =>
+  page.evaluate(() => {
     const s = (globalThis as any).__xmageStore.getState().game.state
     return s.players.find((p: any) => p.you).battlefield.filter((c: any) => c.types.includes('Land') && !c.permanent.tapped).length as number
   })
-  const cast = async () => {
-    await myCard(page, 'hand', "Kolaghan's Command").dispatchEvent('click')
-    const dialog = page.getByTestId('ability-dialog')
-    // both modes that aim at a player: discard, and 2 damage
-    for (const mode of [/discards/i, /2 damage/i]) {
-      await expect(dialog).toBeVisible({ timeout: 15_000 })
-      await dialog.locator('.choice-list button').filter({ hasText: mode }).first().click()
-    }
-    const them = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => !p.you).id as string)
-    for (let i = 0; i < 2; i++) {
-      await prompt(page, 'GAME_TARGET')
-      await storeCall(page, 'answerUuid', them)
-      await page.waitForTimeout(500)
-    }
+
+/** Kolaghan's Command with both modes that aim at a player: discard, and 2 damage. */
+async function castCommand(page: Page) {
+  await myCard(page, 'hand', "Kolaghan's Command").dispatchEvent('click')
+  const dialog = page.getByTestId('ability-dialog')
+  for (const mode of [/discards/i, /2 damage/i]) {
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
+    await dialog.locator('.choice-list button').filter({ hasText: mode }).first().click()
   }
-  const before = await untapped()
-  await cast()
+  const them = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => !p.you).id as string)
+  for (let i = 0; i < 2; i++) {
+    await prompt(page, 'GAME_TARGET')
+    await storeCall(page, 'answerUuid', them)
+    await page.waitForTimeout(500)
+  }
+}
+
+test('with Tap lands to pay automatically off, nothing taps by itself, cancel gives the card back, and the button pays', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seed(page, 't8b-reasons')
+  const before = await untapped(page)
+  await castCommand(page)
   await prompt(page, 'GAME_PLAY_MANA')
-  expect(await untapped(), 'off: nothing is tapped by itself').toBe(before)
+  expect(await untapped(page), 'off: nothing is tapped by itself').toBe(before)
   await page.locator('.prompt').getByRole('button', { name: 'Cancel' }).click()
   await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_SELECT')
-  expect(await untapped()).toBe(before)
+  expect(await untapped(page)).toBe(before)
 
-  await cast()
+  await castCommand(page)
   await prompt(page, 'GAME_PLAY_MANA')
   await page.getByTestId('tap-lands').click()
   await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).not.toBe('GAME_PLAY_MANA')
-  expect(before - (await untapped()), 'the button pays three mana').toBe(3)
+  expect(before - (await untapped(page)), 'the button pays three mana').toBe(3)
   expect(await permanent(page, false, 'Sphinx of the Steel Wind')).toBeTruthy()
+})
+
+test('with Tap lands to pay automatically on, the cost is paid without a click', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { autoTapLands: true, animations: false } })))
+  await seed(page, 't8b-reasons')
+  const before = await untapped(page)
+  await castCommand(page)
+  await expect.poll(async () => before - (await untapped(page)), { timeout: 20_000 }).toBe(3)
+  await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_PLAY_MANA')
 })
