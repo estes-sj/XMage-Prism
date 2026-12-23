@@ -2825,6 +2825,10 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 .modal .modal-body {
   grid-template-columns: minmax(0, 1fr);
 }
+/* a row that scrolls sideways may shrink to nothing: Firefox and Safari then lay the settings over the tabs */
+.modal .modal-body:has(> .tabs) {
+  grid-auto-rows: max-content;
+}
 .modal .tabs.inline {
   max-width: 100%;
   overflow-x: auto;

@@ -33,6 +33,7 @@ export const CHANGES: Version[] = [
       fix('In a low window and in the Compact layout, pointing the mouse at a card in your hand shows it large, and Z holds up that card. It showed no card, or an older one'),
       fix('Closing the tab or reloading with an unsaved deck in the editor asks first. The changes were gone without a word'),
       fix('The end window no longer says Conceded after a game you played to its end. It shows the score of the match, and a lost game of a best of three counts'),
+      fix('In Firefox and Safari the Settings window in a game no longer lays the Board page over its tabs, which kept you from Look, Sound and Comfort'),
       fix('With dozens of abilities on the stack the table shows much sooner, above all in Firefox, where it could stand still for many seconds'),
       fix('The text of an ability is no longer cut off at the end when the page’s font loads late'),
       fix('Messages from the server, such as a wrong table password, show in the lobby too. They stayed hidden until your next game'),
