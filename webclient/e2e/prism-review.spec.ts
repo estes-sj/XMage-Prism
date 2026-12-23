@@ -8,9 +8,9 @@ import { login, playStep, uniqueName } from './helpers'
 async function registerUntilCode(page: Page) {
   await page.goto('/')
   await page.getByPlaceholder('Pick any name').fill(uniqueName('rc'))
-  await page.getByPlaceholder('at least 8 characters').or(page.getByPlaceholder('only if the name is registered')).fill('password123')
-  await page.getByLabel('Register this name with that password').check()
-  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await page.getByTestId('create-toggle').click()
+  await page.getByPlaceholder('at least 8 characters').fill('password123')
+  await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByTestId('recovery-code')).toBeVisible()
 }
 
@@ -498,14 +498,12 @@ test('A1: a blocked sign-in says why under the field, keeps the input and focuse
   await expect(help).toHaveText('Too short: use 3 to 14 characters')
   // registering: eight characters or more
   await name.fill(uniqueName('a1'))
-  const reg = page.getByLabel('Register this name with that password')
-  if (!(await reg.isVisible())) await page.locator('.lpw summary').click()
-  await reg.check()
+  await page.getByTestId('create-toggle').click()
   await page.getByPlaceholder('at least 8 characters').fill('seven77')
-  await enter.click()
+  await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByTestId('pw-help')).toHaveText('Use at least 8 characters (7 so far)')
   await expect(page.getByPlaceholder('at least 8 characters')).toBeFocused()
-  await page.getByLabel('Register this name with that password').uncheck()
+  await page.getByTestId('create-toggle').click()
   await page.getByPlaceholder(/only if the name is registered/).fill('')
   // a valid guest goes in
   await enter.click()

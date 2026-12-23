@@ -31,6 +31,7 @@ export const CHANGES: Version[] = [
       fix('The chat no longer counts down for somebody who only watched, or for a player whose tab is in the background'),
       fix('Decks you saved as a guest come along when you register your name. Before, they stayed in that browser'),
       feature('Stay signed in: tick it when you sign in with your password, and this device signs you in by itself for 30 days after each visit'),
+      feature('Creating an account has its own view on the sign-in page, in place of a checkbox under the password'),
       feature('A guest can create an account from the menu under their name, without signing out'),
       feature('Sign out everywhere else, in your account window, for a lost phone or a shared computer'),
       feature('The Decks page offers to copy decks that are only in this browser to your account'),

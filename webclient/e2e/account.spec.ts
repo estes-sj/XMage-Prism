@@ -7,9 +7,9 @@ import { login, uniqueName } from './helpers'
 async function register(page: Page, name: string, password: string) {
   await page.goto('/')
   await page.getByPlaceholder('Pick any name').fill(name)
-  await page.getByPlaceholder('at least 8 characters').or(page.getByPlaceholder('only if the name is registered')).fill(password)
-  await page.getByLabel('Register this name with that password').check()
-  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await page.getByTestId('create-toggle').click()
+  await page.getByPlaceholder('at least 8 characters').fill(password)
+  await page.getByRole('button', { name: 'Create account' }).click()
   const dialog = page.getByTestId('recovery-code')
   await expect(dialog).toBeVisible()
   const code = (await page.getByTestId('recovery-code-value').textContent())!
@@ -166,7 +166,7 @@ test('decks made as a guest come along when the name is registered, and follow i
     await p.goto('/')
     await p.getByPlaceholder('Pick any name').fill(who)
     const pw = p.getByPlaceholder('only if the name is registered')
-    if (!(await pw.isVisible())) await p.getByText('I have a registered name').click()
+    if (!(await pw.isVisible())) await p.getByText('I have an account').click()
     await pw.fill('goblin-king-1')
     await p.getByRole('button', { name: 'Enter the lobby' }).click()
   }
@@ -195,7 +195,7 @@ async function passwordIn(page: Page, name: string, password: string, stay: bool
   await page.goto('/')
   await page.getByPlaceholder('Pick any name').fill(name)
   const pw = page.getByPlaceholder('only if the name is registered')
-  if (!(await pw.isVisible())) await page.getByText('I have a registered name').click()
+  if (!(await pw.isVisible())) await page.getByText('I have an account').click()
   await pw.fill(password)
   if (stay) await page.getByLabel('Stay signed in on this device').check()
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
@@ -241,6 +241,22 @@ test('a guest creates an account in the lobby, stays signed in after a reload, a
   await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
   await page.waitForTimeout(2000)
   await expect(page.getByText(`Signed in as ${name}`)).toHaveCount(0)
+})
+
+test('the sign-in page goes to creating an account and back, and keeps what was typed', async ({ page }) => {
+  await page.goto('/')
+  await page.getByPlaceholder('Pick any name').fill('Typed')
+  // the test setup opens the password part: one box, Stay signed in
+  await expect(page.getByRole('checkbox')).toHaveCount(1)
+  await page.getByTestId('create-toggle').click()
+  await page.getByPlaceholder('at least 8 characters').fill('goblin-king-1')
+  await expect(page.getByTestId('forgot-link')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toHaveCount(0)
+  await page.getByTestId('create-toggle').click()
+  await expect(page.getByPlaceholder('only if the name is registered')).toHaveValue('goblin-king-1')
+  await expect(page.getByPlaceholder('Pick any name')).toHaveValue('Typed')
+  await expect(page.getByTestId('forgot-link')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
 })
 
 test('without the tick a reload asks for the password again', async ({ page }) => {
