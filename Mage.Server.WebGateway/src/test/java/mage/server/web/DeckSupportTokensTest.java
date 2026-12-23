@@ -76,4 +76,10 @@ class DeckSupportTokensTest {
         assertThat(DeckSupport.tokenPt("mage.game.permanent.token.IllusionToken")).isEqualTo("2/2");
         assertThat(DeckSupport.tokenPt("mage.game.permanent.token.PhyrexianGermToken")).isEqualTo("0/0");
     }
+
+    @Test
+    void aListOfThousandsOfLinesIsRefused() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> DeckSupport.parse("1 Shock\n".repeat(DeckSupport.MAX_LINES + 1), new java.util.ArrayList<>()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("too long");
+    }
 }

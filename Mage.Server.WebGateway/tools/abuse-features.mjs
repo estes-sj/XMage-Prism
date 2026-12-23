@@ -202,7 +202,23 @@ let finished;
   for (const link of links) { const r = await bob.call('deckFromLink', { url: link }); check(`the deck link ${link.slice(0, 50)} is refused`, !r.ok && r.ms < 3000, `${r.ms} ms ${r.message}`); }
 }
 
-// ---- 8. error reports ----
+// ---- 8. long decklists: the card database answers one question at a time ----
+{
+  const list = (n) => Array.from({ length: n }, (_, i) => `1 Nocard ${i}`).join('\n');
+  const over = await cat.call('deckPreview', { text: list(5000) });
+  check('a list of 5000 lines is refused at once', !over.ok && over.ms < 1000, `${over.ms} ms ${over.message}`);
+  const unknown = await cat.call('deckPreview', { text: list(200) });
+  check('200 unknown names are read in a second', unknown.ok && unknown.ms < 1000, `${unknown.ms} ms`);
+  const crowd = await Promise.all(Array.from({ length: 6 }, (_, i) => guest('crowd' + i + stamp)));
+  const slow = crowd.map((c) => c.call('deckPreview', { text: '1 Mountain\n'.repeat(900) }));
+  await sleep(200);
+  const quick = await bob.call('deckPreview', { text: '56 Mountain\n4 Shock' });
+  check('a normal deck is read while others send long ones', quick.ok && quick.ms < 2000, `${quick.ms} ms`);
+  const read = (await Promise.all(slow)).filter((r) => r.ok).length;
+  check('only two long lists are read at once', read <= 2, read);
+}
+
+// ---- 9. error reports ----
 {
   const post = (body, address = '203.0.113.7') => fetch(http + '/client-error', { method: 'POST', body, headers: { 'X-Forwarded-For': address } }).then((r) => r.status);
   check('a report of 8 KB is taken, a larger one is not', await post(JSON.stringify({ message: 'a\nb', stack: 'x'.repeat(7000) })) === 204 && await post(JSON.stringify({ message: 'x'.repeat(9000) })) === 400);
@@ -213,7 +229,7 @@ let finished;
   check('one IPv6 network counts as one address', v6.filter((c) => c === 204).length === 10, v6.filter((c) => c === 204).length);
 }
 
-// ---- 9. taking over a session ----
+// ---- 10. taking over a session ----
 {
   const thief = await open();
   const r = await thief.call('connect', { username: ann.name, restoreSessionId: ann.restoreId });

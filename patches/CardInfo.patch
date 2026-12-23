@@ -1,0 +1,25 @@
+diff --git a/Mage/src/main/java/mage/cards/repository/CardInfo.java b/Mage/src/main/java/mage/cards/repository/CardInfo.java
+index 86409a2..088b77e 100644
+--- a/Mage/src/main/java/mage/cards/repository/CardInfo.java
++++ b/Mage/src/main/java/mage/cards/repository/CardInfo.java
+@@ -99,17 +99,17 @@ public class CardInfo {
+     protected boolean nightCard;
+     @DatabaseField
+     protected boolean meldCard;
+-    @DatabaseField
++    @DatabaseField(indexName = "flipCardName_index")
+     protected String flipCardName;
+     @DatabaseField
+     protected boolean cardWithSpellOption;
+-    @DatabaseField
++    @DatabaseField(indexName = "spellOptionCardName_index")
+     protected String spellOptionCardName;
+     @DatabaseField
+     protected boolean doubleFacedCard;
+     @DatabaseField
+     protected boolean modalDoubleFacedCard;
+-    @DatabaseField
++    @DatabaseField(indexName = "doubleFacedSecondSideName_index")
+     protected String doubleFacedSecondSideName;
+     @DatabaseField
+     protected String alternativeTypes;

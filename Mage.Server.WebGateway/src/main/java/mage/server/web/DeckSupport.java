@@ -38,6 +38,10 @@ final class DeckSupport {
     private static final int MAX_TEXT = 200_000;
     /** the card-line patterns backtrack on long lines and runs of spaces, no card line comes near this */
     static final int MAX_LINE = 300;
+    /** the card database answers one question at a time, so a list is bounded and long ones take turns; a deck has about 100 lines */
+    static final int MAX_LINES = 1000;
+    private static final int LONG_LIST = 250;
+    private static final java.util.concurrent.Semaphore LONG_LISTS = new java.util.concurrent.Semaphore(2);
 
     /**
      * Parses a decklist in any format the engine imports. `format` is one of IMPORT_FORMATS, or empty to recognise it from
@@ -45,6 +49,26 @@ final class DeckSupport {
      * from anything the browser sent.
      */
     static DeckCardLists parse(String text, String format, List<String> errors) throws IOException {
+        long lines = text.lines().filter(l -> !l.isBlank()).count();
+        // a file of another program (JSON, XML) has several lines for each card
+        String start = text.stripLeading();
+        if (lines > (start.startsWith("{") || start.startsWith("<") ? 10 * MAX_LINES : MAX_LINES)) {
+            throw new IllegalArgumentException("The decklist is too long (over " + MAX_LINES + " lines)");
+        }
+        if (lines <= LONG_LIST) {
+            return parseNow(text, format, errors);
+        }
+        if (!LONG_LISTS.tryAcquire()) {
+            throw new IllegalArgumentException("The server is reading other long decklists. Try again in a few seconds.");
+        }
+        try {
+            return parseNow(text, format, errors);
+        } finally {
+            LONG_LISTS.release();
+        }
+    }
+
+    private static DeckCardLists parseNow(String text, String format, List<String> errors) throws IOException {
         if (text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("The decklist is too long (over " + MAX_TEXT / 1000 + " KB)");
         }
