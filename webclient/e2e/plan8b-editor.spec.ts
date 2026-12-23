@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { editorLoad, login, uniqueName } from './helpers'
+import { editorLoad, editorMenu, login, uniqueName } from './helpers'
 
 // The deck editor at every size, and undo through a long run of changes (test plan 8, B3.1 and B3.3).
 
@@ -78,4 +78,82 @@ test('undo takes back a hundred changes one by one, to the deck it started from'
   await expect(stats).toContainText('100 of 100 cards')
   expect(await names()).toEqual(before)
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+})
+
+test('every sort order keeps all 100 cards, in every view, wide and on a phone', async ({ page }) => {
+  test.setTimeout(100_000)
+  await login(page, uniqueName('sort'))
+  await page.getByTestId('open-editor').click()
+  await editorLoad(page, { label: 'Krenko goblins (Commander)' })
+  const deck = page.getByTestId('deck-deck')
+  for (const [width, height] of [[1360, 860], [390, 844]] as const) {
+    await page.setViewportSize({ width, height })
+    if (await page.getByTestId('pane-main').isVisible()) await page.getByTestId('pane-main').click()
+    for (const view of ['Piles', 'Rows', 'Whole cards'])
+      for (const order of ['type', 'cost', 'color', 'rarity', 'name', 'bracket']) {
+        await deck.getByRole('button', { name: view, exact: true }).click()
+        await deck.getByLabel('Sort by').selectOption(order)
+        await expect(deck.locator('.dentry'), `${view} by ${order}`).toHaveCount(64)
+        await page.waitForTimeout(250)
+        const bad = await deck.evaluate((d) => {
+          const box = d.getBoundingClientRect()
+          return [...d.querySelectorAll<HTMLElement>('.dentry')].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 20 || r.left < box.left - 2 || r.right > box.right + 2 }).map((e) => e.dataset.name)
+        })
+        expect.soft(bad, `${view} by ${order} at ${width}`).toEqual([])
+        expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${view} by ${order} at ${width} scrolls sideways`).toBe(0)
+      }
+  }
+})
+
+test('mixed changes are undone in order, also after a save, and another deck starts with nothing to undo', async ({ page }) => {
+  await login(page, uniqueName('mix'))
+  await page.getByTestId('open-editor').click()
+  await editorLoad(page, { label: 'Krenko goblins (Commander)' })
+  await page.getByRole('button', { name: 'Rows', exact: true }).click()
+  const row = (name: string) => page.locator(`[data-testid=deck-deck] .dentry[data-name="${name}"]`)
+  const state = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^=deck-] .dentry')].map((e) => `${e.closest('[data-zone]')?.getAttribute('data-zone')} ${(e as HTMLElement).dataset.name} ${e.textContent}`))
+  const steps = [await state()]
+  const press = async (card: string, button: string) => {
+    await row(card).hover()
+    await row(card).getByRole('button', { name: button, exact: true }).click()
+    await page.mouse.move(5, 5)
+    steps.push(await state())
+  }
+  await press('Shock', 'Add one Shock')
+  await press('Goblin Guide', 'Remove one Goblin Guide')
+  await press('Lightning Bolt', 'Move to the Maybe list: Lightning Bolt')
+  await page.getByLabel('Deck name').fill('Mixed')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await press('Goblin Lackey', 'Remove one Goblin Lackey')
+  await press('Shock', 'Remove one Shock')
+  expect(new Set(steps.map((x) => x.join('|'))).size, 'every step changed the deck').toBe(steps.length)
+  for (const want of steps.slice(0, -1).reverse()) {
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(state).toEqual(want)
+  }
+  await press('Shock', 'Add one Shock')
+  await editorLoad(page, { label: 'Mono red burn (60)' })
+  await page.getByRole('button', { name: 'Replace it' }).click()
+  await expect(page.getByTestId('deck-stats')).toContainText('60')
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+})
+
+test('closing the tab asks while the deck has unsaved changes, and not after a save', async ({ page }) => {
+  await login(page, uniqueName('close'))
+  await page.getByTestId('open-editor').click()
+  await editorLoad(page, { label: 'Krenko goblins (Commander)' })
+  await expect(page.getByTestId('deck-stats')).toContainText('100 of 100 cards')
+  const asked: string[] = []
+  page.on('dialog', (d) => (asked.push(d.type()), void d.dismiss()))
+  await page.locator('[data-testid=card-browser] .result').first().getByRole('button', { name: /to the deck|Deck/ }).first().click()
+  await expect(page.locator('.ed-state')).toHaveText('Unsaved changes')
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => asked).toEqual(['beforeunload'])
+  await expect(page.getByTestId('deck-stats')).toContainText('101 of 100 cards')
+  await page.getByLabel('Deck name').fill('Kept')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('.ed-state')).toContainText(/Saved/)
+  await page.close({ runBeforeUnload: true })
+  await expect.poll(() => page.isClosed()).toBe(true)
+  expect(asked).toHaveLength(1)
 })

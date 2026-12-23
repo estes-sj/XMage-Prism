@@ -198,6 +198,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
+  // closing the tab or reloading: the browser asks in its own words. shortcut: iPhones may not ask, keep a draft if decks still get lost there
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty])
   // one note at a time: a new one restarts the clock instead of being cut short by the last one's timer
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(noteTimer.current), [])
