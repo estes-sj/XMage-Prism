@@ -252,7 +252,9 @@ if (typeof window !== 'undefined') {
     const a = context()
     if (a && a.ctx.state === 'suspended') {
       waking = true
-      a.ctx.resume().catch(() => {}).finally(() => (waking = false))
+      // not until resume() ends: without a loudspeaker it never does
+      setTimeout(() => (waking = false), 500)
+      a.ctx.resume().catch(() => {})
     }
     // the first game opens with it
     warmEffects(['start'])
