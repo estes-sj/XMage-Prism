@@ -339,7 +339,13 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   const rows = useRef<HTMLTableSectionElement>(null)
   const cards = useRef<HTMLDivElement>(null)
   // cards or a list, remembered in this browser
-  const [view, setView] = useState<'cards' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'))
+  const [view, setView] = useState<'cards' | 'list'>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'
+    } catch {
+      return 'cards'
+    }
+  })
   const pickView = (v: 'cards' | 'list') => {
     viewSwap(() => setView(v), v === 'cards', 'tables')
     try {

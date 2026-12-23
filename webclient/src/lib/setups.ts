@@ -1,3 +1,4 @@
+import { keptList } from './kept'
 import type { PresetData } from './presets'
 
 /** The last few table settings used, newest first, for the chips above Play. */
@@ -28,13 +29,7 @@ export function setupLabel({ data, humans }: Setup): string {
 /** Newest first, a setting that reads the same only once. */
 export const withSetup = (list: Setup[], now: Setup): Setup[] => [now, ...list.filter((s) => setupLabel(s) !== setupLabel(now))].slice(0, MAX)
 
-export function readSetups(): Setup[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Setup[]
-  } catch {
-    return []
-  }
-}
+export const readSetups = () => keptList<Setup>(KEY, (s) => typeof s.data?.gameType === 'string')
 
 export function keepSetup(now: Setup): Setup[] {
   const list = withSetup(readSetups(), now)

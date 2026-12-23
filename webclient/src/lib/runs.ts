@@ -70,7 +70,8 @@ const KEY = 'xmage.runs.v1'
 type Runs = Partial<Record<RunKind, Run>>
 const read = (): Runs => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Runs
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Runs | null
+    return Object.fromEntries(Object.entries(saved ?? {}).filter(([kind, r]) => r?.kind === kind && Array.isArray(r.results) && typeof r.deck === 'string'))
   } catch {
     return {}
   }

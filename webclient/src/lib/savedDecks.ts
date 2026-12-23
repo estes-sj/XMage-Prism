@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { DeckEntry, SavedDeck } from '../protocol/dto'
 import { useStore } from '../state/store'
 import { count, type Deck } from './deckModel'
+import { keptList } from './kept'
 
 export const MAX_DECKS = 50
 
@@ -46,8 +47,7 @@ const OLD_KEY = 'xmage.decks.v1'
 /** the browser's decks; older saves held whole decks by name and are read the same way */
 export function readLocal(): SavedDeck[] {
   try {
-    const now = localStorage.getItem(KEY)
-    if (now) return JSON.parse(now) as SavedDeck[]
+    if (localStorage.getItem(KEY)) return keptList<SavedDeck>(KEY, (d) => typeof d.name === 'string' && typeof d.text === 'string')
     const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}') as Record<string, Deck>
     return Object.values(old).map((d) => savedOf(d, d.name))
   } catch {

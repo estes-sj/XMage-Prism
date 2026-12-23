@@ -1346,14 +1346,22 @@ const CHANGE_COUNT = CHANGES.reduce((n, v) => n + v.items.length, 0)
 /** How many changelog bullets came since What's new was last open; a first visit counts as having seen them all. */
 function useUnseenChanges(open: boolean) {
   const [seen, setSeen] = useState(() => {
-    const kept = Number(localStorage.getItem(SEEN_KEY) ?? NaN)
-    if (Number.isFinite(kept)) return kept
-    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    try {
+      const kept = Number(localStorage.getItem(SEEN_KEY) ?? NaN)
+      if (Number.isFinite(kept)) return kept
+      localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    } catch {
+      // blocked or full storage: nothing counts as new
+    }
     return CHANGE_COUNT
   })
   useEffect(() => {
     if (!open || seen === CHANGE_COUNT) return
-    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    try {
+      localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    } catch {
+      // counted as seen for this visit
+    }
     setSeen(CHANGE_COUNT)
   }, [open, seen])
   return Math.max(0, CHANGE_COUNT - seen)
