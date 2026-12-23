@@ -70,7 +70,7 @@ export function playKey(key: SoundKey, delayMs = 0, pan = 0, level = 1) {
   if (last && now - last.at < THROTTLE_MS) return
   const run = last && now - last.at < CLIMB_MS ? last.run + 1 : 0
   lastPlayed.set(key, { at: now, run })
-  const a = context()
+  const a = awake()
   if (!a) return
   try {
     let buffer = buffers.get(key)
@@ -138,7 +138,8 @@ export function scheduleMade(ctx: BaseAudioContext, out: AudioNode, key: EffectS
 
 /** Has effects' sounds made ahead. */
 export function warmEffects(keys: readonly EffectSound[]) {
-  if (sfxBus()) warm(keys)
+  const ui = useSettings.getState().ui
+  if (ui.sound && ui.soundPack === 'modern' && context()) warm(keys)
 }
 
 const themes = new Map<string, AudioBuffer>()
@@ -164,11 +165,11 @@ export function playTheme(colors: string) {
   }
 }
 
-/** The audio context and the effects channel, for a score made on the spot; null when sound is off or the pack is classic. */
+/** The audio context and the effects channel, for a score made on the spot; null when sound is off, the pack is classic or the page may make no sound yet. */
 export function sfxBus(): { ctx: AudioContext; out: AudioNode } | null {
   const ui = useSettings.getState().ui
   if (!ui.sound || ui.soundPack !== 'modern') return null
-  const a = context()
+  const a = awake()
   return a ? { ctx: a.ctx, out: a.gains.sfx } : null
 }
 
@@ -202,6 +203,14 @@ function context() {
   } catch {
     return null
   }
+}
+
+/** between the first tap and the audio starting */
+let waking = false
+/** The audio, if it can be heard now. A sound started on sleeping audio waits, and all of them burst out at the first tap. */
+function awake() {
+  const a = context()
+  return a && (waking || a.ctx.state === 'running') ? a : null
 }
 
 /** how much of the room is heard behind the table's sounds */
@@ -241,7 +250,10 @@ if (typeof window !== 'undefined') {
   // the first click or key press lets the page make sound
   const unlock = () => {
     const a = context()
-    if (a && a.ctx.state === 'suspended') a.ctx.resume().catch(() => {})
+    if (a && a.ctx.state === 'suspended') {
+      waking = true
+      a.ctx.resume().catch(() => {}).finally(() => (waking = false))
+    }
     // the first game opens with it
     warmEffects(['start'])
   }
