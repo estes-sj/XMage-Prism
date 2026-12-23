@@ -1,6 +1,6 @@
 // Saved decks on a running gateway: node saved-decks.mjs [ws://localhost:8080/ws]
 // Registers a new name, so run it against a test stack, not a server people use. Checks save, list, rename, the
-// ten deck cap, delete, and that an unregistered name is refused.
+// fifty deck cap, delete, and that an unregistered name is refused.
 const url = process.argv[2] ?? 'ws://localhost:8080/ws';
 const fail = (msg) => { console.error('FAIL:', msg); process.exit(1); };
 setTimeout(() => fail('timeout'), 30000);
@@ -51,15 +51,15 @@ if (decks.length) fail('a new account has decks');
 if (decks.length !== 1 || decks[0].name !== 'Burn' || decks[0].text !== text) fail('save did not keep the deck');
 ({ decks } = await call('savedDeckPut', { name: 'Burn 2', oldName: 'Burn', text, cards: 25 }));
 if (decks.map((d) => d.name).join() !== 'Burn 2') fail('rename kept the old name');
-for (let i = 1; i < 10; i++) ({ decks } = await call('savedDeckPut', { name: `d${i}`, text, cards: 25 }));
-if (decks.length !== 10) fail(`expected 10 decks, got ${decks.length}`);
+for (let i = 1; i < 50; i++) ({ decks } = await call('savedDeckPut', { name: `d${i}`, text, cards: 25 }));
+if (decks.length !== 50) fail(`expected 50 decks, got ${decks.length}`);
 await refused(call('savedDeckPut', { name: 'eleventh', text, cards: 25 }), 'Delete one first');
 ({ decks } = await call('savedDeckPut', { name: 'd3', text: '1 [M10:146] Lightning Bolt', cards: 1 }));
-if (decks.length !== 10) fail('overwriting at the cap failed');
+if (decks.length !== 50) fail('overwriting at the cap failed');
 ({ decks } = await call('savedDeckDelete', { name: 'd3' }));
-if (decks.length !== 9) fail('delete failed');
+if (decks.length !== 49) fail('delete failed');
 ({ decks } = await call('savedDecks'));
-if (decks.length !== 9) fail('list after delete is wrong');
+if (decks.length !== 49) fail('list after delete is wrong');
 const { deck } = await call('deckPreview', { text, deckType: '' });
 if (deck.main[0]?.setCode !== 'M10' || deck.sideboard.length !== 1) fail('the saved text does not read back with its printings');
 console.log('OK: saved decks');

@@ -1,12 +1,11 @@
-// Checks that a saved board brings its match timer: loading a save from a game with a timer turns the timer on in a
-// game made without one, and with `off` the other way round.
-// usage: node restore-timer.mjs ws://localhost:8080/ws deck.txt [on|off]
+// Checks that a saved board brings its match timer: loading a save from a game with 20 minutes into one with the
+// longest clock (every table has one, 120 minutes at most) says so and sets the clocks to the saved ones.
+// usage: node restore-timer.mjs ws://localhost:8080/ws deck.txt
 import { readFileSync } from 'node:fs';
 import { Bot } from './bot.mjs';
 
 const url = process.argv[2] ?? 'ws://localhost:8080/ws';
 const deckText = readFileSync(process.argv[3], 'utf8');
-const savedHasTimer = (process.argv[4] ?? 'on') === 'on';
 const GAME = 'Commander Two Player Duel';
 const DECK = 'Variant Magic - Commander';
 const suffix = Math.floor(Math.random() * 900 + 100);
@@ -51,8 +50,8 @@ async function startGame(timeLimit) {
 }
 
 // game 1: play until a turn is saved
-const firstGame = await startGame(savedHasTimer ? 'MIN__20' : 'NONE');
-log('first game', firstGame, savedHasTimer ? 'with a timer' : 'without a timer');
+const firstGame = await startGame('MIN__20');
+log('first game', firstGame);
 let saved;
 for (let i = 0; i < 240 && !saved?.turns.length; i++) {
   await sleep(500);
@@ -60,7 +59,7 @@ for (let i = 0; i < 240 && !saved?.turns.length; i++) {
 }
 if (!saved?.turns.length) fail('no turn was saved');
 log('snapshots of game 1:', JSON.stringify(saved));
-if (saved.timer !== (savedHasTimer ? 1200 : 0)) fail(`the list says timer ${saved.timer}`);
+if (saved.timer !== 1200) fail(`the list says timer ${saved.timer}`);
 const turn = saved.turns[saved.turns.length - 1];
 a.concedeWhen = () => true;
 await a.send('playerAction', { gameId: firstGame, action: 'CONCEDE' });
@@ -69,9 +68,9 @@ a.concedeWhen = () => false; a.end = b.end = null;
 await a.send('matchQuit', { gameId: firstGame });
 await b.send('matchQuit', { gameId: firstGame });
 
-// game 2 has the other rules
+// game 2 has another clock
 a.hold = b.hold = true;
-const secondGame = await startGame(savedHasTimer ? 'NONE' : 'MIN___5');
+const secondGame = await startGame('NONE');
 log('second game', secondGame);
 let loader;
 for (let i = 0; i < 240 && !loader; i++) {
@@ -94,16 +93,15 @@ await sleep(2500);
 if (!loader.loaded?.ok) fail(`not loaded: ${JSON.stringify(loader.loaded)}`);
 const after = clocks(loader);
 log('clocks after the load:', after);
-if (savedHasTimer ? after.some((t) => !(t > 0 && t <= 1200)) : after.some((t) => t !== 0)) fail('the clocks do not match the saved rules');
+if (after.some((t) => !(t > 0 && t <= 1200))) fail('the clocks do not match the saved rules');
 
-// the game goes on, with the timer counting or with nobody losing on time
+// the game goes on, with the timer counting
 a.hold = b.hold = false;
 for (const p of [a, b]) if (p.held) { const ev = p.held; p.held = null; await p.respond('GAME_SELECT', ev); }
 await sleep(15000);
 const later = clocks(a);
 log('clocks 15 s later:', later, 'turn', a.state.turn);
 if (a.end || b.end) fail('the game ended');
-if (savedHasTimer && later.reduce((x, y) => x + y) >= after.reduce((x, y) => x + y)) fail('the timer did not count down');
-if (!savedHasTimer && later.some((t) => t !== 0)) fail('a clock came back');
-log('OK: the load', savedHasTimer ? 'turned the timer on' : 'turned the timer off');
+if (later.reduce((x, y) => x + y) >= after.reduce((x, y) => x + y)) fail('the timer did not count down');
+log('OK: the load set the saved clocks');
 process.exit(0);
