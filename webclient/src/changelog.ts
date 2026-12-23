@@ -41,6 +41,7 @@ export const CHANGES: Version[] = [
       feature('A screen reader now says whose turn begins and every life total that changes'),
       fix('On a phone, a replay\'s buttons and its line fit the screen; Previous and Stop replay lay under your own panel'),
       fix('The small links on the sign-in page are easier to hit with a thumb'),
+      fix('A decklist from Arena read from a .txt file finds its cards; each line was reported as a card XMage does not have'),
       feature('“Fill with a computer” works at a table opened for people'),
       feature('A registered player can sign in on a second device with their password; the first device is signed out'),
       feature('Card searches are about ten times faster, and a search by type finds every card'),
