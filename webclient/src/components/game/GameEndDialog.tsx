@@ -31,11 +31,14 @@ const winners = (end: GameEnd, how: Outcome) => {
   return how === 'won' ? end.players.filter((p) => p.you).map((p) => p.name) : how === 'lost' && others.length === 1 ? [others[0].name] : []
 }
 
-/**
- * You left while two or more others played on: the engine still ends the game for you, but nobody has won it. A match lost
- * without a lost game is one conceded.
- */
-export const leftEarly = (end: GameEnd) => outcome(end) === 'lost' && end.loses === 0 && end.players.length > 2
+/** The games of the match you have lost, by the wins of the others: the engine has a count of its own but never fills it in. */
+export const lostGames = (end: GameEnd) => Math.max(end.loses, ...end.players.filter((p) => !p.you).map((p) => p.wins))
+
+/** You left while two or more others played on: the engine still ends the game for you, but nobody has won it. */
+export const leftEarly = (end: GameEnd) => outcome(end) === 'lost' && lostGames(end) === 0 && end.players.length > 2
+
+/** The match is over, not only one game of it: somebody has the wins, or you gave it up. */
+export const matchOver = (end: GameEnd) => leftEarly(end) || /\byou have quit\b/i.test(end.additionalInfo ?? '') || Math.max(end.wins, lostGames(end)) >= end.winsNeeded
 
 /** The players of a finished game by index, in the order the log says they lost. */
 export function lostOrder(names: string[], log: string[]): number[] {
@@ -201,10 +204,10 @@ export function GameEndDialog() {
   const names = end && !left ? winners(end, how!) : []
   const lines = end ? storyLines(game.story, end, names.length === 1 ? names[0] : null) : []
   const ran = lastRun.gameId === game.gameId ? lastRun.run : null
-  // the match is over, not only one game of it; a gauntlet or sealed goes on from the lobby instead
-  const again = !ran && !!lastTable && !!end && !game.watching && !game.replay && (how === 'lost' && end.loses === 0 ? true : Math.max(end.wins, end.loses) >= end.winsNeeded)
+  // a gauntlet or sealed goes on from the lobby instead
+  const again = !ran && !!lastTable && !!end && !game.watching && !game.replay && matchOver(end)
   // with a person at the table a rematch asks them too; the game's own Play again is for computers
-  const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && Math.max(end.wins, end.loses) >= end.winsNeeded - (how === 'lost' && end.loses === 0 ? end.winsNeeded : 0)
+  const people = !!end && !remote && !demo && !game.watching && !game.replay && !!game.tableId && end.players.some((p) => !p.you && p.human) && matchOver(end)
   const asked = people && offer?.tableId === game.tableId ? offer : null
   const newest = record?.[record.length - 1]
   const marks = newest && newest.gameId === game.gameId ? earned(record) : []
@@ -262,14 +265,11 @@ export function GameEndDialog() {
               <p className="result-line">{left ? 'The table as it stood when you left.' : <Rich html={end.gameInfo} />}</p>
               {!left && <div className="end-match">
                 <b>Match</b>
-                {/* conceding counts no lost game: rings at 0 – 0 would contradict the result */}
-                {how === 'lost' && end.loses === 0 ? <span>Conceded</span> : <>
                 <span className="mp">You {pips(end.wins, end.winsNeeded)}</span>
-                <span className="mp">{end.players.length === 2 ? end.players.find((p) => !p.you)?.name : 'Others'} {pips(end.loses, end.winsNeeded)}</span>
+                <span className="mp">{end.players.length === 2 ? end.players.find((p) => !p.you)?.name : 'Others'} {pips(lostGames(end), end.winsNeeded)}</span>
                 <span className="mscore">
-                  Match score {end.wins} – {end.loses}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
+                  Match score {end.wins} – {lostGames(end)}, {end.winsNeeded} {end.winsNeeded === 1 ? 'win' : 'wins'} needed
                 </span>
-                </>}
               </div>}
               {!left && (end.matchInfo || end.additionalInfo) && (
                 <p className="muted match-info">
