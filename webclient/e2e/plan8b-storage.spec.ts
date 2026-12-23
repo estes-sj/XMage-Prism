@@ -46,8 +46,8 @@ test('the settings and decks of 0.8.0 are kept', async ({ page }) => {
   const ui = await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui)
   const { shareRows, ...same } = OLD.ui
   expect(ui).toMatchObject({ ...same, rowSharing: shareRows, autoTapLands: true })
+  await page.goto('about:blank')
   await page.goto('/#/demo/board?noprompt')
-  await page.reload()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 })
 })
 

@@ -4,9 +4,9 @@ import { expect, test } from './test'
 // The board layouts, on the offline four-player demo: picked from the top bar, Focus shows one opponent's board at a time.
 
 async function open(page: Page) {
+  await page.goto('about:blank')
   await page.goto('/#/demo/target?players=4&noprompt')
-  await page.reload()
-  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible({ timeout: 15_000 }) // WebKit draws in software: 5 s is too short on a busy machine
 }
 
 test('Focus shows one opponent large; a click on another panel brings that board forward, and the button again shows them all', async ({ page }) => {
@@ -57,13 +57,17 @@ test('a new layout glides: cards start from where they lay and end in place, and
     select.dispatchEvent(new Event('change', { bubbles: true }))
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`.battlefield [data-card-id="${id}"]`)!
+      const glides = el.getAnimations().filter((a) => a.id === 'glide')
+      // a slow browser is some way into it by now
+      for (const a of glides) a.currentTime = 0
       const r = el.getBoundingClientRect()
-      done({ x: r.x, y: r.y, moves: el.getAnimations().some((a) => a.id === 'glide') })
+      done({ x: r.x + r.width / 2, y: r.y + r.height / 2, moves: glides.length > 0 })
     })
   }), id)
   expect(first.moves).toBe(true)
-  expect(Math.abs(first.x - before.x)).toBeLessThan(12)
-  expect(Math.abs(first.y - before.y)).toBeLessThan(12)
+  // by its middle, which the change of size leaves alone
+  expect(Math.abs(first.x - before.x - before.width / 2)).toBeLessThan(12)
+  expect(Math.abs(first.y - before.y - before.height / 2)).toBeLessThan(12)
   await expect(page.locator('.game[data-glide]')).toHaveCount(0)
   const after = (await page.locator(`.battlefield [data-card-id="${id}"]`).boundingBox())!
   expect(Math.abs(after.x - before.x) + Math.abs(after.y - before.y)).toBeGreaterThan(20)

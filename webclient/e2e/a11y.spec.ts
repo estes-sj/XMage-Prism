@@ -77,17 +77,17 @@ test('the printing, token art and Randomize prints windows', async ({ page }) =>
 
 test('the whole-hand window', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 640 })
+  await page.goto('about:blank')
   await page.goto('/#/demo/board?noprompt')
-  await page.reload()
   await page.getByTestId('hand-show-all').click()
   await expect(page.getByTestId('hand-window')).toBeVisible()
   await scan(page, 'whole-hand window')
 })
 
 test('the game screen and its windows', async ({ page }) => {
+  await page.goto('about:blank')
   await page.goto('/#/demo/board?noprompt')
-  await page.reload()
-  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 15_000 }) // WebKit draws in software: 5 s is too short on a busy machine
   for (const id of LOOKS) {
     await look(page, id)
     await scan(page, `game ${id || 'default'}`)
