@@ -14,7 +14,7 @@ To record them again: start the test-mode stack (`docker/compose.dev.yml`) and t
 
 ```
 cd webclient
-GIFS=/folder/with/the/decks CHEATS=1 BASE_URL=http://localhost:5199 npx playwright test zz-gifs --trace off
+GIFS=/folder/with/the/decks CHEATS=1 BASE_URL=http://localhost:5199 npx playwright test zz-gifs --retries 4 --trace off
 ../docs/media/make-gifs.sh 01-token-burst 03-aristocrats 07-dragon-attack 11-change-the-look
 ```
 

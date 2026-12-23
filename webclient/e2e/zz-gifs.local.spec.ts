@@ -38,7 +38,7 @@ async function scene(browser: Browser, name: string, s: Scene) {
     if (location.protocol === 'about:') return
     localStorage.setItem('xmage.force3d', '1')
     const old = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
-    const ui = { ...old.ui, animations: true, sound: false, arena: s.arena, theme: s.theme ?? 'gold', view: s.view }
+    const ui = { ...old.ui, animations: true, sound: false, autoTapLands: true, arena: s.arena, theme: s.theme ?? 'gold', view: s.view }
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...old, ui, engine: { ...old.engine, ...s.engine } }))
   }, s)
   const page = await ctx.newPage()
@@ -95,8 +95,8 @@ async function recorder(page: Page, dir: string) {
       await page.waitForTimeout(tail)
       await cdp.send('Page.stopScreencast')
       const end = Date.now() / 1000
-      // ffmpeg's concat list: each frame shows until the next one came
-      const list = frames.map((f, i) => `file '${f.file}'\nduration ${(((frames[i + 1]?.at ?? end) - f.at) / (f.fast ? 4 : 1)).toFixed(3)}`)
+      // ffmpeg's concat list: each frame shows until the next one came (frames can come out of order, and ffmpeg refuses a negative duration)
+      const list = frames.map((f, i) => `file '${f.file}'\nduration ${(Math.max(0.001, (frames[i + 1]?.at ?? end) - f.at) / (f.fast ? 4 : 1)).toFixed(3)}`)
       writeFileSync(`${dir}/frames.txt`, `ffconcat version 1.0\n${list.join('\n')}\nfile '${frames.at(-1)!.file}'\n`)
       await page.context().close()
     },
@@ -121,11 +121,12 @@ type Pick = (s: Snapshot, event: any, state: any) => Promise<boolean>
 
 /**
  * Answers every prompt through the store, the same on the flat board and the 3D table, until `until` holds: pays mana
- * from my lands, aims at the opponent lowest on life, and passes priority while the stack resolves. `pick` answers first.
+ * from my lands when the client's own land tapping has not, aims at the opponent lowest on life, and passes priority while the stack resolves. `pick` answers first.
  */
 async function drive(page: Page, until: () => Promise<boolean>, pick?: Pick, ms = 90_000) {
   const deadline = Date.now() + ms
   const tried = new Set<string>()
+  let owedSince = 0
   while (Date.now() < deadline) {
     if (await until()) {
       waiting = false
@@ -137,8 +138,10 @@ async function drive(page: Page, until: () => Promise<boolean>, pick?: Pick, ms 
       const g = (globalThis as any).__xmageStore.getState().game
       return { event: g?.prompt?.event ?? {}, state: g?.state }
     })
-    if (!s.type) {
-      // nothing asked: wait
+    if (!s.type?.startsWith('GAME_PLAY_')) owedSince = 0
+    else owedSince ||= Date.now()
+    if (!s.type || (owedSince && Date.now() - owedSince < 4000)) {
+      // nothing asked, or the client taps the lands itself: wait
     } else if (pick && (await pick(s, event, state))) {
       // answered by the scene
     } else if (s.type === 'GAME_PLAY_MANA' || s.type === 'GAME_PLAY_XMANA') {
@@ -191,12 +194,14 @@ test('01 token burst', async ({ browser }) => {
   await record()
   await cast(page, 'Avenger of Zendikar')
   await drive(page, async () => (await count(page, true, 'Plant')) >= 40 && (await stackEmpty(page)))
-  await save()
+  await save(3500)
 })
 
 test('03 aristocrats', async ({ browser }) => {
   const { page, record, save } = await scene(browser, '03-aristocrats', { deck: 'crime', opponents: 1, arena: 'carbon', theme: 'carbon', view: '2d', group: 'gif-aristocrats' })
   const them = await holder(page, 'Hypersonic Dragon')
+  // a creature the computer cast itself would be sacrificed instead of a dragon: run with --retries
+  expect(await theirCreatures(page)).toBe(2)
   await record()
   await cast(page, 'Village Rites')
   // sacrifice a Zombie token: Blood Artist drains the computer, Grave Pact makes it sacrifice a dragon, which drains again
