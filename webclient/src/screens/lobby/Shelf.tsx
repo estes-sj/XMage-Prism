@@ -85,7 +85,14 @@ export function Shelf({ find, onPlay }: { find: string; onPlay: () => void }) {
         {!decks && !said && <table><tbody><SkeletonRows cols={3} /></tbody></table>}
         {shown.map((d) => (
           <article key={d.name} className="deck-tile">
-            <img src={artByName(d.commander.split(' // ')[0])} alt="" loading="lazy" draggable={false} onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <img src={artByName(d.commander.split(' // ')[0])} alt="" loading="lazy" draggable={false} onError={(e) => {
+              // two partners, "A & B", are no card; "Minsc & Boo" is one, so the whole name goes first
+              const first = artByName(d.commander.split(' & ')[0])
+              if (d.commander.includes(' & ') && !e.currentTarget.dataset.first) {
+                e.currentTarget.dataset.first = '1'
+                e.currentTarget.src = first
+              } else e.currentTarget.style.visibility = 'hidden'
+            }} />
             <h3 title={d.name}>{d.name}</h3>
             <span className="muted small-text">{d.commander}</span>
             <span className="shelf-line">
