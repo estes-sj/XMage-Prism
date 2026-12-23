@@ -69,6 +69,9 @@ class SoakBot extends Bot {
             this.atkLoop = { options: ev.options, message: ev.message, attackers: me?.battlefield.map((c) => `${c.name}${c.canAttack ? ' (can attack)' : ''}${c.permanent?.attacking ? ' (attacking)' : ''}`), combat: this.state.combat, trail: this.trail };
             return this.send('playerAction', { ...g, action: 'CONCEDE' });
           }
+          // a creature that cannot attack alone is refused each time: a second click takes it out again
+          const lone = this.atkAsks[turnKey] >= 20 && this.state.combat?.flatMap((c) => c.attackers)[0];
+          if (lone) return this.send('playerUUID', { ...g, value: lone });
           const attacker = me?.battlefield.find((c) => c.canAttack && !this.attacked.has(`${this.state.turn}:${c.id}`));
           if (attacker) {
             this.attacked.add(`${this.state.turn}:${attacker.id}`);
@@ -134,7 +137,7 @@ async function oneGame(n) {
   const colors = ['R', 'G', 'W', 'U', 'B'].sort(() => Math.random() - 0.5).slice(0, 2).join('');
   const { deck } = await bot.call('deckGenerate', { options: { colors, format: 'all', size: 60, singleton: false, artifacts: true, nonBasicLands: true, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' } });
   const deckText = process.env.SOAK_DECK ?? deck.main.map((e) => `${e.count} ${e.name}`).join('\n');
-  const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill(process.env.SOAK_KIND ?? 'COMPUTER_MAD'), aiRandom: true, name: bot.name });
+  const created = await bot.call('createTable', { gameType: players > 2 ? 'Free For All' : 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: Array(players - 1).fill(process.env.SOAK_KIND ?? 'COMPUTER_MAD'), skill: Number(process.env.SOAK_SKILL ?? 2), aiRandom: true, name: bot.name });
   await bot.call('startMatch', { tableId: created.table.id });
   bot.concedeWhen = () => (bot.state?.turn ?? 0) >= turns;
   const started = Date.now();
