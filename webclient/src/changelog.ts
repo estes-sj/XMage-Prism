@@ -34,6 +34,7 @@ export const CHANGES: Version[] = [
       feature('Every opponent shows how many lands they have and how many are untapped, on every layout and on phones'),
       feature('More ready-made decks for new players: about 40 simple 60 card decks, under Decks, Ready-made, 60 card'),
       fix('Ready-made decks with two partner commanders show a picture'),
+      fix('The gold border of the deck in use goes all the way round its box'),
       feature('Sort the ready-made decks by bracket, name, commander or number of colours'),
       feature('Picking a card from your library: sort the list by card type, mana cost or name; the cards you may pick stay on top'),
       feature('Windows of cards, such as revealed cards or a graveyard, fold to their title with a button beside Close'),

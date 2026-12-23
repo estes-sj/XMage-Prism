@@ -793,8 +793,8 @@ input[type='checkbox']:focus-visible {
   position: absolute;
   top: 6px;
   bottom: -7px;
-  left: 100%;
-  width: 14px;
+  left: calc(100% + 1px); /* past the front's own border, or it hides the right one */
+  width: 13px;
   transform-origin: 0 50%;
   transform: skewY(-24deg);
   translate: 0 -3px;
@@ -802,6 +802,13 @@ input[type='checkbox']:focus-visible {
   border-left: 0;
   border-radius: 0 3px 3px 0;
   background: linear-gradient(#0000, #0007), var(--sleeve, linear-gradient(180deg, #3a2f1c, #1c160d)) center / 60px auto;
+}
+.deck-tile.box.on::after {
+  left: calc(100% + 2px);
+  width: 12px;
+  border-width: 2px;
+  border-left: 0;
+  border-color: var(--acc-hi);
 }
 .box-lid {
   position: absolute;
