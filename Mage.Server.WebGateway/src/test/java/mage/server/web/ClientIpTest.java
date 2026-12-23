@@ -37,4 +37,11 @@ class ClientIpTest {
         assertThat(WebSession.trustedPeer(InetAddress.getByName("192.168.1.40"), "")).isTrue();
         assertThat(WebSession.trustedPeer(null, "172.20.0.1")).isFalse();
     }
+
+    @Test
+    void oneIpv6NetworkCountsAsOneAddress() {
+        assertThat(WebSession.network("2001:db8:5:1::1")).isEqualTo(WebSession.network("2001:db8:5:1:ffff::9")).isNotEqualTo(WebSession.network("2001:db8:5:2::1"));
+        assertThat(WebSession.network("203.0.113.7")).isEqualTo("203.0.113.7");
+        assertThat(WebSession.network("not:an address")).isEqualTo("not:an address");
+    }
 }

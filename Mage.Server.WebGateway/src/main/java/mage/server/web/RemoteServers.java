@@ -77,6 +77,10 @@ final class RemoteServers {
         byte[] b = a.getAddress();
         // carrier-grade NAT 100.64/10 and IPv6 unique local fc00::/7 are private too
         if (b.length == 4 && (b[0] & 0xff) == 100 && (b[1] & 0xc0) == 64) return false;
+        // "this network" 0/8, the test network 198.18/15 and the reserved 240/4 are no player's server
+        if (b.length == 4 && (b[0] == 0 || (b[0] & 0xff) == 198 && (b[1] & 0xfe) == 18 || (b[0] & 0xf0) == 0xf0)) return false;
+        // 64:ff9b::/96 (NAT64) and 2002::/16 (6to4) carry an IPv4 address, which may be a private one
+        if (b.length == 16 && (b[0] == 0 && b[1] == 0x64 && (b[2] & 0xff) == 0xff && (b[3] & 0xff) == 0x9b || b[0] == 0x20 && b[1] == 0x02)) return false;
         return !(b.length == 16 && (b[0] & 0xfe) == 0xfc);
     }
 }

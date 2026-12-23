@@ -2,15 +2,16 @@ diff --git a/Mage/src/main/java/mage/cards/repository/DatabaseUtils.java b/Mage/
 index 1c94a2a399..08e6f77902 100644
 --- a/Mage/src/main/java/mage/cards/repository/DatabaseUtils.java
 +++ b/Mage/src/main/java/mage/cards/repository/DatabaseUtils.java
-@@ -26,7 +26,10 @@ public class DatabaseUtils {
+@@ -26,7 +26,11 @@ public class DatabaseUtils {
       */
      public static String prepareH2Connection(String dbName, boolean improveCaches) {
          // example: jdbc:h2:file:./db/cards.h2;AUTO_SERVER=TRUE;IGNORECASE=TRUE
 -        String res = String.format("jdbc:h2:file:./db/%s", dbName);
-+        // fork fix: "async:" reads the file through an AsynchronousFileChannel. The default one (nio:) is closed for good when a
++        // fork fix: "retry:" opens the file again when its channel was closed. The default one (nio:) is closed for good when a
 +        // thread reading it is interrupted, and a computer's simulation is interrupted when it thinks too long, so one
 +        // Monte Carlo timeout in a card query left every card lookup of the whole server failing until a restart
-+        String res = String.format("jdbc:h2:async:./db/%s", dbName);
++        // (not "async:": this H2 does not know it and would make a folder of that name, outside db/ and lost with the container)
++        String res = String.format("jdbc:h2:retry:./db/%s", dbName);
  
          // shared params
          res += ";AUTO_SERVER=TRUE"; // open database in mix mode (first open by new thread, second open by new jvm-process)

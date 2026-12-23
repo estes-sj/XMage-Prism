@@ -38,6 +38,10 @@ final class DeckSupport {
     private static final int MAX_TEXT = 200_000;
     /** the card-line patterns backtrack on long lines and runs of spaces, no card line comes near this */
     static final int MAX_LINE = 300;
+    /** the card database answers one question at a time, so a list is bounded and long ones take turns; a deck has about 100 lines */
+    static final int MAX_LINES = 1000;
+    private static final int LONG_LIST = 250;
+    private static final java.util.concurrent.Semaphore LONG_LISTS = new java.util.concurrent.Semaphore(2);
 
     /**
      * Parses a decklist in any format the engine imports. `format` is one of IMPORT_FORMATS, or empty to recognise it from
@@ -45,6 +49,26 @@ final class DeckSupport {
      * from anything the browser sent.
      */
     static DeckCardLists parse(String text, String format, List<String> errors) throws IOException {
+        long lines = text.lines().filter(l -> !l.isBlank()).count();
+        // a file of another program (JSON, XML) has several lines for each card
+        String start = text.stripLeading();
+        if (lines > (start.startsWith("{") || start.startsWith("<") ? 10 * MAX_LINES : MAX_LINES)) {
+            throw new IllegalArgumentException("The decklist is too long (over " + MAX_LINES + " lines)");
+        }
+        if (lines <= LONG_LIST) {
+            return parseNow(text, format, errors);
+        }
+        if (!LONG_LISTS.tryAcquire()) {
+            throw new IllegalArgumentException("The server is reading other long decklists. Try again in a few seconds.");
+        }
+        try {
+            return parseNow(text, format, errors);
+        } finally {
+            LONG_LISTS.release();
+        }
+    }
+
+    private static DeckCardLists parseNow(String text, String format, List<String> errors) throws IOException {
         if (text.length() > MAX_TEXT) {
             throw new IllegalArgumentException("The decklist is too long (over " + MAX_TEXT / 1000 + " KB)");
         }
@@ -58,6 +82,7 @@ final class DeckSupport {
         // token choices are not cards; a comment keeps the line numbers and is no blank line (a plain list's sideboard break)
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
         text = MAYBE_LINE.matcher(text).replaceAll("// maybe");
+        text = withoutInfo(text);
         if (longLine == 0) {
             text = frontFaces(text);
         }
@@ -305,6 +330,13 @@ final class DeckSupport {
             out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2)), m.group(4)));
         }
         return out;
+    }
+
+    private static final Pattern INFO_LINE = Pattern.compile("(?m)^((?:SB:)?[ \\t]*+\\d++[ \\t]*+\\[[^\\]\\r\\n]*+\\][^;\\r\\n]*+);;[^\\r\\n]*+");
+
+    /** The export "XMage with card info" writes "4 [M10:146] Lightning Bolt ;; red ;; [Instant] ;; 1": only the card counts here. */
+    static String withoutInfo(String text) {
+        return INFO_LINE.matcher(text).replaceAll("$1");
     }
 
     /** "MAYBE: 1 [M21:159] Shock": a card kept beside the deck in the deck editor, never part of a game. */
@@ -670,9 +702,26 @@ final class DeckSupport {
         return out;
     }
 
+    /**
+     * The deck as the engine wants it for this deck type. The page keeps a leader first in the sideboard, as it does a
+     * commander; Tiny Leaders reads it from the deck's name instead, the field of the original client's deck editor.
+     */
+    static DeckCardLists forType(DeckCardLists lists, String deckType) {
+        if (deckType == null || !deckType.contains("Tiny Leaders") || lists.getSideboard().isEmpty()
+                || lists.getName() != null && !lists.getName().isEmpty()) {
+            return lists;
+        }
+        DeckCardLists out = new DeckCardLists();
+        out.setAuthor(lists.getAuthor());
+        out.setName(lists.getSideboard().get(0).getCardName());
+        out.setCards(new ArrayList<>(lists.getCards()));
+        out.setSideboard(new ArrayList<>(lists.getSideboard().subList(1, lists.getSideboard().size())));
+        return out;
+    }
+
     static boolean validate(DeckCardLists lists, String deckType, List<String> out) {
         try {
-            return validate(Deck.load(lists, false, false), deckType, out);
+            return validate(Deck.load(forType(lists, deckType), false, false), deckType, out);
         } catch (Exception e) {
             out.add(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             return false;
@@ -718,6 +767,9 @@ final class DeckSupport {
     private static final Pattern TOO_FEW = Pattern.compile("^Must contain (at least )?(\\d+) cards\\s*: has (only )?(\\d+) cards$");
 
     private static String friendly(String message) {
+        if (message.contains("DECK NAME")) {
+            return "put the leader first in the sideboard, a legendary creature or planeswalker of mana value 3 or less";
+        }
         java.util.regex.Matcher many = TOO_MANY.matcher(message);
         if (many.matches()) {
             return many.group(1) + " copies, more than this format allows";

@@ -3,20 +3,19 @@
 // signing in. It passes when each answer is an error or a reply, no answer shows Java text, the socket stays open,
 // and another client still works afterwards.
 // Run it against a throw-away stack: it sends feedback too, so start that stack with FEEDBACK_WEBHOOK= empty.
+import { readFileSync } from 'node:fs';
+
 const url = process.argv[2] ?? 'ws://localhost:8080/ws';
 const http = url.replace(/^ws/, 'http').replace(/\/ws$/, '');
-const COMMANDS = `connect register resetPassword changePassword newRecoveryCode setSettings serverState serverMessages ping
-deckPreview savedDecks savedDeckPut savedDeckDelete deckLegality deckExport deckGenerate cardSearch cardSets lobby
-createTable roomUsers finishedMatches chatFindByRoom chatLeave watchTable gameWatchStart gameWatchStop replayInit
-replayStart replayNext replayPrevious replaySkip replayStop swapSeats deckSubmit deckSave feedback joinTable addAi
-startMatch leaveTable removeTable gameJoin toyAdd toyMove toyUpdate toyRemove diceRoll playerUUID playerBoolean
-playerInteger playerString playerMana playerAction cheat boardSnapshots boardRestore matchQuit chatFindByGame
-chatFindByTable chatJoin chatSend cardPrints cardSuggest tokenPrints tokenArts tokenArtPut tokenArtDelete
-deckBracket botDeck presets presetPut presetDelete botReady simOpen simExpand simClose signOut`.split(/\s+/);
+// every command the gateway has, read from its source so that a new one cannot be forgotten
+const source = readFileSync(new URL('../src/main/java/mage/server/web/WebSession.java', import.meta.url), 'utf8');
+const handler = source.slice(source.indexOf('private void handle('), source.indexOf('"unknown command'));
+const COMMANDS = [...new Set([...handler.matchAll(/^ {12}case "(\w+)"/gm)].map((m) => m[1]))];
+if (COMMANDS.length < 90) throw new Error(`only ${COMMANDS.length} commands found in WebSession.java`);
 const FIELDS = ['tableId', 'gameId', 'playerId', 'chatId', 'roomId', 'deckText', 'text', 'message', 'name', 'username',
   'password', 'action', 'data', 'aiType', 'skill', 'manaType', 'value', 'id', 'kind', 'x', 'y', 'query', 'format', 'snapshot',
   'images', 'code', 'newPassword', 'oldPassword', 'settings', 'seat', 'count', 'sides', 'toyId', 'host', 'port', 'server',
-  'bracket', 'colors', 'deckType', 'preset', 'decks'];
+  'bracket', 'colors', 'deckType', 'preset', 'decks', 'url', 'set', 'game', 'options', 'main', 'matchId', 'cardId', 'yes', 'keep', 'moves', 'sleeve', 'seats'];
 const uuid = () => crypto.randomUUID();
 const bad = [null, 42, -1, 1e99, true, [], {}, [1, 2], { a: { b: [] } }, '', ' ', 'not-a-uuid', uuid(), '0'.repeat(1000),
   '<img src=x onerror=alert(1)>', '\u0000', '{{7*7}}', "'; drop table users; --", 'A'.repeat(1_000_000)];
@@ -72,7 +71,7 @@ async function sweep(ws, phase) {
     await check(ws, `${phase} raw ${JSON.stringify(raw)}`, null, null, raw);
   }
   // a refused sign in takes the server three seconds by design, so connect only gets a few variants
-  for (const type of [...COMMANDS, 'nope', '', '__proto__', 'constructor', 'A'.repeat(10_000)]) {
+  for (const type of [...COMMANDS.filter((c) => c !== 'signOut'), 'signOut', 'nope', '', '__proto__', 'constructor', 'A'.repeat(10_000)]) {
     if (type === 'feedback' && phase === 'signed in') { /* sent below, with empty webhook stack */ }
     await check(ws, `${phase} ${type.slice(0, 30)} no payload`, type, undefined);
     await check(ws, `${phase} ${type.slice(0, 30)} {}`, type, {});

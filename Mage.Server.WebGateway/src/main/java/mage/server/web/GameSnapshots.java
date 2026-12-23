@@ -589,6 +589,9 @@ final class GameSnapshots {
         if (saved > 0 && game.getPriorityTime() == 0) {
             return " That game had a " + (saved / 60) + " minute match timer, loading it turns this game's timer on.";
         }
+        if (saved > 0 && saved != game.getPriorityTime()) {
+            return " That game had a " + (saved / 60) + " minute match timer, loading it sets this game's clocks to the saved ones.";
+        }
         return saved == 0 && game.getPriorityTime() > 0 ? " That game had no match timer, loading it turns this game's timer off." : "";
     }
 

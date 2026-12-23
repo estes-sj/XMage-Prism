@@ -17,13 +17,14 @@ Scripts that drive a running server. Node 22 or newer, no dependencies.
 | `RemotingCheck.java` | The classic remoting protocol (what the Swing client uses) still works next to the gateway |
 | `fuzz.mjs [url]` | A hostile client: every command gets broken JSON, wrong types, huge strings and unknown ids, before and after sign-in. No answer may show Java text, the socket and the server must stay up |
 | `abuse.mjs [url]` | Acting for another player, cheats on a normal server, replays, names and sign-in limits, the picture proxy, feedback limits, a flood of messages and of refused sign-ins. Run it on a throw-away stack with `FEEDBACK_WEBHOOK=` empty |
+| `abuse-features.mjs [url]` | The hostile side of what players share: friends, records, replays, pointing, reactions, rematches, sealed, deck links, invite pages, error reports, private tables and taking over a session |
 | `soak.mjs url games turns players` | Many games against the computer. `SOAK_PARALLEL=n` plays n at once, `SOAK_DUMP=dir` saves the deck and last prompts of a game with a problem, `SOAK_DECK` uses one deck |
 | `lobby-load.mjs [url] [people]` | People in the lobby: joining, listing tables and chat, with timings |
 | `many-humans.mjs [url] [computers] [turns]` | Three people and five computers in one free for all, played to the end |
 | `persist.mjs before\|after [url]` | An account, a saved deck and a recovery code survive a restart: run `before`, restart the server, run `after` |
-| `restore-timer.mjs url deck.txt [on\|off]` | A saved board brings its match timer: loading it turns the timer on (or off) in a game made the other way |
+| `restore-timer.mjs url deck.txt` | A saved board brings its match timer: loading it says so and sets the clocks to the saved ones |
 | `saved-board-extras.mjs url` | Saved boards keep an emblem, tokens, an exiled card and a planeswalker's loyalty. Needs the dev stack |
-| `saved-decks.mjs [url]` | Saved decks: save, list, rename, the ten deck cap, delete, and that an unregistered name is refused |
+| `saved-decks.mjs [url]` | Saved decks: save, list, rename, the fifty deck cap, delete, and that an unregistered name is refused |
 | `token-art.mjs [url] [container]` | Uploaded token art: kinds, sizes, the per-name and server caps; with a container name also a restart and a kill during uploads. Fills the store, so use a throw-away stack started with `TOKEN_ART_NAMES=*` (this and the token art specs upload as guests) |
 | `bot.mjs` | Not a check: the scripted player that `commander-duel.mjs`, `restore-board.mjs` and the bot checks use; it accepts bot invites |
 | `bot-vs-mad.mjs [url] [games] [skill]` | Benchmark: the scripted bot plays Commander duels (precons) against mad and prints mad's seconds per turn, the winner and, with `CONTAINER=<name>`, the server's memory. `MAX_TURNS` (14) ends a game by conceding, `AI_TYPE` picks another computer |

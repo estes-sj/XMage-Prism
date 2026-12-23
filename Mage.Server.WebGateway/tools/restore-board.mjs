@@ -121,7 +121,8 @@ if (!loader.request) fail(`${loader.name} was not asked to agree`);
 await sleep(1500);
 if (JSON.stringify(board(a.state)) === JSON.stringify(want.A)) fail('the board loaded before everyone agreed');
 await loader.call('playerAction', { gameId: secondGame, action: 'BOARD_LOAD_YES', data: loader.request.relatedUserId });
-await sleep(2500);
+for (let i = 0; i < 80 && !(a.loaded && b.loaded); i++) await sleep(250);
+await sleep(1000);
 for (const p of [a, b]) {
   if (!p.loaded?.ok) fail(`${p.name} was not told the board loaded: ${JSON.stringify(p.loaded)}`);
 }

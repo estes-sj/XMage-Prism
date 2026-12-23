@@ -3,6 +3,7 @@ package mage.server.web;
 import mage.cards.repository.CardCriteria;
 import mage.cards.repository.CardInfo;
 import mage.cards.repository.CardRepository;
+import mage.cards.repository.DatabaseUtils;
 import mage.cards.repository.ExpansionInfo;
 import mage.cards.repository.ExpansionRepository;
 import mage.constants.CardType;
@@ -11,7 +12,13 @@ import mage.constants.SubType;
 import mage.constants.SuperType;
 import mage.ObjectColor;
 import mage.server.web.dto.Dto;
+import org.apache.log4j.Logger;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,13 +28,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
  * The card database as the deck editor needs it: mapping engine cards to the wire, searching, listing sets.
  */
 final class CardSearch {
+
+    private static final Logger logger = Logger.getLogger(CardSearch.class);
 
     /** the most rows pulled from the database before the filters the database cannot do are applied */
     private static final int FETCH_CAP = 6000;
@@ -105,29 +117,120 @@ final class CardSearch {
         boolean inRules = q.inRules() || anyField;
         boolean inTypes = q.inTypes() || anyField;
 
-        List<CardInfo> rows;
-        if (text.isEmpty()) {
-            rows = searchRows(q, base(q));
-        } else {
-            // the database can only AND its clauses, so each field is its own query and the rows are merged
-            Map<String, CardInfo> merged = new LinkedHashMap<>();
-            if (inNames) {
-                CardCriteria byName = base(q).nameContains(text);
-                searchRows(q, byName).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+        if (!SEARCHES.tryAcquire()) {
+            try {
+                if (!SEARCHES.tryAcquire(WAIT_SECONDS, TimeUnit.SECONDS)) {
+                    throw new IllegalArgumentException("The card search is busy. Try again in a few seconds.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalArgumentException("The card search is busy. Try again in a few seconds.");
             }
-            if (inRules) {
-                CardCriteria byRules = base(q).rules(text);
-                searchRows(q, byRules).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
-            }
-            if (inTypes) {
-                String lower = text.toLowerCase(Locale.ENGLISH);
-                searchRows(q, base(q)).stream()
-                        .filter(c -> typeLine(c).contains(lower))
-                        .forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
-            }
-            rows = new ArrayList<>(merged.values());
         }
+        try {
+            List<CardInfo> filtered = text.isEmpty() ? null : byName(q, text.toLowerCase(Locale.ENGLISH), inNames, inRules, inTypes, offset + limit);
+            if (filtered == null) {
+                filtered = filter(q, scan(q, text, inNames, inRules, inTypes));
+            }
+            filtered.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+            boolean more = filtered.size() > offset + limit;
+            List<Dto.CardResult> page = filtered.stream().skip(offset).limit(limit).map(CardSearch::toResult).collect(Collectors.toList());
+            return new Dto.CardSearchResult(page, more);
+        } finally {
+            SEARCHES.release();
+        }
+    }
 
+    /** the database answers one question at a time and a search can hold thousands of cards: the rest wait their turn */
+    private static final Semaphore SEARCHES = new Semaphore(3, true);
+    private static final int WAIT_SECONDS = 10;
+
+    /** the most cards read one by one before the whole database is searched instead */
+    private static final int MAX_LOOKUPS = 1000;
+
+    /** What a text search looks at, once for each card name and in lower case: reading it from the database takes a second. */
+    record Words(String name, String lower, String rules, String types) {
+        boolean has(String text, boolean inNames, boolean inRules, boolean inTypes) {
+            return inNames && lower.contains(text) || inRules && rules.contains(text) || inTypes && types.contains(text);
+        }
+    }
+
+    private static List<Words> words;
+
+    /** Every card's words in the order of their names; empty when the database could not be read, then each search scans it. */
+    private static synchronized List<Words> words() {
+        if (words == null) {
+            Map<String, Words> all = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            try (Connection db = DriverManager.getConnection(DatabaseUtils.prepareH2Connection(DatabaseUtils.DB_NAME_CARDS, true));
+                 Statement ask = db.createStatement();
+                 ResultSet row = ask.executeQuery("select name, rules, supertypes, types, subtypes from card")) {
+                while (row.next()) {
+                    String name = row.getString(1);
+                    if (!all.containsKey(name)) {
+                        all.put(name, new Words(name, name.toLowerCase(Locale.ENGLISH), row.getString(2).toLowerCase(Locale.ENGLISH),
+                                (row.getString(3) + row.getString(4) + row.getString(5)).replace("@@@", " ").toLowerCase(Locale.ENGLISH)));
+                    }
+                }
+            } catch (SQLException e) {
+                logger.warn("the card names could not be read, searches will be slow", e);
+                all.clear();
+            }
+            words = List.copyOf(all.values());
+        }
+        return words;
+    }
+
+    static void warm() {
+        words();
+    }
+
+    /** The first `wanted` cards with the text and one more, in the order of their names; null when too many would have to be read. */
+    private static List<CardInfo> byName(Dto.CardQuery q, String text, boolean inNames, boolean inRules, boolean inTypes, int wanted) {
+        List<Words> all = words();
+        if (all.isEmpty() || q.prismOnly()) {
+            return null;
+        }
+        List<CardInfo> out = new ArrayList<>();
+        int lookups = 0;
+        for (Words w : all) {
+            if (!w.has(text, inNames, inRules, inTypes)) {
+                continue;
+            }
+            if (++lookups > MAX_LOOKUPS) {
+                return null;
+            }
+            out.addAll(filter(q, fetch(base(q).name(w.name()), 0)));
+            if (out.size() > wanted) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    private static List<CardInfo> scan(Dto.CardQuery q, String text, boolean inNames, boolean inRules, boolean inTypes) {
+        if (text.isEmpty()) {
+            return searchRows(q, base(q));
+        }
+        // the database can only AND its clauses, so each field is its own query and the rows are merged
+        Map<String, CardInfo> merged = new LinkedHashMap<>();
+        if (inNames) {
+            CardCriteria byName = base(q).nameContains(text);
+            searchRows(q, byName).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+        }
+        if (inRules) {
+            CardCriteria byRules = base(q).rules(text);
+            searchRows(q, byRules).forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+        }
+        if (inTypes) {
+            String lower = text.toLowerCase(Locale.ENGLISH);
+            searchRows(q, base(q)).stream()
+                    .filter(c -> typeLine(c).contains(lower))
+                    .forEach(c -> merged.putIfAbsent(c.getSetCode() + "|" + c.getCardNumber(), c));
+        }
+        return new ArrayList<>(merged.values());
+    }
+
+    private static List<CardInfo> filter(Dto.CardQuery q, List<CardInfo> rows) {
         List<CardInfo> filtered = new ArrayList<>();
         Map<String, Boolean> seen = new LinkedHashMap<>();
         String colors = q.colors() == null ? "" : q.colors().toUpperCase(Locale.ENGLISH);
@@ -140,10 +243,7 @@ final class CardSearch {
             }
             filtered.add(c);
         }
-        filtered.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        boolean more = filtered.size() > offset + limit;
-        List<Dto.CardResult> page = filtered.stream().skip(offset).limit(limit).map(CardSearch::toResult).collect(Collectors.toList());
-        return new Dto.CardSearchResult(page, more);
+        return filtered;
     }
 
     private static List<CardInfo> searchRows(Dto.CardQuery q, CardCriteria criteria) {

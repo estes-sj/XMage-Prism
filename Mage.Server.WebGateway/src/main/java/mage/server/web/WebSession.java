@@ -73,6 +73,8 @@ final class WebSession {
     /** logged in with a registered name's password, so the name is really this player's */
     private boolean registered;
     /** the player's address, see clientIp */
+    private String address = "";
+    /** the same for counting: one person's IPv6 network is one address, see network */
     private String ip = "";
     /** see direct: the server's own tools (deploy checks, smoke tests) need no Turnstile check */
     private boolean direct;
@@ -124,6 +126,22 @@ final class WebSession {
         return socket.getHostAddress();
     }
 
+    /** The address limits count: an IPv6 customer gets a whole /64, so its first half names them; IPv4 stays as it is. */
+    static String network(String ip) {
+        if (!ip.contains(":") || !ip.matches("[0-9a-fA-F:.]+")) {
+            return ip;
+        }
+        try {
+            byte[] b = java.net.InetAddress.getByName(ip).getAddress();
+            if (b.length != 16) {
+                return ip; // an IPv4 address written as IPv6
+            }
+            return String.format("%02x%02x:%02x%02x:%02x%02x:%02x%02x::/64", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]);
+        } catch (java.net.UnknownHostException e) {
+            return ip;
+        }
+    }
+
     /**
      * Whether the socket is our own proxy: an address in TRUSTED_PROXIES (comma separated), or any private address when
      * that is empty. Set it when the port can be reached from a LAN, where any machine could send the headers.
@@ -153,10 +171,11 @@ final class WebSession {
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
         java.net.SocketAddress socket = ws.session.getRemoteAddress();
-        java.net.InetAddress address = socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null;
-        ip = clientIp(address, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
-        direct = direct(address, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
-        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, ip));
+        java.net.InetAddress peer = socket instanceof java.net.InetSocketAddress ? ((java.net.InetSocketAddress) socket).getAddress() : null;
+        address = clientIp(peer, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        ip = network(address);
+        direct = direct(peer, ws.header("CF-Connecting-IP"), ws.header("X-Forwarded-For"));
+        managers.sessionManager().getSession(sessionId).ifPresent(s -> WebGatewayAccess.setHost(s, address));
         send("hello", payload -> {
             payload.put("sessionId", sessionId);
             payload.put("serverVersion", Main.getVersion().toString());
@@ -225,6 +244,9 @@ final class WebSession {
 
     static final int MAX_FRAME_SIGNED_OUT = 256_000;
 
+    /** What a visitor may ask before signing in: everything else would go past the person check on sign-in. */
+    static final java.util.Set<String> SIGNED_OUT = java.util.Set.of("connect", "register", "resetPassword", "ping", "signOut");
+
     void onMessage(String text) {
         // big frames (feedback pictures, decks) are for signed-in players: before that a frame is small
         if (userName.isEmpty() && text.length() > MAX_FRAME_SIGNED_OUT) {
@@ -255,8 +277,15 @@ final class WebSession {
             sendError(id, refusal(e));
         } catch (Exception e) {
             logger.warn("command " + type + " failed for session " + sessionId, e);
-            sendError(id, safeMessage(e.getMessage(), "The server could not do that"));
+            sendError(id, diskFailure(e) ? "The server could not read or save that right now. Try again later."
+                    : safeMessage(e.getMessage(), "The server could not do that"));
         }
+    }
+
+    /** A full, damaged or read-only disk: Java's own message is a file path, or the system's words. */
+    static boolean diskFailure(Exception e) {
+        return e instanceof java.nio.file.FileSystemException || e instanceof java.io.FileNotFoundException
+                || e instanceof java.io.IOException && String.valueOf(e.getMessage()).contains("No space left");
     }
 
     private UUID openReplay(JsonNode payload) {
@@ -269,7 +298,13 @@ final class WebSession {
 
     /** Turnstile's check for this sign-in, see Turnstile.check: the pass to hand back, null when the check is off. */
     private String human(JsonNode payload) {
-        return direct ? null : Turnstile.check(payload.path("pass").asText(""), payload.path("turnstile").asText(""), ip);
+        return direct ? null : Turnstile.check(payload.path("pass").asText(""), payload.path("turnstile").asText(""), address);
+    }
+
+    /** The account of the name in any case: the unique placeholder address is in lower case, older tables tell Zed from zed. */
+    private static AuthorizedUser accountOf(String user) {
+        AuthorizedUser account = AuthorizedUserRepository.getInstance().getByName(user);
+        return account != null ? account : AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user));
     }
 
     private static String placeholderEmail(String user) {
@@ -292,6 +327,9 @@ final class WebSession {
     }
 
     private void handle(String id, String type, JsonNode payload) throws Exception {
+        if (userName.isEmpty() && !SIGNED_OUT.contains(type)) {
+            throw new IllegalArgumentException("Log in first.");
+        }
         if (bot && type.startsWith("player")) {
             // an answer: the game moves on, so the copies made for this question are stale
             awaiting = null;
@@ -304,6 +342,10 @@ final class WebSession {
                 if (clientProtocol != Json.PROTOCOL_VERSION) {
                     throw new IllegalArgumentException("Unsupported protocol version " + clientProtocol
                             + ", this server speaks version " + Json.PROTOCOL_VERSION + ". Reload the page to get a matching client.");
+                }
+                if (!userName.isEmpty()) {
+                    // a second name on one connection would leave the first behind as a ghost
+                    throw new IllegalArgumentException("Already signed in, reload the page to use another name.");
                 }
                 String user = payload.path("username").asText("");
                 String password = payload.path("password").asText("");
@@ -340,17 +382,17 @@ final class WebSession {
                 // the server runs without authentication so anyone may join by name. A registered name is the
                 // exception: it needs its password, and then it wins over a session already using it (other tab, other IP)
                 AuthorizedUser account;
-                boolean tooClose;
+                String restore = payload.path("restoreSessionId").asText("");
                 // setPassword removes and re-adds the row under this lock: read in between, the name would look unregistered
                 synchronized (AuthorizedUserRepository.getInstance()) {
-                    account = AuthorizedUserRepository.getInstance().getByName(user);
-                    tooClose = account == null && AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null;
+                    account = accountOf(user);
                 }
-                if (tooClose) {
-                    // Zed is registered, so zed would look like Zed to the other players
-                    throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
-                }
-                if (account != null) {
+                if (account == null) {
+                    RecoveryStore.refuseLost(user);
+                } else {
+                    // Sam signs in as sam too, and is Sam: decks, friends and the rest are kept under the name as registered, and
+                    // wrong passwords are counted for it, not for each spelling
+                    user = account.getName();
                     if (password.isEmpty()) {
                         throw new IllegalArgumentException("This name is registered. Enter its password.");
                     }
@@ -358,12 +400,17 @@ final class WebSession {
                     if (!account.doCredentialsMatch(user, password)) {
                         throw new IllegalArgumentException("Wrong password for this name.");
                     }
+                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir);
                     Attempts.PASSWORDS.success(user, ip);
-                    managers.userManager().getUserByName(user).ifPresent(u -> managers.sessionManager()
-                            .disconnect(u.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true));
+                    mage.server.User before = managers.userManager().getUserByName(user).orElse(null);
+                    if (before != null) {
+                        // the engine knows guests by their address and would refuse this name from another one; the password proves it
+                        restore = before.getRestoreSessionId();
+                        managers.sessionManager().disconnect(before.getSessionId(), mage.server.DisconnectReason.AnotherUserInstanceSilent, true);
+                    }
                 }
                 boolean ok = server.connectUser(user, password, sessionId,
-                        payload.path("restoreSessionId").asText(""), Main.getVersion(), UUID.randomUUID().toString());
+                        restore, Main.getVersion(), UUID.randomUUID().toString());
                 if (ok) {
                     userName = user;
                     registered = account != null;
@@ -408,6 +455,7 @@ final class WebSession {
                             || managers.userManager().getUserByName(user).isPresent()) {
                         throw new IllegalArgumentException("That name is taken.");
                     }
+                    RecoveryStore.refuseLost(user);
                     AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
                 }
                 // shown once, it is the only way back in when the password is forgotten
@@ -420,7 +468,12 @@ final class WebSession {
                 break;
             }
             case "resetPassword": {
-                String user = payload.path("username").asText("");
+                String typed = payload.path("username").asText("");
+                AuthorizedUser known;
+                synchronized (AuthorizedUserRepository.getInstance()) {
+                    known = accountOf(typed);
+                }
+                String user = known == null ? RecoveryStore.owner(typed) : known.getName();
                 String newPassword = payload.path("newPassword").asText("");
                 checkNewPassword(newPassword);
                 // one message for a wrong code, an unknown name and a name without a code, so names cannot be probed
@@ -434,7 +487,7 @@ final class WebSession {
                 String code = RecoveryStore.issue(user);
                 reply(id, p -> {
                     p.put("recoveryCode", code);
-                    p.put("pass", Turnstile.grant(ip));
+                    p.put("pass", Turnstile.grant(address));
                 });
                 break;
             }
@@ -502,6 +555,7 @@ final class WebSession {
             case "deckFromLink": {
                 // the deck site can take seconds: answered off the socket thread, in the suggestions' small pool
                 String link = payload.path("url").asText("");
+                cardQuery();
                 if (link.length() > 300 || !DeckLinks.isLink(link)) {
                     throw new IllegalArgumentException("That is not a link to a deck.");
                 }
@@ -618,6 +672,7 @@ final class WebSession {
                 break;
             }
             case "botDeck": {
+                cardQuery();
                 String deckType = payload.path("deckType").asText("Variant Magic - Commander");
                 int bracket = payload.path("bracket").asInt(0);
                 // "match my deck": the page sends its deck to be read
@@ -637,14 +692,14 @@ final class WebSession {
             }
             case "deckGenerate": {
                 cardQuery();
-                Dto.GenOptions options = Json.MAPPER.treeToValue(payload.path("options"), Dto.GenOptions.class);
+                Dto.GenOptions options = Json.read(payload.path("options"), Dto.GenOptions.class);
                 Dto.GeneratedDeck generated = RandomDeck.generate(options);
                 reply(id, p -> p.set("deck", Json.MAPPER.valueToTree(generated)));
                 break;
             }
             case "cardSearch": {
                 cardQuery();
-                Dto.CardSearchResult found = CardSearch.search(Json.MAPPER.treeToValue(payload.path("query"), Dto.CardQuery.class));
+                Dto.CardSearchResult found = CardSearch.search(Json.read(payload.path("query"), Dto.CardQuery.class));
                 reply(id, p -> p.set("result", Json.MAPPER.valueToTree(found)));
                 break;
             }
@@ -688,7 +743,7 @@ final class WebSession {
                 reply(id, p -> p.set("games", Json.MAPPER.valueToTree(RecordStore.list(account()))));
                 break;
             case "recordAdd": {
-                Dto.PlayedGame game = Json.MAPPER.treeToValue(payload.path("game"), Dto.PlayedGame.class);
+                Dto.PlayedGame game = Json.read(payload.path("game"), Dto.PlayedGame.class);
                 List<Dto.PlayedGame> games = RecordStore.add(account(), game);
                 reply(id, p -> p.set("games", Json.MAPPER.valueToTree(games)));
                 break;
@@ -730,8 +785,7 @@ final class WebSession {
             }
             case "friendEnd": {
                 String other = payload.path("name").asText("");
-                FriendStore.end(account(), other);
-                tellFriends(other);
+                if (FriendStore.end(account(), other)) tellFriends(other);
                 replyFriends(id);
                 break;
             }
@@ -849,7 +903,8 @@ final class WebSession {
                 for (mage.view.MatchView m : server.roomGetFinishedMatches(mainRoom())) {
                     live.add(ViewMapper.finishedMatch(m));
                 }
-                List<Dto.FinishedMatch> matches = FinishedStore.merge(live);
+                // another XMage server's matches are shown, never kept in this server's list
+                List<Dto.FinishedMatch> matches = remote == null ? FinishedStore.merge(live) : live;
                 reply(id, p -> {
                     p.set("matches", Json.MAPPER.valueToTree(matches));
                     p.set("kept", Json.MAPPER.valueToTree(registered ? KeptReplays.of(userName) : List.of()));
@@ -873,10 +928,7 @@ final class WebSession {
                 break;
             }
             case "gameWatchStart": {
-                if (remote == null) {
-                    mage.server.game.GameController watched = managers.gameManager().getGameController().get(uuid(payload, "gameId"));
-                    requireMayWatch(watched == null ? null : managers.tableManager().getTable(watched.getTableId()), "");
-                }
+                if (remote == null) requireMayWatch(uuid(payload, "gameId"));
                 boolean ok = server.gameWatchStart(uuid(payload, "gameId"), sessionId);
                 reply(id, p -> p.put("watching", ok));
                 if (ok) {
@@ -937,6 +989,7 @@ final class WebSession {
             case "deckSubmit": {
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
                 if (remote == null) TableBrackets.check(TableBrackets.of(uuid(payload, "tableId")), lists, "Your deck");
+                keepDeckName(uuid(payload, "tableId"), lists);
                 boolean ok = server.deckSubmit(sessionId, uuid(payload, "tableId"), lists);
                 if (ok) ImageProxy.warm(lists);
                 reply(id, p -> p.put("submitted", ok));
@@ -945,6 +998,7 @@ final class WebSession {
             case "deckSave": {
                 // keeps the timer running: the player may still change the deck before it runs out
                 DeckCardLists lists = DeckSupport.fromEntries(entries(payload, "main"), entries(payload, "sideboard"));
+                keepDeckName(uuid(payload, "tableId"), lists);
                 server.deckSave(sessionId, uuid(payload, "tableId"), lists);
                 reply(id, p -> p.put("saved", true));
                 break;
@@ -990,7 +1044,7 @@ final class WebSession {
                 DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "Your deck");
                 if (remote == null) DeckSupport.useTokenPrints(userName, payload.path("deckText").asText(""), tokenArt());
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, deck, payload.path("password").asText(""));
+                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, forTable(table, deck), payload.path("password").asText(""));
                 if (ok && remote == null && !bot) Rematches.joined(table, userName);
                 if (ok && bot) {
                     BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
@@ -1012,12 +1066,17 @@ final class WebSession {
                 PlayerType kind = aiType(payload.path("aiType").asText(""));
                 if (remote == null) TableBrackets.check(TableBrackets.of(table), deck, "The computer's deck");
                 if (remote == null) ServerLimits.checkComputers(managers, 1);
-                boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
+                boolean ok = remote == null ? fillSeat(table, kind, aiSkill(payload, kind), deck)
+                        : server.roomJoinTable(sessionId, mainRoom(), table, aiName(mainRoom(), table), kind, aiSkill(payload, kind), deck, "");
                 reply(id, p -> p.put("joined", ok));
                 break;
             }
             case "startMatch": {
                 UUID table = uuid(payload, "tableId");
+                // the engine marks the table as starting before it looks who asks, and then its owner can never start it
+                if (!server.tableIsOwner(sessionId, mainRoom(), table)) {
+                    throw new IllegalArgumentException("Only the table's owner can start the game.");
+                }
                 if (remote == null) ServerLimits.checkGames(managers, managers.tableManager().getTable(table));
                 boolean ok = server.matchStart(sessionId, mainRoom(), table);
                 reply(id, p -> p.put("started", ok));
@@ -1025,6 +1084,7 @@ final class WebSession {
             }
             case "leaveTable": {
                 boolean ok = server.roomLeaveTableOrTournament(sessionId, mainRoom(), uuid(payload, "tableId"));
+                if (ok && remote == null) Rematches.left(uuid(payload, "tableId"), userName);
                 reply(id, p -> p.put("left", ok));
                 break;
             }
@@ -1222,11 +1282,13 @@ final class WebSession {
 
             // ---- chat ----
             case "chatFindByGame": {
+                if (remote == null) requireMayWatch(uuid(payload, "gameId"));
                 UUID chat = server.chatFindByGame(uuid(payload, "gameId"));
                 reply(id, p -> p.put("chatId", chat == null ? null : chat.toString()));
                 break;
             }
             case "chatFindByTable": {
+                if (remote == null) requireMayWatch(managers.tableManager().getTable(uuid(payload, "tableId")), "");
                 UUID chat = server.chatFindByTable(uuid(payload, "tableId"));
                 reply(id, p -> p.put("chatId", chat == null ? null : chat.toString()));
                 break;
@@ -1450,6 +1512,10 @@ final class WebSession {
     private UUID createTable(String id, JsonNode payload) throws Exception {
         String gameType = payload.path("gameType").asText("Two Player Duel");
         String deckType = payload.path("deckType").asText("Constructed - Freeform");
+        if (gameType.contains("Tiny Leaders") && !deckType.contains("Tiny Leaders")) {
+            // without the leader these rules ask for, the engine stops the game at its start
+            throw new IllegalArgumentException("Tiny Leaders is played with the Tiny Leaders deck rules.");
+        }
         DeckCardLists deck = deckOrFail(payload.path("deckText").asText(""));
         requireValid(deck, deckType, "Your deck");
         // the brackets this table allows, for every deck at it, this one first
@@ -1463,7 +1529,8 @@ final class WebSession {
         JsonNode botSeat = null;
         if (payload.has("seats")) {
             // checked before any seat is made: each computer seat builds a player and a deck
-            int maxPlayers = server.getServerState().getGameTypes().stream().filter(g -> g.getName().equals(gameType))
+            // (this server's own list: asking for the server state waits a second by design)
+            int maxPlayers = (remote == null ? mage.server.game.GameFactory.instance.getGameTypes() : server.getServerState().getGameTypes()).stream().filter(g -> g.getName().equals(gameType))
                     .mapToInt(mage.view.GameTypeView::getMaxPlayers).findFirst().orElse(2);
             if (payload.get("seats").size() + 1 > maxPlayers) {
                 throw new IllegalArgumentException("This game type takes at most " + maxPlayers + " players.");
@@ -1529,7 +1596,7 @@ final class WebSession {
         }
         TableBrackets.set(table.getTableId(), allowed);
         if (remote == null) Rematches.made(table.getTableId(), ((ObjectNode) payload).deepCopy(), userName);
-        boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, deck, options.getPassword());
+        boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, DeckSupport.forType(deck, deckType), options.getPassword());
         // which seat the server refused, for the message
         String refused = joined ? "a computer's" : "your";
         if (remote == null && isCommanderType(deckType) && !deck.getSideboard().isEmpty()) Rematches.playing(table.getTableId(), deck.getSideboard().get(0).getCardName());
@@ -1556,7 +1623,7 @@ final class WebSession {
                 throw e;
             }
             int skill = own != null && own.has("skill") ? aiSkill(own, type) : aiSkill(payload, type);
-            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, aiDeck, "");
+            joined = server.roomJoinTable(sessionId, room, table.getTableId(), aiName(room, table.getTableId()), type, skill, DeckSupport.forType(aiDeck, deckType), "");
         }
         if (!joined) {
             server.tableRemove(sessionId, room, table.getTableId());
@@ -1721,6 +1788,11 @@ final class WebSession {
         watchPasswords.add(table.getId());
     }
 
+    private void requireMayWatch(UUID gameId) throws mage.MageException {
+        mage.server.game.GameController watched = managers.gameManager().getGameController().get(gameId);
+        requireMayWatch(watched == null ? null : managers.tableManager().getTable(watched.getTableId()), "");
+    }
+
     private mage.game.Game runningGame(UUID gameId) {
         return runningMatch(gameId).getGame();
     }
@@ -1819,7 +1891,11 @@ final class WebSession {
             throw new IllegalArgumentException("A deck part has at most 500 different cards.");
         }
         for (JsonNode e : payload.path(field)) {
-            out.add(Json.MAPPER.treeToValue(e, Dto.DeckEntry.class));
+            Dto.DeckEntry entry = Json.read(e, Dto.DeckEntry.class);
+            if (entry.name() == null || entry.name().isBlank()) {
+                throw new IllegalArgumentException("A card in the deck has no name.");
+            }
+            out.add(entry);
         }
         return out;
     }
@@ -1879,6 +1955,48 @@ final class WebSession {
             }
         }
         throw new IllegalStateException("Could not make a random deck that is legal for " + deckType + ", pick a deck for the computer.");
+    }
+
+    /** Seats a computer at the player's own table; a seat opened for a person is handed over when none waits for a computer. */
+    private boolean fillSeat(UUID tableId, PlayerType kind, int skill, DeckCardLists deck) throws Exception {
+        mage.game.Table table = managers.tableManager().getTable(tableId);
+        if (table == null || !server.tableIsOwner(sessionId, mainRoom(), tableId)) {
+            throw new IllegalArgumentException("Only the table's owner can add a computer.");
+        }
+        if (!BotRegistry.BOTS.mayJoin(tableId, this)) {
+            throw new IllegalArgumentException("That seat is held for a bot.");
+        }
+        // the engine removes the table when its owner brings an illegal deck, so it is refused here first
+        requireValid(deck, table.getDeckType(), "The computer's deck");
+        String name = aiName(mainRoom(), tableId);
+        // joins lock the controller too: nobody takes the seat between the look and the change
+        synchronized (managers.tableManager().getController(tableId).orElseThrow(() -> new IllegalArgumentException("That table is gone."))) {
+            mage.game.Seat given = table.getNextAvailableSeat(kind) == null ? java.util.Arrays.stream(table.getSeats())
+                    .filter(s -> s.getPlayer() == null).findFirst().orElse(null) : null;
+            PlayerType before = given == null ? null : given.getPlayerType();
+            if (given != null) given.setPlayerType(kind);
+            boolean ok = false;
+            try {
+                ok = server.roomJoinTable(sessionId, mainRoom(), tableId, name, kind, skill, DeckSupport.forType(deck, table.getDeckType()), "");
+            } finally {
+                if (!ok && given != null) given.setPlayerType(before);
+            }
+            return ok;
+        }
+    }
+
+    /** See DeckSupport.forType; a table of another server keeps the deck as it is. */
+    private DeckCardLists forTable(UUID tableId, DeckCardLists deck) {
+        mage.game.Table table = remote == null ? managers.tableManager().getTable(tableId) : null;
+        return table == null ? deck : DeckSupport.forType(deck, table.getDeckType());
+    }
+
+    /** Between the games of a match the page sends cards only: the name, a Tiny Leaders deck's leader, stays the one it had. */
+    private void keepDeckName(UUID tableId, DeckCardLists lists) {
+        mage.game.Table table = remote == null ? managers.tableManager().getTable(tableId) : null;
+        if (table == null || table.getMatch() == null) return;
+        table.getMatch().getPlayers().stream().filter(p -> p.getName().equals(userName) && p.getDeck() != null).findFirst()
+                .ifPresent(p -> lists.setName(p.getDeck().getName()));
     }
 
     private static DeckCardLists deckOrFail(String text) throws Exception {

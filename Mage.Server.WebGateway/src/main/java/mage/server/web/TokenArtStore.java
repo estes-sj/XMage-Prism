@@ -55,7 +55,7 @@ final class TokenArtStore {
     static synchronized List<Dto.TokenArt> list(String owner) throws IOException {
         List<Dto.TokenArt> out = new ArrayList<>();
         for (Art a : index().arts()) {
-            if (a.owner().equals(owner)) {
+            if (a.owner().equalsIgnoreCase(owner)) {
                 out.add(new Dto.TokenArt(a.id(), a.name(), a.created()));
             }
         }
@@ -83,7 +83,7 @@ final class TokenArtStore {
             throw new IllegalArgumentException("Only PNG, JPEG, GIF and WebP pictures can be uploaded.");
         }
         Index index = index();
-        if (index.arts().stream().filter(a -> a.owner().equals(owner)).count() >= MAX_PER_USER) {
+        if (index.arts().stream().filter(a -> a.owner().equalsIgnoreCase(owner)).count() >= MAX_PER_USER) {
             throw new IllegalArgumentException("You have " + MAX_PER_USER + " token pictures. Delete one first.");
         }
         if (index.arts().size() >= MAX_TOTAL) {
@@ -103,7 +103,7 @@ final class TokenArtStore {
         Index index = index();
         List<Art> arts = new ArrayList<>(index.arts());
         for (Art a : index.arts()) {
-            if (a.id() == id && a.owner().equals(owner)) {
+            if (a.id() == id && a.owner().equalsIgnoreCase(owner)) {
                 arts.remove(a);
                 save(new Index(index.next(), arts));
                 Files.deleteIfExists(dir.resolve(a.id() + "." + a.type()));
@@ -128,11 +128,8 @@ final class TokenArtStore {
 
     private static Index index() throws IOException {
         Path f = dir.resolve("index.json");
-        if (!Files.exists(f)) {
-            return new Index(1, new ArrayList<>());
-        }
-        return Json.MAPPER.readValue(f.toFile(), new TypeReference<Index>() {
-        });
+        return Json.load(f, new TypeReference<Index>() {
+        }, new Index(1, new ArrayList<>()));
     }
 
     private static void save(Index index) throws IOException {

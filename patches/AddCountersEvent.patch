@@ -1,0 +1,14 @@
+diff --git a/Mage/src/main/java/mage/game/events/AddCountersEvent.java b/Mage/src/main/java/mage/game/events/AddCountersEvent.java
+index 9e4b14d..33161a9 100644
+--- a/Mage/src/main/java/mage/game/events/AddCountersEvent.java
++++ b/Mage/src/main/java/mage/game/events/AddCountersEvent.java
+@@ -20,7 +20,8 @@ import java.util.UUID;
+  */
+ public class AddCountersEvent extends GameEvent {
+ 
+-    public static final class CounterEntry {
++    // fork fix: a saved game holds its events, and one entry that cannot be written lost the whole replay
++    public static final class CounterEntry implements java.io.Serializable {
+         private final Counter counter;
+         private final UUID playerId;
+         private final Ability source;

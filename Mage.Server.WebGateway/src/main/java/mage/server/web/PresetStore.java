@@ -21,7 +21,7 @@ final class PresetStore {
     static final int MAX_PRESETS = 20;
     private static final int MAX_NAME = 40;
     private static final int MAX_DATA = 200_000;
-    private static final Path DIR = Paths.get("saved", "presets");
+    static final Path DIR = Paths.get("saved", "presets");
 
     private PresetStore() {
     }
@@ -36,11 +36,8 @@ final class PresetStore {
 
     static synchronized List<Dto.Preset> list(String user) throws IOException {
         Path f = file(user);
-        if (!Files.exists(f)) {
-            return new ArrayList<>();
-        }
-        return Json.MAPPER.readValue(f.toFile(), new TypeReference<List<Dto.Preset>>() {
-        });
+        return Json.load(f, new TypeReference<List<Dto.Preset>>() {
+        }, new ArrayList<>());
     }
 
     /** Saves under the name, replacing a preset of that name. */

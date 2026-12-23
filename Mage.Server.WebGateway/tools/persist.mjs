@@ -10,7 +10,7 @@ const file = process.env.PERSIST_FILE ?? 'persist.json';
 const http = url.replace(/^ws/, 'http').replace(/\/ws$/, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (m) => { console.error('FAIL:', m); process.exit(1); };
-const IMG = 'https://cards.scryfall.io/normal/front/e/6/e6e5d1b4-d6a5-41ca-8f0b-0ca4c3cfb6ca.jpg';
+const IMG = 'https://cards.scryfall.io/normal/front/5/9/59fa8e8d-bcb8-47bf-b71a-df11c8d0f2c9.jpg';
 
 if (step === 'before') {
   const name = 'Keep' + (Date.now() % 1e6);

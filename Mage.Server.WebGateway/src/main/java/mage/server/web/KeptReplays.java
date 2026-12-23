@@ -36,8 +36,8 @@ final class KeptReplays {
     private static Map<String, Set<String>> load() throws IOException {
         if (cache == null || !dir().equals(cachedFor)) {
             Path f = dir().resolve("kept.json");
-            cache = Files.exists(f) ? Json.MAPPER.readValue(f.toFile(), new TypeReference<LinkedHashMap<String, Set<String>>>() {
-            }) : new LinkedHashMap<>();
+            cache = Json.loadShared(f, new TypeReference<LinkedHashMap<String, Set<String>>>() {
+            }, new LinkedHashMap<>());
             cachedFor = dir();
         }
         return cache;
@@ -65,7 +65,7 @@ final class KeptReplays {
         Map<String, Set<String>> kept = load();
         Set<String> names = kept.getOrDefault(matchId, new TreeSet<>());
         if (on) {
-            if (of(user).size() >= MAX_PER_PLAYER) {
+            if (!names.contains(user) && of(user).size() >= MAX_PER_PLAYER) {
                 throw new IllegalArgumentException("You keep " + MAX_PER_PLAYER + " replays already. Take a star off one first.");
             }
             if (names.isEmpty() && kept.size() >= MAX_ALL) {

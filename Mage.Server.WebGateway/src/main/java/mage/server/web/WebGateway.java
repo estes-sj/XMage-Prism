@@ -91,6 +91,14 @@ public final class WebGateway {
             ctx.header("X-Content-Type-Options", "nosniff");
             ctx.header("Referrer-Policy", "strict-origin-when-cross-origin");
         });
+        if (!clientDir.isEmpty()) {
+            // a script of an older build: without this the start page answers for it, and a proxy may keep that
+            app.before("/assets/*", ctx -> {
+                if (!new File(clientDir, ctx.path()).isFile()) {
+                    throw new io.javalin.http.NotFoundResponse();
+                }
+            });
+        }
         app.get("/healthz", ctx -> ctx.result("ok"));
         // what the page needs to know about its surroundings: where the documentation is served, 0 for nowhere
         // and where else a player may sign in: another XMage Prism (HOSTED_URL, a link) and other XMage servers (RemoteServers)
@@ -106,7 +114,7 @@ public final class WebGateway {
         app.post("/client-error", ctx -> {
             java.net.InetAddress peer = java.net.InetAddress.getByName(ctx.req().getRemoteAddr());
             try {
-                ClientErrors.add(ctx.body(), WebSession.clientIp(peer, ctx.header("CF-Connecting-IP"), ctx.header("X-Forwarded-For")));
+                ClientErrors.add(ctx.body(), WebSession.network(WebSession.clientIp(peer, ctx.header("CF-Connecting-IP"), ctx.header("X-Forwarded-For"))));
                 ctx.status(204);
             } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
                 ctx.status(400);
@@ -152,8 +160,14 @@ public final class WebGateway {
                     session.close();
                 }
             });
-            ws.onError(ctx -> logger.warn("web socket error", ctx.error()));
+            // a phone that loses its signal ends here too: one line, not a stack trace each
+            ws.onError(ctx -> logger.info("web socket error: " + ctx.error()));
         });
+
+        // read once in the background, so the first person to search does not wait for it
+        Thread names = new Thread(CardSearch::warm, "web-gateway-card-names");
+        names.setDaemon(true);
+        names.start();
 
         // save each running game's board every turn, so a game survives a restart, see GameSnapshots
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {

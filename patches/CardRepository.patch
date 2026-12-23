@@ -1,0 +1,22 @@
+diff --git a/Mage/src/main/java/mage/cards/repository/CardRepository.java b/Mage/src/main/java/mage/cards/repository/CardRepository.java
+index 4c54e34..139a88f 100644
+--- a/Mage/src/main/java/mage/cards/repository/CardRepository.java
++++ b/Mage/src/main/java/mage/cards/repository/CardRepository.java
+@@ -640,11 +640,12 @@ public enum CardRepository {
+ 
+                 if (results.isEmpty()) {
+                     // Nothing found when looking for main name, try looking under the other names
+-                    queryBuilder.where()
+-                            .eq("flipCardName", new SelectArg(name)).or()
+-                            .eq("spellOptionCardName", new SelectArg(name)).or()
+-                            .eq("doubleFacedSecondSideName", new SelectArg(name));
+-                    results = cardsDao.query(queryBuilder.prepare());
++                    // fork fix: one query for each indexed column. As one query with "or" the database read every card, so each
++                    // unknown name took most of a second, and all other card lookups of the server waited for it
++                    for (String field : Arrays.asList("flipCardName", "spellOptionCardName", "doubleFacedSecondSideName")) {
++                        queryBuilder.where().eq(field, new SelectArg(name));
++                        results.addAll(cardsDao.query(queryBuilder.prepare()));
++                    }
+                 } else {
+                     // Check that a full card was found and not a SplitCardHalf
+                     // Can be caused by searching for "Fire" instead of "Fire // Ice"
