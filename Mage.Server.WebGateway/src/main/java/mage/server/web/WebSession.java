@@ -380,7 +380,9 @@ final class WebSession {
                     // Zed is registered, so zed would look like Zed to the other players
                     throw new IllegalArgumentException("That name is too close to a registered name. Choose another.");
                 }
-                if (account != null) {
+                if (account == null) {
+                    RecoveryStore.refuseLost(user);
+                } else {
                     if (password.isEmpty()) {
                         throw new IllegalArgumentException("This name is registered. Enter its password.");
                     }
@@ -442,6 +444,7 @@ final class WebSession {
                             || managers.userManager().getUserByName(user).isPresent()) {
                         throw new IllegalArgumentException("That name is taken.");
                     }
+                    RecoveryStore.refuseLost(user);
                     AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
                 }
                 // shown once, it is the only way back in when the password is forgotten
