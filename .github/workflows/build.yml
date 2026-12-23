@@ -133,6 +133,12 @@ jobs:
         with:
           name: image
           path: ${{ runner.temp }}
+      # servers may already run a released version: the same tag pushed again must not put another image under it
+      - name: Check that the release does not exist yet
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$GITHUB_REF_NAME is released already, use the next version"; exit 1
+          fi
       - name: Publish the tested image
         run: |
           docker load -i "$RUNNER_TEMP/image.tar"
