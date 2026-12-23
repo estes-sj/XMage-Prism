@@ -1,8 +1,8 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index 69ab32fda8..456401d73e 100644
+index 69ab32f..61b2cf6 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
-@@ -502,7 +502,16 @@ public class GameController implements GameCallback {
+@@ -502,7 +502,18 @@ public class GameController implements GameCallback {
          }
          managerFactory.userManager().getUser(userId).ifPresent(user -> {
              GameSessionWatcher gameWatcher = new GameSessionWatcher(managerFactory.userManager(), userId, game, false);
@@ -12,6 +12,8 @@ index 69ab32fda8..456401d73e 100644
 +            // default one if the game thread changed the state under us
 +            GameView now;
 +            try {
++                // else the clocks are those of the last update, minutes ago when someone thinks for long
++                updatePriorityTimers();
 +                now = GameSessionWatcher.generateDefaultGameViewForWatcher(game);
 +            } catch (RuntimeException e) {
 +                now = this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID);
@@ -20,7 +22,7 @@ index 69ab32fda8..456401d73e 100644
              final Lock w = gameWatchersLock.writeLock();
              w.lock();
              try {
-@@ -559,6 +568,8 @@ public class GameController implements GameCallback {
+@@ -559,6 +570,8 @@ public class GameController implements GameCallback {
          switch (playerAction) {
              case UNDO:
                  game.undo(getPlayerId(userId));
@@ -29,7 +31,7 @@ index 69ab32fda8..456401d73e 100644
                  break;
              case ROLLBACK_TURNS: // basic request of a player to rollback
                  if (data instanceof Integer) {
-@@ -859,6 +870,13 @@ public class GameController implements GameCallback {
+@@ -859,6 +872,13 @@ public class GameController implements GameCallback {
          }
      }
  
@@ -43,7 +45,7 @@ index 69ab32fda8..456401d73e 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1054,7 +1072,22 @@ public class GameController implements GameCallback {
+@@ -1054,7 +1074,22 @@ public class GameController implements GameCallback {
      }
  
      public boolean saveGame() {

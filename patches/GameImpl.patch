@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameImpl.java b/Mage/src/main/java/mage/game/GameImpl.java
-index 563c72ef8b..3e264bdb34 100644
+index b78dcef..dbefbed 100644
 --- a/Mage/src/main/java/mage/game/GameImpl.java
 +++ b/Mage/src/main/java/mage/game/GameImpl.java
 @@ -327,6 +327,11 @@ public abstract class GameImpl implements Game {
@@ -14,7 +14,7 @@ index 563c72ef8b..3e264bdb34 100644
      @Override
      public UUID getId() {
          return id;
-@@ -890,6 +895,10 @@ public abstract class GameImpl implements Game {
+@@ -899,6 +904,10 @@ public abstract class GameImpl implements Game {
          if (bookmark) {
              bookmarkStates.save(state);
          } else if (!simulation && saveGame && gameStates != null) {
@@ -25,7 +25,20 @@ index 563c72ef8b..3e264bdb34 100644
              gameStates.save(state);
          }
      }
-@@ -991,6 +1000,21 @@ public abstract class GameImpl implements Game {
+@@ -945,7 +954,11 @@ public abstract class GameImpl implements Game {
+         } else {
+             // concede for another player
+             // allow current player to continue and check concede on any next priority
+-            currentPriorityPlayer.signalPlayerConcede(false);
++            // fork fix: unless nobody is left to play against. The winner's open question kept the game going until they
++            // answered it: the one who conceded saw nothing happen, and when the winner's clock ran out it was a draw
++            long stillPlaying = state.getPlayers().values().stream()
++                    .filter(p -> !p.hasLeft() && !p.hasLost() && !concedingPlayers.contains(p.getId())).count();
++            currentPriorityPlayer.signalPlayerConcede(stillPlaying <= 1);
+         }
+ 
+         // game thread can call concede directly
+@@ -1000,6 +1013,21 @@ public abstract class GameImpl implements Game {
              }
          }
  
@@ -47,7 +60,7 @@ index 563c72ef8b..3e264bdb34 100644
          // stop on no more active players
          boolean noMorePlayers = remainingPlayers <= 1 || numLosers >= state.getPlayers().size() - 1;
          if (noMorePlayers) {
-@@ -1108,6 +1132,12 @@ public abstract class GameImpl implements Game {
+@@ -1117,6 +1145,12 @@ public abstract class GameImpl implements Game {
      public void cleanUp() {
          gameCards.clear();
          meldCards.clear();
@@ -60,7 +73,7 @@ index 563c72ef8b..3e264bdb34 100644
      }
  
      @Override
-@@ -1345,6 +1375,17 @@ public abstract class GameImpl implements Game {
+@@ -1354,6 +1388,17 @@ public abstract class GameImpl implements Game {
              }
          });
  
@@ -78,7 +91,7 @@ index 563c72ef8b..3e264bdb34 100644
          //20091005 - 103.1
          if (!gameOptions.skipInitShuffling) { //don't shuffle in test mode for card injection on top of player's libraries
              for (Player player : state.getPlayers().values()) {
-@@ -1837,6 +1878,8 @@ public abstract class GameImpl implements Game {
+@@ -1846,6 +1891,8 @@ public abstract class GameImpl implements Game {
          int priorityErrorsCount = 0;
          infiniteLoopCounter = 0;
          int rollbackBookmarkOnPriorityStart = 0;
@@ -87,7 +100,7 @@ index 563c72ef8b..3e264bdb34 100644
          clearAllBookmarks();
          try {
              applyEffects();
-@@ -1864,12 +1907,15 @@ public abstract class GameImpl implements Game {
+@@ -1873,12 +1920,15 @@ public abstract class GameImpl implements Game {
                                  if (state.getStack().isEmpty()) {
                                      resetLKI();
                                  }
@@ -105,7 +118,7 @@ index 563c72ef8b..3e264bdb34 100644
                                      if (executingRollback()) {
                                          return;
                                      }
-@@ -1891,6 +1937,7 @@ public abstract class GameImpl implements Game {
+@@ -1900,6 +1950,7 @@ public abstract class GameImpl implements Game {
                              if (!state.getStack().isEmpty()) {
                                  //20091005 - 115.4
                                  resolve();
@@ -113,7 +126,7 @@ index 563c72ef8b..3e264bdb34 100644
                                  checkConcede();
                                  applyEffects();
                                  state.getPlayers().resetPassed();
-@@ -1926,6 +1973,7 @@ public abstract class GameImpl implements Game {
+@@ -1935,6 +1986,7 @@ public abstract class GameImpl implements Game {
                          // rollback to prev state
                          GameState restoredState = restoreState(rollbackBookmarkOnPriorityStart, "Game error: " + e);
                          rollbackBookmarkOnPriorityStart = 0;
@@ -121,7 +134,7 @@ index 563c72ef8b..3e264bdb34 100644
                          if (restoredState != null) {
                              this.informPlayers(String.format("Auto-restored to %s due game error: %s", restoredState, e));
                          } else {
-@@ -4347,7 +4395,8 @@ public abstract class GameImpl implements Game {
+@@ -4362,7 +4414,8 @@ public abstract class GameImpl implements Game {
  
      @Override
      public void saveRollBackGameState() {

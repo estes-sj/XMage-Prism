@@ -269,6 +269,27 @@ let finished;
   check('twenty people search at once', all.every((r) => r.ok && r.ms < 10000), Math.max(...all.map((r) => r.ms)) + ' ms');
 }
 
+// ---- 13. conceding while the other player is being asked ----
+{
+  const pair = [await guest('cona' + stamp), await guest('conb' + stamp)], deckText = '60 Mountain';
+  const made = await pair[0].call('createTable', { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText, seats: ['HUMAN'], vsAi: false, timeLimit: 'MIN___5' });
+  await pair[1].call('joinTable', { tableId: made.value.table.id, deckText });
+  await pair[0].call('startMatch', { tableId: made.value.table.id });
+  const gameId = (await until(() => pair[0].of('START_GAME')[0])).payload.gameId;
+  for (const p of pair) await p.call('gameJoin', { gameId });
+  // whoever is asked for the starting player holds the game up; the other one gives in
+  const asked = await until(() => pair.find((p) => p.events.some((e) => /^GAME_(ASK|TARGET|SELECT)$/.test(e.type))));
+  const quitter = pair.find((p) => p !== asked);
+  await sleep(3000);
+  const late = await guest('late' + stamp);
+  await late.call('gameWatchStart', { gameId });
+  const view = await until(() => late.events.filter((e) => e.payload?.game?.players).at(-1), 5000);
+  check('a late watcher sees the clocks as they are', view?.payload.game.players.some((p) => p.timeLeftSeconds < 300), JSON.stringify(view?.payload.game.players.map((p) => p.timeLeftSeconds)));
+  await quitter.call('playerAction', { gameId, action: 'CONCEDE' });
+  const over = await until(() => asked.of('GAME_OVER')[0] && quitter.of('GAME_OVER')[0], 5000);
+  check('a concession ends the game at once, whoever is being asked', over?.payload.message.includes(asked.name), over?.payload.message ?? 'nobody was told');
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');
