@@ -26,15 +26,15 @@ function AccountSection({ onAccount }: { onAccount?: () => void }) {
           <p className="muted small-text">
             {registered
               ? 'This name is yours: your decks and settings are kept on the server.'
-              : 'Anyone can take this name when you leave. To keep it, sign out, then sign in with a password and tick “Register this name”.'}
+              : 'Anyone can take this name when you leave. Create an account to keep it, with your decks and record.'}
           </p>
         </div>
       </div>
-      <h3>{registered ? 'Password' : 'Once registered'}</h3>
+      <h3>Account</h3>
       <div className="acc-rows">
-        <span>Password and recovery code</span>
+        <span>{registered ? 'Password and recovery code' : 'Keep this name'}</span>
         <button disabled={!onAccount} onClick={onAccount}>
-          Change…
+          {registered ? 'Change…' : 'Create an account…'}
         </button>
         <span>Saved decks</span>
         <span>

@@ -6,6 +6,7 @@ import { imageCandidates } from '../images/resolver'
 import type { Card } from '../protocol/messages'
 import { defaultGatewayUrl } from '../net/gateway'
 import { ForgotPassword } from './Account'
+import { savedSignIn, tabFree, tokenFor } from '../lib/signIn'
 import { humanPass, useStore } from '../state/store'
 import { useDecks } from '../lib/savedDecks'
 
@@ -78,6 +79,8 @@ function CardWall() {
 }
 
 const PW_KEY = 'xmage.pwOpen'
+/** a saved sign-in is used by itself once per visit, not again after signing out */
+let arrived = false
 
 export function Login() {
   const docs = useDocsUrl()
@@ -94,6 +97,7 @@ export function Login() {
     wasBusy.current = busy
   }, [busy])
   const [name, setName] = useState(savedName)
+  const [stay, setStay] = useState(false)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
   const turnstileKey = useTurnstileKey()
@@ -101,7 +105,7 @@ export function Login() {
   // a token works once, so every try gets a fresh widget
   const [tries, setTries] = useState(0)
   // a pass from an earlier check stands in for the widget; a refused sign-in drops it, and the widget comes back
-  const checking = !!turnstileKey && !humanPass()
+  const checking = !!turnstileKey && !humanPass() && !(!password && tokenFor(name))
   // a press before the check is done waits for it and then signs in by itself, instead of failing or doing nothing
   const [waiting, setWaiting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -127,6 +131,12 @@ export function Login() {
     }
   }
   const [forgot, setForgot] = useState(false)
+  useEffect(() => {
+    if (arrived) return
+    arrived = true
+    const saved = savedSignIn()
+    if (saved) void tabFree().then((free) => free && useStore.getState().status === 'idle' && connect(defaultGatewayUrl(), saved.name))
+  }, [connect])
   const places = useSignInPlaces()
   const hosted = elsewhere(places.hostedUrl)
   const [picked, setPicked] = useState(savedServer)
@@ -201,14 +211,14 @@ export function Login() {
               // not remembering the name is fine
             }
             const token = turnstile || undefined
-            void (creating ? register(defaultGatewayUrl(), name, password, token) : connect(defaultGatewayUrl(), name, password, remote, token)).then((ok) => {
+            void (creating ? register(defaultGatewayUrl(), name, password, token, stay) : connect(defaultGatewayUrl(), name, password, remote, token, stay)).then((ok) => {
               // the decks made as a guest come along to the new account
               if (ok && creating) {
                 const decks = useDecks.getState()
                 void decks.refresh().then(decks.upload).catch(() => undefined) // the Decks page offers what is left
               }
               if (ok && !creating && password && !remote && !useStore.getState().registered) {
-                useStore.setState({ error: `Nobody has registered “${name}”, so you are here as a guest and your decks stay in this browser. To keep them in an account, sign out and tick “Register this name with that password”.` })
+                useStore.setState({ error: `Nobody has registered “${name}”, so you are here as a guest and your decks stay in this browser. To keep them in an account, open the menu under your name and choose Create an account.` })
               }
               setTurnstile('')
               setTries((t) => t + 1)
@@ -240,6 +250,11 @@ export function Login() {
                 {!remote && (
                   <label className="row check">
                     <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
+                  </label>
+                )}
+                {!remote && (
+                  <label className="row check" title="Not on a computer you share. Signing out ends it.">
+                    <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /> Stay signed in on this device
                   </label>
                 )}
                 {!remote && (

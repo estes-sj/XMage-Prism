@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test'
+import { type Page, type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
 
@@ -189,4 +189,97 @@ test('the Decks page offers the decks that are only in this browser', async ({ p
   await page.getByTestId('decks-offer').getByRole('button', { name: 'Copy to my account' }).click()
   await expect(page.getByTestId('decks-offer')).toHaveCount(0)
   await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+})
+
+async function passwordIn(page: Page, name: string, password: string, stay: boolean) {
+  await page.goto('/')
+  await page.getByPlaceholder('Pick any name').fill(name)
+  const pw = page.getByPlaceholder('only if the name is registered')
+  if (!(await pw.isVisible())) await page.getByText('I have a registered name').click()
+  await pw.fill(password)
+  if (stay) await page.getByLabel('Stay signed in on this device').check()
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+}
+
+test('a guest creates an account in the lobby, stays signed in after a reload, and signing out ends that', async ({ page }) => {
+  const sockets: { page: WebSocketRoute; server: WebSocketRoute }[] = []
+  await page.routeWebSocket(/\/ws$/, (ws) => sockets.push({ page: ws, server: ws.connectToServer() }))
+  const name = uniqueName('new')
+  await login(page, name)
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  await page.getByTestId('shelf').getByRole('button', { name: 'Save a copy' }).first().click()
+  await expect(page.getByText('is in your decks now')).toBeVisible()
+  await page.getByTestId('user-menu').click()
+  await page.getByTestId('create-account-button').click()
+  const dialog = page.getByTestId('create-account')
+  await dialog.getByLabel('Password').fill('goblin-king-1')
+  await dialog.getByLabel('Stay signed in on this device').check()
+  await dialog.getByRole('button', { name: 'Create account' }).click()
+  await page.getByTestId('recovery-saved').check()
+  await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByTestId('account')).toHaveCount(0)
+  await page.getByRole('button', { name: /^All/ }).click()
+  await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('goblin-king-1')
+
+  for (let i = 0; i < 2; i++) {
+    await page.reload()
+    await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+  }
+  // the connection drops with no password in the page: the saved sign-in brings it back
+  const before = sockets.length
+  await sockets[before - 1].server.close()
+  await sockets[before - 1].page.close()
+  await expect.poll(() => sockets.length).toBeGreaterThan(before)
+  await expect(page.getByText(/Reconnecting|connection was lost/i)).toHaveCount(0)
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+
+  await signOut(page)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+  await page.waitForTimeout(2000)
+  await expect(page.getByText(`Signed in as ${name}`)).toHaveCount(0)
+})
+
+test('without the tick a reload asks for the password again', async ({ page }) => {
+  await register(page, uniqueName('nos'), 'goblin-king-1')
+  await page.reload()
+  await page.waitForTimeout(2000)
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+})
+
+test('a second tab waits, and signing out everywhere else ends the other browser for good', async ({ page, browser }) => {
+  const name = uniqueName('two')
+  await register(page, name, 'goblin-king-1')
+  await signOut(page)
+  await passwordIn(page, name, 'goblin-king-1', true)
+  const tab = await page.context().newPage()
+  await tab.goto('/')
+  await tab.waitForTimeout(2500)
+  await expect(tab.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+  // one press is enough, with no password
+  await tab.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(tab.getByText(`Signed in as ${name}`)).toBeAttached()
+  await page.close()
+
+  const other = await browser.newContext()
+  const p = await other.newPage()
+  await passwordIn(p, name, 'goblin-king-1', true)
+  await p.getByTestId('user-menu').click()
+  await p.getByTestId('account-button').click()
+  await p.getByRole('button', { name: 'Sign out everywhere else' }).click()
+  await expect(p.getByText('only this browser is signed in')).toBeVisible()
+  await expect(tab.getByRole('alert')).toContainText('signed out from another browser')
+  await expect(tab.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+  // a browser that was closed at the time finds out on its next visit, and forgets the token
+  await tab.evaluate((name) => localStorage.setItem('xmage.signIn', JSON.stringify({ name, token: 'ended' })), name)
+  await tab.reload()
+  await expect(tab.getByRole('alert')).toContainText('saved sign-in has ended')
+  expect(await tab.evaluate(() => localStorage.getItem('xmage.signIn'))).toBeNull()
+  await p.reload()
+  await expect(p.getByText(`Signed in as ${name}`)).toBeAttached()
+  await other.close()
 })

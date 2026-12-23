@@ -42,7 +42,7 @@ export function RecordPage() {
         <p>
           {remote
             ? 'Your record counts games on this server. Games on another XMage server are not in it.'
-            : 'A guest name is free for anyone to take, so it has no record. Sign out, then sign in with a password and tick “Register this name”: from then on your games, decks and best moments are kept here.'}
+            : 'A guest name is free for anyone to take, so it has no record. Create an account from the menu under your name: from then on your games, decks and best moments are kept here.'}
         </p>
       </section>
     )

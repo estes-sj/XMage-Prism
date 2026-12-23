@@ -34,9 +34,9 @@ export class GatewayClient {
   private nextId = 1
 
   private readonly onEnvelope: (envelope: Envelope) => void
-  private readonly onStatus: (status: ConnectionStatus) => void
+  private readonly onStatus: (status: ConnectionStatus, code?: number) => void
 
-  constructor(onEnvelope: (envelope: Envelope) => void, onStatus: (status: ConnectionStatus) => void) {
+  constructor(onEnvelope: (envelope: Envelope) => void, onStatus: (status: ConnectionStatus, code?: number) => void) {
     this.onEnvelope = onEnvelope
     this.onStatus = onStatus
   }
@@ -59,11 +59,11 @@ export class GatewayClient {
         if (this.socket === socket) this.onStatus('closed')
         unreachable()
       }
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         unreachable()
         if (this.socket !== socket) return
         this.socket = null
-        this.onStatus('closed')
+        this.onStatus('closed', event?.code)
         for (const p of this.pending.values()) (clearTimeout(p.timer), p.reject(new Error('Connection closed')))
         this.pending.clear()
       }
