@@ -63,7 +63,7 @@ Then open <http://localhost:8080>.
 - Optional settings (ports, memory, feedback webhook, admin password, deck suggestions, Turnstile, other servers, outside bots) go in `.env`: copy
   [`.env.example`](.env.example) and see [Running with Docker](https://estes-sj.github.io/XMage-Prism/Guide-Running-with-Docker).
 
-The login page also links to an offline demo that needs no server.
+The sign-in page also links to an offline demo that needs no server.
 
 ## What is in this repository
 
