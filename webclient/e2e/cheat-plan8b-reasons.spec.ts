@@ -23,6 +23,29 @@ test('a card that cannot be played says why, and a mode without a target stays i
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/reasons.png` })
 })
 
+test('on a phone the reason a card cannot be played shows whole, upright and sideways', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seed(page, 't8b-reasons')
+  for (const [width, height] of [[390, 844], [844, 390], [667, 375]]) {
+    await page.setViewportSize({ width, height })
+    await expect(page.locator('.phone')).toBeVisible()
+    await page.mouse.move(1, 1)
+    const id = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.hand.find((c: any) => c.name === 'Craterhoof Behemoth').id as string)
+    await storeCall(page, 'whyNot', id)
+    const hint = page.locator('.phone .ph-act [data-testid=prompt-hint]')
+    await expect(hint).toContainText('You can make 6 mana now')
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/reason-${width}.png` })
+    // the text's own boxes, cut or not, against the frame around it and the screen
+    const out = await hint.evaluate((el) => {
+      const box = el.closest('.prompt-sub')!.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return [...range.getClientRects()].filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.right > innerWidth || r.top < 0).length
+    })
+    expect(out, `${width}x${height}`).toBe(0)
+  }
+})
+
 const untapped = (page: Page) =>
   page.evaluate(() => {
     const s = (globalThis as any).__xmageStore.getState().game.state

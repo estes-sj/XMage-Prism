@@ -505,6 +505,8 @@ body:has(.phone):has(.coach) .phone .ph-stack {
 }
 .phone .ph-act .prompt .prompt-sub > .prompt-hint {
   display: inline;
+  overflow: visible;
+  white-space: normal;
 }
 /* on an opponent's turn the badge needs the room: the frame's colour and the bar above say whose turn it is */
 @media (max-width: 1500px) {

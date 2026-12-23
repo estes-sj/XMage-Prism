@@ -39,6 +39,7 @@ export const CHANGES: Version[] = [
       fix('Leaving a game, or losing it, while two or more computers still play no longer names one of them the winner'),
       fix('At a round table of six every opponent’s box shows the name beside the life total and all of its counts'),
       feature('A screen reader now says whose turn begins and every life total that changes'),
+      fix('On a phone, the line that says why a card cannot be played shows whole; its end was cut off'),
       fix('On a phone, a replay\'s buttons and its line fit the screen; Previous and Stop replay lay under your own panel'),
       fix('The small links on the sign-in page are easier to hit with a thumb'),
       fix('A decklist from Arena read from a .txt file finds its cards; each line was reported as a card XMage does not have'),
