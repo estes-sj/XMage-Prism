@@ -332,9 +332,29 @@ final class WebSession {
         return message == null || message.isEmpty() || JAVA_TEXT.matcher(message).find() ? fallback : message;
     }
 
+    private volatile long lastMove = System.nanoTime();
+
+    private static final java.util.Set<String> MOVES = java.util.Set.of("createTable", "joinTable", "startMatch", "rematch", "gameJoin",
+            "deckSave", "deckSubmit", "boardRestore", "chatSend", "react", "point", "diceRoll", "toyAdd", "toyMove", "toyUpdate", "toyRemove");
+
+    /** What a person does at a table, not what an open page asks for by itself. */
+    static boolean isMove(String type) {
+        return type.startsWith("player") || MOVES.contains(type);
+    }
+
+    /** Seconds since this player last did something, for the check before an update. */
+    private static long idleSecs(String name) {
+        long now = System.nanoTime();
+        return WebGateway.sessions.values().stream().filter(s -> s.remote == null && name.equals(s.userName))
+                .mapToLong(s -> (now - s.lastMove) / 1_000_000_000L).min().orElse(0);
+    }
+
     private void handle(String id, String type, JsonNode payload) throws Exception {
         if (userName.isEmpty() && !SIGNED_OUT.contains(type)) {
             throw new IllegalArgumentException("Log in first.");
+        }
+        if (isMove(type)) {
+            lastMove = System.nanoTime();
         }
         if (bot && type.startsWith("player")) {
             // an answer: the game moves on, so the copies made for this question are stale
@@ -946,7 +966,7 @@ final class WebSession {
                 List<Dto.RoomUser> users = new ArrayList<>();
                 for (mage.view.RoomUsersView view : server.roomGetUsers(mainRoom())) {
                     for (mage.view.UsersView u : view.getUsersView()) {
-                        users.add(ViewMapper.roomUser(u));
+                        users.add(ViewMapper.roomUser(u, idleSecs(u.getUserName())));
                     }
                 }
                 reply(id, p -> p.set("users", Json.MAPPER.valueToTree(users)));

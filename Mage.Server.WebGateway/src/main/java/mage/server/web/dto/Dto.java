@@ -223,8 +223,8 @@ public final class Dto {
     public record TableEvent(String roomId, String tableId, String parentTableId, String gameId, String playerId, boolean flag) {
     }
 
-    /** A user in the lobby, from the room's user list. */
-    public record RoomUser(String name, String flag, String matchHistory, int matchQuitRatio, String infoGames, String infoPing, int generalRating, int constructedRating, int limitedRating) {
+    /** A user in the lobby, from the room's user list. idleSecs: since their last move, 0 while their connection is lost (the seat has its own limit). */
+    public record RoomUser(String name, String flag, String matchHistory, int matchQuitRatio, String infoGames, String infoPing, int generalRating, int constructedRating, int limitedRating, long idleSecs) {
     }
 
     /** A deck a registered player keeps on the server, its text in the .dck format so printings survive. */

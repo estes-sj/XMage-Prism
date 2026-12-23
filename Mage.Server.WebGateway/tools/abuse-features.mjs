@@ -375,6 +375,18 @@ let finished;
   check('the newest of many sign-ins works', (await by(other.name, last.token)).r.value?.connected);
 }
 
+// 18. the player list says how long somebody did nothing (the check before an update reads it): an open page does not count
+{
+  const c = await guest('idle' + stamp);
+  const idle = async () => (await c.call('roomUsers')).value?.users?.find((u) => u.name === c.name)?.idleSecs;
+  for (let i = 0; i < 6 && (await idle()) === undefined; i++) await sleep(1500);
+  await sleep(3000);
+  const before = await idle();
+  await c.call('playerBoolean', { gameId: uuid(), value: true });
+  const after = await idle();
+  check('asking for the list does not count as a move, an answer does', before >= 3 && after < before, `${before} then ${after}`);
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');

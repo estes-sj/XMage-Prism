@@ -476,6 +476,7 @@ export interface RoomUser {
     generalRating: number;
     constructedRating: number;
     limitedRating: number;
+    idleSecs: number;
 }
 
 export interface SavedDeck {
