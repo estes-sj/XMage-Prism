@@ -155,7 +155,6 @@ test('decks made as a guest come along when the name is registered, and follow i
 
   // a browser with nothing in it, as a private window: the account's deck is there
   const other = await browser.newContext()
-  await other.addInitScript(() => localStorage.setItem('xmage.setupDone', '1'))
   const p = await other.newPage()
   const signIn = async (who: string) => {
     await p.goto('/')
