@@ -30,6 +30,7 @@ export const CHANGES: Version[] = [
       fix('Hold a card on a phone held upright and its picture shows large with the text under it. It showed only a thin strip of text.'),
       fix('Damaged, full or blocked browser storage no longer keeps you out of the lobby or the deck editor'),
       fix('A big hand on a phone stays inside the screen: the last card of the fan was cut and the page could slide sideways'),
+      fix('In a low window and in the Compact layout, pointing the mouse at a card in your hand shows it large, and Z holds up that card. It showed no card, or an older one'),
       fix('Messages from the server, such as a wrong table password, show in the lobby too. They stayed hidden until your next game'),
       fix('An invite link opens the Tables page with your friend’s table in view. On a phone, or with filters left on, the table did not show at all'),
       fix('With no tables waiting, the list view on a phone shows the whole note and its buttons'),

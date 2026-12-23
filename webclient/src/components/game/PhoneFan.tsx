@@ -1,6 +1,7 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Card } from '../../protocol/messages'
+import { useHover } from '../../lib/hover'
 import { useStore } from '../../state/store'
 import { CardTile, type Highlight } from '../CardTile'
 
@@ -31,6 +32,9 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
   // a finger that ended a press must not also count as the click that raises the hand
   const pressed = useRef(false)
 
+  // the layout can change with the mouse still on the hand
+  useEffect(() => () => useHover.setState({ fan: null }), [])
+
   /** the card under this place: the one whose left edge is nearest on the left, the last covers the rest */
   const cardAt = (x: number) => {
     const cards = [...(ref.current?.querySelectorAll('.ph-fan-card') ?? [])].map((e) => e.getBoundingClientRect().left)
@@ -40,12 +44,21 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
     if (!hand.length || !e.isPrimary) return
     e.currentTarget.setPointerCapture(e.pointerId)
     start.current = { x: e.clientX, y: e.clientY, at: performance.now() }
+    useHover.getState().setHover(null) // the pressed card is shown large by the fan
     pressed.current = false
     setHeld({ index: cardAt(e.clientX), up: 0, x: e.clientX, moved: false })
     timer.current = window.setTimeout(() => setReading(true), TAP_MS)
   }
   const move = (e: PointerEvent) => {
     const from = start.current
+    // the cards take no pointer themselves, so in a small window the fan says which one a mouse is on
+    if (!from && e.pointerType === 'mouse') {
+      const id = hand[cardAt(e.clientX)]?.id ?? null
+      if (id !== useHover.getState().cardId) {
+        useHover.setState({ fan: ref.current!.getBoundingClientRect() })
+        useHover.getState().setHover(id)
+      }
+    }
     if (!from || !held) return
     const up = from.y - e.clientY
     const moved = held.moved || Math.hypot(e.clientX - from.x, up) > SLOP
@@ -88,6 +101,7 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
         onPointerMove={move}
         onPointerUp={() => end(true)}
         onPointerCancel={() => end(false)}
+        onPointerLeave={() => useHover.setState({ fan: null })}
         onContextMenu={(e) => e.preventDefault()}
         data-testid="ph-fan"
       >

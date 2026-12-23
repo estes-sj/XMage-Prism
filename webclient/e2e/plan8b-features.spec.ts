@@ -237,6 +237,37 @@ test('a watcher sees the looks both players chose, not their own', async ({ page
   await expect(page.locator('.seat.theirs').first()).toHaveAttribute('data-mat', 'frost')
 })
 
+for (const [where, width, height] of [['a low window', 800, 500], ['the Compact layout', 1360, 860]] as const) test(`in ${where} the mouse shows the card of the fan it is on, and Z holds up that one`, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { boardLayout: innerWidth > 1000 ? 'compact' : 'arena', animations: false } })))
+  await page.setViewportSize({ width, height })
+  await demo(page, 'board')
+  const cards = await page.locator('.ph-fan-card').evaluateAll((els) => els.map((e) => ({ name: (e.querySelector('.card-tile') as HTMLElement).dataset.name!, x: e.getBoundingClientRect().left + 4, y: e.closest('.ph-fan')!.getBoundingClientRect().top + 40 })))
+  expect(cards.length).toBeGreaterThan(6)
+  for (const at of [cards[0], cards[7], cards.at(-1)!]) {
+    await page.mouse.move(at.x, at.y)
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom').getByRole('img', { name: at.name, includeHidden: true }).first()).toBeVisible()
+    await page.keyboard.up('z')
+    // the large picture leaves the hand in sight
+    const large = (await page.getByTestId('inspector').boundingBox())!
+    const fan = (await page.getByTestId('ph-fan').boundingBox())!
+    expect(large.y + large.height <= fan.y || large.x >= fan.x + fan.width || large.x + large.width <= fan.x, `${at.name} beside the hand`).toBe(true)
+    expect(large.y).toBeGreaterThanOrEqual(0)
+    expect(large.x + large.width).toBeLessThanOrEqual(width)
+  }
+  if (process.env.SHOTS) await page.waitForTimeout(800).then(() => page.screenshot({ path: `${process.env.SHOTS}/fan-hover-${width}.png` }))
+  // off the hand nothing is pointed at any more
+  await page.mouse.move(width / 2, 6)
+  await expect(page.getByTestId('inspector')).toHaveCount(0)
+})
+
+test('the portrait frame another player earned shows at my table', async ({ page }) => {
+  await demo(page, 'board')
+  await change(page, "g.looks = Object.fromEntries(s.players.filter((p) => !p.you).map((p) => [p.name, { sleeve: '', mat: '', frame: 'streak' }]))")
+  await expect(page.locator('.seat.theirs [data-frame=streak]').first()).toBeVisible()
+  await expect(page.locator('.seat.mine [data-frame]')).toHaveCount(0)
+})
+
 test('a foil card shines on the flat board and only that card, until it is taken off', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { foils: ['Grizzly Bears'] } })))
   await demo(page, 'board')
