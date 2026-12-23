@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { editorLoad, editorMenu, login, uniqueName } from './helpers'
+import { concede, editorLoad, editorMenu, login, newDuel, uniqueName } from './helpers'
 
 // The deck editor at every size, and undo through a long run of changes (test plan 8, B3.1 and B3.3).
 
@@ -201,3 +201,54 @@ for (const format of ['xmage', 'arena', 'mtgo'])
     expect(names(after)).toEqual(names(before))
     if (format !== 'mtgo') expect(lines(after)).toEqual(lines(before))
   })
+
+test('the commander slot takes a pair, a background and a companion, and only the companion is not one of the 100', async ({ page }) => {
+  await login(page, uniqueName('pair'))
+  await page.getByTestId('open-editor').click()
+  const slot = page.getByTestId('commander-slot')
+  const read = async (text: string) => {
+    await editorMenu(page, 'Import')
+    const imp = page.getByTestId('import-dialog')
+    await imp.getByLabel('Decklist').fill(text)
+    await imp.getByRole('button', { name: 'Read it' }).click()
+    await imp.getByRole('button', { name: 'Replace deck' }).click()
+    await expect(imp).toHaveCount(0)
+  }
+  for (const [main, side, shown] of [
+    [98, ['Tymna the Weaver', 'Thrasios, Triton Hero'], '100 of 100 cards'],
+    [98, ['Wilson, Refined Grizzly', 'Raised by Giants'], '100 of 100 cards'],
+    [99, ['Krenko, Mob Boss', 'Lurrus of the Dream-Den'], '100 of 100 cards'],
+    [99, ['Lurrus of the Dream-Den'], '100 of 100 cards'],
+  ] as const) {
+    await read([`${main} Mountain`, ...side.map((n) => `SB: 1 ${n}`)].join('\n'))
+    for (const name of side) await expect.soft(slot.getByRole('img', { name }), side.join(' + ')).toBeVisible()
+    await expect.soft(page.getByTestId('deck-stats'), side.join(' + ')).toContainText(shown)
+    await expect.soft(page.getByTestId('deck-sideboard'), side.join(' + ')).toHaveCount(0)
+  }
+  // a card that cannot lead stays where the player can see it
+  await read('99 Mountain\nSB: 1 Krenko, Mob Boss\nSB: 1 Shock')
+  await expect(page.locator('[data-testid=deck-sideboard] .dentry[data-name="Shock"]')).toBeVisible()
+})
+
+test('a card on the Maybe list does not come along into a game', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await login(page, uniqueName('mby'))
+  await page.getByTestId('open-editor').click()
+  await editorMenu(page, 'Import')
+  const imp = page.getByTestId('import-dialog')
+  await imp.getByLabel('Decklist').fill('56 Mountain\n4 Lightning Bolt\nMAYBE: 3 Shock')
+  await imp.getByRole('button', { name: 'Read it' }).click()
+  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await expect(page.getByTestId('deck-maybe')).toContainText('Shock')
+  await page.getByRole('button', { name: 'Use this deck' }).click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('game-menu-button').click()
+  await page.getByRole('button', { name: 'View my deck list' }).click()
+  const list = page.getByTestId('deck-list')
+  await expect(list.getByRole('heading', { name: 'Deck list (60)' })).toBeVisible({ timeout: 15_000 })
+  await expect(list.locator('.card-tile[data-name="Shock"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await concede(page)
+})
