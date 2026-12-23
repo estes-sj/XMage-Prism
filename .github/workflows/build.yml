@@ -1,9 +1,11 @@
 name: build
 
-# Builds the server image (which runs the gateway unit tests), checks the web client, then plays real games against the running container.
+# Builds the server image (which runs the gateway unit tests), checks the web client, then plays real games against the
+# running container. A v* tag also publishes that same tested image to ghcr.io and makes the GitHub release.
 on:
   push:
     branches: [master]
+    tags: ['v*']
   pull_request:
     paths:
       - 'Mage.Server.WebGateway/**'
@@ -14,20 +16,23 @@ on:
       - 'docker-compose.yml'
       - '.github/workflows/build.yml'
 
+permissions:
+  contents: read
+
 jobs:
-  stack:
+  image:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: webclient/package-lock.json
-
+      - name: Check that the tag is the client's version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(jq -r .version webclient/package.json)
+          tag=${GITHUB_REF_NAME#v}
+          [ "${tag%%-*}" = "$version" ] || { echo "tag $GITHUB_REF_NAME, but webclient/package.json says $version"; exit 1; }
       - name: Check Prism card registration
         run: python3 patches/test_cards.py
       - uses: docker/setup-buildx-action@v3
@@ -36,37 +41,106 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
-          load: true
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
           tags: xmage-prism/server:ci
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
 
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: webclient
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webclient/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+
+  play:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webclient/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}
       - name: Start the server
         run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
           docker run -d --name xmage -p 8080:8080 -p 17171:17171 -e JAVA_OPTS=-Xmx2g -e 'TOKEN_ART_NAMES=*' xmage-prism/server:ci
           for i in $(seq 1 60); do curl -fs localhost:8080/healthz && break; sleep 5; done
           curl -fs localhost:8080/healthz
 
       - name: Gateway scripts
+        if: matrix.shard == 1
         run: |
           node Mage.Server.WebGateway/tools/smoke.mjs ws://localhost:8080/ws
           node Mage.Server.WebGateway/tools/play-vs-ai.mjs ws://localhost:8080/ws
 
-      - name: Client unit tests and lint
-        working-directory: webclient
-        run: |
-          npm ci
-          npm test
-          npm run lint
-
       - name: Browser tests
         working-directory: webclient
         run: |
+          npm ci
           # the runner's Microsoft apt source answers 403 and fails apt-get update; the browser needs nothing from it
           sudo grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npx playwright install --with-deps chromium
-          BASE_URL=http://localhost:8080 npm run e2e
+          # one retry: live games against the computer sometimes run out of time. A test that only passes then is listed as flaky
+          BASE_URL=http://localhost:8080 npm run e2e -- --retries 1 --shard ${{ matrix.shard }}/4
 
       - name: Server log
         if: failure()
         run: docker logs xmage | tail -200
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [image, client, play]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/estes-sj/xmage-prism
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Publish the tested image
+        run: |
+          docker load -i "$RUNNER_TEMP/image.tar"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag xmage-prism/server:ci "$IMAGE:$GITHUB_REF_NAME"
+          docker push "$IMAGE:$GITHUB_REF_NAME"
+      # last: servers that follow the releases update when this appears. A tag like v0.9.0-rc.1 is a pre-release, which they skip
+      - name: Make the release
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes $pre

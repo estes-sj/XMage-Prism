@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: xmage-prism/server:dev
+    image: "${XMAGE_IMAGE:-xmage-prism/server:dev}"   # a released version instead of a local build: ghcr.io/estes-sj/xmage-prism:v0.9.0, then up with --no-build
     restart: unless-stopped
     # a ceiling above the heap (XMAGE_HEAP) for thread stacks and buffers, so a busy server cannot starve the rest of the machine
     mem_limit: "${XMAGE_MEM_LIMIT:-6g}"

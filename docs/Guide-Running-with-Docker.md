@@ -79,6 +79,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 
 | Variable | What it does |
 |---|---|
+| `XMAGE_IMAGE` | A released version to run instead of building one, for example `ghcr.io/estes-sj/xmage-prism:v0.9.0`. Start it with `docker compose up -d --no-build`. A local build when unset |
 | `WEB_PORT` | The host port of the web client and gateway, 8080 when unset |
 | `XMAGE_HEAP` | The Java heap, `4g` when unset, see Memory above |
 | `XMAGE_MEM_LIMIT` | The container's memory cap, `6g` when unset, see Memory above |

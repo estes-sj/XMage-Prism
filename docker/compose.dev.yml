@@ -5,7 +5,7 @@ services:
   server:
     image: xmage-prism/server:dev
     ports: !override
-      - "127.0.0.1:18081:8080"   # test mode: never reachable from other machines
+      - "${DEV_BIND:-127.0.0.1}:18081:8080"   # test mode: this machine only; DEV_BIND in .env opens it, behind a private proxy at most
     volumes: !override
       - xmage-dev-db:/opt/xmage/db
       - xmage-dev-images:/opt/xmage/imagecache
