@@ -47,3 +47,29 @@ test('a dropped connection comes back into the same game', async ({ page }) => {
   await concede(page)
   await expect(page.getByTestId('game-over')).toContainText('You lost', { timeout: 30_000 })
 })
+
+test('a page whose tries ran out connects again when the phone wakes up', async ({ page }) => {
+  let down = false
+  const sockets: { page: WebSocketRoute; server: WebSocketRoute }[] = []
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    if (down) return void ws.close()
+    sockets.push({ page: ws, server: ws.connectToServer() })
+  })
+  // only the waits between the tries are shortened
+  await page.addInitScript(() => {
+    const later = window.setTimeout
+    const waits = [1000, 2000, 4000, 8000, 15000]
+    window.setTimeout = ((f: TimerHandler, ms?: number, ...a: unknown[]) => later(f, waits.includes(ms ?? 0) ? 20 : ms, ...a)) as typeof window.setTimeout
+  })
+  await login(page, uniqueName('wake'))
+  down = true
+  await sockets[0].server.close()
+  await sockets[0].page.close()
+  const gaveUp = page.getByText('Could not reconnect to the server')
+  await expect(gaveUp).toBeVisible({ timeout: 15_000 })
+  down = false
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(gaveUp).toBeHidden({ timeout: 15_000 })
+  expect(sockets.length).toBe(2)
+  await expect(page.locator('.lobby')).toBeVisible()
+})

@@ -1,0 +1,48 @@
+diff --git a/Mage.Server/src/main/java/mage/server/User.java b/Mage.Server/src/main/java/mage/server/User.java
+index 375789001c..3f23c45b4d 100644
+--- a/Mage.Server/src/main/java/mage/server/User.java
++++ b/Mage.Server/src/main/java/mage/server/User.java
+@@ -4,9 +4,11 @@ import mage.cards.decks.Deck;
+ import mage.constants.ManaType;
+ import mage.constants.TableState;
+ import mage.game.Table;
++import mage.game.Game;
+ import mage.game.draft.DraftPlayer;
+ import mage.game.result.ResultProtos;
+ import mage.game.tournament.TournamentPlayer;
++import mage.players.Player;
+ import mage.interfaces.callback.ClientCallback;
+ import mage.interfaces.callback.ClientCallbackMethod;
+ import mage.players.net.UserData;
+@@ -899,6 +901,31 @@ public class User {
+         return number;
+     }
+ 
++    /**
++     * fork: the user is in a game, and in every one only computers are left as opponents, so no person waits for the user.
++     * Tables in the lobby and tournaments have other people waiting.
++     */
++    public boolean isOnlyPlayingComputers() {
++        boolean playing = false;
++        for (Map.Entry<UUID, Table> entry : tables.entrySet()) {
++            Table table = entry.getValue();
++            if (table.getState() == TableState.FINISHED) {
++                continue;
++            }
++            Game game = table.getMatch() == null ? null : table.getMatch().getGame();
++            if (game == null || table.getState() != TableState.DUELING || table.isTournament() || table.isTournamentSubTable()) {
++                return false;
++            }
++            for (Player player : game.getPlayers().values()) {
++                if (player.isInGame() && player.isHuman() && !player.getId().equals(entry.getKey())) {
++                    return false;
++                }
++            }
++            playing = true;
++        }
++        return playing;
++    }
++
+     public int getNumberOfNotFinishedTables() {
+         int number = 0;
+         for (Table table : tables.values()) {

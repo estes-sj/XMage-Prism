@@ -514,6 +514,13 @@ let reactionKey = 0
       wake = () => (clearTimeout(timer), (wake = null), resolve())
     })
   if (typeof window !== 'undefined') window.addEventListener('online', () => wake?.())
+  // a phone that was switched off wakes up here: try at once, also after the tries ran out
+  if (typeof document !== 'undefined')
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return
+      wake?.()
+      if (get().status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
+    })
 
   /** After a server restart the game on screen is gone: the server would never send it again, leave it. */
   async function dropLostGame() {

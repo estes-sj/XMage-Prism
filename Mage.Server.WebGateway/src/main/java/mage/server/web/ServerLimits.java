@@ -4,6 +4,8 @@ import mage.constants.TableState;
 import mage.game.Seat;
 import mage.game.Table;
 import mage.players.PlayerType;
+import mage.server.DisconnectReason;
+import mage.server.User;
 import mage.server.managers.ManagerFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.log4j.Logger;
@@ -14,8 +16,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 /**
@@ -48,12 +52,41 @@ final class ServerLimits {
         return (int) seats.filter(t -> t != null && t.isAI() && t.isWorkablePlayer()).count();
     }
 
+    /** A player away for longer than this gives way when the server is full; nobody loses a game to a short drop. */
+    static final long AWAY_SECS = 5 * 60;
+
+    /** When full, ends the games of whoever has been away longest, one at a time, until there is room or nobody is left. */
+    private static synchronized void makeRoom(ManagerFactory managers, BooleanSupplier full) {
+        while (full.getAsBoolean()) {
+            User away = managers.userManager().getUsers().stream()
+                    .filter(u -> u.getUserState() == User.UserState.Disconnected && u.getSecondsDisconnected() > AWAY_SECS)
+                    .max(Comparator.comparingLong(User::getSecondsDisconnected)).orElse(null);
+            if (away == null) return;
+            logger.info("server full, ending the games of " + away.getName() + ", away for " + away.getDisconnectDuration());
+            managers.userManager().disconnect(away.getId(), DisconnectReason.SessionExpired);
+            // the game ends on its own thread
+            for (int i = 0; i < 25 && full.getAsBoolean(); i++) {
+                try {
+                    Thread.sleep(200);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+    }
+
+    private static int computersNow(ManagerFactory managers) {
+        return computers(managers.tableManager().getTables().stream()
+                .filter(t -> t.getState() != TableState.FINISHED)
+                .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
+    }
+
     /** Refuses `adding` more computer players when the tables that have not finished already hold the most. */
     static void checkComputers(ManagerFactory managers, int adding) {
         if (adding == 0) return;
-        int now = computers(managers.tableManager().getTables().stream()
-                .filter(t -> t.getState() != TableState.FINISHED)
-                .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
+        makeRoom(managers, () -> computersNow(managers) + adding > MAX_AI);
+        int now = computersNow(managers);
         if (now + adding > MAX_AI) {
             logger.info("computer player limit hit: " + now + " in use, " + adding + " asked, limit " + MAX_AI);
             alert("computers", "Computer player limit hit", now + " computer players in use, a table asked for " + adding
@@ -70,6 +103,7 @@ final class ServerLimits {
     static void checkGames(ManagerFactory managers, Table table) {
         if (table != null && table.getState() != TableState.WAITING && table.getState() != TableState.READY_TO_START) return;
         int max = managers.configSettings().getMaxGameThreads();
+        makeRoom(managers, () -> managers.gameManager().getNumberActiveGames() >= max);
         int now = managers.gameManager().getNumberActiveGames();
         if (now >= max) {
             logger.info("game limit hit: " + now + " games, limit " + max);

@@ -171,8 +171,9 @@ first start and needs `data.scryfall.io` too. Add `-Dxmage.web.scryfallSync=fals
 ## How many games run at once
 
 The image sets `maxGameThreads` to 40 in the server's `config.xml` (upstream's default is 10). Each running game holds one of those
-threads, also a game whose player closed the tab: it waits for them until the server drops the user, which takes several
-minutes. With ten, ten abandoned games kept every new game from starting. A game that still has a player who is waiting for
+threads, also a game whose player closed the tab: it waits for them until the server drops the user, which takes 5
+minutes, or 60 when only computers are left as opponents. When the server is full, whoever has been away longest, and for
+more than 5 minutes, gives way to a new game. With ten, ten abandoned games kept every new game from starting. A game that still has a player who is waiting for
 an answer costs almost no processor time, the computers' thinking does.
 
 When the last person in a game has lost or left, the game ends, also when computers are still in it.
