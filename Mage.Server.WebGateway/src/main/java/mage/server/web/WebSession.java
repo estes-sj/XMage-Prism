@@ -277,8 +277,15 @@ final class WebSession {
             sendError(id, refusal(e));
         } catch (Exception e) {
             logger.warn("command " + type + " failed for session " + sessionId, e);
-            sendError(id, safeMessage(e.getMessage(), "The server could not do that"));
+            sendError(id, diskFailure(e) ? "The server could not read or save that right now. Try again later."
+                    : safeMessage(e.getMessage(), "The server could not do that"));
         }
+    }
+
+    /** A full, damaged or read-only disk: Java's own message is a file path, or the system's words. */
+    static boolean diskFailure(Exception e) {
+        return e instanceof java.nio.file.FileSystemException || e instanceof java.io.FileNotFoundException
+                || e instanceof java.io.IOException && String.valueOf(e.getMessage()).contains("No space left");
     }
 
     private UUID openReplay(JsonNode payload) {
