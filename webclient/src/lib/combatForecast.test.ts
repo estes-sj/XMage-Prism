@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../protocol/messages'
 import { forecast, forecastLine } from './combatForecast'
 
-const c = (id: string, pt: string, ...rules: string[]) => ({ id, name: id, power: pt.split('/')[0], toughness: pt.split('/')[1], rules, permanent: { damage: 0 } }) as unknown as Card
+const c = (id: string, pt: string, ...rules: string[]) => ({ id, name: id, power: pt.split('/')[0], toughness: pt.split('/')[1], rules, colors: [] as string[], permanent: { damage: 0 } }) as unknown as Card
 const fight = (attackers: Card[], blockers: Card[], blocks: Record<string, string[]>, life = 20) =>
   ({
     players: [
@@ -33,6 +33,18 @@ describe('what will happen in this combat', () => {
     expect(say(fight([c('Ogre', '3/3')], [], {}, 3))).toBe('You take 3, which is lethal.')
     expect(say(fight([c('Blight', '2/2', 'Infect')], [], {}, 1))).toBe('You get 2 poison.')
     expect(say(fight([c('Rat', '1/1')], [c('Wall', '0/4')], { Rat: ['Wall'] }))).toBe('Every creature survives.')
+  })
+  it('reads protection from a colour, and a creature that prevents its own combat damage', () => {
+    const red = (id: string, pt: string, ...rules: string[]) => ({ ...c(id, pt, ...rules), colors: ['R'] })
+    const knight = c('Silver Knight', '2/2', 'First strike', 'Protection from red')
+    expect(forecast(fight([red('Giant', '3/3')], [knight], { Giant: ['Silver Knight'] }))!.fate).toEqual({ Giant: 'survives', 'Silver Knight': 'survives' })
+    expect(forecast(fight([c('Ogre', '3/3')], [knight], { Ogre: ['Silver Knight'] }))!.fate).toEqual({ Ogre: 'survives', 'Silver Knight': 'dies' })
+    // what tramples over is still what the blocker's toughness leaves
+    expect(forecast(fight([red('Dino', '6/6', 'Trample')], [knight], { Dino: ['Silver Knight'] }))).toEqual({ fate: { Dino: 'survives', 'Silver Knight': 'survives' }, damage: { me: 4 }, poison: {} })
+    const bank = c('Fog Bank', '1/1', 'Prevent all combat damage that would be dealt to and dealt by Fog Bank.')
+    expect(forecast(fight([c('Elf', '1/1')], [bank], { Elf: ['Fog Bank'] }))!.fate).toEqual({ Elf: 'survives', 'Fog Bank': 'survives' })
+    // for one turn, at a price: not now
+    expect(forecast(fight([c('Elf', '1/1')], [c('Monk', '1/1', '{W}: Prevent all combat damage that would be dealt to Monk this turn.')], { Elf: ['Monk'] }))!.fate).toEqual({ Elf: 'dies', Monk: 'dies' })
   })
   it('is silent with nobody attacking', () => expect(forecast(fight([], [], {}))).toBeNull())
 })

@@ -620,3 +620,31 @@ hand:Human:Grizzly Bears:1
 hand:Human:Craterhoof Behemoth:1
 hand:Human:Raise Dead:1
 battlefield:Computer:Sphinx of the Steel Wind:1
+
+// Twenty fights at once, the forecast against the engine (webclient/e2e/cheat-plan8b-combat.spec.ts)
+[t8b-fights]
+battlefield:Human:Fervor:1
+battlefield:Human:Elvish Archers:1
+battlefield:Human:Fencing Ace:1
+battlefield:Human:Boros Swiftblade:1
+battlefield:Human:Colossal Dreadmaw:1
+battlefield:Human:Typhoid Rats:1
+battlefield:Human:Grizzly Bears:2
+battlefield:Human:Child of Night:1
+battlefield:Human:Darksteel Myr:1
+battlefield:Human:Hill Giant:4
+battlefield:Human:Crash of Rhinos:1
+battlefield:Human:Glistener Elf:1
+battlefield:Human:Blight Mamba:1
+battlefield:Human:White Knight:1
+battlefield:Human:Ambush Viper:1
+battlefield:Human:Lightning Elemental:1
+battlefield:Human:Raging Goblin:1
+battlefield:Computer:Elvish Archers:1
+battlefield:Computer:Grizzly Bears:5
+battlefield:Computer:Hill Giant:5
+battlefield:Computer:Typhoid Rats:1
+battlefield:Computer:Darksteel Myr:2
+battlefield:Computer:Fog Bank:1
+battlefield:Computer:Silver Knight:2
+battlefield:Computer:Child of Night:1
