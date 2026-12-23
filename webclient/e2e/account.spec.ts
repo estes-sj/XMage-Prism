@@ -130,3 +130,58 @@ test('playing without registering still works, and shows no account button', asy
   await login(page, uniqueName('anon'))
   await expect(page.getByTestId('account-button')).toHaveCount(0)
 })
+
+test('decks made as a guest come along when the name is registered, and follow it to another browser', async ({ page, browser }) => {
+  const name = uniqueName('dck')
+  const decksPage = async (p: Page) => {
+    await p.getByTestId('nav-decks').click()
+    await expect(p.getByTestId('deck-store')).toBeVisible()
+  }
+  const saveOne = async (p: Page) => {
+    await p.getByTestId('nav-decks').click()
+    await p.getByTestId('shelf-tab').click()
+    await p.getByTestId('shelf').getByRole('button', { name: 'Save a copy' }).first().click()
+    await expect(p.getByText('is in your decks now')).toBeVisible()
+    await p.getByRole('button', { name: /^All/ }).click()
+  }
+  await login(page, name)
+  await saveOne(page)
+  await expect(page.getByTestId('deck-store')).toContainText('1/50 saved in this browser only')
+  await signOut(page)
+  await register(page, name, 'goblin-king-1')
+  await decksPage(page)
+  await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+  await expect(page.getByTestId('decks-offer')).toHaveCount(0)
+
+  // a browser with nothing in it, as a private window: the account's deck is there
+  const other = await browser.newContext()
+  await other.addInitScript(() => localStorage.setItem('xmage.setupDone', '1'))
+  const p = await other.newPage()
+  const signIn = async (who: string) => {
+    await p.goto('/')
+    await p.getByPlaceholder('Pick any name').fill(who)
+    const pw = p.getByPlaceholder('only if the name is registered')
+    if (!(await pw.isVisible())) await p.getByText('I have a registered name').click()
+    await pw.fill('goblin-king-1')
+    await p.getByRole('button', { name: 'Enter the lobby' }).click()
+  }
+  await signIn(name)
+  await decksPage(p)
+  await expect(p.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+  await signOut(p)
+
+  // a password for a name nobody registered lets you in as a guest, and says so
+  await signIn(uniqueName('nob'))
+  await expect(p.getByText(/Nobody has registered/)).toBeVisible()
+  await other.close()
+})
+
+test('the Decks page offers the decks that are only in this browser', async ({ page }) => {
+  const name = uniqueName('off')
+  await register(page, name, 'goblin-king-1')
+  await page.evaluate(() => localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Old burn', text: '4 Lightning Bolt\n56 Mountain', cards: 60, updated: 1 }])))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('decks-offer').getByRole('button', { name: 'Copy to my account' }).click()
+  await expect(page.getByTestId('decks-offer')).toHaveCount(0)
+  await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
+})

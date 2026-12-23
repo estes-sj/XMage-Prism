@@ -457,9 +457,11 @@ final class WebSession {
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
-                            || AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null
-                            || managers.userManager().getUserByName(user).isPresent()) {
+                            || AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null) {
                         throw new IllegalArgumentException("That name is taken.");
+                    }
+                    if (managers.userManager().getUserByName(user).isPresent()) {
+                        throw new IllegalArgumentException("Somebody is playing under that name right now. If that is you, finish your game and sign out there, or try again in a few minutes.");
                     }
                     RecoveryStore.refuseLost(user);
                     AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
@@ -544,7 +546,13 @@ final class WebSession {
             case "signOut": {
                 // a real sign-out: on another XMage server the seats are given up at once, not kept for a reconnect
                 RemoteLink link = remote;
-                if (link != null) link.stop(false);
+                if (link != null) {
+                    link.stop(false);
+                } else if (!userName.isEmpty()) {
+                    // the name is free at once, so a guest can sign out and register it; a seat at a table is kept as after a lost connection
+                    managers.userManager().getUserByName(userName).filter(u -> sessionId.equals(u.getSessionId()) && !u.isAtTable())
+                            .ifPresent(u -> managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.DisconnectedByUser, true));
+                }
                 reply(id, p -> p.put("signedOut", true));
                 break;
             }

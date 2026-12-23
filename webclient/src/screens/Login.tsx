@@ -7,6 +7,7 @@ import type { Card } from '../protocol/messages'
 import { defaultGatewayUrl } from '../net/gateway'
 import { ForgotPassword } from './Account'
 import { humanPass, useStore } from '../state/store'
+import { useDecks } from '../lib/savedDecks'
 
 const NAME_KEY = 'xmage.username'
 const SERVER_KEY = 'xmage.server'
@@ -200,7 +201,15 @@ export function Login() {
               // not remembering the name is fine
             }
             const token = turnstile || undefined
-            void (creating ? register(defaultGatewayUrl(), name, password, token) : connect(defaultGatewayUrl(), name, password, remote, token)).then(() => {
+            void (creating ? register(defaultGatewayUrl(), name, password, token) : connect(defaultGatewayUrl(), name, password, remote, token)).then((ok) => {
+              // the decks made as a guest come along to the new account
+              if (ok && creating) {
+                const decks = useDecks.getState()
+                void decks.refresh().then(decks.upload).catch(() => undefined) // the Decks page offers what is left
+              }
+              if (ok && !creating && password && !remote && !useStore.getState().registered) {
+                useStore.setState({ error: `Nobody has registered “${name}”, so you are here as a guest and your decks stay in this browser. To keep them in an account, sign out and tick “Register this name with that password”.` })
+              }
               setTurnstile('')
               setTries((t) => t + 1)
             })

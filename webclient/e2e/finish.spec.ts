@@ -126,6 +126,7 @@ test('a 60 card deck from the shelf plays against a computer', async ({ page }) 
   await page.getByRole('group', { name: 'Deck size' }).getByRole('button', { name: '60 card' }).click()
   expect(await shelf.locator('.deck-tile').count()).toBeGreaterThan(35)
   await shelf.locator('.deck-tile', { hasText: 'Elves vs. Goblins: Elves' }).getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => (globalThis as any).__xmageStore.getState().deckText as string)).toContain('Allosaurus Rider')
   // the server takes the deck at a table
   const started = await page.evaluate(async () => {
     const s = (globalThis as any).__xmageStore.getState()

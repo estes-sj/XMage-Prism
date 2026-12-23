@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bareName, folderOf, inFolder, deckNameOf, MAX_DECKS, putDeck, toDck } from './savedDecks'
+import { bareName, folderOf, inFolder, deckNameOf, MAX_DECKS, putDeck, toDck, toOffer } from './savedDecks'
 import { faceOf } from './deckModel'
 import type { SavedDeck } from '../protocol/dto'
 
@@ -12,6 +12,10 @@ it('a folder is the part of the name before a spaced slash', () => {
   expect(inFolder('Goblins / Krenko', 'Red/White')).toBe('Red-White / Krenko')
   expect(folderOf('Burn w/ Bolts')).toBe('')
   expect(bareName('Burn w/ Bolts')).toBe('Burn w/ Bolts')
+})
+
+it('offers the decks an account lacks, and none that was copied before', () => {
+  expect(toOffer([d('a'), d('b'), d('c')], [d('b')], ['0 c']).map((x) => x.name)).toEqual(['a'])
 })
 
 describe('putDeck', () => {

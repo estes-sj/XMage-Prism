@@ -1376,7 +1376,7 @@ function useUnseenChanges(open: boolean) {
 
 /** The Decks page: saved and sample decks as cards with their art, to play, edit or delete, and a way to start a new one. */
 function DecksPage({ onPlay }: { onPlay: () => void }) {
-  const { decks, refresh, remove, save } = useDecks()
+  const { decks, local, refresh, remove, save, upload } = useDecks()
   const remote = useStore((s) => s.remote)
   const registered = useStore((s) => s.registered)
   const deckText = useStore((s) => s.deckText)
@@ -1440,6 +1440,14 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
         </button>
       </div>
       {problem && <div className="bad small-text">{problem}</div>}
+      {local.length > 0 && (
+        <div className="row wrap small-text" data-testid="decks-offer">
+          {local.length} deck{local.length > 1 ? 's are' : ' is'} only in this browser, not in your account.
+          <button className="small" onClick={() => void upload().then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))}>
+            Copy to my account
+          </button>
+        </div>
+      )}
       {kind === 'shelf' ? (
         <Shelf find={find} onPlay={onPlay} />
       ) : (

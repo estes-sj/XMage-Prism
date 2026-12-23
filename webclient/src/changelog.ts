@@ -29,6 +29,10 @@ export const CHANGES: Version[] = [
     items: [
       fix('When your connection drops in a game against computers, the chat shows the full hour you have to come back, once, not five minutes again and again'),
       fix('The chat no longer counts down for somebody who only watched, or for a player whose tab is in the background'),
+      fix('Decks you saved as a guest come along when you register your name. Before, they stayed in that browser'),
+      feature('The Decks page offers to copy decks that are only in this browser to your account'),
+      fix('A guest can sign out and register the same name at once. Before, it was taken for a few minutes'),
+      fix('Entering a password for a name nobody registered now says you are a guest, not in an account'),
       fix('Cards in a window can be zoomed again: looked at, revealed, your deck list, sideboards and companions'),
       fix('A card you look at, as with Glasses of Urza, always shows: some printings came up blank'),
       feature('Every opponent shows how many lands they have and how many are untapped, on every layout and on phones'),

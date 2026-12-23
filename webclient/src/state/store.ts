@@ -1046,7 +1046,11 @@ let reactionKey = 0
       // on another XMage server, give the seats up at once rather than keep them for a reconnect
       if (get().remote) {
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
-      } else client.close()
+      } else {
+        // sent before the close, so the name is free at once: a guest signs out to register it
+        void client.call('signOut').catch(() => undefined)
+        client.close()
+      }
       set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, friends: null, friendInvite: null, record: null })
     },
 
