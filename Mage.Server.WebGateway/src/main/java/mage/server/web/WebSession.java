@@ -194,7 +194,9 @@ final class WebSession {
             UUID game = playing;
             if (game != null) {
                 try {
-                    server.sendPlayerAction(PlayerAction.CONCEDE, game, sessionId, null);
+                    // not through the server's queue: the session is closed below, and a queued action without one is lost
+                    managers.sessionManager().getSession(sessionId)
+                            .ifPresent(s -> managers.gameManager().sendPlayerAction(PlayerAction.CONCEDE, game, s.getUserId(), null));
                 } catch (Exception e) {
                     logger.warn("could not concede for bot " + userName, e);
                 }
