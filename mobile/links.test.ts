@@ -10,7 +10,7 @@ test('the game site stays in the app', () => {
 })
 
 test('other sites open in the browser', () => {
-  assert.equal(staysInApp('https://estes-sj.github.io/xmage-prism/', base, true), false)
+  assert.equal(staysInApp('https://estes-sj.github.io/XMage-Prism/', base, true), false)
   assert.equal(staysInApp('https://xmageprism.com.evil.example/', base, true), false)
   assert.equal(staysInApp('not a url', base, true), false)
 })

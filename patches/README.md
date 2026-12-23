@@ -71,7 +71,7 @@ If an upstream update changes one of these, re-check the gateway:
 - `GameController#sendFreshGameViews`, `Game#cheat` and `TableEvent` UPDATE, used by `GameSnapshots` to save and load boards
 
 Why each of these is fragile, and what the gateway does about it, is in the docs page
-[Engine quirks](https://estes-sj.github.io/xmage-prism/Architecture-Engine-Quirks).
+[Engine quirks](https://estes-sj.github.io/XMage-Prism/Architecture-Engine-Quirks).
 
 ## Prism cards
 
