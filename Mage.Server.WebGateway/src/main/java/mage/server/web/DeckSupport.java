@@ -83,6 +83,9 @@ final class DeckSupport {
         text = TOKEN_LINE.matcher(text).replaceAll("// token");
         text = MAYBE_LINE.matcher(text).replaceAll("// maybe");
         text = withoutInfo(text);
+        if (!structured) {
+            text = splitHundreds(text);
+        }
         if (longLine == 0) {
             text = frontFaces(text);
         }
@@ -330,6 +333,27 @@ final class DeckSupport {
             out.add(new Dto.TokenPrint(m.group(3), m.group(1), Integer.parseInt(m.group(2)), m.group(4)));
         }
         return out;
+    }
+
+    private static final Pattern HUNDREDS = Pattern.compile("(?m)^((?:SB:)?[ \\t]*+)(\\d{3,9})(x?(?:[ \\t]++|(?=\\[))[^\\r\\n]++)$");
+    static final int MAX_SAME = 250;
+
+    /** The engine's readers take at most 99 of a card on a line, and the one for named printings drops a longer line without a word. */
+    static String splitHundreds(String text) {
+        return HUNDREDS.matcher(text).replaceAll(m -> {
+            int left = Integer.parseInt(m.group(2));
+            if (left > MAX_SAME && !m.group(3).contains("[")) {
+                return java.util.regex.Matcher.quoteReplacement(m.group()); // a title such as "2026 Championship", or an amount the reader reports itself
+            }
+            if (left > MAX_SAME) {
+                throw new IllegalArgumentException("A decklist takes at most " + MAX_SAME + " of one card on a line, this one asks for " + left + ".");
+            }
+            StringBuilder out = new StringBuilder();
+            for (; left > 0; left -= 99) {
+                out.append(out.length() == 0 ? "" : "\n").append(m.group(1)).append(Math.min(99, left)).append(m.group(3));
+            }
+            return java.util.regex.Matcher.quoteReplacement(out.toString());
+        });
     }
 
     private static final Pattern INFO_LINE = Pattern.compile("(?m)^((?:SB:)?[ \\t]*+\\d++[ \\t]*+\\[[^\\]\\r\\n]*+\\][^;\\r\\n]*+);;[^\\r\\n]*+");
@@ -621,9 +645,13 @@ final class DeckSupport {
     static List<Dto.Legality> legality(DeckCardLists lists) {
         // loading the cards is most of the time, so load once and let each deck type check its own copy. Real cards, not the
         // mock ones the deck editor lists: a validator reads abilities (partner, companion) that mock cards do not have
-        Deck loaded;
+        Map<String, Deck> copies = new java.util.TreeMap<>();
         try {
-            loaded = Deck.load(lists, false, false);
+            Deck loaded = Deck.load(lists, false, false);
+            for (String type : DeckValidatorFactory.instance.getDeckTypes()) {
+                DeckCardLists own = forType(lists, type);
+                copies.put(type, own == lists ? loaded.copy() : Deck.load(own, false, false));
+            }
         } catch (Exception e) {
             String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             return new java.util.TreeSet<>(DeckValidatorFactory.instance.getDeckTypes()).stream()
@@ -631,10 +659,6 @@ final class DeckSupport {
         }
         // each type has its own validator and its own copy of the deck. Two of them (Historical and Super Type 2) try the deck
         // against every old standard and take seconds, so the types run side by side and the answer takes as long as the slowest
-        Map<String, Deck> copies = new java.util.TreeMap<>();
-        for (String type : DeckValidatorFactory.instance.getDeckTypes()) {
-            copies.put(type, loaded.copy());
-        }
         return copies.entrySet().stream().parallel().map(entry -> {
             List<String> errors = new ArrayList<>();
             boolean ok = validate(entry.getValue(), entry.getKey(), errors);

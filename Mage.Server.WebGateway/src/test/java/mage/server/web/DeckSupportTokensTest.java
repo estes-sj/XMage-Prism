@@ -33,6 +33,14 @@ class DeckSupportTokensTest {
     }
 
     @Test
+    void aHundredOfACardIsSplitForTheEngine() {
+        assertThat(DeckSupport.splitHundreds("100 [M21:269] Mountain\r\nSB: 200x Forest\n99 Island\n1 1996 World Champion"))
+                .isEqualTo("99 [M21:269] Mountain\n1 [M21:269] Mountain\r\nSB: 99x Forest\nSB: 99x Forest\nSB: 2x Forest\n99 Island\n1 1996 World Champion");
+        assertThatThrownBy(() -> DeckSupport.splitHundreds("999 [M21:269] Mountain")).hasMessageContaining("at most 250");
+        assertThat(DeckSupport.splitHundreds("2026 Championship deck")).isEqualTo("2026 Championship deck");
+    }
+
+    @Test
     void textThatOnlyLooksLikeJsonIsRefusedBeforeTheEngineSeesIt() {
         for (String text : new String[]{"{not json", "{\"a\": [1, 2"}) {
             assertThatThrownBy(() -> DeckSupport.parse(text, "", new java.util.ArrayList<>()))
