@@ -24,6 +24,13 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.9.1',
+    date: '2026-12-22',
+    items: [
+      fix('Hold a card on a phone held upright and its picture shows large with the text under it. It showed only a thin strip of text.'),
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-12-22',
     highlights: [

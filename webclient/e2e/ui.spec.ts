@@ -96,6 +96,21 @@ test.describe('reading cards', () => {
     await expect(zoom).toBeHidden()
   })
 
+  test('on a phone held upright the enlarged card stands over its text, both on the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, 'swarm')
+    await page.locator('.card-tile[data-name="Champion of the Perished"]').first().hover()
+    await page.keyboard.down('z')
+    const card = (await page.locator('.zoom-card').boundingBox())!
+    const text = (await page.locator('.zoom-text').boundingBox())!
+    expect(card.width).toBeGreaterThan(250)
+    expect(card.y).toBeGreaterThanOrEqual(0)
+    expect(text.width).toBeGreaterThan(300)
+    expect(text.y).toBeGreaterThanOrEqual(card.y + card.height)
+    expect(text.y + text.height).toBeLessThanOrEqual(844)
+    await page.keyboard.up('z')
+  })
+
   test('the log switches between the visual and the text style, and folds to one line', async ({ page }) => {
     await open(page, 'board', '')
     // the demo writes a line for a land played, or for one it cannot play
