@@ -618,5 +618,5 @@ battlefield:Human:Swamp:2
 hand:Human:Kolaghan's Command:1
 hand:Human:Grizzly Bears:1
 hand:Human:Craterhoof Behemoth:1
-hand:Human:Doom Blade:1
+hand:Human:Raise Dead:1
 battlefield:Computer:Sphinx of the Steel Wind:1

@@ -10,7 +10,7 @@ test('a card that cannot be played says why, and a mode without a target stays i
   for (const [name, why] of [
     ['Craterhoof Behemoth', /Craterhoof Behemoth costs .*You can make 6 mana now/],
     ['Grizzly Bears', /Your mana does not have the right colours/],
-    ['Doom Blade', /No legal target for Doom Blade/],
+    ['Raise Dead', /No legal target for Raise Dead/],
   ] as const) {
     await myCard(page, 'hand', name).dispatchEvent('click')
     await expect(page.getByTestId('prompt-hint').first(), name).toContainText(why)
@@ -31,7 +31,9 @@ const untapped = (page: Page) =>
 
 /** Kolaghan's Command with both modes that aim at a player: discard, and 2 damage. */
 async function castCommand(page: Page) {
-  await myCard(page, 'hand', "Kolaghan's Command").dispatchEvent('click')
+  // by its id: a phone's hand is a fan, whose cards are not clicked one by one
+  const id = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.hand.find((c: any) => c.name === "Kolaghan's Command").id as string)
+  await storeCall(page, 'answerUuid', id)
   const dialog = page.getByTestId('ability-dialog')
   for (const mode of [/discards/i, /2 damage/i]) {
     await expect(dialog).toBeVisible({ timeout: 15_000 })
@@ -59,8 +61,9 @@ test('with Tap lands to pay automatically off, nothing taps by itself, cancel gi
   await castCommand(page)
   await prompt(page, 'GAME_PLAY_MANA')
   await page.getByTestId('tap-lands').click()
+  // the lands are tapped one after the other
+  await expect.poll(async () => before - (await untapped(page)), { message: 'the button pays three mana', timeout: 20_000 }).toBe(3)
   await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).not.toBe('GAME_PLAY_MANA')
-  expect(before - (await untapped(page)), 'the button pays three mana').toBe(3)
   expect(await permanent(page, false, 'Sphinx of the Steel Wind')).toBeTruthy()
 })
 
@@ -72,4 +75,19 @@ test('with Tap lands to pay automatically on, the cost is paid without a click',
   await castCommand(page)
   await expect.poll(async () => before - (await untapped(page)), { timeout: 20_000 }).toBe(3)
   await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_PLAY_MANA')
+})
+
+test('on a phone the Tap lands button is in reach and pays', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seed(page, 't8b-reasons')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('ph-fan')).toBeVisible()
+  const before = await untapped(page)
+  await castCommand(page)
+  await prompt(page, 'GAME_PLAY_MANA')
+  const button = page.getByTestId('tap-lands')
+  await expect(button).toBeInViewport({ ratio: 1 })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tap-lands-phone.png` })
+  await button.click()
+  await expect.poll(async () => before - (await untapped(page)), { timeout: 20_000 }).toBe(3)
 })

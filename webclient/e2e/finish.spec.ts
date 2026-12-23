@@ -41,7 +41,7 @@ test('the five lessons can be played through without signing in', async ({ page 
   // a phone raises its hand first
   const play = async (name: string) => {
     const phone = (await page.locator('.game.phone').count()) > 0
-    if (phone) await page.getByTestId('hand').click()
+    if (phone) await page.getByTestId('ph-fan').click()
     await card(name, phone ? '[data-testid="hand-window"]' : '.hand').click()
   }
   const pass = () => page.getByTestId('done').click()
