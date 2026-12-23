@@ -1,14 +1,15 @@
 import { type Page, type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, newDuel, playStep, uniqueName } from './helpers'
 
 // Registering is optional. A registered name gets a recovery code that resets a forgotten password.
 
-async function register(page: Page, name: string, password: string) {
+async function register(page: Page, name: string, password: string, stay = false) {
   await page.goto('/')
   await page.getByPlaceholder('Pick any name').fill(name)
   await page.getByTestId('create-toggle').click()
   await page.getByPlaceholder('at least 8 characters').fill(password)
+  if (stay) await page.getByLabel('Stay signed in on this device').check()
   await page.getByRole('button', { name: 'Create account' }).click()
   const dialog = page.getByTestId('recovery-code')
   await expect(dialog).toBeVisible()
@@ -298,4 +299,43 @@ test('a second tab waits, and signing out everywhere else ends the other browser
   await p.reload()
   await expect(p.getByText(`Signed in as ${name}`)).toBeAttached()
   await other.close()
+})
+
+test('a reload in a game comes straight back to the board for a player who stays signed in', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await register(page, uniqueName('gam'), 'goblin-king-1', true)
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await newDuel(page)
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  for (let i = 0; i < 6; i++) {
+    await playStep(page).catch(() => undefined)
+    await page.waitForTimeout(300)
+  }
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.hand .card-tile').first()).toBeVisible({ timeout: 20_000 })
+})
+
+test('after a new password a dropped connection comes back with it, and a reload too', async ({ page }) => {
+  const sockets: { page: WebSocketRoute; server: WebSocketRoute }[] = []
+  await page.routeWebSocket(/\/ws$/, (ws) => sockets.push({ page: ws, server: ws.connectToServer() }))
+  const name = uniqueName('npw')
+  await register(page, name, 'goblin-king-1', true)
+  await page.getByTestId('user-menu').click()
+  await page.getByTestId('account-button').click()
+  const dialog = page.getByTestId('account')
+  await dialog.getByLabel('Current password').fill('goblin-king-1')
+  await dialog.getByLabel('New password').fill('second-password')
+  await dialog.getByRole('button', { name: 'Change password' }).click()
+  await page.getByTestId('recovery-saved').check()
+  await page.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
+  const before = sockets.length
+  await sockets[before - 1].server.close()
+  await sockets[before - 1].page.close()
+  await expect.poll(() => sockets.length, { timeout: 15_000 }).toBeGreaterThan(before)
+  await expect(page.getByText(/reconnecting/i)).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
 })
