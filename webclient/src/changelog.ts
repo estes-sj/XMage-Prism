@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
     ],
     items: [
+      fix('Table sounds are drier: the echo behind them is much shorter and quieter'),
       feature('The deck editor fits your deck on the screen: long piles split into several, and the cards take the size that shows them all'),
       feature('Two more ways to see your deck: Rows, one line for each card, and Whole cards, uncovered in a grid'),
       feature('Find in this deck: search your deck by name, type or rules text, or press a card type to see only those'),

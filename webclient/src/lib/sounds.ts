@@ -205,10 +205,10 @@ function context() {
 }
 
 /** how much of the room is heard behind the table's sounds */
-const ROOM = 0.13
-/** One soft room for every table sound: what `from` plays is heard again as the walls give it back, for a second and a half. */
+const ROOM = 0.05
+/** One soft room for every table sound: what `from` plays is heard again as the walls give it back, for a third of a second: longer sounds like a hall. */
 function room(ctx: AudioContext, from: AudioNode, to: AudioNode) {
-  const n = Math.round(ctx.sampleRate * 1.5)
+  const n = Math.round(ctx.sampleRate * 0.35)
   const walls = ctx.createBuffer(2, n, ctx.sampleRate)
   for (let c = 0; c < 2; c++) {
     const d = walls.getChannelData(c)
@@ -217,7 +217,7 @@ function room(ctx: AudioContext, from: AudioNode, to: AudioNode) {
       const t = i / ctx.sampleRate
       // its top goes first, as in a room of wood and cloth
       y += (1 - Math.exp((-2 * Math.PI * (3600 * Math.exp(-t * 2.2) + 300)) / ctx.sampleRate)) * (Math.random() * 2 - 1 - y)
-      d[i] = y * Math.exp(-t * 4.2) * Math.min(1, t / 0.012)
+      d[i] = y * Math.exp(-t * 14) * Math.min(1, t / 0.006)
     }
   }
   const hall = ctx.createConvolver()
