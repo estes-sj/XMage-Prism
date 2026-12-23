@@ -58,24 +58,38 @@ export function isAbilityCard(card: Card): boolean {
   );
 }
 
+let fitter: ResizeObserver | undefined;
+
+/** All boxes together, a step at a time: reading one right after writing another lays the whole table out anew for each. */
+function fitAll(entries: ResizeObserverEntry[]) {
+  const all = entries.map((e) => e.target as HTMLElement);
+  let open = all;
+  for (const el of all) el.style.fontSize = "";
+  for (let scale = 1; open.length && scale > 0.6; ) {
+    open = open.filter((el) => el.scrollHeight > el.clientHeight + 1);
+    scale -= 0.05;
+    for (const el of open) el.style.fontSize = `${scale}em`;
+  }
+  // measured in a stand-in font: once more when the page's own is here, observing anew calls this again
+  if (document.fonts.status === "loading")
+    void document.fonts.ready.then(() => {
+      for (const el of all) {
+        if (!el.isConnected) continue;
+        fitter?.unobserve(el);
+        fitter?.observe(el);
+      }
+    });
+}
+
 /** Shrinks the text of a box until it fits, down to 60%, again whenever the box changes size: a long rule on a small tile. */
 function useFitText(text: string) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => {
-      let scale = 1;
-      el.style.fontSize = "";
-      while (el.scrollHeight > el.clientHeight + 1 && scale > 0.6) {
-        scale -= 0.05;
-        el.style.fontSize = `${scale}em`;
-      }
-    };
-    fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(el);
-    return () => watch.disconnect();
+    const watch = (fitter ??= new ResizeObserver(fitAll));
+    watch.observe(el); // tells the first size too, before the box is painted
+    return () => watch.unobserve(el);
   }, [text]);
   return ref;
 }
