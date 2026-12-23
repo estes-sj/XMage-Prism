@@ -254,7 +254,9 @@ let finished;
   const bad = await host.call('addAi', { tableId, deckText: '1 Mountain' });
   const filled = await host.call('addAi', { tableId, deckText });
   check('an illegal computer deck is refused and the table stays', !bad.ok && filled.value?.joined === true, bad.message);
-  await host.call('removeTable', { tableId });
+  const pushed = await stranger.call('startMatch', { tableId });
+  const started = await host.call('startMatch', { tableId });
+  check('a stranger cannot start a full table, its owner still can', !pushed.ok && started.value?.started === true && await until(() => host.of('START_GAME').length), pushed.message);
 }
 
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));

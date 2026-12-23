@@ -1057,6 +1057,10 @@ final class WebSession {
             }
             case "startMatch": {
                 UUID table = uuid(payload, "tableId");
+                // the engine marks the table as starting before it looks who asks, and then its owner can never start it
+                if (!server.tableIsOwner(sessionId, mainRoom(), table)) {
+                    throw new IllegalArgumentException("Only the table's owner can start the game.");
+                }
                 if (remote == null) ServerLimits.checkGames(managers, managers.tableManager().getTable(table));
                 boolean ok = server.matchStart(sessionId, mainRoom(), table);
                 reply(id, p -> p.put("started", ok));
