@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import type { Card, Prompt } from '../protocol/messages'
+import type { Card, ManaPool, Prompt } from '../protocol/messages'
 import { useStore } from '../state/store'
 
 const COLORS = ['W', 'U', 'B', 'R', 'G']
@@ -41,6 +41,21 @@ export function nextLand(message: string, lands: Card[]): Card | null {
     .sort((a, b) => a.length - b.length)
   if (coloured.length) return fewest(coloured[0])
   return symbols.some((s) => /^\d+$/.test(s) && s !== '0') ? fewest(usable) : null
+}
+
+const POOL = [['W', 'white'], ['U', 'blue'], ['B', 'black'], ['R', 'red'], ['G', 'green'], ['C', 'colorless']] as const
+
+/**
+ * The floating mana to spend next on the cost still to pay, as the engine's name for it, or null when none helps. A
+ * coloured symbol first, then generic mana with the colour there is most of.
+ */
+export function nextFloating(message: string, pool: ManaPool, refused: Set<string>): string | null {
+  const symbols = [...(/Pay\s+((?:\{[^}]+\})+)/.exec(plain(message))?.[1].matchAll(/\{([^}]+)\}/g) ?? [])].map((m) => m[1])
+  if (symbols.includes('X')) return null
+  const have = POOL.filter(([, name]) => pool[name] > 0 && !refused.has(name.toUpperCase())).sort((a, b) => pool[b[1]] - pool[a[1]])
+  const asked = (c: string) => symbols.some((s) => s.split('/').includes(c))
+  const pick = have.find(([c]) => asked(c)) ?? (symbols.some((s) => /^[1-9]\d*$/.test(s)) ? have[0] : undefined)
+  return pick?.[1].toUpperCase() ?? null
 }
 
 /** The lands that pay all of a cost, in the order they are tapped; fewer when lands alone cannot pay it. */
@@ -117,28 +132,42 @@ const answered = (prompt: Prompt, ms: number) =>
     if (useStore.getState().game?.prompt && useStore.getState().game?.prompt !== prompt) end()
   })
 
-/** Taps lands one at a time while the engine asks for mana, waiting for its next question between them. */
+/** Spends floating mana, then taps lands, one at a time while the engine asks for mana, waiting for its next question between them. */
 export async function autoTap() {
   if (running) return
   running = true
   stopped = false
   let planned = 0
+  let tapped = 0
+  // mana the engine did not take for this cost, such as mana for creature spells only
+  const refused = new Set<string>()
   try {
-    for (let i = 0; i < 30 && !stopped; i++) {
+    for (let i = 0; i < 60 && !stopped; i++) {
       const game = useStore.getState().game
       const prompt = game?.prompt
       const me = game?.state?.players.find((p) => p.you)
       if (prompt?.type !== 'GAME_PLAY_MANA' || !me) return
+      const floating = nextFloating(prompt.event.message ?? '', me.mana, refused)
+      if (floating) {
+        const next = answered(prompt, 3000)
+        await useStore.getState().payMana(floating)
+        await next
+        const after = useStore.getState().game?.prompt
+        // paid in full, nothing more is asked
+        if (!after || after === prompt) return
+        if (after.event.message === prompt.event.message) refused.add(floating)
+        continue
+      }
       const lands = me.battlefield.filter((c) => c.types.includes('Land') && c.permanent && !c.permanent.tapped && c.playable !== false)
       const land = nextLand(prompt.event.message ?? '', lands)
       if (!land) return
       // the whole payment is shown at once, then the lands go down in turn
-      if (!i) {
+      if (!tapped) {
         const plan = planLands(prompt.event.message ?? '', lands).map((l) => l.id)
         planned = plan.length
         usePaying.setState({ lands: plan, name: game?.state?.stack[0]?.name ?? '' })
       }
-      const next = answered(prompt, i + 1 < planned ? 3000 : 400)
+      const next = answered(prompt, ++tapped < planned ? 3000 : 400)
       await Promise.all([useStore.getState().answerUuid(land.id), new Promise((r) => setTimeout(r, TAP_GAP_MS))])
       await next
     }

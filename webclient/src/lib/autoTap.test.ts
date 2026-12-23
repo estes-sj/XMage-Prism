@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../protocol/messages'
-import { landColors, nextLand, placedAs, planLands } from './autoTap'
+import { landColors, nextFloating, nextLand, placedAs, planLands } from './autoTap'
 
 const land = (name: string, ...rules: string[]) => ({ id: name, name, types: ['Land'], rules }) as unknown as Card
 const forest = land('Forest', '{T}: Add {G}.')
@@ -33,6 +33,16 @@ describe('autopay with lands', () => {
     // only what lands can pay
     expect(plan('{R}{1}', [forest])).toEqual([])
     expect(plan('{3}', [forest, island])).toHaveLength(2)
+  })
+  it('spends floating mana first: the asked colour, then any for generic, never what was refused', () => {
+    const pool = { white: 0, blue: 0, black: 0, red: 1, green: 2, colorless: 0 }
+    const none = new Set<string>()
+    expect(nextFloating('Pay {1}{R}', pool, none)).toBe('RED')
+    expect(nextFloating('Pay {2}', pool, none)).toBe('GREEN')
+    expect(nextFloating('Pay {W/R}', pool, none)).toBe('RED')
+    expect(nextFloating('Pay {1}{U}', pool, new Set(['GREEN']))).toBe('RED')
+    expect(nextFloating('Pay {U}', pool, none)).toBeNull()
+    expect(nextFloating('Pay {X}{R}', pool, none)).toBeNull()
   })
   it('keeps lands tapped during a payment where they were', () => {
     const tapped = (id: string) => ({ ...forest, id, permanent: { tapped: true } }) as unknown as Card

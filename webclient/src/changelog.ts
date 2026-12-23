@@ -34,6 +34,10 @@ export const CHANGES: Version[] = [
       feature('Every opponent shows how many lands they have and how many are untapped, on every layout and on phones'),
       feature('More ready-made decks for new players: about 40 simple 60 card decks, under Decks, Ready-made, 60 card'),
       feature('Windows of cards, such as revealed cards or a graveyard, fold to their title with a button beside Close'),
+      fix('Tapping lands to pay automatically spends the mana already in your pool first'),
+      fix('More permanents show how many cards are exiled with them, such as Valgavoth, Terror Eater: click the count on the card to look at any time'),
+      fix('Cards you can play stay lit: now and then none were at the start of your main phase'),
+      feature('The sound of a pile spreading under the pointer is much quieter'),
     ],
   },
   {

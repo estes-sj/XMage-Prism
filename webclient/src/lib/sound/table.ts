@@ -101,7 +101,7 @@ export const isTableSound = (key: string): key is TableSound => key in SOUNDS
 
 /** the usual loudness, near the pack's own, and the sounds that sit below or above it: what plays often is quieter */
 const LOUD = 0.17
-const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.06, untap: 0.07, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
+const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.015, untap: 0.07, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
 
 /** each colour is one note; a commander's colours make its theme */
 const NOTE: Record<string, number> = { W: 523.25, U: 587.33, B: 311.13, R: 392, G: 440 }

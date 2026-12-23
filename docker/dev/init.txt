@@ -458,6 +458,13 @@ battlefield:Human:Ghost Vacuum:1
 graveyard:Opponent:Grizzly Bears:1
 graveyard:Opponent:Shock:1
 
+// Valgavoth exiles what would go to an opponent's graveyard: its chip on the permanent (webclient/e2e/cheat-plan6.spec.ts)
+[exiled-valgavoth]
+battlefield:Human:Valgavoth, Terror Eater:1
+battlefield:Human:Mountain:2
+hand:Human:Lightning Bolt:1
+battlefield:Opponent:Grizzly Bears:1
+
 // Wrath of God with movement on: dying creatures fly to the graveyard (webclient/e2e/cheat-plan6.spec.ts)
 [wrath]
 battlefield:Human:Plains:4

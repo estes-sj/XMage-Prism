@@ -100,6 +100,26 @@ test('with Tap lands to pay automatically on, the cost is paid without a click',
   await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_PLAY_MANA')
 })
 
+test('mana already floating is spent before lands are tapped', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { autoTapLands: true, animations: false } })))
+  await seed(page, 't8b-reasons')
+  const before = await untapped(page)
+  // one land tapped by hand first: its mana waits in the pool
+  await page.evaluate(() => {
+    const s = (globalThis as any).__xmageStore.getState()
+    const me = s.game.state.players.find((p: any) => p.you)
+    return s.answerUuid(me.battlefield.find((c: any) => c.types.includes('Land') && !c.permanent.tapped).id)
+  })
+  await expect.poll(() => untapped(page)).toBe(before - 1)
+  await castCommand(page)
+  await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).toBe('GAME_PLAY_MANA').catch(() => undefined)
+  await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).not.toBe('GAME_PLAY_MANA')
+  expect(before - (await untapped(page)), 'three mana in all: the floating one and two lands').toBe(3)
+  const pool = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => p.you).mana)
+  expect(['white', 'blue', 'black', 'red', 'green', 'colorless'].reduce((n, k) => n + pool[k], 0)).toBe(0)
+})
+
 test('on a phone the Tap lands button is in reach and pays', async ({ page }) => {
   test.setTimeout(150_000)
   await seed(page, 't8b-reasons')

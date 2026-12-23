@@ -372,6 +372,39 @@ function internPlayer(prev: Player | undefined, next: Player): Player {
   return identical ? prev : merged
 }
 
+/** every card a player could use, wherever it lies */
+const usable = (game: Game): Card[] => [
+  ...game.hand,
+  ...game.players.flatMap((p) => [...p.battlefield, ...p.graveyard, ...p.exile, ...p.command]),
+  ...[...game.exileZones, ...game.revealed, ...game.lookedAt, ...(game.companions ?? [])].flatMap((z) => z.cards),
+]
+
+/**
+ * The engine marks the cards you can use only in its question. A plain update can come right after it, with the same
+ * turn and step and no marks at all: the open question's marks stay, or nothing lights up on your turn.
+ */
+export function keepMarks(prev: Game | null, next: Game): Game {
+  if (!prev || prev.turn !== next.turn || prev.step !== next.step) return next
+  const marked = (c: Card) => c.playable || c.canAttack || c.canBlock
+  if (usable(next).some(marked)) return next
+  const marks = new Map(usable(prev).filter(marked).map((c) => [c.id, c]))
+  if (!marks.size) return next
+  const cards = (list: Card[]) => list.map((c) => {
+    const m = marks.get(c.id)
+    return m ? { ...c, playable: m.playable, canAttack: m.canAttack, canBlock: m.canBlock } : c
+  })
+  const zones = <T extends CardGroup>(list: T[]) => list.map((z) => ({ ...z, cards: cards(z.cards) }))
+  return {
+    ...next,
+    hand: cards(next.hand),
+    players: next.players.map((p) => ({ ...p, battlefield: cards(p.battlefield), graveyard: cards(p.graveyard), exile: cards(p.exile), command: cards(p.command) })),
+    exileZones: zones(next.exileZones),
+    revealed: zones(next.revealed),
+    lookedAt: zones(next.lookedAt),
+    ...(next.companions ? { companions: zones(next.companions) } : {}),
+  }
+}
+
 export function internGame(prev: Game | null, next: Game): Game {
   if (!prev) return next
   const players = next.players.map((p) => internPlayer(prev.players.find((o) => o.id === p.id), p))
@@ -772,7 +805,7 @@ let reactionKey = 0
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
-      const state = event.game ? internGame(g.state, event.game) : g.state
+      const state = event.game ? internGame(g.state, g.prompt && !isPromptType(env.type) ? keepMarks(g.state, event.game) : event.game) : g.state
       // the engine logs some changes after making them ("Ann sacrificed Bear"): this update's own line counts too
       const told = env.type === 'GAME_UPDATE_AND_INFORM' && event.message ? [...g.log, event.message] : g.log
       const events = g.replay ? [] : diffGame(g.state, state, told)
