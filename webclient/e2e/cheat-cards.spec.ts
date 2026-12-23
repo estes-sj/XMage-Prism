@@ -212,6 +212,7 @@ test('commander tax: a commander that went back to the command zone costs two mo
   await seed(page, 'commander-tax', true)
   const lion = page.locator('.seat.mine .command-zone .card-tile[data-name="Silvercoat Lion"]')
   await expect(lion).toBeVisible()
+  await expect(page.locator('.seat.mine .cmdr-tax'), 'nothing to say before the first cast').toHaveCount(0)
   await lion.click()
   await payAndResolve(page, async () => (await count(page, true, 'battlefield', 'Silvercoat Lion')) === 1)
   // Shock it; the engine asks whether it goes to the command zone
@@ -224,6 +225,8 @@ test('commander tax: a commander that went back to the command zone costs two mo
     return (await count(page, true, 'command', 'Silvercoat Lion')) === 1
   })
   await expect(page.locator('.seat.mine .cmdr-tax', { hasText: 'tax 2' })).toBeVisible()
+  expect((await page.locator('.seat.mine .cmdr-tax').boundingBox())!.height, 'one line').toBeLessThan(22)
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/tax.png` })
   // the second cast needs four mana: two for the lion and two of tax
   const untapped = await page.locator('.seat.mine .battlefield .card-tile[data-types~="Land"]:not(.tapped)').count()
   await lion.click()

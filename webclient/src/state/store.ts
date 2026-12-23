@@ -805,7 +805,7 @@ let reactionKey = 0
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
-      const state = event.game ? internGame(g.state, g.prompt && !isPromptType(env.type) ? keepMarks(g.state, event.game) : event.game) : g.state
+      const state = event.game ? internGame(g.state, isPromptType(env.type) ? event.game : keepMarks(g.prompt?.event.game ?? null, event.game)) : g.state
       // the engine logs some changes after making them ("Ann sacrificed Bear"): this update's own line counts too
       const told = env.type === 'GAME_UPDATE_AND_INFORM' && event.message ? [...g.log, event.message] : g.log
       const events = g.replay ? [] : diffGame(g.state, state, told)

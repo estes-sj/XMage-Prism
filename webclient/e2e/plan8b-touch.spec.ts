@@ -101,6 +101,8 @@ test('a finished game is watched by touch: step, play, pause, the line of the ga
   const me = uniqueName('trp')
   await login(page, me)
   await page.getByRole('button', { name: /Load: Mono red/ }).tap()
+  // the test plays a land, and an ordinary opening hand can be without one
+  await page.evaluate(() => (globalThis as any).__xmageStore.setState({ deckText: '52 Mountain\n4 Lightning Bolt\n4 Lava Spike' }))
   await newDuel(page)
   await page.getByTestId('create-table').tap()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })

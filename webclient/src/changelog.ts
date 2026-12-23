@@ -37,6 +37,7 @@ export const CHANGES: Version[] = [
       fix('Tapping lands to pay automatically spends the mana already in your pool first'),
       fix('More permanents show how many cards are exiled with them, such as Valgavoth, Terror Eater: click the count on the card to look at any time'),
       fix('Cards you can play stay lit: now and then none were at the start of your main phase'),
+      fix('The commander tax badge keeps to one line, and only shows once there is a tax to pay'),
       feature('The sound of a pile spreading under the pointer is much quieter'),
     ],
   },
