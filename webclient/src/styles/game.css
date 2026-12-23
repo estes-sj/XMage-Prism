@@ -2213,6 +2213,26 @@ button.icon-btn.view-toggle {
   opacity: 0.92;
 }
 
+/* a screen held upright has no room beside the picture: the text goes under it, under both faces when there are two */
+@media (orientation: portrait) and (max-width: 900px) {
+  .zoom-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .zoom-card {
+    height: min(52dvh, calc(88vw * 1.4));
+  }
+  .zoom-row.two .zoom-card,
+  .zoom-row.two .zoom-card.other-face {
+    height: min(52dvh, calc(44vw * 1.4));
+  }
+  .zoom-text {
+    width: min(92vw, 560px);
+    max-height: 43dvh;
+  }
+}
+
 /* whose turn it is, at the start of the prompt's title: gold for you, steel blue for anyone else; your priority on
    someone else's turn sits at the far right */
 .prompt .prompt-title {

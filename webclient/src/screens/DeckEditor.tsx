@@ -105,7 +105,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const setLook = (l: Partial<Look>) => {
     const next = { ...look, ...l }
     setLookState(next)
-    localStorage.setItem(LOOK_KEY, JSON.stringify(next))
+    try {
+      localStorage.setItem(LOOK_KEY, JSON.stringify(next))
+    } catch {
+      // blocked or full storage: the look lasts for this visit
+    }
   }
   const [filter, setFilter] = useState(NO_FILTER)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -194,6 +198,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
+  // closing the tab or reloading: the browser asks in its own words. shortcut: iPhones may not ask, keep a draft if decks still get lost there
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty])
   // one note at a time: a new one restarts the clock instead of being cut short by the last one's timer
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(noteTimer.current), [])
@@ -210,7 +221,13 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const curveTop = Math.max(1, ...stats.curve, ...(old?.curve ?? []))
   const colors = useMemo(() => deckColors(deck), [deck])
   // the format the deck is meant for: its row decides the badge; none chosen, a commander deck is checked for Commander
-  const [format, setFormat] = useState(() => localStorage.getItem(FORMAT_KEY) ?? '')
+  const [format, setFormat] = useState(() => {
+    try {
+      return localStorage.getItem(FORMAT_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
   const parts = useMemo(() => sideParts(deck, format), [deck, format])
   const { commanders, companions } = parts
   const commanderShaped = commanders.length >= 1 && commanders.length <= 2 && companions.length <= 1 && !parts.rest.length
@@ -240,7 +257,11 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const bracket = useDeckBracket(bracketOf)
   const chooseFormat = (f: string) => {
     setFormat(f)
-    localStorage.setItem(FORMAT_KEY, f)
+    try {
+      localStorage.setItem(FORMAT_KEY, f)
+    } catch {
+      // blocked or full storage: the format lasts for this visit
+    }
   }
   const formatRow = legality?.find((l) => l.deckType === (format || (commanderShaped ? 'Variant Magic - Commander' : '')))
   const deckTypes = useStore((s) => s.serverState?.deckTypes) ?? legality?.map((l) => l.deckType) ?? []

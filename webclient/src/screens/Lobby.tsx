@@ -634,10 +634,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const modeName = MODES.find((m) => m.gameType === gameType)?.name ?? gameType
   const against_text = vsAi
     ? [`${computers} computer${computers > 1 ? 's' : ''}`, !each && `skill ${Math.max(options.skill, minSkill)}`, !each && { precon: 'precon', random: 'random deck', same: 'same deck as mine', generated: 'generated deck', saved: 'a saved deck' }[aiDeck], humans > 0 && `${humans} open seat${humans > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
-    : `${humans} open seat${humans > 1 ? 's' : ''} for people`
+    : `${humans} open seat${humans === 1 ? '' : 's'} for people`
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
-    : `${modeName}, ${humans} open seat${humans > 1 ? 's' : ''}`
+    : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
   // what Play waits for, shown on it in place of the summary
   const missing = !deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText && !each ? 'Pick the computer’s deck first' : undefined
 
@@ -1346,14 +1346,22 @@ const CHANGE_COUNT = CHANGES.reduce((n, v) => n + v.items.length, 0)
 /** How many changelog bullets came since What's new was last open; a first visit counts as having seen them all. */
 function useUnseenChanges(open: boolean) {
   const [seen, setSeen] = useState(() => {
-    const kept = Number(localStorage.getItem(SEEN_KEY) ?? NaN)
-    if (Number.isFinite(kept)) return kept
-    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    try {
+      const kept = Number(localStorage.getItem(SEEN_KEY) ?? NaN)
+      if (Number.isFinite(kept)) return kept
+      localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    } catch {
+      // blocked or full storage: nothing counts as new
+    }
     return CHANGE_COUNT
   })
   useEffect(() => {
     if (!open || seen === CHANGE_COUNT) return
-    localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    try {
+      localStorage.setItem(SEEN_KEY, String(CHANGE_COUNT))
+    } catch {
+      // counted as seen for this visit
+    }
     setSeen(CHANGE_COUNT)
   }, [open, seen])
   return Math.max(0, CHANGE_COUNT - seen)

@@ -611,3 +611,12 @@ battlefield:Human:H.M.S. Bounty, Unlikely Timeship:1
 battlefield:Human:Humpback Whales:1
 battlefield:Human:Crash of Rhinos:1
 battlefield:Human:Fervor:1
+
+[t8b-reasons]
+battlefield:Human:Mountain:4
+battlefield:Human:Swamp:2
+hand:Human:Kolaghan's Command:1
+hand:Human:Grizzly Bears:1
+hand:Human:Craterhoof Behemoth:1
+hand:Human:Raise Dead:1
+battlefield:Computer:Sphinx of the Steel Wind:1

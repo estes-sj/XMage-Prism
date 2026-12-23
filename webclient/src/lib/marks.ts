@@ -1,4 +1,5 @@
 import type { ReplayTimeline } from '../protocol/dto'
+import { keptList } from './kept'
 
 /** A moment somebody marked during a game, found again on its replay by turn and step. */
 export interface Mark {
@@ -10,14 +11,7 @@ const KEY = 'xmage.marks'
 /** games whose marks are kept in this browser */
 const GAMES = 30
 
-function all(): [string, Mark[]][] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown
-    return Array.isArray(saved) ? (saved as [string, Mark[]][]) : []
-  } catch {
-    return []
-  }
-}
+const all = () => keptList<[string, Mark[]]>(KEY, (e) => Array.isArray(e[1]))
 
 export const marksOf = (gameId: string): Mark[] => all().find(([id]) => id === gameId)?.[1] ?? []
 

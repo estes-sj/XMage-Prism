@@ -58,8 +58,8 @@ for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
     test('your priority with a spell on the stack: the bar keeps its text inside and the fan its width', async ({ page }) => {
       await page.goto('/#/demo/board')
       await page.reload()
-      const fan = () => page.getByTestId('hand').evaluate((e) => Math.round(e.getBoundingClientRect().width))
-      await expect(page.getByTestId('hand')).toBeVisible()
+      const fan = () => page.getByTestId('ph-fan').evaluate((e) => Math.round(e.getBoundingClientRect().width))
+      await expect(page.getByTestId('ph-fan')).toBeVisible()
       const before = await fan()
       // the opponent's turn with a spell of theirs on the stack, as it is when you may respond
       await page.evaluate(() => {

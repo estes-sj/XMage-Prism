@@ -291,8 +291,12 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
     })
     if (!open) return
     setInvited(invite)
-    requestAnimationFrame(() => document.querySelector(`[data-table="${invite}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    // the row is on the Tables page; a phone's Play page and the Decks page do not show it
+    document.querySelector<HTMLElement>('[data-testid=nav-tables]')?.click()
   }, [invite, tables, signingIn])
+  useEffect(() => {
+    if (invited && !join) document.querySelector(`[data-table="${invited}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [invited, join])
   const [states, toggleState, resetStates] = useSet<(typeof STATES)[number]>('states', ['Waiting', 'Active'])
   const [formats, toggleFormat, resetFormats] = useSet<string>('formats')
   const [skills, toggleSkill, resetSkills] = useSet<(typeof SKILLS)[number]>('skills')
@@ -306,6 +310,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
       tables.filter((t) => {
         if (t.tournament) return false // tournaments and drafts are not in the web client
         if (t === mine) return false
+        if (t.id === invited) return true // filters kept from another day must not hide it
         if (!states.has(stateGroup(t.state))) return false
         if (formats.size && ![...formats].some((f) => FORMATS.find(([n]) => n === f)![1].test(t.deckType))) return false
         if (skills.size && !skills.has(t.skillLevel as (typeof SKILLS)[number])) return false
@@ -314,7 +319,7 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
         if (q && ![t.name, t.gameType, t.deckType, ...t.seats.map((s) => s.name)].some((v) => v?.toLowerCase().includes(q))) return false
         return true
       }),
-    [tables, states, formats, skills, rating, access, mine, q],
+    [tables, states, formats, skills, rating, access, mine, q, invited],
   )
   const counts: Record<string, number> = {}
   for (const t of tables) if (!t.tournament && t !== mine) counts[stateGroup(t.state)] = (counts[stateGroup(t.state)] ?? 0) + 1
@@ -339,7 +344,13 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
   const rows = useRef<HTMLTableSectionElement>(null)
   const cards = useRef<HTMLDivElement>(null)
   // cards or a list, remembered in this browser
-  const [view, setView] = useState<'cards' | 'list'>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'))
+  const [view, setView] = useState<'cards' | 'list'>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'cards'
+    } catch {
+      return 'cards'
+    }
+  })
   const pickView = (v: 'cards' | 'list') => {
     viewSwap(() => setView(v), v === 'cards', 'tables')
     try {
@@ -394,7 +405,8 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           <Chips label="Access" all={['Open', 'Password'] as const} on={access} toggle={toggleAccess} />
         </details>
       </div>
-      {view === 'cards' ? (
+      {/* the note for no tables is wider than a phone inside the list's own columns */}
+      {view === 'cards' || (shown.length === 0 && !signingIn) ? (
         <div className="table-cards" ref={cards}>
           {shown.map((t) => (
             <TableRow key={t.id} table={t} invited={t.id === invited} card />
@@ -422,13 +434,6 @@ export function TablesPanel({ join = false, showMine = true }: { join?: boolean;
           ))}
           {/* under the sign-in veil, which fades in late, the first tables are still on their way: not "no tables" */}
           {shown.length === 0 && signingIn && <SkeletonRows cols={7} />}
-          {shown.length === 0 && !signingIn && (
-            <tr>
-              <td colSpan={7} className="muted">
-                {none}
-              </td>
-            </tr>
-          )}
         </tbody>
       </table>
       </div>

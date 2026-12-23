@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Preset } from '../protocol/dto'
 import { useStore } from '../state/store'
+import { keptList } from './kept'
 
 /** A computer seat's own settings in the lobby. */
 export interface BotSetup {
@@ -46,13 +47,7 @@ export const BUILT_IN: { name: string; data: PresetData }[] = [
 const KEY = 'xmage.presets.v1'
 export const MAX_PRESETS = 20
 
-function readLocal(): Preset[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Preset[]
-  } catch {
-    return []
-  }
-}
+const readLocal = () => keptList<Preset>(KEY, (p) => typeof p.name === 'string' && typeof p.data === 'string')
 
 function writeLocal(list: Preset[]) {
   try {

@@ -8,7 +8,7 @@ test.describe.configure({ timeout: 400_000 })
 test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
 
 
-test('lobby, deck editor, and a game against the computer to the end', async ({ page }) => {
+test('lobby, deck editor, and a game against the computer, given up after the opening hand', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   const sideways = async (where: string) => {
     const w = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
@@ -104,10 +104,70 @@ test('the 0.8 table and the Play strip fit the screen: nothing runs off sideways
       await page.waitForTimeout(800)
     expect(await sideways(), `${players} players`).toBeLessThanOrEqual(1)
     await expect(page.getByTestId('done')).toBeInViewport()
-    await expect(page.getByTestId('hand').locator('.card-tile').first()).toBeInViewport({ ratio: 0.3 })
+    await expect(page.locator('[data-testid=ph-fan] .ph-fan-card, [data-testid=hand] .card-tile').first()).toBeInViewport({ ratio: 0.3 })
     await page.getByTestId('settings-button').tap()
     await expect(page.getByTestId('settings')).toBeInViewport()
     await page.getByTestId('settings').getByRole('button', { name: 'Look', exact: true }).tap()
     await page.keyboard.press('Escape')
   }
+})
+
+test('a whole game by touch: cards are pushed up out of the fan, lands and targets tapped, until somebody wins', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'fingers that slide are sent through Chromium')
+  test.setTimeout(900_000)
+  await login(page, uniqueName('phg'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).tap()
+  await page.getByRole('button', { name: 'Duel', exact: true }).tap()
+  await page.getByTestId('create-table').tap()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+  test.skip(!(await page.getByTestId('ph-fan').isVisible()), 'this screen has the table of a computer')
+  const touch = await page.context().newCDPSession(page)
+  const push = async (x: number, y: number) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (let up = 20; up <= 200; up += 30) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - up }] })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  const quick = { timeout: 2000 }
+  const tried = new Set<string>() // a card taken back once is left alone for the turn
+  const seen: Record<string, number> = {}
+  let played = 0
+  const until = Date.now() + 840_000
+  while (Date.now() < until && !(await page.getByTestId('game-over').isVisible())) {
+    const kind = await page.locator('.prompt[data-prompt]').getAttribute('data-prompt', quick).catch(() => null)
+    const turn = (await page.getByTestId('turn').textContent(quick).catch(() => '')) ?? ''
+    seen[kind ?? 'none'] = (seen[kind ?? 'none'] ?? 0) + 1
+    const act = async () => {
+      if (kind === 'GAME_ASK') return page.getByTestId('ask-right').tap(quick)
+      if (kind === 'GAME_CHOOSE_ABILITY') return page.locator('[data-testid=ability-dialog] .choice-list button').first().tap(quick)
+      if (kind === 'GAME_PLAY_MANA') {
+        const lands = page.getByRole('button', { name: /^Tap lands/ })
+        return (await lands.isVisible()) ? lands.tap(quick) : page.locator('.prompt').getByRole('button', { name: 'Cancel' }).tap(quick)
+      }
+      if (kind === 'GAME_TARGET') {
+        // the opponent first, then whatever may be chosen
+        for (const target of ['.seat.theirs .player-panel.hl-target .pp-head', '.seat.mine .player-panel.hl-target .pp-head', '.ph-me .player-panel.hl-target .pp-head', '[data-testid=card-list-dialog] .card-tile', '.card-tile.hl-target'])
+          if (await page.locator(target).first().isVisible()) return page.locator(target).first().tap(quick)
+        return page.getByTestId('done').tap(quick)
+      }
+      if (kind === 'GAME_SELECT') {
+        const next = await page.locator('.ph-fan-card .card-tile.hl-playable').evaluateAll((els, done) => {
+          const e = els.find((x) => !done.includes((x as HTMLElement).dataset.cardId!)) as HTMLElement | undefined
+          const r = e?.getBoundingClientRect()
+          return r ? { id: e!.dataset.cardId!, x: r.left + 5, y: Math.min(r.top + 30, innerHeight - 8) } : null
+        }, [...tried].filter((t) => t.startsWith(turn)).map((t) => t.slice(turn.length)))
+        if (next) {
+          tried.add(turn + next.id)
+          played++
+          return push(next.x, next.y)
+        }
+      }
+      if (kind) return page.getByTestId('done').tap(quick)
+    }
+    await act().catch(() => undefined) // the table changes under us: look again
+    await page.waitForTimeout(250)
+  }
+  console.log(`${played} cards pushed up, questions ${JSON.stringify(seen)}, ${(await page.getByTestId('game-over').textContent().catch(() => 'no end'))?.slice(0, 80)}`)
+  await expect(page.getByTestId('game-over')).toContainText(/You (won|lost)/)
+  await expect(page.getByTestId('game-over').locator('.end-match')).toContainText(/Match score (1 – 0|0 – 1), 1 win needed/)
+  expect(played).toBeGreaterThan(3)
 })

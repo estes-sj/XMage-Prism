@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../../lib/richText'
-import { leftEarly, lostOrder, lostPattern, outcome } from './GameEndDialog'
+import { leftEarly, lostGames, lostOrder, lostPattern, matchOver, outcome } from './GameEndDialog'
 import { endCast } from './intro/end'
 import { seatOrder } from './intro/start'
 import type { GameEnd } from '../../protocol/dto'
@@ -25,11 +25,21 @@ describe('the ending', () => {
     expect(outcome(end(false, 'The game is a draw'))).toBe('draw')
   })
 
+  // the engine's own count of lost games is always 0
+  const over = (wins: number[], o: Partial<GameEnd> = {}) => ({ won: false, gameInfo: 'You lost the game on turn 9.', additionalInfo: '', wins: wins[0], loses: 0, winsNeeded: 1, players: wins.map((w, i) => ({ you: i === 0, wins: w })), ...o }) as GameEnd
   it('names no winner when you leave a game of three or more', () => {
-    const conceded = (players: number, loses = 0) => ({ won: false, gameInfo: 'You lost', loses, players: Array(players) }) as unknown as GameEnd
-    expect(leftEarly(conceded(4))).toBe(true)
-    expect(leftEarly(conceded(2))).toBe(false)
-    expect(leftEarly(conceded(4, 1))).toBe(false)
+    expect(leftEarly(over([0, 0, 0, 0]))).toBe(true)
+    expect(leftEarly(over([0, 0]))).toBe(false)
+    expect(leftEarly(over([0, 0, 1, 0]))).toBe(false)
+  })
+
+  it('counts the games you lost by the wins of the others, and knows a match that goes on', () => {
+    expect(lostGames(over([0, 1]))).toBe(1)
+    expect(matchOver(over([0, 1]))).toBe(true)
+    expect(matchOver(over([0, 1], { winsNeeded: 2 }))).toBe(false)
+    expect(matchOver(over([1, 2], { winsNeeded: 2 }))).toBe(true)
+    expect(matchOver(over([0, 1], { winsNeeded: 2, additionalInfo: 'You have quit the match. ' }))).toBe(true)
+    expect(matchOver(over([0, 0, 0]))).toBe(true)
   })
 
   it('reads who lost and in what order from the log', () => {
