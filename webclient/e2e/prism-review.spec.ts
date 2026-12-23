@@ -956,30 +956,35 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   await login(page, uniqueName('wc'))
   await page.getByTestId('nav-new').click()
   const panel = page.locator('.lp-new').getByTestId('whats-changed')
-  // a release with highlights opens on them, its list folded under
+  // a release without highlights opens on its first five lines
+  const plain = panel.locator('.wc-day').filter({ hasNot: page.locator('figure') }).first()
+  await expect(plain.locator('li')).toHaveCount(5)
+  const more = plain.getByTestId('wc-more')
+  const n = Number(/Show (\d+) more/.exec((await more.textContent()) ?? '')?.[1])
+  await more.click()
+  await expect(plain.locator('li')).toHaveCount(5 + n)
+  await expect(plain.getByTestId('wc-more')).toHaveCount(0)
+  // one with highlights opens on them, its list folded under; newer releases push it to a later page
+  const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
+  const pager = panel.locator('.wc-head .wc-pager')
   const top = panel.locator('.wc-day').filter({ has: page.locator('figure') }).first()
+  let at = 1
+  while (!(await top.count())) {
+    await older.click()
+    await expect(pager).toContainText(`${++at} /`)
+  }
   await expect(top.locator('figure')).toHaveCount(3)
   await expect(top.locator('li').first()).toBeHidden()
   await top.getByTestId('wc-more').click()
   await expect(top.locator('li').first()).toBeVisible()
   // the pager is under the notes as well, and the chosen page survives a visit to the gallery
-  const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
   await older.click()
-  await expect(panel.locator('.wc-head .wc-pager')).toContainText('2 /')
-  // one without opens on its first five lines
-  const first = panel.locator('.wc-day').first()
-  await expect(first.locator('li')).toHaveCount(5)
-  const more = first.getByTestId('wc-more')
-  const label = (await more.textContent()) ?? ''
-  const n = Number(/Show (\d+) more/.exec(label)?.[1])
-  await more.click()
-  await expect(first.locator('li')).toHaveCount(5 + n)
-  await expect(first.getByTestId('wc-more')).toHaveCount(0)
+  await expect(pager).toContainText(`${++at} /`)
   await panel.getByRole('link', { name: 'Click here', exact: true }).click()
   await expect(page).toHaveURL(/#\/gallery/)
   await page.goBack()
   await page.getByTestId('nav-new').click()
-  await expect(page.locator('.lp-new').getByTestId('whats-changed').locator('.wc-head .wc-pager')).toContainText('2 /')
+  await expect(pager).toContainText(`${at} /`)
 })
 
 test('E7: the 3D table lists its permanents for the keyboard, hides face-down names, and a stale entry sends nothing', async ({ page, browserName }) => {
