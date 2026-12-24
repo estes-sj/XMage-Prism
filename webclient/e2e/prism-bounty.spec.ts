@@ -19,16 +19,17 @@ test('Prism category shows the Bounty', async ({ page }) => {
 
 test('Bounty stations and grants a single extra turn in a two-player duel', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()])
-  for (const page of [a, b]) {
+  const names = [uniqueName('whale'), uniqueName('whale')]
+  for (const [i, page] of [a, b].entries()) {
     page.on('dialog', d => void d.accept())
     page.setDefaultTimeout(15000)
-    await login(page, uniqueName('whale'))
+    await login(page, names[i])
     await page.getByRole('button', { name: /Load: Mono red/ }).click()
   }
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click()
+  await b.getByTestId('table-row').filter({ hasText: names[0] }).getByRole('button', { name: 'Join' }).click()
   await a.getByRole('button', { name: /^Start the game/ }).click()
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30000 })
   const both = (stop: () => Promise<boolean>) => Promise.all([

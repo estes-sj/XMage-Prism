@@ -115,7 +115,9 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
       else await prompt.getByRole('button', { name: 'Cancel' }).click(CLICK)
       return
     case 'GAME_CHOOSE_ABILITY':
-      await page.locator('[data-testid=ability-dialog] .choice-list button').first().click(CLICK)
+      // one of several modes is ticked first, then sent with the button below
+      await page.locator('[data-testid=ability-dialog] .choice-list button:not([aria-checked=true])').first().click(CLICK)
+      await page.locator('[data-testid=ability-dialog] .ask-go:not(:disabled)').click({ timeout: 300 }).catch(() => undefined)
       return
     default:
       await prompt.getByRole('button', { name: 'Cancel' }).click({ timeout: 1000 })

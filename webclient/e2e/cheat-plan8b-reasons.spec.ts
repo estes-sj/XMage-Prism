@@ -62,6 +62,7 @@ async function castCommand(page: Page) {
     await expect(dialog).toBeVisible({ timeout: 15_000 })
     await dialog.locator('.choice-list button').filter({ hasText: mode }).first().click()
   }
+  await page.getByTestId('ask-go').click()
   const them = await page.evaluate(() => (globalThis as any).__xmageStore.getState().game.state.players.find((p: any) => !p.you).id as string)
   for (let i = 0; i < 2; i++) {
     await prompt(page, 'GAME_TARGET')
