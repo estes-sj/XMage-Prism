@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from '../../state/store'
+import { askForTab, canClip, CLIP_S, clipStart, record, saveClip } from '../../lib/clip'
 import { marksOf, markIndex } from '../../lib/marks'
 import { Rich } from '../../lib/richText'
 import { stepLabel } from './interaction'
@@ -36,10 +37,42 @@ export function ReplayBar() {
   const turns = line?.steps.filter((s, i, all) => s.turn !== all[i - 1]?.turn) ?? []
   const now = line?.steps.filter((s) => s.index <= at).at(-1)
   const go = (to: number) => (setPlaying(false), void seek(Math.max(0, Math.min(to, last))))
+  // ten seconds with this place in the middle, as a video: the tab records itself while the replay plays
+  const [clipping, setClipping] = useState(false)
+  const clip = async () => {
+    let stream: MediaStream
+    try {
+      stream = await askForTab()
+    } catch (e) {
+      // the player said no to the browser's question: nothing to report
+      if (!(e instanceof DOMException && e.name === 'NotAllowedError')) useStore.setState({ error: `This browser cannot record the tab: ${e instanceof Error ? e.message : String(e)}` })
+      return
+    }
+    setClipping(true)
+    setPlaying(false)
+    let rolling: ReturnType<typeof record> | null = null
+    try {
+      await seek(clipStart(at, last))
+      // the board of that place settles before the first picture
+      await new Promise((r) => setTimeout(r, 700))
+      rolling = record(stream)
+      setPlaying(true)
+      const timer = setTimeout(rolling.stop, CLIP_S * 1000)
+      const video = await rolling.video
+      clearTimeout(timer)
+      saveClip(video, now?.turn)
+    } catch (e) {
+      useStore.setState({ error: `The clip could not be saved: ${e instanceof Error ? e.message : String(e)}` })
+    } finally {
+      stream.getTracks().forEach((t) => t.stop())
+      setPlaying(false)
+      setClipping(false)
+    }
+  }
   const place = (index: number) => ({ left: `${(index / Math.max(1, last)) * 100}%` })
 
   return (
-    <div className="dock-row replay-dock" data-testid="replay-bar">
+    <div className={`dock-row replay-dock ${clipping ? 'clipping' : ''}`} data-testid="replay-bar">
       <div className="prompt waiting">
         <div className="prompt-title">Replay</div>
         <div className="prompt-sub">{now && now.turn > 0 ? `Turn ${now.turn}, ${now.player} · ${stepLabel(now.step)}` : info ? <Rich html={info} /> : 'Step through the game'}</div>
@@ -80,6 +113,11 @@ export function ReplayBar() {
         <button className="skip-btn" disabled={done} onClick={() => (line ? go(at + 10) : (setPlaying(false), void step('Skip')))}>
           <span className="skip-label">Ten ahead</span>
         </button>
+        {canClip && line && (
+          <button className="skip-btn" disabled={clipping} title="Ten seconds around this place, saved as a video. Your browser asks for this tab first" onClick={() => void clip()} data-testid="replay-clip">
+            <span className="skip-label">Save clip</span>
+          </button>
+        )}
         <button className="skip-btn concede" onClick={() => void step('Stop')} data-testid="replay-stop">
           <span className="skip-label">Stop replay</span>
         </button>

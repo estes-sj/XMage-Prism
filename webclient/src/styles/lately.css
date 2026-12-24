@@ -426,3 +426,8 @@
 .game.phone:has(.puzzle) {
   padding-top: 68px;
 }
+
+/* while a clip is recorded the replay's own controls are not in the picture */
+.replay-dock.clipping {
+  visibility: hidden;
+}
