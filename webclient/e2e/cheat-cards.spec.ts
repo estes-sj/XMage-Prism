@@ -185,7 +185,8 @@ test('a library search sorts by card type, with the cards that may be picked on 
 test('two triggers at once ask for their order when automatic ordering is off', async ({ page }) => {
   await seed(page, 'triggers')
   // the engine orders triggers with the same text itself by default: switch that off in the settings
-  await page.getByTestId('settings-button').click() // opens on the game tab
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings').getByRole('button', { name: 'Game', exact: true }).click()
   await page.getByLabel(/Order simultaneous triggers automatically/).uncheck()
   await page.keyboard.press('Escape')
   const life = async () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: { you: boolean }) => p.you).life)

@@ -45,10 +45,10 @@ function KeyCap({ letter, shift, say }: { letter: string; shift?: boolean; say: 
     window.addEventListener('keydown', onKey, { capture: true })
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [asking, letter, map, say, setUi])
-  const now = keyFor(letter, map).toUpperCase()
+  const now = `${shift ? 'Shift+' : ''}${keyFor(letter, map).toUpperCase()}`
   return (
-    <button className={`key-cap ${letter in map ? 'moved' : ''}`} aria-pressed={asking} title="Press to choose another key" aria-label={`${now}, press to choose another key`} onClick={() => setAsking(!asking)} onBlur={() => setAsking(false)} data-testid={`key-${letter}`}>
-      {asking ? 'Press a key…' : `${shift ? 'Shift+' : ''}${now}`}
+    <button className={`key-cap ${letter in map ? 'moved' : ''}`} aria-pressed={asking} title="Press to choose another key" aria-label={asking ? undefined : `${now}, press to choose another key`} onClick={() => setAsking(!asking)} onBlur={() => setAsking(false)} data-testid={`key-${letter}`}>
+      {asking ? 'Press a key…' : now}
     </button>
   )
 }
