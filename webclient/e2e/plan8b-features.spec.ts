@@ -35,8 +35,6 @@ test.describe('since your last turn', () => {
     await change(page, `const me = s.players.find((p) => p.you); me.life -= 4; const c = me.battlefield.find((c) => !c.token); me.battlefield = me.battlefield.filter((x) => x.id !== c.id);
       const o = s.players.find((p) => !p.you); o.battlefield.push({ ...c, id: 'new-1', name: 'Fresh Face', types: ['Creature'], token: false }); ${mine}`)
     const line = page.getByTestId('recap')
-    // the saved game has a window open where the line comes
-    await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
     await expect(line).toContainText('Since your last turn')
     await expect(line).toContainText(`You lost ${lost}`)
     await expect(line).toContainText('added Fresh Face')

@@ -145,6 +145,7 @@ test.describe('reading cards', () => {
   test('a zone window opens again where it was dragged before it was closed', async ({ page }) => {
     await open(page, 'swarm')
     await page.keyboard.press('g')
+    await page.getByTestId('dock-float').click()
     const head = page.getByTestId('zone-viewer').locator('.float-head h2')
     const from = (await head.boundingBox())!
     await page.mouse.move(from.x + 10, from.y + 10)

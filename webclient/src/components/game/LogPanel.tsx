@@ -10,6 +10,7 @@ import { stableKeys } from '../../lib/stableKeys'
 import { useCardIndex } from '../../lib/useCardIndex'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
+import { useDock } from '../../lib/seatLook'
 import { useStore } from '../../state/store'
 import type { Player } from '../../protocol/messages'
 import { MenuButton } from '../MenuButton'
@@ -44,10 +45,15 @@ const GLYPH: Record<LogKind, string> = {
   info: 'M12 8h.01M11 12h1v5h1',
 }
 
+const tabsPlace = (tabs: HTMLElement | null) => useDock.setState({ tabs })
+const bodyPlace = (body: HTMLElement | null) => useDock.setState({ body })
+
 const QUICK_REPLIES = ['Good game!', 'gg', 'One moment', 'Thinking…', 'Nice play', 'Good luck, have fun']
 
 /** The game log, chat, commander damage and a rules glossary, in tabs; the log as icons and card links, or as text. */
-export function LogPanel() {
+export function LogPanel({ dock }: { /** the side column's own: windows open here as tabs */ dock?: boolean }) {
+  const docked = useDock((s) => (dock ? s.shown : null))
+  const others = useDock((s) => (dock ? s.open.length : 0))
   const log = useStore((s) => s.game?.log ?? [])
   const logAt = useStore((s) => s.game?.logAt ?? NO_TIMES)
   const players = useStore((s) => s.game?.state?.players ?? NO_PLAYERS)
@@ -61,7 +67,7 @@ export function LogPanel() {
   const expanded = useUi((s) => s.logExpanded)
   const setExpanded = useUi((s) => s.setLogExpanded)
   const style = useSettings((s) => s.ui.logStyle)
-  const folded = useSettings((s) => s.ui.logFolded)
+  const folded = useSettings((s) => s.ui.logFolded) && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
   const color = useSeatColor()
@@ -159,7 +165,7 @@ export function LogPanel() {
   }
 
   // four tabs fill a narrow column: the panel's own buttons share one
-  const squeezed = useTightColumn() && tabs.length > 3
+  const squeezed = (useTightColumn() && tabs.length > 3) || others > 0
 
   const chatKeys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
   let body: ReactNode = null
@@ -206,10 +212,11 @@ export function LogPanel() {
           <button
             key={t}
             role="tab"
-            aria-selected={shown === t}
+            aria-selected={shown === t && !docked}
             tabIndex={shown === t ? 0 : -1}
-            className={shown === t ? 'on' : ''}
+            className={shown === t && !docked ? 'on' : ''}
             onClick={() => {
+              useDock.setState({ shown: null })
               setTab(t)
               if (t === 'chat') setUnread(0)
             }}
@@ -217,6 +224,7 @@ export function LogPanel() {
               // the arrow keys move along the tabs
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
               const next = (at + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
+              useDock.setState({ shown: null })
               setTab(tabs[next][0])
               e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus()
             }}
@@ -226,6 +234,7 @@ export function LogPanel() {
             {t === 'chat' && unread > 0 && <span className="count">{unread}</span>}
           </button>
         ))}
+        {dock && <span className="dock-tabs" ref={tabsPlace} />}
         </div>
         {squeezed ? (
           <MenuButton className="icon-btn log-more" label="More" testId="log-more" face="⋯">
@@ -277,7 +286,9 @@ export function LogPanel() {
           </>
         )}
       </header>
+      {dock && <div className="dock-body" ref={bodyPlace} hidden={!docked} tabIndex={0} />}
       <div
+        hidden={!!docked}
         className="log-lines"
         role="tabpanel"
         data-testid={shown === 'log' ? 'log' : shown}
@@ -299,7 +310,7 @@ export function LogPanel() {
           </button>
         )}
       </div>
-      {shown === 'chat' && !folded && canChat && (
+      {shown === 'chat' && !folded && !docked && canChat && (
         // typing is slow on a phone: the common lines in one tap (shown on the phone table only, phone.css)
         <div className="quick-replies" role="group" aria-label="Quick replies">
           {QUICK_REPLIES.map((q) => (
@@ -309,7 +320,7 @@ export function LogPanel() {
           ))}
         </div>
       )}
-      {shown === 'chat' && !folded && (
+      {shown === 'chat' && !folded && !docked && (
         <form
           className="chat-form"
           onSubmit={(e) => {

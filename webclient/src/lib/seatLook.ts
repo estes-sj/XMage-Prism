@@ -30,4 +30,10 @@ export function useSeatLook(): (p: Pick<Player, 'name' | 'you'>) => { look: Seat
 }
 
 /** how many windows ask a question right now: the zone windows opened before it fold to their title */
+/**
+ * Where a window goes instead of floating: a tab beside the log (the side column's two places for it), or its title as a
+ * button in a phone's top line. Null where there is no such place on this screen.
+ */
+export const useDock = create<{ tabs: HTMLElement | null; body: HTMLElement | null; top: HTMLElement | null; open: string[]; shown: string | null }>(() => ({ tabs: null, body: null, top: null, open: [], shown: null }))
+
 export const useAsking = create<{ n: number; card: string | null }>(() => ({ n: 0, card: null }))

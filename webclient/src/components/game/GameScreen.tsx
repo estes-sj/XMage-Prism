@@ -421,7 +421,7 @@ export function GameScreen() {
           <CombatSummary />
           <StackPanel />
           <PromptDialogs />
-          <LogPanel />
+          <LogPanel dock />
         </aside>
       )}
 

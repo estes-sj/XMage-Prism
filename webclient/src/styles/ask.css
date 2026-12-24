@@ -655,3 +655,93 @@
     translate: 0 24px;
   }
 }
+
+/* ---------- windows as tabs beside the log (FloatingWindow) ---------- */
+.dock-tabs {
+  display: contents;
+}
+.dock-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.log-panel .side-tabs .dock-tab.on > button:first-child {
+  color: var(--acc-hi);
+  box-shadow: inset 0 -2px var(--acc-hi);
+}
+.log-panel .side-tabs .dock-tab > button {
+  touch-action: none;
+}
+.log-panel .side-tabs .dock-close {
+  min-width: 24px;
+  padding: 0 4px;
+  color: var(--muted);
+}
+.log-panel :is(.log-lines, .dock-body)[hidden] {
+  display: none;
+}
+.dock-body {
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden auto;
+}
+.dock-win > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.dock-win h2 {
+  margin: 0;
+  color: #fbecc2;
+  font: 700 15px/1.2 var(--display);
+}
+.dock-win .card-grid {
+  gap: 8px;
+}
+/* three to a row in a wide column, two in a narrow one */
+.dock-win .grid-card {
+  zoom: 0.56;
+}
+
+/* ---------- a player's request, in the corner over the side column (RequestDialogs) ---------- */
+.request-card {
+  position: fixed;
+  right: 12px;
+  bottom: 56px;
+  z-index: 140;
+  width: min(276px, calc(100vw - 24px));
+  padding: 14px;
+  background: #15120d;
+  border: 1px solid var(--acc);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px #000b;
+}
+.request-card h2 {
+  margin: 0 0 6px;
+  color: #fbecc2;
+  font: 700 15px/1.2 var(--display);
+}
+.request-card p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.request-card .row {
+  display: flex;
+  gap: 8px;
+}
+.request-card .row button {
+  flex: 1;
+}
+/* on a phone it hangs under the top line, away from the hand and the buttons */
+.game.phone .request-card {
+  top: calc(52px + env(safe-area-inset-top));
+  bottom: auto;
+}
+@media (orientation: portrait) {
+  .game.phone .request-card {
+    top: calc(100px + env(safe-area-inset-top));
+  }
+}

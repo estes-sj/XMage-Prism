@@ -1,4 +1,4 @@
-import { useAsking, useSeatLook } from '../../lib/seatLook'
+import { useAsking, useDock, useSeatLook } from '../../lib/seatLook'
 import { seasonOf } from '../../lib/season'
 import { useSettings } from '../../lib/useSettings'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
@@ -40,6 +40,9 @@ interface Props {
   front: Player | null
   pick: (id: string) => void
 }
+
+/** the windows folded away wait here as buttons */
+const foldsPlace = (top: HTMLElement | null) => useDock.setState({ top })
 
 /**
  * The game on a phone held sideways (useShortScreen): no panels round the table. Opponents in a strip along the top
@@ -97,6 +100,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           Turn {state.turn} · <b>{active ? stepLabel(state.step) : 'Opening hands'}</b>
           {active && !active.you && <span className="sr-only"> · {active.name}’s turn</span>}
         </div>
+        <span className="ph-folds" ref={foldsPlace} />
         <button className={`ph-icon ${log ? 'on' : ''}`} aria-label="Log and chat" aria-expanded={log} onClick={() => setLog(!log)} data-testid="ph-log">
           <LogIcon />
         </button>

@@ -704,6 +704,13 @@ test('E8: dialogs are named by their heading; a floating window keeps its title 
   const chip = page.locator('.seat.mine [data-testid=graveyard-chip]')
   await chip.focus()
   await page.keyboard.press('Enter')
+  // it opens beside the log; closing it there gives the focus back too
+  const tab = page.getByRole('tab', { name: 'Graveyard' })
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('button', { name: 'Close Graveyard' }).click()
+  await expect(chip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.getByTestId('dock-float').click()
   const win = page.getByRole('dialog', { name: /Graveyard/ })
   await expect(win).toBeVisible()
   const head = win.locator('.float-head')

@@ -17,6 +17,20 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
   await page.keyboard.down('z')
   await expect(page.getByTestId('zoom')).toBeVisible()
   await page.keyboard.up('z')
+  // a tab beside the log: the log takes its place back, and floated it is a window
+  await expect(page.locator('.log-panel').getByTestId('info-window')).toBeVisible()
+  await page.getByTestId('side-tab-log').click()
+  await expect(tile).toHaveCount(0)
+  await page.getByTestId('dock-tab').click()
+  await expect(tile).toBeVisible()
+  const tab = (await page.getByTestId('dock-tab').boundingBox())!
+  await page.mouse.move(tab.x + 10, tab.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(700, 300, { steps: 6 })
+  await page.mouse.move(500, 250, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.locator('.float-win').getByTestId('info-window').or(page.locator('.float-win[data-testid=info-window]'))).toBeVisible()
+  await expect(page.getByTestId('dock-tab')).toHaveCount(0)
   // folded to its title and back, without closing it
   const win = page.getByTestId('info-window')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fold-open.png` })
@@ -66,7 +80,7 @@ test('cards zoom in the deck list, a sideboard and a companion window too', asyn
     await expect(page.getByTestId('inspector')).toBeHidden()
   }
   await zooms('companion-1')
-  await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close Companion' }).click()
   for (const [item, id] of [['View my deck list', 'deck-2'], ['View my sideboard', 'side-1']]) {
     await page.locator('.game-menu > button').first().click()
     await page.getByText(item, { exact: false }).first().click()

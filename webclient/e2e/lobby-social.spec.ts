@@ -44,7 +44,7 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   await a.getByTestId('game-menu-button').click()
   await a.getByRole('button', { name: new RegExp(`Ask to see ${nb}`) }).click()
   await expect(b.getByTestId('user-request')).toBeVisible({ timeout: 15_000 })
-  await b.getByTestId('user-request').getByRole('button', { name: 'Accept' }).click()
+  await b.getByTestId('user-request').getByRole('button', { name: 'Allow' }).click()
 
   // A asks to roll back the current turn when A has priority, B is asked and denies it
   const turnOf = async () => Number(((await a.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)

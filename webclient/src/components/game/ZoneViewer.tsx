@@ -1,5 +1,5 @@
 import { zoneTitle } from '../../lib/exileZone'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
@@ -8,23 +8,27 @@ import { cardInteraction } from './interaction'
 import { CloseIcon } from '../icons'
 import type { Card } from '../../protocol/dto'
 import { useHover } from '../../lib/hover'
-import { useAsking } from '../../lib/seatLook'
+import { createPortal } from 'react-dom'
+import { useAsking, useDock } from '../../lib/seatLook'
 import { seatOrder } from './table3d/seats'
 
 // where each window was last dragged to, so a window opens again where it was closed (for this page load)
 const lastPlace = new Map<string, { x: number; y: number }>()
+// the windows dragged out of the side column, which open floating from then on
+const loose = new Set<string>()
 // the whole title bar, with its Close, stays on the screen: a window wider than the screen keeps its left edge
 const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, foldOn, at = 0 }: { /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, foldOn, at = 0, tab }: { /** what its tab beside the log says; without it the window always floats */ tab?: string; /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
     // dragged before keeps its place, even partly off the screen
     return last ? clamp(last.x, last.y) : { x: Math.max(0, Math.min(start.x, window.innerWidth - Math.min(760, window.innerWidth * 0.7) - 8)), y: start.y }
   })
-  const drag = useRef<{ dx: number; dy: number } | null>(null)
+  /** where a press on its tab began: pulled away from there, it floats */
+  const pull = useRef<{ x: number; y: number } | null>(null)
   // a question comes in the middle of the table, and the windows opened before it fold to their title while it is asked
   const [folded, setFolded] = useState(false)
   // folded with its own button, it stays folded when a question that came later is answered
@@ -35,6 +39,40 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     if (!raised && asking !== before.current) setFolded(asking > before.current || byHand.current)
     before.current = asking
   }, [raised, asking])
+  // beside the log where there is a side column, until it is dragged out
+  const dock = useDock()
+  const [free, setFree] = useState(() => !tab || loose.has(place))
+  const docked = !free && !!dock.body && !!dock.tabs
+  useEffect(() => {
+    if (!docked) return
+    // it comes to the front, unless somebody is writing in the chat
+    const writing = document.activeElement instanceof HTMLInputElement && !!document.activeElement.closest('.log-panel')
+    useDock.setState((s) => ({ open: [...s.open, place], shown: writing ? s.shown : place }))
+    return () => useDock.setState((s) => ({ open: s.open.filter((p) => p !== place), shown: s.shown === place ? null : s.shown }))
+  }, [docked, place])
+  // a turn later the log is back in front
+  const cameOn = useRef(foldOn)
+  useEffect(() => {
+    if (cameOn.current === foldOn) return
+    cameOn.current = foldOn
+    useDock.setState((s) => (s.shown === place ? { shown: null } : s))
+  }, [foldOn, place])
+  /** follows the pointer until it lets go, wherever it is */
+  const dragOn = (dx: number, dy: number) => {
+    const follow = (e: globalThis.PointerEvent) => {
+      const next = clamp(e.clientX - dx, e.clientY - dy, width())
+      lastPlace.set(place, next)
+      setPos(next)
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', follow)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+    window.addEventListener('pointermove', follow)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+  }
   // folded, it waits in the free corner of your own board instead of over somebody's panel
   const [shelf, setShelf] = useState<{ x: number; y: number } | null>(null)
   useLayoutEffect(() => {
@@ -72,12 +110,71 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
-  const move = (e: PointerEvent) => {
-    if (!drag.current) return
-    const next = clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy, width())
+  const floatAt = (x: number, y: number) => {
+    loose.add(place)
+    const next = clamp(x, y)
     lastPlace.set(place, next)
     setPos(next)
+    setFree(true)
   }
+  if (docked) {
+    const shown = dock.shown === place
+    return (
+      <>
+        {createPortal(
+          <span className={`dock-tab ${shown ? 'on' : ''}`} ref={shown ? inSight : undefined}>
+            <button
+              role="tab"
+              aria-selected={shown}
+              title="Drag it out to a window of its own"
+              onClick={() => useDock.setState({ shown: place })}
+              onPointerDown={(e) => {
+                pull.current = { x: e.clientX, y: e.clientY }
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }}
+              onPointerUp={() => (pull.current = null)}
+              onPointerMove={(e) => {
+                if (!pull.current || Math.hypot(e.clientX - pull.current.x, e.clientY - pull.current.y) < 14) return
+                pull.current = null
+                floatAt(e.clientX - 80, e.clientY - 12)
+                dragOn(80, 12)
+              }}
+              data-testid="dock-tab"
+            >
+              {tab}
+            </button>
+            {onClose && (
+              <button className="dock-close" onClick={onClose} aria-label={`Close ${tab}`}>
+                <CloseIcon size={12} />
+              </button>
+            )}
+          </span>,
+          dock.tabs!,
+        )}
+        {shown &&
+          createPortal(
+            <div className={`dock-win ${raised ? 'raised' : ''}`} role="tabpanel" aria-labelledby={head} data-testid={testId}>
+              <header>
+                <h2 id={head}>{title}</h2>
+                <button className="small" onClick={() => floatAt(window.innerWidth / 2 - 300, 90)} title="Show it in a window over the table" data-testid="dock-float">
+                  Float
+                </button>
+              </header>
+              {children}
+            </div>,
+            dock.body!,
+          )}
+      </>
+    )
+  }
+  // on a phone it folds into the top line, clear of the cards (F2)
+  if (folded && dock.top)
+    return createPortal(
+      <button className="ph-icon ph-folded" onClick={() => ((byHand.current = false), setFolded(false))} aria-label={`Open ${tab ?? 'the window'} again`} data-testid={testId}>
+        <CardsIcon />
+      </button>,
+      dock.top,
+    )
   return (
     <>
       <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${folded ? 'folded' : ''}`} style={{ left: (shelf ?? pos).x, top: (shelf ?? pos).y }} role="dialog" aria-labelledby={head} data-testid={testId}>
@@ -85,16 +182,18 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
           className="float-head"
           onPointerDown={(e) => {
             if ((e.target as HTMLElement).closest('button')) return
-            drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y }
-            e.currentTarget.setPointerCapture(e.pointerId)
+            dragOn(e.clientX - pos.x, e.clientY - pos.y)
           }}
-          onPointerMove={move}
-          onPointerUp={() => (drag.current = null)}
         >
           <h2 id={head}>{title}</h2>
           {folded && (
             <button className="small" onClick={() => ((byHand.current = false), setFolded(false))}>
               Unfold
+            </button>
+          )}
+          {tab && dock.body && (
+            <button className="small" onClick={() => (loose.delete(place), setFree(false))} title="Put it beside the log" data-testid="dock-back">
+              Dock
             </button>
           )}
           {!folded && onClose && (
@@ -117,6 +216,15 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     </>
   )
 }
+
+/** the open tab is never the one cut off by the edge */
+const inSight = (tab: HTMLElement | null) => tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
+const CardsIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M9 6h10v14H9zM6 17H5V3h10v1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+)
 
 const TITLES = { deck: 'Deck list', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
 
@@ -169,7 +277,7 @@ export function ZoneViewer() {
 
   return (
     // a window whose cards the prompt asks to pick stays above the info windows that open meanwhile (delve exiles card after card)
-    <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)} raised={prompt?.type === 'GAME_TARGET' && cards.some((c) => pick(c))}>
+    <FloatingWindow title={`${owner}${owner ? ' · ' : ''}${TITLES[zone.zone]} (${cards.length})`} onClose={() => close(null)} tab={TITLES[zone.zone]} raised={prompt?.type === 'GAME_TARGET' && cards.some((c) => pick(c))}>
       {cards.length === 0 ? (
         <p className="muted">Nothing here.</p>
       ) : (
@@ -276,7 +384,7 @@ export function AutoWindows() {
         const signature = g.cards.map((c) => c.id).join(',')
         if (closed[key] === signature) return null
         return (
-          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${zoneTitle(g.name)} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
+          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${zoneTitle(g.name)} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" tab={kind} place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
             <div className="card-grid">
               {g.cards.map((card) => (
                 <div key={card.id} className="grid-card">
