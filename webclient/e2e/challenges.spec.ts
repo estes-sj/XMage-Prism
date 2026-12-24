@@ -70,10 +70,14 @@ test('a draft with a friend: both take cards, the friend leaves, computers fill 
   await expect(b.getByRole('heading', { name: 'Booster draft' })).toBeVisible()
 
   // alone now: no clock, every pick brings the next pack at once
-  for (let n = 1; n < 60 && !(await a.getByTestId('sealed-pool').isVisible()); n++) {
-    const at = await a.getByTestId('draft-at').textContent()
+  // the counter and the pool that takes its place are read in one go: between two reads the last pick can swap them
+  const at = () => a.evaluate(() => (document.querySelector('[data-testid=sealed-pool]') ? 'pool' : (document.querySelector('[data-testid=draft-at]')?.textContent ?? '')))
+  for (let n = 1; n < 60; n++) {
+    const before = await at()
+    if (before === 'pool') break
     await a.getByTestId('draft-cards').locator('.sealed-card').first().dblclick()
-    await expect.poll(async () => (await a.getByTestId('sealed-pool').isVisible()) || (await a.getByTestId('draft-at').textContent()) !== at).toBe(true)
+    // empty for a moment while the pool loads
+    await expect.poll(async () => ['', before].includes(await at())).toBe(false)
   }
   await a.getByTestId('sealed-build').click()
   await expect(a.getByTestId('sealed-total')).toHaveText('40/40')
