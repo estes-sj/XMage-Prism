@@ -61,8 +61,8 @@ export function AskPanel({ card, under, title, question, children, footer, testI
       }
       const field = e.target instanceof HTMLInputElement
       if (/^[1-9]$/.test(e.key) && !field) press(box.current?.querySelectorAll<HTMLElement>('.ask-rows button, .ask-cards [role=button]')[Number(e.key) - 1])
-      else if (e.key === 'Enter' && !(e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]'))) press(box.current?.querySelector<HTMLElement>('.ask-go:not(:disabled)'))
-      else if (e.key === 'Escape') press(box.current?.querySelector<HTMLElement>('.ask-no'))
+      else if (e.key === 'Enter' && !(e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]'))) press(box.current?.querySelector<HTMLElement>('.ask-go:not(:disabled, [data-nokey])'))
+      else if (e.key === 'Escape') press(box.current?.querySelector<HTMLElement>('.ask-no:not([data-nokey])'))
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)

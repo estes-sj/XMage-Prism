@@ -4,6 +4,7 @@ import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import { SKIPS } from './SkipBar'
 import { skipAction } from './useChain'
+import { meant } from '../../lib/keys'
 import { usePointing, watchPointing } from '../../lib/pointing'
 
 function typing(target: EventTarget | null): boolean {
@@ -30,7 +31,8 @@ export function useGameKeys() {
       if (!game) return
       const ui = useUi.getState()
       const key = e.key
-      const lower = key.toLowerCase()
+      // the letter whose place this key took, when the player moved some
+      const lower = meant(key)
 
       if (lower === 'z' && !e.repeat) {
         setZoom(true)
@@ -106,8 +108,8 @@ export function useGameKeys() {
     }
 
     const onUp = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'z') setZoom(false)
-      if (e.key.toLowerCase() === 'a') usePointing.setState({ on: false })
+      if (meant(e.key) === 'z') setZoom(false)
+      if (meant(e.key) === 'a') usePointing.setState({ on: false })
     }
     const onBlur = () => (setZoom(false), usePointing.setState({ on: false }))
     const stopPointing = watchPointing()

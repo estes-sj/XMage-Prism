@@ -80,4 +80,8 @@ test("the loop question is a dialog that Space can't answer, Draw game waits fiv
   await expect(dialog).toBeVisible()
   await expect(page.getByTestId('loop-draw')).toBeEnabled({ timeout: 7_000 })
   await expect(page.getByTestId('loop-no')).toBeEnabled()
+  // Escape does not end the game either, once the button works
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
 })

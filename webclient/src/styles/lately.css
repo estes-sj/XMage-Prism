@@ -228,3 +228,78 @@
 .lobby .layout-pick.on {
   border-color: var(--acc-hi);
 }
+
+/* ---------- the deck list in a game: what is left ---------- */
+.deck-odds {
+  margin: 0 0 4px;
+  color: #cbbd99;
+}
+.deck-odds b {
+  color: #fbecc2;
+  font-size: 15px;
+}
+.deck-left > span {
+  display: block;
+  margin-top: 4px;
+  color: #cbbd99;
+  font-size: 12px;
+  text-align: center;
+}
+.deck-left.none .card-tile {
+  opacity: 0.4;
+}
+.deck-left.none > span {
+  color: var(--muted);
+}
+
+/* ---------- the most they could hit you for ---------- */
+.swing {
+  color: #cbbd99;
+}
+.swing b {
+  color: #fbecc2;
+}
+.swing .lethal,
+.swing .lethal b {
+  color: #ff9587;
+}
+
+/* ---------- keys that can be moved ---------- */
+.key-cap {
+  min-width: 26px;
+  min-height: 24px;
+  padding: 1px 7px;
+  border: 1px solid #ffffff2e;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #1b1811;
+  box-shadow: none;
+  color: var(--text);
+  font: 600 12px/1.4 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.key-cap:hover,
+.key-cap[aria-pressed='true'] {
+  border-color: var(--acc-hi);
+}
+.key-cap.moved {
+  color: var(--acc-hi);
+}
+.key-note {
+  margin: 0 0 10px;
+}
+.key-note .bad {
+  margin-left: 8px;
+}
+/* a phone has no line under the question: the warning shows there only when it is lethal */
+.phone .ph-act .prompt .prompt-sub:has(.swing .lethal) {
+  display: block;
+  font-size: 0;
+}
+.phone .prompt-sub .swing {
+  font-size: 12px;
+}
+.key-cap[aria-pressed='true'] {
+  white-space: nowrap;
+}

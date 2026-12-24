@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../protocol/messages'
-import { forecast, forecastLine } from './combatForecast'
+import { forecast, forecastLine, swingBack } from './combatForecast'
 
 const c = (id: string, pt: string, ...rules: string[]) => ({ id, name: id, power: pt.split('/')[0], toughness: pt.split('/')[1], rules, colors: [] as string[], permanent: { damage: 0 } }) as unknown as Card
 const fight = (attackers: Card[], blockers: Card[], blocks: Record<string, string[]>, life = 20) =>
@@ -47,4 +47,14 @@ describe('what will happen in this combat', () => {
     expect(forecast(fight([c('Elf', '1/1')], [c('Monk', '1/1', '{W}: Prevent all combat damage that would be dealt to Monk this turn.')], { Elf: ['Monk'] }))!.fate).toEqual({ Elf: 'dies', Monk: 'dies' })
   })
   it('is silent with nobody attacking', () => expect(forecast(fight([], [], {}))).toBeNull())
+})
+
+describe('what can hit me', () => {
+  it('adds up every creature that may attack, and says when it is enough', () => {
+    const kind = (card: Card, more: object = {}) => ({ ...card, types: ['Creature'], ...more }) as Card
+    const foe = [kind(c('Ogre', '3/3')), kind(c('Duo', '2/2', 'Double strike')), kind(c('Wall', '4/4', 'Defender')), kind(c('Rat', '1/1', 'Infect')), kind(c('Held', '9/9'), { permanent: { damage: 0, restrictions: ["Can't attack (Pacifism)"] } }), c('Relic', '0/0')]
+    const players = (life: number) => [{ id: 'me', name: 'Me', you: true, life, battlefield: [] }, { id: 'foe', name: 'Foe', you: false, life: 20, battlefield: foe.map((x) => ({ ...x, types: x.types ?? ['Artifact'] })) }] as unknown as Game['players']
+    expect(swingBack(players(20))).toEqual([{ id: 'foe', name: 'Foe', damage: 7, poison: 1, lethal: false }])
+    expect(swingBack(players(7))[0].lethal).toBe(true)
+  })
 })

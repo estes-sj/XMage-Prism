@@ -1,3 +1,4 @@
+import { meant } from '../lib/keys'
 import { useEffect, useRef, useState } from 'react'
 import type { Card } from '../protocol/messages'
 import { useTilt } from '../lib/useTilt'
@@ -19,9 +20,9 @@ function useZoomKey() {
   useEffect(() => {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
     const down = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'z' && !e.repeat && !typing(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) setZoomed(true)
+      if (meant(e.key) === 'z' && !e.repeat && !typing(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) setZoomed(true)
     }
-    const up = (e: KeyboardEvent) => e.key.toLowerCase() === 'z' && setZoomed(false)
+    const up = (e: KeyboardEvent) => meant(e.key) === 'z' && setZoomed(false)
     const blur = () => setZoomed(false)
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)

@@ -15,13 +15,14 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
     page.on('dialog', (d) => void d.accept())
     page.setDefaultTimeout(20_000)
   }
-  await login(a, uniqueName('atkA'))
+  const na = uniqueName('atkA')
+  await login(a, na)
   await login(b, uniqueName('blkB'))
   for (const page of [a, b]) await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
@@ -122,13 +123,14 @@ test('a creature that must block: Done without its block is refused, and the pro
     page.on('dialog', (d) => void d.accept())
     page.setDefaultTimeout(20_000)
   }
-  await login(a, uniqueName('mbA'))
+  const na = uniqueName('mbA')
+  await login(a, na)
   await login(b, uniqueName('mbB'))
   for (const page of [a, b]) await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 

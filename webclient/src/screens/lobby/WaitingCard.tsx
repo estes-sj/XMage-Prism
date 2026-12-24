@@ -1,3 +1,4 @@
+import { shareSheet } from '../../lib/share'
 import { useEffect, useRef, useState } from 'react'
 import { Spinner } from '../../components/Loading'
 import { useStore } from '../../state/store'
@@ -29,6 +30,7 @@ export function WaitingCard({ table }: { table: Table }) {
   const full = seated >= table.seats.length
   // said beside the link; a refused clipboard leaves the link selected to copy by hand
   const copy = async () => {
+    if (await shareSheet({ title: 'XMage Prism', text: `Join my table “${table.name}”`, url: inviteLink(table.id) })) return
     try {
       await navigator.clipboard.writeText(inviteLink(table.id))
       setCopied('ok')

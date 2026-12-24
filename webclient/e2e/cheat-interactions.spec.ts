@@ -77,13 +77,14 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
     page.on('dialog', (d) => void d.accept())
     page.setDefaultTimeout(20_000)
   }
-  await login(a, uniqueName('kwA'))
+  const na = uniqueName('kwA')
+  await login(a, na)
   await login(b, uniqueName('kwB'))
   for (const page of [a, b]) await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 

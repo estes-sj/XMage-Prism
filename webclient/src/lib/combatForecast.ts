@@ -115,3 +115,37 @@ export function forecastLine(game: Pick<Game, 'combat' | 'players'>, f: Forecast
   else if (fights) parts.push('Every creature survives.')
   return parts.join(' ') || 'No damage gets through.'
 }
+
+export interface Swing {
+  id: string
+  name: string
+  damage: number
+  poison: number
+  lethal: boolean
+}
+
+/**
+ * The most each opponent could hit you for on their next turn with the creatures they have: everything untapped by then,
+ * nothing blocked. A bound, not a guess at what they will do.
+ */
+export function swingBack(players: Game['players']): Swing[] {
+  const me = players.find((p) => p.you)
+  if (!me) return []
+  const all = players.flatMap((p) => {
+    if (p.you || p.left) return []
+    let damage = 0
+    let poison = 0
+    for (const card of p.battlefield) {
+      if (!card.types.includes('Creature')) continue
+      const f = fighter(card)
+      // "can't attack" from another card or a passing effect is in the restrictions
+      if (f.harmless || f.has('defender') || card.permanent?.restrictions?.some((r) => /can.t attack/i.test(r))) continue
+      const hits = f.power * (f.has('double strike') ? 2 : 1)
+      if (f.has('infect')) poison += hits
+      else damage += hits
+    }
+    return damage || poison ? [{ id: p.id, name: p.name, damage, poison, lethal: damage >= me.life || poison + (me.counters?.find((c) => c.name === 'poison')?.count ?? 0) >= 10 }] : []
+  })
+  // the worst first: a narrow bar cuts the end of the line
+  return all.sort((a, b) => Number(b.lethal) - Number(a.lethal) || b.damage + b.poison - a.damage - a.poison)
+}

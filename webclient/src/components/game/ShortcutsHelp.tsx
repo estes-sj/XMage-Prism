@@ -1,4 +1,7 @@
 import { useUi } from '../../lib/useUi'
+import { useEffect, useState } from 'react'
+import { useSettings } from '../../lib/useSettings'
+import { keyFor, moveKey } from '../../lib/keys'
 import { Modal } from './Modal'
 
 /** the keys by what they are for */
@@ -20,9 +23,52 @@ const GROUPS: [string, [string, string][]][] = [
   ['3D table', [['H', 'Back to your seat'], ['V · B', 'Look from above · at your battlefield'], ['F', 'Look at the next opponent'], ['O', 'Free orbit on or off'], ['Middle drag', 'Turn the camera anywhere, H to go back']]],
 ]
 
-/** The keys in their groups: in the help window, and on the Keyboard page of the lobby's settings. */
-export function KeyGroups() {
+/** One letter of the game: press it, then the key it should sit on. */
+function KeyCap({ letter, shift, say }: { letter: string; shift?: boolean; say: (problem: string) => void }) {
+  const map = useSettings((s) => s.ui.keys)
+  const setUi = useSettings((s) => s.setUi)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!asking) return
+    // caught before the game, the window or a button hears it
+    const onKey = (e: KeyboardEvent) => {
+      if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      setAsking(false)
+      if (e.key === 'Escape') return
+      const next = moveKey(map, letter, e.key)
+      if (typeof next === 'string') return say(next)
+      say('')
+      setUi({ keys: next })
+    }
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => window.removeEventListener('keydown', onKey, { capture: true })
+  }, [asking, letter, map, say, setUi])
+  const now = keyFor(letter, map).toUpperCase()
   return (
+    <button className={`key-cap ${letter in map ? 'moved' : ''}`} aria-pressed={asking} title="Press to choose another key" aria-label={`${now}, press to choose another key`} onClick={() => setAsking(!asking)} onBlur={() => setAsking(false)} data-testid={`key-${letter}`}>
+      {asking ? 'Press a key…' : `${shift ? 'Shift+' : ''}${now}`}
+    </button>
+  )
+}
+
+/** The keys in their groups: in the help window, and on the Keyboard page of the lobby's settings. The letters can be moved. */
+export function KeyGroups() {
+  const moved = useSettings((s) => Object.keys(s.ui.keys).length)
+  const setUi = useSettings((s) => s.setUi)
+  const [problem, setProblem] = useState('')
+  return (
+    <>
+      <p className="muted small-text key-note">
+        Press a letter below to put it on another key.{' '}
+        {moved > 0 && (
+          <button className="link" onClick={() => (setProblem(''), setUi({ keys: {} }))} data-testid="keys-reset">
+            Put every key back
+          </button>
+        )}
+        {problem && <span className="bad" role="status">{problem}</span>}
+      </p>
       <div className="key-groups">
         {GROUPS.map(([name, rows]) => (
           <section key={name}>
@@ -35,7 +81,7 @@ export function KeyGroups() {
                       {keys.split(' · ').map((k, i) => (
                         <span key={k}>
                           {i > 0 && ' or '}
-                          <kbd>{k}</kbd>
+                          {/^(Shift\+)?[A-Z]( \(hold\))?$/.test(k) && name !== '3D table' ? <><KeyCap letter={k.replace('Shift+', '')[0].toLowerCase()} shift={k.startsWith('Shift')} say={setProblem} />{k.endsWith('(hold)') && ' hold'}</> : <kbd>{k}</kbd>}
                         </span>
                       ))}
                     </td>
@@ -47,6 +93,7 @@ export function KeyGroups() {
           </section>
         ))}
       </div>
+    </>
   )
 }
 

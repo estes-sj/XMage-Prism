@@ -1,5 +1,6 @@
+import { deckLeft, landChance } from '../../lib/deckLeft'
 import { zoneTitle } from '../../lib/exileZone'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
 import { isRevealedHand, knownHand } from '../../lib/knownHand'
@@ -306,7 +307,7 @@ export function ZoneViewer() {
   )
 }
 
-/** The deck I play this game with, as a list sorted by name: what is in it, never the library's order. */
+/** The deck I play this game with, sorted by name: what is in it and how much of it I have not seen yet, never the library's order. */
 function DeckList({ onClose }: { onClose: () => void }) {
   const gameId = useStore((s) => s.game?.gameId)
   const rpc = useStore((s) => s.rpc)
@@ -324,15 +325,10 @@ function DeckList({ onClose }: { onClose: () => void }) {
     useHover.setState({ listed: [...deck.main, ...deck.sideboard] })
     return () => useHover.setState({ listed: null })
   }, [deck])
-  const grid = (cards: Card[]) => (
-    <div className="card-grid">
-      {cards.map((card) => (
-        <div key={card.id} className="grid-card">
-          <CardTile card={card} width={150} />
-        </div>
-      ))}
-    </div>
-  )
+  const state = useStore((s) => s.game?.state)
+  const rows = useMemo(() => (deck && typeof deck === 'object' && state ? deckLeft(deck.main, state) : []), [deck, state])
+  const chance = landChance(rows)
+  const library = state?.players.find((p) => p.you)?.libraryCount
   const count = typeof deck === 'object' && deck ? deck.main.length : null
   return (
     <FloatingWindow title={`Deck list${count === null ? '' : ` (${count})`}`} onClose={onClose} testId="deck-list">
@@ -342,12 +338,34 @@ function DeckList({ onClose }: { onClose: () => void }) {
         <p className="bad">{deck}</p>
       ) : (
         <>
-          <p className="muted small-text">Sorted by name, not in library order.</p>
-          {grid(deck.main)}
+          <p className="deck-odds" data-testid="deck-odds">
+            <b>{library}</b> in your library
+            {chance !== null && (
+              <>
+                {' · '}
+                <b>{rows.reduce((n, r) => n + (r.card.types.includes('Land') ? r.left : 0), 0)}</b> lands · <b>{chance}%</b> for a land on the next draw
+              </>
+            )}
+          </p>
+          <p className="muted small-text">Sorted by name, not in library order. Counted from the cards you have seen.</p>
+          <div className="card-grid">
+            {rows.map(({ card, all, left }) => (
+              <div key={card.id} className={`grid-card deck-left ${left ? '' : 'none'}`}>
+                <CardTile card={card} width={150} />
+                <span>{all === 1 ? (left ? 'In the library' : 'Seen') : `${left} of ${all} left`}</span>
+              </div>
+            ))}
+          </div>
           {deck.sideboard.length > 0 && (
             <>
               <h3>Sideboard and commander ({deck.sideboard.length})</h3>
-              {grid(deck.sideboard)}
+              <div className="card-grid">
+                {deck.sideboard.map((card) => (
+                  <div key={card.id} className="grid-card">
+                    <CardTile card={card} width={150} />
+                  </div>
+                ))}
+              </div>
             </>
           )}
         </>

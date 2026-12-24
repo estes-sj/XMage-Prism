@@ -844,8 +844,8 @@ const LOOP_WAIT_S = 5
 
 /**
  * The engine's "Draw game because of infinite looping?" as a dialog, not two buttons in the prompt bar where Space was
- * pressed a moment ago. No comes first and works at once; Draw game waits a few seconds. No is also what Enter
- * presses, Draw game has no key.
+ * pressed a moment ago. No comes first and works at once; Draw game waits a few seconds. Neither has a key: a press
+ * meant for the chain must not answer it, least of all with a draw.
  */
 function LoopDialog({ event }: { event: GameEvent }) {
   const answerBoolean = useStore((s) => s.answerBoolean)
@@ -863,10 +863,10 @@ function LoopDialog({ event }: { event: GameEvent }) {
       testId="loop-dialog"
       footer={
         <>
-          <button className="ask-go" onClick={() => void answerBoolean(false)} data-testid="loop-no">
+          <button className="ask-go" data-nokey onClick={() => void answerBoolean(false)} data-testid="loop-no">
             No, keep playing
           </button>
-          <button className="ask-no danger" disabled={left > 0} onClick={() => void answerBoolean(true)} data-testid="loop-draw">
+          <button className="ask-no danger" data-nokey disabled={left > 0} onClick={() => void answerBoolean(true)} data-testid="loop-draw">
             {left > 0 ? `Draw game (${left})` : 'Draw game'}
           </button>
         </>

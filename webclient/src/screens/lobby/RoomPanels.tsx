@@ -1,3 +1,4 @@
+import { shareSheet } from '../../lib/share'
 import { replayLink } from '../../lib/invite'
 import { askText } from '../../lib/ask'
 import { artByName } from '../../images/resolver'
@@ -176,6 +177,7 @@ export function FinishedMatches({ onRecord }: { onRecord: () => void }) {
       (e: unknown) => useStore.setState({ error: e instanceof Error ? e.message : String(e) }),
     )
   const share = async (m: FinishedMatch, game: string) => {
+    if (await shareSheet({ title: 'XMage Prism', text: `Watch the replay of “${m.name}”`, url: replayLink(game) })) return
     try {
       await navigator.clipboard.writeText(replayLink(game))
       setCopied(m.id)

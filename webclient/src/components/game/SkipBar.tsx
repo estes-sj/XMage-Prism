@@ -1,3 +1,4 @@
+import { keyFor } from '../../lib/keys'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -45,7 +46,7 @@ export function SkipBar() {
       className={`skip-btn ${passed === s.action ? 'on' : ''}`}
       aria-pressed={passed === s.action}
       disabled={over}
-      title={stops(s) ? 'Stop skipping the stack' : `${s.title}\n${s.key} or ${s.letter}`}
+      title={stops(s) ? 'Stop skipping the stack' : `${s.title}\n${s.key} or ${keyFor(s.letter.toLowerCase()).toUpperCase()}`}
       onClick={() => {
         setOpen(false)
         void skipAction(stops(s) ? 'PASS_PRIORITY_CANCEL_ALL_ACTIONS' : s.action)

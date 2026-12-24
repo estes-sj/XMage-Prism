@@ -1,5 +1,6 @@
+import { keyFor } from '../../lib/keys'
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { forecast, forecastLine, useFate } from '../../lib/combatForecast'
+import { forecast, forecastLine, swingBack, useFate } from '../../lib/combatForecast'
 import { useSeatAvatar } from '../../lib/seats'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
@@ -140,6 +141,7 @@ export function PromptBar() {
   const showResult = useUi((s) => s.setResultHiddenFor)
   const stopped = useUi((s) => s.repeatStopped)
   const autoPass = useSettings((s) => s.ui.autoPass)
+  const keys = useSettings((s) => s.ui.keys)
   const avatarOf = useSeatAvatar()
   const setUi = useSettings((s) => s.setUi)
   useAutoPass()
@@ -168,6 +170,9 @@ export function PromptBar() {
     return () => useFate.setState({ fate: {} })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fight])
+  // before you pass or attack: the most the creatures across the table could do to you on their turn
+  const planning = !!g?.prompt && !g.over && g.prompt.type === 'GAME_SELECT' && !!g.state && g.state.activePlayerId === g.state.myPlayerId && /MAIN|DECLARE_ATTACKERS/.test(g.state.step) && !g.state.stack.length
+  const back = useMemo(() => (planning && g?.state ? swingBack(g.state.players) : []), [planning, g?.state])
   const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
@@ -317,8 +322,20 @@ export function PromptBar() {
             {forecastLine(state, fight)}
           </span>
         ) : (
-          state && stepLabel(state.step)
+          // the rail names the step too, so the warning takes its place
+          state && (idle || !back.length) && stepLabel(state.step)
         )}{' '}
+        {!idle && !game.hint && !fight && back.length > 0 && (
+          <span className="swing" title="The power of every creature they have that may attack, if you block nothing" data-testid="swing">
+            Can hit you: {back.map((b, i) => (
+              <span key={b.id} className={b.lethal ? 'lethal' : undefined}>
+                {i > 0 && ' · '}
+                <b>{[b.damage || '', b.poison ? `${b.poison} poison` : ''].filter(Boolean).join(' + ')}</b>
+                {b.lethal && ' (lethal)'} from {b.name}
+              </span>
+            ))}
+          </span>
+        )}
         {stackChip}
         {stopped && (
           <span className="repeat-stopped" role="status" data-testid="repeat-stopped">
@@ -375,7 +392,7 @@ export function PromptBar() {
           }}
         >
           Undo
-          <kbd aria-hidden>U</kbd>
+          <kbd aria-hidden>{keyFor('u', keys).toUpperCase()}</kbd>
         </button>}
       </div>
     </div>

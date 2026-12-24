@@ -74,8 +74,8 @@ test('sign in, start a game, play a land, pass and concede with the keyboard onl
         await expect.poll(() => page.locator('.seat.mine .battlefield .card-tile').count()).toBeGreaterThan(before)
         landPlayed = true
       } else {
-        // the pass key works from anywhere that is not a text box
-        await page.locator('body').focus().catch(() => undefined)
+        // the pass key works from anywhere that is not a text box or a card (a played card hands its focus to the next one)
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
         await page.keyboard.press('Enter')
       }
     }
@@ -184,4 +184,26 @@ test('Peek and rise: Tab onto a hand card raises the hand, Escape lowers it', as
   await expect(page.locator('.hand.open')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('.hand.open')).toHaveCount(0)
+})
+
+test('a letter moved to another key works there and not on its old one, and goes back', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await page.keyboard.press('?')
+  await page.getByTestId('key-l').click()
+  await page.keyboard.press('h')
+  await expect(page.getByTestId('shortcuts')).toContainText('H turns the 3D table')
+  await page.getByTestId('key-l').click()
+  await page.keyboard.press('q')
+  await expect(page.getByTestId('key-l')).toHaveText('Q')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('shortcuts')).toHaveCount(0)
+  await page.keyboard.press('l')
+  await expect(page.getByTestId('side-tab-log')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('q')
+  await expect(page.getByTestId('side-tab-chat')).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('?')
+  await page.getByTestId('keys-reset').click()
+  await expect(page.getByTestId('key-l')).toHaveText('L')
 })

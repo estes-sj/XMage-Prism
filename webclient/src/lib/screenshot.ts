@@ -1,3 +1,6 @@
+import { shareSheet } from './share'
+import { TOUCH } from './touch'
+
 /**
  * Saves what is on the screen as a PNG, the page with its dialogs and the 3D table, or one element. html-to-image is loaded only when a
  * player takes one.
@@ -11,6 +14,8 @@ export async function saveScreenshot(name: string, el = document.body): Promise<
     // every card picture is /img?u=..., without the query they would all be taken for the first one
     includeQueryParams: true,
   })
+  // a phone's own sheet sends the picture on, or saves it to the photos
+  if (TOUCH && (await shareSheet({ files: [new File([await (await fetch(url)).blob()], name, { type: 'image/png' })] }))) return
   const link = document.createElement('a')
   link.href = url
   link.download = name

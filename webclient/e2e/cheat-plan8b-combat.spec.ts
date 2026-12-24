@@ -37,13 +37,14 @@ type Seen = { id: string; name: string }
 test('eighteen blocks: whoever the forecast says dies, dies, and the damage is what it says', async ({ browser }) => {
   const [a, b] = [await (await browser.newContext()).newPage(), await (await browser.newContext()).newPage()]
   for (const page of [a, b]) page.setDefaultTimeout(20_000)
-  await login(a, uniqueName('fgtA'))
+  const na = uniqueName('fgtA')
+  await login(a, na)
   await login(b, uniqueName('fgtB'))
   for (const page of [a, b]) await page.getByRole('button', { name: /Load: Mono red/ }).click()
   await a.getByRole('button', { name: 'Duel', exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
-  await b.getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
+  await b.getByTestId('table-row').filter({ hasText: na }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
   await a.getByRole('button', { name: /^Start the game/ }).click({ timeout: 30_000 })
   await expect(a.getByTestId('board')).toBeVisible({ timeout: 30_000 })
 
