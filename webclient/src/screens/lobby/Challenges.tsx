@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { setDraft, useDraft, type DraftState } from '../../lib/draft'
 import { changed, GAMES, isOver, LADDER, nextGame, playNext, setRun, SWAPS, TITLE, useRuns, won, type Run } from '../../lib/runs'
+import { usePuzzle } from '../../lib/puzzle'
 import { confirmBox } from '../../lib/ask'
 import { faceOf } from '../../lib/deckModel'
 import { artByName } from '../../images/resolver'
@@ -100,7 +101,8 @@ function PacksTile({ kind, onOpen, button, children }: { kind: 'sealed' | 'draft
 }
 
 /** Things to do alone that last longer than one game. */
-export function Challenges({ onSealed, onDraft }: { onSealed: () => void; onDraft: () => void }) {
+export function Challenges({ onSealed, onDraft, onPuzzles }: { onSealed: () => void; onDraft: () => void; onPuzzles: () => void }) {
+  const solved = usePuzzle((s) => s.solved.length)
   return (
     <section className="challenges" aria-label="Challenges">
       <Gauntlet />
@@ -110,6 +112,15 @@ export function Challenges({ onSealed, onDraft }: { onSealed: () => void; onDraf
       <PacksTile kind="draft" onOpen={onDraft} button="Draft">
         Take a card, pass the pack. Seven computers or friends sit with you, then you play three of the computers.
       </PacksTile>
+      <article className="challenge" data-testid="puzzles" style={{ '--art': 'none' } as React.CSSProperties}>
+        <h3>Puzzles</h3>
+        <p>{solved ? `${solved} solved. ` : ''}A set board, your turn, and one way to win before it ends.</p>
+        <div className="row">
+          <button onClick={onPuzzles} data-testid="puzzles-open">
+            Choose a puzzle
+          </button>
+        </div>
+      </article>
     </section>
   )
 }

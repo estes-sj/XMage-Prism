@@ -45,6 +45,7 @@ export const CHANGES: Version[] = [
       fix('In a duel on a phone both sides show their cards the same way, as art with a name'),
       fix('With five or more players the turn order shows portraits and life, not names cut short'),
       fix('On a phone the search box in Settings stays in place while the pages slide'),
+      feature('Puzzles: a set board and a way to win this turn, on the real rules, with a hint and as many tries as you like'),
       feature('Booster draft: eight seats, three packs, computers or friends beside you, then build your deck and play three of the computers with what they drafted'),
       feature('Before you pass or attack, a line says the most each opponent could hit you for on their turn'),
       feature('Your deck list in a game counts what is left in your library and the chance of a land on the next draw, from the cards you have seen'),

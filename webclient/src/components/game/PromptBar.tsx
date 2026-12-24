@@ -1,3 +1,4 @@
+import { usePuzzle } from '../../lib/puzzle'
 import { keyFor } from '../../lib/keys'
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { forecast, forecastLine, swingBack, useFate } from '../../lib/combatForecast'
@@ -173,6 +174,8 @@ export function PromptBar() {
   // before you pass or attack: the most the creatures across the table could do to you on their turn
   const planning = !!g?.prompt && !g.over && g.prompt.type === 'GAME_SELECT' && !!g.state && g.state.activePlayerId === g.state.myPlayerId && /MAIN|DECLARE_ATTACKERS/.test(g.state.step) && !g.state.stack.length
   const back = useMemo(() => (planning && g?.state ? swingBack(g.state.players) : []), [planning, g?.state])
+  // its own box has the buttons for the end
+  const puzzle = usePuzzle((s) => !!s.now)
   const waitFor = useWaitingFor(!!g && !g.prompt && !g.watching && !g.replay)
   if (!game) return null
   const state = game.state
@@ -243,7 +246,7 @@ export function PromptBar() {
         <div className="prompt-sub">{!game.over && state && <>{turnChip} {stepLabel(state.step)}</>}</div>
         <div className="prompt-buttons">
           {/* the result dialog was put away to look at the table */}
-          {game.over && (
+          {game.over && !puzzle && (
             <>
               <button onClick={() => (showResult(null), useUi.setState({ resultNowFor: game.gameId }))} data-testid="show-result">
                 Show the result

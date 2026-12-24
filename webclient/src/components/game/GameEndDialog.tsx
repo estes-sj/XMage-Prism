@@ -1,3 +1,4 @@
+import { usePuzzle } from '../../lib/puzzle'
 import { useEffect, useRef, useState } from 'react'
 import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
@@ -136,6 +137,7 @@ export function GameEndDialog() {
   const record = useStore((s) => s.record)
   const lastRun = useRunResult()
   const [watchOn, setWatchOn] = useState(false)
+  const puzzle = usePuzzle((s) => !!s.now)
   const hiddenFor = useUi((s) => s.resultHiddenFor)
   const hide = useUi((s) => s.setResultHiddenFor)
   const avatarOf = useSeatAvatar()
@@ -209,7 +211,8 @@ export function GameEndDialog() {
       </Modal>
     )
   }
-  if (!game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId) || waitSettle) return null
+  // the puzzle's own box says how it ended
+  if (puzzle || !game?.over || hiddenFor === game.gameId || (awaitResult && waitedFor !== game.gameId) || waitSettle) return null
   const end = game.end
   const animated = !!end && !game.watching && !game.replay && motionOn()
   const outro = animated && end && <GameOutro gameId={game.gameId} end={end} log={game.log} card={() => setCardFor(game.gameId)} skipped={skipped} />

@@ -1,3 +1,4 @@
+import { boardSet, usePuzzle } from '../lib/puzzle'
 import { setDraft, type DraftState } from '../lib/draft'
 import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
@@ -138,6 +139,8 @@ export interface CreateTableOptions {
   mulligan?: string
   freeMulligans?: number
   rollbacks?: boolean
+  /** the puzzle whose board the server puts down once the game runs */
+  puzzle?: string
   spectators?: boolean
   rated?: boolean
   quitRatio?: number
@@ -758,6 +761,11 @@ let reactionKey = 0
       case 'boardLoaded': {
         const b = env.payload as { gameId: string; ok: boolean; message: string }
         if (get().game?.gameId !== b.gameId) return
+        if (usePuzzle.getState().now) {
+          // the mulligans and passes before it say nothing about the puzzle
+          updateGame(() => ({ log: [], logAt: [] }))
+          return boardSet(b.ok, b.message)
+        }
         const text = b.ok ? `${b.message}. The board catches up with the next action if anything looks out of date.` : b.message
         set({ notice: { text, ok: b.ok, at: Date.now() } })
         return
@@ -1185,7 +1193,7 @@ let reactionKey = 0
     async recordGame(result) {
       const { game: g, registered, remote, demo, lastTable, deckText } = get()
       // a guest's name is anyone's, so it has no record
-      if (!g?.state || !registered || remote || demo || g.watching || g.replay) return
+      if (!g?.state || !registered || remote || demo || g.watching || g.replay || usePuzzle.getState().now) return
       const end = g.end ?? { players: g.state.players, gameInfo: 'Out before the end' }
       const deck = deckNameOf(deckText, [...useDecks.getState().decks, ...SAMPLE_DECKS]) ?? (faceOf(deckText) || 'Another deck')
       // a rematch starts without a look at the lobby, so its table may be new here

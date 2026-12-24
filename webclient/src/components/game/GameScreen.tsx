@@ -58,6 +58,7 @@ import { SplitBar, splitRows } from './SplitBar'
 import type { Player } from '../../protocol/messages'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
+import { PuzzleCoach } from './PuzzleCoach'
 import { GameLoad } from './GameLoad'
 import { FloatingStack, LogIcon, LogSheet, PhoneTable } from './PhoneTable'
 import { Opening, openingKind } from './Opening'
@@ -508,6 +509,7 @@ export function GameScreen() {
       <TableNews />
       <GameEndDialog />
       <GameIntro />
+      <PuzzleCoach />
       <RequestDialogs />
       <SideboardDialog />
       <ToyEditor />

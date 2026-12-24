@@ -234,7 +234,8 @@ final class GameSnapshots {
                 if (rules != null) {
                     game.informPlayers(rules);
                 }
-                String done = "Loaded the saved board of " + describe(load.lines)
+                // a puzzle's board comes from no turn
+                String done = (load.lines.stream().noneMatch(l -> l.startsWith("turn\t")) ? "The board is set" : "Loaded the saved board of " + describe(load.lines))
                         + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
                 game.informPlayers(done);
                 WebSession.tellBoardLoaded(game.getId(), true, done);

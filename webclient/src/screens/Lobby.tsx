@@ -32,6 +32,7 @@ import { DeckInside } from './lobby/DeckInside'
 import { sleeveUrl } from '../lib/seatArt'
 import { Challenges } from './lobby/Challenges'
 import { SealedPage } from './lobby/SealedPage'
+import { PuzzlesPage } from './lobby/PuzzlesPage'
 import { DraftPage } from './lobby/DraftPage'
 import { Friends, InviteBar } from './lobby/Friends'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
@@ -1312,7 +1313,7 @@ export function Lobby() {
             {mine && <WaitingCard table={mine} />}
             <div hidden={!!mine}>
               <NewGame deckType={deckType} setDeckType={setDeckType} />
-              {!remote && <Challenges onSealed={() => go('sealed')} onDraft={() => go('draft')} />}
+              {!remote && <Challenges onSealed={() => go('sealed')} onDraft={() => go('draft')} onPuzzles={() => go('puzzles')} />}
             </div>
           </div>
           <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
@@ -1335,6 +1336,11 @@ export function Lobby() {
           {page === 'draft' && (
             <div className="lp lp-sealed">
               <DraftPage onBack={() => go('play')} />
+            </div>
+          )}
+          {page === 'puzzles' && (
+            <div className="lp lp-sealed">
+              <PuzzlesPage onBack={() => go('play')} />
             </div>
           )}
           {page === 'record' && (

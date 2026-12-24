@@ -218,7 +218,7 @@ final class WebSession {
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
             "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
-            "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
+            "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -874,6 +874,10 @@ final class WebSession {
                 reply(id, p -> Sealed.pool(p, pool));
                 break;
             }
+            case "puzzles":
+                reply(id, p -> p.set("puzzles", Json.MAPPER.valueToTree(Puzzles.ALL.stream()
+                        .map(z -> java.util.Map.of("id", z.id(), "title", z.title(), "goal", z.goal(), "hint", z.hint(), "learned", z.learned())).toList())));
+                break;
             // ---- booster drafts with computers in the empty seats, see Drafts; the page gets "draft" with every change ----
             case "drafts":
                 reply(id, p -> Drafts.list(p, player()));
@@ -1536,6 +1540,8 @@ final class WebSession {
     private volatile long lastInvite;
     /** the life a gauntlet game starts with, set once at its first question; 0 for the game's own */
     private volatile int startLife;
+    /** the puzzle whose board goes down in the game that starts next, null once it can */
+    private volatile Puzzles.Puzzle setting;
 
     private static List<WebSession> named(String name) {
         return WebGateway.sessions.values().stream().filter(s -> s.remote == null && s.registered && name.equals(s.userName)).collect(java.util.stream.Collectors.toList());
@@ -1581,6 +1587,38 @@ final class WebSession {
             logger.warn("could not set the starting life of game " + gameId, e);
         }
     }
+
+    /**
+     * Answers the questions before a puzzle's board can go down, keep the hand, play first, pass until this player's own
+     * main phase, so the page never sees them. False when the question is for the player.
+     */
+    private boolean setsBoard(ClientCallback call) {
+        Puzzles.Puzzle puzzle = setting;
+        UUID gameId = call.getObjectId();
+        if (puzzle == null || gameId == null || call.getMethod().getType() != mage.interfaces.callback.ClientCallbackType.DIALOG) return false;
+        mage.game.Game game = runningGame(gameId);
+        if (humans(game).size() != 1 || !humans(game).contains(userName)) return false;
+        GameSnapshots.loads.putIfAbsent(gameId, new GameSnapshots.Load(puzzle.lines(userName), List.of()));
+        UUID me = game.getPlayers().values().stream().filter(p -> p.getName().equals(userName)).map(mage.players.Player::getId).findFirst().orElseThrow();
+        boolean ask = call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.GAME_ASK;
+        boolean target = call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.GAME_TARGET;
+        if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.GAME_SELECT && me.equals(game.getActivePlayerId())
+                && game.getTurnStepType() == mage.constants.PhaseStep.PRECOMBAT_MAIN) {
+            setting = null;
+            return false;
+        }
+        // the engine opens the answer slot a moment after it asks, see PASS_PRIORITY
+        DELAYED.schedule(() -> {
+            try {
+                if (target) server.sendPlayerUUID(gameId, sessionId, me);
+                else server.sendPlayerBoolean(gameId, sessionId, !ask);
+            } catch (Exception e) {
+                logger.warn("could not set up a puzzle in game " + gameId, e);
+            }
+        }, 150, java.util.concurrent.TimeUnit.MILLISECONDS);
+        return true;
+    }
+
     /** how many reactions the page knows, REACTIONS in lib/reactions.ts */
     private static final int REACTIONS = 6;
 
@@ -1738,6 +1776,7 @@ final class WebSession {
         } else if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
             // a table of only computers is full, so there is nobody to wait for
             startLife = remote == null ? Math.max(0, Math.min(200, payload.path("life").asInt(0))) : 0;
+            setting = remote == null && payload.has("puzzle") ? Puzzles.of(payload.path("puzzle").asText()) : null;
             server.matchStart(sessionId, room, table.getTableId());
         }
         boolean ok = joined;
@@ -2112,6 +2151,7 @@ final class WebSession {
         if (startLife > 0 && call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.GAME_ASK && call.getObjectId() != null) {
             keepLife(call.getObjectId());
         }
+        if (setsBoard(call)) return;
         // REPLAY_GAME opens a replay, before the page hears of it and asks replayStart; REPLAY_DONE ends it
         if (call.getMethod() == mage.interfaces.callback.ClientCallbackMethod.REPLAY_GAME && call.getObjectId() != null) {
             replays.add(call.getObjectId());

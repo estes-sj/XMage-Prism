@@ -391,3 +391,38 @@
 .draft-pack + .sealed-deck {
   order: 0;
 }
+
+/* ---------- puzzles ---------- */
+.puzzle-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.puzzle-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.puzzle-list small {
+  display: block;
+  margin-top: 2px;
+}
+.puzzle-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 144;
+  display: grid;
+  place-items: center;
+  background: #0d0b08e8;
+  color: #cbbd99;
+  font: 600 22px var(--display);
+}
+/* on a phone the box takes the place of the top line, and the rest moves down: the opponent's life is half the puzzle */
+.game.phone:has(.puzzle) {
+  padding-top: 68px;
+}

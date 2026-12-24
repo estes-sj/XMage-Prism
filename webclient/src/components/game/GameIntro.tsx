@@ -1,3 +1,4 @@
+import { usePuzzle } from '../../lib/puzzle'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
@@ -61,7 +62,9 @@ export function GameIntro() {
   const table = useStore((s) => s.tables.find((t) => t.id === s.game?.tableId))
   const state = game?.state
   // only from the very start: a game opened again after a reload is already under way
-  const on = !!game?.intro && !game.watching && !game.replay && !!state && state.turn <= 1 && !played.has(game.gameId) && motionOn()
+  // a puzzle starts with its board, not with a look around the table
+  const puzzle = usePuzzle((s) => !!s.now)
+  const on = !!game?.intro && !puzzle && !game.watching && !game.replay && !!state && state.turn <= 1 && !played.has(game.gameId) && motionOn()
   const gameId = on ? game!.gameId : null
   // the commanders reach the command zone an update or two after the first look at the table: the circle waits for
   // them, behind a dimmed table, at most WAIT_MS
