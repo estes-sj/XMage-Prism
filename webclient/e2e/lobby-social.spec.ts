@@ -140,7 +140,7 @@ test('the lobby chat is an edge while nobody spoke, and stays open once opened',
   await expect(page.getByTestId('room-chat')).toHaveCount(0)
   // the open game settings leave Play in reach
   await page.getByRole('button', { name: /^Commander Free For All/ }).click({ trial: true })
-  await page.getByRole('button', { name: 'Tables', exact: true }).click()
+  await page.getByRole('button', { name: /^Tables/ }).click()
   await page.getByTestId('social-open').click()
   await expect(page.getByTestId('room-chat')).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('xmage.chatOpen'))).toBe('1')

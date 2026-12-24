@@ -9,8 +9,11 @@ test.describe.configure({ timeout: 300_000 })
 
 async function selfLogin(p: Page, name: string) {
   await p.goto('/')
-  await p.getByTestId('server-fold').locator('summary').click()
-  await p.getByTestId('server-choice').getByRole('radio', { name: /Self/ }).check()
+  const self = p.getByTestId('server-choice').getByRole('radio', { name: /Self/ })
+  // open by itself after a reload, when another server was the last choice
+  await expect(p.getByTestId('server-fold')).toBeVisible()
+  if (!(await self.isVisible())) await p.getByTestId('server-fold').locator('summary').click()
+  await self.check()
   await p.getByPlaceholder('Pick any name').fill(name)
   await p.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(p.getByText(`Signed in as ${name} on localhost`)).toBeAttached({ timeout: 40_000 })
@@ -44,7 +47,7 @@ test('with HOSTED_URL set, the sign-in page can send you to that XMage Prism', a
   await page.goto('/')
   const choice = page.getByTestId('server-choice')
   const hosted = choice.locator('input[value=hosted]')
-  await expect(choice.getByRole('radio').last()).toBeAttached()
+  await expect(choice.locator('input').last()).toBeAttached()
   await page.waitForTimeout(500) // the server's list arrives with config.json
   test.skip(!(await hosted.count()), 'needs a test server with HOSTED_URL=https://tabletop.example.org')
   await page.getByTestId('server-fold').locator('summary').click()
