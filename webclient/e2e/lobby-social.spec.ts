@@ -133,3 +133,17 @@ test('a finished game can be replayed from the finished matches list', async ({ 
   await page.getByTestId('replay-stop').click()
   await expect(page.getByTestId('board')).toHaveCount(0)
 })
+
+test('the lobby chat is an edge while nobody spoke, and stays open once opened', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.getItem('test.kept') || (sessionStorage.setItem('test.kept', '1'), localStorage.removeItem('xmage.chatOpen')))
+  await login(page, uniqueName('edge'))
+  await expect(page.getByTestId('room-chat')).toHaveCount(0)
+  // the open game settings leave Play in reach
+  await page.getByRole('button', { name: /^Commander Free For All/ }).click({ trial: true })
+  await page.getByRole('button', { name: 'Tables', exact: true }).click()
+  await page.getByTestId('social-open').click()
+  await expect(page.getByTestId('room-chat')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('xmage.chatOpen'))).toBe('1')
+  await page.getByTestId('social-fold').click()
+  await expect(page.getByTestId('room-chat')).toHaveCount(0)
+})

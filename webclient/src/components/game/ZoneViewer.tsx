@@ -122,9 +122,10 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     return (
       <>
         {createPortal(
-          <span className={`dock-tab ${shown ? 'on' : ''}`} ref={shown ? inSight : undefined}>
             <button
               role="tab"
+              className={`dock-tab ${shown ? 'on' : ''}`}
+              ref={shown ? inSight : undefined}
               aria-selected={shown}
               title="Drag it out to a window of its own"
               onClick={() => useDock.setState({ shown: place })}
@@ -142,13 +143,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
               data-testid="dock-tab"
             >
               {tab}
-            </button>
-            {onClose && (
-              <button className="dock-close" onClick={onClose} aria-label={`Close ${tab}`}>
-                <CloseIcon size={12} />
-              </button>
-            )}
-          </span>,
+            </button>,
           dock.tabs!,
         )}
         {shown &&
@@ -159,6 +154,11 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
                 <button className="small" onClick={() => floatAt(window.innerWidth / 2 - 300, 90)} title="Show it in a window over the table" data-testid="dock-float">
                   Float
                 </button>
+                {onClose && (
+                  <button className="icon-btn" onClick={onClose} aria-label={`Close ${tab}`}>
+                    <CloseIcon size={14} />
+                  </button>
+                )}
               </header>
               {children}
             </div>,
@@ -218,7 +218,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
 }
 
 /** the open tab is never the one cut off by the edge */
-const inSight = (tab: HTMLElement | null) => tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+const inSight = (tab: HTMLButtonElement | null) => tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 
 const CardsIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">

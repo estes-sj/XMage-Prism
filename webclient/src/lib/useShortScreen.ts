@@ -23,6 +23,11 @@ export function useNarrowScreen(): boolean {
   return useQuery('(max-width: 1000px)')
 }
 
+/** True while the lobby is one column (shell.css): the chat is under the page, not beside it. */
+export function useStackedLobby(): boolean {
+  return useQuery('(max-width: 1100px)')
+}
+
 /** True while the side column is at its narrowest. */
 export function useTightColumn(): boolean {
   return useQuery('(min-width: 1001px) and (max-width: 1240px)')

@@ -13,7 +13,7 @@ export function TurnStrip({ players, activeId, onPick }: { players: Player[]; ac
   // a total waits for the attacker's strike, as the panel's does
   const held = useFx((s) => s.held)
   return (
-    <ol className="turn-strip" aria-label="Turn order" data-testid="turn-strip">
+    <ol className={`turn-strip ${players.length > 4 ? 'crowded' : ''}`} aria-label="Turn order" data-testid="turn-strip">
       {seatOrder(players).map((p) => (
         <li key={p.id}>
           <button

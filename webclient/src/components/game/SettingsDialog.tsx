@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useUi } from '../../lib/useUi'
 import { Modal } from './Modal'
-import { BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../settings/Sections'
+import { BasicsSection, BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 
-type Tab = 'game' | 'steps' | 'board' | 'look' | 'sound' | 'comfort'
+type Tab = 'basics' | 'game' | 'steps' | 'board' | 'look' | 'sound' | 'comfort'
 
 const TABS: { id: Tab; name: string }[] = [
+  { id: 'basics', name: 'Basics' },
   { id: 'game', name: 'Game' },
   { id: 'steps', name: 'Steps' },
   { id: 'board', name: 'Board' },
@@ -14,7 +15,7 @@ const TABS: { id: Tab; name: string }[] = [
   { id: 'comfort', name: 'Comfort' },
 ]
 
-let firstTab: Tab = 'game'
+let firstTab: Tab = 'basics'
 /** opens Settings on one tab: the phase rail goes straight to Steps */
 export function openSettingsAt(tab: Tab) {
   firstTab = tab
@@ -24,7 +25,7 @@ export function openSettingsAt(tab: Tab) {
 export function SettingsDialog() {
   const [tab, setTab] = useState<Tab>(() => {
     const t = firstTab
-    firstTab = 'game'
+    firstTab = 'basics'
     return t
   })
   const close = () => useUi.getState().setSettingsOpen(false)
@@ -37,6 +38,7 @@ export function SettingsDialog() {
           </button>
         ))}
       </div>
+      {tab === 'basics' && <BasicsSection />}
       {tab === 'game' && <GameSection />}
       {tab === 'steps' && <StepsSection />}
       {tab === 'board' && <BoardSection />}

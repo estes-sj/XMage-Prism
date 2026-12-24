@@ -2,7 +2,7 @@ import { useWakeLock } from '../../lib/useWakeLock'
 import { useAsking, useDock, useSeatLook } from '../../lib/seatLook'
 import { seasonOf } from '../../lib/season'
 import { useSettings } from '../../lib/useSettings'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent as ReactTouchEvent } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -42,6 +42,9 @@ interface Props {
   pick: (id: string) => void
 }
 
+// on a phone neither half has room for a whole card anybody can read: both sides are tiles, not one of each
+const PHONE_TILES = 130
+
 /** the windows folded away wait here as buttons */
 const foldsPlace = (top: HTMLElement | null) => useDock.setState({ top })
 
@@ -69,6 +72,11 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
     if (to) pick(to.id)
   }
   const split = useSettings((s) => s.ui.boardSplit)
+  // every board as small tiles, yours too: the grid button, or a pinch; a tap on one brings it forward
+  const [podOpen, setPodOpen] = useState(false)
+  const pod = podOpen && opponents.length > 1
+  const pinch = useRef(0)
+  const spread = (e: ReactTouchEvent) => (e.touches.length === 2 ? Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) : 0)
   const [stops, setStops] = useState(false)
   // a skip running (to the next turn, or the client's own Skip stack): arrows run into the button
   const passing = useStore((s) => !!s.game?.state?.players.find((p) => p.you)?.passed)
@@ -83,7 +91,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
     return () => document.removeEventListener('pointerdown', away)
   }, [stops])
 
-  const shown = opponents.length > 1 ? (front ? [front] : opponents) : opponents
+  const shown = pod ? opponents : opponents.length > 1 ? (front ? [front] : opponents) : opponents
   const active = everyone.find((p) => p.id === state.activePlayerId)
   const seat = (p: Player) => ({ '--seat': seatColor(p.id), ...seatLook(p).css }) as CSSProperties
 
@@ -93,7 +101,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         <GameMenu />
         <div className="ph-opps" role={opponents.length > 1 ? 'tablist' : undefined} aria-label="Opponents">
           {opponents.map((o) => (
-            <div key={o.id} className={`ph-opp ${opponents.length > 1 && front?.id === o.id ? 'on' : ''}`} style={seat(o)}>
+            <div key={o.id} className={`ph-opp ${opponents.length > 1 && !pod && front?.id === o.id ? 'on' : ''}`} style={seat(o)}>
               <PlayerPanel player={o} everyone={everyone} focus={opponents.length > 1 ? { on: front?.id === o.id, toggle: () => pick(front?.id === o.id ? 'all' : o.id) } : undefined} />
             </div>
           ))}
@@ -103,6 +111,13 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           {active && !active.you && <span className="sr-only"> · {active.name}’s turn</span>}
         </div>
         <span className="ph-folds" ref={foldsPlace} />
+        {opponents.length > 1 && (
+          <button className={`ph-icon ${pod ? 'on' : ''}`} aria-label="See every board" aria-pressed={pod} onClick={() => setPodOpen(!pod)} data-testid="ph-pod">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <button className={`ph-icon ${log ? 'on' : ''}`} aria-label="Log and chat" aria-expanded={log} onClick={() => setLog(!log)} data-testid="ph-log">
           <LogIcon />
         </button>
@@ -111,7 +126,18 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </button>
       </header>
 
-      <main className={`ph-boards ${shown.length > 1 ? 'all' : ''}`} data-season={season || undefined} style={split ? splitRows(split) : undefined}>
+      <main
+        className={`ph-boards ${pod ? 'pod' : shown.length > 1 ? 'all' : ''}`}
+        data-season={season || undefined}
+        style={split && !pod ? splitRows(split) : undefined}
+        onTouchStart={(e) => (pinch.current = spread(e))}
+        onTouchMove={(e) => {
+          const now = spread(e)
+          if (!now || !pinch.current || Math.abs(now - pinch.current) < 60) return
+          setPodOpen(now < pinch.current)
+          pinch.current = 0
+        }}
+      >
         <div
           className="ph-theirs"
           style={{ '--n': shown.length } as CSSProperties}
@@ -127,13 +153,15 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         >
           {shown.map((o) => (
             <section key={o.id} className="seat theirs" data-testid="seat-theirs" style={seat(o)} data-mat={seatLook(o).look.mat || undefined} data-turn={o.active && !o.left ? `${o.name}’s turn` : undefined}>
-              <Battlefield player={o} top compact fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
+              <Battlefield player={o} top compact tilesUnder={PHONE_TILES} fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={theirs} />
+              {pod && <PodTap player={o} go={() => (setPodOpen(false), pick(o.id))} />}
             </section>
           ))}
         </div>
         <section className="seat mine" data-testid="seat-mine" style={seat(me)} data-mat={seatLook(me).look.mat || undefined} data-turn={me.active && !me.left ? 'Your turn' : undefined}>
-          <SplitBar />
-          <Battlefield player={me} top={false} compact fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
+          {!pod && <SplitBar />}
+          <Battlefield player={me} top={false} compact tilesUnder={PHONE_TILES} fill={split > 0} attackers={combat.attackers} blockers={combat.blockers} interaction={mine} />
+          {pod && <PodTap player={me} go={() => setPodOpen(false)} />}
         </section>
         <Opening />
       </main>
@@ -178,6 +206,15 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
       <FloatingStack />
       {log && <LogSheet close={() => setLog(false)} />}
     </>
+  )
+}
+
+/** Over a board of the whole pod: whose it is and their life; a tap brings it forward. */
+function PodTap({ player, go }: { player: Player; go: () => void }) {
+  return (
+    <button className="ph-pod-tap" onClick={go} aria-label={`Bring ${player.you ? 'your' : `${player.name}’s`} board forward`} data-testid="ph-pod-tap">
+      <b>{player.you ? 'You' : player.name}</b> <span>{player.left ? 'out' : player.life}</span>
+    </button>
   )
 }
 

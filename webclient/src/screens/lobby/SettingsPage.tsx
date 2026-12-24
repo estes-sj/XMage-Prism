@@ -1,7 +1,7 @@
 import { useKept } from '../../lib/useKept'
 import { useUi } from '../../lib/useUi'
 import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
-import { BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../../components/settings/Sections'
+import { BasicsSection, BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../../components/settings/Sections'
 import { KeyGroups } from '../../components/game/ShortcutsHelp'
 import { useStore } from '../../state/store'
 import { useDecks } from '../../lib/savedDecks'
@@ -55,6 +55,7 @@ function AccountSection({ onAccount }: { onAccount?: () => void }) {
 }
 
 const TABS = [
+  { id: 'basics', name: 'Basics', body: BasicsSection },
   { id: 'game', name: 'Game', body: GameSection },
   { id: 'steps', name: 'Steps', body: StepsSection },
   { id: 'board', name: 'Board', body: BoardSection },
@@ -68,11 +69,12 @@ const IDS = TABS.map((t) => t.id)
 
 /** What each section's Restore defaults puts back. Steps has its own button; your avatar is yours, not a default. */
 const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
+  basics: ['boardLayout', 'battlefieldScale', 'handView', 'textSize', 'animations', 'calm', 'sound', 'volume', 'autoTapLands', 'autoPass'],
   game: ['autoTapLands'],
   board: ['view', 'battlefieldScale', 'boardSplit', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactRow', 'rowSharing', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
   look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat'],
-  comfort: ['textSize', 'contrast', 'cleanChat', 'choiceMarks', 'animations', 'screenShake'],
-  sound: ['animations', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'priorityCue', 'notify', 'vibrate'],
+  comfort: ['textSize', 'contrast', 'cleanChat', 'choiceMarks', 'animations', 'calm', 'screenShake'],
+  sound: ['animations', 'calm', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'priorityCue', 'notify', 'vibrate'],
 }
 function restore(id: (typeof IDS)[number]) {
   useSettings.getState().setUi(Object.fromEntries((RESETS[id] ?? []).map((k) => [k, DEFAULT_UI[k]])))
@@ -102,7 +104,7 @@ function Found({ find }: { find: string }) {
   return (
     <>
       <div ref={ref}>
-        {TABS.filter((t) => t.id in RESETS || t.id === 'steps').map((t) => (
+        {TABS.filter((t) => (t.id in RESETS && t.id !== 'basics') || t.id === 'steps').map((t) => (
           <div key={t.id}>
             <h3 className="found-in">{t.name}</h3>
             <t.body />
@@ -116,7 +118,7 @@ function Found({ find }: { find: string }) {
 
 /** Settings as a page of the lobby: the sections down the side, the one picked beside them. The game keeps its dialog. */
 export function SettingsPage({ onAccount }: { onAccount?: () => void }) {
-  const [tab, setTab] = useKept<(typeof IDS)[number]>('settings.tab', 'game')
+  const [tab, setTab] = useKept<(typeof IDS)[number]>('settings.tab', 'basics')
   const shown = TABS.find((t) => t.id === tab) ?? TABS[0]
   const Body = shown.body
   const [find, setFind] = useState('')

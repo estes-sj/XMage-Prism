@@ -264,7 +264,7 @@ export function GameScreen() {
   const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
       <Bubbles />
       {phone ? (

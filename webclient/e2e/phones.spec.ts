@@ -171,3 +171,18 @@ test('a whole game by touch: cards are pushed up out of the fan, lands and targe
   await expect(page.getByTestId('game-over').locator('.end-match')).toContainText(/Match score (1 – 0|0 – 1), 1 win needed/)
   expect(played).toBeGreaterThan(3)
 })
+
+test('the grid button shows every board of a pod, and a tap on one brings it forward', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo/board?noprompt&players=4')
+  await page.reload()
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  await page.getByTestId('ph-pod').click()
+  await expect(page.getByTestId('ph-pod-tap')).toHaveCount(4)
+  // no card is cut off by its board
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.pod .seat')].flatMap((s) => [...s.querySelectorAll('.card-tile')].filter((c) => c.getBoundingClientRect().bottom > s.getBoundingClientRect().bottom + 1)).length)
+  expect(cut).toBe(0)
+  await page.getByRole('button', { name: 'Bring Computer 3’s board forward' }).click()
+  await expect(page.getByTestId('ph-pod-tap')).toHaveCount(0)
+  await expect(page.getByTestId('seat-theirs')).toHaveCount(1)
+})

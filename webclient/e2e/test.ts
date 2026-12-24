@@ -47,6 +47,8 @@ export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
           localStorage.setItem('xmage.editList', '1')
           // the tables as the list most specs read rows from; the lobby's own default is cards
           localStorage.setItem('xmage.tablesView', 'list')
+          // the lobby chat open beside the page, as the chat specs read it
+          localStorage.setItem('xmage.chatOpen', '1')
           // the sign-in's password field unfolded, as the account specs type into it
           localStorage.setItem('xmage.pwOpen', '1')
           // no deck, where a first visit now starts with a ready one

@@ -104,6 +104,8 @@ interface Props {
   interaction: (card: Card) => { highlight: Highlight; uuid: string } | null
   /** a narrow seat beside other opponents: its cards may shrink further before the rows scroll, so lands are not cut off */
   compact?: boolean
+  /** whole cards narrower than this turn into art tiles (with the automatic card style) */
+  tilesUnder?: number
   /** the player shared out the table by hand: cards may grow past their usual largest size to fill their side */
   fill?: boolean
 }
@@ -113,7 +115,7 @@ const FILL_GROWTH = 1.6
 /** whole cards narrower than this are hard to read, art tiles of the same board are not */
 const AUTO_TILE_WIDTH = 72
 
-export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact: narrow, fill }: Props) {
+export const Battlefield = memo(function Battlefield({ player, top, attackers, blockers, interaction, compact: narrow, fill, tilesUnder = AUTO_TILE_WIDTH }: Props) {
   // a phone held sideways has the height of a narrow seat: its cards shrink the same way before the rows scroll
   const compact = useShortScreen() || narrow
   const ref = useRef<HTMLDivElement>(null)
@@ -144,9 +146,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
       return scale < 1 ? fit(asTiles, Math.max(minWidth, Math.round(full.cardWidth * scale))) : full
     }
     const full = lay(chosenTiles)
-    if (autoTiles && full.cardWidth < AUTO_TILE_WIDTH) return { layout: lay(true), tiles: true }
+    if (autoTiles && full.cardWidth < tilesUnder) return { layout: lay(true), tiles: true }
     return { layout: full, tiles: chosenTiles }
-  }, [player.battlefield, held, size.w, size.h, top, minWidth, maxWidth, scale, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles])
+  }, [player.battlefield, held, size.w, size.h, top, minWidth, maxWidth, scale, shareRows, rows, artifactsWithLands, chosenTiles, autoTiles, tilesUnder])
 
   const stackSize = useMemo(() => {
     const map = new Map<string, number>()

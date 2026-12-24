@@ -660,22 +660,8 @@
 .dock-tabs {
   display: contents;
 }
-.dock-tab {
-  display: flex;
-  align-items: center;
-  flex: none;
-}
-.log-panel .side-tabs .dock-tab.on > button:first-child {
-  color: var(--acc-hi);
-  box-shadow: inset 0 -2px var(--acc-hi);
-}
-.log-panel .side-tabs .dock-tab > button {
+.log-panel .side-tabs .dock-tab {
   touch-action: none;
-}
-.log-panel .side-tabs .dock-close {
-  min-width: 24px;
-  padding: 0 4px;
-  color: var(--muted);
 }
 .log-panel :is(.log-lines, .dock-body)[hidden] {
   display: none;
@@ -687,12 +673,12 @@
 }
 .dock-win > header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 10px;
 }
 .dock-win h2 {
+  flex: 1;
   margin: 0;
   color: #fbecc2;
   font: 700 15px/1.2 var(--display);

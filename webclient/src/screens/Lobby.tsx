@@ -1,3 +1,4 @@
+import { useStackedLobby } from '../lib/useShortScreen'
 import { RecordPage } from './lobby/RecordPage'
 import { Shelf } from './lobby/Shelf'
 import { lessonsSeen, seeLessons } from '../demo/lessonsSeen'
@@ -1132,6 +1133,35 @@ function SocialPanel() {
   ] as const
   const users = useRoomUsers()
   const faces = (users ?? []).slice(0, 6)
+  // folded to an edge while nobody has said anything, until it is opened; opened once, it stays open on this device
+  const said = useStore((s) => s.roomChat.reduce((n, m) => n + (m.username ? 1 : 0), 0))
+  const small = useStackedLobby()
+  const [open, setOpen] = useRemembered('xmage.chatOpen')
+  const [folded, setFolded] = useKept('lobby.socialFolded', !said && !open)
+  const [seen, setSeen] = useState(said)
+  const fold = (on: boolean) => {
+    setOpen(!on)
+    setSeen(said)
+    setFolded(on)
+  }
+  if (folded && !small)
+    return (
+      <aside className="social-edge card-panel" aria-label="Chat and players">
+        <button onClick={() => fold(false)} aria-label={`Open the lobby chat${said > seen ? `, ${said - seen} new` : ''}`} data-testid="social-open">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M5 5h14v10H9l-4 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
+          {said > seen && <b className="cnt">{said - seen}</b>}
+          <span>Chat</span>
+        </button>
+        {users && (
+          <button onClick={() => (setTab('players'), fold(false))} aria-label={`Show all ${users.length} players online`}>
+            <b className="cnt">{users.length}</b>
+            <span>Players</span>
+          </button>
+        )}
+      </aside>
+    )
   return (
     <aside className="social card-panel" aria-label="Chat and players">
       <div className="social-head">
@@ -1150,6 +1180,13 @@ function SocialPanel() {
               <img key={u.name} src={avatarUrl(avatarFor(u.name, null))} alt="" width={22} height={22} draggable={false} />
             ))}
             {users!.length > faces.length && <span>+{users!.length - faces.length}</span>}
+          </button>
+        )}
+        {!small && (
+          <button className="icon-btn social-fold" onClick={() => fold(true)} title="Fold to the edge" aria-label="Fold the chat" data-testid="social-fold">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         )}
       </div>

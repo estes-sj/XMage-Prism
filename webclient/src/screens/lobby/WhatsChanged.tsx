@@ -1,9 +1,11 @@
 import { useState, type MouseEvent } from 'react'
-import { CHANGES } from '../../changelog'
+import { CHANGES, type Change } from '../../changelog'
 
 const VERSIONS_PER_PAGE = 2
 /** Bullets shown before a release's "Show more" button. */
 const FIRST_GROUP = 5
+/** what is new first, then what was put right */
+const grouped = (items: Change[]) => [...items.filter((c) => c.kind === 'feature'), ...items.filter((c) => c.kind === 'fix')]
 /** The chosen page and opened releases outlive the panel, so a trip to the gallery and back keeps them. */
 const kept = { page: 0, more: [] as string[] }
 
@@ -93,9 +95,9 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
                 </div>
               )}
               <ul id={`wc-${d.version}`} hidden={!!d.highlights && !more.includes(d.version)}>
-                {(more.includes(d.version) ? d.items : d.items.slice(0, FIRST_GROUP)).map((c) => (
+                {(more.includes(d.version) ? grouped(d.items) : grouped(d.items).slice(0, FIRST_GROUP)).map((c) => (
                   <li key={c.text} className={`wc-${c.kind}`}>
-                    <span className={`wc-kind ${c.kind}`}>{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
+                    <span className="wc-kind">{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
                   </li>
                 ))}
               </ul>

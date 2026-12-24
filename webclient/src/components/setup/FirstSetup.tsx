@@ -3,8 +3,7 @@ import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
-import { CardImage } from '../CardImage'
-import { printCard } from '../../demo/mock/cards'
+import { TablePreview } from '../settings/TablePreview'
 import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 
@@ -98,30 +97,6 @@ function LookStep() {
           </div>
         </Panel>
     </div>
-  )
-}
-
-/** The player's table with a few cards on it, in the battlefield picked: beside the Look and Board steps. */
-function TablePreview() {
-  const ui = useSettings((s) => s.ui)
-  return (
-    <aside className="sprev" aria-label="Your table">
-      <div className="muted small-text">Your table</div>
-        <div className="setup-table" style={{ backgroundImage: `linear-gradient(#0b121066, #0b1210aa)${ui.arena === 'felt' ? '' : `, url(${arenaUrl(ui.arena)})`}` }}>
-        <div className="setup-row">
-          {(['ratadrabik', 'liliana'] as const).map((k) => <div key={k} className="setup-card"><CardImage card={printCard(k)} size="small" /></div>)}
-        </div>
-        <div className="setup-row">
-          {(['atraxa', 'baneslayer', 'study'] as const).map((k, i) => (
-            <div key={k} className="setup-card">
-              <CardImage card={printCard(k)} size="small" />
-              {/* the choice marks as they show in a game: one card you can use, one you can target */}
-              {ui.choiceMarks && i < 2 && <span className={`hl-mark ${i === 0 ? 'playable' : 'target'}`} aria-hidden="true" data-testid="setup-mark" />}
-            </div>
-          ))}
-        </div>
-      </div>
-    </aside>
   )
 }
 

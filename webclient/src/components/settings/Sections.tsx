@@ -1,3 +1,4 @@
+import { TablePreview } from './TablePreview'
 import { frameId, useFrames } from '../../lib/frames'
 import { askForTilt } from '../../lib/foil'
 import { SeatFrame } from '../SeatFrame'
@@ -85,15 +86,66 @@ function useEngine() {
   return { engine, apply, set, check, preset }
 }
 
-/** Helpers for playing: paying mana, passing priority, triggers, targets. */
-export function GameSection() {
-  const { engine, set, check } = useEngine()
+/** How your hand sits at the bottom of the table. */
+function HandViewPick() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
-  const playing = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
-  const act = useStore((s) => s.playerAction)
   return (
-    <div className="settings-col">
+          <label className="slider">
+            <span>Hand view</span>
+            <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
+              <option value="peek">Peek from the bottom edge</option>
+              <option value="open">Peek and rise: the whole hand rises under the pointer</option>
+              <option value="whole">Whole cards, smaller</option>
+              <option value="large">Whole cards, larger</option>
+            </select>
+          </label>
+  )
+}
+
+/** How large text is, everywhere. */
+function TextSizePick() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+      <div className="pick-field">
+        <span>Text size</span>
+        <div className="row wrap">
+          {TEXT_SIZES.map((t) => (
+            <button key={t.size} className={`small ${ui.textSize === t.size ? 'on' : ''}`} aria-pressed={ui.textSize === t.size} onClick={() => setUi({ textSize: t.size })} data-testid={`text-${t.size}`}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+  )
+}
+
+/** Where the boards of a game sit. */
+function LayoutPick() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+          <div className="pick-field">
+            <span>Board layout</span>
+            <div className="layout-picks">
+              {BOARD_LAYOUTS.map((l) => (
+                <button key={l.id} className={`arena-opt layout-pick ${ui.boardLayout === l.id ? 'on' : ''}`} aria-pressed={ui.boardLayout === l.id} onClick={() => setUi({ boardLayout: l.id })} data-testid={`layout-${l.id}`}>
+                  <LayoutSchematic id={l.id} />
+                  <b>{l.name}</b>
+                  <small>{l.hint}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+  )
+}
+
+/** Lands that pay by themselves. */
+function TapLandsCheck() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
           <label className="check-row">
             <input type="checkbox" checked={ui.autoTapLands} onChange={() => setUi({ autoTapLands: !ui.autoTapLands })} data-testid="auto-tap-lands" />
             <span>
@@ -101,6 +153,52 @@ export function GameSection() {
               <small>A cost starts by tapping the lands that pay it, the ones making the fewest colours first. What lands cannot pay is left to you. Tap lands in the payment bar does the same once.</small>
             </span>
           </label>
+  )
+}
+
+/** The eight settings that change the most, beside a small table that shows them. */
+export function BasicsSection() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <div className="basics">
+      <div className="settings-col">
+        <LayoutPick />
+        <label className="slider">
+          <span>Battlefield card size</span>
+          <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+          <output>{Math.round(ui.battlefieldScale * 100)}%</output>
+        </label>
+        <HandViewPick />
+        <TextSizePick />
+        <MotionPick />
+        <label className="slider">
+          <span>Volume</span>
+          <input type="range" min={0} max={1} step={0.05} value={ui.sound ? ui.volume : 0} onChange={(e) => setUi({ sound: Number(e.target.value) > 0, volume: Number(e.target.value) || ui.volume })} data-testid="basics-volume" />
+          <output>{Math.round((ui.sound ? ui.volume : 0) * 100)}%</output>
+        </label>
+        <TapLandsCheck />
+        <label className="check-row">
+          <input type="checkbox" checked={ui.autoPass} onChange={() => setUi({ autoPass: !ui.autoPass })} data-testid="basics-auto-pass" />
+          <span>
+            Auto-pass their turn
+            <small>Answers Done for you on an opponent’s turn, except where a choice is needed.</small>
+          </span>
+        </label>
+      </div>
+      <TablePreview hand />
+    </div>
+  )
+}
+
+/** Helpers for playing: paying mana, passing priority, triggers, targets. */
+export function GameSection() {
+  const { engine, set, check } = useEngine()
+  const playing = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
+  const act = useStore((s) => s.playerAction)
+  return (
+    <div className="settings-col">
+          <TapLandsCheck />
           {check('autoPayMana', 'Pay from the mana pool automatically', 'Uses mana already in your pool when the cost is clear')}
           {check('autoPayOnlyWhenOneChoice', 'Only pay automatically when there is one way to pay')}
           {check('useFirstManaAbility', 'Use the first mana ability of a land that has several')}
@@ -213,18 +311,7 @@ export function BoardSection() {
             <output>{Math.round(ui.battlefieldScale * 100)}%</output>
           </label>
           <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board. On the flat board, drag the line between the two sides to give one more room; double-click it to share the room by itself again.</p>
-          <div className="pick-field">
-            <span>Board layout</span>
-            <div className="layout-picks">
-              {BOARD_LAYOUTS.map((l) => (
-                <button key={l.id} className={`arena-opt layout-pick ${ui.boardLayout === l.id ? 'on' : ''}`} aria-pressed={ui.boardLayout === l.id} onClick={() => setUi({ boardLayout: l.id })} data-testid={`layout-${l.id}`}>
-                  <LayoutSchematic id={l.id} />
-                  <b>{l.name}</b>
-                  <small>{l.hint}</small>
-                </button>
-              ))}
-            </div>
-          </div>
+          <LayoutPick />
           <label className="check-row">
             <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus' && ui.view !== '3d'} onChange={() => setUi({ followActive: !ui.followActive })} />
             <span>
@@ -401,15 +488,7 @@ export function LookSection() {
               <small>Snow on the table’s edge in December, lanterns in October.</small>
             </span>
           </label>
-          <label className="slider">
-            <span>Hand view</span>
-            <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
-              <option value="peek">Peek from the bottom edge</option>
-              <option value="open">Peek and rise: the whole hand rises under the pointer</option>
-              <option value="whole">Whole cards, smaller</option>
-              <option value="large">Whole cards, larger</option>
-            </select>
-          </label>
+          <HandViewPick />
           <label className="slider">
             <span>Hand card size</span>
             <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
@@ -486,16 +565,7 @@ export function ComfortSection() {
   )
   return (
     <div className="settings-col">
-      <div className="pick-field">
-        <span>Text size</span>
-        <div className="row wrap">
-          {TEXT_SIZES.map((t) => (
-            <button key={t.size} className={`small ${ui.textSize === t.size ? 'on' : ''}`} aria-pressed={ui.textSize === t.size} onClick={() => setUi({ textSize: t.size })} data-testid={`text-${t.size}`}>
-              {t.name}
-            </button>
-          ))}
-        </div>
-      </div>
+      <TextSizePick />
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
       {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
       {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
