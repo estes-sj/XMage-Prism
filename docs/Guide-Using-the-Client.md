@@ -136,6 +136,9 @@ and three presets. Settings are sent to the server and kept in your browser, so 
 
 Browsers keep some F keys (F11 is fullscreen), so every F key also has a letter. Keys are ignored while typing in the chat.
 
+To move a letter, open *Settings → Keyboard* or the list with **?**, press the letter and then the key you want. If another
+letter sat there, the two swap. The numbers, the F keys and the 3D table's letters stay where they are.
+
 ## Like the original
 
 - A creature with **summoning sickness** wears the original's hourglass.
@@ -159,7 +162,18 @@ The bar at the top of the lobby has four pages:
 - **Tables:** every table, as cards or a list, with the original's filters. A table you could join while no deck is
   loaded offers **Choose deck**. A running game that allows spectators can be watched with **Watch**.
 - **Decks:** your saved decks and the samples, to play, edit or remove.
-- **Replays:** finished matches of the last week (up to 100), kept over server restarts.
+- **Replays:** finished matches of the last week (up to 100), kept over server restarts. In a replay on a computer, **Save
+  clip** records the ten seconds around the place you are at as a video. The browser asks for this tab first.
+
+Under the Play form are longer things to do:
+
+- **The gauntlet:** five computers in a row, each stronger, with your life carried over.
+- **Sealed:** open six packs, build forty cards and play three computers that did the same.
+- **Booster draft:** eight seats and three packs of one set. Up to five people sit down, computers take the other seats.
+  With two or more people each pick has a 75 second clock, then a card is taken for you. After the draft you build a
+  deck and play three of the computers with the decks they drafted. A server restart ends a draft under way.
+- **Puzzles:** a set board where you can win this turn. It is a real game on the real rules, against a computer that can only
+  block.
 
 The star button shows **What's new**, the gear opens **Settings**, and your avatar opens a menu with **Account** (registered
 names), **Keyboard shortcuts**, **Send feedback**, **About XMage Prism** and **Sign out**. The chat shared by everyone

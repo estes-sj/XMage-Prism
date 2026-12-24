@@ -116,5 +116,5 @@ deck chips and **Decks** page use them too. Use **Export** to keep a copy elsewh
 
 ## What the original client has that this one does not
 
-Draft and sealed packs (**Open booster**, the collection viewer), the Penny Dreadful filter, card hints, a submit timer for
+Opening single packs in the deck editor (**Open booster**, the collection viewer), the Penny Dreadful filter, card hints, a submit timer for
 tournaments, and a deck folder on disk (the browser has downloads instead).
