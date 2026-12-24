@@ -30,4 +30,4 @@ export function useSeatLook(): (p: Pick<Player, 'name' | 'you'>) => { look: Seat
 }
 
 /** how many windows ask a question right now: the zone windows opened before it fold to their title */
-export const useAsking = create<{ n: number }>(() => ({ n: 0 }))
+export const useAsking = create<{ n: number; card: string | null }>(() => ({ n: 0, card: null }))

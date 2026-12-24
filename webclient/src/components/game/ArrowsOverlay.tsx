@@ -117,7 +117,8 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         const tint = color(stackOwner(game, item, seen)?.id)
         for (const target of new Set(item.targets)) {
           const dest = find(target)
-          if (!dest) continue
+          // a question about both shows them one on the other
+          if (!dest || (dest.closest('.ask-panel, .stack-panel') && source.closest('.ask-panel'))) continue
           out.push({ id: `t-${item.id}-${target}`, kind: 'target', color: tint, stack: item.id, ends: [item.id, target], ...curve(anchor(source, host, box), anchor(dest, host, box)) })
         }
       }

@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { takeCard } from './helpers'
 import { atMyAttack, cheat, cheatsEnabled, gameState, myCard, passUntil, payAndResolve, player, seed, snapshot, startCheatGame } from './cheats'
 
 // Every way a game ends (test plan 3), each from a seeded board in docker/dev/init.txt. The game must end for the
@@ -29,8 +30,8 @@ async function castX(page: Page, name: string, x: number, at: 'opponent' | 'none
   await payAndResolve(page, async () => await over(page), 90_000, async (s) => {
     if (s.type === 'GAME_PLAY_XMANA' || s.type === 'GAME_GET_AMOUNT') {
       const dialog = page.getByTestId('amount-dialog')
-      await dialog.locator('input').fill(String(x))
-      await dialog.getByRole('button', { name: 'OK' }).click()
+      await dialog.locator('input[type=number]').fill(String(x))
+      await dialog.getByTestId('ask-go').click()
       return true
     }
     if (s.type === 'GAME_TARGET' && /selected [1-9]/.test(s.message)) {
@@ -81,7 +82,7 @@ test('an empty library: four Worldspine Wurms sacrificed to Altar of Dementia, t
       if (s.type !== 'GAME_TARGET') return false
       if (/triggered ability/i.test(s.message)) {
         // Worldspine Wurm's two triggers, in any order
-        await page.getByTestId('card-list-dialog').locator('.card-tile').first().click()
+        await takeCard(page.getByTestId('card-list-dialog').locator('.ask-ctl .card-tile').first())
         return true
       }
       if (/sacrifice/i.test(s.message)) await page.locator('.seat.mine .battlefield .card-tile.hl-target[data-name="Worldspine Wurm"], .seat.mine .battlefield .card-tile.hl-target').first().dispatchEvent('click')

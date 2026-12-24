@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { endList, takeCard } from './helpers'
 import { cheat, cheatsEnabled, newCheatGame, snapshot, startCheatGame } from './cheats'
 
 // The engine's own testable dialogs (SHOW TEST DIALOGS in the cheat menu) put every kind of prompt to the player:
@@ -24,13 +25,12 @@ async function answer(page: Page): Promise<string | null> {
       if (await list.isVisible()) {
         // the engine sends no selectable set for a card list, so every card looks like a choice even when none is
         // (an impossible filter): when a click changed nothing, finish with Done instead
-        const card = list.locator('.card-tile.hl-target').first()
+        const card = list.locator('.ask-ctl .card-tile.hl-target').first()
         const repeated = s.message === lastMessage.get(page)
         lastMessage.set(page, s.message)
-        const done = list.getByRole('button', { name: 'Done', exact: true })
-        if (repeated && (await done.count())) await done.click()
-        else if (await card.count()) await card.click()
-        else await done.click()
+        if (repeated && (await list.locator('.ask-acts button:enabled').count())) await endList(page)
+        else if (await card.count()) await takeCard(card)
+        else await endList(page)
       } else {
         const target = page.locator('.card-tile.hl-target, .player-panel.hl-target .pp-head').first()
         const repeated = s.message === lastMessage.get(page)
@@ -47,10 +47,10 @@ async function answer(page: Page): Promise<string | null> {
       break
     case 'GAME_GET_AMOUNT':
     case 'GAME_PLAY_XMANA':
-      await page.getByTestId('amount-dialog').getByRole('button', { name: 'OK' }).click()
+      await page.getByTestId('amount-dialog').getByTestId('ask-go').click()
       break
     case 'GAME_GET_MULTI_AMOUNT':
-      await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
+      await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
       break
     case 'GAME_CHOOSE_PILE':
       await page.getByTestId('pile-dialog').getByRole('button', { name: 'Take pile 1' }).click()
@@ -60,6 +60,12 @@ async function answer(page: Page): Promise<string | null> {
       break
     case 'GAME_CHOOSE_ABILITY':
       await page.getByTestId('ability-dialog').locator('.choice-list button').first().click()
+      // several modes are ticked first and sent together
+      if (await page.getByTestId('ability-dialog').locator('.ticks').count()) {
+        const rows = page.getByTestId('ability-dialog').locator('.ticks button')
+        for (let i = 1; i < (await rows.count()) && (await page.getByTestId('ask-go').isDisabled()); i++) await rows.nth(i).click()
+        await page.getByTestId('ask-go').click()
+      }
       break
     default:
       return null

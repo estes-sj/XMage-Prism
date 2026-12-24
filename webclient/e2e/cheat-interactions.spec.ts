@@ -18,7 +18,7 @@ import {
   storeCall,
   theirCard,
 } from './cheats'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, takeCard, endList } from './helpers'
 
 // Cards meeting other cards (test plan 3): combat keywords, the stack, planeswalkers, attachments, counters, other
 // zones, control, costs and replacement effects, each on a seeded board from docker/dev/init.txt. Every scenario checks
@@ -137,8 +137,8 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
     for (const page of [a, b]) {
       const t = await snapshot(page)
       if (t.type === 'GAME_SELECT') await storeCall(page, 'answerBoolean', true)
-      else if (t.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click().catch(() => undefined)
-      else if (t.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) await page.getByTestId('card-list-dialog').locator('.card-tile.hl-target').first().click().catch(() => undefined)
+      else if (t.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click().catch(() => undefined)
+      else if (t.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) await takeCard(page.getByTestId('card-list-dialog').locator('.ask-ctl .card-tile.hl-target').first()).catch(() => undefined)
     }
     await a.waitForTimeout(400)
   }
@@ -452,9 +452,9 @@ test('convoke, delve and ward: creatures pay for a spell, the graveyard pays for
     }
     if (s.type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible())) {
       const list = page.getByTestId('card-list-dialog')
-      const next = list.locator('.card-tile.hl-target').first()
-      if (await next.count()) await next.click()
-      else await list.getByRole('button', { name: 'Done', exact: true }).click()
+      const next = list.locator('.ask-ctl .card-tile.hl-target').first()
+      if (await next.count()) await takeCard(next)
+      else await endList(page)
       return true
     }
     return false

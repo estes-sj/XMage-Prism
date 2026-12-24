@@ -142,7 +142,7 @@ for (const [what, { testId, patch }] of Object.entries(QUESTIONS)) {
         expect(r.y, 'top').toBeGreaterThanOrEqual(-1)
         expect(r.x + r.width, 'right').toBeLessThanOrEqual(size.width + 1)
         expect(r.y + r.height, 'bottom').toBeLessThanOrEqual(size.height + 1)
-        const last = box.locator('.choice-list li button, .card-tile, .modal-body input[type=number]').last()
+        const last = box.locator('.choice-list li button, .card-tile, .ask-tally input').last()
         await last.scrollIntoViewIfNeeded()
         await expect(last).toBeInViewport({ ratio: 0.5 })
         // not under the window's own head or foot

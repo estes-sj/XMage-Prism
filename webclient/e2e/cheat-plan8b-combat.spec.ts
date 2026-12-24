@@ -55,8 +55,8 @@ test('eighteen blocks: whoever the forecast says dies, dies, and the damage is w
         const s = await snapshot(page)
         if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', false)
         else if (s.type === 'GAME_SELECT') await storeCall(page, 'answerBoolean', true)
-        else if (s.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
-        else if (s.type === 'GAME_GET_AMOUNT') await page.getByTestId('amount-dialog').getByRole('button', { name: 'OK' }).click()
+        else if (s.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
+        else if (s.type === 'GAME_GET_AMOUNT') await page.getByTestId('amount-dialog').getByTestId('ask-go').click()
         else if (s.type === 'GAME_TARGET') {
           const starts = page === a ? s.myId : (await state(b)).players.find((p: { you: boolean }) => !p.you).id
           const any = await page.evaluate(() => { const e = (globalThis as any).__xmageStore.getState().game.prompt?.event; return e?.targets?.[0] ?? e?.cards?.[0]?.id ?? null })

@@ -1,4 +1,4 @@
-import { useSeatLook } from '../../lib/seatLook'
+import { useAsking, useSeatLook } from '../../lib/seatLook'
 import { seasonOf } from '../../lib/season'
 import { useSettings } from '../../lib/useSettings'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
@@ -183,6 +183,8 @@ export function FloatingStack() {
   const stack = game?.state?.stack ?? []
   const asked = !!game?.prompt?.event.targets?.some((id) => stack.some((c) => c.id === id))
   const unfolded = stackOpen || asked
+  // the sheet that asks for the top spell shows it already
+  const asking = useAsking((s) => s.card)
   useEffect(() => {
     if (!stack.length) setStackOpen(false)
   }, [stack.length])
@@ -199,7 +201,7 @@ export function FloatingStack() {
   useEffect(() => cardsMove(250), [unfolded, stackAt])
   return (
     <>
-      {stack.length > 0 && !unfolded && <StackStrip stack={stack} open={() => setStackOpen(true)} />}
+      {stack.length > 0 && !unfolded && stack[0].id !== asking && <StackStrip stack={stack} open={() => setStackOpen(true)} />}
       {stack.length > 0 && unfolded && (
         <div
           ref={stackBox}

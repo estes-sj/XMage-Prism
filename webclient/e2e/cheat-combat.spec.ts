@@ -1,6 +1,6 @@
 import { expect, test } from './test'
 import { atMyAttack, cheat, cheatsEnabled, passUntil, player, snapshot, storeCall } from './cheats'
-import { login, uniqueName } from './helpers'
+import { login, uniqueName, takeCard } from './helpers'
 
 // Two people, so the blocks are clicked in the browser: A attacks with a hasty Lightning Elemental, B blocks it with
 // both its Grizzly Bears, and A orders the blockers for combat damage. Seeded from the [combat] group of
@@ -97,10 +97,10 @@ test('blocking with two creatures, and ordering the blockers for damage', async 
     const s = await snapshot(a)
     if (s.type === 'GAME_TARGET' && (await a.getByTestId('card-list-dialog').isVisible())) {
       ordered.push(s.message)
-      await a.getByTestId('card-list-dialog').locator('.card-tile.hl-target').first().click()
+      await takeCard(a.getByTestId('card-list-dialog').locator('.ask-ctl .card-tile.hl-target').first())
     } else if (s.type === 'GAME_GET_MULTI_AMOUNT' || s.type === 'GAME_GET_AMOUNT') {
       ordered.push(s.message)
-      await a.getByTestId(s.type === 'GAME_GET_AMOUNT' ? 'amount-dialog' : 'multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
+      await a.getByTestId(s.type === 'GAME_GET_AMOUNT' ? 'amount-dialog' : 'multi-amount-dialog').getByTestId('ask-go').click()
     } else if (s.type === 'GAME_TARGET') {
       ordered.push(s.message)
       await a.locator('.card-tile.hl-target').first().click()

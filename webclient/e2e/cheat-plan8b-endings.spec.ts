@@ -24,8 +24,8 @@ test('beaten with three computers still in: You lost, and no winner is named', a
   await payAndResolve(page, over, 90_000, async (s) => {
     if (s.type === 'GAME_PLAY_XMANA' || s.type === 'GAME_GET_AMOUNT') {
       const dialog = page.getByTestId('amount-dialog')
-      await dialog.locator('input').fill('20')
-      await dialog.getByRole('button', { name: 'OK' }).click()
+      await dialog.locator('input[type=number]').fill('20')
+      await dialog.getByTestId('ask-go').click()
       return true
     }
     if (s.type !== 'GAME_TARGET') return false

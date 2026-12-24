@@ -1,0 +1,657 @@
+/* One question (Ask.tsx): the spell on the stack opens up in place, over the log. One flat panel with one control and one
+   gold button, no boxes inside it; rows are parted by a thin line. Where there is no side column it is a sheet over the hand. */
+.ask-slot {
+  display: contents;
+}
+.ask-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px;
+  background: #0d0c0a;
+  color: #e5e9ee;
+  font: 400 15px/1.42 var(--ui);
+  outline: none;
+}
+.sidebar .ask-panel {
+  flex: 0 1 auto;
+  max-height: 78%;
+  border-bottom: 1px solid #ffffff14;
+}
+/* the rest of the stack stays above the question, and an open log makes room */
+.sidebar:has(.ask-panel) .stack-panel {
+  max-height: 22%;
+}
+.sidebar.log-full:has(.ask-panel) > .ask-slot > .ask-panel {
+  display: flex;
+}
+.ask-grab {
+  display: none;
+}
+.ask-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 15px;
+  align-items: center;
+}
+.ask-top.two {
+  grid-template-columns: 132px minmax(0, 1fr);
+}
+.ask-top.bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ask-pic {
+  position: relative;
+}
+.ask-top.two .ask-pic > .card-tile:last-child {
+  margin-left: 40px;
+  box-shadow: -4px 0 8px #000a;
+}
+.ask-pic > .ask-under {
+  position: absolute;
+  left: 0;
+  top: 0;
+  filter: brightness(0.6);
+}
+.ask-top h2 {
+  margin: 0;
+  color: #fbecc2;
+  font: 700 22px/1.08 var(--display);
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.ask-top p {
+  margin: 6px 0 0;
+  color: #c3beb2;
+}
+/* the control scrolls when it is long; the question above and the button below stay */
+.ask-ctl {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 14px -16px 0;
+  padding: 0 16px;
+  overflow: hidden auto;
+}
+.ask-ctl p {
+  margin: 8px 0 0;
+}
+.ask-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.game .ask-panel :is(.ask-go, .ask-no) {
+  min-height: 40px;
+  border-radius: 4px;
+  font: 600 15px/1.2 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+.game .ask-panel .ask-go {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid #ffe9a0;
+  background: linear-gradient(#e9c566, #b98a2c);
+  color: #241702;
+}
+.game .ask-panel .ask-go:hover:not(:disabled) {
+  background: linear-gradient(#f1d07a, #c39534);
+}
+.game .ask-panel .ask-go:disabled {
+  opacity: 1;
+  background: #26231c;
+  border-color: #26231c;
+  color: #a39c8a;
+}
+.game .ask-panel .ask-no {
+  padding: 6px 13px;
+  border: 0;
+  background: none;
+  color: #b9b3a5;
+  font-weight: 400;
+}
+.game .ask-panel .ask-no:hover:not(:disabled) {
+  color: #fff;
+}
+.game .ask-panel .ask-no.danger {
+  color: #ff9a86;
+}
+.game .ask-panel .ask-no:only-child {
+  padding-left: 0;
+}
+
+/* rows: modes, abilities, words, creature types */
+.ask-panel .ask-rows {
+  display: block;
+  max-height: none;
+  margin: 0 -16px;
+  overflow: visible;
+  border-bottom: 1px solid #ffffff14;
+}
+.ask-panel .ask-rows > li {
+  border-top: 1px solid #ffffff14;
+}
+.ask-panel .ask-rows > li.muted {
+  padding: 12px 16px;
+}
+.game .ask-panel .ask-rows button {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #dcd7ca;
+  font: 400 15px/1.35 var(--ui);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.game .ask-panel .ask-rows button:hover {
+  background: #ffffff0d;
+  color: #fff;
+}
+.ask-panel .ask-rows :is(b, small) {
+  display: block;
+}
+.ask-panel .ask-rows small,
+.ask-panel .ask-rows em {
+  color: #9a9484;
+  font-size: 13px;
+  font-style: normal;
+}
+.game .ask-panel .ask-rows.ticks button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.ask-rows.ticks i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #6e685a;
+  border-radius: 3px;
+  font: 700 13px/19px var(--ui);
+  text-align: center;
+}
+.ask-rows.ticks [aria-checked='true'] {
+  color: #fff;
+}
+.ask-rows.ticks [aria-checked='true'] i {
+  background: #e9c566;
+  border-color: #e9c566;
+  color: #241702;
+}
+.ask-panel .ask-rows .left-out {
+  display: block;
+  padding: 8px 16px;
+  border-width: 1px 0 0;
+  border-style: solid;
+  border-color: #ffffff14;
+  border-radius: 0;
+  color: #8d8778;
+}
+.ask-panel .ask-rows .left-out em {
+  display: block;
+  color: #ff9a86;
+}
+.ask-panel .ask-rows.ticks .left-out {
+  padding-left: 48px;
+}
+.game .ask-panel .ask-rows .ask-type {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 0 16px 0 0;
+}
+.ask-art {
+  position: relative;
+  height: 46px;
+  overflow: hidden;
+  opacity: 0.7;
+}
+.ask-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ask-type:hover .ask-art {
+  position: relative;
+  opacity: 1;
+}
+.game .ask-panel .ask-find,
+.game .ask-panel .card-list-find {
+  width: 100%;
+  height: 40px;
+  margin: 12px 0;
+  padding: 0 12px;
+  border: 1px solid #38342b;
+  border-radius: 4px;
+  background: #1a1813;
+  color: #fff;
+  font: 400 15px var(--ui);
+}
+.ask-panel .card-list-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.game .ask-panel .card-list-tools :is(.card-list-find, select) {
+  height: 36px;
+  margin: 0;
+  font-size: 13px;
+}
+.game .ask-panel .card-list-tools .card-list-find {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ask-panel .order-first {
+  margin: 0 0 14px;
+}
+.ask-panel .order-first h3 {
+  margin: 0 0 10px;
+}
+
+/* cards to pick from: a dimmed picture that lights up when it is picked */
+.ask-cards {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 10px 8px;
+  justify-items: center;
+  /* room for the outline of a picked card at the edge */
+  padding: 4px 0;
+}
+.ask-panel .grid-card {
+  min-width: 0;
+  text-align: center;
+}
+.ask-panel .grid-card .card-tile:not(.stack-count) {
+  margin-inline: auto;
+}
+.ask-panel .ask-cards .card-tile.hl-target {
+  outline: 0;
+  box-shadow: none;
+}
+.ask-panel .ask-cards .card-tile:is(.hl-target:hover, .hl-target:focus-visible) {
+  outline: 2px solid #ffffff8c;
+  outline-offset: 1px;
+}
+/* whatever is bright here may be picked */
+.ask-cards .hl-mark.target {
+  display: none;
+}
+.ask-panel .picked .card-tile {
+  outline: 2px solid #e9c566;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ask-panel .grid-card.disabled {
+  opacity: 0.35;
+}
+.ask-name {
+  display: block;
+  margin-top: 6px;
+  color: #c3beb2;
+  font: 500 13px/1.3 var(--ui);
+  overflow-wrap: anywhere;
+}
+.picked .ask-name {
+  color: #fff;
+}
+.ask-name small {
+  display: block;
+  color: #9a9484;
+  font: 400 12px/1.3 var(--ui);
+}
+.ask-prints {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 3px 0;
+  overflow-x: auto;
+}
+.ask-prints .card-tile {
+  flex: none;
+}
+.ask-prints .card-tile.on {
+  outline: 2px solid #e9c566;
+}
+
+/* a number */
+.ask-big {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.game .ask-panel .ask-big input {
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-family: var(--ui);
+  /* over the 16px of every field on a touch screen (shell.css) */
+  font-size: calc(1px * 44) !important;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-align: center;
+  appearance: textfield;
+}
+.ask-panel input[type='number']::selection {
+  background: #ffffff2b;
+}
+.ask-panel input[type='number']::-webkit-inner-spin-button {
+  display: none;
+}
+.ask-note {
+  flex: 1;
+  margin-left: 6px;
+  color: #c3beb2;
+  font-size: 13px;
+  text-align: right;
+}
+.game .ask-panel .ask-by {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #ffffff12;
+  box-shadow: none;
+  color: #fff;
+  font: 500 18px/1 var(--ui);
+}
+.game .ask-panel .ask-by:hover:not(:disabled) {
+  background: #ffffff24;
+}
+.ask-panel .ask-by:disabled {
+  opacity: 0.3;
+}
+.ask-scale {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.ask-scale input {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ask-scale input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e9c566 var(--at), #35312a var(--at));
+}
+.ask-scale input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e9c566 var(--at), #35312a var(--at));
+}
+.ask-scale input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #000;
+}
+.ask-scale input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #000;
+}
+.game .ask-panel .ask-scale button {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #9a9484;
+  font: 400 13px var(--ui);
+}
+.game .ask-panel .ask-scale button:hover {
+  color: #fff;
+}
+
+/* an amount shared out */
+.ask-tally > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+}
+.ask-tally > div > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ask-tally em {
+  color: #ff9a86;
+  font-size: 13px;
+  font-style: normal;
+}
+.game .ask-panel .ask-tally input {
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font: 600 15px var(--ui);
+  text-align: center;
+  appearance: textfield;
+}
+.game .ask-panel .ask-tally .kill input {
+  color: #ff9a86;
+}
+.ask-piles {
+  display: grid;
+  gap: 18px;
+}
+.ask-piles section {
+  display: grid;
+  gap: 8px;
+}
+.ask-piles h3 {
+  margin: 0;
+  color: #fbecc2;
+  font: 700 18px/1.2 var(--display);
+}
+.ask-piles h3 small {
+  color: #9a9484;
+  font: 400 13px var(--ui);
+}
+
+/* ---------- on the table itself ---------- */
+.ask-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.ask-mark,
+.ask-step {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 4px;
+  background: #0d0c0af2;
+  color: #fff;
+}
+.ask-mark {
+  min-width: 28px;
+  padding: 0 8px;
+  font: 700 15px/26px var(--ui);
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #000a;
+}
+.ask-mark.kill,
+.ask-step.kill b {
+  background: #b23a2a;
+}
+.ask-step {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 32px;
+  box-shadow: 0 0 0 1px #e9c566, 0 2px 6px #000a;
+  pointer-events: auto;
+}
+.ask-step b {
+  display: grid;
+  place-items: center;
+  font: 700 15px var(--ui);
+}
+.ask-step button {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font: 500 18px/1 var(--ui);
+}
+.ask-step button:disabled {
+  opacity: 0.3;
+}
+.ask-ring {
+  position: absolute;
+  border-radius: 5px;
+  outline: 2px solid #e9c566;
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  .ask-step {
+    height: 38px;
+  }
+}
+
+/* ---------- no side column: a sheet over the hand ---------- */
+.board > .ask-slot > .ask-panel {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 155;
+  max-height: min(74dvh, calc(100dvh - 130px));
+  padding: 0 18px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid #a8873f;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -10px 30px #0009;
+}
+.board > .ask-slot .ask-grab {
+  flex: none;
+  display: block;
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ask-grab::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: auto;
+  border-radius: 4px;
+  background: #ffffff59;
+}
+.board > .ask-slot .ask-top {
+  grid-template-columns: 66px minmax(0, 1fr);
+}
+.board > .ask-slot .ask-top.bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+.board > .ask-slot .ask-top.two {
+  grid-template-columns: 94px minmax(0, 1fr);
+}
+.board > .ask-slot .ask-pic {
+  zoom: 0.717;
+}
+.board > .ask-slot .ask-ctl {
+  margin-inline: -18px;
+  padding-inline: 18px;
+}
+.board > .ask-slot .ask-rows {
+  margin-inline: -18px;
+}
+.ask-panel.folded :is(.ask-ctl, .ask-acts, .ask-top p) {
+  display: none;
+}
+.ask-panel.folded .ask-pic {
+  zoom: 0.35;
+}
+.board > .ask-slot .ask-panel.folded .ask-top:not(.bare) {
+  grid-template-columns: 46px minmax(0, 1fr);
+}
+@media (min-width: 601px) {
+  .board > .ask-slot > .ask-panel {
+    left: auto;
+    right: 12px;
+    width: min(400px, calc(100vw - 24px));
+    border: 1px solid #a8873f;
+    border-bottom: 0;
+  }
+}
+/* a phone held sideways: along the right side, the table stays in view beside it */
+@media (orientation: landscape) and (max-height: 500px) {
+  .board > .ask-slot > .ask-panel {
+    right: 0;
+    width: min(340px, 46vw);
+    max-height: 100dvh;
+  }
+  .board > .ask-slot > .ask-panel:not(.folded) {
+    top: 0;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+  }
+}
+:where([data-motion='on']) .ask-panel {
+  animation: ask-in 0.18s ease-out;
+}
+:where([data-motion='on']) .board > .ask-slot > .ask-panel {
+  animation-name: ask-up;
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ask-up {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}

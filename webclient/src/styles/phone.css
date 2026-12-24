@@ -123,6 +123,9 @@
   background: #0c120fd9;
   overflow: visible;
 }
+.phone .ph-opp .pp-target-mark {
+  inset: -2px auto auto 24px;
+}
 .phone .player-panel.hl-target {
   box-shadow: 0 0 0 2px #ff7a66, 0 0 12px #ff7a6688;
 }
@@ -471,19 +474,13 @@
   display: none;
 }
 .phone .ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting) .prompt-title {
-  position: fixed;
-  top: 44px;
-  left: 50%;
-  translate: -50% 0;
-  /* over the stack, which moves down under it (below) */
-  z-index: 30;
-  max-width: min(520px, 70vw);
+  /* the question right over its buttons, near the thumb, on its own ground where it grows over the table */
+  max-width: min(420px, 60vw);
   height: auto;
-  padding: 7px 16px;
-  border-radius: 16px;
-  background: #0a0e0cee;
-  box-shadow: inset 0 0 0 1px var(--acc), 0 6px 18px #000b;
-  text-align: center;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #0b100ef2;
+  text-align: right;
   white-space: normal;
   font: 600 13px/18px var(--ui);
   letter-spacing: 0;
@@ -938,44 +935,6 @@
   white-space: nowrap;
 }
 
-/* a question in a window on a phone can be put aside to look at the table (FloatingWindow), then brought back */
-.float-peek,
-.float-back {
-  display: none;
-}
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
-  .phone .float-peek {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    /* inside the window, as the zone windows' Close: the header itself sits on the border */
-    margin: 14px 0 0 auto;
-    min-height: 30px;
-    padding: 0 12px;
-    border-radius: 15px;
-  }
-  .phone .float-win.peeking {
-    display: none;
-  }
-  .phone .float-back {
-    display: block;
-    position: fixed;
-    left: 50%;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    translate: -50% 0;
-    /* over any other window still open (the zone windows are 150) */
-    z-index: 160;
-    min-height: 40px;
-    padding: 0 20px;
-    border: 1px solid var(--acc-hi);
-    border-radius: 20px;
-    background: #15110b;
-    color: var(--acc-hi);
-    font-weight: 600;
-    box-shadow: 0 8px 24px #000c;
-  }
-}
-
 /* ---------- a phone held upright (useUprightPhone): the same table, stacked ----------
    the top bar with the opponents on a line of their own under it, the boards, then the actions across the width over
    your box and the fan */
@@ -1040,40 +999,19 @@
     top: var(--ph-top);
     width: 100%;
   }
-  /* over the bottom bar, clear of your box and the fan */
-  .phone .float-back {
-    bottom: calc(118px + env(safe-area-inset-bottom));
-  }
-  /* a question's window covers the stack; only a sliver of its header would show over the window */
-  .phone:has(.float-win.raised:not(.peeking)) .ph-stack {
-    visibility: hidden;
-  }
   .phone .float-win:not(.folded) {
     top: calc(var(--ph-top) + 18px) !important;
     max-height: calc(100dvh - var(--ph-top) - 150px);
   }
   .phone .ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting) .prompt-title {
-    top: calc(var(--ph-top) + 8px);
-    max-width: 90vw;
+    max-width: none;
   }
 }
 
-/* while the banner asks for something (a payment, a target), the stack sits under it rather than over it */
-.phone:has(.ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting)) .ph-stack {
-  top: 104px;
-  max-height: calc(100% - 104px - 86px * var(--ph-z) - 6px);
+/* the panel asks in its own words */
+.phone:has(.ask-panel) .ph-act .prompt .prompt-title {
+  display: none;
 }
-@media (orientation: portrait) and (max-width: 600px) {
-  .phone:has(.ph-act .prompt:not([data-prompt='GAME_SELECT']):not(.waiting)) .ph-stack {
-    top: calc(var(--ph-top) + 84px);
-    max-height: 40%;
-  }
-}
-/* a question in a window carries its own title: the banner over the table would only show through the window's top */
-.phone:has(.float-win.raised:not(.peeking)) .ph-act .prompt .prompt-title {
-  visibility: hidden;
-}
-
 /* Touch: Apple's floor is a 44pt touch area, 28pt at least. The small lobby controls grow to 32px and reach 44 with
    an invisible margin; the player box's zone counters keep their size and reach 28 the same way */
 @media (pointer: coarse) {
@@ -1120,7 +1058,7 @@
 }
 .phone .ph-read {
   position: fixed;
-  /* over the raised hand and the questions' windows (150) */
+  /* over the raised hand and the windows (150) */
   z-index: 170;
   left: clamp(8px, var(--x) - 105px, 100vw - 218px);
   bottom: calc(146px + min(var(--up), 60vh));

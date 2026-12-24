@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export function uniqueName(prefix: string): string {
   // the time in it keeps two tests apart: a name reused while its earlier game still runs joins that game
@@ -51,7 +51,7 @@ function readView(page: Page): Promise<View> {
       kind: document.querySelector('.prompt[data-prompt]')?.getAttribute('data-prompt') ?? null,
       selfTarget: has('.seat.mine .player-panel.hl-target'),
       cardTarget: has('.card-tile.hl-target'),
-      listCard: has('[data-testid=card-list-dialog] .card-tile'),
+      listCard: has('[data-testid=card-list-dialog] .ask-ctl .card-tile'),
       commander: has('.seat.mine .command-zone .card-tile.hl-playable'),
       land: has('.hand .card-tile.hl-playable[data-types~="Land"]'),
       payLand: has('.seat.mine .battlefield .card-tile.hl-pay[data-types~="Land"]'),
@@ -81,7 +81,7 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
       return
     case 'GAME_TARGET':
       if (view.selfTarget) await mine.locator('.player-panel.hl-target .pp-head').click(CLICK)
-      else if (view.listCard) await page.locator('[data-testid=card-list-dialog] .card-tile').first().click(CLICK) // e.g. which trigger goes first
+      else if (view.listCard) await takeCard(page.locator('[data-testid=card-list-dialog] .ask-ctl .card-tile').first()) // e.g. which trigger goes first
       else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click(CLICK) // e.g. discard down to seven
       else await page.getByTestId('done').click(CLICK)
       return
@@ -183,3 +183,14 @@ export async function concede(page: Page, match = false) {
   await page.getByTestId(match ? 'concede-match' : 'concede').click()
   await page.getByTestId('confirm-yes').click()
 }
+
+/** Picks a card in a question's list, and presses "Take …" or "Choose …" when one card is all it wants. */
+export async function takeCard(card: Locator): Promise<void> {
+  const page = card.page()
+  await card.click(CLICK)
+  const take = page.getByTestId('card-list-dialog').getByRole('button', { name: /^(Take|Choose) (?!none)/ })
+  if (await take.count()) await take.click(CLICK)
+}
+
+/** Ends a question's list without another pick: Done, Choose none or Take none. */
+export const endList = (page: Page) => page.getByTestId('card-list-dialog').locator('.ask-acts button:enabled').first().click(CLICK)

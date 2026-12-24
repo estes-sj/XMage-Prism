@@ -7,6 +7,7 @@ import { CardTile, type Highlight } from '../CardTile'
 import { useFx } from '../../lib/fx/useFx'
 import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import { stackKind, stackOwner } from '../../lib/stackOwner'
+import { useAsking } from '../../lib/seatLook'
 import { useUi } from '../../lib/useUi'
 import { cardInteraction } from './interaction'
 
@@ -106,6 +107,8 @@ export function StackPanel() {
   const seen = useFx((s) => s.owners)
   const spells = useFx((s) => s.spells)
   const avatarOf = useSeatAvatar()
+  // the entry that asks a question is the panel below for as long as it does (Ask.tsx)
+  const asking = useAsking((s) => s.card)
   // an entry that left while pointed at sends no pointerleave
   useEffect(() => useUi.setState({ hoverStack: null }), [stack?.length])
   if (!stack || !players || !board) return null
@@ -158,9 +161,10 @@ export function StackPanel() {
           </span>
         )}
       </header>
-      {stack.length > 0 && (
+      {stack.some((c) => c.id !== asking) && (
         <ol className="stack-list" tabIndex={0} aria-label="Stack" ref={list}>
           {stack.map((card, i) => {
+            if (card.id === asking) return null
             const owner = stackOwner(board, card, seen)
             const pickIt = watching ? null : cardInteraction(prompt, card, !!owner?.you, board.step)
             return (

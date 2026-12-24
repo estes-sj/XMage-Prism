@@ -420,6 +420,7 @@ export function GameScreen() {
         <aside className={logExpanded ? 'sidebar log-full' : 'sidebar'}>
           <CombatSummary />
           <StackPanel />
+          <PromptDialogs />
           <LogPanel />
         </aside>
       )}
@@ -499,7 +500,7 @@ export function GameScreen() {
       <RecapLine />
       <ZoomOverlay />
       <CardPreview />
-      <PromptDialogs />
+      {(phone || narrow) && <PromptDialogs />}
       <ZoneViewer />
       {view === '3d' && boardList && <BoardList onClose={() => setBoardList(false)} />}
       {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}

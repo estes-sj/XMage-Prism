@@ -27,6 +27,13 @@ export const CHANGES: Version[] = [
     version: '0.9.4',
     date: '2026-12-24',
     items: [
+      feature('Questions no longer cover the table. The card that asks opens up beside it, and the board stays sharp while you answer. On a phone it is a sheet you can fold away'),
+      feature('Choose X on a scale that ends at the mana you have, and see which creatures it could kill'),
+      feature('Tick several modes and see what they do to the table before you send them'),
+      feature('Share damage out with a plus and minus on the creatures and players themselves'),
+      feature('A search shows one card for each name with a count, and the button says what you take'),
+      feature('Naming a creature type starts with the types in your own deck'),
+      feature('On a phone the question stands right over its buttons'),
       fix('On a phone, the lock and the bracket of a table no longer cover its name: they have a line of their own'),
       fix('On an iPhone, tapping a field no longer zooms the page and leaves it hanging off the edge'),
       fix('Play stays above the tabs on a phone while you scroll, with the game and the deck it starts'),

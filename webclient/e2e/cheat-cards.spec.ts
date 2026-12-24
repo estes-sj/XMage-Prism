@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { takeCard, endList } from './helpers'
 import { cheatsEnabled, count, myCard, names, passUntil, payAndResolve, permanent, prompt, seed, snapshot, storeCall, theirCard } from './cheats'
 
 // Real cards with special rules, one prompt shape each, seeded from the groups in docker/dev/init.txt and played
@@ -20,8 +21,8 @@ test('X spell: Fireball asks for X, then a target, and deals X damage', async ({
     const s = await snapshot(page)
     if (s.type === 'GAME_PLAY_XMANA' || s.type === 'GAME_GET_AMOUNT') {
       const dialog = page.getByTestId('amount-dialog')
-      await dialog.locator('input').fill('2')
-      await dialog.getByRole('button', { name: 'OK' }).click()
+      await dialog.locator('input[type=number]').fill('2')
+      await dialog.getByTestId('ask-go').click()
     } else if (s.type === 'GAME_TARGET') {
       await theirCard(page, 'Grizzly Bears').click()
     } else if (s.type === 'GAME_PLAY_MANA') break
@@ -36,20 +37,13 @@ test('X spell: Fireball asks for X, then a target, and deals X damage', async ({
 test("modal spell: Kolaghan's Command lets me choose two modes", async ({ page }) => {
   await seed(page, 'modal')
   await myCard(page, 'hand', "Kolaghan's Command").click()
-  const chosen: string[] = []
-  for (let i = 0; i < 8 && chosen.length < 2; i++) {
-    const s = await snapshot(page)
-    if (s.type === 'GAME_CHOOSE_MODE' || s.type === 'GAME_CHOOSE_CHOICE' || s.type === 'GAME_CHOOSE_ABILITY') {
-      const dialog = page.getByTestId(s.type === 'GAME_CHOOSE_ABILITY' ? 'ability-dialog' : 'choice-dialog')
-      const mode = s.type === 'GAME_CHOOSE_ABILITY' ? /Return target creature card/ : /Return target creature card|deals 2 damage/
-      const pick = dialog.locator('.choice-list button', { hasText: chosen.length === 0 ? /Return target creature card/ : /2 damage/ }).first()
-      await expect(pick.or(dialog.locator('.choice-list button').filter({ hasText: mode }).first())).toBeVisible()
-      await pick.click()
-      chosen.push(s.type)
-    }
-    await page.waitForTimeout(500)
-  }
-  expect(chosen.length).toBe(2)
+  const dialog = page.getByTestId('ability-dialog')
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('ask-go')).toBeDisabled()
+  await dialog.locator('.ask-rows button', { hasText: /Return target creature card/ }).click()
+  await expect(page.getByTestId('ask-go')).toHaveText('Choose one more')
+  await dialog.locator('.ask-rows button', { hasText: /2 damage/ }).click()
+  await page.getByTestId('ask-go').click()
   // targets: the bears in my graveyard, which opens by itself, then the opponent's bears
   await expect(page.getByTestId('zone-viewer').locator('.card-tile.hl-target')).toHaveCount(1, { timeout: 15_000 })
   await expect(page.locator('.seat.mine [data-testid=graveyard-chip]')).toHaveClass(/pick/)
@@ -69,7 +63,7 @@ test('split card and adventure: each half can be chosen', async ({ page }) => {
   await abilities.locator('.choice-list button', { hasText: /Fire/ }).first().click()
   const s = await snapshot(page)
   if (s.type === 'GAME_GET_MULTI_AMOUNT') {
-    await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
+    await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
   }
   for (let i = 0; i < 4 && (await snapshot(page)).type === 'GAME_TARGET'; i++) {
     await theirCard(page, 'Grizzly Bears').click()
@@ -77,7 +71,7 @@ test('split card and adventure: each half can be chosen', async ({ page }) => {
     if ((await snapshot(page)).type === 'GAME_TARGET') await page.getByTestId('done').click().catch(() => undefined)
     await page.waitForTimeout(400)
   }
-  if ((await snapshot(page)).type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
+  if ((await snapshot(page)).type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
   await payAndResolve(page, async () => (await count(page, false, 'battlefield', 'Grizzly Bears')) <= 1)
 
   // Bonecrusher Giant: cast the adventure, Stomp, at the other bear
@@ -108,7 +102,7 @@ test('kicker asks a yes or no question, and divided damage asks how to split it'
   for (let i = 0; i < 4; i++) {
     const t = (await snapshot(page)).type
     if (t === 'GAME_TARGET') await page.getByTestId('done').click().catch(() => undefined)
-    else if (t === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click()
+    else if (t === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
     else break
     await page.waitForTimeout(400)
   }
@@ -122,7 +116,7 @@ test('piles: Fact or Fiction shows both piles to the player who chooses', async 
   await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_CHOOSE_PILE', 60_000)
   const piles = page.getByTestId('pile-dialog')
   await expect(piles).toBeVisible()
-  const total = await piles.locator('.card-tile').count()
+  const total = await piles.locator('.ask-ctl .card-tile').count()
   expect(total).toBe(5)
   const hand = (await names(page, true, 'hand')).length
   const first = await piles.locator('section').first().locator('.card-tile').count()
@@ -141,8 +135,8 @@ test('library: scry, and searching for basic lands', async ({ page }) => {
   const s = await snapshot(page)
   if (s.type === 'GAME_TARGET') {
     const list = page.getByTestId('card-list-dialog')
-    await expect(list.locator('.card-tile')).toHaveCount(1)
-    await list.getByRole('button', { name: /Done|OK/ }).first().click().catch(async () => page.getByTestId('done').click())
+    await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(1)
+    await endList(page)
   } else if (s.type === 'GAME_ASK') {
     await page.getByTestId('ask-right').click()
   }
@@ -156,7 +150,7 @@ test('library: scry, and searching for basic lands', async ({ page }) => {
     const t = await snapshot(page)
     if (t.type !== 'GAME_TARGET') break
     if (await list.isVisible()) {
-      const card = list.locator('.card-tile').first()
+      const card = list.locator('.ask-ctl .card-tile').first()
       if (await card.count()) await card.click()
       else await page.getByTestId('done').click()
     }
@@ -168,7 +162,7 @@ test('library: scry, and searching for basic lands', async ({ page }) => {
 test('a library search sorts by card type, with the cards that may be picked on top', async ({ page }) => {
   await seed(page, 'library')
   const list = page.getByTestId('card-list-dialog')
-  const types = () => list.locator('.card-tile').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.types ?? ''))
+  const types = () => list.locator('.ask-ctl .card-tile').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.types ?? ''))
   await myCard(page, 'hand', 'Demonic Tutor').click()
   await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await list.isVisible()))
   await page.getByTestId('card-list-sort').selectOption('type')
@@ -177,7 +171,7 @@ test('a library search sorts by card type, with the cards that may be picked on 
   expect(new Set(sorted).size, 'creatures, spells and lands').toBe(3)
   expect(sorted).toEqual([...sorted].sort((a, b) => a - b))
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pick.png` })
-  await list.locator('.card-tile').first().click()
+  await takeCard(list.locator('.ask-ctl .card-tile').first())
   await payAndResolve(page, async () => (await count(page, true, 'graveyard', 'Demonic Tutor')) === 1)
   // Cultivate takes basic lands: on top, though lands come last by type; the order chosen before is kept
   await myCard(page, 'hand', 'Cultivate').click()
@@ -199,8 +193,8 @@ test('two triggers at once ask for their order when automatic ordering is off', 
   const before = await life()
   await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible()))
   const list = page.getByTestId('card-list-dialog')
-  await expect(list.locator('.card-tile')).toHaveCount(2)
-  await list.locator('.card-tile').first().click()
+  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(2)
+  await takeCard(list.locator('.ask-ctl .card-tile').first())
   await payAndResolve(page, async () => (await life()) === before + 2)
 })
 
@@ -329,7 +323,7 @@ test('hideaway: Cemetery Tampering shows the hidden card face up to its owner an
   // the hideaway choice: the first of the top five
   await payAndResolve(page, async () => (await count(page, true, 'battlefield', 'Cemetery Tampering')) === 1 && (await snapshot(page)).type === 'GAME_SELECT', 60_000, async (s) => {
     if (s.type !== 'GAME_TARGET' || !/exile face down/i.test(s.message)) return false
-    await page.getByTestId('card-list-dialog').locator('.card-tile').first().click()
+    await takeCard(page.getByTestId('card-list-dialog').locator('.ask-ctl .card-tile').first())
     return true
   })
   const turn = () => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.turn as number)
@@ -342,9 +336,9 @@ test('hideaway: Cemetery Tampering shows the hidden card face up to its owner an
   // the hidden card shows its picture, marked face down, so its owner knows what they may play
   const list = page.getByTestId('card-list-dialog')
   await expect(list.locator('.face-down-tag')).toBeVisible()
-  await expect(list.locator('img.card-img')).toHaveAttribute('alt', 'Face Down: Lightning Bolt')
-  await list.locator('.card-tile').first().click()
-  await list.getByRole('button', { name: 'Done', exact: true }).click().catch(() => undefined)
+  await expect(list.locator('.ask-ctl img.card-img')).toHaveAttribute('alt', 'Face Down: Lightning Bolt')
+  await takeCard(list.locator('.ask-ctl .card-tile').first())
+  await endList(page).catch(() => undefined)
   // the Bolt goes at the opponent
   await payAndResolve(page, async () => (await gameLog(page)).some((l) => /casts .*Lightning Bolt.* from exile/.test(l)), 30_000, async (s) => {
     if (s.type !== 'GAME_TARGET' || !/any target/i.test(s.message)) return false

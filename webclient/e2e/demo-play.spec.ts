@@ -104,17 +104,17 @@ test('clicking an attacker again takes it out of the attack, and All attack send
 test('the zombie swarm: ordering the triggers fills the stack, resolving applies them', async ({ page }) => {
   await open(page, 'swarm', '')
   const dialog = page.getByTestId('card-list-dialog')
-  await expect(dialog.locator('.card-tile')).toHaveCount(2)
+  await expect(dialog.locator('.ask-ctl .card-tile')).toHaveCount(2)
   await expect(page.getByTestId('stack-item')).toHaveCount(0)
 
   // pick one group's ability; the engine asks again with the rest
-  await dialog.locator('.card-tile').first().click()
+  await dialog.locator('.ask-ctl .card-tile').first().click()
   // the group that was picked from has one fewer, the other still has all of its abilities
   await expect.poll(async () => (await page.getByTestId('card-list-dialog').locator('.stack-count').allTextContents()).sort()).toEqual(['×39', '×40'])
   await expect(page.getByTestId('stack-item')).toHaveCount(1)
 
   // "always first" for the other kind takes all of those at once
-  await dialog.locator('.card-tile').first().click({ button: 'right' })
+  await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text first').click()
   await expect(page.getByTestId('stack-item')).not.toHaveCount(0)
 })
@@ -123,7 +123,7 @@ test('resolving the whole swarm stack applies the triggers, and forty drains win
   await open(page, 'swarm', '')
   const dialog = page.getByTestId('card-list-dialog')
   // one kind first automatically; the forty left are identical, so they follow without the dialog
-  await dialog.locator('.card-tile').first().click({ button: 'right' })
+  await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text first').click()
   await expect(dialog).toBeHidden()
   await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 20_000 }) // Firefox orders the eighty slower
@@ -140,10 +140,10 @@ test('ordering an ability last asks for the rest again, and a choice puts one on
   await open(page, 'swarm', '')
   const dialog = page.getByTestId('card-list-dialog')
   // only the +1/+1 counter ability for the first group, then the other group one at a time
-  await dialog.locator('.card-tile').first().click({ button: 'right' })
+  await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text last').click()
-  await expect(dialog.locator('.card-tile')).toHaveCount(2)
-  const group = dialog.locator('.card-tile').first()
+  await expect(dialog.locator('.ask-ctl .card-tile')).toHaveCount(2)
+  const group = dialog.locator('.ask-ctl .card-tile').first()
   await group.click()
   await expect(page.getByTestId('stack-item')).toHaveCount(1)
 })

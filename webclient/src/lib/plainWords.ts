@@ -14,6 +14,7 @@ export function promptText(message: string): string {
       const many = Number(most) > 20 ? 'any number' : least === most || !now ? most.replace(/^1$/, 'one') : least === '0' ? `up to ${most}` : `${least} to ${most}`
       return `Choose ${many}${Number(now) ? `, ${now} chosen` : ''}`
     })
+    .replace(/ \(selected 0 of 1\)/, '') // the usual one, said by the words before it
     .replace(/\s*\[[0-9a-f]{3}\]/g, '') // the engine's short id of a card
 }
 

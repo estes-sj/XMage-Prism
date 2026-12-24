@@ -17,7 +17,7 @@ const lastPlace = new Map<string, { x: number; y: number }>()
 const clamp = (x: number, y: number, w = 120) => ({ x: Math.max(0, Math.min(x, window.innerWidth - w)), y: Math.min(Math.max(y, 0), window.innerHeight - 44) })
 
 /** Like the original client's zone windows: no backdrop, the table stays live, drag it by the title bar. */
-export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, ask, foldOn, at = 0 }: { /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean; /** the question this window asks: it can then be put aside on a phone, and comes back with the next one */ ask?: object }) {
+export function FloatingWindow({ title, onClose, children, footer, start = { x: 80, y: 80 }, testId = 'zone-viewer', place = testId, raised = false, foldOn, at = 0 }: { /** folds to its title when this changes, such as the turn */ foldOn?: number; /** its place among windows folded together */ at?: number;  title: ReactNode; /** omit for a window that must be answered */ onClose?: () => void; children: ReactNode; footer?: ReactNode; start?: { x: number; y: number }; testId?: string; place?: string; raised?: boolean }) {
   const [pos, setPos] = useState(() => {
     const last = lastPlace.get(place)
     // the first time, the whole window on the screen (a phone is narrower than start.x plus the window's 70vw); a window
@@ -52,9 +52,6 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
     if (!lastPlace.has(place) && win.current) setPos({ x: Math.max(0, (window.innerWidth - win.current.offsetWidth) / 2), y: Math.max(24, (window.innerHeight - win.current.offsetHeight) / 2 - 30) })
     return () => useAsking.setState((s) => ({ n: s.n - 1 }))
   }, [raised, place])
-  // on a phone the window covers the table: a question can be put aside to look, then brought back (phone.css)
-  const [peeking, setPeeking] = useState(false)
-  useEffect(() => setPeeking(false), [ask])
   const win = useRef<HTMLDivElement>(null)
   const head = useId()
   const width = () => win.current?.offsetWidth ?? 120
@@ -83,7 +80,7 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   }
   return (
     <>
-      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${peeking ? 'peeking' : ''} ${folded ? 'folded' : ''}`} style={{ left: (shelf ?? pos).x, top: (shelf ?? pos).y }} role="dialog" aria-labelledby={head} data-testid={testId}>
+      <div ref={win} className={`float-win ${raised ? 'raised' : ''} ${folded ? 'folded' : ''}`} style={{ left: (shelf ?? pos).x, top: (shelf ?? pos).y }} role="dialog" aria-labelledby={head} data-testid={testId}>
         <header
           className="float-head"
           onPointerDown={(e) => {
@@ -95,17 +92,12 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
           onPointerUp={() => (drag.current = null)}
         >
           <h2 id={head}>{title}</h2>
-          {ask && (
-            <button className="small float-peek" onClick={() => setPeeking(true)}>
-              Look at the table
-            </button>
-          )}
           {folded && (
             <button className="small" onClick={() => ((byHand.current = false), setFolded(false))}>
               Unfold
             </button>
           )}
-          {!folded && !ask && onClose && (
+          {!folded && onClose && (
             <button className="icon-btn" onClick={() => ((byHand.current = true), setFolded(true))} aria-label="Fold to the title" title="Fold to the title">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
                 <path d="M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -122,11 +114,6 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
         <div className="float-body" tabIndex={0}>{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
-      {peeking && (
-        <button className="float-back" onClick={() => setPeeking(false)} data-testid="float-back">
-          Back to the choice
-        </button>
-      )}
     </>
   )
 }

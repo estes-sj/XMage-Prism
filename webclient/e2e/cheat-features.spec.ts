@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { expect, test } from './test'
 import { cheatsEnabled, count, myCard, newCheatGame, payAndResolve, prompt, seed, snapshot, startCheatGame, storeCall, theirCard } from './cheats'
-import { login, newDuel, uniqueName } from './helpers'
+import { login, newDuel, uniqueName, endList } from './helpers'
 
 // Features the roadmap listed as not verified, each on a seeded board (the groups in docker/dev/init.txt):
 //   CHEATS=1 BASE_URL=http://localhost:18081 npm run e2e -- cheat-features
@@ -192,9 +192,9 @@ test('mulligan: after taking one, a card goes to the bottom of the library and t
       if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', mulligans++ === 0)
       else if (s.type === 'GAME_TARGET' && /starting player/i.test(s.message)) await storeCall(page, 'answerUuid', s.myId)
       else if (s.type === 'GAME_TARGET' && /bottom/i.test(s.message)) {
-        const card = page.locator('.hand .card-tile.hl-target, [data-testid=card-list-dialog] .card-tile').first()
+        const card = page.locator('.hand .card-tile.hl-target, [data-testid=card-list-dialog] .ask-ctl .card-tile').first()
         await card.click()
-        await page.getByTestId('card-list-dialog').getByRole('button', { name: 'Done', exact: true }).click({ timeout: 1000 }).catch(() => undefined)
+        await endList(page).catch(() => undefined)
       } else if (s.type === 'GAME_TARGET') await storeCall(page, 'answerUuid', null)
       else await storeCall(page, 'answerBoolean', s.type === 'GAME_SELECT')
     }

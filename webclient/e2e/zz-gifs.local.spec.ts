@@ -162,7 +162,7 @@ async function drive(page: Page, until: () => Promise<boolean>, pick?: Pick, ms 
     } else if (s.type === 'GAME_ASK') await storeCall(page, 'answerBoolean', true)
     else if (s.type === 'GAME_GET_AMOUNT') await storeCall(page, 'answerInteger', event.min ?? 0)
     else if (s.type === 'GAME_CHOOSE_ABILITY') await storeCall(page, 'answerUuid', event.abilities?.[0]?.id ?? null)
-    else if (s.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByRole('button', { name: 'OK' }).click().catch(() => undefined)
+    else if (s.type === 'GAME_GET_MULTI_AMOUNT') await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click().catch(() => undefined)
     else if (s.type === 'GAME_CHOOSE_CHOICE') await storeCall(page, 'answerString', Object.keys(event.choice?.options ?? {})[0] ?? '')
     // in a main phase or declaring attackers with an empty stack the scene acts next; anywhere else, pass
     else if (s.type === 'GAME_SELECT' && s.mine && (state.stack.length || !/MAIN|DECLARE_ATTACKERS/.test(s.step ?? ''))) await storeCall(page, 'answerBoolean', true)

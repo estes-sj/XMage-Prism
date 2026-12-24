@@ -186,14 +186,14 @@ test.describe('trigger ordering', () => {
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('Order your triggered abilities')
     // 80 triggers, two different abilities
-    await expect(dialog.locator('.card-tile')).toHaveCount(2)
+    await expect(dialog.locator('.ask-ctl .card-tile')).toHaveCount(2)
     await expect(dialog.locator('.stack-count').first()).toHaveText('×40')
     // each shows the card it comes from
     await expect(dialog).toContainText('Ayara, First of Locthwain')
     // a long rule shrinks until the whole of it fits on the tile
     // measured again when the page's font arrives, which may be after the first look
     await expect.poll(() => dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)).toBe(0)
-    await dialog.locator('.card-tile').first().click({ button: 'right' })
+    await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
     await expect(page.locator('.context-menu [role=menuitem]')).toHaveText([
       'Always put this ability first',
       'Always put this ability last',

@@ -1299,50 +1299,6 @@ button.chip.action:hover {
   text-align: left;
   padding: 7px 12px;
 }
-.stepper {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-}
-.amount-quick {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-.amount-quick button.on {
-  border-color: var(--gold);
-}
-.stepper input {
-  width: 90px;
-  min-width: 90px;
-  text-align: center;
-  font-size: 18px;
-}
-.stepper button {
-  width: 36px;
-  height: 36px;
-  font-size: 18px;
-  padding: 0;
-}
-/* a finger needs bigger targets than the pointer: the steppers and the quick amounts */
-@media (pointer: coarse) {
-  .stepper button {
-    width: 44px;
-    height: 44px;
-  }
-  .stepper input {
-    height: 44px;
-  }
-  .amount-quick button {
-    min-width: 44px;
-    min-height: 38px;
-    border-radius: 19px;
-    font-size: 14px;
-  }
-}
 .row-field {
   display: flex;
   align-items: center;
@@ -1353,16 +1309,6 @@ button.chip.action:hover {
 .row-field input,
 .row-field select {
   width: 160px;
-}
-.pile-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.pile-choice section {
-  display: grid;
-  gap: 8px;
-  align-content: start;
 }
 .context-menu {
   position: fixed;
@@ -2504,13 +2450,6 @@ button.icon-btn.view-toggle {
   border: 1px solid #f0b54a;
   background: #4a3510;
   color: #ffd98a;
-}
-[data-testid='loop-dialog'] .modal-foot button {
-  padding: 8px 20px;
-}
-[data-testid='loop-dialog'] .modal-foot button.danger:not(:disabled) {
-  background: #7a2020;
-  color: #fff;
 }
 /* the log read back up: how many lines came since, and a jump to them */
 .log-new {

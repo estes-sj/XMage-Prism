@@ -145,7 +145,7 @@ test('a whole game by touch: cards are pushed up out of the fan, lands and targe
       }
       if (kind === 'GAME_TARGET') {
         // the opponent first, then whatever may be chosen
-        for (const target of ['.seat.theirs .player-panel.hl-target .pp-head', '.seat.mine .player-panel.hl-target .pp-head', '.ph-me .player-panel.hl-target .pp-head', '[data-testid=card-list-dialog] .card-tile', '.card-tile.hl-target'])
+        for (const target of ['.seat.theirs .player-panel.hl-target .pp-head', '.seat.mine .player-panel.hl-target .pp-head', '.ph-me .player-panel.hl-target .pp-head', '[data-testid=card-list-dialog] .ask-ctl .card-tile', '.card-tile.hl-target'])
           if (await page.locator(target).first().isVisible()) return page.locator(target).first().tap(quick)
         return page.getByTestId('done').tap(quick)
       }

@@ -51,8 +51,8 @@ test('a card list lights only the cards the engine allows', async ({ page }) => 
      event.message = 'Select basic land cards'`,
   )
   const list = page.getByTestId('card-list-dialog')
-  await expect(list.locator('.card-tile')).toHaveCount(4)
-  await expect(list.locator('.card-tile.hl-target')).toHaveCount(2)
+  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(4)
+  await expect(list.locator('.ask-ctl .card-tile.hl-target')).toHaveCount(2)
 })
 
 test('a target in the graveyard opens the graveyard and lights its counter', async ({ page }) => {

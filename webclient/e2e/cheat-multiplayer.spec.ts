@@ -109,8 +109,8 @@ test('three players: two attackers go at two different players, and a player who
   await payAndResolve(page, async () => (await gameState(page)).players.find((p: { id: string }) => p.id === loser).life <= 0, 60_000, async (s) => {
     if (s.type === 'GAME_PLAY_XMANA' || s.type === 'GAME_GET_AMOUNT') {
       const dialog = page.getByTestId('amount-dialog')
-      await dialog.locator('input').fill('20')
-      await dialog.getByRole('button', { name: 'OK' }).click()
+      await dialog.locator('input[type=number]').fill('20')
+      await dialog.getByTestId('ask-go').click()
       return true
     }
     if (s.type === 'GAME_SELECT' && (await gameState(page)).hand.some((c: { name: string }) => c.name === 'Fireball')) {

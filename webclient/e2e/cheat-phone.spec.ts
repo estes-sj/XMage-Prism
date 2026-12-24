@@ -1,5 +1,6 @@
 import { devices } from '@playwright/test'
 import { expect, test } from './test'
+import { takeCard } from './helpers'
 import { cheatsEnabled, gameState, payAndResolve, seed, snapshot, storeCall } from './cheats'
 
 // The engine's questions on a phone held sideways and upright: each window fits the screen and is answered with taps, on seeded boards
@@ -51,7 +52,7 @@ for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
       await expect(dialog).toBeVisible()
       await fits(page, 'amount-dialog', 'amount')
       await dialog.getByTestId('amount-mana').tap()
-      await dialog.getByRole('button', { name: 'OK' }).tap()
+      await dialog.getByTestId('ask-go').tap()
       await expect(dialog).toBeHidden()
     })
 
@@ -83,12 +84,12 @@ for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
       await payAndResolve(page, async () => page.getByTestId('card-list-dialog').isVisible())
       const dialog = page.getByTestId('card-list-dialog')
       await fits(page, 'card-list-dialog', 'library')
-      await dialog.getByRole('button', { name: 'Look at the table' }).tap()
-      await expect(dialog).toBeHidden()
+      await dialog.getByTestId('ask-fold').tap()
+      await expect(dialog.locator('.ask-ctl')).toBeHidden()
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/library-peek-${page.viewportSize()!.width}.png` })
-      await page.getByTestId('float-back').tap()
-      await expect(dialog).toBeVisible()
-      await dialog.locator('.card-tile').first().tap()
+      await dialog.getByTestId('ask-fold').tap()
+      await expect(dialog.locator('.ask-ctl')).toBeVisible()
+      await takeCard(dialog.locator('.ask-ctl .card-tile').first())
       await expect(dialog).toBeHidden({ timeout: 15_000 })
     })
   })

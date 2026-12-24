@@ -1,45 +1,41 @@
 import { TOUCH } from '../../lib/touch'
 import { promptText } from '../../lib/plainWords'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { fitInView } from '../../lib/fitInView'
-import { createPortal } from 'react-dom'
 import type { Card, GameEvent, Prompt } from '../../protocol/messages'
-import { motionOn } from '../../lib/fx/useFx'
-import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
-import { ManaSymbol, plain, Rich } from '../../lib/richText'
+import { amountAnswer } from '../../lib/amounts'
+import { amountRows, askQuestion, askSource, modeCount, mostX, preview, xCost, xKills } from '../../lib/askSource'
+import { ManaSymbol, plain, Rich, WithSymbols } from '../../lib/richText'
+import { useElementSize } from '../../lib/useElementSize'
 import { useStore } from '../../state/store'
+import { CardImage } from '../CardImage'
 import { CardTile } from '../CardTile'
 import { TYPE_ORDER } from '../../lib/deckModel'
+import { AskMarks, AskPanel, useAskBusy, useAskMarks, useReach, type AskMark } from './Ask'
 import { COMPARE } from './Hand'
+import { openingKind } from './Opening'
 import { chosenTargets, possibleTargets, stopLabel, wantedFirst } from './interaction'
-import { Modal } from './Modal'
 import { isLoopQuestion } from '../../lib/chain'
 import { useSettings, type HandSort } from '../../lib/useSettings'
-import { FloatingWindow } from './ZoneViewer'
 
 /**
- * The prompts that need more room than the bar: lists of cards, choices, numbers and piles. After an answer the dimmed
- * backdrop fades out instead of vanishing, so the next question of a chain appears over it without a blink.
+ * The questions that need more than a click on the table: lists of cards, choices, numbers, piles, yes or no. Each is
+ * one panel beside the table (Ask.tsx).
  */
 export function PromptDialogs() {
-  const prompt = useStore((s) => s.game?.prompt)
-  const dialog = prompt ? promptDialog(prompt) : null
-  const open = dialog !== null
-  const [hold, setHold] = useState(false)
-  const had = useRef(false)
-  useEffect(() => {
-    if (open) {
-      had.current = true
-      return
-    }
-    if (!had.current || !motionOn()) return
-    had.current = false
-    setHold(true)
-    const timer = setTimeout(() => setHold(false), 600)
-    return () => clearTimeout(timer)
-  }, [open])
-  if (dialog) return dialog
-  return hold ? createPortal(<div className="modal-backdrop prompt-hold" aria-hidden="true" />, document.body) : null
+  const prompt = useStore((s) => (s.game?.watching || s.game?.replay ? null : s.game?.prompt))
+  // while several picks go out one by one, the panel they were made in stays
+  const busy = useAskBusy((s) => s.busy)
+  const last = useRef<{ prompt: Prompt | null; key: number }>({ prompt: null, key: 0 })
+  if (!busy && last.current.prompt !== (prompt ?? null)) last.current = { prompt: prompt ?? null, key: last.current.key + 1 }
+  const shown = last.current.prompt
+  const dialog = shown ? promptDialog(shown) : null
+  return dialog && (
+    <div className="ask-slot" key={last.current.key} inert={busy}>
+      {dialog}
+      <AskMarks />
+    </div>
+  )
 }
 
 function promptDialog(prompt: Prompt) {
@@ -54,15 +50,45 @@ function promptDialog(prompt: Prompt) {
     case 'GAME_GET_AMOUNT':
       return <AmountDialog event={e} min={e.min ?? 0} max={e.max ?? 99} label="Amount" />
     case 'GAME_PLAY_XMANA':
-      return <AmountDialog event={e} min={0} max={99} label="X" />
+      return <AmountDialog event={e} min={0} max={OPEN_ENDED} label="X" />
     case 'GAME_GET_MULTI_AMOUNT':
       return <MultiAmountDialog event={e} />
     case 'GAME_CHOOSE_PILE':
       return <PileDialog event={e} />
     case 'GAME_ASK':
-      return isLoopQuestion(prompt) ? <LoopDialog event={e} /> : null
+      return openingKind(prompt) ? null : isLoopQuestion(prompt) ? <LoopDialog event={e} /> : <YesNoDialog event={e} />
     default:
       return null
+  }
+}
+
+/** The card that asks and the question without its name, for the top of the panel. */
+function useAsked(event: GameEvent) {
+  const [asked] = useState(() => {
+    const { game } = useStore.getState()
+    return { card: askSource({ type: '', event } as unknown as Prompt, game?.state), text: askQuestion(event), game: game?.state ?? null }
+  })
+  return { ...asked, question: <Rich html={asked.text} /> }
+}
+
+/** Sends several picks one after another, waiting for the engine to ask again between them; it may stop asking early. */
+async function sendAll(ids: string[], offered: (event: GameEvent, id: string) => boolean) {
+  const { answerUuid } = useStore.getState()
+  useAskBusy.setState({ busy: true })
+  try {
+    for (const id of ids) {
+      const before = useStore.getState().game?.prompt
+      // the engine may place the last ones by itself, or refuse one, and ask something else already
+      if (!before || !offered(before.event, id)) return
+      await answerUuid(id)
+      for (let i = 0; i < 100; i++) {
+        const now = useStore.getState().game?.prompt
+        if (now && now !== before) break
+        await new Promise((r) => setTimeout(r, 30))
+      }
+    }
+  } finally {
+    useAskBusy.setState({ busy: false })
   }
 }
 
@@ -95,12 +121,12 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const abilities = cards.some((c) => c.ability || !!c.source || !c.setCode)
   const optional = event.flag === false
   const chosen = chosenTargets({ event })
-  // identical abilities (forty "whenever a Zombie enters" triggers) are one tile with a count, any of them is a valid answer
+  // identical abilities (forty "whenever a Zombie enters" triggers) and equal cards (nine Mountains) are one tile with a count, any of them is a valid answer
   const groups = useMemo(() => {
-    if (!abilities) return cards.map((card) => ({ card, count: 1, ids: [card.id] }))
     const byText = new Map<string, { card: Card; count: number; ids: string[] }>()
     for (const card of cards) {
-      const key = `${card.source?.name ?? card.name}|${card.rules.join('|')}`
+      // real cards: one for each name, apart from those already chosen or that may not be picked
+      const key = abilities ? `${card.source?.name ?? card.name}|${card.rules.join('|')}` : card.faceDown || !card.name ? card.id : `${card.name}|${chosen.includes(card.id)}|${!selectable || selectable.has(card.id)}`
       const group = byText.get(key)
       if (group) {
         group.count++
@@ -108,22 +134,10 @@ function CardListDialog({ event }: { event: GameEvent }) {
       } else byText.set(key, { card, count: 1, ids: [card.id] })
     }
     return [...byText.values()]
-  }, [cards, abilities])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chosen and selectable come from the event
+  }, [event, abilities])
 
-  /** Choose several identical abilities in a row, waiting for the engine to ask again between answers. */
-  const pickMany = async (ids: string[]) => {
-    for (const id of ids) {
-      const before = useStore.getState().game?.prompt
-      // the engine may place the last ones by itself and ask something else already
-      if (!before?.event.cards?.some((c) => c.id === id)) return
-      await answerUuid(id)
-      for (let i = 0; i < 100; i++) {
-        const now = useStore.getState().game?.prompt
-        if (now && now !== before) break
-        await new Promise((r) => setTimeout(r, 30))
-      }
-    }
-  }
+  const pickMany = (ids: string[]) => sendAll(ids, (e, id) => !!e.cards?.some((c) => c.id === id))
   const [many, setMany] = useState<Record<string, number>>({})
   // a long list (a library search) can be narrowed by name, type or rules text; picked cards always stay in sight
   const [find, setFind] = useState('')
@@ -138,6 +152,22 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const compare = !long ? null : listSort === 'type' ? (a: Card, b: Card) => kind(a) - kind(b) || COMPARE.cost!(a, b) : COMPARE[listSort]
   const sorted = compare ? [...found].sort((a, b) => compare(a.card, b.card)) : found
   const shown = abilities ? found : wantedFirst(sorted, selectable, event.message ?? '')
+
+  const { card: asker, question } = useAsked(event)
+  // one card and done: it is picked here first and the button sends it. Several are picked in the engine, which marks them
+  const most = Number(/\(selected \d+ of (\d+)/.exec(event.message ?? '')?.[1] ?? 0)
+  const single = !abilities && !chosen.length && (most === 1 || (!most && !/\bcards\b/i.test(plain(event.message ?? ''))))
+  const [picked, setPicked] = useState<string | null>(null)
+  const pickedGroup = groups.find((g) => g.ids.includes(picked ?? ''))
+  // the printings of the picked name, when there is more than one to choose from
+  const prints = pickedGroup ? [...new Map(pickedGroup.ids.map((id) => cards.find((c) => c.id === id)!).map((c) => [`${c.setCode}/${c.number}`, c])).values()] : []
+  // a search gives you the card; a discard or a scry only chooses it
+  const verb = asker?.rules.some((r) => /search your library/i.test(r)) ? 'Take' : 'Choose'
+  const press = (id: string) => (single ? setPicked(id === picked ? null : id) : void answerUuid(id))
+  const grid = useRef<HTMLDivElement>(null)
+  const size = useElementSize(grid)
+  const columns = Math.max(abilities ? 1 : 3, Math.floor((size.w + 8) / (abilities ? 190 : 108)))
+  const tile = Math.min(abilities ? 230 : 150, Math.max(60, Math.floor((size.w - (columns - 1) * 8) / columns) - 1))
 
   // the menu takes the focus when it opens; a press outside closes it, its own keys move through it
   const menuRef = useRef<HTMLDivElement>(null)
@@ -213,21 +243,23 @@ function CardListDialog({ event }: { event: GameEvent }) {
     }
   }
 
-  // a window like the graveyard's, not a dialog: the table, the hand and the zones stay in sight and can be looked at
   return (
-    <FloatingWindow
-      title={<Rich html={promptText(event.message ?? 'Choose')} />}
-      raised
-      place="card-list-dialog"
+    <AskPanel
+      card={abilities ? null : asker}
+      title={question}
+      question={question}
       testId="card-list-dialog"
-      ask={event}
       footer={
         <>
-          {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order{TOUCH ? '' : ', or right-click one,'} to order it automatically.</span>}
+          {single && (
+            <button className="ask-go" disabled={!picked} onClick={() => picked && void answerUuid(picked)} data-testid="ask-go">
+              {pickedGroup ? `${verb} ${pickedGroup.card.name || 'this card'}` : 'Pick a card'}
+            </button>
+          )}
           {optional && (
             // false, as the original sends: a true was left over and passed priority once the list closed
-            <button className="primary" onClick={() => void answerBoolean(false)}>
-              {stopLabel({ event })}
+            <button className={single ? 'ask-no' : 'ask-go'} onClick={() => void answerBoolean(false)} data-testid={single ? 'ask-no' : 'ask-go'}>
+              {single ? `${verb} none` : stopLabel({ event })}
             </button>
           )}
         </>
@@ -235,7 +267,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
     >
       {long && (
         <div className="row wrap card-list-tools">
-          <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
+          <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find in ${cards.length}…`} aria-label="Find a card in this list" data-testid="card-list-find" />
           {!abilities && (
             <select value={listSort} onChange={(e) => setUi({ listSort: e.target.value as HandSort })} aria-label="Sort this list" data-testid="card-list-sort">
               <option value="dealt">Not sorted</option>
@@ -249,7 +281,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
       {ordering && (
         <div className="order-first" data-testid="order-first">
           <h3>Which happens first?</h3>
-          <ul className="choice-list">
+          <ul className="choice-list ask-rows">
             {groups.map((g) => (
               <li key={g.card.id}>
                 {/* what goes on the stack last happens first: the others go on before it */}
@@ -266,18 +298,19 @@ function CardListDialog({ event }: { event: GameEvent }) {
           <p className="muted">Or place them one by one below. The one you pick first goes under the rest and happens last.</p>
         </div>
       )}
-      <div className="card-grid" data-count={cards.length}>
+      <div className="ask-cards" ref={grid} style={{ '--n': columns } as CSSProperties} data-count={cards.length}>
         {text && shown.length === 0 && <span className="muted">No card matches “{find}”.</span>}
         {shown.map(({ card, count, ids }) => {
           const ok = !selectable || selectable.has(card.id)
+          const on = chosen.includes(card.id) || ids.includes(picked ?? '')
           return (
-            <div key={card.id} className={`grid-card ${ok ? '' : 'disabled'}`}>
+            <div key={card.id} className={`grid-card ${ok ? '' : 'disabled'} ${on ? 'picked' : ''}`}>
               <CardTile
-                card={card}
-                width={abilities ? 210 : 150}
-                stacked={count}
-                highlight={chosen.includes(card.id) ? 'select' : ok ? (abilities ? 'select' : 'target') : null}
-                onClick={ok ? () => void answerUuid(card.id) : undefined}
+                card={ids.includes(picked ?? '') ? cards.find((c) => c.id === picked)! : card}
+                width={tile}
+                stacked={abilities ? count : undefined}
+                highlight={on ? 'select' : ok ? (abilities ? 'select' : 'target') : null}
+                onClick={ok ? () => press(ids.includes(picked ?? '') ? picked! : card.id) : undefined}
                 onContextMenu={
                   abilities
                     ? (ev) => {
@@ -287,6 +320,12 @@ function CardListDialog({ event }: { event: GameEvent }) {
                     : undefined
                 }
               />
+              {!abilities && (
+                <span className="ask-name">
+                  {card.name}
+                  {count > 1 && <small>{count} here</small>}
+                </span>
+              )}
               {abilities && (
                 <button
                   className="small order-btn"
@@ -324,6 +363,14 @@ function CardListDialog({ event }: { event: GameEvent }) {
           )
         })}
       </div>
+      {prints.length > 1 && (
+        <div className="ask-prints" role="group" aria-label="Printing" data-testid="ask-prints">
+          {prints.map((c) => (
+            <CardTile key={c.id} card={c} width={44} className={c.id === picked ? 'on' : ''} onClick={() => setPicked(c.id)} />
+          ))}
+        </div>
+      )}
+      {abilities && <p className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order{TOUCH ? '' : ', or right-click one,'} to order it automatically.</p>}
       {menu && (
         <div ref={menuRef} className="context-menu" style={{ left: menu.x, top: menu.y }} role="menu" aria-label="Automatic ordering" onPointerDown={(e) => e.stopPropagation()} onKeyDown={menuKeys} data-testid="order-menu">
           <button role="menuitem" tabIndex={-1} onClick={() => void run(menu.card, 'first')}>
@@ -347,12 +394,14 @@ function CardListDialog({ event }: { event: GameEvent }) {
           </button>
         </div>
       )}
-    </FloatingWindow>
+    </AskPanel>
   )
 }
 
 /** the engine's own Cancel entry in a list of modes */
 const CANCEL_ID = '0125bd0c-5610-4eba-bc80-fc6d0a7b9de6'
+/** and its Done, there once enough are chosen */
+const DONE_ID = '33e72ad6-17ae-4bfb-a097-6e7aa06b49e9'
 
 /** The modes the engine left out of this question and why, which the gateway puts in its options. */
 function leftOutModes(event: GameEvent): { text: string; reason: string }[] {
@@ -363,38 +412,117 @@ function leftOutModes(event: GameEvent): { text: string; reason: string }[] {
   }
 }
 
+/** a row to tick: the box says whether it is in, the number key beside it does the same press */
+function Row({ on, children, onClick, extra }: { on: boolean; children: ReactNode; onClick: () => void; extra?: ReactNode }) {
+  return (
+    <button role="checkbox" aria-checked={on} onClick={onClick}>
+      <i aria-hidden>{on ? '✓' : ''}</i>
+      <span>{children}</span>
+      {extra && <em>{extra}</em>}
+    </button>
+  )
+}
+
+const NO_MARKS: AskMark[] = []
+
 function AbilityDialog({ event }: { event: GameEvent }) {
   const answerUuid = useStore((s) => s.answerUuid)
   const answerBoolean = useStore((s) => s.answerBoolean)
-  const abilities = event.abilities ?? []
+  const abilities = (event.abilities ?? []).filter((a) => a.id !== CANCEL_ID)
+  const cancel = event.abilities?.some((a) => a.id === CANCEL_ID)
   const leftOut = leftOutModes(event)
-  const choice = (a: (typeof abilities)[number]) => (
-    <li key={a.id}>
-      <button onClick={() => void answerUuid(a.id)}>
-        <Rich html={a.text} />
-      </button>
-    </li>
+  const { card, question, game } = useAsked(event)
+  const modes = abilities.filter((a) => a.id !== DONE_ID)
+  // several modes are ticked here and sent together. One that may be chosen again cannot be ticked twice, so those are
+  // still picked one press at a time, as the engine asks
+  const count = modeCount(event.message ?? '')
+  const again = card?.rules.some((r) => /same mode more than once/i.test(r))
+  const many = count && !again && modes.length > 1 ? count : null
+  const most = many ? Math.min(many.most, modes.length) : 0
+  const [picked, setPicked] = useState<string[]>([])
+  const [near, setNear] = useState<string | null>(null)
+  // what the ticked modes, or the one pointed at, would do to the table
+  const seen = many ? picked.join() : near
+  const marks = useMemo(
+    () => (!game || !seen ? NO_MARKS : modes.filter((a) => seen.includes(a.id)).flatMap((a) => preview(plain(a.text), game))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seen, game],
   )
+  useAskMarks(marks)
+  const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : most === 1 ? [id] : picked.length < most ? [...picked, id] : picked)
+  const enough = !!many && picked.length >= Math.max(1, many.least)
+  const missing = many ? Math.max(1, many.least) - picked.length : 0
+  const back = () => void (cancel ? answerUuid(CANCEL_ID) : answerBoolean(false))
+  const text = (html: string) => <Rich html={html.replace(/^(\s*(?:<[^>]*>)*\s*)\d+\.\s/, '$1')} />
   return (
-    <Modal
-      title={<Rich html={promptText(event.message ?? 'Choose an ability')} />}
+    <AskPanel
+      card={card}
+      title={question}
+      question={question}
       testId="ability-dialog"
-      // as the original: false backs out of playing the card (a spell cast for free falls back to its main half)
-      footer={abilities.some((a) => a.id === CANCEL_ID) ? undefined : <button onClick={() => void answerBoolean(false)} data-testid="ability-cancel">Cancel</button>}
+      footer={
+        <>
+          {many && (
+            <button className="ask-go" disabled={!enough} data-testid="ask-go" onClick={() => void sendAll([...picked, ...(picked.length < many.most ? [DONE_ID] : [])], (e, id) => !!e.abilities?.some((a) => a.id === id))}>
+              {enough ? (picked.length === 1 ? 'Choose this one' : `Choose these ${picked.length}`) : `Choose ${missing === 1 && picked.length ? 'one more' : missing}`}
+            </button>
+          )}
+          {/* as the original: false backs out of playing the card (a spell cast for free falls back to its main half) */}
+          <button className="ask-no" onClick={back} data-testid="ability-cancel">
+            Cancel
+          </button>
+        </>
+      }
     >
-      <ul className="choice-list">
-        {abilities.filter((a) => a.id !== CANCEL_ID).map(choice)}
+      <ul className={`choice-list ask-rows ${many ? 'ticks' : ''}`} onPointerLeave={() => setNear(null)}>
+        {(many ? modes : abilities).map((a) => (
+          <li key={a.id} onPointerEnter={() => setNear(a.id)} onFocus={() => setNear(a.id)}>
+            {many ? (
+              <Row on={picked.includes(a.id)} onClick={() => toggle(a.id)}>
+                {text(a.text)}
+              </Row>
+            ) : (
+              <button onClick={() => void answerUuid(a.id)}>{text(a.text)}</button>
+            )}
+          </li>
+        ))}
         {/* the engine only offers what can be chosen: the rest stays in sight, with the reason */}
         {leftOut.map((m) => (
           <li key={m.text} className="left-out" data-testid="left-out">
-            <Rich html={m.text} />
+            {text(m.text)}
             <em>{m.reason}</em>
           </li>
         ))}
-        {abilities.filter((a) => a.id === CANCEL_ID).map(choice)}
       </ul>
-    </Modal>
+    </AskPanel>
   )
+}
+
+/** The creature types of the deck I play, with how many cards have each and one of them for its picture. */
+function useDeckTypes(wanted: boolean) {
+  const rpc = useStore((s) => s.rpc)
+  const gameId = useStore((s) => s.game?.gameId)
+  const [types, setTypes] = useState<{ type: string; count: number; card: Card }[]>([])
+  useEffect(() => {
+    if (!wanted) return
+    let alive = true
+    rpc<{ main: Card[]; sideboard: Card[] }>('myDeck', { gameId }).then(
+      (deck) => {
+        const by = new Map<string, { type: string; count: number; card: Card }>()
+        for (const card of deck.main)
+          if (card.types.includes('Creature'))
+            for (const type of card.subtypes) {
+              const t = by.get(type) ?? { type, count: 0, card }
+              t.count++
+              by.set(type, t)
+            }
+        if (alive) setTypes([...by.values()].sort((a, b) => b.count - a.count))
+      },
+      () => {}, // without the deck the list is the plain one
+    )
+    return () => void (alive = false)
+  }, [wanted, rpc, gameId])
+  return types
 }
 
 function ChoiceDialog({ event }: { event: GameEvent }) {
@@ -402,33 +530,70 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
   const [filter, setFilter] = useState('')
   const choice = event.choice!
   const entries = useMemo(() => Object.entries(choice.options), [choice.options])
-  const shown = entries.filter(([, label]) => plain(label).toLowerCase().includes(filter.toLowerCase()))
+  const { card, question, game } = useAsked(event)
+  const long = entries.length > 10
+  const byType = long && /creature type/i.test(plain(choice.message || event.message || ''))
+  const mine = useDeckTypes(byType).filter((t) => choice.options[t.type] !== undefined)
+  const [near, setNear] = useState<string | null>(null)
+  const marks = useMemo(
+    () => (!byType || !near || !game ? NO_MARKS : game.players.flatMap((p) => p.battlefield).filter((c) => c.subtypes.includes(near) || c.rules.some((r) => /^changeling\b/i.test(plain(r)))).map((c) => ({ id: c.id, ring: true }))),
+    [byType, near, game],
+  )
+  useAskMarks(marks)
+  const shown = entries.filter(([, label]) => plain(label).toLowerCase().includes(filter.trim().toLowerCase()))
+  // the types of your own deck stand first, so the long list only opens once you look for another one
+  const list = mine.length && !filter ? [] : shown
   return (
-    <Modal
-      title={<Rich html={choice.message || event.message || 'Choose'} />}
+    <AskPanel
+      card={card}
+      title={question}
+      question={question}
       testId="choice-dialog"
       // the original answers a cancelled choice with an empty string; a boolean was left over and passed priority
-      footer={!choice.required ? <button onClick={() => void answerString('')}>Cancel</button> : undefined}
+      footer={!choice.required ? <button className="ask-no" onClick={() => void answerString('')}>Cancel</button> : undefined}
     >
       {choice.subMessage && <p className="muted">{plain(choice.subMessage)}</p>}
-      {entries.length > 10 && <input autoFocus placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
-      <ul className="choice-list">
-        {shown.map(([key, label]) => (
-          <li key={key}>
-            <button onClick={() => void answerString(key)}>
-              <Rich html={label} />
-            </button>
-          </li>
-        ))}
-        {shown.length === 0 && <li className="muted">Nothing matches.</li>}
+      <ul className="choice-list ask-rows" onPointerLeave={() => setNear(null)}>
+        {!filter &&
+          mine.slice(0, 6).map((t) => (
+            <li key={t.type} onPointerEnter={() => setNear(t.type)} onFocus={() => setNear(t.type)}>
+              <button className="ask-type" onClick={() => void answerString(t.type)}>
+                <span className="ask-art">
+                  <CardImage card={t.card} size="art_crop" />
+                </span>
+                <span>{t.type}</span>
+                <em>{t.count} in deck</em>
+              </button>
+            </li>
+          ))}
+        {!long && list.map(([key, label]) => row(key, label))}
       </ul>
-    </Modal>
+      {long && (
+        <>
+          <input className="ask-find" type="search" autoFocus={!TOUCH} placeholder={mine.length ? 'Another type' : 'Find…'} aria-label={mine.length ? 'Another type' : 'Find'} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <ul className="choice-list ask-rows">
+            {list.map(([key, label]) => row(key, label))}
+            {shown.length === 0 && <li className="muted">Nothing matches.</li>}
+          </ul>
+        </>
+      )}
+    </AskPanel>
   )
+  function row(key: string, label: string) {
+    return (
+      <li key={key} onPointerEnter={() => setNear(key)} onFocus={() => setNear(key)}>
+        <button onClick={() => void answerString(key)}>
+          <Rich html={label} />
+        </button>
+      </li>
+    )
+  }
 }
 
 /** a maximum this large means "no limit" (the engine asks X with Integer.MAX_VALUE) */
 const OPEN_ENDED = 1_000_000
-const QUICK = [1, 2, 3, 5, 10]
+/** the longest scale a finger can still set to one number */
+const SCALE = 60
 
 function AmountDialog({ event, min, max, label }: { event: GameEvent; min: number; max: number; label: string }) {
   const answerInteger = useStore((s) => s.answerInteger)
@@ -439,128 +604,191 @@ function AmountDialog({ event, min, max, label }: { event: GameEvent; min: numbe
     const pool = me.mana ? me.mana.white + me.mana.blue + me.mana.black + me.mana.red + me.mana.green + me.mana.colorless : 0
     return pool + me.battlefield.filter((c) => c.types.includes('Land') && !c.permanent?.tapped).length
   })
+  const { card, question, game } = useAsked(event)
   const [value, setValue] = useState(min)
   const ok = Number.isInteger(value) && value >= min && value <= max
   const open = max >= OPEN_ENDED
+  const cost = xCost(card)
+  const isX = label === 'X' || /\{X\}/.test(event.message ?? '')
+  // the scale ends at what your lands pay for; the number itself may go higher (a land for two mana, a rock)
+  const pays = open && isX ? mostX(cost, mana) : null
+  const top = pays === null ? max : Math.max(min, pays)
+  const scale = top > min && top - min <= SCALE
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.floor(v) || 0))
+  const marks = useMemo(() => (isX && game ? xKills(card, value, game) : NO_MARKS), [isX, card, value, game])
+  useAskMarks(marks)
+  const step = (by: number) => (
+    <button className="ask-by" onClick={() => setValue(clamp(value + by))} disabled={clamp(value + by) === value} aria-label={by < 0 ? 'Less' : 'More'}>
+      {by < 0 ? '−' : '+'}
+    </button>
+  )
   return (
-    <Modal
-      title={<Rich html={promptText(event.message ?? label)} />}
+    <AskPanel
+      card={card}
+      title={question}
+      question={question}
       testId="amount-dialog"
       footer={
-        <button className="primary" disabled={!ok} onClick={() => void answerInteger(value)}>
-          OK
+        <button className="ask-go" disabled={!ok} onClick={() => void answerInteger(value)} data-testid="ask-go">
+          {isX ? `${card && game?.stack.includes(card) && !card.source ? 'Cast' : 'Use'} with X = ${value.toLocaleString()}` : `Choose ${value.toLocaleString()}`}
         </button>
       }
     >
-      <div className="stepper">
-        <button onClick={() => setValue(clamp(value - 1))} aria-label="Less">
-          −
-        </button>
+      <div className="ask-big">
+        {step(-1)}
         <input
           type="number"
-          autoFocus
+          inputMode="numeric"
+          aria-label={label}
+          autoFocus={!TOUCH}
           min={min}
           max={open ? undefined : max}
           value={value}
-          style={{ width: `${Math.max(4, String(value).length + 2)}ch` }}
+          style={{ width: `${Math.max(2, String(value).length) + 0.6}ch` }}
+          onFocus={(e) => e.target.select()}
           onChange={(e) => setValue(e.target.value === '' ? min : clamp(Number(e.target.value)))}
-          onKeyDown={(e) => e.key === 'Enter' && ok && void answerInteger(value)}
         />
-        <button onClick={() => setValue(clamp(value + 1))} aria-label="More">
-          +
-        </button>
+        {step(1)}
+        <span className="ask-note">
+          {pays !== null ? (value > pays ? `More than your ${mana} mana pays for` : `Costs ${mostCost(cost, value)} of your ${mana} mana`) : open ? `${min.toLocaleString()} or more` : `${min.toLocaleString()} to ${max.toLocaleString()}`}
+        </span>
       </div>
-      {open && (
-        <div className="amount-quick" data-testid="amount-quick">
-          {QUICK.filter((q) => q >= min).map((q) => (
-            <button key={q} className={`small ${value === q ? 'on' : ''}`} onClick={() => setValue(q)}>
-              {q}
-            </button>
-          ))}
-          {mana > 0 && (
-            <button className={`small ${value === mana ? 'on' : ''}`} title="Your untapped lands and the mana in your pool. A land that makes more than one mana counts once." onClick={() => setValue(clamp(mana))} data-testid="amount-mana">
-              Your mana: {mana}
-            </button>
-          )}
+      {scale && (
+        <div className="ask-scale" style={{ '--at': `${((Math.min(value, top) - min) / (top - min)) * 100}%` } as CSSProperties}>
+          <input type="range" min={min} max={top} value={Math.min(value, top)} onChange={(e) => setValue(Number(e.target.value))} aria-label={`${label}, on a scale`} />
+          <button onClick={() => setValue(min)}>{min}</button>
+          <button onClick={() => setValue(top)} data-testid="amount-mana">
+            {pays !== null && 'All you can pay: '}
+            {top}
+          </button>
         </div>
       )}
-      <p className="muted">{open ? `${label}, ${min.toLocaleString()} or more` : `${label}, from ${min.toLocaleString()} to ${max.toLocaleString()}`}</p>
-    </Modal>
+    </AskPanel>
   )
 }
 
+/** what the whole cost comes to with this X */
+const mostCost = (cost: string, x: number) => [...cost.matchAll(/\{([^}]+)\}/g)].reduce((n, [, s]) => n + (s === 'X' ? x : /^\d+$/.test(s) ? Number(s) : 1), 0)
+
+/** Sharing a number out: on the creatures and players themselves where they are in reach, in rows here otherwise. */
 function MultiAmountDialog({ event }: { event: GameEvent }) {
   const answerString = useStore((s) => s.answerString)
-  const labels = event.amountLabels ?? []
-  const limits = labels.map(parseAmountLabel)
-  const [values, setValues] = useState<number[]>(() => limits.map((l) => l.value))
+  const { card, question, game } = useAsked(event)
+  const rows = useMemo(() => amountRows(event.amountLabels ?? [], game), [event, game])
+  const [values, setValues] = useState<number[]>(() => rows.map((r) => r.value))
   const min = event.min ?? 0
   const max = event.max ?? 99
   const total = values.reduce((a, b) => a + b, 0)
   const ok = total >= min && total <= max
+  const damage = /damage/i.test(plain([event.message, event.options?.title, event.options?.header].join(' ')))
+  const set = (i: number, v: number) => setValues((all) => all.map((x, j) => (j === i ? Math.min(rows[i].max, Math.max(rows[i].min, v)) : x)))
+  const dies = (i: number) => damage && values[i] >= rows[i].lethal
+  const reach = useReach(rows.map((r) => r.id ?? '').join(' '))
+  const marks = useMemo<AskMark[]>(
+    () =>
+      rows.flatMap((r, i) =>
+        r.id && reach.has(r.id) ? [{ id: r.id, name: r.name, value: values[i], kill: dies(i), less: () => set(i, values[i] - 1), more: total < max && values[i] < r.max ? () => set(i, values[i] + 1) : undefined }] : [],
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, values, [...reach].join()],
+  )
+  useAskMarks(marks)
+  const left = max - total
   return (
-    <Modal
-      title={<Rich html={promptText(event.message ?? 'Distribute')} />}
+    <AskPanel
+      card={card}
+      title={question}
+      question={question}
       testId="multi-amount-dialog"
       footer={
-        <button className="primary" disabled={!ok} onClick={() => void answerString(amountAnswer(values))}>
-          OK
-        </button>
+        <>
+          <button className="ask-go" disabled={!ok} onClick={() => void answerString(amountAnswer(values))} data-testid="ask-go">
+            {total < min ? `${min - total} left to place` : total > max ? `${total - max} too many` : damage ? 'Deal the damage' : 'Done'}
+          </button>
+          {values.some((v, i) => v > rows[i].min) && (
+            <button className="ask-no" onClick={() => setValues(rows.map((r) => r.min))}>
+              Clear
+            </button>
+          )}
+        </>
       }
     >
-      {labels.map((l, i) => (
-        <label key={i} className="row-field">
-          <span>
-            {/* a mana split labels each colour "R - from 0 to 4 - default 0": show the symbol, the field keeps the limits */}
-            {/^[WUBRGC] - from/.test(plain(l)) ? <ManaSymbol symbol={plain(l)[0]} size={22} /> : <Rich html={l} />}
-          </span>
-          <input
-            type="number"
-            min={limits[i].min}
-            max={limits[i].max}
-            value={values[i]}
-            onChange={(e) => setValues(values.map((v, j) => (j === i ? Math.min(limits[i].max, Math.max(limits[i].min, Number(e.target.value) || 0)) : v)))}
-          />
-        </label>
-      ))}
-      <p className={ok ? 'muted' : 'bad'}>
-        Total {total}, needs {min} to {max}
-      </p>
-    </Modal>
+      <div className="ask-tally">
+        {rows.map((r, i) => (
+          <div key={i} className={dies(i) ? 'kill' : ''}>
+            {/* a mana split labels each colour "R - from 0 to 4 - default 0": show the symbol */}
+            <span>{/^[WUBRGC]$/.test(r.name) ? <ManaSymbol symbol={r.name} size={22} /> : <WithSymbols text={r.name} />}</span>
+            {dies(i) && <em>{r.lethal === Infinity ? '' : game?.players.some((p) => p.id === r.id) ? 'loses' : 'dies'}</em>}
+            <button className="ask-by" onClick={() => set(i, values[i] - 1)} disabled={values[i] <= r.min} aria-label={`Less: ${r.name}`}>
+              −
+            </button>
+            <input type="number" inputMode="numeric" min={r.min} max={r.max} value={values[i]} aria-label={r.name} onFocus={(e) => e.target.select()} onChange={(e) => set(i, Number(e.target.value) || 0)} />
+            <button className="ask-by" onClick={() => set(i, values[i] + 1)} disabled={total >= max || values[i] >= r.max} aria-label={`More: ${r.name}`}>
+              +
+            </button>
+          </div>
+        ))}
+      </div>
+      {min !== max && ok && left > 0 && <p className="muted">{/trample/i.test(event.options?.header ?? event.message ?? '') ? `${left} tramples through` : `${left} may stay unplaced`}</p>}
+    </AskPanel>
+  )
+}
+
+/** Yes or no, in the words of the engine's buttons. */
+function YesNoDialog({ event }: { event: GameEvent }) {
+  const answerBoolean = useStore((s) => s.answerBoolean)
+  const { card, question, text, game } = useAsked(event)
+  const pay = /^Pay ((?:\{[^}]+\})+)\?/.exec(plain(text))?.[1]
+  const yes = event.options?.['UI.left.btn.text'] ?? (pay ? `Pay ${pay}` : 'Yes')
+  const no = event.options?.['UI.right.btn.text'] ?? (pay ? 'Don’t pay' : 'No')
+  // a spell that asks about another one (Mana Leak): both in view
+  const under = game?.stack.find((c) => card !== c && card?.targets?.includes(c.id)) ?? null
+  return (
+    <AskPanel
+      card={card}
+      under={under}
+      title={question}
+      question={question}
+      testId="ask-dialog"
+      footer={
+        <>
+          <button className="ask-go" onClick={() => void answerBoolean(true)} data-testid="ask-left">
+            <WithSymbols text={yes} />
+          </button>
+          <button className="ask-no" onClick={() => void answerBoolean(false)} data-testid="ask-right">
+            <WithSymbols text={no} />
+          </button>
+        </>
+      }
+    />
   )
 }
 
 function PileDialog({ event }: { event: GameEvent }) {
   const answerBoolean = useStore((s) => s.answerBoolean)
-  const pile = (cards: Card[] | undefined) => (
-    <div className="card-grid small">
-      {(cards ?? []).map((c) => (
-        <div key={c.id} className="grid-card">
-          <CardTile card={c} width={120} />
-        </div>
-      ))}
-    </div>
+  const { card, question } = useAsked(event)
+  const pile = (n: 1 | 2, cards: Card[] = []) => (
+    <section>
+      <h3>
+        Pile {n} <small>{cards.length === 1 ? '1 card' : `${cards.length} cards`}</small>
+      </h3>
+      <div className="ask-cards">
+        {cards.map((c) => (
+          <CardTile key={c.id} card={c} width={76} />
+        ))}
+      </div>
+      <button className="ask-go" onClick={() => void answerBoolean(n === 1)}>
+        Take pile {n}
+      </button>
+    </section>
   )
   return (
-    <Modal title={<Rich html={promptText(event.message ?? 'Choose a pile')} />} wide testId="pile-dialog">
-      <div className="pile-choice">
-        <section>
-          <h3>Pile 1</h3>
-          {pile(event.cards)}
-          <button className="primary" onClick={() => void answerBoolean(true)}>
-            Take pile 1
-          </button>
-        </section>
-        <section>
-          <h3>Pile 2</h3>
-          {pile(event.cards2)}
-          <button className="primary" onClick={() => void answerBoolean(false)}>
-            Take pile 2
-          </button>
-        </section>
+    <AskPanel card={card} title={question} question={question} testId="pile-dialog">
+      <div className="ask-piles">
+        {pile(1, event.cards)}
+        {pile(2, event.cards2)}
       </div>
-    </Modal>
+    </AskPanel>
   )
 }
 
@@ -569,8 +797,8 @@ const LOOP_WAIT_S = 5
 
 /**
  * The engine's "Draw game because of infinite looping?" as a dialog, not two buttons in the prompt bar where Space was
- * pressed a moment ago. No comes first and works at once; Draw game waits a few seconds. The dialog takes the keyboard
- * focus itself, not a button, so Space and Enter do nothing here.
+ * pressed a moment ago. No comes first and works at once; Draw game waits a few seconds. No is also what Enter
+ * presses, Draw game has no key.
  */
 function LoopDialog({ event }: { event: GameEvent }) {
   const answerBoolean = useStore((s) => s.answerBoolean)
@@ -581,26 +809,23 @@ function LoopDialog({ event }: { event: GameEvent }) {
     return () => clearTimeout(timer)
   }, [left])
   return (
-    <Modal
+    <AskPanel
+      card={null}
       title="Possible infinite loop"
+      question={<Rich html={promptText(event.message ?? '')} />}
       testId="loop-dialog"
       footer={
         <>
-          <button onClick={() => void answerBoolean(false)} data-testid="loop-no">
+          <button className="ask-go" onClick={() => void answerBoolean(false)} data-testid="loop-no">
             No, keep playing
           </button>
-          <button className="danger" disabled={left > 0} onClick={() => void answerBoolean(true)} data-testid="loop-draw">
+          <button className="ask-no danger" disabled={left > 0} onClick={() => void answerBoolean(true)} data-testid="loop-draw">
             {left > 0 ? `Draw game (${left})` : 'Draw game'}
           </button>
         </>
       }
     >
-      <p>
-        <b>
-          <Rich html={promptText(event.message ?? '')} />
-        </b>
-      </p>
       <p>The same abilities have resolved many times in a row. Draw game ends the game as a draw for everyone. No keeps playing.</p>
-    </Modal>
+    </AskPanel>
   )
 }

@@ -4,11 +4,11 @@ import { useSeatAvatar } from '../../lib/seats'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
-import { plain, Rich, WithSymbols } from '../../lib/richText'
+import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel, stopLabel } from './interaction'
 import { openingKind } from './Opening'
 import { promptText } from '../../lib/plainWords'
-import { isLoopQuestion, repeatable } from '../../lib/chain'
+import { repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
 import { buzz, canVibrate, clearMove, notifyMove } from '../../lib/alerts'
 import { useWaitingFor, WaitingLine } from './Thinking'
@@ -257,7 +257,6 @@ export function PromptBar() {
   const opening = openingKind(shown)
   const e = shown.event
   const options = e.options ?? {}
-  const left = options['UI.left.btn.text']
   const right = options['UI.right.btn.text']
   // the primary button is always first and the escape button second, whatever the prompt
   // key: the shortcut in useGameKeys that presses this button, shown small beside the label
@@ -337,13 +336,6 @@ export function PromptBar() {
             {primary(optionIds(shown, 'possibleAttackers').length || optionIds(shown, 'possibleBlockers').length ? 'Done' : 'Pass priority', 'done', () => void answerBoolean(true), '↵ ␣')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
             {e.specialButton === 'All attack' && <span className="prompt-hint">Shift-click a pile to send all of it</span>}
-          </>
-        )}
-
-        {shown.type === 'GAME_ASK' && !opening && !isLoopQuestion(shown) && (
-          <>
-            {primary(<WithSymbols text={left ?? 'Yes'} />, 'ask-left', () => void answerBoolean(true))}
-            {secondary(<WithSymbols text={right ?? 'No'} />, () => void answerBoolean(false), 'ask-right')}
           </>
         )}
 
