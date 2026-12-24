@@ -1,3 +1,4 @@
+import { setDraft, type DraftState } from '../lib/draft'
 import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
@@ -771,6 +772,9 @@ let reactionKey = 0
         updateGame((g) => (g.gameId === l.gameId ? { looks: l.looks } : {}))
         return
       }
+      case 'draft':
+        setDraft((env.payload as { mine?: DraftState }).mine)
+        return
       case 'reaction': {
         const said = env.payload as { gameId: string; name: string; code: number }
         if (get().game?.gameId !== said.gameId || useMuted.getState().names.includes(said.name)) return

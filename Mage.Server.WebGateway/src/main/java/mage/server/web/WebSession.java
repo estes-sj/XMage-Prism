@@ -210,13 +210,15 @@ final class WebSession {
             link.stop(true);
             return;
         }
+        if (!userName.isEmpty()) Drafts.closed(userName);
         managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.LostConnection, true);
     }
 
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen");
+            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
+            "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
      * Signs in on another XMage server instead of this one: from then on every call goes there. This server's own session
@@ -869,16 +871,35 @@ final class WebSession {
             case "sealedOpen": {
                 cardQuery();
                 List<mage.cards.Card> pool = Sealed.open(payload.path("set").asText(""));
-                String text = DeckSupport.export(Sealed.lists(pool), "dck");
-                String built = DeckSupport.export(Sealed.build(pool), "dck");
-                Dto.DeckPreview shown = DeckSupport.preview(text, "");
-                Dto.DeckPreview deck = DeckSupport.preview(built, "");
-                reply(id, p -> {
-                    p.set("pool", Json.MAPPER.valueToTree(shown.main()));
-                    p.set("suggested", Json.MAPPER.valueToTree(deck.main()));
-                });
+                reply(id, p -> Sealed.pool(p, pool));
                 break;
             }
+            // ---- booster drafts with computers in the empty seats, see Drafts; the page gets "draft" with every change ----
+            case "drafts":
+                reply(id, p -> Drafts.list(p, player()));
+                break;
+            case "draftOpen":
+                cardQuery();
+                Drafts.open(player(), payload.path("set").asText(""));
+                reply(id, p -> p.put("done", true));
+                break;
+            case "draftJoin":
+                Drafts.join(player(), uuid(payload, "id"));
+                reply(id, p -> p.put("done", true));
+                break;
+            case "draftStart":
+                cardQuery();
+                Drafts.start(player());
+                reply(id, p -> p.put("done", true));
+                break;
+            case "draftPick":
+                Drafts.pick(player(), uuid(payload, "card"));
+                reply(id, p -> p.put("done", true));
+                break;
+            case "draftLeave":
+                Drafts.leave(player());
+                reply(id, p -> p.put("done", true));
+                break;
             // ---- how a seat looks, and a quick reaction from it, for everyone on the web client at the table ----
             case "look":
                 sleeve = lookId(payload, "sleeve");
@@ -2223,6 +2244,15 @@ final class WebSession {
         ObjectNode payload = node.putObject("payload");
         fill.accept(payload);
         write(node);
+    }
+
+    /** signed in here, not on another server, under this name */
+    boolean isLocalPlayer(String name) {
+        return remote == null && name.equals(userName);
+    }
+
+    void push(String type, java.util.function.Consumer<ObjectNode> fill) {
+        send(type, fill);
     }
 
     private void send(String type, java.util.function.Consumer<ObjectNode> fill) {

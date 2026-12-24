@@ -32,6 +32,7 @@ import { DeckInside } from './lobby/DeckInside'
 import { sleeveUrl } from '../lib/seatArt'
 import { Challenges } from './lobby/Challenges'
 import { SealedPage } from './lobby/SealedPage'
+import { DraftPage } from './lobby/DraftPage'
 import { Friends, InviteBar } from './lobby/Friends'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
 import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
@@ -1311,7 +1312,7 @@ export function Lobby() {
             {mine && <WaitingCard table={mine} />}
             <div hidden={!!mine}>
               <NewGame deckType={deckType} setDeckType={setDeckType} />
-              {!remote && <Challenges onSealed={() => go('sealed')} />}
+              {!remote && <Challenges onSealed={() => go('sealed')} onDraft={() => go('draft')} />}
             </div>
           </div>
           <div className="lp lp-tables" hidden={page !== 'play' && page !== 'tables'}>
@@ -1329,6 +1330,11 @@ export function Lobby() {
           {page === 'sealed' && (
             <div className="lp lp-sealed">
               <SealedPage onBack={() => go('play')} />
+            </div>
+          )}
+          {page === 'draft' && (
+            <div className="lp lp-sealed">
+              <DraftPage onBack={() => go('play')} />
             </div>
           )}
           {page === 'record' && (

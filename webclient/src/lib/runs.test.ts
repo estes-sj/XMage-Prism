@@ -18,6 +18,7 @@ it('a gauntlet carries life over, plays a draw again and ends with a loss', () =
 it('sealed plays its three games whatever happens', () => {
   expect(isOver(run('sealed', ['lost', 'lost']))).toBe(false)
   expect(isOver(run('sealed', ['lost', 'won', 'lost']))).toBe(true)
+  expect(isOver(run('draft', ['won', 'draw', 'won']))).toBe(false)
   expect(useRuns.getState()).toEqual({})
 })
 

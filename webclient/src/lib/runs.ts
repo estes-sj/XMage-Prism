@@ -4,10 +4,10 @@ import { useStore, type CreateTableOptions } from '../state/store'
 import { resultOf } from './record'
 
 /**
- * Several games in a row against computers: the gauntlet (five, each stronger, your life carries over) and sealed (three,
- * with a deck built from six boosters). The browser keeps the run, so a closed page goes on where it was.
+ * Several games in a row against computers: the gauntlet (five, each stronger, your life carries over) sealed (three,
+ * with a deck built from six boosters) and a booster draft (three of the computers you drafted with). The browser keeps the run, so a closed page goes on where it was.
  */
-export type RunKind = 'gauntlet' | 'sealed'
+export type RunKind = 'gauntlet' | 'sealed' | 'draft'
 
 export interface Run {
   kind: RunKind
@@ -25,12 +25,14 @@ export interface Run {
   /** how many of each pool card are in the deck, by entry key, and the basic lands by colour */
   picked?: Record<string, number>
   lands?: Record<string, number>
+  /** the decks of the draft's computers, one for each game */
+  rivals?: string[]
   /** the deck the server would build, as picks and lands */
   suggested?: { picked: Record<string, number>; lands: Record<string, number> }
 }
 
-export const GAMES: Record<RunKind, number> = { gauntlet: 5, sealed: 3 }
-export const TITLE: Record<RunKind, string> = { gauntlet: 'The gauntlet', sealed: 'Sealed' }
+export const GAMES: Record<RunKind, number> = { gauntlet: 5, sealed: 3, draft: 3 }
+export const TITLE: Record<RunKind, string> = { gauntlet: 'The gauntlet', sealed: 'Sealed', draft: 'Booster draft' }
 /** cards the gauntlet lets you change between two games */
 export const SWAPS = 5
 /** each computer thinks longer than the last, and in Commander brings a stronger deck */
@@ -44,7 +46,7 @@ export const LADDER = [
 
 export const won = (r: Run) => r.results.filter((x) => x === 'won').length
 /** a draw is played again; one loss ends a gauntlet, sealed plays all its games */
-export const isOver = (r: Run) => (r.kind === 'gauntlet' ? r.results.includes('lost') || won(r) >= GAMES.gauntlet : r.results.filter((x) => x !== 'draw').length >= GAMES.sealed)
+export const isOver = (r: Run) => (r.kind === 'gauntlet' ? r.results.includes('lost') || won(r) >= GAMES.gauntlet : r.results.filter((x) => x !== 'draw').length >= GAMES[r.kind])
 /** the number of the game that comes next, from 1 */
 export const nextGame = (r: Run) => r.results.filter((x) => x !== 'draw').length + 1
 
@@ -97,13 +99,13 @@ export async function playNext(run: Run, deck: string) {
   const options: CreateTableOptions = {
     name: tableName(run),
     gameType: big && run.kind === 'gauntlet' ? 'Commander Two Player Duel' : 'Two Player Duel',
-    deckType: run.kind === 'sealed' ? 'Limited' : big ? 'Variant Magic - Commander' : 'Constructed - Freeform',
+    deckType: run.kind !== 'gauntlet' ? 'Limited' : big ? 'Variant Magic - Commander' : 'Constructed - Freeform',
     deckText: deck,
     freeMulligans: big ? 1 : 0,
-    skill: run.kind === 'sealed' ? 2 + nextGame(run) : at.skill,
+    skill: run.kind !== 'gauntlet' ? 2 + nextGame(run) : at.skill,
     seats:
-      run.kind === 'sealed'
-        ? [{ type: 'COMPUTER_MAD', skill: 1 + nextGame(run), deck: { source: 'sealed', set: run.set!.code } }]
+      run.kind !== 'gauntlet'
+        ? [{ type: 'COMPUTER_MAD', skill: 1 + nextGame(run), deck: run.rivals ? { source: 'text', text: run.rivals[nextGame(run) - 1] } : { source: 'sealed', set: run.set!.code } }]
         : [{ type: 'COMPUTER_MAD', skill: at.skill, deck: { source: big ? 'precon' : 'random', bracket: big ? at.bracket : 0, colors: '' } }],
     ...(run.life > 0 && { life: run.life }),
   }

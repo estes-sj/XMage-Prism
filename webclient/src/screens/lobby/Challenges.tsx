@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { setDraft, useDraft, type DraftState } from '../../lib/draft'
 import { changed, GAMES, isOver, LADDER, nextGame, playNext, setRun, SWAPS, TITLE, useRuns, won, type Run } from '../../lib/runs'
 import { confirmBox } from '../../lib/ask'
 import { faceOf } from '../../lib/deckModel'
@@ -21,7 +22,7 @@ export function RunMarks({ run }: { run: Run }) {
 
 /** What a run that ended says about itself. */
 export const verdict = (r: Run) =>
-  r.kind === 'gauntlet' ? (won(r) >= GAMES.gauntlet ? 'You beat all five.' : `Beaten in game ${won(r) + 1} of ${GAMES.gauntlet}.`) : `${won(r)} of ${GAMES.sealed} games won.`
+  r.kind === 'gauntlet' ? (won(r) >= GAMES.gauntlet ? 'You beat all five.' : `Beaten in game ${won(r) + 1} of ${GAMES.gauntlet}.`) : `${won(r)} of ${GAMES[r.kind]} games won.`
 
 function Gauntlet() {
   const run = useRuns((s) => s.gauntlet)
@@ -71,21 +72,27 @@ function Gauntlet() {
   )
 }
 
-function SealedTile({ onSealed }: { onSealed: () => void }) {
-  const run = useRuns((s) => s.sealed)
+function PacksTile({ kind, onOpen, button, children }: { kind: 'sealed' | 'draft'; onOpen: () => void; button: string; children: string }) {
+  const run = useRuns((s) => s[kind])
   const going = !!run && !isOver(run)
+  // a draft under way goes on after a reload
+  const drafting = useDraft((s) => kind === 'draft' && !!s.mine)
+  const rpc = useStore((s) => s.rpc)
+  useEffect(() => {
+    if (kind === 'draft') void rpc<{ mine?: DraftState }>('drafts').then((r) => setDraft(r.mine), () => undefined)
+  }, [kind, rpc])
   return (
-    <article className="challenge" data-testid="sealed" style={{ '--art': 'none' } as React.CSSProperties}>
-      <h3>{TITLE.sealed}</h3>
+    <article className="challenge" data-testid={kind} style={{ '--art': 'none' } as React.CSSProperties}>
+      <h3>{TITLE[kind]}</h3>
       {run && <RunMarks run={run} />}
       <p>
         {going
-          ? `Game ${nextGame(run)} of ${GAMES.sealed} with your ${run.set?.name} packs. You can change your deck between games.`
-          : `${run ? `${verdict(run)} ` : ''}Open six packs of a set, build forty cards, and play three computers that did the same.`}
+          ? `Game ${nextGame(run)} of ${GAMES[kind]} with your ${run.set?.name} ${kind === 'draft' ? 'draft' : 'packs'}. You can change your deck between games.`
+          : `${run ? `${verdict(run)} ` : ''}${children}`}
       </p>
       <div className="row">
-        <button className={going ? 'primary' : ''} onClick={onSealed} data-testid="sealed-open">
-          {going ? 'Go to your cards' : 'Open six packs'}
+        <button className={going || drafting ? 'primary' : ''} onClick={onOpen} data-testid={`${kind}-open`}>
+          {drafting ? 'Back to your draft' : going ? 'Go to your cards' : button}
         </button>
       </div>
     </article>
@@ -93,11 +100,16 @@ function SealedTile({ onSealed }: { onSealed: () => void }) {
 }
 
 /** Things to do alone that last longer than one game. */
-export function Challenges({ onSealed }: { onSealed: () => void }) {
+export function Challenges({ onSealed, onDraft }: { onSealed: () => void; onDraft: () => void }) {
   return (
     <section className="challenges" aria-label="Challenges">
       <Gauntlet />
-      <SealedTile onSealed={onSealed} />
+      <PacksTile kind="sealed" onOpen={onSealed} button="Open six packs">
+        Open six packs of a set, build forty cards, and play three computers that did the same.
+      </PacksTile>
+      <PacksTile kind="draft" onOpen={onDraft} button="Draft">
+        Take a card, pass the pack. Seven computers or friends sit with you, then you play three of the computers.
+      </PacksTile>
     </section>
   )
 }

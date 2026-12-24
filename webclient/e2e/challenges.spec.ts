@@ -1,3 +1,4 @@
+import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
 
@@ -33,4 +34,49 @@ test('a gauntlet game starts with the life kept from the last one, and a loss en
   }).toPass({ timeout: 60_000 })
   await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().concedeMatch())
   await expect(page.getByTestId('end-run')).toContainText('Beaten in game 2 of 5', { timeout: 30_000 })
+})
+
+test('a draft with a friend: both take cards, the friend leaves, computers fill in, and the pool is built and played', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const [a, b] = await Promise.all([0, 1].map(async () => (await browser.newContext()).newPage()))
+  const na = uniqueName('drafA')
+  await login(a, na)
+  await login(b, uniqueName('drafB'))
+  for (const p of [a, b]) await p.getByTestId('draft-open').click()
+  await a.getByTestId('open-draft').click()
+  await expect(a.getByTestId('draft-room')).toBeVisible({ timeout: 15_000 })
+  await b.locator('.draft-open li', { hasText: na }).getByRole('button', { name: 'Sit down' }).click({ timeout: 15_000 })
+  await expect(a.locator('.draft-seats li').nth(1)).not.toHaveText('Computer')
+  await expect(b.getByTestId('draft-start')).toHaveCount(0)
+  await a.getByTestId('draft-start').click()
+
+  const take = async (p: Page) => {
+    await p.getByTestId('draft-cards').locator('.sealed-card').first().click()
+    await p.getByTestId('draft-take').click()
+  }
+  await take(a)
+  await expect(a.getByText(/^Waiting for drafB/)).toBeVisible()
+  await take(b)
+  for (const p of [a, b]) await expect(p.getByTestId('draft-at')).toHaveText('Pack 1 of 3, pick 2')
+  await expect(a.getByTestId('draft-picks').locator('li')).toHaveCount(1)
+  // signing in again after a reload, Play leads back to the same pack
+  await b.reload()
+  await b.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(b.getByTestId('draft-open')).toHaveText('Back to your draft')
+  await b.getByTestId('draft-open').click()
+  await expect(b.getByTestId('draft-at')).toHaveText('Pack 1 of 3, pick 2', { timeout: 15_000 })
+  await b.getByRole('button', { name: 'Leave' }).click()
+  await b.getByTestId('confirm-yes').click()
+  await expect(b.getByRole('heading', { name: 'Booster draft' })).toBeVisible()
+
+  // alone now: no clock, every pick brings the next pack at once
+  for (let n = 1; n < 60 && !(await a.getByTestId('sealed-pool').isVisible()); n++) {
+    const at = await a.getByTestId('draft-at').textContent()
+    await a.getByTestId('draft-cards').locator('.sealed-card').first().dblclick()
+    await expect.poll(async () => (await a.getByTestId('sealed-pool').isVisible()) || (await a.getByTestId('draft-at').textContent()) !== at).toBe(true)
+  }
+  await a.getByTestId('sealed-build').click()
+  await expect(a.getByTestId('sealed-total')).toHaveText('40/40')
+  await a.getByTestId('sealed-play').click()
+  await expect(a.getByTestId('board')).toBeVisible({ timeout: 60_000 })
 })

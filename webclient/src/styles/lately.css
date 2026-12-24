@@ -303,3 +303,91 @@
 .key-cap[aria-pressed='true'] {
   white-space: nowrap;
 }
+
+/* ---------- booster draft ---------- */
+.draft-open {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.draft-open li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.draft-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 18px;
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.draft-pack .sealed-card:not(.in) .card-tile {
+  filter: none;
+}
+.draft-pack .sealed-card:hover {
+  border-color: #ffffff40;
+}
+.draft-pack .sealed-card.in {
+  border-color: var(--acc-hi);
+}
+/* the button stays in reach under a long pack */
+.draft-take {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px -14px -14px;
+  padding: 10px 14px;
+  background: #12100b;
+  border-radius: 0 0 11px 11px;
+  border-top: 1px solid var(--line);
+}
+.draft-take p {
+  margin: 0;
+}
+.draft-clock {
+  font-variant-numeric: tabular-nums;
+}
+.from-right {
+  animation: pack-in 0.28s ease-out;
+  --from: 40px;
+}
+.from-left {
+  animation: pack-in 0.28s ease-out;
+  --from: -40px;
+}
+@keyframes pack-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+.lobby .sealed-page > .link {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  justify-self: start;
+  width: max-content;
+  text-align: left;
+}
+.sealed-page > :is(.sealed-start, .draft-room, .draft-list) {
+  max-width: 640px;
+}
+.lobby .sealed-start select {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
+}
+/* the grid's one column is the page, however long a set's name */
+.sealed-page,
+.sealed-start {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* while drafting the pack comes first, the cards you have after it */
+.draft-pack + .sealed-deck {
+  order: 0;
+}

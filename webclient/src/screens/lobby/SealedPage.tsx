@@ -25,7 +25,8 @@ export const sealedText = (pool: DeckEntry[], picked: Record<string, number>, la
     ...Object.entries(lands).filter(([, n]) => n > 0).map(([c, n]) => `${n} ${BASIC_LANDS[c]}`),
   ].join('\n')
 
-function ChooseSet({ onOpened }: { onOpened: (run: Run) => void }) {
+/** A set to open packs of, for sealed and for a draft. */
+export function ChooseSet({ title, button, busyLabel, testId, onChoose, children }: { title: string; button: string; busyLabel: string; testId: string; onChoose: (set: SetInfo) => Promise<unknown>; children: React.ReactNode }) {
   const rpc = useStore((s) => s.rpc)
   const [sets, setSets] = useState<SetInfo[]>([])
   const [code, setCode] = useState('')
@@ -44,9 +45,7 @@ function ChooseSet({ onOpened }: { onOpened: (run: Run) => void }) {
     setBusy(true)
     setProblem('')
     try {
-      const { pool, suggested } = await rpc<{ pool: DeckEntry[]; suggested: DeckEntry[] }>('sealedOpen', { set: code })
-      const set = sets.find((s) => s.code === code)!
-      onOpened({ kind: 'sealed', results: [], deck: '', deckName: `Sealed ${set.name}`, life: 0, gameId: null, set: { code, name: set.name }, pool, picked: {}, lands: NONE, suggested: fromList(pool, suggested) })
+      await onChoose(sets.find((s) => s.code === code)!)
     } catch (e) {
       setProblem(errorText(e))
     } finally {
@@ -55,8 +54,8 @@ function ChooseSet({ onOpened }: { onOpened: (run: Run) => void }) {
   }
   return (
     <section className="card-panel sealed-start">
-      <h2>Sealed against computers</h2>
-      <p>Open six packs of one set and build a deck of at least forty cards from them. Then play three computers, one after the other. Each opened six packs of the same set.</p>
+      <h2>{title}</h2>
+      <p>{children}</p>
       <div className="row wrap">
         <select aria-label="Set" value={code} onChange={(e) => setCode(e.target.value)} disabled={busy || !sets.length}>
           {sets.map((s) => (
@@ -65,8 +64,8 @@ function ChooseSet({ onOpened }: { onOpened: (run: Run) => void }) {
             </option>
           ))}
         </select>
-        <button className="primary" disabled={busy || !code} onClick={() => void open()} data-testid="open-packs">
-          {busy ? 'Opening…' : 'Open six packs'}
+        <button className="primary" disabled={busy || !code} onClick={() => void open()} data-testid={testId}>
+          {busy ? busyLabel : button}
         </button>
       </div>
       {problem && <p className="bad" role="alert">{problem}</p>}
@@ -87,9 +86,10 @@ export function fromList(pool: DeckEntry[], list: DeckEntry[]): { picked: Record
   return { picked, lands }
 }
 
-/** Sealed against computers: the packs, the deck made from them, and the three games. */
-export function SealedPage({ onBack }: { onBack: () => void }) {
-  const run = useRuns((s) => s.sealed)
+/** Sealed against computers: the packs, the deck made from them, and the three games. A finished draft goes on the same way. */
+export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'draft'; onBack: () => void }) {
+  const run = useRuns((s) => s[kind])
+  const rpc = useStore((s) => s.rpc)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [opening, setOpening] = useState(false)
@@ -107,10 +107,22 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
         <button className="link" onClick={onBack}>
           ‹ Back to Play
         </button>
-        <ChooseSet onOpened={(r) => (setRun('sealed', r), setOpening(motionOn()))} />
+        <ChooseSet
+          title="Sealed against computers"
+          button="Open six packs"
+          busyLabel="Opening…"
+          testId="open-packs"
+          onChoose={async (set) => {
+            const { pool, suggested } = await rpc<{ pool: DeckEntry[]; suggested: DeckEntry[] }>('sealedOpen', { set: set.code })
+            setRun('sealed', { kind: 'sealed', results: [], deck: '', deckName: `Sealed ${set.name}`, life: 0, gameId: null, set: { code: set.code, name: set.name }, pool, picked: {}, lands: NONE, suggested: fromList(pool, suggested) })
+            setOpening(motionOn())
+          }}
+        >
+          Open six packs of one set and build a deck of at least forty cards from them. Then play three computers, one after the other. Each opened six packs of the same set.
+        </ChooseSet>
       </div>
     )
-  const change = (part: Partial<Run>) => setRun('sealed', { ...run, ...part })
+  const change = (part: Partial<Run>) => setRun(kind, { ...run, ...part })
   const put = (e: DeckEntry, by: number) => {
     const key = entryKey(e)
     const n = Math.min(e.count, Math.max(0, (picked[key] ?? 0) + by))
@@ -125,9 +137,10 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
     await playNext(run, sealedText(pool, picked, lands)).catch((e: unknown) => setProblem(errorText(e)))
     setBusy(false)
   }
+  const anew = kind === 'draft' ? 'New draft' : 'Open new packs'
   const again = async () => {
-    if (!done && !(await confirmBox('Open new packs?', 'These cards and this run are gone then.', 'Open new packs', { danger: true }))) return
-    setRun('sealed', undefined)
+    if (!done && !(await confirmBox(kind === 'draft' ? 'Draft again?' : 'Open new packs?', 'These cards and this run are gone then.', anew, { danger: true }))) return
+    setRun(kind, undefined)
   }
   return (
     <div className="sealed-page" data-testid="sealed-page">
@@ -135,11 +148,11 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
         <button className="link" onClick={onBack}>
           ‹ Back to Play
         </button>
-        <h2>Your {run.set?.name} packs</h2>
+        <h2>Your {run.set?.name} {kind === 'draft' ? 'draft' : 'packs'}</h2>
         <RunMarks run={run} />
-        <span className="muted">{done ? verdict(run) : `Game ${nextGame(run)} of ${GAMES.sealed} is next.`}</span>
+        <span className="muted">{done ? verdict(run) : `Game ${nextGame(run)} of ${GAMES[kind]} is next.`}</span>
         <span className="spacer" />
-        <button onClick={() => void again()}>Open new packs</button>
+        <button onClick={() => void again()}>{anew}</button>
       </div>
       <div className="sealed-cols">
         <div className="card-panel sealed-pool" data-testid="sealed-pool">
@@ -223,10 +236,10 @@ export function SealedPage({ onBack }: { onBack: () => void }) {
           )}
           {!done && (
             <button className="primary" disabled={busy || total < SIZE} onClick={() => void play()} data-testid="sealed-play">
-              {total < SIZE ? `${SIZE - total} more cards to go` : `Play game ${nextGame(run)} of ${GAMES.sealed}`}
+              {total < SIZE ? `${SIZE - total} more cards to go` : `Play game ${nextGame(run)} of ${GAMES[kind]}`}
             </button>
           )}
-          {busy && <Loading label="The computer opens its packs" delay />}
+          {busy && <Loading label={kind === 'draft' ? 'The computer sits down' : 'The computer opens its packs'} delay />}
         </aside>
       </div>
       {zoomed && <CardZoom card={zoomed} />}

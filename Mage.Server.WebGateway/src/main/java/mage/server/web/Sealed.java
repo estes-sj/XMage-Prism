@@ -1,5 +1,6 @@
 package mage.server.web;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import mage.cards.Card;
 import mage.cards.ExpansionSet;
 import mage.cards.RateCard;
@@ -52,12 +53,23 @@ final class Sealed {
 
     /** the cards of six boosters; basic lands are free for everyone, so those in the packs are left out */
     static List<Card> open(String code) {
-        ExpansionSet set = set(code);
         List<Card> pool = new ArrayList<>();
-        for (int i = 0; i < PACKS; i++) {
-            set.createBooster().stream().filter(c -> !RateCard.isBasicLand(c.getName())).forEach(pool::add);
-        }
+        for (int i = 0; i < PACKS; i++) pool.addAll(booster(code));
         return pool;
+    }
+
+    static List<Card> booster(String code) {
+        return set(code).createBooster().stream().filter(c -> !RateCard.isBasicLand(c.getName())).toList();
+    }
+
+    /** a pool as the page shows it, and the deck the server would build from it */
+    static void pool(ObjectNode p, List<Card> pool) {
+        try {
+            p.set("pool", Json.MAPPER.valueToTree(DeckSupport.preview(DeckSupport.export(lists(pool), "dck"), "").main()));
+            p.set("suggested", Json.MAPPER.valueToTree(DeckSupport.preview(DeckSupport.export(build(pool), "dck"), "").main()));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** The best forty cards of a pool in its two best colours: a spread of costs, about sixteen creatures, seventeen lands. */

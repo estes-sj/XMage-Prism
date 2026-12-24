@@ -715,7 +715,9 @@ input[type='checkbox']:focus-visible {
   }
   /* the count and Play stay in reach over the long pool */
   .sealed-deck {
-    position: static;
+    /* still the anchor of its title tag */
+    position: relative;
+    top: 0;
     order: -1;
   }
   .sealed-list {
