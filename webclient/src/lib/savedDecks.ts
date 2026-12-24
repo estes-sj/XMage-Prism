@@ -63,9 +63,26 @@ function writeLocal(list: SavedDeck[]) {
   }
 }
 
+/** the browser's decks copied to this account before, as name and time: not offered again, also after a delete there */
+const copiedKey = () => `xmage.decks.copied.${useStore.getState().username}`
+const copyMark = (d: SavedDeck) => `${d.updated} ${d.name}`
+function readCopied(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(copiedKey()) ?? '[]')
+    return Array.isArray(kept) ? kept.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** The browser's decks an account does not have yet: neither one of the same name nor one copied before. */
+export function toOffer(browser: SavedDeck[], server: SavedDeck[], copied: string[]): SavedDeck[] {
+  return browser.filter((d) => !server.some((s) => s.name === d.name) && !copied.includes(copyMark(d)))
+}
+
 interface DecksStore {
   decks: SavedDeck[]
-  /** the browser's decks a registered player can copy to the server while the server has none */
+  /** the browser's decks a registered player can copy to the server */
   local: SavedDeck[]
   refresh: () => Promise<void>
   save: (deck: SavedDeck, oldName?: string) => Promise<void>
@@ -82,7 +99,7 @@ export const useDecks = create<DecksStore>((set, get) => ({
   async refresh() {
     if (!onServer()) return set({ decks: readLocal(), local: [] })
     const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDecks')
-    set({ decks, local: decks.length ? [] : readLocal() })
+    set({ decks, local: toOffer(readLocal(), decks, readCopied()) })
   },
   async save(deck, oldName = '') {
     if (!onServer()) {
@@ -91,7 +108,7 @@ export const useDecks = create<DecksStore>((set, get) => ({
       return set({ decks: next })
     }
     const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDeckPut', { name: deck.name, oldName, text: deck.text, cards: deck.cards })
-    set({ decks, local: [] })
+    set({ decks, local: toOffer(get().local, decks, []) })
   },
   async remove(name) {
     if (!onServer()) {
@@ -103,7 +120,13 @@ export const useDecks = create<DecksStore>((set, get) => ({
     set({ decks })
   },
   async upload() {
-    for (const d of get().local.slice(0, MAX_DECKS)) await get().save(d)
-    set({ local: [] })
+    for (const d of get().local.slice(0, MAX_DECKS)) {
+      await get().save(d)
+      try {
+        localStorage.setItem(copiedKey(), JSON.stringify([...readCopied(), copyMark(d)].slice(-200)))
+      } catch {
+        // offered once more next time
+      }
+    }
   },
 }))

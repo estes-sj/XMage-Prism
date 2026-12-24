@@ -46,6 +46,18 @@ test('a permanent with a card exiled with it shows a chip, and a click shows the
   await expect(page.getByTestId('zone-viewer').locator('.card-tile[data-name="Grizzly Bears"]')).toBeVisible()
 })
 
+test('the cards Valgavoth exiled open from the permanent', async ({ page }) => {
+  await seed(page, 'exiled-valgavoth')
+  await myCard(page, 'hand', 'Lightning Bolt').dispatchEvent('click')
+  await prompt(page, 'GAME_TARGET')
+  await page.locator('.seat.theirs .battlefield .card-tile[data-name="Grizzly Bears"]').first().dispatchEvent('click')
+  await payAndResolve(page, async () => (await count(page, false, 'exile', 'Grizzly Bears')) === 1)
+  // the window that opened by itself is closed; the card still leads to them
+  await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
+  await myCard(page, 'battlefield', 'Valgavoth, Terror Eater').locator('.exiled-chip').click()
+  await expect(page.getByTestId('zone-viewer').locator('.card-tile[data-name="Grizzly Bears"]')).toBeVisible()
+})
+
 test('after combat damage a summary says who hit whom', async ({ page }) => {
   await seed(page, 'combat')
   let summary = ''

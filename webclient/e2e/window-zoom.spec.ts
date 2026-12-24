@@ -1,0 +1,76 @@
+import { expect, test } from './test'
+
+// a looked-at card stays in its window after the engine cleared it from the game state: it must still open large
+test('a card in a looked-at window shows large on hover and with Z', async ({ page }) => {
+  await page.goto('/#/demo/board')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const game = store.getState().game
+    const card = { ...game.state.hand[0], id: 'looked-1' }
+    store.setState({ game: { ...game, shown: { revealed: [], lookedAt: [{ name: 'Top card', cards: [card] }] } } })
+  })
+  const tile = page.getByTestId('info-window').locator('[data-card-id=looked-1]')
+  await tile.hover()
+  await expect(page.getByTestId('inspector')).toBeVisible()
+  await page.keyboard.down('z')
+  await expect(page.getByTestId('zoom')).toBeVisible()
+  await page.keyboard.up('z')
+  // folded to its title and back, without closing it
+  const win = page.getByTestId('info-window')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fold-open.png` })
+  await win.getByRole('button', { name: 'Fold to the title' }).click()
+  await expect(tile).toBeHidden()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fold-shut.png` })
+  await win.getByRole('button', { name: 'Unfold' }).click()
+  await expect(tile).toBeVisible()
+
+  // folded by hand, it stays folded after a question came and went
+  await win.getByRole('button', { name: 'Fold to the title' }).click()
+  const ask = (on: boolean) =>
+    page.evaluate((open) => {
+      const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+      const game = store.getState().game
+      const prompt = { type: 'GAME_TARGET', event: { message: 'Choose a card', cards: [{ ...game.state.hand[0], id: 'pick-1' }], targets: ['pick-1'], options: {} } }
+      store.setState({ game: { ...game, prompt: open ? prompt : null } })
+    }, on)
+  await ask(true)
+  await expect(page.getByTestId('card-list-dialog')).toBeVisible()
+  await ask(false)
+  await expect(page.getByTestId('card-list-dialog')).toHaveCount(0)
+  await expect(tile).toBeHidden()
+  await expect(win.getByRole('button', { name: 'Unfold' })).toBeVisible()
+})
+
+test('cards zoom in the deck list, a sideboard and a companion window too', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.reload()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const { game, rpc } = store.getState()
+    const card = (id: string) => ({ ...game.state.hand[0], id })
+    store.setState({
+      rpc: (type: string, ...rest: unknown[]) => (type === 'myDeck' ? Promise.resolve({ main: [card('deck-1')], sideboard: [card('deck-2')] }) : rpc(type, ...rest)),
+      game: { ...game, state: { ...game.state, companions: [{ name: 'Lurrus of the Dream-Den', cards: [card('companion-1')] }], players: game.state.players.map((p: any) => (p.you ? { ...p, sideboard: [card('side-1')] } : p)) } },
+    })
+  })
+  const zooms = async (id: string) => {
+    await page.locator(`[data-card-id=${id}]`).hover()
+    await expect(page.getByTestId('inspector'), id).toBeVisible()
+    await page.keyboard.down('z')
+    await expect(page.getByTestId('zoom'), id).toBeVisible()
+    await page.keyboard.up('z')
+    await page.mouse.move(2, 2)
+    await expect(page.getByTestId('inspector')).toBeHidden()
+  }
+  await zooms('companion-1')
+  await page.getByTestId('info-window').getByRole('button', { name: 'Close' }).click()
+  for (const [item, id] of [['View my deck list', 'deck-2'], ['View my sideboard', 'side-1']]) {
+    await page.locator('.game-menu > button').first().click()
+    await page.getByText(item, { exact: false }).first().click()
+    await zooms(id)
+    await page.locator('.float-win').getByRole('button', { name: 'Close' }).click()
+  }
+})

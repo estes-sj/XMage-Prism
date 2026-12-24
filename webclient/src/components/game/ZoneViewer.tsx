@@ -1,3 +1,4 @@
+import { zoneTitle } from '../../lib/exileZone'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -26,10 +27,12 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   // a question comes in the middle of the table, and the windows opened before it fold to their title while it is asked
   const [folded, setFolded] = useState(false)
+  // folded with its own button, it stays folded when a question that came later is answered
+  const byHand = useRef(false)
   const asking = useAsking((s) => s.n)
   const before = useRef(asking)
   useEffect(() => {
-    if (!raised && asking !== before.current) setFolded(asking > before.current)
+    if (!raised && asking !== before.current) setFolded(asking > before.current || byHand.current)
     before.current = asking
   }, [raised, asking])
   // folded, it waits in the free corner of your own board instead of over somebody's panel
@@ -98,8 +101,15 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
             </button>
           )}
           {folded && (
-            <button className="small" onClick={() => setFolded(false)}>
+            <button className="small" onClick={() => ((byHand.current = false), setFolded(false))}>
               Unfold
+            </button>
+          )}
+          {!folded && !ask && onClose && (
+            <button className="icon-btn" onClick={() => ((byHand.current = true), setFolded(true))} aria-label="Fold to the title" title="Fold to the title">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <path d="M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
             </button>
           )}
           {onClose && (
@@ -155,15 +165,15 @@ export function ZoneViewer() {
       break
     case 'revealed':
       cards = state.revealed.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
     case 'lookedAt':
       cards = state.lookedAt.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
     case 'exileZone':
       cards = state.exileZones.find((g) => g.name === zone.name)?.cards ?? []
-      owner = zone.name ?? ''
+      owner = zoneTitle(zone.name ?? '')
       break
   }
 
@@ -214,6 +224,11 @@ function DeckList({ onClose }: { onClose: () => void }) {
     )
     return () => void (alive = false)
   }, [rpc, gameId])
+  useEffect(() => {
+    if (typeof deck !== 'object' || !deck) return
+    useHover.setState({ listed: [...deck.main, ...deck.sideboard] })
+    return () => useHover.setState({ listed: null })
+  }, [deck])
   const grid = (cards: Card[]) => (
     <div className="card-grid">
       {cards.map((card) => (
@@ -274,7 +289,7 @@ export function AutoWindows() {
         const signature = g.cards.map((c) => c.id).join(',')
         if (closed[key] === signature) return null
         return (
-          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${g.name.replace(/\s*\[[0-9a-f]{3,}\]/gi, '')} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
+          <FloatingWindow key={key} foldOn={state.turn} at={i} title={`${zoneTitle(g.name)} · ${kind} (${g.cards.length})`} start={{ x: 120 + i * 36, y: 70 + i * 36 }} testId="info-window" place={key} onClose={() => setClosed({ ...closed, [key]: signature })}>
             <div className="card-grid">
               {g.cards.map((card) => (
                 <div key={card.id} className="grid-card">

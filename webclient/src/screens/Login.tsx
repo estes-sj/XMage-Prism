@@ -6,7 +6,9 @@ import { imageCandidates } from '../images/resolver'
 import type { Card } from '../protocol/messages'
 import { defaultGatewayUrl } from '../net/gateway'
 import { ForgotPassword } from './Account'
+import { savedSignIn, tabFree, tokenFor } from '../lib/signIn'
 import { humanPass, useStore } from '../state/store'
+import { useDecks } from '../lib/savedDecks'
 
 const NAME_KEY = 'xmage.username'
 const SERVER_KEY = 'xmage.server'
@@ -77,6 +79,8 @@ function CardWall() {
 }
 
 const PW_KEY = 'xmage.pwOpen'
+/** a saved sign-in is used by itself once per visit, not again after signing out */
+let arrived = false
 
 export function Login() {
   const docs = useDocsUrl()
@@ -93,6 +97,7 @@ export function Login() {
     wasBusy.current = busy
   }, [busy])
   const [name, setName] = useState(savedName)
+  const [stay, setStay] = useState(false)
   const [password, setPassword] = useState('')
   const [creating, setCreating] = useState(false)
   const turnstileKey = useTurnstileKey()
@@ -100,7 +105,7 @@ export function Login() {
   // a token works once, so every try gets a fresh widget
   const [tries, setTries] = useState(0)
   // a pass from an earlier check stands in for the widget; a refused sign-in drops it, and the widget comes back
-  const checking = !!turnstileKey && !humanPass()
+  const checking = !!turnstileKey && !humanPass() && !(!password && tokenFor(name))
   // a press before the check is done waits for it and then signs in by itself, instead of failing or doing nothing
   const [waiting, setWaiting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -126,6 +131,12 @@ export function Login() {
     }
   }
   const [forgot, setForgot] = useState(false)
+  useEffect(() => {
+    if (arrived) return
+    arrived = true
+    const saved = savedSignIn()
+    if (saved) void tabFree().then((free) => free && useStore.getState().status === 'idle' && connect(defaultGatewayUrl(), saved.name))
+  }, [connect])
   const places = useSignInPlaces()
   const hosted = elsewhere(places.hostedUrl)
   const [picked, setPicked] = useState(savedServer)
@@ -162,6 +173,29 @@ export function Login() {
     ...places.remoteServers.map((r) => ({ value: `r:${r.host}:${r.port}`, name: r.name, detail: r.host })),
     ...(places.remoteCustom ? [{ value: 'custom', name: 'Another server', detail: 'type its address' }] : []),
   ]
+
+  const passwordField = (
+    <label>
+      <span className="lbl">Password</span>
+      <input ref={pwRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch('pw')} aria-invalid={!!(touched.pw && pwError)} aria-describedby={creating ? 'pw-help' : undefined} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
+      {creating && (
+        <small id="pw-help" className={`lrule ${touched.pw && pwError ? 'bad' : ''}`} data-testid="pw-help" aria-live="polite">
+          {touched.pw && pwError ? pwError : 'At least 8 characters'}
+        </small>
+      )}
+    </label>
+  )
+  const stayBox = (
+    <label className="row check" title="Not on a computer you share. Signing out ends it.">
+      <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /> Stay signed in on this device
+    </label>
+  )
+  const create = (on: boolean) => {
+    setCreating(on)
+    setTouched({})
+    if (!on) togglePw(true)
+    nameRef.current?.focus()
+  }
 
   return (
     <div className="login-page">
@@ -200,7 +234,16 @@ export function Login() {
               // not remembering the name is fine
             }
             const token = turnstile || undefined
-            void (creating ? register(defaultGatewayUrl(), name, password, token) : connect(defaultGatewayUrl(), name, password, remote, token)).then(() => {
+            void (creating ? register(defaultGatewayUrl(), name, password, token, stay) : connect(defaultGatewayUrl(), name, password, remote, token, stay)).then((ok) => {
+              // the decks made as a guest come along to the new account
+              if (ok && creating) {
+                togglePw(true) // the next visit needs the password
+                const decks = useDecks.getState()
+                void decks.refresh().then(decks.upload).catch(() => undefined) // the Decks page offers what is left
+              }
+              if (ok && !creating && password && !remote && !useStore.getState().registered) {
+                useStore.setState({ error: `Nobody has registered “${name}”, so you are here as a guest and your decks stay in this browser. To keep them in an account, open the menu under your name and choose Create an account.` })
+              }
               setTurnstile('')
               setTries((t) => t + 1)
             })
@@ -217,28 +260,23 @@ export function Login() {
                   {touched.name && nameError ? nameError : '3–14 letters, digits or _'}
                 </small>
               </label>
-              <details className="lpw" open={pwOpen || creating} onToggle={(e) => togglePw((e.currentTarget as HTMLDetailsElement).open)}>
-                <summary>{remote ? 'That server wants a password' : 'I have a registered name'} <span className="muted">(password)</span></summary>
-                <label>
-                  <span className="lbl">Password</span>
-                  <input ref={pwRef} type="password" value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => touch('pw')} aria-invalid={!!(touched.pw && pwError)} aria-describedby={creating ? 'pw-help' : undefined} autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'at least 8 characters' : remote ? 'only if that server asks for one' : 'only if the name is registered'} />
-                  {creating && (
-                    <small id="pw-help" className={`lrule ${touched.pw && pwError ? 'bad' : ''}`} data-testid="pw-help" aria-live="polite">
-                      {touched.pw && pwError ? pwError : 'At least 8 characters'}
-                    </small>
+              {creating ? (
+                <div className="lpw col" data-testid="creating">
+                  {passwordField}
+                  {stayBox}
+                </div>
+              ) : (
+                <details className="lpw" open={pwOpen} onToggle={(e) => togglePw((e.currentTarget as HTMLDetailsElement).open)}>
+                  <summary>{remote ? 'That server wants a password' : 'I have an account'} <span className="muted">(password)</span></summary>
+                  {passwordField}
+                  {!remote && stayBox}
+                  {!remote && (
+                    <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
+                      Forgot password?
+                    </button>
                   )}
-                </label>
-                {!remote && (
-                  <label className="row check">
-                    <input type="checkbox" checked={creating} onChange={(e) => setCreating(e.target.checked)} /> Register this name with that password
-                  </label>
-                )}
-                {!remote && (
-                  <button type="button" className="link" onClick={() => setForgot(true)} data-testid="forgot-link">
-                    Forgot password?
-                  </button>
-                )}
-              </details>
+                </details>
+              )}
             </>
           )}
           {checking && server !== 'hosted' && turnstileKey && <Turnstile key={tries} siteKey={turnstileKey} action="signin" onToken={setTurnstile} />}
@@ -257,9 +295,16 @@ export function Login() {
                 </svg>
               )}
             </span>
-            <strong>{busy ? 'Connecting…' : waiting ? 'Checking…' : server === 'hosted' ? 'Go there' : 'Enter the lobby'}</strong>
+            <strong>{busy ? 'Connecting…' : waiting ? 'Checking…' : server === 'hosted' ? 'Go there' : creating ? 'Create account' : 'Enter the lobby'}</strong>
           </button>
-          {server === 'here' && !creating && <div className="muted small-text lhint">Register a name later to keep your decks on the server</div>}
+          {server === 'here' && (
+            <div className="muted small-text lhint">
+              {creating ? 'Have one already?' : 'Keep your name and decks?'}{' '}
+              <button type="button" className="link" onClick={() => create(!creating)} data-testid="create-toggle">
+                {creating ? 'Sign in' : 'Create an account'}
+              </button>
+            </div>
+          )}
           {servers.length > 1 && (
             <details className="lsrv" open={server !== 'here' || undefined} data-testid="server-fold">
               <summary>

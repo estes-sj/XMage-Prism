@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { diffGame, scryLine } from '../lib/fx/diff'
 import { motionOn, useFx } from '../lib/fx/useFx'
+import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
@@ -197,9 +198,14 @@ interface Store {
   deckRequest: DeckRequest | null
 
   /** signs in on this server, or with `remote` on another XMage server through it */
-  connect: (url: string, username: string, password?: string, remote?: RemoteServer | null, turnstile?: string) => Promise<boolean>
+  connect: (url: string, username: string, password?: string, remote?: RemoteServer | null, turnstile?: string, stay?: boolean) => Promise<boolean>
   /** reserves a name behind a password, then signs in with it */
-  register: (url: string, username: string, password: string, turnstile?: string) => Promise<boolean>
+  register: (url: string, username: string, password: string, turnstile?: string, stay?: boolean) => Promise<boolean>
+  /** a signed-in guest makes their name an account; throws what the server refuses */
+  createAccount: (password: string, stay: boolean) => Promise<void>
+  /** a new password for this name; every other browser is signed out */
+  changePassword: (password: string, newPassword: string) => Promise<void>
+  signOutElsewhere: () => Promise<void>
   resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
   disconnect: () => void
   clearError: () => void
@@ -298,7 +304,12 @@ function keepPass(pass: string | null | undefined) {
     // not remembered: the next sign-in checks again
   }
 }
+/** true when only signing in by hand helps: the person check or the saved sign-in has run out */
 function dropPassIfRefused(e: unknown) {
+  if (e instanceof Error && /saved sign-in has ended|Enter its password/.test(e.message)) {
+    keepSignIn('', null)
+    return true
+  }
   if (e instanceof Error && e.message.includes('check that you are a person')) {
     try {
       localStorage.removeItem(PASS_KEY)
@@ -372,6 +383,39 @@ function internPlayer(prev: Player | undefined, next: Player): Player {
   return identical ? prev : merged
 }
 
+/** every card a player could use, wherever it lies */
+const usable = (game: Game): Card[] => [
+  ...game.hand,
+  ...game.players.flatMap((p) => [...p.battlefield, ...p.graveyard, ...p.exile, ...p.command]),
+  ...[...game.exileZones, ...game.revealed, ...game.lookedAt, ...(game.companions ?? [])].flatMap((z) => z.cards),
+]
+
+/**
+ * The engine marks the cards you can use only in its question. A plain update can come right after it, with the same
+ * turn and step and no marks at all: the open question's marks stay, or nothing lights up on your turn.
+ */
+export function keepMarks(prev: Game | null, next: Game): Game {
+  if (!prev || prev.turn !== next.turn || prev.step !== next.step) return next
+  const marked = (c: Card) => c.playable || c.canAttack || c.canBlock
+  if (usable(next).some(marked)) return next
+  const marks = new Map(usable(prev).filter(marked).map((c) => [c.id, c]))
+  if (!marks.size) return next
+  const cards = (list: Card[]) => list.map((c) => {
+    const m = marks.get(c.id)
+    return m ? { ...c, playable: m.playable, canAttack: m.canAttack, canBlock: m.canBlock } : c
+  })
+  const zones = <T extends CardGroup>(list: T[]) => list.map((z) => ({ ...z, cards: cards(z.cards) }))
+  return {
+    ...next,
+    hand: cards(next.hand),
+    players: next.players.map((p) => ({ ...p, battlefield: cards(p.battlefield), graveyard: cards(p.graveyard), exile: cards(p.exile), command: cards(p.command) })),
+    exileZones: zones(next.exileZones),
+    revealed: zones(next.revealed),
+    lookedAt: zones(next.lookedAt),
+    ...(next.companions ? { companions: zones(next.companions) } : {}),
+  }
+}
+
 export function internGame(prev: Game | null, next: Game): Game {
   if (!prev) return next
   const players = next.players.map((p) => internPlayer(prev.players.find((o) => o.id === p.id), p))
@@ -443,8 +487,13 @@ let reactionKey = 0
       flushUpdates()
       handleEnvelope(envelope)
     },
-    (status) => {
+    (status, code) => {
       set({ status })
+      // the player signed this browser out from another one, or changed the password there
+      if (code === 4001 && !signedOut) {
+        get().disconnect()
+        return set({ error: 'You were signed out from another browser. Sign in again to go on here.' })
+      }
       if (status === 'closed' && !signedOut && !get().reconnecting) void reconnect()
     },
   )
@@ -479,9 +528,10 @@ let reactionKey = 0
       set({ retry: { attempt: attempt + 1, of: TRIES, at: 0, offline: false } })
       try {
         await client.connect(gatewayUrl)
-        const { connected, restoreId: newRestoreId } = await client.call<{ connected: boolean; restoreId?: string }>('connect', {
+        const { connected, restoreId: newRestoreId, signInToken } = await client.call<{ connected: boolean; restoreId?: string; signInToken?: string | null }>('connect', {
           username,
           password: loginPassword,
+          signInToken: loginPassword || loginRemote ? '' : tokenFor(username),
           pass: humanPass(),
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
@@ -490,6 +540,7 @@ let reactionKey = 0
         })
         if (connected) {
           keepRestoreId(username, loginRemote, newRestoreId)
+          if (signInToken) keepSignIn(username, signInToken)
           set({ reconnecting: false, retry: null, error: null })
           void get().refreshLobby()
           void joinRoomChat()
@@ -772,7 +823,7 @@ let reactionKey = 0
     if (!env.type.startsWith('GAME_')) return
     const event = env.payload as GameEvent
     ;(PACED.has(env.type) ? pace : updateGame)((g) => {
-      const state = event.game ? internGame(g.state, event.game) : g.state
+      const state = event.game ? internGame(g.state, isPromptType(env.type) ? event.game : keepMarks(g.prompt?.event.game ?? null, event.game)) : g.state
       // the engine logs some changes after making them ("Ann sacrificed Bear"): this update's own line counts too
       const told = env.type === 'GAME_UPDATE_AND_INFORM' && event.message ? [...g.log, event.message] : g.log
       const events = g.replay ? [] : diffGame(g.state, state, told)
@@ -922,7 +973,7 @@ let reactionKey = 0
     requests: [],
     deckRequest: null,
 
-    async register(url, username, password, turnstile) {
+    async register(url, username, password, turnstile, stay) {
       let recoveryCode: string | null = null
       try {
         await client.connect(url)
@@ -936,7 +987,7 @@ let reactionKey = 0
         fail(e)
         return false
       }
-      const ok = await get().connect(url, username, password)
+      const ok = await get().connect(url, username, password, null, undefined, stay)
       if (ok) set({ recoveryCode })
       return ok
     },
@@ -959,7 +1010,7 @@ let reactionKey = 0
       return ok
     },
 
-    async connect(url, username, password = '', remote = null, turnstile) {
+    async connect(url, username, password = '', remote = null, turnstile, stay = false) {
       try {
         gatewayUrl = url
         loginPassword = password
@@ -967,9 +1018,11 @@ let reactionKey = 0
         set({ signIn: { step: 0, name: username } })
         await client.connect(url)
         set({ signIn: { step: 1, name: username } })
-        const { connected, registered, userName, tokenArt, remote: on, restoreId: newRestoreId, pass } = await client.call<{ connected: boolean; userName?: string; registered: boolean; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
+        const { connected, registered, userName, tokenArt, remote: on, restoreId: newRestoreId, pass, signInToken } = await client.call<{ connected: boolean; signInToken?: string | null; userName?: string; registered: boolean; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
           username,
           password,
+          stay,
+          signInToken: password || remote ? '' : tokenFor(username),
           turnstile,
           pass: humanPass(),
           protocol: PROTOCOL_VERSION,
@@ -987,6 +1040,8 @@ let reactionKey = 0
         signedOut = false
         // the server's spelling: a name registered as Sam also signs in as sam, and sits at the table as Sam
         const name = userName ?? username
+        keepSignIn(name, signInToken)
+        holdTab()
         set({ username: name, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
@@ -1006,14 +1061,44 @@ let reactionKey = 0
       }
     },
 
+    async createAccount(password, stay) {
+      const { username } = get()
+      const reply = await client.call<{ recoveryCode: string; tokenArt?: boolean; signInToken?: string | null }>('register', { username, password, stay, pass: humanPass() })
+      // the name needs it from now on, also to come back after a lost connection
+      loginPassword = password
+      keepSignIn(username, reply.signInToken)
+      set({ registered: true, tokenArt: !!reply.tokenArt, recoveryCode: reply.recoveryCode })
+    },
+
+    async changePassword(password, newPassword) {
+      const { username } = get()
+      const reply = await client.call<{ recoveryCode: string; signInToken?: string | null }>('changePassword', { password, newPassword, stay: !!tokenFor(username) })
+      loginPassword = newPassword
+      keepSignIn(username, reply.signInToken)
+      set({ recoveryCode: reply.recoveryCode })
+    },
+
+    async signOutElsewhere() {
+      const { username } = get()
+      const reply = await client.call<{ signInToken?: string | null }>('signOutElsewhere', { stay: !!tokenFor(username) })
+      keepSignIn(username, reply.signInToken)
+    },
+
     disconnect() {
       signedOut = true
+      const signInToken = tokenFor(get().username)
+      keepSignIn('', null)
+      releaseTab()
       clearInterval(keepAlive)
       keepRestoreId('', null, undefined)
       // on another XMage server, give the seats up at once rather than keep them for a reconnect
       if (get().remote) {
         void client.call('signOut').catch(() => undefined).finally(() => client.close())
-      } else client.close()
+      } else {
+        // sent before the close, so the name is free at once: a guest signs out to register it
+        void client.call('signOut', { signInToken }).catch(() => undefined)
+        client.close()
+      }
       set({ status: 'idle', reconnecting: false, retry: null, remote: null, username: '', registered: false, tokenArt: false, recoveryCode: null, game: null, tables: [], serverState: null, chat: [], roomChat: [], roomChatId: null, requests: [], deckRequest: null, rematchOffer: null, friends: null, friendInvite: null, record: null })
     },
 

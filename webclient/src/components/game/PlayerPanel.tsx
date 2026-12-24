@@ -275,6 +275,12 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             <ZoneCommand /> {player.command.length}
           </button>
         )}
+        {/* your own are in the mana line below */}
+        {!player.you && mana.lands > 0 && (
+          <span className="chip land-chip" title={`Lands: ${mana.untappedLands} of ${mana.lands} untapped`} data-testid="land-chip">
+            <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
+          </span>
+        )}
       </div>
 
       {player.counters.length > 0 && (
@@ -362,9 +368,9 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             return (
               <div key={c.id} className="cmdr-card">
                 <CardTile card={c} width={58} highlight={i?.highlight} onClick={i ? () => void answerUuid(i.uuid) : undefined} />
-                {c.commanderInfo && (
-                  <span className="cmdr-tax" title="Commander tax: {2} more for each earlier cast from the command zone">
-                    {c.commanderInfo.castCount}× · tax {c.commanderInfo.tax}
+                {!!c.commanderInfo?.tax && (
+                  <span className="cmdr-tax" title={`Commander tax: costs {${c.commanderInfo.tax}} more, {2} for each earlier cast from the command zone (${c.commanderInfo.castCount} so far)`}>
+                    tax {c.commanderInfo.tax}
                   </span>
                 )}
               </div>

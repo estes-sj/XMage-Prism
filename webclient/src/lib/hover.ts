@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { Card } from '../protocol/messages'
 
 /** The card under the pointer, shown by the inspector and enlarged while the zoom key is held. */
 interface HoverStore {
@@ -8,6 +9,8 @@ interface HoverStore {
   zoom: boolean
   /** where a pile is spread out on screen: the preview stays clear of all of it */
   fan: DOMRect | null
+  /** the cards of an open deck list, which the game state does not carry */
+  listed: Card[] | null
   setHover: (id: string | null) => void
   setZoom: (zoom: boolean) => void
 }
@@ -17,6 +20,7 @@ export const useHover = create<HoverStore>((set) => ({
   lastId: null,
   zoom: false,
   fan: null,
+  listed: null,
   setHover: (id) => set((s) => ({ cardId: id, lastId: id ?? s.lastId })),
   setZoom: (zoom) => set({ zoom }),
 }))

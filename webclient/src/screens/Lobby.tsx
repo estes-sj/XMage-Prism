@@ -25,7 +25,7 @@ import { CHANGES } from '../changelog'
 import { Motd, useServerMessages } from './lobby/Motd'
 import { Rich } from '../lib/richText'
 import { AboutDialog, FeedbackDialog } from './lobby/Dialogs'
-import { AccountDialog } from './Account'
+import { AccountDialog, CreateAccountDialog } from './Account'
 import { useDeckConfirm } from './lobby/DeckConfirm'
 import { DeckInside } from './lobby/DeckInside'
 import { sleeveUrl } from '../lib/seatArt'
@@ -1094,6 +1094,11 @@ function UserMenu({ onAccount, onRecord }: { onAccount: () => void; onRecord: ()
             Account
           </button>
         )}
+        {!registered && !remote && (
+          <button role="menuitem" onClick={pick(onAccount)} data-testid="create-account-button">
+            Create an account
+          </button>
+        )}
         <button role="menuitem" onClick={pick(() => useUi.getState().setHelpOpen(true))}>
           Keyboard shortcuts
         </button>
@@ -1171,7 +1176,8 @@ export function Lobby() {
   const feedback = useUi((s) => s.feedbackOpen)
   const setFeedback = useUi((s) => s.setFeedbackOpen)
   const settingsOpen = useUi((s) => s.settingsOpen)
-  const [account, setAccount] = useState(false)
+  const [account, setAccount] = useState<'' | 'own' | 'new'>('')
+  const openAccount = () => setAccount(useStore.getState().registered ? 'own' : 'new')
   const notice = useLobbyNotice()
   const { alerts, motd } = useServerMessages()
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
@@ -1248,7 +1254,7 @@ export function Lobby() {
         <button className={`icon-btn ${page === 'settings' ? 'on' : ''}`} onClick={() => go('settings')} title="Settings" aria-label="Settings" data-testid="settings-button">
           <GearIcon size={19} />
         </button>
-        <UserMenu onAccount={() => setAccount(true)} onRecord={() => go('record')} />
+        <UserMenu onAccount={openAccount} onRecord={() => go('record')} />
       </header>
       <div className="lobby-body">
         <main className="lobby-main">
@@ -1291,11 +1297,12 @@ export function Lobby() {
             {/* closed while hidden: its bullets would match text the specs look for elsewhere */}
             <WhatsChanged key={page === 'new' ? 'open' : 'shut'} startOpen={page === 'new'} />
           </div>
-          {page === 'settings' && <SettingsPage onAccount={useStore.getState().registered ? () => setAccount(true) : undefined} />}
+          {page === 'settings' && <SettingsPage onAccount={useStore.getState().remote ? undefined : openAccount} />}
         </main>
         {page !== 'settings' && <SocialPanel />}
       </div>
-      {account && <AccountDialog onClose={() => setAccount(false)} />}
+      {account === 'own' && <AccountDialog onClose={() => setAccount('')} />}
+      {account === 'new' && <CreateAccountDialog onClose={() => setAccount('')} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
     </div>
@@ -1376,7 +1383,7 @@ function useUnseenChanges(open: boolean) {
 
 /** The Decks page: saved and sample decks as cards with their art, to play, edit or delete, and a way to start a new one. */
 function DecksPage({ onPlay }: { onPlay: () => void }) {
-  const { decks, refresh, remove, save } = useDecks()
+  const { decks, local, refresh, remove, save, upload } = useDecks()
   const remote = useStore((s) => s.remote)
   const registered = useStore((s) => s.registered)
   const deckText = useStore((s) => s.deckText)
@@ -1440,6 +1447,14 @@ function DecksPage({ onPlay }: { onPlay: () => void }) {
         </button>
       </div>
       {problem && <div className="bad small-text">{problem}</div>}
+      {local.length > 0 && (
+        <div className="row wrap small-text decks-offer" data-testid="decks-offer">
+          {local.length} deck{local.length > 1 ? 's are' : ' is'} only in this browser, not in your account.
+          <button className="small" onClick={() => void upload().then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))}>
+            Copy to my account
+          </button>
+        </div>
+      )}
       {kind === 'shelf' ? (
         <Shelf find={find} onPlay={onPlay} />
       ) : (

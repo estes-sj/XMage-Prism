@@ -31,6 +31,8 @@ final class BotDecks {
     private static final Logger logger = Logger.getLogger(BotDecks.class);
     private static final Path DIR = Path.of(System.getenv().getOrDefault("PRECON_DIR", "/opt/xmage/precons"));
 
+    private static final Path STARTERS = Path.of(System.getenv().getOrDefault("STARTER_DIR", "/opt/xmage/starters"));
+
     /** strong tutors a bracket 5 deck may add, by name */
     private static final List<String> TUTORS = List.of("Demonic Tutor", "Vampiric Tutor", "Imperial Seal", "Grim Tutor", "Diabolic Intent",
             "Enlightened Tutor", "Idyllic Tutor", "Mystical Tutor", "Personal Tutor", "Merchant Scroll", "Gamble", "Worldly Tutor",
@@ -49,6 +51,12 @@ final class BotDecks {
 
     private static volatile List<Precon> precons;
 
+    private static volatile List<Starter> starters;
+
+    /** A 60 card deck for new players: `face` is the card that stands for it. */
+    record Starter(String name, String face, String colors, DeckCardLists lists) {
+    }
+
     private BotDecks() {
     }
 
@@ -59,6 +67,46 @@ final class BotDecks {
             if (precons == null) precons = load();
             return precons;
         }
+    }
+
+    /** the upstream client's Duel Decks and Planeswalker decks, for the players' shelf only: the computers' precons are Commander decks */
+    static List<Starter> starters() {
+        List<Starter> loaded = starters;
+        if (loaded != null) return loaded;
+        synchronized (BotDecks.class) {
+            if (starters == null) starters = loadStarters(STARTERS);
+            return starters;
+        }
+    }
+
+    static List<Starter> loadStarters(Path dir) {
+        List<Starter> out = new ArrayList<>();
+        int skipped = 0;
+        if (!Files.isDirectory(dir)) return out;
+        try (Stream<Path> files = Files.walk(dir)) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".dck")).sorted().collect(Collectors.toList())) {
+                try {
+                    DeckCardLists lists = DeckSupport.parse(Files.readString(file), "dck", new ArrayList<>());
+                    List<CardInfo> cards = infos(lists.getCards());
+                    // a few lists upstream are a card short, and no constructed table takes those
+                    if (Deck.load(lists, false, false).getMaindeckCards().size() < 60) {
+                        skipped++;
+                        continue;
+                    }
+                    String name = file.getFileName().toString().replaceAll("\\.dck$", "");
+                    String pair = file.getParent().getFileName().toString();
+                    CardInfo face = cards.stream().max(java.util.Comparator.comparing((CardInfo c) -> c.getTypes().contains(mage.constants.CardType.PLANESWALKER))
+                            .thenComparing(c -> c.getRarity().ordinal())).orElseThrow();
+                    out.add(new Starter(pair.contains(" vs. ") ? pair + ": " + name : name, face.getName(), identity(cards), lists));
+                } catch (Exception e) {
+                    skipped++;
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("reading the 60 card decks failed", e);
+        }
+        logger.info("60 card decks: " + out.size() + " loaded, " + skipped + " skipped");
+        return Collections.unmodifiableList(out);
     }
 
     private static List<Precon> load() {
@@ -74,6 +122,11 @@ final class BotDecks {
                     DeckCardLists lists = DeckSupport.parse(Files.readString(file), "dck", new ArrayList<>());
                     List<CardInfo> commanders = infos(lists.getSideboard());
                     if (commanders.isEmpty() || commanders.size() > 2 || lists.getCards().isEmpty()) {
+                        skipped++;
+                        continue;
+                    }
+                    // a card banned since, or a slip in the upstream list: no Commander table takes it
+                    if (!DeckSupport.validate(lists, "Variant Magic - Commander", new ArrayList<>())) {
                         skipped++;
                         continue;
                     }

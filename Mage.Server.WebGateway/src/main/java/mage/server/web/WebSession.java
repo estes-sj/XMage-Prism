@@ -380,7 +380,9 @@ final class WebSession {
                     throw new IllegalArgumentException("Names ending in " + BotRegistry.SUFFIX + " are for bots. Choose another.");
                 }
                 // bots signed in with their key above; everyone else shows they are a person (or a pass from earlier)
-                String pass = asBot ? null : human(payload);
+                // a saved sign-in was a person when it was made
+                String token = asBot || !password.isEmpty() || payload.path("remote").isObject() ? "" : payload.path("signInToken").asText("");
+                String pass = asBot || !token.isEmpty() ? null : human(payload);
                 if (payload.path("remote").isObject()) {
                     connectRemote(id, payload, user, password, pass);
                     break;
@@ -393,21 +395,34 @@ final class WebSession {
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     account = accountOf(user);
                 }
+                String nextToken = null;
+                if (!token.isEmpty()) {
+                    // one message for every reason, so names cannot be probed
+                    nextToken = account == null ? null : SignIns.renew(account.getName(), token);
+                    if (nextToken == null) {
+                        throw new IllegalArgumentException(SignIns.ENDED);
+                    }
+                }
                 if (account == null) {
                     RecoveryStore.refuseLost(user);
                 } else {
                     // Sam signs in as sam too, and is Sam: decks, friends and the rest are kept under the name as registered, and
                     // wrong passwords are counted for it, not for each spelling
                     user = account.getName();
-                    if (password.isEmpty()) {
-                        throw new IllegalArgumentException("This name is registered. Enter its password.");
-                    }
-                    Attempts.PASSWORDS.attempt(user, ip);
-                    if (!account.doCredentialsMatch(user, password)) {
-                        throw new IllegalArgumentException("Wrong password for this name.");
+                    if (nextToken == null) {
+                        if (password.isEmpty()) {
+                            throw new IllegalArgumentException("This name is registered. Enter its password.");
+                        }
+                        Attempts.PASSWORDS.attempt(user, ip);
+                        if (!account.doCredentialsMatch(user, password)) {
+                            throw new IllegalArgumentException("Wrong password for this name.");
+                        }
+                        Attempts.PASSWORDS.success(user, ip);
+                        if (payload.path("stay").asBoolean()) {
+                            nextToken = SignIns.issue(user);
+                        }
                     }
                     NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir);
-                    Attempts.PASSWORDS.success(user, ip);
                     mage.server.User before = managers.userManager().getUserByName(user).orElse(null);
                     if (before != null) {
                         // the engine knows guests by their address and would refuse this name from another one; the password proves it
@@ -430,6 +445,7 @@ final class WebSession {
                 }
                 String name = user;
                 String restoreId = ok ? sessionId : null;
+                String signInToken = nextToken;
                 reply(id, p -> {
                     p.put("connected", ok);
                     // sent back on the next sign-in, it lets the engine hand this player's seat to a new tab on another address
@@ -439,6 +455,7 @@ final class WebSession {
                     p.put("bot", bot);
                     p.put("tokenArt", tokenArt());
                     p.put("pass", pass);
+                    p.put("signInToken", signInToken);
                 });
                 break;
             }
@@ -451,23 +468,32 @@ final class WebSession {
                     throw new IllegalArgumentException("Names are 3 to 14 letters, digits or _.");
                 }
                 checkNewPassword(password);
-                String pass = human(payload);
+                // a guest makes the name they are signed in with their own: they were checked when they came in
+                boolean own = remote == null && !bot && user.equals(userName);
+                String pass = own ? null : human(payload);
                 // a direct connection (tests, a private server) is not checked for a person either
                 if (!direct) Attempts.REGISTRATIONS.attempt("register " + ip, ip);
                 synchronized (AuthorizedUserRepository.getInstance()) {
                     // the email column is unique, so the lower case name in it makes Zed and zed one name
                     if (AuthorizedUserRepository.getInstance().getByName(user) != null
-                            || AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null
-                            || managers.userManager().getUserByName(user).isPresent()) {
+                            || AuthorizedUserRepository.getInstance().getByEmail(placeholderEmail(user)) != null) {
                         throw new IllegalArgumentException("That name is taken.");
+                    }
+                    if (managers.userManager().getUserByName(user).filter(u -> !own || !sessionId.equals(u.getSessionId())).isPresent()) {
+                        throw new IllegalArgumentException("Somebody is playing under that name right now. If that is you, finish your game and sign out there, or try again in a few minutes.");
                     }
                     RecoveryStore.refuseLost(user);
                     AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
                 }
+                SignIns.forgetAll(user); // of an account of this name that was removed
                 // shown once, it is the only way back in when the password is forgotten
                 String code = RecoveryStore.issue(user);
+                if (own) registered = true;
+                String signInToken = own && payload.path("stay").asBoolean() ? SignIns.issue(user) : null;
                 reply(id, p -> {
                     p.put("registered", true);
+                    p.put("signInToken", signInToken);
+                    p.put("tokenArt", tokenArt());
                     p.put("recoveryCode", code);
                     p.put("pass", pass);
                 });
@@ -489,6 +515,7 @@ final class WebSession {
                 // the code proves the name, so a lockout by wrong passwords ends too
                 Attempts.PASSWORDS.success(user, ip);
                 setPassword(user, newPassword);
+                SignIns.forgetAll(user);
                 signOutOthers(user);
                 String code = RecoveryStore.issue(user);
                 reply(id, p -> {
@@ -502,9 +529,18 @@ final class WebSession {
                 checkNewPassword(newPassword);
                 requireOwnPassword(payload.path("password").asText(""));
                 setPassword(userName, newPassword);
-                signOutOthers(userName);
+                String token = signOutElsewhere(payload);
                 String code = RecoveryStore.issue(userName);
-                reply(id, p -> p.put("recoveryCode", code));
+                reply(id, p -> {
+                    p.put("recoveryCode", code);
+                    p.put("signInToken", token);
+                });
+                break;
+            }
+            case "signOutElsewhere": {
+                account();
+                String token = signOutElsewhere(payload);
+                reply(id, p -> p.put("signInToken", token));
                 break;
             }
             case "newRecoveryCode": {
@@ -544,7 +580,14 @@ final class WebSession {
             case "signOut": {
                 // a real sign-out: on another XMage server the seats are given up at once, not kept for a reconnect
                 RemoteLink link = remote;
-                if (link != null) link.stop(false);
+                if (registered) SignIns.forget(userName, payload.path("signInToken").asText(""));
+                if (link != null) {
+                    link.stop(false);
+                } else if (!userName.isEmpty()) {
+                    // the name is free at once, so a guest can sign out and register it; a seat at a table is kept as after a lost connection
+                    managers.userManager().getUserByName(userName).filter(u -> sessionId.equals(u.getSessionId()) && !u.isAtTable())
+                            .ifPresent(u -> managers.sessionManager().disconnect(sessionId, mage.server.DisconnectReason.DisconnectedByUser, true));
+                }
                 reply(id, p -> p.put("signedOut", true));
                 break;
             }
@@ -733,14 +776,19 @@ final class WebSession {
                 for (BotDecks.Precon p : BotDecks.precons()) {
                     decks.add(new Dto.Precon(p.name(), p.commander(), p.identity(), p.result().bracket()));
                 }
+                for (BotDecks.Starter s : BotDecks.starters()) {
+                    decks.add(new Dto.Precon(s.name(), s.face(), s.colors(), 0));
+                }
                 reply(id, p -> p.set("decks", Json.MAPPER.valueToTree(decks)));
                 break;
             }
             case "preconDeck": {
                 String name = payload.path("name").asText("");
-                BotDecks.Precon precon = BotDecks.precons().stream().filter(p -> p.name().equals(name)).findFirst()
+                mage.cards.decks.DeckCardLists precon = java.util.stream.Stream.concat(
+                                BotDecks.precons().stream().filter(p -> p.name().equals(name)).map(BotDecks.Precon::lists),
+                                BotDecks.starters().stream().filter(s -> s.name().equals(name)).map(BotDecks.Starter::lists)).findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("That deck is not on the shelf any more."));
-                String text = DeckSupport.export(precon.lists(), "dck");
+                String text = DeckSupport.export(precon, "dck");
                 reply(id, p -> p.put("text", text));
                 break;
             }
@@ -2120,11 +2168,18 @@ final class WebSession {
         }
     }
 
+    /** Ends every other sign-in of the name; this browser gets a new token when it stays signed in. */
+    private String signOutElsewhere(JsonNode payload) throws java.io.IOException {
+        SignIns.forgetAll(userName);
+        signOutOthers(userName);
+        return payload.path("stay").asBoolean() ? SignIns.issue(userName) : null;
+    }
+
     /** A new password must also shut out whoever signed in with the old one: their other connections of the name end. */
     private void signOutOthers(String user) {
         for (WebSession s : WebGateway.sessions.values()) {
             if (s != this && s.remote == null && user.equals(s.userName)) {
-                s.ws.closeSession(4001, "The password of this name was changed");
+                s.ws.closeSession(4001, "Signed out from another browser");
             }
         }
     }

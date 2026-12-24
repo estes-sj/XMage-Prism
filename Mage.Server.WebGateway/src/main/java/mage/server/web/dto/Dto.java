@@ -266,7 +266,7 @@ public final class Dto {
     public record Friends(List<String> friends, List<String> asks) {
     }
 
-    /** A ready-made Commander deck players may pick. */
+    /** A ready-made deck players may pick: a Commander deck, or with bracket 0 a 60 card deck and the card that stands for it. */
     public record Precon(String name, String commander, String colors, int bracket) {
     }
 

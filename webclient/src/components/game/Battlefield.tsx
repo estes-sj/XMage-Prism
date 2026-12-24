@@ -10,6 +10,7 @@ import { ATTACK_DRAG } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { playKey } from '../../lib/sounds'
 import { placedAs, usePaying } from '../../lib/autoTap'
+import { exileZoneOf } from '../../lib/exileZone'
 import { cardsMove } from './ArrowsOverlay'
 import { useSeatLook } from '../../lib/seatLook'
 import { LiveMat } from './LiveMat'
@@ -208,11 +209,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   // cards exiled with a permanent ("exiled with Ghost Vacuum"): the engine names the zone after the card and its id
   // shortcut: matched by "Name [abc]", the engine's only link to the card; a zone named any other way gets no chip
   const exileZones = useStore((s) => s.game?.state?.exileZones)
-  // the engine names a card's exile zone "Name [abc]", or "Name [abc] - Exile" (CardUtil.getExileZoneName)
-  const zoneOf = (card: Card) => {
-    const name = `${card.name} [${card.id.slice(0, 3)}]`
-    return exileZones?.find((g) => g.name === name || g.name.startsWith(`${name} - `))
-  }
+  const zoneOf = (card: Card) => exileZoneOf(card, exileZones)
 
   return (
     <div

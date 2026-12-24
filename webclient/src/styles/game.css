@@ -280,6 +280,7 @@ button.chip.action:hover {
 }
 .cmdr-tax {
   font-size: 10px;
+  white-space: nowrap;
   color: var(--muted);
 }
 
@@ -1561,10 +1562,15 @@ button.chip.action:hover {
   user-select: none;
   touch-action: none;
 }
+.float-head button.small {
+  min-height: 28px;
+}
 .float-head:active {
   cursor: grabbing;
 }
 .float-head h2 {
+  /* the buttons stay together at the right end */
+  margin-right: auto;
   font: 600 13px/1.6 var(--display);
   color: #f1dfae;
   letter-spacing: 0.04em;

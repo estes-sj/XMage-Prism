@@ -39,7 +39,7 @@ const SORTS: [HandSort, string][] = [
   ['name', 'Name'],
 ]
 const byName = (a: Card, b: Card) => a.name.localeCompare(b.name)
-const COMPARE: Record<HandSort, ((a: Card, b: Card) => number) | null> = {
+export const COMPARE: Record<HandSort, ((a: Card, b: Card) => number) | null> = {
   dealt: null,
   cost: (a, b) => a.manaValue - b.manaValue || byName(a, b),
   type: (a, b) => typeRank(a) - typeRank(b) || a.manaValue - b.manaValue || byName(a, b),

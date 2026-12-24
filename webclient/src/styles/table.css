@@ -1044,6 +1044,7 @@ button.pile:focus-visible .pile-cards {
   .game .opponents.side .seat.theirs .pp-zones {
     flex: 0 1 auto;
     min-width: 0;
+    flex-wrap: wrap; /* the land count takes a second line beside many opponents */
   }
   .opponents.side .seat.theirs .pp-avatar {
     width: 24px;
@@ -1148,7 +1149,12 @@ button.pile:focus-visible .pile-cards {
 .card-list-find {
   display: block;
   width: min(320px, 100%);
+}
+.card-list-tools {
   margin: 0 0 8px;
+}
+.card-list-tools select {
+  width: auto;
 }
 
 /* ---------- the Peek and open hand view: the whole hand rises, larger, and the action bar rises with it ---------- */

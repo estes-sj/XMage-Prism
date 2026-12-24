@@ -74,6 +74,8 @@ export interface UiSettings {
   view: '2d' | '3d'
   /** the order of the cards in the hand: as drawn, or sorted */
   handSort: HandSort
+  /** the order of a long list of cards to pick from, such as a library search */
+  listSort: HandSort
   /** animate casts, arrivals, counters and combat (the system's reduced motion setting turns them off too) */
   animations: boolean
   /** how fast the animations play: 0.5, 1 or 1.5 */
@@ -116,7 +118,7 @@ export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 /** a mouse and a wide window: artifacts sit with the lands there and the creatures keep their rows to themselves */
 const DESKTOP = typeof matchMedia === 'undefined' || matchMedia('(pointer: fine) and (min-width: 1001px)').matches
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, cleanChat: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, cleanChat: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

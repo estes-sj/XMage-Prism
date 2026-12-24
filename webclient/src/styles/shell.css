@@ -916,6 +916,10 @@
 .lhint {
   text-align: center;
 }
+.lhint .link {
+  padding-inline: 4px;
+  box-shadow: none;
+}
 .loff {
   display: flex;
   flex-wrap: wrap;
@@ -1710,6 +1714,9 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
+}
+.decks-offer {
+  margin-bottom: 12px;
 }
 .decks-head input[type='search'] {
   width: 240px;

@@ -9,10 +9,12 @@ import { amountAnswer, parseAmountLabel } from '../../lib/amounts'
 import { ManaSymbol, plain, Rich } from '../../lib/richText'
 import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
+import { TYPE_ORDER } from '../../lib/deckModel'
+import { COMPARE } from './Hand'
 import { chosenTargets, possibleTargets, wantedFirst } from './interaction'
 import { Modal } from './Modal'
 import { isLoopQuestion } from '../../lib/chain'
-import { useSettings } from '../../lib/useSettings'
+import { useSettings, type HandSort } from '../../lib/useSettings'
 import { FloatingWindow } from './ZoneViewer'
 
 /**
@@ -72,6 +74,9 @@ interface Menu {
   opener?: HTMLElement | null
 }
 
+/** as the deck editor groups them: creatures first, lands last (the hand's own order starts with the lands) */
+const kind = (c: Card) => TYPE_ORDER.findIndex((t) => c.types.includes(t))
+
 /**
  * Cards to pick from, such as the triggered abilities waiting to go on the stack. Click one to choose it. Right-click an
  * ability for the original's automatic ordering: always first or last, for this ability or for every one with the same text.
@@ -127,7 +132,12 @@ function CardListDialog({ event }: { event: GameEvent }) {
     ? groups.filter(({ card }) => chosen.includes(card.id) || [card.name, ...card.types, ...card.subtypes, ...card.rules].some((s) => s.toLowerCase().includes(text)))
     : groups
   // a search ("choose a land card") lists what may be picked first; abilities keep the engine's order
-  const shown = abilities ? found : wantedFirst(found, selectable, event.message ?? '')
+  const long = (abilities ? groups.length : cards.length) > 8
+  const listSort = useSettings((s) => s.ui.listSort)
+  const setUi = useSettings((s) => s.setUi)
+  const compare = !long ? null : listSort === 'type' ? (a: Card, b: Card) => kind(a) - kind(b) || COMPARE.cost!(a, b) : COMPARE[listSort]
+  const sorted = compare ? [...found].sort((a, b) => compare(a.card, b.card)) : found
+  const shown = abilities ? found : wantedFirst(sorted, selectable, event.message ?? '')
 
   // the menu takes the focus when it opens; a press outside closes it, its own keys move through it
   const menuRef = useRef<HTMLDivElement>(null)
@@ -226,8 +236,18 @@ function CardListDialog({ event }: { event: GameEvent }) {
         </>
       }
     >
-      {(abilities ? groups.length : cards.length) > 8 && (
-        <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
+      {long && (
+        <div className="row wrap card-list-tools">
+          <input className="card-list-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Find among ${cards.length} cards…`} aria-label="Find a card in this list" data-testid="card-list-find" />
+          {!abilities && (
+            <select value={listSort} onChange={(e) => setUi({ listSort: e.target.value as HandSort })} aria-label="Sort this list" data-testid="card-list-sort">
+              <option value="dealt">Not sorted</option>
+              <option value="type">By card type</option>
+              <option value="cost">By mana cost</option>
+              <option value="name">By name</option>
+            </select>
+          )}
+        </div>
       )}
       {ordering && (
         <div className="order-first" data-testid="order-first">

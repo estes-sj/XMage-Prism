@@ -88,6 +88,54 @@ test('a deck from the shelf plays at once, and a copy can be saved', async ({ pa
   await expect.poll(() => page.evaluate(() => ((globalThis as any).__xmageStore.getState().deckText as string).length)).toBeGreaterThan(500)
 })
 
+test('the shelf sorts by bracket, name and colours', async ({ page }) => {
+  await login(page, uniqueName('sorts'))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  const tiles = page.getByTestId('shelf').locator('.deck-tile')
+  await expect(tiles.first()).toBeVisible()
+  const sort = page.getByLabel('Sort', { exact: true })
+  const brackets = () => tiles.locator('.shelf-line').evaluateAll((all) => all.map((l) => Number(/bracket (\d)/.exec(l.textContent!)![1])))
+  await sort.selectOption('low')
+  const low = await brackets()
+  expect(new Set(low).size, 'more than one bracket on the shelf').toBeGreaterThan(1)
+  expect(low).toEqual([...low].sort((a, b) => a - b))
+  await sort.selectOption('high')
+  expect(await brackets()).toEqual([...low].sort((a, b) => b - a))
+  if (process.env.SHOTS) {
+    await page.waitForTimeout(4000)
+    await page.screenshot({ path: `${process.env.SHOTS}/sort.png` })
+  }
+  // 60 card decks have no bracket: back to the name, and that choice is gone
+  await page.getByRole('button', { name: '60 card', exact: true }).last().click()
+  await expect(sort).toHaveValue('name')
+  await expect(sort.locator('option')).toHaveCount(3)
+  const symbols = () => tiles.evaluateAll((all) => all.map((t) => t.querySelectorAll('.shelf-line > :not(.muted)').length))
+  await sort.selectOption('many')
+  const many = await symbols()
+  expect(many).toEqual([...many].sort((a, b) => b - a))
+})
+
+test('a 60 card deck from the shelf plays against a computer', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page, uniqueName('starter'))
+  await page.getByTestId('nav-decks').click()
+  await page.getByTestId('shelf-tab').click()
+  const shelf = page.getByTestId('shelf')
+  await expect(shelf.locator('.deck-tile').first()).toBeVisible()
+  await page.getByRole('group', { name: 'Deck size' }).getByRole('button', { name: '60 card' }).click()
+  expect(await shelf.locator('.deck-tile').count()).toBeGreaterThan(35)
+  await shelf.locator('.deck-tile', { hasText: 'Elves vs. Goblins: Elves' }).getByRole('button', { name: 'Play', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => (globalThis as any).__xmageStore.getState().deckText as string)).toContain('Allosaurus Rider')
+  // the server takes the deck at a table
+  const started = await page.evaluate(async () => {
+    const s = (globalThis as any).__xmageStore.getState()
+    return s.rpc('createTable', { gameType: 'Two Player Duel', deckType: 'Constructed - Freeform', deckText: s.deckText, name: 'starter', vsAi: true }).then(() => 'ok', (e: Error) => e.message)
+  })
+  expect(started).toBe('ok')
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 40_000 })
+})
+
 test('an empty lobby starts a game against a computer', async ({ page }) => {
   test.setTimeout(90_000)
   await login(page, uniqueName('empty'))
@@ -106,9 +154,9 @@ test('two people: looks, reactions, a rematch, and a record that counts it', asy
     if (name !== names[0]) return login(p, name)
     await p.goto('/')
     await p.getByPlaceholder('Pick any name').fill(name)
-    await p.getByPlaceholder('at least 8 characters').or(p.getByPlaceholder('only if the name is registered')).fill('first-password')
-    await p.getByLabel('Register this name with that password').check()
-    await p.getByRole('button', { name: 'Enter the lobby' }).click()
+    await p.getByTestId('create-toggle').click()
+    await p.getByPlaceholder('at least 8 characters').fill('first-password')
+    await p.getByRole('button', { name: 'Create account' }).click()
     await p.getByTestId('recovery-saved').check()
     await p.getByTestId('recovery-code').getByRole('button', { name: 'Done' }).click()
     await expect(p.getByText(`Signed in as ${name}`)).toBeAttached()

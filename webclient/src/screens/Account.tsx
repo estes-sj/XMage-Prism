@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Modal } from '../components/game/Modal'
 import { defaultGatewayUrl } from '../net/gateway'
+import { useDecks } from '../lib/savedDecks'
 import { useStore } from '../state/store'
 
 /** Shown once after registering, resetting or changing a password. It stays until the player says it is saved. */
@@ -110,17 +111,18 @@ export function ForgotPassword({ onClose }: { onClose: () => void }) {
 /** For a signed in registered player: change the password, or get a new recovery code. */
 export function AccountDialog({ onClose }: { onClose: () => void }) {
   const rpc = useStore((s) => s.rpc)
+  const change = useStore((s) => s.changePassword)
+  const signOutElsewhere = useStore((s) => s.signOutElsewhere)
+  const [elsewhere, setElsewhere] = useState(false)
   const [password, setPassword] = useState('')
   const [next, setNext] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-  const run = async (type: string, payload: Record<string, unknown>) => {
+  const run = async (what: () => Promise<unknown>) => {
     setBusy(true)
     setProblem('')
     try {
-      const { recoveryCode } = await rpc<{ recoveryCode: string }>(type, payload)
-      useStore.setState({ recoveryCode })
-      onClose()
+      await what()
     } catch (e) {
       setProblem(e instanceof Error ? e.message : String(e))
     } finally {
@@ -134,10 +136,10 @@ export function AccountDialog({ onClose }: { onClose: () => void }) {
       testId="account"
       footer={
         <>
-          <button disabled={busy || !password} onClick={() => void run('newRecoveryCode', { password })}>
+          <button disabled={busy || !password} onClick={() => void run(async () => (useStore.setState({ recoveryCode: (await rpc<{ recoveryCode: string }>('newRecoveryCode', { password })).recoveryCode }), onClose()))}>
             New recovery code
           </button>
-          <button className="primary" disabled={busy || !password || next.length < 8} onClick={() => void run('changePassword', { password, newPassword: next })}>
+          <button className="primary" disabled={busy || !password || next.length < 8} onClick={() => void run(async () => (await change(password, next), onClose()))}>
             Change password
           </button>
         </>
@@ -151,12 +153,72 @@ export function AccountDialog({ onClose }: { onClose: () => void }) {
         New password
         <input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" placeholder="at least 8 characters, only to change it" />
       </label>
-      <p className="muted small-text">Changing the password, or asking for a new recovery code, makes the old code stop working.</p>
+      <p className="muted small-text">Changing the password, or asking for a new recovery code, makes the old code stop working. A new password also signs you out in every other browser.</p>
+      <div className="row wrap">
+        <button className="small" disabled={busy || elsewhere} onClick={() => void run(async () => (await signOutElsewhere(), setElsewhere(true)))}>
+          Sign out everywhere else
+        </button>
+        <span className="muted small-text" role="status">
+          {elsewhere ? 'Done: only this browser is signed in.' : 'For a lost phone or a shared computer.'}
+        </span>
+      </div>
       {problem && (
         <div className="error" role="alert">
           {problem}
         </div>
       )}
+    </Modal>
+  )
+}
+
+/** For a signed in guest: the name becomes an account, and the decks of this browser come along. */
+export function CreateAccountDialog({ onClose }: { onClose: () => void }) {
+  const username = useStore((s) => s.username)
+  const create = useStore((s) => s.createAccount)
+  const [password, setPassword] = useState('')
+  const [stay, setStay] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  return (
+    <Modal title="Create an account" onClose={onClose} testId="create-account">
+      <form
+        className="col"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setBusy(true)
+          setProblem('')
+          try {
+            await create(password, stay)
+            onClose()
+            const decks = useDecks.getState()
+            await decks.refresh().then(decks.upload).catch(() => undefined) // the Decks page offers what is left
+          } catch (e) {
+            setProblem(e instanceof Error ? e.message : String(e))
+            setBusy(false)
+          }
+        }}
+      >
+        <p>
+          Keeps the name <b>{username}</b> for you, with your decks, friends and record on the server. All it needs is a password.
+        </p>
+        {/* for password managers */}
+        <input type="text" value={username} autoComplete="username" readOnly hidden />
+        <label>
+          Password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="at least 8 characters" autoFocus />
+        </label>
+        <label className="row check">
+          <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} /> Stay signed in on this device
+        </label>
+        {problem && (
+          <div className="error" role="alert">
+            {problem}
+          </div>
+        )}
+        <button className="primary" disabled={busy || password.length < 8}>
+          Create account
+        </button>
+      </form>
     </Modal>
   )
 }

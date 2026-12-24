@@ -68,8 +68,6 @@ const SOUNDS = {
   coins: [0.7, () => (t) => [0, 0.05, 0.12, 0.17, 0.27].reduce((v, s, i) => v + at(t, s, (u) => (sin(3100 + i * 370, u) + 0.6 * sin(4900 + i * 510, u)) * ex(-u * 26) * (1 - i * 0.12)), 0)],
   // something small breaks
   crack: [0.45, (sr) => { const l = lowpass(sr, 3200); return (t) => l(nz()) * (ex(-t * 45) + at(t, 0.06, (u) => ex(-u * 60)) * 0.8 + at(t, 0.1, (u) => ex(-u * 30)) * 0.5) * 2 + sin(140, t) * ex(-t * 24) }],
-  // a chip of glass
-  wake: [0.6, () => (t) => [2093, 2637, 3136, 3951].reduce((v, f, i) => v + at(t, i * 0.028, (u) => sin(f, u) * ex(-u * 20)), 0) * 0.5 + nz() * ex(-t * 90) * 0.5],
   // a rising swell
   grow: [0.6, () => (t) => (sin(180 + 260 * t, t) + 0.4 * sin(360 + 520 * t, t)) * swell(t, 0.16, 9)],
   // a shield set against a blow
@@ -84,8 +82,8 @@ const SOUNDS = {
   turn: [0.6, (sr) => { const l = lowpass(sr, 1700); return (t) => l(nz()) * Math.sin(Math.min(1, t / 0.32) * Math.PI) * 1.5 + at(t, 0.3, (u) => (sin(587.3, u) + sin(880, u) * 0.6) * ex(-u * 12) * 0.6) }],
   // a card swept back up
   bounce: [0.5, (sr) => { const l = lowpass(sr, 2600); return (t) => l(nz()) * Math.sin(Math.min(1, t / 0.3) * Math.PI) * (0.4 + t * 4) + sin(300 + 900 * t, t) * swell(t, 0.1, 16) * 0.35 }],
-  // four light ticks up
-  untap: [0.55, () => (t) => [0, 0.06, 0.12, 0.18].reduce((v, s, i) => v + at(t, s, (u) => sin(520 * 1.122 ** i, u) * ex(-u * 28)), 0) * 0.7],
+  // your turn begins: a hand smooths the cards straight on the cloth
+  untap: [0.5, (sr) => { const a = lowpass(sr, 900), b = lowpass(sr, 900); return (t) => b(a(nz())) * soften(t, 0.16, 11) }],
   // two far bells
   scry: [1.2, () => (t) => bell(1046.5, t, 5) * 0.5 + at(t, 0.2, (u) => bell(1567.98, u, 4) * 0.45)],
   // the light sinks
@@ -103,7 +101,7 @@ export const isTableSound = (key: string): key is TableSound => key in SOUNDS
 
 /** the usual loudness, near the pack's own, and the sounds that sit below or above it: what plays often is quieter */
 const LOUD = 0.17
-const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.06, untap: 0.07, wake: 0.09, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
+const LOUDNESS: Partial<Record<TableSound, number>> = { counter: 0.13, fan: 0.015, untap: 0.07, scry: 0.1, night: 0.12, bounce: 0.13, crack: 0.14, heavy: 0.4, trample: 0.25, ping: 0.13, final_blow: 0.42 }
 
 /** each colour is one note; a commander's colours make its theme */
 const NOTE: Record<string, number> = { W: 523.25, U: 587.33, B: 311.13, R: 392, G: 440 }

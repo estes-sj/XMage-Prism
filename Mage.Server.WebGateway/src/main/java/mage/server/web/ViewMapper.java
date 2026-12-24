@@ -218,16 +218,22 @@ final class ViewMapper {
             for (Map.Entry<String, SimpleCardsView> hand : hands.entrySet()) {
                 List<Dto.Card> cards = new ArrayList<>();
                 for (SimpleCardView simple : hand.getValue().values()) {
-                    mage.cards.repository.CardInfo info = mage.cards.repository.CardRepository.instance.findCard(simple.getExpansionSetCode(), simple.getCardNumber());
-                    mage.cards.Card card = info == null ? null : info.createMockCard();
+                    Dto.Card card = fromDatabase(simple);
                     if (card != null) {
-                        cards.add(card(new CardView(card, simple), Marks.NONE));
+                        cards.add(card);
                     }
                 }
                 out.add(new Dto.CardGroup(hand.getKey(), cards));
             }
         }
         return out;
+    }
+
+    /** The whole card for a set code and number, null when the card database does not know it. */
+    static Dto.Card fromDatabase(SimpleCardView simple) {
+        mage.cards.repository.CardInfo info = mage.cards.repository.CardRepository.instance.findCard(simple.getExpansionSetCode(), simple.getCardNumber());
+        mage.cards.Card card = info == null ? null : info.createMockCard();
+        return card == null ? null : card(new CardView(card, simple), Marks.NONE);
     }
 
     private static List<Dto.CardGroup> groups(List<RevealedView> views, Marks marks) {
@@ -240,7 +246,7 @@ final class ViewMapper {
         return out;
     }
 
-    /** Looked-at cards come as ids with a set and number only, which is enough to show their art. */
+    /** Looked-at cards come as ids with a set and number only, like hands: without a name some printings find no picture. */
     private static List<Dto.CardGroup> lookedAtGroups(List<LookedAtView> views) {
         List<Dto.CardGroup> out = new ArrayList<>();
         if (views != null) {
@@ -248,7 +254,8 @@ final class ViewMapper {
                 List<Dto.Card> cards = new ArrayList<>();
                 if (v.getCards() != null) {
                     for (SimpleCardView c : v.getCards().values()) {
-                        cards.add(new Dto.Card(str(c.getId()), "", c.getExpansionSetCode(), c.getCardNumber(), "", 0,
+                        Dto.Card known = fromDatabase(c);
+                        cards.add(known != null ? known : new Dto.Card(str(c.getId()), "", c.getExpansionSetCode(), c.getCardNumber(), "", 0,
                                 List.of(), List.of(), List.of(), List.of(), List.of(), null, null, null, null,
                                 false, false, false, false, null, false, false, false, null, List.of(), null, List.of(), null, null, null, 0, null, false, false));
                     }

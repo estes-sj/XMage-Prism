@@ -198,7 +198,9 @@ Your system's reduced motion setting turns the animations off too. They never ho
 
 ## Accounts and the recovery code
 
-You do not need an account. Anyone can sign in with a name and play. To keep the name for yourself and your saved decks on the server, open **I have a registered name** on the sign-in screen, type a password and tick **Register this name with that password**. A server can ask for a Cloudflare check on the sign-in page before it lets a guest in or registers a name.
+You do not need an account. Anyone can sign in with a name and play. To keep the name for yourself and your saved decks on the server, choose **Create an account** under the button on the sign-in screen and type a password. Next time, open **I have an account** and enter it. A server can ask for a Cloudflare check on the sign-in page before it lets a guest in or registers a name. A guest who is already in the lobby chooses **Create an account** in the avatar menu instead, and keeps the name and the decks of that browser.
+
+Tick **Stay signed in on this device** and the page signs you in by itself for 30 days after your last visit. The browser keeps a random token, never your password, and the server keeps only a hash of it. Signing out ends it, and so does a new password. **Account ▸ Sign out everywhere else** ends it in every other browser, for a lost phone or a shared computer. While one tab is signed in, a second tab waits for you to press **Enter the lobby**, because a name has one seat: the game moves to the tab that signed in last.
 
 The **Server** choice on the sign-in page can also sign you in on another XMage server through this one, when the server offers that. Games there follow that server's engine, without this server's fixes, and may have no computer opponents.
 

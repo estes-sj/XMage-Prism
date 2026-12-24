@@ -61,6 +61,8 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       // the shuffle sounds with its log line, played or not
       return null
     case 'untap':
+    // together with the untapping, as one sound
+    case 'wake':
       return 'untap'
     case 'scry':
       return 'scry'
@@ -87,8 +89,6 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'card_land'
     case 'hold':
       return 'indestructible'
-    case 'wake':
-      return 'wake'
     case 'size':
       return e.changes.some((c) => c.delta > 0) ? 'grow' : null
     case 'crew':

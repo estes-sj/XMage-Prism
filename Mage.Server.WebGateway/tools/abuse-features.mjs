@@ -326,6 +326,55 @@ let finished;
   await one.call('playerAction', { gameId: g, action: 'CONCEDE' });
 }
 
+// ---- 17. saved sign-ins ----
+{
+  const m = await member('Stay' + stamp), other = await member('Sother' + stamp);
+  const signIn = async (payload) => { const c = await open(); const r = await c.call('connect', payload); return { c, r, token: r.value?.signInToken }; };
+  const by = (username, signInToken, more = {}) => signIn({ username, signInToken, ...more });
+  check('no token without asking for one', (await signIn({ username: m.name, password: PASSWORD })).token == null);
+  check('a wrong password brings no token', (await signIn({ username: m.name, password: 'wrong password', stay: true })).token == null);
+  check('a guest gets no token', (await signIn({ username: 'sguest' + stamp, stay: true })).token == null);
+  const first = await signIn({ username: m.name, password: PASSWORD, stay: true });
+  const second = await by(m.name.toLowerCase(), first.token);
+  check('a token signs in, in any spelling, as the registered player', second.r.value?.registered && second.r.value.userName === m.name, second.r.message);
+  check('each use brings a new token', second.token?.length >= 43 && second.token !== first.token);
+  const wrong = [by(other.name, second.token), by(m.name, 'A'.repeat(43)), by(m.name, second.token + 'x'), by('nobody' + stamp, second.token), by('../../x', second.token)];
+  const refused = await Promise.all(wrong);
+  check('no other name, guess or path gets in with a token', refused.every((x) => !x.r.ok), refused.map((x) => x.r.message).join(' | '));
+  check('and every refusal reads the same, so names cannot be probed', new Set(refused.map((x) => x.r.message)).size === 1, refused.map((x) => x.r.message).join(' | '));
+  for (const odd of [{}, [], 5, true, null]) check('a token that is no text gets nobody in: ' + JSON.stringify(odd), !(await by(m.name, odd)).r.value?.connected);
+  // a thief with a token cannot take the account over
+  const thief = await by(m.name, second.token);
+  check('a token does not change the password', !(await thief.c.call('changePassword', { password: '', newPassword: 'thief password' })).ok && !(await thief.c.call('changePassword', { password: thief.token, newPassword: 'thief password' })).ok);
+  check('nor bring a new recovery code', !(await thief.c.call('newRecoveryCode', { password: thief.token })).ok);
+  const owner = await signIn({ username: m.name, password: PASSWORD, stay: true });
+  const changed = await owner.c.call('changePassword', { password: PASSWORD, newPassword: 'brand new password', stay: true });
+  check('a new password ends every token but the new one', changed.ok && !(await by(m.name, thief.token)).r.ok && !(await by(m.name, owner.token)).r.ok && !(await by(m.name, second.token)).r.ok);
+  const kept = await by(m.name, changed.value.signInToken);
+  check('the browser that changed it stays signed in', kept.r.value?.connected, kept.r.message);
+  await kept.c.call('signOut', { signInToken: kept.token });
+  check('signing out ends the token', !(await by(m.name, kept.token)).r.ok);
+  const desk = await signIn({ username: m.name, password: 'brand new password', stay: true });
+  const else1 = await signIn({ username: m.name, password: 'brand new password', stay: true });
+  const out = await else1.c.call('signOutElsewhere', { stay: false });
+  check('signing out everywhere else ends the others', out.ok && out.value.signInToken == null && !(await by(m.name, desk.token)).r.ok);
+  const before = await signIn({ username: m.name, password: 'brand new password', stay: true });
+  const outsider = await open(); const reset = await outsider.call('resetPassword', { username: m.name, code: changed.value.recoveryCode, newPassword: 'after the reset 1' });
+  await sleep(300);
+  check('a recovery code ends the tokens and the connection', reset.ok && before.c.closed && !(await by(m.name, before.token)).r.ok, reset.message);
+  check('a visitor or a guest cannot sign others out', !(await outsider.call('signOutElsewhere')).ok && !(await gus.call('signOutElsewhere')).ok);
+  // an account made in the lobby
+  const g = await guest('Lobby' + stamp), g2 = await guest('Lobbz' + stamp);
+  check('a guest cannot register the name of another guest who is here', !(await g2.call('register', { username: g.name, password: PASSWORD })).ok);
+  const own = await g.call('register', { username: g.name, password: PASSWORD, stay: true });
+  check('a guest registers their own name and is in the account at once', own.ok && !!own.value.signInToken && (await g.call('savedDeckPut', { name: 'x', text: '60 Mountain', cards: 60 })).ok, own.message);
+  check('from then on it needs the password', !(await signIn({ username: g.name })).r.value?.connected);
+  check('and cannot be registered again', !(await g.call('register', { username: g.name, password: 'another password' })).ok);
+  // many browsers: the list stays short
+  let last; for (let i = 0; i < 14; i++) { last = await signIn({ username: other.name, password: PASSWORD, stay: true }); last.c.ws.close(); }
+  check('the newest of many sign-ins works', (await by(other.name, last.token)).r.value?.connected);
+}
+
 const leaks = said.filter((m) => LEAK.test(m) || /TIMEOUT/.test(m));
 check('no refusal showed Java text', leaks.length === 0, leaks[0] ?? '');
 check('the server still answers', (await fetch(http + '/healthz').then((r) => r.text())) === 'ok');

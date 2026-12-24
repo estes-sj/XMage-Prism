@@ -1,5 +1,5 @@
 diff --git a/Mage.Server/src/main/java/mage/server/User.java b/Mage.Server/src/main/java/mage/server/User.java
-index 375789001c..3f23c45b4d 100644
+index 3757890..497bf91 100644
 --- a/Mage.Server/src/main/java/mage/server/User.java
 +++ b/Mage.Server/src/main/java/mage/server/User.java
 @@ -4,9 +4,11 @@ import mage.cards.decks.Deck;
@@ -14,7 +14,7 @@ index 375789001c..3f23c45b4d 100644
  import mage.interfaces.callback.ClientCallback;
  import mage.interfaces.callback.ClientCallbackMethod;
  import mage.players.net.UserData;
-@@ -899,6 +901,31 @@ public class User {
+@@ -899,6 +901,36 @@ public class User {
          return number;
      }
  
@@ -41,6 +41,11 @@ index 375789001c..3f23c45b4d 100644
 +            playing = true;
 +        }
 +        return playing;
++    }
++
++    /** fork: sits at a table; a spectator does not, so nobody waits for them */
++    public boolean isAtTable() {
++        return !tables.isEmpty();
 +    }
 +
      public int getNumberOfNotFinishedTables() {
