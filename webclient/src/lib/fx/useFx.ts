@@ -1,3 +1,4 @@
+import { buzz, canVibrate } from '../alerts'
 import { loadedPictures } from './pictures'
 import { create } from 'zustand'
 import type { FxEvent } from './diff'
@@ -86,6 +87,7 @@ export const useFx = create<FxStore>((set, get) => ({
       if (e.kind === 'cast' && !e.ability && !e.copyOf) set(({ spells }) => ({ spells: { turn: e.turn, n: spells.turn === e.turn ? spells.n + 1 : 1 } }))
     }
     for (const e of events) if (e.kind === 'damage') useCombatSummary.setState({ summary: e.summary, turn: e.turn, pinned: false })
+    feel(events)
     playFx(events, animationsOn())
     set({ queue: [...queue, ...added].slice(-MAX_QUEUED), count: count + events.length, recent, held: nextHeld })
     // whatever happens to the strike (dropped from a full queue, a hidden tab), the true totals show soon
@@ -199,6 +201,13 @@ function pictureFor(card: Card | null): HTMLImageElement | null {
   return img
 }
 
+/** on a phone that can: a light tick for a card you play, a long one for a hit of 5 or more to you */
+function feel(events: FxEvent[]) {
+  if (!canVibrate || !useSettings.getState().ui.vibrate) return
+  if (events.some((e) => e.kind === 'life' && e.you && e.delta <= -5)) buzz(120)
+  else if (events.some((e) => (e.kind === 'cast' && e.fromHand) || (e.kind === 'enter' && e.from === 'hand'))) buzz(10)
+}
+
 /** a spell leaving the stack: its picture there, and where its targets are, before the update takes them away */
 function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards'> {
   if (typeof document === 'undefined' || !motionOn()) return {}
@@ -228,6 +237,9 @@ export function motionOn(): boolean {
   if (typeof window === 'undefined' || !useSettings.getState().ui.animations) return false
   return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
+
+/** True when only the movement that explains the game plays (the Calm setting). */
+export const calmOn = () => useSettings.getState().ui.calm
 
 /** True when the table's animations play over it: the flat board's, and the beats drawn over the 3D table. */
 export function animationsOn(): boolean {

@@ -18,6 +18,8 @@ export interface IntroOptions {
   title: string
   sub: string
   speed: number
+  /** starts just before the strike, everybody in their place already: about a second */
+  short?: boolean
   /** the table is already dimmed (the circle waited for the commanders): no fade in */
   veiled?: boolean
   sound: { ctx: AudioContext; out: AudioNode } | null
@@ -64,6 +66,7 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
   const n = people.length
   const cmd = people.some((p) => p.commander)
   // each player's turn shortens as the table grows; without commanders the portraits only stagger in
+  if (o.short) o = { ...o, speed: o.speed * 1.6 }
   const DUR = !cmd ? 0.22 : n <= 2 ? 0.95 : n <= 4 ? 0.75 : 0.58
   const GATHER = ROLL + n * DUR + 0.1
   const SLAM = GATHER + 0.2
@@ -746,7 +749,9 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
     o.done()
   }
   const clock = timeline(T, o.speed, render, finish)
-  playFrom(0)
+  const from = o.short ? SLAM - 0.4 : 0
+  clock.jump(from)
+  playFrom(from)
   let stopped = false
   return {
     /** stops once: the picture goes; the sound fades quickly if cut short (a skip), else its ring and hall tail off under the deal */

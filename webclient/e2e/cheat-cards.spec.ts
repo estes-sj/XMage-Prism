@@ -348,3 +348,19 @@ test('hideaway: Cemetery Tampering shows the hidden card face up to its owner an
 })
 
 const gameLog = (page: Page) => page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.log as string[])
+
+test('always no to a question any card asks: the next kicker is not asked about', async ({ page }) => {
+  await seed(page, 'always')
+  await myCard(page, 'hand', 'Burst Lightning').first().click()
+  await prompt(page, 'GAME_ASK')
+  await page.getByTestId('ask-always').click()
+  await page.getByTestId('always-no-any').click()
+  await prompt(page, 'GAME_TARGET')
+  await theirCard(page, 'Grizzly Bears').first().click()
+  await payAndResolve(page, async () => (await count(page, false, 'battlefield', 'Grizzly Bears')) === 2)
+  await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_SELECT')
+  await myCard(page, 'hand', 'Burst Lightning').first().click()
+  // straight to the target
+  await expect.poll(async () => (await snapshot(page)).type).not.toBe('GAME_SELECT')
+  expect((await snapshot(page)).type).toBe('GAME_TARGET')
+})

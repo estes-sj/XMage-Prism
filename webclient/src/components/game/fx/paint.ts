@@ -1,6 +1,8 @@
 import { sleeveUrl } from '../../../lib/seatArt'
 import { lookOfId } from '../../../lib/seatLook'
 import { TAU, drawRune, eOut, goldStroke, makeRunes, pr, seeded } from '../intro/kit'
+import { calmOn } from '../../../lib/fx/useFx'
+import { power, sparks } from './runner'
 import type { Spot } from './where'
 import { CARD_BACK } from '../../../images/resolver'
 
@@ -40,7 +42,8 @@ export function runeCircle(g: CanvasRenderingContext2D, x: number, y: number, r:
 /** sparks rising off a card from `start` s, orange to ash */
 export function embers(g: CanvasRenderingContext2D, b: Spot, seed: number, start: number, t: number, count = 22, colors = EMBER) {
   const rnd = seeded(seed)
-  for (let i = 0; i < count; i++) {
+  const n = sparks(count)
+  for (let i = 0; i < n; i++) {
     const s = rnd()
     const x0 = rnd() - 0.5
     const vx = rnd() - 0.5
@@ -83,7 +86,7 @@ export function ring(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
 export function glow(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number) {
   if (alpha <= 0 || r <= 0) return
   g.save()
-  g.globalAlpha = alpha
+  g.globalAlpha = calmOn() ? alpha * 0.4 : alpha
   const grd = g.createRadialGradient(x, y, 0, x, y, r)
   grd.addColorStop(0, color)
   grd.addColorStop(1, 'rgba(0,0,0,0)')
@@ -101,7 +104,7 @@ export function glowText(g: CanvasRenderingContext2D, text: string, x: number, y
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   g.shadowColor = color
-  g.shadowBlur = 14
+  g.shadowBlur = power.light ? 0 : 14
   g.fillStyle = color
   g.fillText(text, x, y)
   g.shadowBlur = 0

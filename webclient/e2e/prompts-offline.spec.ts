@@ -163,3 +163,24 @@ test('on a phone, holding a hand card reads it and pushing it up plays it; the s
   await page.getByTestId('ph-fan').click()
   await expect(page.getByTestId('hand-window')).toBeVisible()
 })
+
+test('always no: the answer is kept for the ability, or for the question whoever asks it', async ({ page }) => {
+  await open(page)
+  const ask = async () => {
+    await page.evaluate(() => {
+      const store = (globalThis as any).__xmageStore
+      ;(globalThis as any).__sent = []
+      store.setState({ playerAction: async (...a: unknown[]) => void (globalThis as any).__sent.push(a), answerBoolean: async (a: boolean) => void (globalThis as any).__sent.push(a) })
+    })
+    await prompt(page, 'GAME_ASK', "event.message = 'Draw a card?'; event.options = { originalId: 'ab-1', autoAnswerMessage: 'Draw a card?' }")
+    await page.getByTestId('ask-always').click()
+  }
+  const sent = () => page.evaluate(() => (globalThis as any).__sent)
+  await ask()
+  await page.getByTestId('always-no-this').click()
+  expect(await sent()).toEqual([['REQUEST_AUTO_ANSWER_ID_NO', 'ab-1#Draw a card?', true], false])
+  await page.evaluate(() => (globalThis as any).__xmageStore.setState((s: any) => ({ game: { ...s.game, prompt: null } })))
+  await ask()
+  await page.getByTestId('always-yes-any').click()
+  expect(await sent()).toEqual([['REQUEST_AUTO_ANSWER_TEXT_YES', 'Draw a card?', true], true])
+})

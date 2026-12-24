@@ -1,4 +1,5 @@
 import { scoreOf } from '../../../lib/fx/effectSounds'
+import { calmOn } from '../../../lib/fx/useFx'
 import { playMade } from '../../../lib/sounds'
 import { in3d } from './where'
 
@@ -32,8 +33,18 @@ let wake: (() => void) | null = null
 /** what played lately, with the view, for the tests (window.__fx) */
 export const played: string[] = []
 
+/** a device that fell behind draws the effects with fewer sparks and a coarser canvas, for the rest of the visit (Beats.tsx) */
+export const power = { light: false }
+
+/** how many sparks a beat draws: none in Calm, a third on a device that fell behind */
+export const sparks = (count: number) => (calmOn() ? 0 : power.light ? Math.ceil(count / 3) : count)
+
+// beats that decorate and tell nothing
+const SHOW = new Set(['ember', 'gleam', 'final blow'])
+
 /** Starts a beat; `k` scales its time like the flights (a backlog plays at twice the speed, the speed setting). */
 export function addBeat(beat: Beat, k = 1) {
+  if (SHOW.has(beat.name) && calmOn()) return
   live[beat.under ? 'unshift' : 'push']({ beat, start: performance.now() + (beat.delay ?? 0), scale: 1000 * k })
   const score = scoreOf(beat.name)
   if (score) playMade(score.key, (beat.delay ?? 0) + score.hit * 1000 * k, score.peak)

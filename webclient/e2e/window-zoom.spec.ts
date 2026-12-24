@@ -85,6 +85,7 @@ test('cards zoom in the deck list, a sideboard and a companion window too', asyn
     await page.locator('.game-menu > button').first().click()
     await page.getByText(item, { exact: false }).first().click()
     await zooms(id)
-    await page.locator('.float-win').getByRole('button', { name: 'Close' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator(`[data-card-id=${id}]`)).toHaveCount(0)
   }
 })

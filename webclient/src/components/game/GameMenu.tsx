@@ -5,6 +5,7 @@ import { useStore } from '../../state/store'
 import { usePointing } from '../../lib/pointing'
 import type { Settings } from '../../protocol/messages'
 import { SavedBoards } from './SavedBoards'
+import { TOUCH } from '../../lib/touch'
 import { fitInView } from '../../lib/fitInView'
 import { Modal } from './Modal'
 
@@ -88,6 +89,10 @@ export function GameMenu() {
                 void act(holding ? 'UNHOLD_PRIORITY' : 'HOLD_PRIORITY', null, true)
               })}
               {check('Sound', ui.sound, () => setUi({ sound: !ui.sound }))}
+              {TOUCH && document.fullscreenEnabled && check('Full screen', !!document.fullscreenElement, () => {
+                setOpen(false)
+                void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})
+              })}
               <button className="menu-item" onClick={() => (setOpen(false), useStore.getState().markMoment())} data-testid="mark-moment">
                 Mark this moment for the replay
               </button>

@@ -81,6 +81,11 @@ hand:Human:Burst Lightning:1
 hand:Human:Forked Bolt:1
 battlefield:Opponent:Grizzly Bears:2
 
+[always]
+battlefield:Human:Mountain:3
+hand:Human:Burst Lightning:3
+battlefield:Opponent:Grizzly Bears:3
+
 [pile]
 battlefield:Human:Island:5
 hand:Human:Fact or Fiction:1

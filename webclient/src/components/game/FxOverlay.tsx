@@ -2,7 +2,7 @@ import { sleeveUrl } from '../../lib/seatArt'
 import { lookOfId } from '../../lib/seatLook'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Game } from '../../protocol/messages'
-import { useFx, motionOn, type Fx } from '../../lib/fx/useFx'
+import { calmOn, useFx, motionOn, type Fx } from '../../lib/fx/useFx'
 import { useNudge } from '../../lib/fx/nudge'
 import type { FxEvent } from '../../lib/fx/diff'
 import { useSettings } from '../../lib/useSettings'
@@ -195,7 +195,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       if (play.flights.length) setFlights((f) => [...f, ...play.flights])
       if (play.floats.length) setFloats((f) => [...f, ...play.floats])
       if (play.sparks.length) setSparks((f) => [...f, ...play.sparks])
-      if (play.dim) setDim({ key: key(), ms: play.dim })
+      if (play.dim && !calmOn()) setDim({ key: key(), ms: play.dim })
       if (pending.length) frame = requestAnimationFrame(tick)
     }
     const unsubscribe = useFx.subscribe((s, before) => {
@@ -296,7 +296,7 @@ const shaken = new WeakSet<Fx>()
 
 /** shakes the whole board (the flat board or the 3D table, with the hand and the prompt), dying away */
 function shake(how: 'big' | 'small' | null, delay: number, k: number, busy: boolean) {
-  if (!how || busy || !motionOn() || !useSettings.getState().ui.screenShake) return
+  if (!how || busy || !motionOn() || calmOn() || !useSettings.getState().ui.screenShake) return
   const a = how === 'big' ? 8 : 4
   const frames = [0, -1, 0.9, -0.7, 0.5, -0.3, 0.15, 0].map((f, i) => ({ translate: `${(f * a).toFixed(1)}px ${((i % 2 ? 0.5 : -0.4) * f * a).toFixed(1)}px` }))
   document.querySelector('[data-testid=board]')?.animate(frames, { duration: (how === 'big' ? 520 : 320) * k, delay, easing: 'ease-out' })
@@ -338,7 +338,7 @@ const finished = new WeakSet<Game>()
 function leanIn(playerId: string, ms: number) {
   const board = document.querySelector<HTMLElement>('[data-testid=board]')
   const at = playerAt(playerId)
-  if (!board || !at) return
+  if (!board || !at || calmOn()) return
   const transformOrigin = `${at.x}px ${at.y}px`
   board.animate([{ scale: 1, transformOrigin }, { scale: 1.07, transformOrigin, offset: 0.55, easing: 'ease-out' }, { scale: 1.07, transformOrigin, offset: 0.75 }, { scale: 1, transformOrigin }], { duration: ms, easing: 'ease-in' })
 }

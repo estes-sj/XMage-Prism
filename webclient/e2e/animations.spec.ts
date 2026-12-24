@@ -29,7 +29,7 @@ test('a cast flies to the stack, and the prompt can be answered while it flies',
   await open(page)
   await page.getByTestId('settings-button').click()
   await page.getByRole('button', { name: 'Sound & motion' }).click()
-  await page.getByTestId('animations').check()
+  await page.getByTestId('motion-full').click()
   await page.getByRole('button', { name: 'Slow' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('settings')).toHaveCount(0)
@@ -59,7 +59,7 @@ test('the turn ribbon leaves even when the turn passes again before it is gone',
   await open(page)
   await page.getByTestId('settings-button').click()
   await page.getByRole('button', { name: 'Sound & motion' }).click()
-  await page.getByTestId('animations').check()
+  await page.getByTestId('motion-full').click()
   await page.keyboard.press('Escape')
   const pass = () =>
     page.evaluate(() => {
@@ -360,4 +360,18 @@ test('a flier that enters lands and shows, floating only once it is down', async
   await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 5_000 })
   await expect(flier).toHaveCSS('opacity', '1')
   expect(await flier.evaluate((e) => getComputedStyle(e).animationName)).toBe('rest-float')
+})
+
+test('Calm keeps the flight of a cast and drops the shake, the idle loops and the living mats', async ({ page }) => {
+  await motion(page, true)
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, calm: true } }))
+  })
+  await open(page)
+  await expect(page.locator('.live-mat')).toHaveCount(0)
+  await castBolt(page)
+  await expect(page.locator('.fx-layer .fx-card')).toHaveCount(1)
+  const loops = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity && (a.effect as KeyframeEffect).target?.closest('.game')).length)
+  expect(await loops()).toBe(0)
 })

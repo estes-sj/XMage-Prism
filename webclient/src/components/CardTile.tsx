@@ -65,7 +65,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
   const foil = useFoil(card)
-  const rests = useSettings((s) => s.ui.restKeywords && s.ui.animations)
+  const rests = useSettings((s) => s.ui.restKeywords && s.ui.animations && !s.ui.calm)
   const rest = useMemo(() => (rests && creature && perm && !card.faceDown ? ['flying', 'hexproof', 'indestructible'].filter((k) => hasKeyword(card, k)) : []), [rests, creature, perm, card])
   const classes = [
     'card-tile',

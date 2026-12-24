@@ -430,3 +430,19 @@ button.small:has(> .pill-hl) {
     translate: 9px 0;
   }
 }
+
+/* Calm: what loops by itself plays once and rests; what the game does still moves */
+:root[data-calm] .game *:not(.rune-mark, .rune-mark *),
+:root[data-calm] .game *:not(.rune-mark, .rune-mark *)::before,
+:root[data-calm] .game *:not(.rune-mark, .rune-mark *)::after {
+  animation-iteration-count: 1 !important;
+}
+/* the system asks for reduced motion: a card or a stack entry that is new fades in where it is */
+@keyframes only-fade {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-motion='off'][data-fade] .game.game.game :is(.card-tile, .stack-item, .ask-panel, .modal) {
+  animation: only-fade 0.22s ease-out !important;
+}

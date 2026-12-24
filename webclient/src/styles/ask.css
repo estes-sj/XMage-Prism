@@ -745,3 +745,17 @@
     top: calc(100px + env(safe-area-inset-top));
   }
 }
+.ask-always.ask-always {
+  flex: 0 0 44px;
+  align-self: stretch;
+  min-width: 44px;
+  padding: 0;
+}
+.menu-note {
+  max-width: 26ch;
+  margin: 4px 0 2px;
+  padding: 6px 10px 4px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}

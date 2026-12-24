@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { fitCanvas } from '../intro/kit'
-import { clearBeats, running } from './runner'
+import { clearBeats, power, running } from './runner'
 
 /** The canvas the table effects are drawn on, over the flat board or the 3D table. */
 export function BeatCanvas() {
@@ -13,13 +13,21 @@ export function BeatCanvas() {
     let frame = 0
     let size = ''
     let dirty = false
+    // frames drawn one after the other, and how long they took: slow ones for half a second lighten the load
+    let slow = 0
+    let before = 0
     const draw = (now: number) => {
+      const took = now - before
+      before = now
+      // shortcut: 28 ms is a guess at what looks slow, set it from real phones
+      if (took < 250) slow = Math.max(0, slow + (took > 28 ? took : -took))
+      if (slow > 500) power.light = true
       frame = 0
       const w = innerWidth
       const h = innerHeight
-      if (`${w}x${h}` !== size) {
-        size = `${w}x${h}`
-        const dpr = fitCanvas(c, w, h)
+      if (`${w}x${h}${power.light}` !== size) {
+        size = `${w}x${h}${power.light}`
+        const dpr = fitCanvas(c, w, h, power.light ? 1 : 2)
         g.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
       g.clearRect(0, 0, w, h)

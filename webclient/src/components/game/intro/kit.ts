@@ -64,8 +64,8 @@ export function goldStroke(g: CanvasRenderingContext2D, x: number, y: number, r:
 }
 
 /** A canvas filling its parent at the screen's pixel density (at most 2). */
-export function fitCanvas(c: HTMLCanvasElement, w: number, h: number) {
-  const dpr = Math.min(2, devicePixelRatio || 1)
+export function fitCanvas(c: HTMLCanvasElement, w: number, h: number, most = 2) {
+  const dpr = Math.min(most, devicePixelRatio || 1)
   c.width = Math.round(w * dpr)
   c.height = Math.round(h * dpr)
   return dpr

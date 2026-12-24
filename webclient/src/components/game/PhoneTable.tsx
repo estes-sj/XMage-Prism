@@ -1,3 +1,4 @@
+import { useWakeLock } from '../../lib/useWakeLock'
 import { useAsking, useDock, useSeatLook } from '../../lib/seatLook'
 import { seasonOf } from '../../lib/season'
 import { useSettings } from '../../lib/useSettings'
@@ -58,6 +59,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const seatColor = useSeatColor()
   const seatLook = useSeatLook()
   const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
+  useWakeLock(!game.over && !game.replay)
   const [log, setLog] = useState(false)
   // a swipe across the opponents' half looks at the next board
   const swipe = useRef<{ x: number; y: number } | null>(null)

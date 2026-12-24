@@ -3,7 +3,7 @@ import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
-import { motionOn, useFx } from '../../lib/fx/useFx'
+import { calmOn, motionOn, useFx } from '../../lib/fx/useFx'
 import { sfxBus } from '../../lib/sounds'
 import { imageCandidates } from '../../images/resolver'
 import type { Player } from '../../protocol/dto'
@@ -113,6 +113,8 @@ export function GameIntro() {
       sub: [n > 2 ? `${n} players` : cmd ? 'Commander' : '', life ? `${life} life each` : ''].filter(Boolean).join(', '),
       speed: speed || 1,
       veiled: veiled.current,
+      // the whole roll call once a visit, then only the strike with everybody in place
+      short: played.size > 0 || calmOn(),
       sound: sfxBus(),
       // the natural end: then your opening hand is dealt
       done: () => {

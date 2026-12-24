@@ -121,6 +121,7 @@ export function GameSection() {
             <div className="pick-field" data-testid="forget-answers">
               <span>Answers this game remembers</span>
               <div className="row wrap">
+                <button className="small" onClick={() => void act('REQUEST_AUTO_ANSWER_RESET_ALL', null, true)}>Forget yes and no answers</button>
                 <button className="small" onClick={() => void act('TRIGGER_AUTO_ORDER_RESET_ALL', null, true)}>Forget the order of triggers</button>
                 <button className="small" onClick={() => void act('RESET_AUTO_SELECT_REPLACEMENT_EFFECTS', null, true)}>Forget replacement effects</button>
               </div>
@@ -448,11 +449,33 @@ function FramePicker() {
   )
 }
 
+/** How much moves on the table: all of it, only what explains the game, or nothing. */
+function MotionPick() {
+  const { animations, calm } = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  const reduced = useReducedMotion()
+  const on = !animations ? 'off' : calm ? 'calm' : 'full'
+  const hints = { full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
+  return (
+    <div className="pick-field">
+      <span>Animations</span>
+      <div className="row wrap" role="group" aria-label="Animations" aria-describedby={reduced ? 'motion-override' : undefined}>
+        {(['full', 'calm', 'off'] as const).map((m) => (
+          <button key={m} className={`small ${on === m ? 'on' : ''}`} aria-pressed={on === m} onClick={() => setUi({ animations: m !== 'off', calm: m === 'calm' })} data-testid={`motion-${m}`}>
+            {m[0].toUpperCase() + m.slice(1)}
+          </button>
+        ))}
+      </div>
+      <p className="muted small-text">{hints[on]}</p>
+    </div>
+  )
+}
+
 /** What makes the page easier to read and calmer to watch, gathered in one place: some of it is on the other pages too. */
 export function ComfortSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
-  const row = (key: 'contrast' | 'cleanChat' | 'choiceMarks' | 'animations' | 'screenShake', name: string, hint: string, disabled = false) => (
+  const row = (key: 'contrast' | 'cleanChat' | 'choiceMarks' | 'screenShake', name: string, hint: string, disabled = false) => (
     <label className="check-row">
       <input type="checkbox" checked={ui[key]} disabled={disabled} onChange={() => setUi({ [key]: !ui[key] })} data-testid={`comfort-${key}`} />
       <span>
@@ -476,8 +499,8 @@ export function ComfortSection() {
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
       {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
       {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
-      {row('animations', 'Animations', 'Off, cards change place at once and nothing flies across the table.')}
-      {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations)}
+      <MotionPick />
+      {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations || ui.calm)}
       <div className="pick-field">
         <span>Card size</span>
         <span className="muted small-text">On the Board page for the table, and on the Look page for your hand. Point at any card, or press and hold it, to read it large.</span>
@@ -496,16 +519,10 @@ export function MotionSoundSection() {
   const [refused, setRefused] = useState(false)
   return (
     <div className="settings-col">
-          <label className="check-row">
-            <input type="checkbox" checked={ui.animations} onChange={() => setUi({ animations: !ui.animations })} data-testid="animations" aria-describedby={reduced ? 'motion-override' : undefined} />
-            <span>
-              Animate casts, arrivals, counters and combat
-              <small>Your system's reduced motion setting turns them off too. They never hold up a question.</small>
-            </span>
-          </label>
+          <MotionPick />
           {reduced && (
             <p className="settings-note" id="motion-override" role="status" data-testid="motion-override">
-              Your system asks for reduced motion, so nothing animates and the table does not shake. Your choices here are kept for when that is turned off.
+              Your system asks for reduced motion, so cards only fade in and the table does not shake. Your choices here are kept for when that is turned off.
             </p>
           )}
           <div className="pick-field">
@@ -519,14 +536,14 @@ export function MotionSoundSection() {
             </div>
           </div>
           <label className="check-row">
-            <input type="checkbox" checked={ui.screenShake} disabled={!moving} onChange={() => setUi({ screenShake: !ui.screenShake })} data-testid="screen-shake" />
+            <input type="checkbox" checked={ui.screenShake} disabled={!moving || ui.calm} onChange={() => setUi({ screenShake: !ui.screenShake })} data-testid="screen-shake" />
             <span>
               Screen shake
               <small>The table shakes on a board wipe, a big hit to you and a player knocked out.</small>
             </span>
           </label>
           <label className="check-row">
-            <input type="checkbox" checked={ui.restKeywords} disabled={!moving} onChange={() => setUi({ restKeywords: !ui.restKeywords })} data-testid="rest-keywords" />
+            <input type="checkbox" checked={ui.restKeywords} disabled={!moving || ui.calm} onChange={() => setUi({ restKeywords: !ui.restKeywords })} data-testid="rest-keywords" />
             <span>
               Show keywords on cards at rest
               <small>On the flat board fliers float, hexproof shimmers and indestructible gleams, faintly.</small>

@@ -1,6 +1,6 @@
 import { TOUCH } from '../../lib/touch'
 import { promptText } from '../../lib/plainWords'
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { fitInView } from '../../lib/fitInView'
 import type { Card, GameEvent, Prompt } from '../../protocol/messages'
 import { amountAnswer } from '../../lib/amounts'
@@ -9,6 +9,9 @@ import { ManaSymbol, plain, Rich, WithSymbols } from '../../lib/richText'
 import { useElementSize } from '../../lib/useElementSize'
 import { useStore } from '../../state/store'
 import { CardImage } from '../CardImage'
+import { MenuButton } from '../MenuButton'
+import { motionOn } from '../../lib/fx/useFx'
+import { fxIdle } from './FxOverlay'
 import { CardTile } from '../CardTile'
 import { TYPE_ORDER } from '../../lib/deckModel'
 import { AskMarks, AskPanel, useAskBusy, useAskMarks, useReach, type AskMark } from './Ask'
@@ -22,6 +25,22 @@ import { useSettings, type HandSort } from '../../lib/useSettings'
  * The questions that need more than a click on the table: lists of cards, choices, numbers, piles, yes or no. Each is
  * one panel beside the table (Ask.tsx).
  */
+/** The card that asks lands on the stack before its question opens: false while one flies, for at most 0.3 seconds. */
+function useLanded(question: number) {
+  const [landed, setLanded] = useState(question)
+  useLayoutEffect(() => {
+    if (!motionOn() || fxIdle()) return setLanded(question)
+    const start = performance.now()
+    const look = setInterval(() => {
+      if (!fxIdle() && performance.now() - start < 300) return
+      clearInterval(look)
+      setLanded(question)
+    }, 30)
+    return () => clearInterval(look)
+  }, [question])
+  return landed === question
+}
+
 export function PromptDialogs() {
   const prompt = useStore((s) => (s.game?.watching || s.game?.replay ? null : s.game?.prompt))
   // while several picks go out one by one, the panel they were made in stays
@@ -29,7 +48,8 @@ export function PromptDialogs() {
   const last = useRef<{ prompt: Prompt | null; key: number }>({ prompt: null, key: 0 })
   if (!busy && last.current.prompt !== (prompt ?? null)) last.current = { prompt: prompt ?? null, key: last.current.key + 1 }
   const shown = last.current.prompt
-  const dialog = shown ? promptDialog(shown) : null
+  const landed = useLanded(last.current.key)
+  const dialog = shown && landed ? promptDialog(shown) : null
   return dialog && (
     <div className="ask-slot" key={last.current.key} inert={busy}>
       {dialog}
@@ -741,6 +761,14 @@ function YesNoDialog({ event }: { event: GameEvent }) {
   const pay = /^Pay ((?:\{[^}]+\})+)\?/.exec(plain(text))?.[1]
   const yes = event.options?.['UI.left.btn.text'] ?? (pay ? `Pay ${pay}` : 'Yes')
   const no = event.options?.['UI.right.btn.text'] ?? (pay ? 'Don’t pay' : 'No')
+  const act = useStore((s) => s.playerAction)
+  // the engine keeps these answers for the rest of the game, under the ability that asks or under the bare question
+  const words = event.options?.autoAnswerMessage
+  const asker = event.options?.originalId
+  const always = async (answer: boolean, thisOne: boolean) => {
+    await act(`REQUEST_AUTO_ANSWER_${thisOne ? 'ID' : 'TEXT'}_${answer ? 'YES' : 'NO'}`, thisOne ? `${asker}#${words}` : String(words), true)
+    await answerBoolean(answer)
+  }
   // a spell that asks about another one (Mana Leak): both in view
   const under = game?.stack.find((c) => card !== c && card?.targets?.includes(c.id)) ?? null
   return (
@@ -758,6 +786,25 @@ function YesNoDialog({ event }: { event: GameEvent }) {
           <button className="ask-no" onClick={() => void answerBoolean(false)} data-testid="ask-right">
             <WithSymbols text={no} />
           </button>
+          {words && !/mulligan/i.test(plain(text)) && (
+            <MenuButton className="ask-always" label="Always give the same answer" testId="ask-always" face="▾">
+              {(close) => (
+                <>
+                  {[...(asker ? [true] : []), false].map((thisOne) => (
+                    <Fragment key={String(thisOne)}>
+                      <div className="menu-sep">{thisOne ? 'Every time this ability asks' : 'Whatever card asks this'}</div>
+                      {[true, false].map((answer) => (
+                        <button key={String(answer)} role="menuitem" onClick={() => (close(), void always(answer, thisOne))} data-testid={`always-${answer ? 'yes' : 'no'}-${thisOne ? 'this' : 'any'}`}>
+                          Always “<WithSymbols text={answer ? yes : no} />”
+                        </button>
+                      ))}
+                    </Fragment>
+                  ))}
+                  <p className="menu-note">Until this game ends. Forget it in Settings, Game.</p>
+                </>
+              )}
+            </MenuButton>
+          )}
         </>
       }
     />

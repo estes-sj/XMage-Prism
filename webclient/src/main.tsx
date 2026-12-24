@@ -40,7 +40,14 @@ useSettings.subscribe((s) => {
 })
 // data-motion="on" when things may move (the Animations setting, and no reduced motion asked by the system): new CSS motion keys off it
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const applyMotion = () => (document.documentElement.dataset.motion = useSettings.getState().ui.animations && !reduced.matches ? 'on' : 'off')
+const applyMotion = () => {
+  const { animations, calm } = useSettings.getState().ui
+  const root = document.documentElement
+  root.dataset.motion = animations && !reduced.matches ? 'on' : 'off'
+  root.toggleAttribute('data-calm', calm)
+  // reduced motion asked by the system: what changed fades in, where it would jump (motion.css)
+  root.toggleAttribute('data-fade', animations && reduced.matches)
+}
 applyMotion()
 useSettings.subscribe(applyMotion)
 const applyComfort = () => {
