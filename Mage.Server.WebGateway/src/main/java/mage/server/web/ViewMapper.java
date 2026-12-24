@@ -643,9 +643,9 @@ final class ViewMapper {
         }
     }
 
-    static Dto.RoomUser roomUser(UsersView u) {
+    static Dto.RoomUser roomUser(UsersView u, long idleSecs) {
         return new Dto.RoomUser(u.getUserName(), u.getFlagName(), u.getMatchHistory(), u.getMatchQuitRatio(), u.getInfoGames(),
-                u.getInfoPing(), u.getGeneralRating(), u.getConstructedRating(), u.getLimitedRating());
+                u.getInfoPing(), u.getGeneralRating(), u.getConstructedRating(), u.getLimitedRating(), idleSecs);
     }
 
     static Dto.FinishedMatch finishedMatch(MatchView m) {
