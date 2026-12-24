@@ -45,6 +45,12 @@ export const optionIds = (prompt: Pick<Prompt, 'event'>, key: string): string[] 
 /** The targets already picked in a multi-target prompt. */
 export const chosenTargets = (prompt: Pick<Prompt, 'event'>) => optionIds(prompt, 'chosenTargets')
 
+/** What the one button that ends an optional choice says. The engine sends "Done" along once enough is picked, which may be nothing. */
+export const stopLabel = (prompt: Pick<Prompt, 'event'>) => {
+  const enough = prompt.event.options?.['UI.right.btn.text']
+  return !enough ? 'Cancel' : enough === 'Done' && chosenTargets(prompt).length === 0 ? 'Choose none' : enough
+}
+
 /** The cards of a card list that may be picked (a library search for basic lands), when the engine names them. */
 export const possibleTargets = (prompt: Pick<Prompt, 'event'>) => optionIds(prompt, 'possibleTargets')
 

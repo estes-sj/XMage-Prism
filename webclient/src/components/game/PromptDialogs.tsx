@@ -11,7 +11,7 @@ import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
 import { TYPE_ORDER } from '../../lib/deckModel'
 import { COMPARE } from './Hand'
-import { chosenTargets, possibleTargets, wantedFirst } from './interaction'
+import { chosenTargets, possibleTargets, stopLabel, wantedFirst } from './interaction'
 import { Modal } from './Modal'
 import { isLoopQuestion } from '../../lib/chain'
 import { useSettings, type HandSort } from '../../lib/useSettings'
@@ -225,13 +225,10 @@ function CardListDialog({ event }: { event: GameEvent }) {
         <>
           {abilities && <span className="muted hint">{cards.length} abilities, identical ones are grouped. Use Order{TOUCH ? '' : ', or right-click one,'} to order it automatically.</span>}
           {optional && (
-            <>
-              {/* false, as the original sends: a true was left over and passed priority once the list closed */}
-              <button className="primary" onClick={() => void answerBoolean(false)}>
-                Done
-              </button>
-              <button onClick={() => void answerBoolean(false)}>Cancel</button>
-            </>
+            // false, as the original sends: a true was left over and passed priority once the list closed
+            <button className="primary" onClick={() => void answerBoolean(false)}>
+              {stopLabel({ event })}
+            </button>
           )}
         </>
       }

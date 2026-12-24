@@ -8,10 +8,14 @@ import { SavedBoards } from './SavedBoards'
 import { fitInView } from '../../lib/fitInView'
 import { Modal } from './Modal'
 
-/** The original's right-click menu on a player panel: toggles, resets, rollback, hand and sideboard, concede. */
+/** by how many turns before this one */
+const ROLLBACKS = ['To the start of this turn', 'To the start of the previous turn', 'This turn and the 2 before it', 'This turn and the 3 before it']
+
+/** The original's right-click menu on a player panel: rollback, hand and sideboard, concede. Its mana switches and resets are in Settings, Game. */
 export function GameMenu() {
   const [open, setOpen] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [back, setBack] = useState(0)
   // our own dialog, not window.confirm: a desktop shell or a blocked-dialogs tab shows nothing and answers no
   const [ask, setAsk] = useState<{ title: string; text: string; yes: string; danger?: boolean; run: () => void } | null>(null)
   // a load that went through (or failed) closes the dialog, the notice at the bottom says how it went
@@ -67,12 +71,6 @@ export function GameMenu() {
       {label}
     </button>
   )
-  const rollbacks: [string, number][] = [
-    ['To the start of the current turn', 0],
-    ['To the start of the previous turn', 1],
-    ['The current turn and the 2 turns before', 2],
-    ['The current turn and the 3 turns before', 3],
-  ]
 
   return (
     <div className="game-menu" ref={ref}>
@@ -96,23 +94,19 @@ export function GameMenu() {
               <button className="menu-item" onClick={() => (setOpen(false), usePointing.setState({ once: true }))} data-testid="point-once">
                 Point at a card, for everyone
               </button>
-              <div className="menu-sep">Mana</div>
-              {check('Tap lands to pay automatically', ui.autoTapLands, () => setUi({ autoTapLands: !ui.autoTapLands }))}
-              {check('Pay from the mana pool automatically', engine.autoPayMana, () => toggle('autoPayMana', 'MANA_AUTO_PAYMENT_ON', 'MANA_AUTO_PAYMENT_OFF'))}
-              {check('Only pay automatically when there is one way to pay', engine.autoPayOnlyWhenOneChoice, () =>
-                toggle('autoPayOnlyWhenOneChoice', 'MANA_AUTO_PAYMENT_RESTRICTED_ON', 'MANA_AUTO_PAYMENT_RESTRICTED_OFF'),
-              )}
-              {check('Use the first mana ability when tapping lands', engine.useFirstManaAbility, () => toggle('useFirstManaAbility', 'USE_FIRST_MANA_ABILITY_ON', 'USE_FIRST_MANA_ABILITY_OFF'))}
-              <div className="menu-sep">Automatic answers</div>
-              <button className="menu-item" onClick={() => send('RESET_AUTO_SELECT_REPLACEMENT_EFFECTS')}>Replacement effects: forget my choices</button>
-              <button className="menu-item" onClick={() => send('TRIGGER_AUTO_ORDER_RESET_ALL')}>Triggered abilities: forget the stack order</button>
-              <button className="menu-item" onClick={() => send('REQUEST_AUTO_ANSWER_RESET_ALL')}>Yes or no questions: forget my answers</button>
               <div className="menu-sep">Rollback, if every player agrees</div>
-              {rollbacks.map(([label, turns]) => (
-                <button key={turns} className="menu-item" onClick={() => send('ROLLBACK_TURNS', turns)}>
-                  {label}
+              <div className="menu-item menu-pick">
+                <select value={back} onChange={(e) => setBack(Number(e.target.value))} aria-label="How far back">
+                  {ROLLBACKS.map((label, turns) => (
+                    <option key={turns} value={turns}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <button className="small" onClick={() => send('ROLLBACK_TURNS', back)} data-testid="rollback">
+                  Ask to go back
                 </button>
-              ))}
+              </div>
               {/* saved boards are kept by this server, not by another XMage server */}
               {!remote && (
                 <button className="menu-item" onClick={() => (setOpen(false), setSaved(true))} data-testid="saved-boards-open">
@@ -164,7 +158,8 @@ export function GameMenu() {
                 View {p.you ? 'my' : `${p.name}’s`} sideboard
               </button>
             ))}
-          <div className="menu-sep" />
+          {/* always in sight at the foot of the menu, however short the screen */}
+          <div className="menu-foot">
           {watching ? (
             <button className="menu-item danger" onClick={() => (setOpen(false), setAsk({ title: 'Stop watching', text: 'Stop watching this game?', yes: 'Stop watching', run: () => void stopWatching() }))}>
               Stop watching
@@ -179,6 +174,7 @@ export function GameMenu() {
               </button>
             </>
           )}
+          </div>
         </div>
       )}
       {ask && (

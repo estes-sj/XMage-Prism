@@ -1,3 +1,4 @@
+import { TOUCH } from '../../../lib/touch'
 import { scheduleMade } from '../../../lib/sounds'
 import { MANA, TAU, clamp, eBack, eIn, eIO, eOut, fadeOut, fitCanvas, goldStroke, lerp, makeRunes, mixer, pr, seeded, drawRune, timeline } from './kit'
 
@@ -78,7 +79,7 @@ export function runIntro(host: HTMLElement, o: IntroOptions) {
   host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><div class="gi-cards"></div><canvas class="gi-facets"></canvas><div class="gi-seals"></div>
     <div class="gi-spot"><b></b><span></span></div>
     <div class="gi-mid"><div class="gi-vs"><span></span><span class="sh" aria-hidden="true"></span></div><div class="gi-sub"></div></div></div>
-    <canvas class="gi-grain"></canvas><div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">Click to skip</div>`
+    <canvas class="gi-grain"></canvas><div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">${TOUCH ? 'Tap' : 'Click'} to skip</div>`
   const q = <E extends HTMLElement>(s: string) => host.querySelector(s) as E
   const cam = q<HTMLDivElement>('.gi-cam')
   const fx = q<HTMLCanvasElement>('.gi-fx')

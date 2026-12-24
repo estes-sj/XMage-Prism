@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game, Prompt } from '../../protocol/messages'
-import { canBlockAny, cardInteraction, possibleTargets, wantedFirst } from './interaction'
+import { canBlockAny, cardInteraction, possibleTargets, wantedFirst, stopLabel } from './interaction'
 
 const card = (id: string, name: string, rules: string[] = []) => ({ id, name, rules }) as unknown as Card
 const game = (attacker: Card, blockers: Card[] = []) =>
@@ -58,6 +58,16 @@ describe('taking an attacker back', () => {
     expect(cardInteraction(prompt, bear, true, 'DECLARE_ATTACKERS')).toEqual({ highlight: 'select', uuid: a })
     expect(cardInteraction(prompt, bear, false, 'DECLARE_ATTACKERS')).toBeNull()
     expect(cardInteraction(prompt, bear, true, 'DECLARE_BLOCKERS')).toBeNull()
+  })
+})
+
+describe('ending an optional choice', () => {
+  const label = (options: Record<string, string>) => stopLabel({ event: { options } } as unknown as Prompt)
+  it('says what the press does', () => {
+    expect(label({})).toBe('Cancel')
+    expect(label({ 'UI.right.btn.text': 'Done' })).toBe('Choose none')
+    expect(label({ 'UI.right.btn.text': 'Done', chosenTargets: '[00000000-0000-4000-8000-000000000001]' })).toBe('Done')
+    expect(label({ 'UI.right.btn.text': 'No blockers' })).toBe('No blockers')
   })
 })
 

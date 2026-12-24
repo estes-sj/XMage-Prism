@@ -18,6 +18,16 @@ function useQuery(query: string): boolean {
   )
 }
 
+/** True while the window has no room for the side column (game.css): the stack and the log float over the table instead. */
+export function useNarrowScreen(): boolean {
+  return useQuery('(max-width: 1000px)')
+}
+
+/** True while the side column is at its narrowest. */
+export function useTightColumn(): boolean {
+  return useQuery('(min-width: 1001px) and (max-width: 1240px)')
+}
+
 /** True while the screen is a phone held sideways; follows a turn of the phone. */
 export function useShortScreen(): boolean {
   return useQuery(SHORT_QUERY)

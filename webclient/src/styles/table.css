@@ -380,7 +380,7 @@
 .arrow-group {
   transition: opacity 0.15s;
 }
-.arrow-group.faded {
+.arrow-group.faded:not(.pointed) {
   opacity: 0.18;
 }
 /* the pointed or focused stack entry's arrows stand out */
@@ -389,6 +389,13 @@
 }
 .arrow-group .arrow {
   stroke: var(--c);
+}
+/* thin while nothing asks about them, so they do not cover the table; whole for the card or stack entry pointed at */
+.arrow-group:not(.lit-src, .pointed, .proposed) {
+  opacity: 0.62;
+}
+.arrow-group:not(.lit-src, .pointed, .proposed) .arrow {
+  stroke-width: 2;
 }
 .arrow-group .head {
   fill: var(--c);
@@ -498,6 +505,7 @@
   margin: 0;
   padding: 8px 8px 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .stack-panel .stack-item {
@@ -1292,4 +1300,51 @@ button.pile:focus-visible .pile-cards {
 }
 .board-verb {
   font-weight: 600;
+}
+
+/* the side column at its narrowest: a smaller picture with the kind on its own line, and the text under both */
+@media (min-width: 1001px) and (max-width: 1240px) {
+  .stack-panel .stack-item.next {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 4px 10px;
+  }
+  .stack-item.next .stack-art {
+    grid-area: 1 / 1 / span 2;
+    width: 72px;
+  }
+  .stack-item.next .stack-art .card-tile {
+    zoom: 0.692;
+  }
+  .stack-item.next .stack-body {
+    display: contents;
+  }
+  .stack-item.next .stack-owner {
+    flex-wrap: wrap;
+  }
+  .stack-item.next .stack-owner .stack-kind {
+    flex-basis: 100%;
+  }
+  .stack-item.next :is(.stack-text, .stack-targets, .stack-next) {
+    grid-column: 1 / -1;
+  }
+}
+/* a narrow bar: the question first, so the parts said elsewhere give way */
+@media (min-width: 1001px) and (max-width: 1240px) {
+  .game .dock .prompt .prompt-buttons {
+    min-width: 0;
+  }
+  .dock .prompt :is(.auto-pass .wide, .prompt-buttons kbd),
+  .dock .prompt .turn-chip:not(.start) {
+    display: none;
+  }
+}
+.sidebar .log-panel .tabs {
+  padding-right: 6px;
+}
+.sidebar .log-panel .tabs > .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
 }

@@ -88,6 +88,17 @@ describe('diffGame', () => {
     expect(events).toContainEqual({ kind: 'life', playerId: them.id, delta: -3, life: them.life, you: false, combat: false })
   })
 
+  it('gives a wipe the look of the spell that resolved an update earlier', () => {
+    const cast = clone(base)
+    cast.stack = [{ ...base.hand[0], id: 'wrath', name: 'Anger of the Gods', types: ['Sorcery'], colors: ['R'], rules: ['{this} deals 3 damage to each creature.'], targets: [] }]
+    const left = clone(cast)
+    left.stack = []
+    expect(kinds(diffGame(cast, left))).toEqual(['resolve'])
+    const swept = clone(left)
+    for (const p of swept.players) p.battlefield = []
+    expect(diffGame(left, swept).find((e) => e.kind === 'wipe')).toMatchObject({ as: 'fire' })
+  })
+
   it('turns many permanents leaving at once into one wipe, tokens included, so a full board still plays', () => {
     const next = clone(base)
     const gone = next.players.flatMap((p) => {

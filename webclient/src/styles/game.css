@@ -394,7 +394,7 @@ button.chip.action:hover {
   background: #000c;
   border: 1px solid #e8742a;
   color: #f3d2b4;
-  font: 600 clamp(8px, 9cqi, 13px) / 1.4 var(--ui);
+  font: 600 clamp(11px, 9cqi, 13px) / 1.4 var(--ui);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -557,7 +557,7 @@ button.chip.action:hover {
   background: linear-gradient(160deg, #262e37, #1a2027);
   color: var(--text);
   overflow: hidden;
-  font-size: max(8px, 7.2cqw);
+  font-size: max(11px, 7.2cqw);
   line-height: 1.22;
 }
 .card-face.tint-W {
@@ -1354,13 +1354,6 @@ button.chip.action:hover {
 .row-field select {
   width: 160px;
 }
-.bracket-checks {
-  display: flex;
-  gap: 10px;
-}
-.row-field .bracket-checks input {
-  width: auto;
-}
 .pile-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1472,7 +1465,7 @@ button.chip.action:hover {
   border-radius: var(--card-radius);
   background: #14181d;
   overflow: hidden;
-  font-size: max(8px, 7.4cqw);
+  font-size: max(11px, 7.4cqw);
   line-height: 1.22;
 }
 .ability-art {
@@ -1831,6 +1824,20 @@ button.chip.action:hover {
 }
 .menu-item.danger {
   color: #ff9a8a;
+}
+.menu-foot {
+  position: sticky;
+  bottom: -6px;
+  flex: none;
+  display: grid;
+  margin: 6px -6px -6px;
+  padding: 6px;
+  border-top: 1px solid #ffffff1c;
+  background: inherit;
+}
+.menu-pick select {
+  flex: 1;
+  min-width: 0;
 }
 .menu-check {
   width: 1em;
@@ -2421,7 +2428,7 @@ button.icon-btn.view-toggle {
   padding: 10cqw 5cqw 3cqw;
   border-radius: 0 0 var(--card-radius) var(--card-radius);
   background: linear-gradient(transparent, #000d);
-  font: 600 max(9px, 9cqw) / 1.2 var(--ui);
+  font: 600 max(11px, 9cqw) / 1.2 var(--ui);
   color: #fff;
   white-space: nowrap;
   overflow: hidden;

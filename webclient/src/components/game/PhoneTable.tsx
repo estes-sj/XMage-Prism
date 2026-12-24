@@ -10,6 +10,7 @@ import { useSeatColor } from '../../lib/seats'
 import { Rich } from '../../lib/richText'
 import { CardTile, type Highlight } from '../CardTile'
 import { GearIcon } from '../icons'
+import { cardsMove } from './ArrowsOverlay'
 import { Battlefield } from './Battlefield'
 import { GameMenu } from './GameMenu'
 import { LogPanel } from './LogPanel'
@@ -55,14 +56,6 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
   const seatLook = useSeatLook()
   const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
   const [log, setLog] = useState(false)
-  // the stack is a slim strip until it is pressed, or until the question is about something on it
-  const [stackOpen, setStackOpen] = useState(false)
-  const stack = state.stack ?? []
-  const asked = !!game.prompt?.event.targets?.some((id) => stack.some((c) => c.id === id))
-  const unfolded = stackOpen || asked
-  useEffect(() => {
-    if (!stack.length) setStackOpen(false)
-  }, [stack.length])
   // a swipe across the opponents' half looks at the next board
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const turnTo = (by: number) => {
@@ -70,15 +63,6 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
     const to = opponents[(at + by + opponents.length) % opponents.length]
     if (to) pick(to.id)
   }
-  // where the stack box was dragged to, from its place in the corner; kept for the rest of the game
-  const [stackAt, setStackAt] = useState({ x: 0, y: 0 })
-  const stackDrag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
-  const stackBox = useRef<HTMLDivElement>(null)
-  // a dragged box that grew (unfolded, a new spell) past the bottom of the screen moves back up
-  useLayoutEffect(() => {
-    const r = stackBox.current?.getBoundingClientRect()
-    if (r && stackAt.y > 0 && r.bottom > innerHeight) setStackAt((at) => ({ ...at, y: Math.max(0, at.y - (r.bottom - innerHeight)) }))
-  })
   const split = useSettings((s) => s.ui.boardSplit)
   const [stops, setStops] = useState(false)
   // a skip running (to the next turn, or the client's own Skip stack): arrows run into the button
@@ -114,9 +98,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           {active && !active.you && <span className="sr-only"> · {active.name}’s turn</span>}
         </div>
         <button className={`ph-icon ${log ? 'on' : ''}`} aria-label="Log and chat" aria-expanded={log} onClick={() => setLog(!log)} data-testid="ph-log">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-            <path d="M5 5h14v10H9l-4 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-          </svg>
+          <LogIcon />
         </button>
         <button className="ph-icon" aria-label="Settings" onClick={() => setSettingsOpen(true)} data-testid="settings-button">
           <GearIcon size={17} />
@@ -187,6 +169,36 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
         </div>
       </footer>
 
+      <FloatingStack />
+      {log && <LogSheet close={() => setLog(false)} />}
+    </>
+  )
+}
+
+/** The stack over the table where there is no side column: a slim strip, or a box to drag about once it is opened. */
+export function FloatingStack() {
+  const game = useStore((s) => s.game)
+  // the stack is a slim strip until it is pressed, or until the question is about something on it
+  const [stackOpen, setStackOpen] = useState(false)
+  const stack = game?.state?.stack ?? []
+  const asked = !!game?.prompt?.event.targets?.some((id) => stack.some((c) => c.id === id))
+  const unfolded = stackOpen || asked
+  useEffect(() => {
+    if (!stack.length) setStackOpen(false)
+  }, [stack.length])
+  // where the stack box was dragged to, from its place in the corner; kept for the rest of the game
+  const [stackAt, setStackAt] = useState({ x: 0, y: 0 })
+  const stackDrag = useRef<{ px: number; py: number; x: number; y: number; box: DOMRect } | null>(null)
+  const stackBox = useRef<HTMLDivElement>(null)
+  // a dragged box that grew (unfolded, a new spell) past the bottom of the screen moves back up
+  useLayoutEffect(() => {
+    const r = stackBox.current?.getBoundingClientRect()
+    if (r && stackAt.y > 0 && r.bottom > innerHeight) setStackAt((at) => ({ ...at, y: Math.max(0, at.y - (r.bottom - innerHeight)) }))
+  })
+  // its arrows follow it when it opens, folds or is dragged
+  useEffect(() => cardsMove(250), [unfolded, stackAt])
+  return (
+    <>
       {stack.length > 0 && !unfolded && <StackStrip stack={stack} open={() => setStackOpen(true)} />}
       {stack.length > 0 && unfolded && (
         <div
@@ -216,17 +228,27 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
           <StackPanel />
         </div>
       )}
-      {log && (
-        <aside className="ph-log" aria-label="Log and chat">
-          <button className="ph-icon ph-log-close" aria-label="Close the log" onClick={() => setLog(false)}>
-            ×
-          </button>
-          <LogPanel />
-        </aside>
-      )}
     </>
   )
 }
+
+/** The log and chat as a sheet over the table, where there is no side column. */
+export function LogSheet({ close }: { close: () => void }) {
+  return (
+    <aside className="ph-log" aria-label="Log and chat">
+      <button className="ph-icon ph-log-close" aria-label="Close the log" onClick={close}>
+        ×
+      </button>
+      <LogPanel />
+    </aside>
+  )
+}
+
+export const LogIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M5 5h14v10H9l-4 4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+)
 
 /** The stack as one line: what resolves next, what it aims at, and how many wait under it. A press opens it. */
 function StackStrip({ stack, open }: { stack: Card[]; open: () => void }) {

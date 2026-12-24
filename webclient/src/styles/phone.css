@@ -1286,3 +1286,29 @@
     overflow-x: visible;
   }
 }
+
+/* a window without room for the side column (an upright tablet): the phone's stack strip and log sheet over the usual board */
+.narrow-side {
+  --ph-z: 1.2;
+  display: contents;
+}
+.narrow-side .ph-strip {
+  top: 52px;
+  right: 8px;
+  max-width: 232px;
+}
+@media (max-width: 1000px) {
+  .game.board:not(.phone) .skip-bar {
+    align-self: flex-start;
+  }
+}
+/* opened, it rises over your own board */
+.narrow-side .ph-stack {
+  top: auto;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  max-height: 45vh;
+}
+.narrow-side .ph-log {
+  top: 36px;
+}

@@ -12,6 +12,8 @@ import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
 import { useStore } from '../../state/store'
 import type { Player } from '../../protocol/messages'
+import { MenuButton } from '../MenuButton'
+import { useTightColumn } from '../../lib/useShortScreen'
 import { CollapseIcon, ExpandIcon } from '../icons'
 import { ChatText } from '../ChatText'
 import { PlayerName } from '../PlayerName'
@@ -156,6 +158,9 @@ export function LogPanel() {
     )
   }
 
+  // four tabs fill a narrow column: the panel's own buttons share one
+  const squeezed = useTightColumn() && tabs.length > 3
+
   const chatKeys = stableKeys(chat, (m) => `${m.time}|${m.username}|${m.message}`)
   let body: ReactNode = null
   if (shown === 'log' && !log.length)
@@ -222,6 +227,26 @@ export function LogPanel() {
           </button>
         ))}
         </div>
+        {squeezed ? (
+          <MenuButton className="icon-btn log-more" label="More" testId="log-more" face="⋯">
+            {(close) => (
+              <>
+                {shown === 'log' && (
+                  <button role="menuitem" onClick={() => (close(), setUi({ logStyle: style === 'visual' ? 'text' : 'visual' }))}>
+                    {style === 'visual' ? 'Show the log as the engine writes it' : 'Show the log with icons'}
+                  </button>
+                )}
+                <button role="menuitem" onClick={() => (close(), setExpanded(!expanded))}>
+                  {expanded ? 'Give the stack its place back' : 'Let the log take the whole column'}
+                </button>
+                <button role="menuitem" onClick={() => (close(), setUi({ logFolded: !folded }))}>
+                  {folded ? 'Open the log' : 'Fold the log to one line'}
+                </button>
+              </>
+            )}
+          </MenuButton>
+        ) : (
+          <>
         {shown === 'log' && (
           <button className="log-style" onClick={() => setUi({ logStyle: style === 'visual' ? 'text' : 'visual' })} title={style === 'visual' ? 'Show the log as the engine writes it' : 'Show the log with icons, card links and times'} data-testid="log-style">
             {style === 'visual' ? 'Text' : 'Visual'}
@@ -249,6 +274,8 @@ export function LogPanel() {
             <path d={folded ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
           </svg>
         </button>
+          </>
+        )}
       </header>
       <div
         className="log-lines"

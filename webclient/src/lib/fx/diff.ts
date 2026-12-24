@@ -167,6 +167,11 @@ const EARLY_STEPS = new Set(['UNTAP', 'UPKEEP', 'DRAW'])
 /** the ways to lose that the life total does not show, by the engine's words for them */
 const LOST = [['poison', '10 or more poison counters'], ['decked', 'drawing from an empty library']] as const
 
+type Resolved = Extract<FxEvent, { kind: 'resolve' }>
+/** the spell that resolved last, kept with the state it led to: what it kills may only leave the table with the next update or two */
+const resolved = new WeakMap<Game, { spell: Resolved; at: number }>()
+const RESOLVED_MS = 1500
+
 export function diffGame(prev: Game | null, next: Game | null, log: string[] = []): FxEvent[] {
   if (!prev || !next) return []
   // the line may come with a table that has not changed, and who won is told after it
@@ -238,6 +243,12 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     out.push({ kind: 'resolve', id: card.id, card, look, mass, targets: card.targets ?? [], to: grave ? 'graveyard' : exile ? 'exile' : 'other', owner: (grave ?? exile)?.id ?? null })
   }
 
+  const kept = resolved.get(prev)
+  const carried = kept && performance.now() - kept.at < RESOLVED_MS ? kept.spell : undefined
+  const latest = out.find((e): e is Resolved => e.kind === 'resolve' && !e.card.ability)
+  if (latest) resolved.set(next, { spell: latest, at: performance.now() })
+  else if (kept && carried) resolved.set(next, kept)
+
   // your hand gives a card a new id too: a card new in it by the same name went back to it
   const newInHand = gone(next.hand, prev.hand)
   for (const [id, { card, player }] of prevField) {
@@ -256,7 +267,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
               ? 'hand'
               : 'other'
     const sacrificed = to === 'graveyard' && said(log, player.name, ` sacrificed ${card.name}`)
-    const cause = to === 'graveyard' && !sacrificed ? causeOf(id, card, prev, next, prevField, out) : undefined
+    const cause = to === 'graveyard' && !sacrificed ? causeOf(id, card, prev, next, prevField, carried ? [...out, carried] : out) : undefined
     out.push({ kind: 'leave', id, card, playerId: player.id, to, ...(sacrificed && { sacrificed }), ...(cause && { cause }) })
   }
 
@@ -384,7 +395,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
       out.push({ kind: 'damage', summary: combatSummary(prev, next, groups), turn: next.turn })
     }
   }
-  return aggregate(out)
+  return aggregate(out, carried)
 }
 
 /** what killed a permanent: combat (deathtouch leaves its own mark), or a spell of this update that burns or destroys */
@@ -439,7 +450,7 @@ function creatureEvents(prev: Game, next: Game, prevField: ReturnType<typeof bat
 }
 
 /** many leaving or many tokens arriving become one event each, which plays even on a full board */
-function aggregate(out: FxEvent[]): FxEvent[] {
+function aggregate(out: FxEvent[], carried?: Resolved): FxEvent[] {
   const strike = out.some((e) => e.kind === 'strike')
   const leaves = out.filter((e): e is Extract<FxEvent, { kind: 'leave' }> => e.kind === 'leave')
   const tokens = out.filter((e): e is Extract<FxEvent, { kind: 'enter' }> => e.kind === 'enter' && e.card.token)
@@ -449,7 +460,7 @@ function aggregate(out: FxEvent[]): FxEvent[] {
   const kept = out.filter((e) => !(wipe && e.kind === 'leave') && !(swarm && e.kind === 'enter' && e.card.token))
   if (wipe) {
     const cards = leaves.map(({ id, card, playerId, to }) => ({ id, card, playerId, to }))
-    const as = strike ? undefined : wipeAs(cards, out.find((e): e is Extract<FxEvent, { kind: 'resolve' }> => e.kind === 'resolve'))
+    const as = strike ? undefined : wipeAs(cards, out.find((e): e is Resolved => e.kind === 'resolve') ?? (carried?.mass ? carried : undefined))
     kept.push({ kind: 'wipe', cards, ...(as && { as }) })
   }
   if (swarm) kept.push({ kind: 'tokens', cards: tokens.map(({ id, card, playerId }) => ({ id, card, playerId })) })

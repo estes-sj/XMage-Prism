@@ -1,11 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { forecast, forecastLine, useFate } from '../../lib/combatForecast'
 import { useSeatAvatar } from '../../lib/seats'
 import { useStore } from '../../state/store'
 import { useSettings } from '../../lib/useSettings'
 import { useUi } from '../../lib/useUi'
-import { plain, Rich } from '../../lib/richText'
-import { optionIds, stepLabel } from './interaction'
+import { plain, Rich, WithSymbols } from '../../lib/richText'
+import { optionIds, stepLabel, stopLabel } from './interaction'
 import { openingKind } from './Opening'
 import { promptText } from '../../lib/plainWords'
 import { isLoopQuestion, repeatable } from '../../lib/chain'
@@ -261,13 +261,13 @@ export function PromptBar() {
   const right = options['UI.right.btn.text']
   // the primary button is always first and the escape button second, whatever the prompt
   // key: the shortcut in useGameKeys that presses this button, shown small beside the label
-  const primary = (label: string, testId: string, answer: () => void, key?: string) => (
+  const primary = (label: ReactNode, testId: string, answer: () => void, key?: string) => (
     <button className="primary" data-testid={testId} disabled={idle} onClick={answer}>
       {label}
       {key && <kbd aria-hidden>{key}</kbd>}
     </button>
   )
-  const secondary = (label: string, answer: () => void, testId?: string, key?: string) => (
+  const secondary = (label: ReactNode, answer: () => void, testId?: string, key?: string) => (
     <button data-testid={testId} disabled={idle} onClick={answer}>
       {label}
       {key && <kbd aria-hidden>{key}</kbd>}
@@ -276,7 +276,10 @@ export function PromptBar() {
   const waitingTitle = game.info ? <Rich html={game.info} /> : 'Waiting…'
   const autoPassBox = (
     <label className="auto-pass" title="Pass priority for you on an opponent's turn. It still stops to declare blockers, or when something is on the stack to respond to.">
-      <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" /> Auto-pass their turn
+      <input type="checkbox" checked={autoPass} onChange={() => setUi({ autoPass: !autoPass })} data-testid="auto-pass" />{' '}
+      <span>
+        Auto-pass<span className="wide"> their turn</span>
+      </span>
     </label>
   )
   if (waitFor)
@@ -339,20 +342,21 @@ export function PromptBar() {
 
         {shown.type === 'GAME_ASK' && !opening && !isLoopQuestion(shown) && (
           <>
-            {primary(left ?? 'Yes', 'ask-left', () => void answerBoolean(true))}
-            {secondary(right ?? 'No', () => void answerBoolean(false), 'ask-right')}
+            {primary(<WithSymbols text={left ?? 'Yes'} />, 'ask-left', () => void answerBoolean(true))}
+            {secondary(<WithSymbols text={right ?? 'No'} />, () => void answerBoolean(false), 'ask-right')}
           </>
         )}
 
         {shown.type === 'GAME_TARGET' && !opening && !(e.cards && e.cards.length > 0) && (
           <>
-            {/* the engine reads Done and Cancel alike here; the original sends false for both, a true was left over and passed priority */}
-            {e.flag === false && primary(right ?? 'Done', 'done', () => void answerBoolean(false), '↵ ␣')}
-            {e.flag === false && secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
+            {/* the engine reads Done and Cancel alike here, so there is one button that says which it is; the original sends
+                false for both, a true was left over and passed priority */}
+            {e.flag === false && right && primary(stopLabel(shown), 'done', () => void answerBoolean(false), '↵ ␣')}
+            {e.flag === false && !right && secondary('Cancel', () => void answerBoolean(false), 'done', 'Esc')}
             {repeatable(shown, state?.stack) ? <RepeatBox /> : e.flag !== false && <span className="prompt-hint">Click a highlighted card or player</span>}
             {e.flag === false && /attacker to block/i.test(e.message ?? '') && (e.targets ?? []).length === 0 && (
               <span className="prompt-hint" data-testid="cannot-block">
-                No attacker can be blocked by this creature. Press Cancel and pick another blocker.
+                No attacker can be blocked by this creature. Press {stopLabel(shown)} and pick another blocker.
               </span>
             )}
           </>

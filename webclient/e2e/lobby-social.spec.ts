@@ -50,7 +50,8 @@ test('lobby chat, watching, hand requests and rollback between two players', asy
   const turnOf = async () => Number(((await a.getByTestId('turn').textContent()) ?? '').match(/Turn (\d+)/)?.[1] ?? 0)
   await playUntil([a, b], async () => (await turnOf()) >= 2 && (await a.locator('.prompt[data-prompt=GAME_SELECT]').count()) > 0, 120_000)
   await a.getByTestId('game-menu-button').click()
-  await a.getByRole('button', { name: 'To the start of the previous turn' }).click()
+  await a.getByLabel('How far back').selectOption('1')
+  await a.getByTestId('rollback').click()
   await expect(b.getByTestId('user-request')).toContainText(/rollback/i, { timeout: 15_000 })
   await b.getByTestId('user-request').getByRole('button', { name: 'Deny' }).click()
 

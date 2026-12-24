@@ -24,6 +24,25 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.9.4',
+    date: '2026-12-24',
+    items: [
+      fix('On a phone, the lock and the bracket of a table no longer cover its name: they have a line of their own'),
+      fix('On an iPhone, tapping a field no longer zooms the page and leaves it hanging off the edge'),
+      fix('Play stays above the tabs on a phone while you scroll, with the game and the deck it starts'),
+      fix('The brackets a table allows are three clear buttons, with a line that says who may join'),
+      fix('On an upright tablet or a narrow window you see the stack, and a button opens the log and chat'),
+      fix('In a narrow window the card on the stack fits its column, and the question beside your buttons is no longer cut off'),
+      fix('Arrows start and end at the edge of a card or portrait, not over a name'),
+      feature('Arrows are thin until you point at a card, then its own stand out'),
+      fix('A choice you may skip has one button that says what it does: Done, Choose none or Cancel'),
+      fix('Mana in the text of an answer shows as symbols'),
+      fix('A board wipe by damage gets its fire also when the creatures leave a moment later'),
+      fix('No text on the table is smaller than 11 pixels'),
+      feature('The game menu is shorter and Concede is always in sight. The mana switches and forgetting remembered answers are in Settings, Game'),
+    ],
+  },
+  {
     version: '0.9.3',
     date: '2026-12-23',
     items: [

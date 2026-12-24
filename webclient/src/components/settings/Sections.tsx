@@ -90,6 +90,8 @@ export function GameSection() {
   const { engine, set, check } = useEngine()
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
+  const playing = useStore((s) => !!s.game && !s.game.watching && !s.game.replay)
+  const act = useStore((s) => s.playerAction)
   return (
     <div className="settings-col">
           <label className="check-row">
@@ -115,6 +117,15 @@ export function GameSection() {
               <option value={2}>Whenever possible</option>
             </select>
           </label>
+          {playing && (
+            <div className="pick-field" data-testid="forget-answers">
+              <span>Answers this game remembers</span>
+              <div className="row wrap">
+                <button className="small" onClick={() => void act('TRIGGER_AUTO_ORDER_RESET_ALL', null, true)}>Forget the order of triggers</button>
+                <button className="small" onClick={() => void act('RESET_AUTO_SELECT_REPLACEMENT_EFFECTS', null, true)}>Forget replacement effects</button>
+              </div>
+            </div>
+          )}
           <p className="muted">These are sent to the server and used for every game you play, on any device that signs in with your name.</p>
     </div>
   )

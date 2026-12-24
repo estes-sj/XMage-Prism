@@ -1,3 +1,4 @@
+import { TOUCH } from '../../../lib/touch'
 import { scheduleMade } from '../../../lib/sounds'
 import { TAU, clamp, eBack, eIn, eIO, eOut, fadeOut, fitCanvas, goldStroke, lerp, makeRunes, mixer, pr, seeded, drawRune, timeline } from './kit'
 import { avatarAt } from './start'
@@ -93,7 +94,7 @@ export function runOutro(host: HTMLElement, o: OutroOptions) {
 
   host.innerHTML = `<div class="gi-cam"><canvas class="gi-fx"></canvas><canvas class="go-crest"></canvas><div class="gi-seals"></div><canvas class="go-fx2"></canvas>
     <div class="go-ttl"><div class="go-rib${steel ? ' steel' : ''}"><span class="go-word">${[...{ won: 'Victory', lost: 'Defeat', draw: 'Draw' }[o.outcome]].map((ch) => `<span>${ch}</span>`).join('')}</span></div><div class="go-who"></div></div></div>
-    <div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">Click to skip</div>`
+    <div class="gi-lb t"></div><div class="gi-lb b"></div><div class="gi-hint">${TOUCH ? 'Tap' : 'Click'} to skip</div>`
   const q = <E extends HTMLElement>(s: string) => host.querySelector(s) as E
   const cam = q<HTMLDivElement>('.gi-cam')
   const fx = q<HTMLCanvasElement>('.gi-fx')
