@@ -1556,6 +1556,38 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
+/* the brackets a table lets in: three joined buttons and a line that says what they do */
+.bracket-rule {
+  display: flex;
+  flex-wrap: wrap;
+}
+.bracket-rule button {
+  flex: 1;
+  min-height: 34px;
+  background: none;
+  border: 1px solid #ffffff24;
+  border-radius: 0;
+}
+.bracket-rule button + button {
+  margin-left: -1px;
+}
+.bracket-rule button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.bracket-rule button:nth-child(3) {
+  border-radius: 0 6px 6px 0;
+}
+.bracket-rule button[aria-pressed='true'] {
+  z-index: 1;
+  border-color: var(--acc-hi);
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc-hi) 12%, transparent);
+}
+.bracket-rule small {
+  flex-basis: 100%;
+  margin-top: 6px;
+  color: var(--muted);
+}
 .gd-seats button.on {
   border-color: var(--acc-hi);
   color: var(--acc-hi);
@@ -1691,9 +1723,10 @@
   top: 8px;
   left: 10px;
   right: 10px;
-  flex-direction: row-reverse;
+  flex-flow: row-reverse wrap;
 }
 .table-card .tc-lock {
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 99px;
   background: #000b;
@@ -2625,6 +2658,9 @@
   color: var(--text-secondary-strong);
 }
 
+.go-text .go-deck {
+  display: none;
+}
 /* ---------- the lobby on a phone held upright: tabs along the bottom, Play in reach of a thumb ---------- */
 .topnav .nav-ico {
   display: none;
@@ -2740,9 +2776,35 @@
   .lobby .ps-deck .mini-curve {
     flex-basis: 100%;
   }
+  /* Play itself stays just above the tabs while the page scrolls under it, so its row is one of the strip's own */
+  .lobby .play-strip {
+    display: flex;
+    flex-direction: column;
+  }
   .lobby .play-strip > .go {
-    padding: 12px 14px 16px;
-    border-top: 1px solid #ffffff12;
+    display: contents;
+  }
+  .lobby .play-strip > .go > * {
+    margin: 10px 14px 0;
+  }
+  .lobby .play-strip > .go > .play {
+    position: sticky;
+    /* counted from the page's own bottom padding, which clears the tabs */
+    bottom: -16px;
+    z-index: 5;
+    flex: none;
+    align-self: stretch;
+    width: auto;
+    max-width: none;
+    margin: 12px 10px;
+    padding-block: 9px;
+    box-shadow: 0 6px 14px #000a;
+  }
+  .go-text .go-deck {
+    display: inline;
+  }
+  .lobby .play-strip > .go > :last-child:not(.play) {
+    margin-bottom: 16px;
   }
 }
 
@@ -2761,13 +2823,16 @@
     background: var(--tc-art, none) center 30% / cover;
     opacity: 1;
   }
-  .lobby .table-card .tc-top {
-    top: 10px;
-    left: auto;
-    right: 10px;
-  }
+  /* the name has a line to itself, its state, lock and brackets stand under it: side by side they ran over the name */
   .lobby .table-card h3 {
-    padding-right: 92px;
+    order: -1;
+    margin: 0;
+  }
+  .lobby .table-card .tc-top {
+    position: static;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 6px;
   }
 }
 /* the waiting room on a phone held upright: one seat to a row, across the whole card */
@@ -3092,4 +3157,11 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 }
 .loff a:not(.chip) {
   color: var(--acc-hi);
+}
+
+/* an iPhone zooms the page into a field whose text is under 16px and never zooms back: everything then hangs off the edge */
+@media (pointer: coarse) {
+  :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    font-size: max(16px, 1em) !important;
+  }
 }

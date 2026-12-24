@@ -14,12 +14,14 @@ test('a table that leaves my bracket out is refused, and one that allows it show
 
   await a.getByTestId('table-options').locator('summary').click()
   const rule = a.getByTestId('bracket-rule')
-  await rule.getByLabel(other, { exact: true }).check()
+  await rule.getByRole('button', { name: other, exact: true }).click()
+  await expect(rule).toContainText(`Only decks of bracket ${other} may join`)
   await a.getByTestId('create-table').click()
   await expect(a.getByTestId('create-problem')).toContainText(`Your deck is bracket ${mine}`, { timeout: 30_000 })
 
-  await rule.getByLabel(other, { exact: true }).uncheck()
-  await rule.getByLabel(mine!, { exact: true }).check()
+  await rule.getByRole('button', { name: other, exact: true }).click()
+  await expect(rule).toContainText('Decks of any bracket may join')
+  await rule.getByRole('button', { name: mine!, exact: true }).click()
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('seats').getByLabel('Open seats').fill('1')
   await a.getByTestId('create-table').click()

@@ -17,7 +17,7 @@ import { useUi } from '../lib/useUi'
 import { SKILL_WORDS, formatName } from '../lib/plainWords'
 import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
-import type { DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
+import type { DeckEntry, DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
 import { TablesPanel } from './lobby/TablesPanel'
 import { WaitingCard } from './lobby/WaitingCard'
 import { FinishedMatches, Players, RoomChat, useRoomUsers } from './lobby/RoomPanels'
@@ -149,6 +149,9 @@ const TYPE_COLORS: Record<string, string> = { Creature: '#d9744f', Planeswalker:
 const PIP_COLORS: Record<string, string> = { W: '#f3ecd0', U: '#5aa6dc', B: '#9a8f94', R: '#e0735a', G: '#4f9a62' }
 const COLOR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }
 
+const total = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
+const commanderIn = (side: DeckEntry[]) => side.find((e) => e.card?.supertypes.includes('Legendary') && e.card.types.includes('Creature'))
+
 /** The deck to play: a card with its commander (or its most played card), colours, card types and curve, checked against the deck rules as it changes. */
 function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: string) => void }) {
   const deckText = useStore((s) => s.deckText)
@@ -157,7 +160,6 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
   const previewDeck = useStore((s) => s.previewDeck)
   const rpc = useStore((s) => s.rpc)
   const saved = useDecks((s) => s.decks)
-  const total = (rows: { count: number }[]) => rows.reduce((n, r) => n + r.count, 0)
   const setEditorOpen = useUi((s) => s.setDeckEditorOpen)
   const editDeck = useUi((s) => s.editDeck)
   // the saved deck you are playing opens as itself, so Save keeps its name and slot
@@ -194,7 +196,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
   const side = preview?.sideboard ?? []
   const stats = statsOf(main)
   const colors = deckColors({ main, side })
-  const commander = side.find((e) => e.card?.supertypes.includes('Legendary') && e.card.types.includes('Creature'))
+  const commander = commanderIn(side)
   const face = commander ?? [...main].filter((e) => e.card && !e.card.types.includes('Land')).sort((a, b) => b.count - a.count || (b.card?.manaValue ?? 0) - (a.card?.manaValue ?? 0))[0]
   const top = Math.max(1, ...stats.curve)
   const types = TYPE_ORDER.filter((t) => stats.types[t])
@@ -829,15 +831,15 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <details className="table-options" data-testid="table-options">
               <summary>Table</summary>
               {isCommander(deckType) && (
-                <div className="row-field bracket-rule" role="group" aria-label="Allowed brackets" data-testid="bracket-rule" title="Every deck at the table must be of a ticked bracket, yours and the computers’ too. None ticked allows any.">
+                <div className="gd-row" title="Every deck at the table must be of a chosen bracket, yours and the computers’ too.">
                   <span>Allowed brackets</span>
-                  <span className="bracket-checks">
+                  <span className="bracket-rule" role="group" aria-label="Allowed brackets" data-testid="bracket-rule">
                     {[2, 3, 4].map((b) => (
-                      <label key={b} className="check-row">
-                        <input type="checkbox" checked={options.brackets.includes(b)} onChange={(e) => setOpt('brackets', e.target.checked ? [...options.brackets, b].sort() : options.brackets.filter((x) => x !== b))} />
-                        <span>{bracketName(b)}</span>
-                      </label>
+                      <button key={b} type="button" aria-pressed={options.brackets.includes(b)} onClick={() => setOpt('brackets', options.brackets.includes(b) ? options.brackets.filter((x) => x !== b) : [...options.brackets, b].sort())}>
+                        {bracketName(b)}
+                      </button>
                     ))}
+                    <small>{options.brackets.length % 3 === 0 ? 'Decks of any bracket may join' : `Only decks of bracket ${options.brackets.map(bracketName).join(' or ')} may join`}</small>
                   </span>
                 </div>
               )}
@@ -1017,7 +1019,11 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </span>
           <span className="go-text">
             <strong>{creating ? 'Creating…' : vsAi ? 'Play' : 'Open table'}</strong>
-            <span>{missing ?? summary}</span>
+            <span>
+              {missing ?? summary}
+              {/* on a phone the deck may be out of sight below */}
+              {!missing && preview && <span className="go-deck">, {commanderIn(preview.sideboard)?.name ?? `${total(preview.main)} card deck`}</span>}
+            </span>
           </span>
           <span className="go-arrow" aria-hidden="true">›</span>
         </button>
