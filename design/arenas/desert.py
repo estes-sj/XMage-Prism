@@ -63,6 +63,33 @@ for x, y, h in ((-7.4, 4.5, 0.8), (7.2, 4.0, 0.7), (-8.9, 1.6, 0.9), (8.0, -6.0,
     model('boulder_01', (x, y, 0), x, height=h, tint=(1.1, 0.75, 0.5))
 model('quiver_tree_01', (-9.6, 5.6, 0.6), 0.6, 4.6); model('quiver_tree_01', (9.9, 1.2, 0.6), 2.4, 4.0)
 model('treasure_chest', (7.4, -4.4, 0.05), -1.2, 0.95); model('kite_shield', (-7.5, -3.9, 0.3), 1.1, 1.2, tilt=(0.9, 0))
+# ---- signs cut into the gate, a canopy, carpets and jars of traders, blocks that fell, tiles in the floor
+for k in (-1, 1):
+    for j in range(8):
+        z, x = 0.45 + j * 0.42, k * (2.35 - 0.03 * j)
+        for i in range(3):
+            u, w = x - 0.42 + i * 0.42, r.randrange(4)
+            if w == 0: ring((u, 5.33, z), 0.11, 0.024, gold, rot=(math.pi / 2, 0, 0))
+            elif w == 1: pipe([(u - 0.13, 5.33, z), (u - 0.05, 5.33, z + 0.12), (u + 0.05, 5.33, z - 0.06), (u + 0.13, 5.33, z + 0.08)], 0.022, gold)
+            elif w == 2: box((u, 5.34, z - 0.12), (0.09, 0.05, 0.25), gold, bevel=0.01)
+            else: pipe([(u - 0.12, 5.33, z - 0.1), (u, 5.33, z + 0.12), (u + 0.12, 5.33, z - 0.1)], 0.022, gold)
+rug = lambda c: tex('quatrefoil_jacquard_fabric', 0.7, c, rough=1)
+for k in (-1, 1):
+    for x, y in ((k * 6.1, 4.3), (k * 9.0, 2.2)):
+        tube((x if abs(x) < 7 else k * 8.0, y, 0), 0.05, 2.9, tex('dark_wood', 0.6, (0.6, 0.45, 0.35)), n=12)
+    cloth((k * 6.0, 4.4, 2.95), (k * 8.1, 2.1, 2.95), 0.75, rug((0.5, 0.08, 0.05) if k < 0 else (0.05, 0.2, 0.32)), 7, 0.08, sag=0.25, point=0.1)
+    box((k * 7.4, 3.0, 0.02), (1.9, 1.3, 0.03), rug((0.45, 0.07, 0.04) if k > 0 else (0.06, 0.18, 0.3)), turn=-0.8 * k, bevel=0.01)
+for i, (n, x, y, h) in enumerate((('brass_pot_01', -7.0, 3.3, 0.5), ('brass_vase_03', -7.7, 2.7, 0.9), ('brass_vase_01', 7.0, 3.2, 0.7), ('jug_01', 7.6, 2.8, 0.5), ('jug_01', -6.7, -4.8, 0.55), ('brass_vase_03', 6.7, -5.7, 0.9), ('wooden_crate_01', 8.3, 2.3, 0.7), ('brass_pot_01', 2.0, 4.6, 0.5), ('brass_vase_01', -2.0, 4.6, 0.7))):
+    model(n, (x, y, 0.04), i, h)
+for i in range(16):
+    k = r.choice((-1, 1)); box((k * r.uniform(6.9, 9.2), r.uniform(-6.6, 4.0), -0.05), (r.uniform(0.35, 0.8), r.uniform(0.3, 0.6), r.uniform(0.25, 0.5)), carved, turn=r.uniform(0, 3), tilt=(r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3)), bevel=0.05)
+border(13.6, 9.6, -0.6, gold, 0.68, 0.0)
+for i in range(32):  # tiles of blue between two rings
+    a = i * math.pi / 16; box((3.78 * math.cos(a), 3.78 * math.sin(a) - 0.7, -0.01), (0.22, 0.5, 0.02), blue if i % 2 else gold, turn=a, bevel=0)
+ring((0, -0.7, 0), 4.05, 0.04, gold); ring((0, -0.7, 0), 0.6, 0.03, gold)
+for x, y in ((-9.0, -2.6), (9.0, -3.2), (-6.4, 5.9), (5.4, 5.9), (-8.4, 5.0)):
+    for i in range(16):
+        a = r.uniform(0, 6.28); h = r.uniform(0.4, 0.9); pipe([(x, y, 0), (x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), h * 0.6), (x + 0.4 * math.cos(a), y + 0.4 * math.sin(a), h)], 0.012, plain((0.28, 0.26, 0.09), 0.8))
 lamp((-9, 7, 7.5), 4.6, SUN, 'steady', 0.02, 'SUN', to=(0, 0, 0)); lamp((0, -3, 9), 170, (0.85, 0.75, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('shaft', (-7, 1.5, 0), (4, 1.5, 0), (-1, 6.5, 6.5), (-11, 6.5, 6.5), color=[0.3, 0.16, 0.07])
 save('desert', '/w/rooms')

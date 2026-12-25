@@ -98,6 +98,32 @@ for cx, cy in ((-9.0, 4.6), (8.6, 3.4), (8.9, -4.2), (-8.6, -3.7), (6.9, 5.7), (
         x, y, h = cx + r.uniform(-0.5, 0.5), cy + r.uniform(-0.4, 0.4), r.uniform(0.25, 0.6)
         tube((x, y, 0.05), 0.045, h + 0.2, plain((0.5, 0.6, 0.55), 0.6), n=12); ball((x, y, 0.22 + h), 0.12 + h * 0.2, cap, 0.55)
     lamp((cx, cy - 0.3, 0.9), 16, (0.2, 0.8, 1), 'steady', 0.3)
+# ---- leaves of metal in the floor, creepers on the gate, lilies, flowers and lanterns
+bronze, green, stem = plain((0.35, 0.42, 0.22), 0.4, 0.9), plain((0.05, 0.16, 0.04), 0.7), plain((0.06, 0.05, 0.03), 0.9)
+for i in range(6):
+    a = i * math.pi / 3
+    f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a) - 0.4, 0.06)
+    pipe([f(0.5, 0), f(1.0, 0.34), f(1.55, 0.36), f(2.35, 0)], 0.026, bronze); pipe([f(0.5, 0), f(1.0, -0.34), f(1.55, -0.36), f(2.35, 0)], 0.026, bronze); pipe([f(0.5, 0), f(2.0, 0)], 0.016, bronze)
+for i in range(18):
+    a = i * math.pi / 9; pipe([(3.0 * math.cos(a), 3.0 * math.sin(a) - 0.4, 0.06), (3.5 * math.cos(a + 0.09), 3.5 * math.sin(a + 0.09) - 0.4, 0.06), (4.0 * math.cos(a), 4.0 * math.sin(a) - 0.4, 0.06)], 0.02, bronze)
+vine([(-1.75, 5.75, 0), (-1.6, 5.7, 1.4), (-1.3, 5.72, 2.6), (-1.0, 5.7, 3.35), (0.3, 5.68, 3.5), (1.2, 5.7, 3.3), (1.55, 5.7, 2.2)], stem, green, r, 0.26, 26)
+vine([(-3.95, 5.2, 0), (-3.7, 5.2, 1.3), (-3.4, 5.2, 2.6)], stem, green, r, 0.2, 14); vine([(6.4, 4.1, 0), (6.2, 4.1, 1.2), (5.9, 4.15, 2.0)], stem, green, r, 0.2, 14)
+for i in range(9):  # lily pads, two of them in flower
+    x, y = -7.3 + r.uniform(-1.3, 1.3), 2.6 + r.uniform(-0.9, 0.9); tube((x, y, -0.13), r.uniform(0.16, 0.3), 0.015, green, n=24)
+    if i < 4:
+        for j in range(7):
+            leaf((x, y, -0.08), 0.2, plain((0.8, 0.6, 0.75), 0.5, glow=(0.6, 0.35, 0.6), k=0.25), r)
+for c, n in (((0.55, 0.6, 1), 34), ((1, 0.85, 0.5), 26), ((0.9, 0.5, 0.75), 24)):
+    m = plain(c, 0.6, glow=c, k=0.12)
+    for i in range(n):
+        x, y, z = spot(); q = (x * 0.97, y * 0.97, z + 0.22); pipe([(q[0], q[1], z - 0.1), q], 0.012, stem)
+        for j in range(4):
+            leaf(q, 0.13, m, r)
+for x, y, h in ((-5.6, 4.9, 1.5), (5.4, 4.9, 1.5), (7.2, -4.7, 1.3), (-6.9, -4.1, 1.3)):  # lanterns on crooked staffs
+    pipe([(x, y, 0), (x + 0.05, y, h), (x + 0.28, y, h + 0.22), (x + 0.45, y, h)], 0.035, stem); ball((x + 0.45, y, h - 0.2), 0.13, plain((0.6, 0.5, 0.2), 0.4, glow=(1, 0.7, 0.25), k=2), group='live'); ring((x + 0.45, y, h - 0.06), 0.09, 0.02, bronze)
+    lamp((x + 0.45, y - 0.3, h - 0.1), 38, (1, 0.66, 0.26), 'live', 0.15)
+for i in range(120):  # fallen leaves on the slabs
+    a, q = r.uniform(0, 6.28), 4.4 * r.uniform(0.75, 1.15); leaf((q * math.cos(a), q * math.sin(a) - 0.4, 0.07), 0.13, plain(r.choice([(0.2, 0.12, 0.03), (0.1, 0.16, 0.04), (0.25, 0.08, 0.02)]), 0.8), r)
 lamp((-6, 3, 14), 2.0, (0.75, 0.95, 0.75), 'steady', 0.1, 'SUN', to=(0, -1, 0))
 lamp((0, -2, 10), 200, (0.7, 0.95, 0.8), 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('shaft', (-7.5, 3, 0), (3.5, 3, 0), (2.0, 7, 7.5), (-9.5, 7, 7.5), color=[0.16, 0.26, 0.15])

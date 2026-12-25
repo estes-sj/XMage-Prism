@@ -64,6 +64,24 @@ for x, y in ((-6.9, 4.6), (6.9, 4.6), (-8.0, -4.2), (8.0, -0.3)):
 for x, y in ((-3.2, 5.0), (3.2, 5.0), (-7.5, 0.0), (7.6, -4.3)):
     tube((x, y, 0), 0.34, 0.12, gold, bevel=0.02); tube((x, y, 0.1), 0.07, 1.5, gold); tube((x, y, 1.6), 0.12, 0.28, gold, top=0.42)
     lamp((x, y, 2.3), 75, (1, 0.6, 0.25), 'live', 0.2); mark('flame', (x, y, 1.75), (x, y, 2.75))
+# ---- a key pattern round the floor, silk between the columns, creepers, gifts, benches
+border(17.0, 11.6, -0.9, gold, 0.66, 0.0)
+silk = plain((0.5, 0.16, 0.2), 0.75); green, stem = plain((0.09, 0.2, 0.05), 0.7), plain((0.1, 0.08, 0.04), 0.9)
+for k in (-1, 1):
+    cloth((k * 5.7, B - 0.25, 5.0), (k * 8.1, B - 0.25, 5.0), 0.9, silk, 6, 0.09, sag=0.5); cloth((k * 8.75, 1.0, 4.9), (k * 8.75, -1.6 if k < 0 else 0.4, 4.9), 0.8, silk, 5, 0.08, sag=0.4)
+    for x, y, h in ((k * 5.2, B - 0.72, 3.6), (k * 8.35, -6.0, 3.0)):
+        vine([(x + 0.4 * math.sin(i * 1.5), y - 0.25 + 0.2 * abs(math.sin(i * 1.5)), h * i / 5) for i in range(6)], stem, green, r, 0.22, 16)
+    box((k * 7.1, 2.4, 0), (0.7, 2.0, 0.12), white, turn=0); box((k * 7.1, 2.4, 0.42), (0.75, 2.2, 0.12), white, bevel=0.03); [box((k * 7.1, 2.4 + d, 0.1), (0.5, 0.2, 0.34), white) for d in (-0.8, 0.8)]
+    model('antique_ceramic_vase_01', (k * 2.35, 5.0, 0), k, 1.2, tint=(0.95, 0.75, 0.6)); model('brass_vase_03', (k * 7.4, -2.6, 0), 0, 1.0); model('brass_pot_01', (k * 7.8, 4.4, 0), 0, 0.5)
+model('brass_goblets', (-1.4, 3.0, 0), 0.4, width=0.8); model('brass_vase_01', (1.3, 2.75, 0), 0.4, 0.7)
+for i in range(130):  # petals the wind left
+    x, y = r.uniform(-9, 9), r.uniform(-7, 5)
+    if abs(x) > 5.6 or y > 2.6:
+        leaf((x, y, 0.02), 0.11, plain((0.8, 0.45, 0.5), 0.7), r)
+for i in range(24):
+    a = i * math.pi / 12 + math.pi / 24; ball((3.22 * math.cos(a), 3.22 * math.sin(a) - 0.9, 0), 0.055, gold, 0.5)
+for i in range(3):
+    ring((0, -0.9, 0), 0.4 + 0.28 * i, 0.02, gold)
 lamp((3, 24, 9), 4.2, SUN, 'steady', 0.03, 'SUN', to=(-1.2, 0, 0))
 lamp((0, -3, 9), 170, (0.75, 0.72, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('shaft', (-6.5, 2, 0), (6.5, 2, 0), (5.5, 7, 6), (-5.5, 7, 6), color=[0.26, 0.14, 0.07])

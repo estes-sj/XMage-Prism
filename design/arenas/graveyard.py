@@ -88,6 +88,37 @@ for x, y in ((-6.7, 3.6), (6.7, 3.5), (-6.8, -4.9), (6.9, -4.8), (-7.9, 1.2)):  
         for b in (-1, 1):
             pipe([(x + a * 0.14, y + b * 0.14, 0.05), (x + a * 0.14, y + b * 0.14, 0.64)], 0.014, iron)
     tube((x, y, 0.08), 0.07, 0.2, plain((0.8, 0.7, 0.52), 0.6), n=16); mark('flame', (x, y - 0.1, 0.28), (x, y - 0.1, 0.5)); lamp((x, y - 0.3, 0.7), 34, (1, 0.52, 0.2), 'live', 0.12)
+# ---- candles and flowers for the dead, ivy, an open grave, toadstools, a kerb of old iron
+ivy, stem, wax = plain((0.04, 0.1, 0.05), 0.7), plain((0.05, 0.04, 0.035), 0.9), plain((0.6, 0.55, 0.42), 0.6)
+vine([(-2.2, 5.35, 0), (-2.1, 5.2, 1.3), (-1.9, 5.2, 2.6), (-1.2, 5.25, 3.45), (0.2, 5.25, 3.6)], stem, ivy, r, 0.22, 24); vine([(2.4, 5.3, 0), (2.2, 5.2, 1.6), (2.3, 5.25, 3.0)], stem, ivy, r, 0.22, 20)
+for x, y in ((-7.1, 3.5), (-5.1, 4.8), (5.0, 4.9), (7.0, 3.9), (-7.1, -1.2), (7.2, -1.7), (-8.0, -4.4), (8.0, -5.0)):
+    for i in range(4):
+        q = (x + r.uniform(-0.4, 0.4), y + r.uniform(-0.25, 0.25), 0.12); h = r.uniform(0.12, 0.3); tube(q, 0.05, h, wax, n=14); mark('flame', (q[0], q[1], q[2] + h), (q[0], q[1], q[2] + h + 0.14))
+    lamp((x, y - 0.3, 0.6), 17, (1, 0.5, 0.18), 'live', 0.1)
+    for i in range(7):
+        q = (x + r.uniform(-0.55, 0.55), y + r.uniform(-0.5, 0.1), 0.3)
+        pipe([(q[0], q[1], 0), q], 0.012, stem)
+        for j in range(4):
+            leaf(q, 0.13, plain(r.choice([(0.5, 0.04, 0.05), (0.65, 0.6, 0.6)]), 0.7), r)
+box((7.9, -2.7, 0.03), (1.1, 1.9, 0.03), plain((0.003, 0.003, 0.004), 1), turn=-0.9, bevel=0)  # the open grave, its earth and a spade
+for i in range(30):
+    ball((6.95 + r.gauss(0, 0.22), -3.2 + r.gauss(0, 0.4), 0.08), r.uniform(0.1, 0.24), earth, 0.6)
+pipe([(6.9, -3.2, 0.1), (6.75, -3.1, 1.35)], 0.03, bark); box((6.9, -3.2, 0.02), (0.24, 0.04, 0.32), iron)
+for cx, cy in ((-9.1, 1.3), (6.6, 5.1), (-6.9, -5.7), (9.0, -5.6)):
+    for i in range(7):
+        x, y, h = cx + r.uniform(-0.4, 0.4), cy + r.uniform(-0.3, 0.3), r.uniform(0.12, 0.3); tube((x, y, 0), 0.03, h + 0.08, wax, n=10); ball((x, y, h + 0.06), 0.09 + h * 0.2, plain((0.12, 0.4, 0.28), 0.5, glow=(0.08, 0.6, 0.35), k=0.4), 0.55)
+for k in (-1, 1):  # posts and chains along the path
+    for y in (-4.6, -2.3, 0.0, 2.3):
+        tube((k * 6.35, y, 0), 0.07, 0.75, iron); ball((k * 6.35, y, 0.8), 0.1, iron)
+    for y in (-4.6, -2.3, 0.0):
+        pipe([(k * 6.35, y + 2.3 * u, 0.68 - 0.9 * u * (1 - u)) for u in np.linspace(0, 1, 9)], 0.022, iron)
+ring((0, -0.5, 0.03), 2.6, 0.05, iron); ring((0, -0.5, 0.03), 2.3, 0.02, iron)
+for i in range(4):  # a cross of old iron with rounded arms
+    a = i * math.pi / 2; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a) - 0.5, 0.04); pipe([f(0.3, 0.3), f(1.3, 0.2), f(1.6, 0.5), f(2.1, 0), f(1.6, -0.5), f(1.3, -0.2), f(0.3, -0.3)], 0.03, iron)
+for i in range(170):
+    x, y = r.uniform(-9.5, 9.5), r.uniform(-6.6, 5.4)
+    if abs(x) > 5.4 or y > 3.2 or r.random() < 0.12:
+        leaf((x, y, 0.09), 0.14, plain(r.choice([(0.14, 0.09, 0.05), (0.09, 0.07, 0.05), (0.18, 0.1, 0.03)]), 0.9), r)
 lamp((-9, 9, 15), 2.3, (0.5, 0.68, 1), 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -3, 9), 210, (0.6, 0.76, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 # mist that comes and goes between the graves
 for x, y, s in ((-7.6, 2.2, 0.35), (7.6, 1.6, 0.28), (-7.8, -4.0, 0.3), (7.9, -4.2, 0.4)):

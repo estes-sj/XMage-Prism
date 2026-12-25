@@ -102,6 +102,30 @@ lamp((-7.2, -4.6, 1.6), 55, BLUE, 'steady', 0.6)
 mark('pulse', (-10.4, -7, 1.2), (-6.4, -7, 1.2), (-6.4, -3.8, 1.8), (-10.4, -3.8, 1.8), color=[0.06, 0.2, 0.65], speed=0.6)
 model('treasure_chest', (4.6, 5.0, 0), 0.2, 1.0); model('wine_barrel_01', (5.9, 5.0, 0), 0.4, 1.5)
 model('industrial_caged_sconce', (S - 0.35, 4.3, 3.0), -1.57, 0.7)
+# ---- wheels on the wall, a bench with tools, plates and rivets in the floor
+import random
+r = random.Random(6)
+gear((3.95, B - 0.5, 2.9), 0.85, brass, 18); gear((5.2, B - 0.55, 2.15), 0.62, copper, 14, 0.12); gear((5.35, B - 0.5, 3.35), 0.5, steel, 12); gear((-3.3, B - 0.5, 3.3), 0.55, copper, 12); gear((-2.55, B - 0.55, 2.55), 0.42, brass, 10, 0.2)
+wood = tex('dark_wood', 0.5, (0.6, 0.45, 0.35))
+box((-3.9, 5.1, 0.95), (2.2, 0.9, 0.12), wood)
+for x in (-4.8, -3.0):
+    box((x, 5.1, 0), (0.14, 0.75, 0.95), dark)
+model('ornate_war_hammer', (-4.5, 5.0, 1.12), 0.5, width=0.9, tilt=(0, 0)); tube((-3.3, 5.1, 1.07), 0.2, 0.3, brass); ball((-3.3, 5.1, 1.42), 0.15, plain((0.9, 0.93, 1), 0.08, 1, glow=(0.3, 0.55, 1), k=1.2)); lamp((-3.3, 4.7, 1.7), 22, BLUE, 'steady', 0.2)
+for i in range(4):
+    tube((-3.9 + 0.14 * i, 5.0, 1.07), 0.05, 0.22 + 0.06 * (i % 2), copper)
+model('wooden_crate_01', (8.7, 4.7, 0), 0.3, 1.0); model('wooden_crate_01', (8.6, 4.8, 1.0), 0.7, 0.75); model('wooden_barrels_01', (-8.7, 5.2, 0), 0.2, width=1.5); model('brass_pot_01', (6.8, 4.7, 0), 0, 0.6)
+for k in (-1, 1):
+    for y in (-6.0, -3.0, 3.2):
+        box((k * 5.6, y, 0.0), (2.0, 1.7, 0.02), steel, bevel=0.005)
+        for u in (-0.88, 0.88):
+            for v in (-0.72, 0, 0.72):
+                ball((k * 5.6 + u, y + v, 0.02), 0.045, brass, 0.6)
+for x in (-6.2, 6.3, 2.0):
+    chain(x, B - 0.9, 5.4, 11, dark, 0.11); ring((x, B - 0.9, 3.25), 0.17, 0.04, dark, rot=(math.pi / 2, 0, 0))
+for i in range(24):  # teeth around the emblem
+    a = i * math.pi / 12; box((3.4 * math.cos(a), 3.4 * math.sin(a) - 0.6, 0), (0.3, 0.42, 0.03), brass, turn=a, bevel=0.01)
+for y in (-6.4, -5.6, 3.6):  # cables from the coils
+    pipe([(-9.3, y, 0.06), (-7.3, y + 0.4, 0.06), (-6.9, y + 1.6, 0.06), (-8.3, y + 2.2, 0.06)], 0.05, dark)
 lamp((0, -3, 9), 170, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
 save('foundry', '/w/rooms')

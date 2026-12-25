@@ -299,6 +299,99 @@ def books(x0, x1, y, z, h, depth=0.3):
         x += w
 
 
+def chain(x, y, z, n, m, link=0.1):
+    """hangs down from `z`"""
+    for i in range(n):
+        ring((x, y, z - i * link * 1.7), link, link * 0.28, m, rot=(math.pi / 2, 0, (i % 2) * math.pi / 2))
+
+
+def gear(at, r, m, teeth=16, turn=0.0, thick=0.14):
+    """on the back wall, its face to the camera"""
+    x, y, z = at
+    ring(at, r * 0.82, r * 0.12, m, rot=(math.pi / 2, 0, 0)); tube(at, r * 0.24, thick * 1.5, m, rot=(math.pi / 2, 0, 0))
+    for i in range(teeth):
+        a = turn + i * 2 * math.pi / teeth
+        box((x + r * math.cos(a), y, z + r * math.sin(a) - r * 0.11), (r * 0.26, thick, r * 0.22), m, tilt=(0, -a), bevel=0.01)
+    for i in range(6):
+        a = turn + i * math.pi / 3
+        pipe([(x, y, z), (x + r * 0.8 * math.cos(a), y, z + r * 0.8 * math.sin(a))], r * 0.055, m)
+
+
+def icicles(x0, x1, y, z, m, r, n=20, long=0.9):
+    for _ in range(n):
+        h = long * r.uniform(0.25, 1)
+        tube((r.uniform(x0, x1), y + r.uniform(-0.1, 0.1), z - h), 0.004, h, m, top=0.03 + 0.06 * h, n=10)
+
+
+def scroll(x, y, k, l, size, m, z=0.04, thick=0.028):
+    """an S of metal in a corner of the floor, turned in at both ends, with a leaf at its middle; k and l (1 or -1) mirror it"""
+    def curl(cx, cy, r, a0, way):
+        return [(cx + r * (1 - 0.8 * u) * math.cos(a0 + way * u * 8.2), cy + r * (1 - 0.8 * u) * math.sin(a0 + way * u * 8.2)) for u in np.linspace(0, 1, 34)]
+    a, b = curl(size * 0.95, size * 0.3, size * 0.3, math.pi, -1), curl(size * 0.3, size * 0.95, size * 0.3, -math.pi / 2, 1)
+    for part in (a, b, [(0, 0), (size * 0.42, size * 0.42)]):
+        pipe([(x + k * u, y + l * v, z) for u, v in part], thick, m)
+    ball((x + k * size * 0.46, y + l * size * 0.46, z), thick * 2.6, m, 0.5)
+
+
+def border(w, d, y, m, step=0.55, z=0.03, thick=0.022):
+    """a key pattern along the four sides of a floor `w` by `d`"""
+    for along, off, flat in ((w, d / 2, True), (w, -d / 2, True), (d, w / 2, False), (d, -w / 2, False)):
+        n = round(along / step); s = along / n; way = -1 if off > 0 else 1; q = []
+        for i in range(n):
+            u = -along / 2 + i * s
+            q += [(u, 0), (u, 0.6 * s), (u + 0.62 * s, 0.6 * s), (u + 0.62 * s, 0.25 * s), (u + 0.32 * s, 0.25 * s), (u + 0.32 * s, 0), (u + s, 0)]
+        pipe([(a, off + way * b + y, z) if flat else (off + way * b, a + y, z) for a, b in q], thick, m)
+
+
+_leaf = {}
+
+
+def leaf(at, size, m, r):
+    """one leaf, any way round; all of a color share their shape"""
+    if m not in _leaf:
+        g = bpy.data.meshes.new('leaf')
+        g.from_pydata([(0, 0, 0), (0.28, 0.4, 0.09), (0, 1, 0), (-0.28, 0.4, 0.09)], [], [(0, 1, 2), (0, 2, 3)]); g.materials.append(m); _leaf[m] = g
+    o = bpy.data.objects.new('leaf', _leaf[m])
+    o.location, o.scale, o.rotation_euler = at, (size * r.uniform(0.7, 1.2),) * 3, (r.uniform(-0.9, 0.9), r.uniform(-0.9, 0.9), r.uniform(0, 6.3))
+    bpy.context.scene.collection.objects.link(o)
+
+
+def vine(points, stem, green, r, size=0.2, per=16, thick=0.03):
+    """a climbing plant along `points`, `per` leaves to each part of it"""
+    pipe(points, thick, stem)
+    for a, b in zip(points, points[1:]):
+        for _ in range(per):
+            p = Vector(a).lerp(Vector(b), r.random())
+            leaf((p.x + r.uniform(-0.16, 0.16), p.y - r.uniform(0, 0.16), p.z + r.uniform(-0.16, 0.16)), size, green, r)
+
+
+def cloth(a, b, h, m, folds=7, deep=0.1, sag=0.0, point=0.0):
+    """hangs from the line a-b down `h`, in folds; `point` draws its lower edge to a tip, `sag` lets its top hang through"""
+    a, b = Vector(a), Vector(b)
+    side = Vector((b.y - a.y, a.x - b.x, 0)).normalized()
+    n, k = folds * 10, 12
+    v = []
+    for j in range(k + 1):
+        for i in range(n + 1):
+            u, w = i / n, j / k
+            p = a.lerp(b, u) + side * deep * math.sin(u * folds * 2 * math.pi) * (0.4 + 0.6 * w)
+            v.append((p.x, p.y, p.z - w * (h + point * (1 - abs(2 * u - 1))) - sag * 4 * u * (1 - u)))
+    g = bpy.data.meshes.new('cloth')
+    g.from_pydata(v, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)])
+    g.materials.append(m)
+    for f in g.polygons:
+        f.use_smooth = True
+    o = bpy.data.objects.new('cloth', g)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def pile(x, y, z, n, r):
+    """books that lie on each other"""
+    for i in range(n):
+        box((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z + i * 0.1), (r.uniform(0.42, 0.56), 0.36, 0.095), plain(r.choice([(0.18, 0.03, 0.03), (0.03, 0.08, 0.05), (0.04, 0.06, 0.15), (0.18, 0.11, 0.05)]), 0.6), turn=r.uniform(0, 3), bevel=0.012)
+
+
 def _shoot(path, w, h, samples):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'

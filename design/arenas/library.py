@@ -86,6 +86,27 @@ model('marble_bust_01', (3.2, 5.0, 1.0), 0.2, 0.95); tube((3.2, 5.0, 0), 0.36, 1
 model('marble_bust_01', (-3.2, 5.0, 1.0), -0.2, 0.95); tube((-3.2, 5.0, 0), 0.36, 1.0, panel, top=0.3)
 for x, y in ((-8.4, 4.4), (8.4, 4.2), (8.3, -5.3), (-8.4, -5.4)):
     candles((x, y, 0), 1.6, 5, 0.32, iron, 9)
+# ---- scrolls of gold in the carpet, books on the floor and the desks, maps, a cabinet of finds
+import random
+r = random.Random(8)
+for k in (-1, 1):
+    for l in (-1, 1):
+        scroll(k * 5.6, l * 3.1 - 0.4, -k, -l, 1.6, gold)
+ring((0, -0.4, 0.035), 2.2, 0.035, gold); ring((0, -0.4, 0.035), 2.0, 0.014, gold); ring((0, -0.4, 0.035), 0.7, 0.025, gold)
+for i in range(12):  # a rose of the winds, as on old maps
+    a = i * math.pi / 6; q = 1.85 if i % 3 == 0 else 1.35; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a) - 0.4, 0.035)
+    pipe([f(0.78, 0.13), f(q, 0), f(0.78, -0.13)], 0.018, gold)
+for x, y, n in ((-6.6, 4.9, 7), (-6.0, 5.1, 4), (6.5, 4.6, 6), (7.0, 4.1, 3), (-8.6, -1.9, 5), (8.6, 0.4, 6), (-8.5, 3.2, 8), (7.9, -4.3, 5), (-6.9, -5.4, 4), (7.0, -5.6, 7)):
+    pile(x, y, 0, n, r)
+paper = plain((0.62, 0.5, 0.33), 0.8)
+for x, y, t in ((8.0, -2.9, 0.2), (-8.1, 0.7, 1.4), (-5.9, -5.9, 0.6)):  # maps and rolled papers
+    z = 1.06 if abs(x) > 7 else 0.01; box((x, y, z), (0.7, 0.5, 0.012), paper, turn=t, bevel=0)
+    for d in (-0.1, 0.1):
+        tube((x + 0.2, y + 0.45 + d, z + 0.05), 0.045, 0.6, paper, rot=(0, 1.57, t), n=14)
+model('brass_goblets', (8.1, -1.1, 1.05), 0.3, width=0.45); model('chemistry_set', (-8.1, 1.0, 1.05), 1.57, width=0.8)
+model('round_wooden_table_01', (-6.9, -1.9, 0), 0, width=0.9, tint=(0.5, 0.36, 0.3)); model('brass_vase_01', (-6.9, -1.9, 0.7), 0, 0.4); model('brass_vase_03', (2.15, 5.1, 0), 0, 1.1); model('brass_vase_03', (-2.15, 5.1, 0), 0, 1.1)
+for k in (-1, 1):  # curtains beside the window
+    cloth((k * 1.45, B - 0.25, 5.0), (k * 1.9, B - 0.25, 5.0), 4.0, tex('quatrefoil_jacquard_fabric', 0.7, (0.04, 0.12, 0.09), rough=1), 3, 0.08)
 lamp((0, -3, 9), 250, (1, 0.8, 0.6), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, 1, 7), 170, (1, 0.7, 0.46), 'steady', 6, 'AREA', to=(0, 6, 1.5))
 mark('shaft', (-1.8, 1.2, 0), (1.8, 1.2, 0), (1.2, 5.9, 4.2), (-1.2, 5.9, 4.2), color=[0.08, 0.13, 0.3])
 save('library', '/w/rooms')

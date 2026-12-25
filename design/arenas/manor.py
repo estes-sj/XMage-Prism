@@ -52,12 +52,11 @@ box((0, B - 0.55, 2.3), (4.6, 1.25, 0.16), marble, bevel=0.05)
 box((0, B - 0.17, 0.01), (2.4, 0.1, 1.95), black)
 box((0, B - 0.9, 0), (3.6, 1.3, 0.1), stone)
 for x, t in ((-0.45, 0.5), (0.1, -0.35), (0.5, 0.25), (0, 0.05)):
-    tube((x, B - 0.75, 0.3 + abs(t) * 0.3), 0.11, 1.0, tex('dark_wood', 0.8, (0.2, 0.12, 0.08)), rot=(0, 1.57, t), n=14)
-for x in (-0.6, 0, 0.6):
-    ball((x, B - 0.78, 0.2), 0.16, plain((0.02, 0.005, 0), 0.9, glow=(1, 0.16, 0.02), k=3), 0.6, 'live')
+    tube((x, B - 0.75, 0.3 + abs(t) * 0.3), 0.11, 1.0, tex('bark_brown_02', 0.8, (0.16, 0.1, 0.07)), rot=(0, 1.57, t), n=14)
+box((0, B - 0.75, 0.1), (2.0, 0.75, 0.1), plain((0.03, 0.005, 0), 1, glow=(1, 0.16, 0.015), k=0.5), group='live', bevel=0)
 lamp((0, B - 1.0, 0.75), 420, (1, 0.4, 0.12), 'live', 0.4)
 lamp((0, B - 1.7, 0.9), 260, (1, 0.42, 0.14), 'live', 0.3)
-mark('fire', (-1.05, B - 0.8, 0.22), (1.05, B - 0.8, 0.22), (0, B - 0.8, 1.85))
+mark('fire', (-0.95, B - 0.85, 0.24), (0.95, B - 0.85, 0.24), (0, B - 0.85, 1.75))
 model('mantel_clock_01', (0, B - 0.65, 2.46), 0, 0.62)
 model('ornate_mirror_01', (0, B - 0.24, 3.05), 0, 1.9)
 for x in (-1.75, 1.75):
@@ -99,6 +98,27 @@ for x, y in ((-2.85, 5.0), (2.75, 4.8), (8.7, 5.1), (-8.6, -1.2), (8.5, -5.6)):
 for x in (-6.9, -4.7):
     for z in (0.42, 1.17, 1.9, 2.6):
         books(x - 0.92, x + 0.9, B - 0.5, z, 0.52)
+# ---- the small things of a lived-in house
+import random
+r = random.Random(4)
+for k in (-1, 1):
+    for l in (-1, 1):
+        scroll(k * 5.5, l * 3.0 - 0.4, -k, -l, 1.5, gold)
+ring((0, -0.4, 0.035), 1.9, 0.03, gold); ring((0, -0.4, 0.035), 1.7, 0.014, gold)
+for i in range(8):
+    a = i * math.pi / 4; scroll(1.0 * math.cos(a), 1.0 * math.sin(a) - 0.4, 1 if math.cos(a) > 0 else -1, 1 if math.sin(a) > 0 else -1, 0.5, gold, thick=0.014)
+pipe([(-1.5, B - 1.75, 0.1), (-1.5, B - 1.75, 0.5), (1.5, B - 1.75, 0.5), (1.5, B - 1.75, 0.1)], 0.035, gold)  # the fender, tools and wood by the fire
+for i in range(13):
+    pipe([(-1.38 + i * 0.23, B - 1.75, 0.08), (-1.38 + i * 0.23, B - 1.75, 0.5)], 0.014, gold)
+for i in range(3):
+    pipe([(2.15 + i * 0.12, B - 0.95, 0.05), (2.15 + i * 0.12, B - 0.7, 1.3)], 0.022, iron)
+for i in range(9):
+    tube((-2.2 + 0.2 * (i % 3) - 0.1 * (i // 3 % 2), B - 1.0, 0.13 + 0.18 * (i // 3)), 0.095, 0.75, tex('bark_brown_02', 0.8, (0.45, 0.34, 0.26)), rot=(math.pi / 2, 0, 0), n=14)
+model('kite_shield', (S - 0.32, 1.3, 1.75), -1.57, 1.5); model('bull_head', (S - 0.3, -5.4, 2.1), -1.57, 1.2)
+model('round_wooden_table_01', (8.1, -2.0, 0), 0, width=1.3, tint=(0.55, 0.4, 0.34)); model('brass_goblets', (8.0, -2.0, 0.95), 0.4, width=0.6); model('wine_bottles_01', (8.4, -1.8, 0.95), 0.3, 0.55)
+model('round_wooden_table_01', (-8.6, -3.6, 0), 0, width=1.0, tint=(0.55, 0.4, 0.34)); pile(-8.6, -3.6, 0.78, 4, r); pile(-7.1, -4.9, 0, 6, r); pile(-6.5, -5.5, 0, 3, r); pile(7.0, -5.6, 0, 5, r)
+model('brass_vase_01', (-2.9, B - 0.6, 0), 0, 1.0); model('brass_vase_03', (8.9, 4.7, 0), 0, 1.2); model('antique_ceramic_vase_01', (-8.8, 3.95, 0), 0, 1.1, tint=(0.35, 0.5, 0.75))
+cloth((S - 0.25, -2.0, 4.4), (S - 0.25, -0.9, 4.4), 1.9, tex('quatrefoil_jacquard_fabric', 0.6, (0.3, 0.03, 0.05), rough=1), 3, 0.05, point=0.45); model('painted_wooden_bench', (-8.8, -5.9, 0), 1.57, width=2.0, tint=(0.5, 0.36, 0.3))
 lamp((0, -3, 9), 260, (1, 0.8, 0.62), 'steady', 7, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 130, (1, 0.72, 0.5), 'steady', 5, 'AREA', to=(2, 6, 1))
 save('manor', '/w/rooms')

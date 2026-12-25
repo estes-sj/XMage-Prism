@@ -81,6 +81,31 @@ def coral(x, y, c, k, h):
 for a in ((-7.6, 4.2, (1, 0.25, 0.4), 0.5, 1.5), (7.0, 4.7, (0.9, 0.35, 0.9), 0.5, 1.4), (8.4, -0.8, (1, 0.45, 0.15), 0.45, 1.3), (-8.3, -0.6, (0.3, 0.8, 1), 0.6, 1.4), (-8.2, -4.6, (0.9, 0.35, 0.9), 0.5, 1.2), (8.4, -5.0, (1, 0.25, 0.4), 0.5, 1.3), (-4.3, 5.9, (0.3, 0.8, 1), 0.6, 1.3)):
     coral(*a)
 model('treasure_chest', (7.9, -2.0, 0), -1.0, 1.0, tint=(0.5, 0.75, 0.7)); model('antique_ceramic_vase_01', (-7.9, 2.6, 0), 1, 1.1, tint=(0.6, 0.8, 0.75)); model('antique_ceramic_vase_01', (4.4, 5.4, 0), 2, 1.2, tint=(0.6, 0.8, 0.75))
+# ---- weed that stands in the current, jellyfish, jars and coins of a wreck, bubbles
+weed = plain((0.03, 0.22, 0.12), 0.6, glow=(0.01, 0.1, 0.06), k=0.3)
+for cx, cy in ((-8.9, 3.6), (9.0, 2.4), (-8.0, -3.4), (8.2, -4.0), (-6.7, 5.5), (6.4, 5.6), (-9.0, -5.6), (9.1, -6.2), (-9.2, 0.6)):
+    for i in range(9):
+        x, y, h, a = cx + r.uniform(-0.5, 0.5), cy + r.uniform(-0.4, 0.4), r.uniform(0.9, 2.3), r.uniform(0, 6)
+        q = [(x + 0.16 * math.sin(a + j * 0.9) * j / 3, y, -0.1 + h * j / 7) for j in range(8)]; pipe(q, 0.022, weed)
+        for p in q[1:]:
+            for _ in range(3):
+                leaf(p, 0.24, weed, r)
+for x, y, z, c, s in ((-6.6, 3.0, 3.0, (0.35, 0.8, 1), 0.42), (6.8, 2.6, 3.3, (0.9, 0.45, 0.95), 0.5), (-7.6, -1.6, 2.4, (0.9, 0.5, 0.9), 0.34), (7.7, -3.2, 2.5, (0.35, 0.9, 0.9), 0.38), (4.4, 5.0, 3.4, (0.4, 0.8, 1), 0.3)):
+    m = plain(tuple(v * 0.3 for v in c), 0.3, glow=c, k=0.55); ball((x, y, z), s, m, 0.62); ring((x, y, z - 0.06 * s), s * 0.95, s * 0.09, m)
+    for i in range(9):
+        a = i * 0.698; pipe([(x + s * (0.75 - 0.05 * j) * math.cos(a) + 0.08 * math.sin(j * 1.4 + i), y + s * 0.7 * math.sin(a), z - s * 0.55 * j) for j in range(6)], s * 0.035, m)
+    lamp((x, y - 0.4, z - 0.5), 26, c, 'steady', 0.4); mark('pulse', (x - 1.1, y, z - 1.1), (x + 1.1, y, z - 1.1), (x + 1.1, y, z + 1.1), (x - 1.1, y, z + 1.1), color=[0.16 * v for v in c], speed=0.35 + 0.2 * s)
+for x, y, h, t in ((-6.9, 4.7, 0.9, 1.4), (6.2, 4.9, 1.0, 1.3), (-7.4, -5.2, 0.9, 1.45), (7.1, -5.5, 0.8, 0)):
+    model('antique_ceramic_vase_01', (x, y, 0.1), h * 7, h, tilt=(t, 0.3), tint=(0.6, 0.8, 0.75))
+for i in range(70):  # coins from the chest
+    tube((7.4 + r.gauss(0, 0.45), -2.1 + r.gauss(0, 0.45), 0.02 + 0.03 * r.random()), 0.075, 0.02, gold, rot=(r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3), 0), n=14)
+for x, y in ((-8.2, 4.4), (8.4, -1.0), (0.9, 5.2), (-8.3, -4.4)):
+    for i in range(14):
+        ball((x + r.uniform(-0.2, 0.2), y, 0.6 + i * 0.27 + r.uniform(-0.1, 0.1)), r.uniform(0.025, 0.07), plain((0.5, 0.9, 1), 0.05, glow=(0.3, 0.8, 0.9), k=0.25))
+model('kite_shield', (-3.6, 4.6, 0.05), 0.5, 1.3, tilt=(-1.1, 0), tint=(0.5, 0.75, 0.7)); model('antique_estoc', (3.4, 4.5, 0.0), 0.5, 1.4, tilt=(0.25, 0.2), tint=(0.5, 0.75, 0.7))
+for i in range(12):  # waves between the rays
+    a = i * math.pi / 6 + math.pi / 12; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a) - 0.7, 0.0); pipe([f(2.0 + 0.2 * j, 0.09 * math.sin(j * 1.57)) for j in range(6)], 0.02, gold)
+border(14.6, 10.4, -0.6, gold, 0.65, 0.0)
 # ---- light from above, and its ripples on the floor
 lamp((-4, 5, 16), 2.4, (0.45, 0.95, 1), 'steady', 0.05, 'SUN', to=(0, -1, 0)); lamp((0, -2, 9), 240, SEA, 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('water', (-9.4, -6.6, 0.02), (9.4, -6.6, 0.02), (9.4, 5.0, 0.02), (-9.4, 5.0, 0.02), color=[0.1, 0.34, 0.36])
