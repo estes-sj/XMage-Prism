@@ -72,13 +72,15 @@ async function find(): Promise<Found> {
 
 let asked: Promise<Advice> | null = null
 
-/** The advice for this device, tested once per visit; null while the test runs. */
+/** The advice for this device, tested once per visit. */
+export const askAdvice = () => (asked ??= find().then(advise, () => advise({ reduced: false, webgl: false, renderer: '' })))
+
+/** The same for a component; null while the test runs. */
 export function useAdvice(): Advice | null {
   const [advice, setAdvice] = useState<Advice | null>(null)
   useEffect(() => {
     let gone = false
-    asked ??= find().then(advise, () => advise({ reduced: false, webgl: false, renderer: '' }))
-    void asked.then((a) => !gone && setAdvice(a))
+    void askAdvice().then((a) => !gone && setAdvice(a))
     return () => void (gone = true)
   }, [])
   return advice

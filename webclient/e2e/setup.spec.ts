@@ -17,6 +17,14 @@ test('Skip closes the setup and it does not come back', async ({ page }) => {
   await expect(page.getByTestId('first-setup')).toHaveCount(0)
 })
 
+test('Finish now starts with the graphics that suit the device, here Regular', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.getItem('once') ?? (sessionStorage.setItem('once', '1'), localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true }, engine: {} }))))
+  await login(page, uniqueName('setup'))
+  await page.getByTestId('setup-skip').click()
+  // no graphics card in the tests
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('xmage.settings.v1')!).ui.highDetail), { timeout: 20_000 }).toBe(false)
+})
+
 test('the steps can be walked through to the end', async ({ page }) => {
   await login(page, uniqueName('setup'))
   const dialog = page.getByTestId('first-setup')

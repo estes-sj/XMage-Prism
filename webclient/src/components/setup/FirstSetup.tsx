@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { finishSetup, setupDone } from '../../lib/accountSettings'
-import { useAdvice } from '../../lib/detailAdvice'
+import { askAdvice, useAdvice } from '../../lib/detailAdvice'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -63,16 +63,12 @@ const DETAIL = [
   { high: false, name: 'Regular', art: 'nebula', points: ['The same game, with simpler effects', 'Still pictures behind the table', 'Smooth on almost any device, and easy on the battery'] },
 ]
 
-/** High detail or Regular: a short test of the device marks the one that suits it, and a first setup starts with it chosen. */
+/** High detail or Regular: a short test of the device marks the one that suits it. */
 function GraphicsStep() {
   const high = useSettings((s) => s.ui.highDetail)
   const setUi = useSettings((s) => s.setUi)
   const advice = useAdvice()
   const [picked, setPicked] = useState(false)
-  useEffect(() => {
-    if (advice && !detailChosen && !setupDone()) setUi({ highDetail: advice.high })
-    if (advice) detailChosen = true
-  }, [advice, setUi])
   return (
     <Panel title="High detail or Regular?" wide>
       <p className="detail-advice" role="status" data-testid="detail-advice">
@@ -93,7 +89,7 @@ function GraphicsStep() {
     </Panel>
   )
 }
-/** the player chose, or got the recommendation once: going back to the step does not choose again */
+/** the player chose: the recommendation no longer does */
 let detailChosen = false
 
 function LookStep() {
@@ -159,6 +155,12 @@ export function FirstSetup() {
   const auto = useSettings((s) => s.ui.avatar === '')
   const box = useRef<HTMLDivElement>(null)
   const last = step === STEPS.length - 1
+  // a first setup starts with what suits the device, also for who presses Finish now before the Graphics step or the test's end
+  useEffect(() => {
+    if (setupDone()) return
+    detailChosen = false
+    void askAdvice().then((a) => !detailChosen && useSettings.getState().setUi({ highDetail: a.high }))
+  }, [])
   // the keyboard stays in the setup, as aria-modal promises
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
@@ -222,7 +224,7 @@ export function FirstSetup() {
             Finish now
           </button>
           <p id="setup-skip-note" className="muted setup-skip-note">
-            Keeps what you changed; the rest stays at its default{auto ? ', and your seat gets a random portrait' : ''}.
+            Keeps what you changed, with the graphics that suit this device; the rest stays at its default{auto ? ', and your seat gets a random portrait' : ''}.
           </p>
         </nav>
         <main className="setup-body">
