@@ -32,7 +32,7 @@ export const CHANGES: Version[] = [
       feature('Terms of use and a Privacy page, linked on the sign-in screen and in About: what is kept, why and for how long'),
       feature('The licenses of the fonts, of XMage and of every library in the page can be read from the Terms'),
       fix('On a laptop screen “Select attackers” is written out, and on a phone a card without its picture yet shows its name once'),
-      fix('With large text on a phone, the board layouts and the account buttons in Settings show all their words'),
+      fix('With large text, the board layouts and the account buttons in Settings show all their words on a phone, and the buttons over the table stay on an upright tablet'),
     ],
   },
   {
