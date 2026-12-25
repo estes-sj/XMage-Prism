@@ -444,7 +444,7 @@ final class WebSession {
                             nextToken = SignIns.issue(user);
                         }
                     }
-                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir);
+                    NameFiles.bringHome(user, RecoveryStore.dir, DeckStore.DIR, PresetStore.DIR, FriendStore.dir, RecordStore.dir, AccountSettings.dir);
                     mage.server.User before = managers.userManager().getUserByName(user).orElse(null);
                     if (before != null) {
                         // the engine knows guests by their address and would refuse this name from another one; the password proves it
@@ -468,8 +468,11 @@ final class WebSession {
                 String name = user;
                 String restoreId = ok ? sessionId : null;
                 String signInToken = nextToken;
+                ObjectNode saved = ok && registered ? savedSettings() : null;
                 reply(id, p -> {
                     p.put("connected", ok);
+                    // with the reply, so the page has its look before it shows the lobby
+                    p.set("accountSettings", saved);
                     // sent back on the next sign-in, it lets the engine hand this player's seat to a new tab on another address
                     p.put("restoreId", restoreId);
                     p.put("registered", registered);
@@ -714,6 +717,10 @@ final class WebSession {
                 reply(id, p -> p.set("presets", Json.MAPPER.valueToTree(presets)));
                 break;
             }
+            case "accountSettingsPut":
+                AccountSettings.put(account(), payload.path("changes"));
+                reply(id, p -> p.put("saved", true));
+                break;
             case "tokenArts":
                 reply(id, p -> p.set("arts", Json.MAPPER.valueToTree(TokenArtStore.list(player()))));
                 break;
@@ -2287,6 +2294,16 @@ final class WebSession {
         }
         // "*" lets every name in, guests too: for test servers
         return "*".equals(names == null ? null : names.trim()) ? !userName.isEmpty() : registered && TokenArtStore.listed(userName, names);
+    }
+
+    /** Null when there are none; a file that cannot be read must not keep its player out. */
+    private ObjectNode savedSettings() {
+        try {
+            return AccountSettings.read(userName);
+        } catch (Exception e) {
+            logger.warn("settings of " + userName + " not read: " + e.getMessage());
+            return null;
+        }
     }
 
     private String account() {

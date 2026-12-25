@@ -32,6 +32,7 @@ export const CHANGES: Version[] = [
       { title: 'Every moment has its picture', text: 'Storms, stolen creatures, a planeswalker’s ultimate: some fifty more moments can be seen and heard.', image: 'effects.webp' },
     ],
     items: [
+      feature('Your settings are kept in your account: sign in on any browser and your table looks and plays as you left it, without the first-time setup. Card sizes, the board layout and the sound are kept apart for touch screens and computers. What this browser has moves into your account the first time you sign in'),
       feature('A tip while a game loads: keys, playmats, decks and more, picked for your device and for a guest or an account. It stays five seconds, or press Go to the table. Settings, Comfort turns the tips off'),
       feature('New pictures and sounds at the table: taking control of a permanent, scry and surveil, searching your library for a card, the Ring, a planeswalker’s ultimate, falling to 5 life or less, proliferate, storm, and a spacecraft that is charged.'),
       feature('Beasts and dinosaurs, goblins, elves with druids and treefolk, spirits, wizards and warlocks arrive in character. Each creature type does so once a turn, and the arrivals of dragons, angels and the others are quieter than before.'),

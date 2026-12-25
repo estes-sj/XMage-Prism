@@ -339,3 +339,57 @@ test('after a new password a dropped connection comes back with it, and a reload
   await page.reload()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
 })
+
+const themeOf = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('xmage.settings.v1')!) as { ui: { theme: string } }).ui.theme)
+const pickTheme = (page: Page, theme: string) => page.evaluate((t) => {
+  const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}') as { ui?: object }
+  localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, theme: t } }))
+}, theme)
+async function signIn(page: Page, name: string, password: string) {
+  await page.getByPlaceholder('Pick any name').fill(name)
+  await page.getByPlaceholder('only if the name is registered').fill(password)
+  await page.getByRole('button', { name: 'Enter the lobby' }).click()
+  await expect(page.getByText(`Signed in as ${name}`)).toBeAttached()
+}
+
+test('settings move into the account: a new browser has them without the setup, one with its own is asked', async ({ page, browser }) => {
+  const name = uniqueName('set')
+  await page.goto('/')
+  await pickTheme(page, 'island')
+  await register(page, name, 'first-password')
+  // the first save goes out with the sign-in
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('xmage.accountSettings'))).toContain('island')
+  await signOut(page)
+
+  // a private window: nothing kept here, the first-time setup would open for a new name
+  const fresh = await browser.newContext()
+  const other = await fresh.newPage()
+  await other.addInitScript(() => sessionStorage.getItem('seen') ?? (localStorage.removeItem('xmage.setupDone'), sessionStorage.setItem('seen', '1')))
+  await other.goto('/')
+  await signIn(other, name, 'first-password')
+  await expect.poll(() => themeOf(other)).toBe('island')
+  await expect(other.getByTestId('first-setup')).toHaveCount(0)
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'island')
+  await signOut(other)
+  await fresh.close()
+
+  // a browser with choices of its own, never signed in to an account
+  const own = await browser.newContext()
+  const third = await own.newPage()
+  await third.goto('/')
+  await pickTheme(third, 'coffee')
+  await third.reload()
+  await signIn(third, name, 'first-password')
+  const ask = third.getByRole('dialog', { name: 'Which settings do you want?' })
+  await expect(ask).toBeVisible()
+  expect(await themeOf(third)).toBe('coffee')
+  await ask.getByRole('button', { name: 'This browser’s' }).click()
+  await expect.poll(() => third.evaluate(() => localStorage.getItem('xmage.accountSettings'))).toContain('coffee')
+  await signOut(third)
+  await own.close()
+
+  // and the first browser follows, unasked
+  await signIn(page, name, 'first-password')
+  await expect.poll(() => themeOf(page)).toBe('coffee')
+  await expect(page.getByRole('dialog', { name: 'Which settings do you want?' })).toHaveCount(0)
+})

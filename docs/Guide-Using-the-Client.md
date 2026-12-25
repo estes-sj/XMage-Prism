@@ -120,7 +120,7 @@ that colour while a payment is pending.
 
 The skip buttons are the original's, with its keys. The phase column shows the current step; the dot under a step shows whether the
 game stops there on your turn, and clicking toggles it (shift-click for opponents' turns). *Settings → Steps* has the whole table
-and three presets. Settings are sent to the server and kept in your browser, so they come back after a reconnect.
+and three presets. Settings are sent to the server and kept in your browser (and in your account), so they come back after a reconnect.
 
 ## Keyboard
 
@@ -208,6 +208,11 @@ ability uses it), the mana options, resetting automatic answers, rollback, loadi
 
 The gear in the lobby, or in a game, opens the settings. They are kept in your browser, and the skip settings are sent to
 the server too. The first visit offers a short setup with the most used ones.
+
+With a registered name they are also kept in your account, and every browser you sign in with uses them. Card sizes, the
+board layout and the sound are kept apart for touch screens and for computers with a mouse; notifications are set in each
+browser. The first sign-in moves this browser's settings into the account. If the account already has other ones, you are
+asked once which to use. A change shows in another open browser after it signs in again or reloads.
 
 | Section | What it holds |
 |---|---|
