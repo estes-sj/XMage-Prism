@@ -218,7 +218,7 @@ for x, y in ((-6.6, 5.0), (6.6, 5.2), (-7.0, -1.2), (7.0, -1.6)):  # torches lef
     pipe([(x, y, 0), (x, y, 1.9)], 0.06, old); tube((x, y, 1.8), 0.08, 0.3, old, top=0.18, n=10); lamp((x, y - 0.1, 2.5), 125, (1, 0.5, 0.18), 'live', 0.2); mark('flame', (x, y, 2.0), (x, y, 2.9))
 for x, y, c in ((-9.5, -2.2, (0.3, 0.7, 1)), (9.6, 2.4, (0.55, 0.35, 1)), (-9.4, 6.0, (0.3, 0.7, 1)), (9.5, -3.0, (0.55, 0.35, 1))):  # crystals
     for i in range(6):
-        tube((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.6), 0.16, r.uniform(0.6, 1.4), plain(c, 0.1, glow=c, k=0.9), top=0.03, rot=(r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1), n=6)
-    lamp((x * 0.95, y, 1.8), 40, c, 'steady', 0.4)
+        tube((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.6), 0.16, r.uniform(0.6, 1.4), plain(tuple(v * v * 0.5 for v in c), 0.12, glow=tuple(v ** 3 for v in c), k=0.1), top=0.03, rot=(r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1), n=6)
+    lamp((x * 0.95, y, 1.8), 22, c, 'steady', 0.4)
 lamp((0, -2, 10), 260, (0.85, 0.8, 0.9), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, 3.6, 7), 150, (1, 0.6, 0.35), 'steady', 1.4, 'AREA', to=(0, 6.8, 1.2))
 save('hoard', '/w/rooms')

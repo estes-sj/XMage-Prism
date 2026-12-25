@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, LinearFilter, PerspectiveCamera, type PointLight, ShaderMaterial, Texture, TextureLoader } from 'three'
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, LinearFilter, PerspectiveCamera, type PointLight, ShaderMaterial, Texture, TextureLoader } from 'three'
 import { motionOn } from '../../../lib/fx/useFx'
 import { arenaUrl } from '../../../lib/looks'
 import { runRoom, useLive } from '../arena/LiveArena'
@@ -41,7 +41,7 @@ export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new Float32BufferAttribute(quads.flatMap(([a, b, d, e]) => [a, e, b, b, e, d].flat()), 3))
     const material = new ShaderMaterial({
-      side: DoubleSide,
+      // seen from inside only: a wall between the camera and the table is not drawn
       uniforms: { map: { value: null }, from: { value: c.projectionMatrix.clone().multiply(c.matrixWorldInverse) }, k: { value: 1 } },
       vertexShader: 'uniform mat4 from; varying vec4 q; void main() { q = from * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // the picture is ready for the screen as it is; past its edges the room goes on in its mirror image, in shadow

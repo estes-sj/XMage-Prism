@@ -11,18 +11,18 @@ hot, RED = lava(), (1, 0.27, 0.05)
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=200, size=1, location=(0, 4, -0.1))
 g = bpy.context.object; g.scale = (54, 50, 1); bpy.ops.object.transform_apply(scale=True)
 def river(y):  # the middle of the river on each side
-    return 8.2 + 0.7 * math.sin(y * 0.55) + 0.25 * math.sin(y * 1.7)
+    return 8.2 + 0.7 * math.sin(y * 0.55) + 0.08 * math.sin(y * 1.7)
 for v in g.data.vertices:
     x, y = v.co.x, v.co.y
     far = max(0, max(abs(x) / 9.4, (y - 1) / 6.5) - 1)
-    d = abs(abs(x) - river(y + 4))
+    d = abs(abs(x) - river(y))
     v.co.z = noise.noise((x * 0.5, y * 0.5, 0)) * 0.25 - 0.25 + min(6, far * 3.2) * (0.6 + abs(noise.noise((x * 0.28, y * 0.28, 9))) * 1.6) - 1.5 * max(0, 1 - d / 1.25) ** 0.6
     if d > 1.0:  # the banks stand over the lava, so that it shows only in its bed
         v.co.z = max(v.co.z, -0.95 + min(0.6, (d - 1.0) * 1.6))
 g.data.materials.append(ash); bpy.ops.object.shade_smooth()
 for k in (-1, 1):
     box((k * 8.3, 1, -1.15), (4.2, 26, 0.1), hot, group='live', bevel=0)
-    for a, b in ((-7, -3.6), (-3.6, -0.2), (-0.2, 3.2), (3.2, 6)):
+    for a, b in ((-7, -4.8), (-4.8, -2.6), (-2.6, -0.4), (-0.4, 1.8), (1.8, 4.0), (4.0, 6.0)):
         x0, x1 = river(a), river(b); mark('lava', (k * x0 - 0.95, a, -1.05), (k * x0 + 0.95, a, -1.05), (k * x1 + 0.95, b, -1.05), (k * x1 - 0.95, b, -1.05), speed=0.06)
     for y in (-6, -3, 0, 3, 5.5):
         lamp((k * river(y), y, 0.1), 120, RED, 'live', 0.8)
