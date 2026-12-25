@@ -7,12 +7,37 @@ r = random.Random(33)
 floor, pale = tex('marble_tiles', 0.22, (0.17, 0.16, 0.24), 0.22), tex('marble_01', 0.4, (0.5, 0.48, 0.6), 0.35)
 dark, wood = tex('rock_wall_10', 0.35, (0.2, 0.18, 0.28), bump=1.5), tex('dark_wood', 0.5, (0.3, 0.2, 0.2))
 gold = plain((0.85, 0.6, 0.25), 0.24, 1)
-night = plain((0.004, 0.004, 0.02), 1)
-box((0, 24, -14), (90, 0.2, 60), night, bevel=0)
+def shine(name, wire):
+    """A material that only gives light, its color and strength made by `wire(nodes, links, emission)`."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
+    e, out = n.new('ShaderNodeEmission'), n.new('ShaderNodeOutputMaterial'); l.new(e.outputs[0], out.inputs[0]); wire(n, l, e); return m
+def sky(stops, scale, bend, stretch=(1, 1, 1), fade=None):
+    """Drifts of light: soft noise read through a row of colors. `fade`: from and to where it dims away from the camera."""
+    def wire(n, l, e):
+        at, put, noise, ramp = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeMapping'), n.new('ShaderNodeTexNoise'), n.new('ShaderNodeValToRGB')
+        put.inputs['Scale'].default_value = stretch; noise.inputs['Scale'].default_value = scale; noise.inputs['Detail'].default_value = 12; noise.inputs['Roughness'].default_value = 0.62; noise.inputs['Distortion'].default_value = bend
+        for i, (where, c) in enumerate(stops):
+            stop = ramp.color_ramp.elements[i] if i < 2 else ramp.color_ramp.elements.new(where)
+            stop.position = where; stop.color = (*c, 1)
+        l.new(at.outputs['Position'], put.inputs[0]); l.new(put.outputs[0], noise.inputs['Vector']); l.new(noise.outputs[0], ramp.inputs[0]); l.new(ramp.outputs[0], e.inputs[0])
+        if fade:
+            part, span = n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMapRange'); span.interpolation_type = 'SMOOTHSTEP'
+            for k, v in (('From Min', fade[0]), ('From Max', fade[1]), ('To Min', 1), ('To Max', 0.45)): span.inputs[k].default_value = v
+            l.new(at.outputs['Position'], part.inputs[0]); l.new(part.outputs['Y'], span.inputs[0]); l.new(span.outputs[0], e.inputs['Strength'])
+    return shine('sky', wire)
+def crystal(c):
+    """Lit from inside, every face by the way it is turned, so the cut can be seen."""
+    def wire(n, l, e):
+        at, dot, span = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeMapRange')
+        dot.operation = 'DOT_PRODUCT'; dot.inputs[1].default_value = (-0.62, -0.55, 0.56)
+        for k, v in (('From Min', -0.5), ('From Max', 1.0), ('To Min', 0.12), ('To Max', 1.7)): span.inputs[k].default_value = v
+        l.new(at.outputs['True Normal'], dot.inputs[0]); l.new(dot.outputs['Value'], span.inputs[0]); l.new(span.outputs[0], e.inputs['Strength']); e.inputs[0].default_value = (*c, 1)
+    return shine('crystal', wire)
+box((0, 24, -14), (90, 0.2, 60), sky([(0.42, (0.002, 0.002, 0.012)), (0.56, (0.02, 0.015, 0.09)), (0.66, (0.09, 0.03, 0.2)), (0.78, (0.3, 0.12, 0.42))], 0.085, 1.2, (1, 1, 1.5)), bevel=0)
 for i in range(420):
     k = r.random() ** 3; ball((r.uniform(-26, 26), 23.5, r.uniform(-9, 22)), 0.035 + 0.07 * k, plain((0, 0, 0), 1, glow=(0.75, 0.82, 1), k=round(2 + 6 * k)))
-for i in range(46):  # clouds far below
-    o = ball((r.uniform(-24, 24), r.uniform(4, 21), r.uniform(-11, -7)), r.uniform(2, 4.4), plain((0.3, 0.26, 0.5), 1), 0.4)
+# a sea of clouds far below, its tops in the moonlight
+box((0, 8, -9), (90, 34, 0.2), sky([(0.38, (0.004, 0.004, 0.02)), (0.52, (0.018, 0.016, 0.065)), (0.64, (0.06, 0.055, 0.15)), (0.8, (0.17, 0.16, 0.3))], 0.13, 0.4, (1, 1.7, 1), (6, 23)), bevel=0)
 tube((0, -0.4, -0.5), 9.4, 0.5, floor, n=96, bevel=0.08); tube((0, -0.4, -1.4), 7.5, 0.95, dark, top=9.2, n=24); tube((0, -0.4, -6), 1.2, 4.7, dark, top=7.6, n=14)
 ring((0, -0.4, 0.0), 9.2, 0.07, gold)
 COL = [('white', (1, 0.86, 0.55)), ('blue', (0.12, 0.42, 1)), ('black', (0.5, 0.16, 0.9)), ('red', (1, 0.2, 0.06)), ('green', (0.16, 0.85, 0.25))]
@@ -21,7 +46,7 @@ order = [0, 1, 2, 4, 3]
 for (x, y), n in zip(spots, order):
     c = COL[n][1]; k = 1.25 if x == 0 else 1.0
     tube((x, y, 0), 0.85, 0.22, pale, n=8, bevel=0.03); tube((x, y, 0.22), 0.55, 0.75, pale, n=8, top=0.4, bevel=0.03); ring((x, y, 0.98), 0.42, 0.05, gold)
-    stone = plain(tuple(v * 0.5 for v in c), 0.08, glow=c, k=1.5)
+    stone = crystal(c)
     tube((x, y, 1.25), 0.05, 0.85 * k, stone, top=0.42 * k, n=6, group='live'); tube((x, y, 1.25 + 0.85 * k), 0.42 * k, 1.25 * k, stone, top=0.0, n=6, group='live')
     for i in range(3):
         a = i * 2.1 + x; tube((x + 0.75 * math.cos(a), y + 0.75 * math.sin(a), 1.7 + 0.3 * i), 0.04, 0.3, stone, top=0.1, n=6, group='live')
