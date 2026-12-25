@@ -431,6 +431,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const layout = useMemo(() => layoutSeat(placedAs(player.battlefield, held), shareRows, artifactsWithLands), [player.battlefield, held, shareRows, artifactsWithLands])
   const openZone = useUi((s) => s.openZone)
+  const openLibrary = () => openZone({ playerId: player.id, zone: 'library' })
   const mine = player.you
   const strip = areaD / 2 + STRIP_D / 2
   const targetable = playerIsTargetable(prompt, player)
@@ -554,7 +555,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
       <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
       {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={strip - 0.15} count={player.libraryCount} sleeve={look.sleeve} />}
-      <ZoneLabel name="Library" count={player.libraryCount} x={pileX(2)} z={strip + 0.85} turn={turn} />
+      {player.topCard && <PileTop card={player.topCard} x={pileX(2)} y={libraryHeight(player.libraryCount) + 0.01} z={strip - 0.15} onClick={openLibrary} />}
+      <ZoneLabel name="Library" count={player.libraryCount} x={pileX(2)} z={strip + 0.85} turn={turn} onClick={player.topCard ? openLibrary : undefined} />
 
       {(['graveyard', 'exile'] as const).map((zone, n) => {
         const cards = player[zone]
@@ -664,10 +666,12 @@ const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: 
   )
 })
 
+const libraryHeight = (count: number) => Math.min(0.6, 0.02 + count * 0.006)
+
 const LibraryPile = memo(function LibraryPile({ x, z, count, sleeve }: { x: number; z: number; count: number; sleeve: string }) {
   const back = useMemo(() => ({ id: '', faceDown: true }) as Card, [])
   // a thin box under the top card, as tall as the library is deep
-  const height = Math.min(0.6, 0.02 + count * 0.006)
+  const height = libraryHeight(count)
   return (
     <group>
       <mesh position={[x, height / 2, z]}>
@@ -680,11 +684,11 @@ const LibraryPile = memo(function LibraryPile({ x, z, count, sleeve }: { x: numb
 })
 
 /** The top card of a graveyard or exile. A click opens the whole zone, where its cards can be targeted. */
-function PileTop({ card, x, z, onClick }: { card: Card; x: number; z: number; onClick: () => void }) {
+function PileTop({ card, x, y = 0.03, z, onClick }: { card: Card; x: number; y?: number; z: number; onClick: () => void }) {
   const cursor = useCursor()
   return (
     <group onClick={(e) => (e.stopPropagation(), e.delta < DRAGGED && onClick())} onPointerOver={() => cursor(true)} onPointerOut={() => cursor(false)}>
-      <CardMesh card={card} x={x} y={0.03} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
+      <CardMesh card={card} x={x} y={y} z={z} w={PILE_W} h={PILE_W * 1.4} badges={false} />
     </group>
   )
 }

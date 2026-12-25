@@ -33,6 +33,7 @@ export const CHANGES: Version[] = [
       feature('The licenses of the fonts, of XMage and of every library in the page can be read from the Terms'),
       fix('On a laptop screen “Select attackers” is written out, and on a phone a card without its picture yet shows its name once'),
       fix('With large text, the board layouts and the account buttons in Settings show all their words on a phone, and the buttons over the table stay on an upright tablet'),
+      feature('A top card played revealed (Oracle of Mul Daya, Courser of Kruphix) lies face up on the library, and you play it from there'),
     ],
   },
   {

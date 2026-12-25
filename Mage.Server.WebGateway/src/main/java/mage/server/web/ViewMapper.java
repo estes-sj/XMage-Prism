@@ -302,6 +302,7 @@ final class ViewMapper {
                 p.isHuman() && !BotRegistry.isBotName(p.getName()),
                 p.getLife(),
                 p.getLibraryCount(),
+                p.getTopCard() == null ? null : card(p.getTopCard(), marks),
                 p.getHandCount(),
                 p.isActive(),
                 p.hasPriority(),

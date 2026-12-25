@@ -133,6 +133,8 @@ public final class Dto {
             boolean human,
             int life,
             int libraryCount,
+            /** the top card of the library while it is played revealed (Oracle of Mul Daya), null otherwise */
+            Card topCard,
             int handCount,
             boolean active,
             boolean hasPriority,

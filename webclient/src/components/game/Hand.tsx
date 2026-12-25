@@ -180,6 +180,8 @@ function SortButton({ count, showAll }: { count: number; showAll: boolean }) {
 function Piles({ player, count, showAll, tools }: { player: Player; count: number; showAll: boolean; tools: boolean }) {
   const openZone = useUi((s) => s.openZone)
   const look = useSeatLook()
+  // a revealed top card (Oracle of Mul Daya) opens large, where it can be played
+  const Library = player.topCard ? 'button' : 'div'
   const zone = (z: 'graveyard' | 'exile', name: string) => {
     const cards = player[z]
     return (
@@ -196,14 +198,19 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
   return (
     <div className="zone-piles" data-player={player.id} aria-label="Your zones" style={look(player).css}>
       {tools && <SortButton count={count} showAll={showAll} />}
-      <div className="pile" title={`${player.libraryCount} cards in your library`} data-testid="pile-library">
+      <Library
+        className="pile"
+        title={`${player.libraryCount} cards in your library${player.topCard ? `, on top: ${player.topCard.name}` : ''}`}
+        onClick={player.topCard ? () => openZone({ playerId: player.id, zone: 'library' }) : undefined}
+        data-testid="pile-library"
+      >
         <span className="pile-name">
           Library <b>{player.libraryCount}</b>
         </span>
         <span className={`pile-cards ${player.libraryCount ? '' : 'empty'}`} data-zone="library">
-          {player.libraryCount > 0 && <span className="card-back" />}
+          {player.topCard ? <CardImage card={player.topCard} /> : player.libraryCount > 0 && <span className="card-back" />}
         </span>
-      </div>
+      </Library>
       {zone('graveyard', 'Graveyard')}
       {zone('exile', 'Exile')}
     </div>

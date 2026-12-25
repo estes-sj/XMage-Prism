@@ -5,7 +5,7 @@ import type { FocusPick } from './boardFocus'
 /** Which player's zone is open in a viewer. */
 export interface ZoneView {
   playerId: string
-  zone: 'graveyard' | 'sideboard' | 'exile' | 'command' | 'hand' | 'revealed' | 'lookedAt' | 'exileZone' | 'deck'
+  zone: 'library' | 'graveyard' | 'sideboard' | 'exile' | 'command' | 'hand' | 'revealed' | 'lookedAt' | 'exileZone' | 'deck'
   /** the name of a revealed set, a looked-at set or a named exile zone */
   name?: string
 }
