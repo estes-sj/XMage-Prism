@@ -14,8 +14,10 @@ box((0, -0.4, -1.4), (13.2, 13.4, 1.4), slab, bevel=0.1)
 box((0, 0, -2.2), (30, 20, 0.8), rock)
 # the two channels and what they light
 for k in (-1, 1):
-    box((k * 7.9, -0.6, -0.72), (2.6, 14.5, 0.1), hot, group='live', bevel=0)
-    mark('lava', (k * 7.9 - 1.25, -6.9, -0.6), (k * 7.9 + 1.25, -6.9, -0.6), (k * 7.9 + 1.25, 5.6, -0.6), (k * 7.9 - 1.25, 5.6, -0.6), speed=0.05 * k)
+    box((k * 7.9, -0.6, -0.3), (2.6, 14.5, 0.1), hot, group='live', bevel=0)
+    for y, z in ((-6.9, -4.75), (-3.55, 2.3), (3.5, 5.6)):  # what shows of it between the bridges
+        x, w = sorted((k * 6.98, k * 9.2))
+        mark('lava', (x, y, -0.2), (w, y, -0.2), (w, z, -0.2), (x, z, -0.2), speed=0.05)
     for y in (-5, -1.7, 1.6, 4.6):
         lamp((k * 7.9, y, 0.2), 95, RED, 'live', 1.0)
     for i in range(16):
@@ -55,16 +57,14 @@ for i in range(3):  # three tongues of fire
     pipe([f(1.2, -0.7), f(1.9, -0.55), f(2.75, 0.1), f(2.1, 0.12), f(1.75, 0.6), f(1.2, 0.75)], 0.035, bronze)
 # braziers, an anvil, tools, chains
 for x, y in ((-5.6, 4.9), (5.6, 4.9), (-5.9, -5.4), (5.9, -5.4)):
-    tube((x, y, 0), 0.4, 0.15, iron, bevel=0.03); tube((x, y, 0.15), 0.1, 0.95, iron); tube((x, y, 1.05), 0.18, 0.38, iron, top=0.52); ring((x, y, 1.43), 0.51, 0.05, bronze)
-    tube((x, y, 1.38), 0.46, 0.04, plain((0.02, 0, 0), 1, glow=(1, 0.2, 0.02), k=1), group='live')
-    lamp((x, y, 1.95), 85, (1, 0.42, 0.13), 'live', 0.2); mark('flame', (x, y, 1.3), (x, y, 2.5))
+    tube((x, y, 0), 0.4, 0.15, iron, bevel=0.03); tube((x, y, 0.15), 0.1, 0.98, iron); bowl((x, y, 1.43), 0.52, bronze, None, 85, 2.3, x)
 box((-3.9, 4.9, 0), (0.7, 0.6, 0.55), tex('dark_wood', 0.6, (0.6, 0.45, 0.35)), bevel=0.05); box((-3.9, 4.9, 0.55), (0.45, 0.35, 0.3), iron, bevel=0.06); box((-3.9, 4.9, 0.85), (1.3, 0.45, 0.26), iron, bevel=0.07); tube((-3.1, 4.9, 0.98), 0.17, 0.6, iron, top=0.02, rot=(0, 1.57, 0))
 model('kite_shield', (3.8, B - 0.55, 0.0), 0, 1.9, tilt=(-0.2, 0)); model('treasure_chest', (4.6, 4.6, 0), -0.3, 0.95)
 for x in (-6.9, 6.9, -3.8, 3.8):
     for i in range(16):
         ring((x, B - 0.7, 5.6 - i * 0.17), 0.1, 0.028, iron, rot=(math.pi / 2, 0, (i % 2) * math.pi / 2))
 # ---- work left lying: blades in a rack, ingots still hot, a trough, coal, cracks that glow
-wood = tex('dark_wood', 0.6, (0.6, 0.45, 0.35)); ember = plain((0.05, 0.01, 0), 0.8, glow=(1, 0.24, 0.04), k=1.5)
+wood = tex('dark_wood', 0.6, (0.6, 0.45, 0.35)); ember, seam = plain((0.05, 0.01, 0), 0.8, glow=(1, 0.13, 0.01), k=0.16), plain((0.03, 0.005, 0), 0.9, glow=(1, 0.15, 0.015), k=0.9)
 box((-6.0, B - 0.35, 1.5), (1.5, 0.16, 0.14), wood); box((-6.0, B - 0.35, 0.35), (1.5, 0.16, 0.14), wood)
 for i, n in enumerate(('antique_estoc', 'wooden_axe', 'ornate_medieval_mace')):
     model(n, (-6.5 + i * 0.5, B - 0.55, 0.05), 0, 2.0 - 0.2 * i, tilt=(-0.1, 0))
@@ -78,14 +78,14 @@ for x, y in ((4.9, -5.8), (-4.7, 5.3)):
     for i in range(26):
         ball((x + r.gauss(0, 0.3), y + r.gauss(0, 0.22), 0.05 + 0.2 * r.random()), r.uniform(0.07, 0.14), ember if i % 7 == 0 else plain((0.02, 0.018, 0.018), 0.9), 0.8)
 for i in range(16):
-    k = r.choice((-1, 1)); x, y = k * 6.2, r.uniform(-5.6, 4.0); q = [(x, y, 0.0)]
-    for j in range(4):
-        x -= k * r.uniform(0.15, 0.5); y += r.uniform(-0.4, 0.4); q.append((x, y, 0.0))
-    pipe(q, 0.02, ember, 'live')
+    k = -1 if i % 2 else 1
+    crack((k * 6.25, -5.8 + i * 0.64 + r.uniform(-0.2, 0.2), 0), (math.pi if k > 0 else 0) + r.uniform(-0.5, 0.5), r.uniform(0.9, 2.3), seam, r)
 border(12.2, 11.4, -0.6, bronze, 0.62, 0.0)
 for k in (-1, 1):
     cloth((k * 3.35, B - 0.65, 4.2), (k * 4.3, B - 0.65, 4.2), 1.9, tex('quatrefoil_jacquard_fabric', 0.6, (0.28, 0.05, 0.02), rough=1), 3, 0.05, point=0.45)
     model('gothic_statue', (k * 6.3, 5.55 if k > 0 else 5.6, 0), -0.3 * k, 2.1, tint=(0.4, 0.34, 0.32)) if k > 0 else None
+for i, (k, y, w) in enumerate(((-1, 4.0, 1.0), (1, 0.9, 1.15), (-1, -1.6, 0.9), (1, -5.4, 1.0), (-1, -5.6, 1.2), (1, 4.3, 0.85))):  # where the lava spits
+    mark('spout', (k * 8.1 - 1.3, y, -0.2), (k * 8.1 + 1.3, y, -0.2), (k * 8.1 + 1.3, y, 3.9), (k * 8.1 - 1.3, y, 3.9), speed=w)
 lamp((0, -3, 9), 230, (1, 0.8, 0.7), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((0, 1, 7.5), 120, (1, 0.7, 0.55), 'steady', 5, 'AREA', to=(0, 6, 1.5))
 save('lavahall', '/w/rooms')

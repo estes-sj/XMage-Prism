@@ -69,10 +69,7 @@ for i in range(46):
     ball((x, y, -0.1), r.uniform(0.5, 1.2), snow, r.uniform(0.2, 0.42))
 # braziers with cold fire
 for x, y in ((-6.7, 4.4), (6.7, 4.4), (-7.6, -2.6), (7.7, -2.2)):
-    tube((x, y, 0), 0.42, 0.18, silver, bevel=0.03); tube((x, y, 0.18), 0.11, 1.05, silver); tube((x, y, 1.2), 0.18, 0.4, silver, top=0.55); ring((x, y, 1.6), 0.54, 0.05, silver)
-    tube((x, y, 1.53), 0.48, 0.04, plain((0, 0.01, 0.02), 1, glow=(0.05, 0.3, 1), k=0.9), group='live')
-    lamp((x, y, 2.15), 130, COLD, 'live', 0.25)
-    mark('flame', (x, y, 1.45), (x, y, 2.75), color=[0.22, 0.75, 3.2])
+    tube((x, y, 0), 0.42, 0.18, silver, bevel=0.03); tube((x, y, 0.18), 0.11, 1.05, silver); bowl((x, y, 1.6), 0.55, silver, [0.22, 0.75, 3.2], 100, 2.4, x)
 for x in (-2.1, 2.1):
     model('gothic_statue', (x * 1.0, 4.95, 0), 0, 2.3, tint=(0.5, 0.65, 0.9))
 # ---- icicles, banners stiff with frost, shields and blades of the dead, cracks in the ice
@@ -83,11 +80,10 @@ for k in (-1, 1):
         cloth((k * (S - 0.05), y - 0.75, 4.6), (k * (S - 0.05), y + 0.75, 4.6), 2.3, tex('quatrefoil_jacquard_fabric', 0.6, (0.07, 0.16, 0.36), rough=1), 3, 0.05, point=0.5); pipe([(k * (S - 0.08), y - 0.9, 4.62), (k * (S - 0.08), y + 0.9, 4.62)], 0.045, silver)
     model('kite_shield', (k * 5.35, 5.35, 0.1), -0.2 * k, 1.5, tilt=(-0.25, 0), tint=(0.5, 0.65, 0.9)); model('antique_estoc', (k * 3.25, 5.0, -0.1), 0.4 * k, 1.7, tilt=(0.1, 0.12 * k)); model('ornate_war_hammer', (k * 8.3, -1.0, 0), 0.8, width=1.3)
     box((k * 2.1, 4.95, 0), (1.5, 1.3, 0.3), trim, bevel=0.05); chain(k * 6.3, B - 0.55, 5.0, 10, silver, 0.09)
-for i in range(15):  # cracks that run in from the walls
-    a = r.uniform(0, 6.28); x, y = 9.0 * math.cos(a), 6.0 * math.sin(a) - 0.4; q = [(x, y, 0.0)]
-    for j in range(5):
-        x += -0.55 * math.cos(a) + r.uniform(-0.35, 0.35); y += -0.4 * math.sin(a) + r.uniform(-0.3, 0.3); q.append((x, y, 0.0))
-    pipe(q, 0.014, plain((0.6, 0.75, 0.95), 0.4, glow=(0.12, 0.35, 0.8), k=0.3))
+ice = plain((0.35, 0.5, 0.7), 0.25, glow=(0.06, 0.22, 0.6), k=0.12)
+for i in range(18):  # cracks that run in from the walls
+    a = i * 0.349 + r.uniform(-0.12, 0.12)
+    crack((8.8 * math.cos(a), 5.8 * math.sin(a) - 0.4, 0.0), a + math.pi + r.uniform(-0.3, 0.3), r.uniform(1.8, 3.6), ice, r, 0.05, None, 3)
 for i in range(24):  # frost flowers between the two rings
     a = i * math.pi / 12; f = lambda u, w=0: (u * math.cos(a + w), u * math.sin(a + w) - 0.5, 0.01); pipe([f(3.22), f(3.48)], 0.014, silver)
     if i % 3 == 0:

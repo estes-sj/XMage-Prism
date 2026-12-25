@@ -107,13 +107,48 @@ def lava():
     n.inputs['Scale'].default_value, n.inputs['Detail'].default_value, n.inputs['Distortion'].default_value = 1.1, 7, 1.6
     e = r.color_ramp.elements
     e[0].position, e[0].color, e[1].position, e[1].color = 0.4, (0.05, 0.006, 0.002, 1), 0.62, (0.09, 0.01, 0.003, 1)
-    e.new(0.505).color = (1.3, 0.24, 0.02, 1)
+    e.new(0.505).color = (0.17, 0.018, 0.0015, 1)
     t.links.new(g.outputs['Position'], n.inputs['Vector'])
     t.links.new(n.outputs[0], r.inputs[0])
     t.links.new(r.outputs[0], b.inputs['Emission Color'])
     b.inputs['Emission Strength'].default_value = 1
     b.inputs['Base Color'].default_value = (0.02, 0.01, 0.01, 1)
     return m
+
+
+def mushroom(x, y, z, h, color, r):
+    """a stalk, gills that glow softly in `color`, and a dark domed cap with pale spots over them"""
+    w, dim = 0.05 + h * 0.24, tuple(c * 0.16 for c in color)
+    tube((x, y, z), 0.032, h, plain((0.45, 0.5, 0.44), 0.6), top=0.024, n=12)
+    tube((x, y, z + h - 0.025), w * 0.3, 0.035, plain(dim, 0.6, glow=color, k=0.55), top=w * 0.98, n=24)
+    ball((x, y, z + h), w, plain(dim, 0.35, glow=color, k=0.03), 0.8)
+    for i in range(5):
+        a, e = i * 1.26 + x * 9, r.uniform(0.5, 1.1)
+        ball((x + w * math.cos(a) * math.cos(e), y + w * math.sin(a) * math.cos(e), z + h + w * 0.8 * math.sin(e)), w * 0.1, plain((0.5, 0.6, 0.52), 0.5, glow=color, k=0.2), 0.7)
+
+
+def crack(at, turn, length, mat, r, thick=0.045, group='live', forks=2):
+    """a crack in the floor: jagged, thin at its end, with side cracks; most of its round body lies below the floor"""
+    x, y, z = at
+    q, a = [], turn
+    n = max(5, int(length / 0.11))
+    for i in range(n + 1):
+        q.append((x, y, z - thick * 0.55, max(0.06, (1 - i / n) ** 0.7 * r.uniform(0.55, 1.1))))
+        a += r.gauss(0, 0.42) + (turn - a) * 0.3
+        x, y = x + math.cos(a) * length / n, y + math.sin(a) * length / n
+    c = bpy.data.curves.new('crack', 'CURVE')
+    c.dimensions, c.bevel_depth, c.bevel_resolution = '3D', thick, 2
+    s = c.splines.new('POLY')
+    s.points.add(n)
+    for p, v in zip(s.points, q):
+        p.co, p.radius = (*v[:3], 1), v[3]
+    o = bpy.data.objects.new('crack', c)
+    bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    _done(mat, group)
+    for i in range(forks):
+        p = q[r.randrange(1, max(2, int(n * 0.7)))]
+        crack((p[0], p[1], z), turn + r.choice((-1, 1)) * r.uniform(0.5, 1.1), length * r.uniform(0.25, 0.5), mat, r, thick * 0.6, group, 0)
 
 
 def _done(mat, group=None, smooth=False, bevel=0.0):
@@ -286,7 +321,7 @@ def candles(at, tall, arms=5, wide=0.3, metal=None, watts=6, wax=0.3, color=None
     lamp((x, y, z + tall + wax + 0.35), watts * arms, color or (1, 0.52, 0.2), 'live', 0.12)
 
 
-def books(x0, x1, y, z, h, depth=0.3):
+def books(x0, x1, y, z, h, depth=0.3, bright=1.0, gilt=None):
     import random
     r = random.Random(int(x0 * 97 + z * 31))
     x = x0
@@ -294,8 +329,11 @@ def books(x0, x1, y, z, h, depth=0.3):
         w = r.uniform(0.05, 0.12)
         t = h * r.uniform(0.7, 0.98)
         c = r.choice([(0.16, 0.03, 0.03), (0.03, 0.07, 0.05), (0.04, 0.05, 0.12), (0.16, 0.1, 0.05), (0.07, 0.05, 0.04)])
-        if r.random() < 0.9:
-            box((x + w / 2, y, z), (w * 0.92, depth, t), plain(c, 0.6), bevel=0.008, tilt=(0, r.choice([0, 0, 0, 0.08])))
+        if r.random() < 0.94:
+            box((x + w / 2, y, z), (w * 0.92, depth, t), plain(tuple(v * bright for v in c), 0.55), bevel=0.008, tilt=(0, r.choice([0, 0, 0, 0.08])))
+            if gilt:
+                for u in r.choice(((0.2, 0.8), (0.15, 0.25, 0.75), (0.5,), (0.7, 0.8))):
+                    box((x + w / 2, y - depth / 2, z + t * u), (w * 0.94, 0.012, 0.016), gilt, bevel=0)
         x += w
 
 
@@ -324,13 +362,15 @@ def icicles(x0, x1, y, z, m, r, n=20, long=0.9):
 
 
 def scroll(x, y, k, l, size, m, z=0.04, thick=0.028):
-    """an S of metal in a corner of the floor, turned in at both ends, with a leaf at its middle; k and l (1 or -1) mirror it"""
+    """a ram's horn of metal in a corner of the floor: one line turned in at both ends, beads toward the corner; k and l (1 or -1) mirror it"""
     def curl(cx, cy, r, a0, way):
         return [(cx + r * (1 - 0.8 * u) * math.cos(a0 + way * u * 8.2), cy + r * (1 - 0.8 * u) * math.sin(a0 + way * u * 8.2)) for u in np.linspace(0, 1, 34)]
     a, b = curl(size * 0.95, size * 0.3, size * 0.3, math.pi, -1), curl(size * 0.3, size * 0.95, size * 0.3, -math.pi / 2, 1)
-    for part in (a, b, [(0, 0), (size * 0.42, size * 0.42)]):
-        pipe([(x + k * u, y + l * v, z) for u, v in part], thick, m)
-    ball((x + k * size * 0.46, y + l * size * 0.46, z), thick * 2.6, m, 0.5)
+    p = [np.array(q) * size for q in ((0.65, 0.3), (0.65, -0.12), (-0.12, 0.65), (0.3, 0.65))]
+    neck = [tuple((1 - u) ** 3 * p[0] + 3 * u * (1 - u) ** 2 * p[1] + 3 * u * u * (1 - u) * p[2] + u ** 3 * p[3]) for u in np.linspace(0, 1, 22)]
+    pipe([(x + k * u, y + l * v, z) for u, v in a[::-1] + neck[1:-1] + b], thick, m)
+    for i, u in enumerate((0.2, 0.09, 0.0)):
+        ball((x + k * size * u, y + l * size * u, z), thick * (2.4 - 0.6 * i), m, 0.5)
 
 
 def border(w, d, y, m, step=0.55, z=0.03, thick=0.022):
@@ -365,9 +405,12 @@ def vine(points, stem, green, r, size=0.2, per=16, thick=0.03):
             leaf((p.x + r.uniform(-0.16, 0.16), p.y - r.uniform(0, 0.16), p.z + r.uniform(-0.16, 0.16)), size, green, r)
 
 
-def cloth(a, b, h, m, folds=7, deep=0.1, sag=0.0, point=0.0):
-    """hangs from the line a-b down `h`, in folds; `point` draws its lower edge to a tip, `sag` lets its top hang through"""
+def cloth(a, b, h, m, folds=7, deep=0.1, sag=0.0, point=0.0, air=0.7):
+    """hangs from the line a-b down `h`, in folds; `point` draws its lower edge to a tip, `sag` lets its top hang through, `air` moves it"""
     a, b = Vector(a), Vector(b)
+    if air:
+        low = Vector((0, 0, h + point + sag * 0.6))
+        mark('sway', tuple(a), tuple(b), tuple(b - low), tuple(a - low), speed=air)
     side = Vector((b.y - a.y, a.x - b.x, 0)).normalized()
     n, k = folds * 10, 12
     v = []
@@ -384,6 +427,125 @@ def cloth(a, b, h, m, folds=7, deep=0.1, sag=0.0, point=0.0):
     o = bpy.data.objects.new('cloth', g)
     bpy.context.scene.collection.objects.link(o)
     return o
+
+
+def loft(rings, mat, n=28, flat=0.0, group=None, cap=True):
+    """a body through `rings` of (x, y, z, wide, high), each ring standing across the way the body runs; a list of materials goes along it"""
+    c = [Vector(q[:3]) for q in rings]
+    v, f = [], []
+    for i, q in enumerate(rings):
+        d = (c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]).normalized()
+        side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 0.05 else Vector((1, 0, 0))
+        up = side.cross(d).normalized()
+        for j in range(n):
+            a = j * 2 * math.pi / n
+            s = math.sin(a)
+            v.append(c[i] + side * math.cos(a) * q[3] + up * (s if s > 0 else s * (1 - flat)) * q[4])
+    for i in range(len(rings) - 1):
+        for j in range(n):
+            f.append((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))
+    if cap:
+        f += [tuple(range(n))[::-1], tuple(range((len(rings) - 1) * n, len(rings) * n))]
+    g = bpy.data.meshes.new('loft')
+    g.from_pydata([tuple(p) for p in v], [], f)
+    mats = mat if isinstance(mat, list) else [mat]
+    for m in mats:
+        g.materials.append(m)
+    for k, p in enumerate(g.polygons):
+        p.use_smooth = len(p.vertices) == 4
+        p.material_index = (k // n) % len(mats)
+    o = bpy.data.objects.new('loft', g)
+    bpy.context.scene.collection.objects.link(o)
+    if group:
+        lamps[group].append(o)
+    return o
+
+
+def smooth(points, k=6):
+    """more points on a soft curve through `points` (Catmull-Rom); works on rings of a loft too"""
+    p = [np.array(points[0], float)] + [np.array(q, float) for q in points] + [np.array(points[-1], float)]
+    out = []
+    for i in range(1, len(p) - 2):
+        for t in np.linspace(0, 1, k, endpoint=False):
+            out.append(tuple(0.5 * (2 * p[i] + (p[i + 1] - p[i - 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t * t + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t ** 3)))
+    return out + [tuple(points[-1])]
+
+
+class placed:
+    """what is built inside is moved as one: with placed(at, (rx, ry, rz), size): ..."""
+
+    def __init__(self, at, rot=(0, 0, 0), size=1.0):
+        self.at, self.rot, self.size = at, rot, size
+
+    def __enter__(self):
+        self.old = set(bpy.data.objects)
+
+    def __exit__(self, *_):
+        h = bpy.data.objects.new('hold', None)
+        bpy.context.scene.collection.objects.link(h)
+        for o in list(bpy.data.objects):
+            if o not in self.old and o is not h and o.parent is None:
+                o.parent = h
+        h.location, h.rotation_euler, h.scale = self.at, self.rot, (self.size,) * 3
+
+
+def plate(points, thick, mat, y=0.0):
+    """a flat shape in x and z that faces the camera, its face at -y"""
+    n = len(points)
+    v = [(p[0], y, p[1]) for p in points] + [(p[0], y - thick, p[1]) for p in points]
+    g = bpy.data.meshes.new('plate')
+    g.from_pydata(v, [], [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+    g.materials.append(mat)
+    o = bpy.data.objects.new('plate', g)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def embers(x0, y0, x1, y1, z, color=(1, 0.16, 0.015), size=0.11, seed=1, round_=False):
+    """a bed of coals that glows through its gaps"""
+    import random
+    r = random.Random(seed)
+    cx, cy, w, d = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+    glow = plain((0.03, 0.005, 0), 1, glow=color, k=0.3)
+    if round_:
+        tube((cx, cy, z - 0.03), w / 2, 0.03, glow, group='live')
+    else:
+        box((cx, cy, z - 0.03), (w, d, 0.03), glow, group='live', bevel=0)
+    for i in range(int(w / size) + 1):
+        for j in range(int(d / size) + 1):
+            x, y = x0 + (i + r.uniform(0.2, 0.8)) * size, y0 + (j + r.uniform(0.2, 0.8)) * size
+            if x > x1 or y > y1 or (round_ and math.hypot(x - cx, y - cy) > w / 2 - size * 0.4):
+                continue
+            c = r.uniform(0.008, 0.03)
+            box((x, y, z - 0.02), (size * r.uniform(0.7, 1.05), size * r.uniform(0.7, 1.05), size * r.uniform(0.5, 1.1)), plain((c, c * 0.8, c * 0.75), 0.95), turn=r.uniform(0, 3), tilt=(r.uniform(-0.3, 0.3), r.uniform(-0.3, 0.3)), bevel=size * 0.15)
+
+
+def bowl(at, r, m, color=None, watts=120, tall=2.3, seed=1):
+    """a fire bowl, its rim at `at`: hollow, black inside, with coals and logs that stand out of it; the fire is the client's"""
+    x, y, z = at
+    prof = [(0.3, -0.62), (0.62, -0.5), (0.86, -0.27), (1.0, 0), (0.93, 0.02), (0.8, -0.2)]
+    n = 48
+    v = [(x + r * q * math.cos(i * 2 * math.pi / n), y + r * q * math.sin(i * 2 * math.pi / n), z + r * h) for q, h in prof for i in range(n)]
+    g = bpy.data.meshes.new('bowl')
+    g.from_pydata(v, [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)])
+    soot = plain((0.012, 0.01, 0.009), 0.95)
+    g.materials.append(m); g.materials.append(soot)
+    for k, p in enumerate(g.polygons):
+        p.use_smooth, p.material_index = True, int(k // n >= 4)
+    o = bpy.data.objects.new('bowl', g)
+    bpy.context.scene.collection.objects.link(o)
+    ring(at, r * 0.97, r * 0.06, m)
+    fire = color or (1, 0.16, 0.015)
+    top = max(fire)
+    embers(x - r * 0.84, y - r * 0.84, x + r * 0.84, y + r * 0.84, z - r * 0.14, tuple(c / top for c in fire), r * 0.2, seed, True)
+    bark = tex('bark_brown_02', 0.9, (0.05, 0.035, 0.028))
+    for i in range(5):
+        a = seed + i * 1.257
+        pipe([(x + r * 0.62 * math.cos(a), y + r * 0.62 * math.sin(a), z - r * 0.1), (x - r * 0.16 * math.cos(a), y - r * 0.16 * math.sin(a), z + r * (0.42 + 0.1 * (i % 2)))], r * 0.095, bark)
+    l = color or (1, 0.45, 0.14)
+    lamp((x, y - r * 0.4, z + r * 1.7), watts, tuple(c / max(l) for c in l), 'live', r * 0.5)
+    mark('fire', (x - r * 0.72, y, z - r * 0.06), (x + r * 0.72, y, z - r * 0.06), (x, y, z + r * tall), **({'color': list(color)} if color else {}))
 
 
 def pile(x, y, z, n, r):
@@ -421,6 +583,8 @@ def save(name, out, gain=1.0):
     """<name>.webp the still room, <name>-a and <name>-b its steady and moving light, <name>.json what moves"""
     from PIL import Image
     w, h, n = (int(x) for x in os.environ.get('SIZE', '1920,1080,96').split(','))
+    if os.environ.get('MARKS'):  # only what moves, for a picture that is already good
+        return json.dump(live, open(f'{out}/{name}.json', 'w'))
     s = bpy.context.scene
     bg = s.world.node_tree.nodes['Background'].inputs[1]
     keep = bg.default_value

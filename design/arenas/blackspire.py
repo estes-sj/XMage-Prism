@@ -17,11 +17,13 @@ for v in g.data.vertices:
     far = max(0, max(abs(x) / 9.4, (y - 1) / 6.5) - 1)
     d = abs(abs(x) - river(y + 4))
     v.co.z = noise.noise((x * 0.5, y * 0.5, 0)) * 0.25 - 0.25 + min(6, far * 3.2) * (0.6 + abs(noise.noise((x * 0.28, y * 0.28, 9))) * 1.6) - 1.5 * max(0, 1 - d / 1.25) ** 0.6
+    if d > 1.0:  # the banks stand over the lava, so that it shows only in its bed
+        v.co.z = max(v.co.z, -0.95 + min(0.6, (d - 1.0) * 1.6))
 g.data.materials.append(ash); bpy.ops.object.shade_smooth()
 for k in (-1, 1):
     box((k * 8.3, 1, -1.15), (4.2, 26, 0.1), hot, group='live', bevel=0)
     for a, b in ((-7, -3.6), (-3.6, -0.2), (-0.2, 3.2), (3.2, 6)):
-        x0, x1 = river(a), river(b); mark('lava', (k * x0 - 0.8, a, -0.95), (k * x0 + 0.8, a, -0.95), (k * x1 + 0.8, b, -0.95), (k * x1 - 0.8, b, -0.95), speed=0.06)
+        x0, x1 = river(a), river(b); mark('lava', (k * x0 - 0.95, a, -1.05), (k * x0 + 0.95, a, -1.05), (k * x1 + 0.95, b, -1.05), (k * x1 - 0.95, b, -1.05), speed=0.06)
     for y in (-6, -3, 0, 3, 5.5):
         lamp((k * river(y), y, 0.1), 120, RED, 'live', 0.8)
 # ---- the floor: a broken disk of black stone, with a wheel of blades
@@ -67,10 +69,9 @@ for i in range(6):
 for k in (-1, 1):  # great braziers
     for y in (4.4, -5.0):
         x = k * 6.2
-        shard(x, y, -0.1, 0.5, 1.7); tube((x, y, 1.0), 0.16, 0.4, iron, top=0.55, n=8)
+        shard(x, y, -0.1, 0.5, 1.7); bowl((x, y, 1.42), 0.55, iron, None, 120, 2.5, x)
         for i in range(8):
             a = i * math.pi / 4; tube((x + 0.52 * math.cos(a), y + 0.52 * math.sin(a), 1.38), 0.05, 0.42, iron, top=0, n=6)
-        lamp((x, y, 1.95), 120, (1, 0.4, 0.12), 'live', 0.25); mark('flame', (x, y, 1.3), (x, y, 2.7))
 # spikes and rocks at the sides, chains between the posts, an old battle's iron
 for i in range(34):
     k = r.choice((-1, 1)); x, y = k * r.uniform(9.9, 13), r.uniform(-7, 9)

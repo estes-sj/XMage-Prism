@@ -88,15 +88,17 @@ def spot():
         if (abs(x) > 6.6 or y > 5.0) and math.hypot((x + 7.3) / 2.2, (y - 2.6) / 1.8) > 1 and not (abs(x) < 2.2):
             return x, y, 0.05 if abs(x) < 8 else 0.3
 for i in range(46):
-    model('fern_02', spot(), r.random() * 6, width=r.uniform(1.2, 2.3), tint=(0.5, 0.75, 0.5))
+    at, turn, w = spot(), r.random() * 6, r.uniform(1.2, 2.3)
+    model('fern_02', at, turn, width=w, tint=(0.75, 1.0, 0.65))
+    if i < 34:  # as many as the client moves
+        mark('sway', (at[0] - w * 0.6, at[1], at[2]), (at[0] + w * 0.6, at[1], at[2]), (at[0] + w * 0.6, at[1], at[2] + w * 0.6), (at[0] - w * 0.6, at[1], at[2] + w * 0.6), speed=0.8)
 for i in range(9):
     model('boulder_01', spot(), r.random() * 6, height=r.uniform(0.35, 0.9), tint=(0.5, 0.55, 0.5))
 model('tree_stump_01', (8.4, -4.9, 0.1), 1, 1.0); model('dead_tree_trunk_02', (-8.3, -5.4, 0.15), 0.9, width=4.2)
-cap = plain((0.03, 0.12, 0.14), 0.4, glow=(0.02, 0.35, 0.6), k=0.35)
 for cx, cy in ((-9.0, 4.6), (8.6, 3.4), (8.9, -4.2), (-8.6, -3.7), (6.9, 5.7), (-5.6, 5.9)):
     for i in range(6):
         x, y, h = cx + r.uniform(-0.5, 0.5), cy + r.uniform(-0.4, 0.4), r.uniform(0.25, 0.6)
-        tube((x, y, 0.05), 0.045, h + 0.2, plain((0.5, 0.6, 0.55), 0.6), n=12); ball((x, y, 0.22 + h), 0.12 + h * 0.2, cap, 0.55)
+        mushroom(x, y, 0.05, h + 0.14, (0.03, 0.4, 0.62), r)
     lamp((cx, cy - 0.3, 0.9), 16, (0.2, 0.8, 1), 'steady', 0.3)
 # ---- leaves of metal in the floor, creepers on the gate, lilies, flowers and lanterns
 bronze, green, stem = plain((0.35, 0.42, 0.22), 0.4, 0.9), plain((0.05, 0.16, 0.04), 0.7), plain((0.06, 0.05, 0.03), 0.9)
@@ -127,4 +129,11 @@ for i in range(120):  # fallen leaves on the slabs
 lamp((-6, 3, 14), 2.0, (0.75, 0.95, 0.75), 'steady', 0.1, 'SUN', to=(0, -1, 0))
 lamp((0, -2, 10), 200, (0.7, 0.95, 0.8), 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('shaft', (-7.5, 3, 0), (3.5, 3, 0), (2.0, 7, 7.5), (-9.5, 7, 7.5), color=[0.16, 0.26, 0.15])
+def box_of(m):
+    x, y = [p[0] for p in m['at']], [p[1] for p in m['at']]
+    return min(x), min(y), max(x), max(y)
+
+
+stones = [box_of(m) for m in live if m['kind'] in ('pulse', 'water')]  # a stone must not bend with the leaves in front of it
+live[:] = [m for m in live if m['kind'] != 'sway' or not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in [box_of(m)] for b in stones)]
 save('grove', '/w/rooms')

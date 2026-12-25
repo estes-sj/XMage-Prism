@@ -37,8 +37,7 @@ for z in (0.6, 1.6, 2.5):
 mark('pulse', (-1.7, 5.4, 0), (1.7, 5.4, 0), (1.7, 5.4, 3.0), (-1.7, 5.4, 3.0), color=[0.08, 0.5, 0.28], speed=0.5)
 lamp((0, 4.9, 1.3), 190, COLD, 'live', 0.5)
 for x in (-2.9, 2.9):  # bowls with the cold fire
-    tube((x, 5.1, 0), 0.34, 1.2, stone, top=0.26); tube((x, 5.1, 1.2), 0.24, 0.3, iron, top=0.5)
-    lamp((x, 4.9, 2.1), 120, COLD, 'live', 0.25); mark('flame', (x, 5.1, 1.45), (x, 5.1, 2.6), color=[0.4, 1.6, 0.9])
+    tube((x, 5.1, 0), 0.34, 1.2, stone, top=0.26); bowl((x, 5.1, 1.5), 0.5, iron, [0.4, 1.6, 0.9], 110, 2.3, x)
 # ---- the graves
 def grave(x, y, t, kind):
     k = r.uniform(0.85, 1.15); a = r.uniform(-0.1, 0.1)
@@ -106,7 +105,7 @@ for i in range(30):
 pipe([(6.9, -3.2, 0.1), (6.75, -3.1, 1.35)], 0.03, bark); box((6.9, -3.2, 0.02), (0.24, 0.04, 0.32), iron)
 for cx, cy in ((-9.1, 1.3), (6.6, 5.1), (-6.9, -5.7), (9.0, -5.6)):
     for i in range(7):
-        x, y, h = cx + r.uniform(-0.4, 0.4), cy + r.uniform(-0.3, 0.3), r.uniform(0.12, 0.3); tube((x, y, 0), 0.03, h + 0.08, wax, n=10); ball((x, y, h + 0.06), 0.09 + h * 0.2, plain((0.12, 0.4, 0.28), 0.5, glow=(0.08, 0.6, 0.35), k=0.4), 0.55)
+        x, y, h = cx + r.uniform(-0.4, 0.4), cy + r.uniform(-0.3, 0.3), r.uniform(0.12, 0.3); mushroom(x, y, 0, h, (0.05, 0.6, 0.35), r)
 for k in (-1, 1):  # posts and chains along the path
     for y in (-4.6, -2.3, 0.0, 2.3):
         tube((k * 6.35, y, 0), 0.07, 0.75, iron); ball((k * 6.35, y, 0.8), 0.1, iron)
@@ -123,4 +122,13 @@ lamp((-9, 9, 15), 2.3, (0.5, 0.68, 1), 'steady', 0.03, 'SUN', to=(0, 0, 0)); lam
 # mist that comes and goes between the graves
 for x, y, s in ((-7.6, 2.2, 0.35), (7.6, 1.6, 0.28), (-7.8, -4.0, 0.3), (7.9, -4.2, 0.4)):
     mark('pulse', (x - 3.2, y, -0.3), (x + 3.2, y, -0.3), (x + 3.2, y, 1.7), (x - 3.2, y, 1.7), color=[0.05, 0.075, 0.1], speed=s)
+for x, y, t in ((-7.7, -0.2, 0.9), (-8.6, -3.4, 0.9), (7.8, -0.9, -0.9), (-7.4, 4.4, 0.2), (7.2, 4.6, -0.3)):  # graves that will not keep still
+    x, y = x + math.sin(t) * 0.95, y - math.cos(t) * 0.95
+    mark('rumble', (x - 1.1, y - 0.5, 0.05), (x + 1.1, y - 0.5, 0.05), (x + 1.1, y - 0.5, 1.7), (x - 1.1, y - 0.5, 1.7), color=[0.25, 1.0, 0.6])
+for x, y, w, s in ((-7.2, 3.4, 2.0, 1.0), (7.6, -1.6, 2.0, 0.85), (-7.6, -4.2, 2.0, 1.15), (6.6, 4.4, 1.8, 0.7)):
+    mark('ghost', (x - w, y, 0.0), (x + w, y, 0.0), (x + w, y, 4.4), (x - w, y, 4.4), color=[0.42, 0.72, 0.68], speed=s)
+for x, y in ((-9.4, 4.0), (9.3, 3.6)):  # the trees move a little in the wind
+    mark('sway', (x - 2.6, y, 1.4), (x + 2.6, y, 1.4), (x + 2.6, y, 6.0), (x - 2.6, y, 6.0), speed=0.55)
+mark('bats', (-9, 5.0, 1.6), (9, 5.0, 1.6), (9, 5.0, 4.6), (-9, 5.0, 4.6), color=[0.16, 0.2, 0.28], speed=1.0)
+mark('bats', (-10, -2.0, 1.2), (10, -2.0, 1.2), (10, -2.0, 4.2), (-10, -2.0, 4.2), color=[0.1, 0.13, 0.19], speed=0.62)
 save('graveyard', '/w/rooms')

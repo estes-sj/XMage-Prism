@@ -62,13 +62,12 @@ for x, y in ((-6.9, 4.6), (6.9, 4.6), (-8.0, -4.2), (8.0, -0.3)):
     tube((x, y, 0), 0.34, 0.75, white, top=0.52, bevel=0.03); ring((x, y, 0.75), 0.5, 0.06, gold)
     model('fern_02', (x, y, 0.72), r.random() * 6, width=2.0, tint=(0.8, 0.9, 0.7))
 for x, y in ((-3.2, 5.0), (3.2, 5.0), (-7.5, 0.0), (7.6, -4.3)):
-    tube((x, y, 0), 0.34, 0.12, gold, bevel=0.02); tube((x, y, 0.1), 0.07, 1.5, gold); tube((x, y, 1.6), 0.12, 0.28, gold, top=0.42)
-    lamp((x, y, 2.3), 75, (1, 0.6, 0.25), 'live', 0.2); mark('flame', (x, y, 1.75), (x, y, 2.75))
+    tube((x, y, 0), 0.34, 0.12, gold, bevel=0.02); tube((x, y, 0.1), 0.07, 1.5, gold); bowl((x, y, 1.85), 0.44, gold, None, 75, 2.4, x)
 # ---- a key pattern round the floor, silk between the columns, creepers, gifts, benches
 border(17.0, 11.6, -0.9, gold, 0.66, 0.0)
 silk = plain((0.5, 0.16, 0.2), 0.75); green, stem = plain((0.09, 0.2, 0.05), 0.7), plain((0.1, 0.08, 0.04), 0.9)
 for k in (-1, 1):
-    cloth((k * 5.7, B - 0.25, 5.0), (k * 8.1, B - 0.25, 5.0), 0.9, silk, 6, 0.09, sag=0.5); cloth((k * 8.75, 1.0, 4.9), (k * 8.75, -1.6 if k < 0 else 0.4, 4.9), 0.8, silk, 5, 0.08, sag=0.4)
+    cloth((k * 5.7, B - 0.25, 5.0), (k * 8.1, B - 0.25, 5.0), 0.9, silk, 6, 0.09, sag=0.5, air=1.1); cloth((k * 8.75, 1.0, 4.9), (k * 8.75, -1.6 if k < 0 else 0.4, 4.9), 0.8, silk, 5, 0.08, sag=0.4, air=1.1)
     for x, y, h in ((k * 5.2, B - 0.72, 3.6), (k * 8.35, -6.0, 3.0)):
         vine([(x + 0.4 * math.sin(i * 1.5), y - 0.25 + 0.2 * abs(math.sin(i * 1.5)), h * i / 5) for i in range(6)], stem, green, r, 0.22, 16)
     box((k * 7.1, 2.4, 0), (0.7, 2.0, 0.12), white, turn=0); box((k * 7.1, 2.4, 0.42), (0.75, 2.2, 0.12), white, bevel=0.03); [box((k * 7.1, 2.4 + d, 0.1), (0.5, 0.2, 0.34), white) for d in (-0.8, 0.8)]

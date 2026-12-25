@@ -99,8 +99,13 @@ candles((-7.9, 0.2, 1.1), 0.5, 3, 0.22, gold, 9, 0.24)
 for x, y in ((-2.85, 5.0), (2.75, 4.8), (8.7, 5.1), (-8.6, -1.2), (8.5, -5.6)):
     candles((x, y, 0), 1.6, 5, 0.32, iron, 7)
 for x in (-6.9, -4.7):
-    for z in (0.42, 1.17, 1.9, 2.6):
-        books(x - 0.92, x + 0.9, B - 0.5, z, 0.52)
+    for i, (z, h) in enumerate(((0.17, 0.42), (0.63, 0.4), (1.07, 0.42), (1.54, 0.45), (2.04, 0.55), (2.66, 0.5))):
+        # the boards of this shelf, measured; some rows end early and leave room for a find
+        end = x + 0.93 - (0.55 if (i + int(-x)) % 3 == 0 else 0)
+        books(x - 0.93, end, B - 0.72, z, h, 0.38, 2.1, gold)
+        if end < x + 0.6:
+            model(('brass_vase_03', 'jug_01', 'brass_goblets')[i % 3], (x + 0.66, B - 0.72, z), i, h * 0.72)
+    lamp((x, B - 2.6, 3.4), 60, (1, 0.62, 0.34), 'live', 0.5, 'SPOT', to=(x, B - 0.7, 1.3), spread=1.3)
 # ---- the small things of a lived-in house
 import random
 r = random.Random(4)
@@ -108,8 +113,8 @@ for k in (-1, 1):
     for l in (-1, 1):
         scroll(k * 5.5, l * 3.0 - 0.4, -k, -l, 1.5, gold)
 ring((0, -0.4, 0.035), 1.9, 0.03, gold); ring((0, -0.4, 0.035), 1.7, 0.014, gold)
-for i in range(8):
-    a = i * math.pi / 4; scroll(1.0 * math.cos(a), 1.0 * math.sin(a) - 0.4, 1 if math.cos(a) > 0 else -1, 1 if math.sin(a) > 0 else -1, 0.5, gold, thick=0.014)
+for mid, deep, turn, thick in ((1.3, 0.24, 0, 0.022), (0.86, 0.2, math.pi, 0.018), (0.42, 0.1, 0, 0.014)):  # a rose of eight petals
+    pipe([((mid + deep * math.cos(8 * a + turn)) * math.cos(a), (mid + deep * math.cos(8 * a + turn)) * math.sin(a) - 0.4, 0.035) for a in np.linspace(0, 2 * math.pi, 193)], thick, gold)
 pipe([(-1.5, B - 1.75, 0.1), (-1.5, B - 1.75, 0.5), (1.5, B - 1.75, 0.5), (1.5, B - 1.75, 0.1)], 0.035, gold)  # the fender, tools and wood by the fire
 for i in range(13):
     pipe([(-1.38 + i * 0.23, B - 1.75, 0.08), (-1.38 + i * 0.23, B - 1.75, 0.5)], 0.014, gold)
