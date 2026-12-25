@@ -8,12 +8,12 @@ import { stirNow } from './stir'
  */
 export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway'; at: [number, number][]; color?: [number, number, number]; speed?: number }
 
-const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble']
+export const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble']
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
 
-const LIB = `#version 300 es
+export const LIB = `#version 300 es
 precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim, flare, zap, low; uniform vec3 wash;
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -47,7 +47,7 @@ const MARK_V = `#version 300 es
 layout(location = 0) in vec3 p; layout(location = 1) in vec3 q; layout(location = 2) in vec4 a; layout(location = 3) in vec3 c;
 uniform vec4 fit; out vec3 w; flat out vec4 s; flat out vec3 col; void main() { w = q; s = a; col = c; vec2 v = (p.xy - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 // s: kind, seed, width over height, speed
-const MARK_F = `${LIB} in vec3 w; flat in vec4 s; flat in vec3 col; out vec4 o;
+export const MARK_F = `${LIB} in vec3 w; flat in vec4 s; flat in vec3 col; out vec4 o;
 void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c = vec3(0); float al = 0.;
   vec3 hot = col.r == 1. ? vec3(3.2, 1.9, .7) : col * 1.3; // a flame's own color
   if (k == 0) { // a candle flame: a teardrop that leans, blue at its foot, in a soft halo
@@ -84,15 +84,24 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
   } else if (k == 7) { // light on moving water
     vec2 q = vec2(u.x * s.z, u.y * 1.6) * 3.2; float a = ns(q + vec2(t * .3, t * .17)), b = ns(q * 1.6 - vec2(t * .24, -t * .2) + 5.); float g = pow(1. - abs(a + b - 1.), 5.); c = col * g * .4; c *= ss(0., .2, min(u.y, 1. - u.y)) * ss(0., .12, min(u.x, 1. - u.x));
   } else if (k == 9) { // lava that swells, throws up a pillar and falls back in heavy drops
-    float w = t * .15 * s.w + r * 7., f = fract(w), e = f / .42; if (e > 1.) discard; float a = floor(w) + r * 13.; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float F = 0.;
-    // the body: a pillar that is thrown up, necks and tears, and a dome that it leaves
-    float high = (.52 + .32 * h1(vec2(a, 2.))) * ss(.1, .34, e) * ss(.8, .5, e), lean = (h1(vec2(a, 5.)) - .5) * .3;
-    float v = clamp((p.y - .05) / max(high, .001), 0., 1.), mid = lean * v * v * high + (ns(vec2(p.y * 7. - t * 2.6, a)) - .5) * .09 * v, thick = mix(.062, .016, pow(v, .6)) * (.55 + .9 * ns(vec2(p.y * 17. - t * 5., a + 3.))) * ss(0., .12, high);
-    F = high > .01 ? ss(thick * 1.5 + .004, thick * .55, abs(p.x - mid)) * ss(high + .07, high + .03, p.y) : 0.;
-    for (float i = 0.; i < 14.; i++) { float T = (e - .24 - .022 * i) * 1.9; if (T < 0.) continue; float b = h1(vec2(a, i)); vec2 V = vec2((h1(vec2(i, a)) - .5) * .8, 1. + .62 * b), q = vec2(V.x * T, .12 + V.y * T - 1.75 * T * T), g = normalize(vec2(V.x, V.y - 3.5 * T)), d = p - q; if (q.y < .04) continue; d = vec2(dot(d, vec2(-g.y, g.x)), dot(d, g)); float R = .008 + .017 * b * b; F = max(F, ss(R * 1.3, R * .5, length(d * vec2(1.25, .5)))); }
-    vec2 b = (p - vec2(0, .05)) / vec2(.17, .055 + .06 * ss(0., .2, e) * ss(.9, .4, e)); F = max(F, ss(1.05, .7, length(b) + .25 * (fbm(p * 22. + a) - .5)) * ss(0., .1, e) * ss(1., .8, e));
-    float skin = 1. - abs(2. * fbm(vec2(p.x * 26., p.y * 9. - t * 1.9) + a) - 1.); c = mix(vec3(.55, .05, .006), vec3(3.2, 1.05, .13), pow(skin, 2.2) * .9 + .25 * F * F) * F; float halo = exp(-abs(p.x - mid) * 13.) * ss(high + .3, high * .4, p.y) * ss(0., .1, high); c += vec3(1., .22, .03) * .26 * halo * (1. - F); al = F;
-    float rim = ss(0., .05, p.y) * ss(0., .12, min(u.x, 1. - u.x)); c *= rim; al *= rim;
+    float w = t * .15 * s.w + r * 7., f = fract(w), e = f / .5; if (e > 1.) discard; float a = floor(w) + r * 13., F = 0.; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y), G = vec2(0);
+    // heavy blobs that melt into one body where they touch: a swelling dome, a column behind it, a crown of splashes at its foot
+    float dome = ss(0., .16, e) * ss(1., .72, e), lean = (h1(vec2(a, 5.)) - .5) * .34; vec2 d = (p - vec2(0, .012)) / vec2(2.1, 1.); float R = .045 * dome, q = R * R / (dot(d, d) + 1e-5); F += q; G += d * q / (dot(d, d) + 1e-5);
+    float old = ss(.42, .9, e); vec2 torn = p + (vec2(fbm(p * vec2(13., 7.) - vec2(0., t * 1.5) + a), fbm(p * 9. - vec2(0., t * 1.2) + a + 9.)) - .5) * vec2(.13, .1) * ss(.0, .25, p.y);
+    for (float i = 0.; i < 3.; i++) { float b = h1(vec2(a, i + 40.)), up = (i < 1. ? .62 + .2 * b : .3 + .24 * b) * ss(.03 + .05 * i, .34 + .04 * i, e) * (1. - .98 * ss(.42 + .05 * b, .92, e)); // three jets: one high, two that lean away
+      float v = clamp(torn.y / max(up, .001), 0., 1.), out_ = lean + (i < 1. ? 0. : (i - 1.5) * (.9 + .5 * b)); vec2 c0 = vec2(out_ * v * v * up, up * v); d = torn - c0;
+      float R_ = mix(i < 1. ? .07 : .045, .006, pow(v, .75)) * (.55 + .95 * ns(vec2(v * 4. * up / .6 - t * 2.4, a + i * 3.))) * ss(0., .12, up) * (1. - .4 * old); q = R_ * R_ / (dot(d, d) + 1e-5); F += q; G += d * q / (dot(d, d) + 1e-5); }
+    for (float i = 0.; i < 15.; i++) { float b = h1(vec2(a, i)), b2 = h1(vec2(i, a)), T = (e - .2 - .026 * i) * 2.1; if (T < 0.) continue; // clots that tear loose and fall in their own arcs
+      vec2 V = vec2(lean + (b - .5) * 1.1, 1.15 + .62 * b2 - .5 * abs(b - .5)), c0 = V * T - vec2(0., 1.72 * T * T); if (c0.y < -.03) continue; d = p - c0; vec2 g = normalize(V - vec2(0., 3.44 * T)); d = vec2(dot(d, vec2(-g.y, g.x)) * 1.25, dot(d, g) * .62);
+      float R_ = .006 + .014 * b2 * b2; q = R_ * R_ / (dot(d, d) + 1e-5); q *= min(1., q / .12); F += q; G += d * q / (dot(d, d) + 1e-5); }
+    float in_ = ss(.92, 1.12, F); vec2 n = normalize(G + 1e-5) * sqrt(clamp(1. / max(F, 1.), 0., 1.)); float nz = sqrt(max(0., 1. - dot(n, n))); vec2 on = p * vec2(17., 8.) - vec2(0., t * 1.5) + a;
+    // white-hot where it is thick, a dark skin that tears as it cools
+    float skin = fbm(on + 1.6 * fbm(on * .7 + 4.)), hot = clamp(.42 + .75 * nz - .5 * e + 1.5 * (skin - .46) - .35 * ss(.1, .75, p.y), 0., 1.3);
+    vec3 body = mix(vec3(.05, .012, .008), vec3(1., .085, .006), ss(.12, .42, hot)); body = mix(body, vec3(3., .72, .06), ss(.38, .8, hot)); body = mix(body, vec3(4.2, 2., .5), ss(.82, 1.2, hot));
+    body += vec3(1.5, .3, .03) * .35 * max(0., -n.y) * ss(.5, 0., p.y); c = body * in_; al = in_;
+    // its light on the air, and the ring that runs over the pool
+    c += vec3(1., .2, .025) * (1. - in_) * (.3 * ss(.25, 1., F) + .22 * dome * exp(-length(p * vec2(1.6, 1.)) * 5.)); float run = abs(length(p * vec2(1., 3.6)) - e * .5); c += vec3(2., .5, .06) * .5 * exp(-run * 60.) * ss(1., .3, e) * ss(.05, .2, e) * ss(.13, .02, p.y) * (1. - in_);
+    float bx = p.x / .2, rim = ss(0., .03, p.y - .05 * min(1., bx * bx)) * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .05, u.y); c *= rim; al *= rim;
   } else if (k == 10) { // bubbles that wobble up in a string
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y);
     for (float i = 0.; i < 18.; i++) { float a = h1(vec2(i, r * 50.)), b = h1(vec2(r * 70., i)), y = fract(t * (.045 + .05 * a) * s.w + b), R = (.006 + .017 * a * a) * (.7 + .5 * y); vec2 q = vec2(((b - .5) * .5 + .16 * sin(t * (1.1 + a) + i * 2.4) * y) * s.z, y), d = (p - q) * vec2(1. + .12 * sin(t * 5. + i), 1.); float l = length(d) / R;

@@ -6,6 +6,7 @@ import { arenaUrl } from '../../../lib/looks'
 import { runRoom, useLive } from '../arena/LiveArena'
 import { stirNow } from '../arena/stir'
 import type { Bounds } from './seats'
+import { SolidRoom, useSolid, type SolidData } from './solid'
 
 /** the camera the rooms were rendered with, and the floor the seats get in them (design/arenas/kit.py) */
 const CAM = { x: 0, y: 13.4, z: 13.2, look: [0, 0, -0.75] as const, lens: 31 }
@@ -30,7 +31,13 @@ const quads = [
  * The room itself instead of a table: its picture is thrown from the camera it was rendered with onto a real floor and
  * real walls, so it has depth when the camera turns, and the cards lie on its floor.
  */
-export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
+export function Stage(p: { arena: string; bounds: Bounds }) {
+  const solid = useSolid(p.arena)
+  // undefined while it loads: the picture stands in until the room itself is there, or for good where there is none
+  return solid ? <Solid room={solid} {...p} /> : <Painted {...p} />
+}
+
+function Painted({ arena, bounds }: { arena: string; bounds: Bounds }) {
   const invalidate = useThree((s) => s.invalidate)
   const live = useLive()
   const made = useMemo(() => {
@@ -81,6 +88,24 @@ export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
       <mesh name="stage" geometry={made.geometry} material={made.material} position={[cx, -0.02, bounds.minZ - CLEAR.back * k]} scale={k} raycast={() => null} />
       <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
         <planeGeometry args={[SIDE * 2 * k, 13 * k]} />
+        <shadowMaterial opacity={0.5} />
+      </mesh>
+      <Hearth color={GLOW[arena] ?? '#ff8a3c'} at={[cx, 2.2 * k, bounds.minZ - 0.4 * k]} reach={(bounds.maxZ - bounds.minZ) * 1.25} />
+      <group name="table:middle" position={[cx, 0, cz]} />
+    </>
+  )
+}
+
+/** A room with real walls and furniture (design/arenas/real.py), which holds from every side. */
+function Solid({ room, arena, bounds }: { room: SolidData; arena: string; bounds: Bounds }) {
+  const k = Math.max((bounds.maxX - bounds.minX) / CLEAR.w, (bounds.maxZ - bounds.minZ) / CLEAR.h)
+  const [cx, cz] = [(bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2]
+  return (
+    <>
+      {/* a rug and the metal let into the floor are a little higher than the floor: all of it lies below the cards */}
+      <SolidRoom room={room} position={[cx, -0.02 - 0.075 * k, bounds.minZ - CLEAR.back * k]} scale={k} />
+      <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
+        <planeGeometry args={[CLEAR.w * k, 13 * k]} />
         <shadowMaterial opacity={0.5} />
       </mesh>
       <Hearth color={GLOW[arena] ?? '#ff8a3c'} at={[cx, 2.2 * k, bounds.minZ - 0.4 * k]} reach={(bounds.maxZ - bounds.minZ) * 1.25} />

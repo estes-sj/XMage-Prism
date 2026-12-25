@@ -1,0 +1,26 @@
+import { expect, test } from 'vitest'
+import { markQuads, readRoom } from './solid'
+
+test('a room file gives back its places and corners, and a page in its place is no room', () => {
+  const head = { verts: 3, tris: 1, lo: [0, 0, 0], size: [1, 1, 1], front: 7.4, marks: [] }
+  let line = JSON.stringify(head)
+  line += ' '.repeat((4 - ((line.length + 1) % 4)) % 4) + '\n'
+  // nine places take 18 bytes, and two more to reach a full word
+  const data = new Uint8Array(line.length + 20 + 12 + 12)
+  data.set(new TextEncoder().encode(line))
+  new Uint16Array(data.buffer, line.length, 9).set([0, 0, 0, 65535, 0, 0, 0, 65535, 0])
+  new Uint16Array(data.buffer, line.length + 20, 6).set([1, 2, 3, 4, 5, 6])
+  new Uint32Array(data.buffer, line.length + 32, 3).set([0, 1, 2])
+  const room = readRoom(data.buffer)!
+  expect([...room.place]).toEqual([0, 0, 0, 65535, 0, 0, 0, 65535, 0])
+  expect([...room.uv]).toEqual([1, 2, 3, 4, 5, 6])
+  expect([...room.index]).toEqual([0, 1, 2])
+  expect(readRoom(new TextEncoder().encode('<!doctype html>\n').buffer as ArrayBuffer)).toBeNull()
+})
+
+test('a flame stands on its foot, and a swaying cloth needs no picture of its own', () => {
+  const g = markQuads([{ kind: 'flame', at: [[1, 2, 3], [1, 2, 3.2]] }, { kind: 'sway', at: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] }])
+  expect(g.getAttribute('position').count).toBe(6)
+  // Blender's z is up here
+  expect([...g.getAttribute('position').array.slice(0, 3)]).toEqual([1, 3, -2])
+})

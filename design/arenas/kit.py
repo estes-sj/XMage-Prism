@@ -437,6 +437,9 @@ def loft(rings, mat, n=28, flat=0.0, group=None, cap=True):
         d = (c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]).normalized()
         side = d.cross(Vector((0, 0, 1)))
         side = side.normalized() if side.length > 0.05 else Vector((1, 0, 0))
+        if i and side.dot(last) < 0:  # a body that leans the other way now is not turned round
+            side = -side
+        last = side
         up = side.cross(d).normalized()
         for j in range(n):
             a = j * 2 * math.pi / n

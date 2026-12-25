@@ -1,0 +1,231 @@
+"""real.py <room>: the room as a thing to walk around, for the 3D table.
+
+Its objects are thinned to what their size deserves, the faces nobody can see are dropped, and its steady and moving light
+are baked into two textures. Written to $OUT: <room>-3a.webp, <room>-3b.webp and <room>.room, a small binary file:
+a line of JSON {verts, tris, lo, size, marks}, then positions (3 x uint16), texture places (2 x uint16) and corners (uint32).
+"""
+import json, math, os, random, runpy, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import kit
+
+OUT, SIZE, SAMPLES = os.environ.get('OUT', '/w/real'), int(os.environ.get('ATLAS', '3072')), int(os.environ.get('SAMPLES', '16'))
+FRONT, REACH = -7.4, 13.5  # the room ends here toward the seat, and the client sets its mirror image behind it
+t0 = time.time()
+marks = []
+_mark = kit.mark
+
+
+def mark(kind, *points, **more):
+    _mark(kind, *points, **more)
+    marks.append({'kind': kind, 'at': [[round(c, 3) for c in p] for p in points], **more})
+
+
+def say(*a):
+    print('REAL', round(time.time() - t0), *a, flush=True)
+
+
+def flat(o, dg):
+    """an object as a plain mesh in the room's own measure, thinned"""
+    e = o.evaluated_get(dg)
+    m = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg)
+    m.transform(o.matrix_world)
+    if o.matrix_world.determinant() < 0:
+        m.flip_normals()
+    if not m.polygons:
+        return None
+    for l in list(m.uv_layers)[1:]:
+        m.uv_layers.remove(l)
+    if m.uv_layers:
+        m.uv_layers[0].name = 'UVMap'
+    else:
+        m.uv_layers.new(name='UVMap')
+    n = bpy.data.objects.new(o.name, m)
+    bpy.context.scene.collection.objects.link(n)
+    pts = [v.co for v in m.vertices]
+    diag = math.dist([min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)])
+    m.calc_loop_triangles()
+    have, want = len(m.loop_triangles), 240000 if o.name.startswith('coins') else min(9000, max(90, 520 * diag))
+    if have > want * 1.2:
+        d = n.modifiers.new('d', 'DECIMATE')
+        d.ratio = want / have
+        d.use_collapse_triangulate = True
+    return n
+
+
+def seen(tris, co):
+    """which faces some camera can see, and which of them from behind (a cloth, a leaf)"""
+    r = random.Random(5)
+    eyes = [Vector((x, y, z)) for x in (-7, -2.5, 2.5, 7) for y in (-18, -11, -5, 0, 4) for z in (1.2, 4, 9)]
+    r.shuffle(eyes)
+    tree = BVHTree.FromPolygons(co, tris, epsilon=0.0)
+    front, back = [], []
+    for i, t in enumerate(tris):
+        a, b, c = (co[k] for k in t)
+        n = (b - a).cross(c - a)
+        if n.length < 1e-9:
+            continue
+        n.normalize()
+        mid = (a + b + c) / 3
+        # a larger face shows when any corner of it does
+        spots = [mid] if max((a - b).length, (b - c).length, (c - a).length) < 0.25 else [mid] + [mid.lerp(p, 0.85) for p in (a, b, c)]
+        f = g = False
+        for e, mid in ((e, q) for e in eyes for q in spots):
+            d = e - mid
+            up = d.dot(n) > 0
+            if (f if up else g):
+                continue
+            far = d.length
+            d /= far
+            if tree.ray_cast(mid + n * (0.004 if up else -0.004), d, far)[0] is None:
+                if up:
+                    f = True
+                else:
+                    g = True
+                if f and g:
+                    break
+        if f:
+            front.append(i)
+        if g:
+            back.append(i)
+    return front, back
+
+
+def save(name, out, gain=1.0):
+    s = bpy.context.scene
+    for o in bpy.data.objects:
+        for x in o.modifiers:
+            if x.type == 'BEVEL':  # too many corners for what it shows
+                x.show_viewport = x.show_render = False
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    glow = {o.name for o in kit.lamps['live'] if o.type != 'LIGHT'}
+    old = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
+    new = [n for n in (flat(o, dg) for o in old) if n]
+    say(len(old), 'objects')
+    for o in old:
+        o.hide_render = o.hide_viewport = True
+    bpy.ops.object.select_all(action='DESELECT')
+    for n in new:
+        n.select_set(True)
+    bpy.context.view_layer.objects.active = new[0]
+    bpy.ops.object.convert(target='MESH')
+    bpy.ops.object.join()
+    one = bpy.context.object
+    for o in old:
+        bpy.data.objects.remove(o)
+    m = one.data
+    m.calc_loop_triangles()
+    say('joined', len(m.loop_triangles))
+    import bmesh
+    b = bmesh.new()
+    b.from_mesh(m)
+    # a wall in small pieces: only what is really hidden behind something is left out
+    for _ in range(5):
+        long = [e for e in b.edges if e.calc_length() > 1.3]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(b, edges=long, cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(b, faces=b.faces[:])
+    far = [f for f in b.faces if f.calc_center_median().y < FRONT or abs(f.calc_center_median().x) > REACH or f.calc_center_median().y > 11]
+    bmesh.ops.delete(b, geom=far, context='FACES')
+    b.verts.ensure_lookup_table(); b.faces.ensure_lookup_table(); b.verts.index_update()
+    front, back = seen([tuple(v.index for v in f.verts) for f in b.faces], [v.co.copy() for v in b.verts])
+    keep, turn = set(front), [b.faces[i] for i in back]
+    gone = [f for i, f in enumerate(b.faces) if i not in keep]  # before new faces take the free places between them
+    if turn:
+        twin = [g for g in bmesh.ops.duplicate(b, geom=turn)['geom'] if isinstance(g, bmesh.types.BMFace)]
+        bmesh.ops.reverse_faces(b, faces=twin)
+    bmesh.ops.delete(b, geom=gone, context='FACES')
+    b.to_mesh(m)
+    b.free()
+    say('seen', len(front), 'and from behind', len(back))
+    m.uv_layers['UVMap'].active_render = True
+    m.uv_layers.new(name='bake')
+    m.uv_layers.active = m.uv_layers['bake']
+    m.uv_layers['UVMap'].active_render = True
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0004, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    say('unwrapped')
+    c = s.cycles
+    s.render.engine = 'CYCLES'
+    c.device, c.samples, c.use_adaptive_sampling, c.max_bounces, c.sample_clamp_indirect = 'CPU', SAMPLES, False, 5, 5
+    c.caustics_reflective = c.caustics_refractive = False
+    s.render.threads_mode, s.render.threads = 'FIXED', int(os.environ.get('CORES', '2'))
+    s.render.bake.view_from = 'ACTIVE_CAMERA'
+    s.render.bake.margin = 4
+    bg = s.world.node_tree.nodes['Background'].inputs[1]
+    light = bg.default_value
+    glowing = {}
+    for x in m.materials:  # what glows by itself belongs to the moving light only where the room says so
+        p = next((q for q in x.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None) if x and x.node_tree else None
+        if p:
+            glowing[x.name] = p.inputs['Emission Strength'].default_value
+    lit = {'steady': [o for o in kit.lamps['steady'] if o.name in bpy.data.objects], 'live': []}
+    lit['live'] = [o for o in bpy.data.objects if o.type == 'LIGHT' and o not in lit['steady']]
+
+    def bake(group):
+        i = bpy.data.images.new(group, SIZE, SIZE, float_buffer=True)
+        for x in m.materials:
+            t = x.node_tree.nodes.new('ShaderNodeTexImage')
+            t.image = i
+            for q in x.node_tree.nodes:
+                q.select = False
+            t.select = True
+            x.node_tree.nodes.active = t
+        for k, os_ in lit.items():
+            for o in os_:
+                o.hide_render = k != group
+        bg.default_value = light if group == 'steady' else 0
+        bpy.ops.object.bake(type='COMBINED', use_clear=True)
+        a = np.empty(SIZE * SIZE * 4, np.float32)
+        i.pixels.foreach_get(a)
+        return a.reshape(SIZE, SIZE, 4)[::-1, :, :3] * gain
+
+    from PIL import Image
+    os.makedirs(out_dir := OUT, exist_ok=True)
+    for f, group in (('3a', 'steady'), ('3b', 'live')):
+        a = clean(bake(group))
+        Image.fromarray((np.clip((np.clip(a, 0, 4) / 4) ** (1 / 2.2), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out_dir}/{name}-{f}.webp', quality=82, method=5)
+        say('baked', group)
+    m.calc_loop_triangles()
+    uv, spots, co, at, idx = m.uv_layers['bake'].data, {}, [], [], []
+    for t in m.loop_triangles:
+        for l in t.loops:
+            v, u = m.loops[l].vertex_index, uv[l].uv
+            k = (v, round(u.x * 65535), round(u.y * 65535))
+            if k not in spots:
+                spots[k] = len(co)
+                co.append(m.vertices[v].co[:]); at.append(k[1:])
+            idx.append(spots[k])
+    co = np.array(co)
+    co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)  # the client's axes: y up, z toward the seat
+    lo = co.min(0); size = np.maximum(co.max(0) - lo, 1e-6)
+    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks}).encode()
+    head += b' ' * (-(len(head) + 1) % 4) + b'\n'
+    with open(f'{out_dir}/{name}.room', 'wb') as f:
+        f.write(head)
+        q = np.round((co - lo) / size * 65535).astype('<u2'); f.write(q.tobytes()); f.write(b'\0' * (-q.nbytes % 4))
+        f.write(np.array(at, '<u2').tobytes()); f.write(np.array(idx, '<u4').tobytes())
+    say(name, 'saved', len(co), 'corners', len(idx) // 3, 'faces')
+
+
+def clean(a):
+    """takes the grain out: each point becomes the mean of its neighbors that look like it"""
+    lum = np.log1p(a.mean(2) * 8)
+    out, w = a.copy(), np.ones(lum.shape, np.float32)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+        b, l = np.roll(a, (dy, dx), (0, 1)), np.roll(lum, (dy, dx), (0, 1))
+        k = np.exp(-((l - lum) / 0.16) ** 2) * (0.8 if abs(dx) + abs(dy) < 2 else 0.5)
+        out += b * k[..., None]
+        w += k
+    return out / w[..., None]
+
+
+kit.save, kit.mark = save, mark
+runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[1] + '.py'))
