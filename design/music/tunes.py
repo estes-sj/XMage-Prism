@@ -81,7 +81,7 @@ class Score:
             strong = 1.08 if at % size == 0 else 1.0 if at % beat == 0 else .86 if at % beat == 1 else .92
             phrase = 1 + .07 * np.sin(np.pi * ((at % (4 * size)) / (4 * size))) + swell * at / (len(bars) * size)
             v = vel * strong * phrase
-            bowed = who in ('fiddle', 'cello', 'viola', 'tenor', 'recorder', 'flute')
+            bowed = who in ('fiddle', 'cello', 'viola', 'tenor', 'recorder', 'flute', 'horn', 'bone', 'tuba', 'bassoon')
             end = at % (4 * size) + long >= 4 * size
             hold = long * (.86 if end and long < 6 else legato)
             extra = {}
@@ -442,7 +442,7 @@ def report(which, s, bars, sound, stems):
     """What can be measured: length, level, clashes, tone, and who stands out where."""
     size = s.size
     print(which, 'bars', bars, 'eighth', s.eighth, 'seconds', round(len(sound) / SR, 1), 'LUFS', round(band.loudness(sound), 1), 'peak', round(float(np.abs(sound).max()), 2))
-    other = [n for n in s.parts if n not in ('frame', 'tap', 'rim', 'drum', 'tamb', 'clap')]
+    other = [n for n in s.parts if n not in band.UNPITCHED]
     held = [(t, t + min(d, 1.5), m, n) for n in other for t, m, d, v, _ in s.parts[n] if d > 1.4 * s.eighth]
     bad = {}
     for k, (a, b, m, n) in enumerate(held):
