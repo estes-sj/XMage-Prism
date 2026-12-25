@@ -24,7 +24,7 @@ const ORDERS: Record<string, { label: string; compare: (a: Precon, b: Precon) =>
 const COMMANDER_ONLY = ['low', 'high', 'commander']
 
 /** The ready-made decks the server holds, Commander and 60 cards, to look through by colour or name and play at once. */
-export function Shelf({ find, onPlay }: { find: string; onPlay: () => void }) {
+export function Shelf({ find, onPlay, onPick }: { find: string; onPlay?: () => void; /** in the deck editor: one button, that opens the deck there */ onPick?: (name: string, text: string) => Promise<void> }) {
   const rpc = useStore((s) => s.rpc)
   const setDeckText = useStore((s) => s.setDeckText)
   const save = useDecks((s) => s.save)
@@ -102,16 +102,24 @@ export function Shelf({ find, onPlay }: { find: string; onPlay: () => void }) {
               <span className="muted small-text">{d.bracket ? `bracket ${bracketName(d.bracket)}` : '60 cards'}</span>
             </span>
             <div className="row">
-              <button className="small primary" disabled={!!busy} onClick={() => take(d, (text) => (setDeckText(text), onPlay()))}>
-                Play
-              </button>
-              <button
-                className="small"
-                disabled={!!busy}
-                onClick={() => take(d, async (text) => (await save({ name: d.name.slice(0, 60), text, cards: d.bracket ? 100 : 60, updated: Date.now() }), setSaid({ text: `“${d.name}” is in your decks now, to change as you like.`, ok: true })))}
-              >
-                Save a copy
-              </button>
+              {onPick ? (
+                <button className="small primary" disabled={!!busy} onClick={() => take(d, (text) => onPick(d.name.slice(0, 60), text))}>
+                  {busy === d.name ? 'Opening…' : 'Use this deck'}
+                </button>
+              ) : (
+                <>
+                  <button className="small primary" disabled={!!busy} onClick={() => take(d, (text) => (setDeckText(text), onPlay?.()))}>
+                    Play
+                  </button>
+                  <button
+                    className="small"
+                    disabled={!!busy}
+                    onClick={() => take(d, async (text) => (await save({ name: d.name.slice(0, 60), text, cards: d.bracket ? 100 : 60, updated: Date.now() }), setSaid({ text: `“${d.name}” is in your decks now, to change as you like.`, ok: true })))}
+                  >
+                    Save a copy
+                  </button>
+                </>
+              )}
             </div>
           </article>
         ))}

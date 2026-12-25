@@ -13,7 +13,7 @@ import { savedOf, toDck, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
 import { useStore } from '../state/store'
 import { CardBrowser } from './deck/CardBrowser'
-import { ExportDialog, GenerateDialog, ImportDialog, LandsDialog, LegalityDialog, RandomizeDialog } from './deck/DeckDialogs'
+import { ExportDialog, GenerateDialog, ImportDialog, PreconDialog, StartDialog, LandsDialog, LegalityDialog, RandomizeDialog } from './deck/DeckDialogs'
 import { keepPrint, usePrintFilter } from '../lib/printFilter'
 import { checkup } from '../lib/checkup'
 import { changesOf } from '../lib/deckModel'
@@ -33,7 +33,7 @@ import { fitInView } from '../lib/fitInView'
 import { TOUCH } from '../lib/touch'
 import { LOBBY_PAGE_KEY, NAV, type LobbyPage } from '../lib/lobbyNav'
 
-type Dialog = 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | 'hand' | null
+type Dialog = 'start' | 'precon' | 'import' | 'export' | 'generate' | 'lands' | 'legality' | 'randomize' | 'tokenArt' | 'hand' | null
 
 /** the format chosen in the editor's top bar, kept between visits */
 const FORMAT_KEY = 'xmage.deckFormat'
@@ -112,7 +112,6 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
     }
   }
   const [filter, setFilter] = useState(NO_FILTER)
-  const [dialog, setDialog] = useState<Dialog>(null)
   const [preview, setPreview] = useState<CardResult | null>(null)
   // a token under the pointer in the Tokens panel or its picker, shown and zoomed like a card
   const [tokenPreview, setTokenPreview] = useState<Card | null>(null)
@@ -120,6 +119,8 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
   const [sets, setSets] = useState<SetInfo[]>([])
   const { decks: saved, save: saveDeck, remove: removeDeck } = useDecks()
   const editing = useUi((s) => s.editing)
+  // a blank deck asks how to begin
+  const [dialog, setDialog] = useState<Dialog>(() => ((editing ? editing.text : deckText.trim()) ? null : 'start'))
   const remote = useStore((s) => s.remote)
   /** the saved deck being edited, so a new name renames it instead of taking another slot */
   const [loadedName, setLoadedName] = useState('')
@@ -499,7 +500,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         <Menu label="Deck">
           {(close) => (
             <>
-              <button role="menuitem" onClick={async () => (close(), (!dirty || (await confirmBox('Start a new deck?', 'Throw away the changes to this deck and start over?', 'Start over', { danger: true }))) && (show(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false)))}>New</button>
+              <button role="menuitem" onClick={async () => (close(), (!dirty || (await confirmBox('Start a new deck?', 'Throw away the changes to this deck and start over?', 'Start over', { danger: true }))) && (show(EMPTY_DECK), setMissing([]), setLoadedName(''), setDirty(false), setDialog('start')))}>New</button>
               <label className="menu-load">
                 <span>Load</span>
                 <select value="" onChange={(e) => (close(), void load(e.target.value))} aria-label="Load a deck">
@@ -523,6 +524,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
                 </select>
               </label>
               <button role="menuitem" onClick={() => (close(), setDialog('import'))}>Import</button>
+              {!remote && <button role="menuitem" onClick={() => (close(), setDialog('precon'))}>Ready-made</button>}
               <button role="menuitem" onClick={() => (close(), setDialog('export'))} disabled={!deck.main.length}>
                 Export
               </button>
@@ -790,8 +792,30 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
         </div>
       )}
       {zoomed && <CardZoom card={zoomed} />}
+      {dialog === 'start' && (
+        <StartDialog
+          onPick={(how) => {
+            setDialog(how === 'scratch' ? null : how)
+            if (how === 'scratch') setPane('find')
+          }}
+          precons={!remote}
+        />
+      )}
+      {dialog === 'precon' && (
+        <PreconDialog
+          onClose={() => setDialog(null)}
+          onPick={async (name, text) => {
+            const { deck: d } = await rpc<{ deck: DeckPreview }>('deckPreview', { text, deckType: '' })
+            change(() => ({ name, main: d.main, side: d.sideboard, tokens: d.tokens, maybe: d.maybe }))
+            setMissing(d.missing ?? [])
+            setPane('main')
+            setDialog(null)
+          }}
+        />
+      )}
       {dialog === 'import' && (
         <ImportDialog
+          blank={!deck.main.length && !deck.side.length}
           onClose={() => setDialog(null)}
           onImport={(incoming, onto, name, lost) => {
             setMissing((list) => (onto ? [...list, ...lost] : lost))
@@ -803,6 +827,7 @@ export function DeckEditor({ onClose }: { onClose: () => void }) {
               for (const e of incoming.side) side = e.card ? addCard(side, e.card, e.count) : [...side, e]
               return { ...d, main, side }
             })
+            setPane('main')
             setDialog(null)
           }}
         />

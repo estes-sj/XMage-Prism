@@ -179,7 +179,7 @@ for (const format of ['xmage', 'arena', 'mtgo'])
       const imp = page.getByTestId('import-dialog')
       await imp.getByLabel('Decklist').fill(text)
       await imp.getByRole('button', { name: 'Read it' }).click()
-      await imp.getByRole('button', { name: 'Replace deck' }).click()
+      await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
       await expect(imp).toHaveCount(0)
     }
     const text = async (as: string) => {
@@ -222,7 +222,7 @@ test('the commander slot takes a pair, a background and a companion, and only th
     const imp = page.getByTestId('import-dialog')
     await imp.getByLabel('Decklist').fill(text)
     await imp.getByRole('button', { name: 'Read it' }).click()
-    await imp.getByRole('button', { name: 'Replace deck' }).click()
+    await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
     await expect(imp).toHaveCount(0)
   }
   for (const [main, side, shown] of [
@@ -249,7 +249,7 @@ test('a card on the Maybe list does not come along into a game', async ({ page }
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('56 Mountain\n4 Lightning Bolt\nMAYBE: 3 Shock')
   await imp.getByRole('button', { name: 'Read it' }).click()
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   await expect(page.getByTestId('deck-maybe')).toContainText('Shock')
   await page.getByRole('button', { name: 'Use this deck' }).click()
   await newDuel(page)

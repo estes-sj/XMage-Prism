@@ -38,7 +38,7 @@ test('the token art picked in the deck editor is the art the game gives your tok
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill(DECK)
   await imp.getByRole('button', { name: 'Read it' }).click()
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
 
   // the Tokens panel lists what the cards make
   const tokens = page.getByTestId('deck-tokens')
@@ -89,7 +89,7 @@ test('uploaded token art can be picked for a token, shows in Token art, and can 
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill(DECK)
   await imp.getByRole('button', { name: 'Read it' }).click()
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
 
   await page.getByTestId('deck-tokens').getByRole('button', { name: /art (of|for) the Goblin token$/ }).click()
   const picker = page.getByTestId('token-picker')

@@ -4,15 +4,19 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
  * The Playwright test with guards: a test fails when any of its pages throws, logs a console error, or receives a
  * server callback the client has no mapping for. A test that expects errors names them with the `allowErrors` pattern.
  */
-export const test = base.extend<{ allowErrors: RegExp | null; guards: void }>({
+export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean; guards: void }>({
   // one pattern (an array would read as a fixture tuple in test.use)
   allowErrors: [null, { option: true }],
+  // the editor asks how to start a blank deck; most tests build theirs by hand, so it is answered for them
+  askStart: [false, { option: true }],
   guards: [
-    async ({ browser, context, allowErrors }, use, testInfo) => {
+    async ({ browser, context, allowErrors, askStart }, use, testInfo) => {
       const problems: string[] = []
       const pages: Page[] = []
       const watch = (page: Page) => {
         pages.push(page)
+        const start = page.getByTestId('start-dialog')
+        if (!askStart) void page.addLocatorHandler(start, () => start.getByRole('button', { name: /^Start from scratch/ }).click()).catch(() => undefined)
         page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
         page.on('console', async (m) => {
           // a failed request is reported below with its address, the console line has none

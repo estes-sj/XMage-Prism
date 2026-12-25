@@ -103,9 +103,10 @@ that colour while a payment is pending.
   It is blue when the game waits for you and green when it waits for someone else.
 - Choices, numbers, piles and lists of cards open as a window over the table, with the card that asks beside the answers. Drag it by
   its title, or press *Look at the table* to fold it to one line. The number on an answer is its key. On a phone it is a sheet over
-  your hand.
+  your hand: slide it down and up again by the line at its top.
 - Yes or no, and an amount you share out, are asked in the bar itself. You share it out with − and + on the creatures and players.
-- **Triggered abilities to order** show each ability with the card it comes from. Identical ones are grouped with a count, any of
+- **Triggered abilities to order**: press them in the order they should happen, then *Put on the stack*. *One by one*, or more
+  than one of the same kind, shows each ability with the card it comes from. Identical ones are grouped with a count, any of
   them is a valid choice. Each has an **Order** button (or right-click it) for the original's automatic ordering: always first or last, for this ability or for every
   ability with the same text, and reset.
 
