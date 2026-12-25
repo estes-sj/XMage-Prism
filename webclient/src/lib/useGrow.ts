@@ -28,6 +28,8 @@ export function useGrow(box: RefObject<HTMLElement | null>, what: string) {
     // changed again on its way: on from the size it has now
     const from = running.length ? { w: el.offsetWidth, h: el.offsetHeight } : was
     for (const a of running) a.cancel()
+    // a cancelled one never finishes, and its mark would keep the stack from scrolling
+    delete el.dataset.growing
     const now = settled(() => ({ what, w: el.offsetWidth, h: el.offsetHeight, screen }))
     last.current = now
     if (!was || !from || was.screen !== screen || !from.w || !now.w || document.documentElement.dataset.motion !== 'on') return
