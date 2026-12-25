@@ -1,12 +1,30 @@
 name: upstream drift
 
-# Checks that patches/ still applies to the newest magefree/mage, so conflicts show up early instead of on update day.
+# Checks that patches/ still applies to the newest magefree/mage, so conflicts show up early instead of on update day, and
+# that upstream has not moved on to another version: the public beta server follows it within hours, and nobody on an older
+# version can sign in there.
 on:
   schedule:
-    - cron: '23 6 * * 1'
+    - cron: '23 6 * * *'
   workflow_dispatch:
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Compare the XMage version with upstream's
+        working-directory: mage
+        run: |
+          version() { sed -nE 's/.*MAGE_VERSION_(MAJOR|MINOR|RELEASE|RELEASE_INFO) = "?([^";]+)"?;.*/\2/p' | paste -sd. | sed 's/\.\([^.]*\)$/-\1/'; }
+          file=Mage.Common/src/main/java/mage/utils/MageVersion.java
+          ours=$(version < $file)
+          git fetch -q --depth 1 origin master
+          theirs=$(git show FETCH_HEAD:$file | version)
+          echo "here $ours, upstream $theirs"
+          [ -n "$ours" ] && [ "$ours" = "$theirs" ] || { echo "::error::XMage is at $theirs, this server at $ours: update mage/, or players cannot sign in on the public beta server"; exit 1; }
   drift:
     runs-on: ubuntu-latest
     steps:
