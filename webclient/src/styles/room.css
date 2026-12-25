@@ -459,3 +459,36 @@ html:has(.in-room) :is(body, #root) {
   color: var(--muted);
   font-weight: 400;
 }
+
+/* your piles beside the hand: the same engraved plates and carved places as on the 3D table */
+.pile-cards.empty > .forge-icon {
+  display: none;
+}
+:is(.in-room, .in-flat) .zone-piles .pile {
+  width: 64px;
+}
+:is(.in-room, .in-flat) .zone-piles .pile-name {
+  width: 100%;
+  padding: 1px 0 2px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: linear-gradient(#2a2420, #120f0d);
+  color: color-mix(in srgb, var(--edge-hi) 45%, #fff);
+  font: 700 10.5px/1.15 'Xm Display', serif;
+}
+:is(.in-room, .in-flat) .zone-piles .pile-name b {
+  color: #fff;
+  font: 700 14px/1.1 'Xm Text', sans-serif;
+}
+:is(.in-room, .in-flat) .pile-cards.empty {
+  border: 1px solid var(--edge);
+  background: radial-gradient(#2e2823, #0b0908);
+  box-shadow: inset 0 2px 8px #000;
+}
+:is(.in-room, .in-flat) .pile-cards.empty > .forge-icon {
+  display: block;
+  inset: 25% 20%;
+  width: 60%;
+  height: 50%;
+  opacity: 0.6;
+}

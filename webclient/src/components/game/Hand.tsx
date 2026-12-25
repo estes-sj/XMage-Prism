@@ -11,6 +11,7 @@ import { CardTile, type Highlight } from '../CardTile'
 import { DRAG_TYPE } from './table3d/seats'
 import { startHandDrag } from './handDrop'
 import { FloatingWindow } from './ZoneViewer'
+import { ZoneExile, ZoneGrave, ZoneLibrary } from './forge'
 
 type Interaction = (card: Card) => { highlight: Highlight; uuid: string } | null
 
@@ -188,7 +189,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
           {name} <b>{cards.length}</b>
         </span>
         <span className={`pile-cards ${cards.length ? '' : 'empty'}`} data-zone={z}>
-          {cards.length > 0 && <CardImage card={cards[cards.length - 1]} />}
+          {cards.length > 0 ? <CardImage card={cards[cards.length - 1]} /> : z === 'graveyard' ? <ZoneGrave /> : <ZoneExile />}
         </span>
       </button>
     )
@@ -201,7 +202,7 @@ function Piles({ player, count, showAll, tools }: { player: Player; count: numbe
           Library <b>{player.libraryCount}</b>
         </span>
         <span className={`pile-cards ${player.libraryCount ? '' : 'empty'}`} data-zone="library">
-          {player.libraryCount > 0 && <span className="card-back" />}
+          {player.libraryCount > 0 ? <span className="card-back" /> : <ZoneLibrary />}
         </span>
       </div>
       {zone('graveyard', 'Graveyard')}
