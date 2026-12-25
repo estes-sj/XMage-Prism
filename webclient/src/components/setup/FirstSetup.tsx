@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { finishSetup } from '../../lib/accountSettings'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -7,22 +8,8 @@ import { TablePreview } from '../settings/TablePreview'
 import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 import { Pill, viewSwap } from '../../lib/viewSwap'
 
-export const SETUP_DONE_KEY = 'xmage.setupDone'
-
-export const setupDone = () => {
-  try {
-    return localStorage.getItem(SETUP_DONE_KEY) === '1'
-  } catch {
-    return true
-  }
-}
-
 const markDone = () => {
-  try {
-    localStorage.setItem(SETUP_DONE_KEY, '1')
-  } catch {
-    // storage blocked, the setup asks again next time
-  }
+  finishSetup()
   useUi.getState().setSetupOpen(false)
 }
 

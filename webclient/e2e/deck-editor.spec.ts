@@ -108,7 +108,7 @@ test.describe('deck editor', () => {
   test('the stats tabs switch between the curve, colours, types and rarity', async ({ page }) => {
     await openEditor(page)
     await page.getByRole('button', { name: 'More stats' }).click()
-    for (const tab of ['Colours', 'Types', 'Rarity', 'Curve']) {
+    for (const tab of ['Colors', 'Types', 'Rarity', 'Curve']) {
       await page.getByRole('tab', { name: tab }).click()
       await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
     }
@@ -463,7 +463,7 @@ test.describe('deck editor', () => {
     await page.getByRole('button', { name: 'Load: Mono red burn (60)' }).click()
     await page.getByRole('button', { name: 'Duel', exact: true }).click()
     await page.getByLabel('The computer plays').selectOption('generated')
-    await page.getByRole('button', { name: /Choose colours/ }).click()
+    await page.getByRole('button', { name: /Choose colors/ }).click()
     const gen = page.getByTestId('generate-dialog')
     await gen.getByRole('button', { name: '{G}', exact: true }).click()
     await gen.getByRole('button', { name: 'Use this deck' }).click()

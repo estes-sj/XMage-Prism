@@ -57,7 +57,7 @@ everything the screen does.
 
 | Not simulated | What you will see |
 |---|---|
-| Mana colours | Any untapped land or mana source pays for any cost; a cost is paid in total mana value only |
+| Mana colors | Any untapped land or mana source pays for any cost; a cost is paid in total mana value only |
 | Activated abilities, including tapping for mana by hand | A log line saying they are not simulated |
 | The opponent casting spells or attacking | It only takes empty turns, so you cannot test blocking yourself |
 | Choices, modes, X, piles, scry and the like | These prompts never appear |

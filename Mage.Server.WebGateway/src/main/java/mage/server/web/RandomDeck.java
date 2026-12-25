@@ -106,7 +106,7 @@ final class RandomDeck {
                     .filter(c -> c.getSupertypes().contains(SuperType.LEGENDARY) && sameColors(c))
                     .collect(Collectors.toList());
             if (candidates.isEmpty()) {
-                throw new IllegalStateException("No legendary creature in " + allowed + " in the chosen sets, pick other colours or sets");
+                throw new IllegalStateException("No legendary creature in " + allowed + " in the chosen sets, pick other colors or sets");
             }
             commander = candidates.get(rnd.nextInt(candidates.size()));
             creaturePool.remove(commander);
@@ -223,7 +223,7 @@ final class RandomDeck {
     private void fill(List<CardInfo> cards, int need, List<Band> bands) {
         if (need <= 0) return;
         if (cards.isEmpty()) {
-            notes.add("No cards match the colours and sets for this part of the deck.");
+            notes.add("No cards match the colors and sets for this part of the deck.");
             return;
         }
         int[] left = new int[bands.size()];
@@ -257,7 +257,7 @@ final class RandomDeck {
             added += Math.max(n, 0);
         }
         if (added < need) {
-            notes.add("Only " + added + " of " + need + " cards fit the chosen colours and sets, try more sets or fewer restrictions.");
+            notes.add("Only " + added + " of " + need + " cards fit the chosen colors and sets, try more sets or fewer restrictions.");
         }
     }
 

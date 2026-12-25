@@ -22,4 +22,24 @@ class DeckForTypeTest {
         assertThat(deck.getSideboard()).hasSize(2);
         assertThat(DeckSupport.forType(deck, "Variant Magic - Commander")).isSameAs(deck);
     }
+
+    @Test
+    void aHighlanderDeckGetsTheCardTakenForItsCommanderBack() {
+        DeckCardLists deck = new DeckCardLists();
+        deck.setCards(new ArrayList<>(List.of(new DeckCardInfo("Mountain", "1", "LEA", 99))));
+        deck.setSideboard(new ArrayList<>(List.of(new DeckCardInfo("Zurgo Bellstriker", "169", "DTK"))));
+        DeckCardLists whole = DeckSupport.forType(deck, "Constructed - Canadian Highlander");
+        assertThat(whole.getCards()).hasSize(2);
+        assertThat(whole.getSideboard()).isEmpty();
+        assertThat(deck.getSideboard()).hasSize(1);
+        assertThat(DeckSupport.forType(deck, "Constructed - Australian Highlander")).isSameAs(deck);
+        assertThat(DeckSupport.forType(deck, "Variant Magic - Commander")).isSameAs(deck);
+    }
+
+    @Test
+    void aRandomDeckHasTheSizeOfItsFormat() {
+        assertThat(WebSession.randomOptions("Constructed - Canadian Highlander")).extracting("size", "singleton", "commander").containsExactly(100, true, false);
+        assertThat(WebSession.randomOptions("Constructed - Australian Highlander")).extracting("size", "singleton").containsExactly(60, true);
+        assertThat(WebSession.randomOptions("Constructed - Modern")).extracting("size", "singleton").containsExactly(60, false);
+    }
 }

@@ -16,7 +16,7 @@ import { RunMarks, verdict } from './Challenges'
 import { PackOpening } from './PackOpening'
 
 const SIZE = 40
-const GROUPS: [string, string][] = [['W', 'White'], ['U', 'Blue'], ['B', 'Black'], ['R', 'Red'], ['G', 'Green'], ['M', 'Several colours'], ['', 'Colourless'], ['L', 'Lands']]
+const GROUPS: [string, string][] = [['W', 'White'], ['U', 'Blue'], ['B', 'Black'], ['R', 'Red'], ['G', 'Green'], ['M', 'Several colors'], ['', 'Colorless'], ['L', 'Lands']]
 const groupOf = (e: DeckEntry) => (isLand(e) ? 'L' : (e.card?.colors.length ?? 0) > 1 ? 'M' : (e.card?.colors ?? ''))
 const NONE: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 }
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

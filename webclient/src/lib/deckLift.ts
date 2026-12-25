@@ -15,7 +15,7 @@ export function liftDeckArt(): () => void {
   document.body.append(m)
   const S = 168
   const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
-  const mid = box(innerWidth / 2 - S / 2, innerHeight / 2 - S / 2 - 70, S, S)
+  let mid = box(innerWidth / 2 - S / 2, innerHeight / 2 - S / 2 - 70, S, S)
   m.animate([{ ...box(r.left, r.top, r.width, r.height), borderRadius: '14px' }, { ...mid, borderRadius: '50%' }], { duration: 650, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' })
 
   let done = false
@@ -26,8 +26,17 @@ export function liftDeckArt(): () => void {
   }
   const until = performance.now() + 12000
   let gameAt = 0
+  let settled = false
   const watch = () => {
     if (done) return
+    // the wait for the table has words where it hangs: it takes the place of the shuffling cards above them
+    const cards = settled ? null : document.querySelector('.deal-shuffle')?.getBoundingClientRect()
+    if (cards?.height) {
+      settled = true
+      const from = mid
+      mid = box(cards.left + (cards.width - cards.height) / 2, cards.top, cards.height, cards.height)
+      m.animate([from, mid], { duration: 250, easing: 'ease-out', fill: 'forwards' })
+    }
     // your seal is the first in the opening's roll call: it flies in once the seal has risen onto the ring
     const seal = document.querySelector<HTMLElement>('.gi-seal[data-i="0"]')
     const t = seal && Number(seal.style.opacity) >= 0.99 ? seal.querySelector('.fr')?.getBoundingClientRect() : null

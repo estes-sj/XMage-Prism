@@ -16,6 +16,12 @@ with their life and zones, the hand along the bottom, and the card, stack and lo
 Pictures are fetched through the server and cached, see [running with Docker](Guide-Running-with-Docker#card-images). While a
 picture is on its way, or when none exists, the card is drawn as text with its mana cost, type and rules.
 
+## Tips while a game loads
+
+A game that starts shows a tip that fits your device and whether you have an account. It stays for five seconds, also when
+the table is ready sooner; press **Go to the table** to go on at once. *Settings → Comfort → Tips while a game loads* turns
+the tips off.
+
 ## Reading cards
 
 | Do | Result |
@@ -52,7 +58,7 @@ amber. In a pile, the cards you can use are raised above the rest.
 
 Press **3D** at the top of a game, or pick *Settings → Board → Table (3D)*, to see the game as a table instead of the flat
 board. Press **2D** to go back. The choice is remembered in this browser. On a phone screen, in a browser without WebGL 2, or when the
-browser draws without the graphics card, the 3D button is greyed out and says why.
+browser draws without the graphics card, the 3D button is grayed out and says why.
 
 - Seats go around the table in turn order, with you at the bottom and the next player to your left. Up to four
   players sit at a long table, two to a side: with four, the next player sits beside you and the other two across.
@@ -88,14 +94,14 @@ after the turn and the time (`xmage-turn-7-2026-11-20-1530.png`). It includes op
 Each panel shows life, the match clock, hand, library, graveyard, exile and command zone counts, the player's counters (poison,
 energy, experience, rad, tickets and others), the mana pool, monarch and initiative. Beyond the original it also shows:
 
-- **Untapped lands and the mana they can make**, read from their abilities. It is a guide: it counts a source once per colour it
+- **Untapped lands and the mana they can make**, read from their abilities. It is a guide: it counts a source once per color it
   offers and knows nothing about costs.
 - **Commander damage** taken from each commander, in red close to 21.
 - The commander and its **tax** in the command zone.
 - The **match clock** warns you when it runs low: amber under a minute, red and ticking under ten seconds.
 
 Click the graveyard, exile or command count to open a viewer with the cards large enough to read. The mana pool buttons pay with
-that colour while a payment is pending.
+that color while a payment is pending.
 
 ## Prompts
 
@@ -114,7 +120,7 @@ that colour while a payment is pending.
 
 The skip buttons are the original's, with its keys. The phase column shows the current step; the dot under a step shows whether the
 game stops there on your turn, and clicking toggles it (shift-click for opponents' turns). *Settings → Steps* has the whole table
-and three presets. Settings are sent to the server and kept in your browser, so they come back after a reconnect.
+and three presets. Settings are sent to the server and kept in your browser (and in your account), so they come back after a reconnect.
 
 ## Keyboard
 
@@ -203,11 +209,16 @@ ability uses it), the mana options, resetting automatic answers, rollback, loadi
 The gear in the lobby, or in a game, opens the settings. They are kept in your browser, and the skip settings are sent to
 the server too. The first visit offers a short setup with the most used ones.
 
+With a registered name they are also kept in your account, and every browser you sign in with uses them. Card sizes, the
+board layout and the sound are kept apart for touch screens and for computers with a mouse; notifications are set in each
+browser. The first sign-in moves this browser's settings into the account. If the account already has other ones, you are
+asked once which to use. A change shows in another open browser after it signs in again or reloads.
+
 | Section | What it holds |
 |---|---|
 | Game | Automatic mana payment, passing after a cast, trigger ordering, who may ask to see your hand, and when skipping stops |
 | Steps | The step stops on your turn and on opponents' turns, with three presets |
-| Board | Flat board or 3D table, the largest card size, the board layout, piles and shared rows, token art, dice toys, arrows, the last actions and player colours |
+| Board | Flat board or 3D table, the largest card size, the board layout, piles and shared rows, token art, dice toys, arrows, the last actions and player colors |
 | Look | The theme, the arena behind the table and your avatar |
 | Sound & motion | Animations and their speed, **Screen shake** (a board wipe, a big hit to you, a player knocked out), the sounds (Modern, made in the browser, or Classic, the original's recordings), their volume, and the your-move sound |
 | Account | Your name, password and recovery code, and where your decks are kept |

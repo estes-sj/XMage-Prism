@@ -125,7 +125,7 @@ final class Reasons {
             return name + " costs " + spell.getManaCosts().getText() + ". You can make " + most + " mana now.";
         }
         if (!player.getManaAvailable(game).enough(spell.getManaCosts().getMana())) {
-            return name + " costs " + spell.getManaCosts().getText() + ". Your mana does not have the right colours.";
+            return name + " costs " + spell.getManaCosts().getText() + ". Your mana does not have the right colors.";
         }
         return null;
     }

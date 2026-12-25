@@ -306,7 +306,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       )}
 
       {pool.length > 0 && (
-      <div ref={pills} className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
+      <div ref={pills} className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a color to pay with it">
         {pool.map(([key, symbol, type]) => {
           const restricted = (player.mana.restricted ?? []).filter((r) => r[key] > 0)
           const only = restricted.reduce((n, r) => n + r[key], 0)
@@ -343,7 +343,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       ))}
 
       {player.you && mana.lands + mana.any > 0 && (
-      <div className="pp-tracker" title="Untapped permanents that can make mana, by colour">
+      <div className="pp-tracker" title="Untapped permanents that can make mana, by color">
         <span className="tracker-label">
           <LandIcon size={13} /> {mana.untappedLands}/{mana.lands}
         </span>

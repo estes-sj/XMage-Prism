@@ -60,6 +60,7 @@ import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 import { PuzzleCoach } from './PuzzleCoach'
 import { GameLoad } from './GameLoad'
+import { usePuzzle } from '../../lib/puzzle'
 import { FloatingStack, LogIcon, LogSheet, PhoneTable } from './PhoneTable'
 import { Opening, openingKind } from './Opening'
 import { useNarrowScreen, useShortScreen, useUprightPhone } from '../../lib/useShortScreen'
@@ -144,6 +145,9 @@ export function GameScreen() {
   }, [liveState, boardLayout, focusPick, followActive, focusLast, phone])
   useEffect(() => useUi.setState({ focusPick: null, focusLast: null }), [gameId])
 
+  const showTips = useSettings((s) => s.ui.tips)
+  const puzzle = usePuzzle((s) => !!s.now)
+  const [tipRead, setTipRead] = useState<string | null>(null)
   const season = useSettings((s) => (s.ui.seasonal ? seasonOf() : ''))
   const seatColor = useSeatColor()
   const seatLook = useSeatLook()
@@ -209,8 +213,11 @@ export function GameScreen() {
   const mineInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => interact(card, true), [interact])
   const theirInteraction = useCallback((card: Parameters<typeof cardInteraction>[1]) => interact(card, false), [interact])
 
-  if (!game || !state) {
-    return <GameLoad />
+  // a game that starts shows a tip while it loads, and holds the table back until there was time to read it
+  const tips = showTips && !!game?.intro && !puzzle
+  const reading = tips && !!state && state.turn <= 1 && !game.over && tipRead !== game.gameId
+  if (!game || !state || reading) {
+    return <GameLoad ready={reading} onRead={tips ? () => setTipRead(game.gameId) : undefined} />
   }
 
   const otherHands = (state.otherHands ?? []).filter((h) => !hiddenHands.includes(h.name))
@@ -301,7 +308,7 @@ export function GameScreen() {
         {demo && (
           <div className="demo-note" data-testid="demo-note">
             <span className="tag demo">Demo, offline</span>
-            <span className="muted small-text" title="Costs are paid by tapping any untapped sources, colours are not checked. Activated abilities do nothing. The opponent takes empty turns and blocks with what it has. Only damage, destroy, +1/+1 counter and drain effects are understood.">
+            <span className="muted small-text" title="Costs are paid by tapping any untapped sources, colors are not checked. Activated abilities do nothing. The opponent takes empty turns and blocks with what it has. Only damage, destroy, +1/+1 counter and drain effects are understood.">
               A local stand-in plays this game, not the real rules. Refresh to start over.
             </span>
             <button className="small" onClick={restartDemo} data-testid="restart-demo-top">

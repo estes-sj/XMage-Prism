@@ -28,7 +28,8 @@ export function useGameKeys() {
       if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]')) return
       const store = useStore.getState()
       const game = store.game
-      if (!game) return
+      // while the loading screen covers the table no key answers a question nobody can see
+      if (!game || document.querySelector('.game-load')) return
       const ui = useUi.getState()
       const key = e.key
       // the letter whose place this key took, when the player moved some

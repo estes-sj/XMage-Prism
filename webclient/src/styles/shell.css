@@ -2595,6 +2595,10 @@
   background: #1b1710 center 25% / cover;
   box-shadow: 0 0 0 2px var(--acc-hi), 0 0 40px color-mix(in srgb, var(--acc-hi) 45%, transparent), 0 20px 50px #000c;
 }
+/* it waits in their place, see lib/deckLift.ts */
+body:has(> .deck-lift) .deal-shuffle {
+  visibility: hidden;
+}
 
 /* a failed deck check beside Play, with the next step */
 .deck-fix {

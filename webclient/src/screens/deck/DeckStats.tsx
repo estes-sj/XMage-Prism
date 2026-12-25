@@ -13,7 +13,7 @@ const TYPE_COLORS = ['#e0b84a', '#5aa6dc', '#e3573b', '#3f9a5a', '#b070d8', '#9a
 const TYPE_ICON: Record<string, string> = { Creature: 'type_creatures', Land: 'type_land', Instant: 'type_instant', Sorcery: 'type_sorcery', Artifact: 'type_artifact', Enchantment: 'type_enchantment', Planeswalker: 'type_planeswalker' }
 
 type Tab = 'curve' | 'colors' | 'types' | 'rarity'
-const TABS: [Tab, string][] = [['curve', 'Curve'], ['colors', 'Colours'], ['types', 'Types'], ['rarity', 'Rarity']]
+const TABS: [Tab, string][] = [['curve', 'Curve'], ['colors', 'Colors'], ['types', 'Types'], ['rarity', 'Rarity']]
 
 interface Slice {
   key: string
@@ -78,7 +78,7 @@ export function DeckStats({ stats }: { stats: Stats }) {
       </div>
       {tab === 'curve' && (
         <>
-          <div className="curve" title="Spells by mana value, split by colour">
+          <div className="curve" title="Spells by mana value, split by color">
             {stats.curve.map((n, i) => (
               <div key={i} className="bar-col">
                 <span className="bar-n">{n || ''}</span>
@@ -107,8 +107,8 @@ export function DeckStats({ stats }: { stats: Stats }) {
       )}
       {tab === 'colors' && (
         <div className="pies">
-          <Pie slices={colorSlices} title="Cards by colour" />
-          <Pie slices={symbolSlices} title="Mana symbols by colour" />
+          <Pie slices={colorSlices} title="Cards by color" />
+          <Pie slices={symbolSlices} title="Mana symbols by color" />
         </div>
       )}
       {tab === 'types' && <Pie slices={typeSlices} title="Cards by type" />}

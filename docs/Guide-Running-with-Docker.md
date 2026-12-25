@@ -88,7 +88,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `ADMIN_PASSWORD` | The password of the original client's admin console. With `SWING_BIND` open and no password the server refuses to start, because an empty password lets anyone in |
 | `SNAPSHOT_KEY` | Encrypts the saved boards, see [Recovering a broken game](Guide-Recovering-a-Game). Keep it the same across redeploys. Without it they are written as plain text |
 | `FEEDBACK_WEBHOOK` | A Discord webhook address. The Feedback dialog in the lobby posts each message there, with its pictures, the player's name and the contact they typed. Without it, feedback only goes to the server's own list |
-| `OPENAI_API_KEY` | Turns on suggested replacements in the deck editor for cards XMage does not have. The card's name, colours and deck type are sent to OpenAI. Without it, only Scryfall's card is shown |
+| `OPENAI_API_KEY` | Turns on suggested replacements in the deck editor for cards XMage does not have. The card's name, colors and deck type are sent to OpenAI. Without it, only Scryfall's card is shown |
 | `OPENAI_MODEL` | The model for those suggestions, `gpt-4.1-mini` when unset |
 | `SUGGEST_DAILY_LIMIT` | Paid suggestion requests per day for the whole server, 300 when unset. Answers are cached |
 | `TOKEN_ART_LIMIT` | Uploaded token pictures for the whole server, 2000 when unset. Each can be up to 2 MB |

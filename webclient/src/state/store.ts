@@ -9,6 +9,7 @@ import { diffGame, digLine, scryLine, stormLine } from '../lib/fx/diff'
 import { mergeSigns, signLine, type SignEvent } from '../lib/fx/signs'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
+import { closeAccount, openAccount, type Saved } from '../lib/accountSettings'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
@@ -534,7 +535,7 @@ let reactionKey = 0
       set({ retry: { attempt: attempt + 1, of: TRIES, at: 0, offline: false } })
       try {
         await client.connect(gatewayUrl)
-        const { connected, restoreId: newRestoreId, signInToken } = await client.call<{ connected: boolean; restoreId?: string; signInToken?: string | null }>('connect', {
+        const { connected, registered, accountSettings, restoreId: newRestoreId, signInToken } = await client.call<{ connected: boolean; registered?: boolean; accountSettings?: Saved | null; restoreId?: string; signInToken?: string | null }>('connect', {
           username,
           password: loginPassword,
           signInToken: loginPassword || loginRemote ? '' : tokenFor(username),
@@ -548,6 +549,7 @@ let reactionKey = 0
           keepRestoreId(username, loginRemote, newRestoreId)
           if (signInToken) keepSignIn(username, signInToken)
           set({ reconnecting: false, retry: null, error: null })
+          if (registered && !loginRemote) syncSettings(username, accountSettings ?? null)
           void get().refreshLobby()
           void joinRoomChat()
           void dropLostGame()
@@ -924,6 +926,15 @@ let reactionKey = 0
     })
   }
 
+  /** The account's settings in this browser. The skips went with the sign-in as this browser had them, so other ones follow. */
+  function syncSettings(name: string, saved: Saved | null) {
+    openAccount({
+      name,
+      save: (changes) => client.call('accountSettingsPut', { changes }),
+      skips: (settings) => void client.call('setSettings', { settings }).catch(() => undefined),
+    }, saved)
+  }
+
   /** The sleeve and mat this player chose, for the others at a table; another XMage server has no word for them. */
   function sendLook() {
     const { sleeve, mat, frame } = useSettings.getState().ui
@@ -1072,7 +1083,7 @@ let reactionKey = 0
         set({ signIn: { step: 0, name: username } })
         await client.connect(url)
         set({ signIn: { step: 1, name: username } })
-        const { connected, registered, userName, tokenArt, remote: on, restoreId: newRestoreId, pass, signInToken } = await client.call<{ connected: boolean; signInToken?: string | null; userName?: string; registered: boolean; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
+        const { connected, registered, accountSettings, userName, tokenArt, remote: on, restoreId: newRestoreId, pass, signInToken } = await client.call<{ connected: boolean; signInToken?: string | null; userName?: string; registered: boolean; accountSettings?: Saved | null; tokenArt?: boolean; remote?: string; restoreId?: string; pass?: string | null }>('connect', {
           username,
           password,
           stay,
@@ -1096,6 +1107,8 @@ let reactionKey = 0
         const name = userName ?? username
         keepSignIn(name, signInToken)
         holdTab()
+        // before the name is known to the page, which would open the first-time setup
+        if (registered && !remote) syncSettings(name, accountSettings ?? null)
         set({ username: name, registered: !!registered, tokenArt: !!tokenArt, remote: on ?? null, error: null, signIn: { step: 2, name } })
         // the server drops a user it has not heard from for about three minutes, and a quiet lobby sends little
         clearInterval(keepAlive)
@@ -1122,6 +1135,7 @@ let reactionKey = 0
       loginPassword = password
       keepSignIn(username, reply.signInToken)
       set({ registered: true, tokenArt: !!reply.tokenArt, recoveryCode: reply.recoveryCode })
+      syncSettings(username, null)
     },
 
     async changePassword(password, newPassword) {
@@ -1140,6 +1154,7 @@ let reactionKey = 0
 
     disconnect() {
       signedOut = true
+      closeAccount()
       const signInToken = tokenFor(get().username)
       keepSignIn('', null)
       releaseTab()

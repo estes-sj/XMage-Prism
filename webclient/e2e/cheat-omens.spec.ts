@@ -154,7 +154,9 @@ test.describe('moves', () => {
     await use(page, 'Drudge Skeletons', /regenerate/i)
     await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_SELECT' && !(await gameState(page)).stack.length, 40_000)
     await cast(page, 'Pyroclasm')
-    await payAndResolve(page, async () => (await plays(page, 'regenerate')()) && (await plays(page, 'falls off')()), 40_000)
+    // seen, not played: with this much at once the table leaves the small effects out
+    const seen = (what: string) => page.evaluate((w) => (window as unknown as { __fx: () => { recent: string[] } }).__fx().recent.includes(w), `sign ${what}`)
+    await payAndResolve(page, async () => (await seen('regen')) && (await seen('falloff')), 40_000)
     expect(await count(page, true, 'battlefield', 'Drudge Skeletons')).toBe(1)
   })
 

@@ -317,14 +317,14 @@ export function GenerateDialog({ sets, onClose, onResult, title = 'Generate a de
         </>
       }
     >
-      <div className="gen-colors" role="group" aria-label="Colours">
-        <span className="muted">Colours</span>
+      <div className="gen-colors" role="group" aria-label="Colors">
+        <span className="muted">Colors</span>
         {COLOR_KEYS.map((c) => (
           <button key={c} className={`tog color-${c} ${picked.includes(c) ? 'on' : ''}`} aria-pressed={picked.includes(c)} title={COLOR_NAMES[c]} onClick={() => toggle(c)}>
             <ManaSymbol symbol={c} size={22} />
           </button>
         ))}
-        <label className="inline" title="Random colours added to the ones you picked">
+        <label className="inline" title="Random colors added to the ones you picked">
           + random
           <input type="number" min={0} max={5 - picked.length} value={random} onChange={(e) => setRandom(Math.max(0, Math.min(5 - picked.length, Number(e.target.value) || 0)))} />
         </label>
@@ -366,7 +366,7 @@ export function GenerateDialog({ sets, onClose, onResult, title = 'Generate a de
         <label className="check">
           <input type="checkbox" checked={o.colorless} onChange={() => upd({ colorless: !o.colorless })} /> Colorless mana
         </label>
-        <label className="check" title="Makes a legendary creature of your colours the commander and the deck singleton">
+        <label className="check" title="Makes a legendary creature of your colors the commander and the deck singleton">
           <input type="checkbox" checked={o.commander} onChange={() => upd({ commander: !o.commander, singleton: !o.commander ? true : o.singleton, size: !o.commander ? 100 : o.size })} /> Commander
         </label>
         <label className="check">

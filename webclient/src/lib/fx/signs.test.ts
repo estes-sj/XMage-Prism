@@ -125,9 +125,12 @@ describe('cards that change places, one move at a time', () => {
   it('a mulligan told late, in the first turn, is none either, but a spell then is', () => {
     const start = change((g) => (g.turn = 1), held)
     const to = change((g) => (g.hand.pop(), me(g).handCount--, me(g).libraryCount++), start)
-    const line = 'Ann puts a card from hand to the bottom of their library'
+    const line = `${me(base).name} puts a card from hand to the bottom of their library`
     expect(signs(diffGame(start, to, [line, 'Ann keeps hand']))).toEqual([])
     expect(signs(diffGame(start, to, ['Ann keeps hand', `${line} (source: Brainstorm)`]))).toMatchObject([{ what: 'handLibrary' }])
+    // also right after a mulligan, my own or the opponent's
+    expect(signs(diffGame(start, to, [line, `${line} (source: Brainstorm)`]))).toMatchObject([{ what: 'handLibrary' }])
+    expect(signs(diffGame(start, to, [line.replace(me(base).name, foe(base).name)]))).toMatchObject([{ what: 'handLibrary' }])
   })
   it('a mulligan is not a card put back', () => {
     const start = change((g) => (g.turn = 0), held)

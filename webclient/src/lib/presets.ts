@@ -7,12 +7,12 @@ import { keptList } from './kept'
 export interface BotSetup {
   kind: string
   skill: number
-  deck: 'random' | 'precon' | 'same' | 'saved'
+  deck: 'random' | 'precon' | 'same' | 'saved' | 'generated'
   /** 0 any, 1 to 5, -1 the bracket of my deck */
   bracket: number
   /** colour identity letters for a random deck or precon, empty for any */
   colors: string
-  /** a deck made ahead (Look) or a saved deck's list, sent as the seat's deck */
+  /** a deck made ahead (Look, or the generator) or a saved deck's list, sent as the seat's deck */
   text: string
   summary: string
 }

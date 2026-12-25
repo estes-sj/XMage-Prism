@@ -17,14 +17,14 @@ Use [◆ Prism cards](Guide-Prism-Cards) to browse cards implemented by Prism.
 
 - **Search** by name, type or rules text. The **Names / Types / Rules** switches choose where to look; with none on, all three
   are searched. **Unique** shows one card per name. Mana symbols like `{W}` are searched in the rules text.
-- **Filters** for colour, rarity, card type and set. Alt-click a filter to keep only it, ctrl-click to keep all the others.
+- **Filters** for color, rarity, card type and set. Alt-click a filter to keep only it, ctrl-click to keep all the others.
 - The picture and list buttons show the results as pictures or lines. Point at any card to read it large above the selector.
 - **Double-click** a card to add it to the deck, **alt + double-click** to add it to the sideboard (or use the buttons).
 - In the deck, point at a card for **−**, **+** and **⇄** (move between deck and sideboard). The card under the pointer
   opens its pile: it shows whole and the cards below move down. Drag a card to move it out of its pile; **Reset view** puts
   every card back. The deck shows as piles or a
-  list, sorted by card type, casting cost, colour, rarity or name.
-- The panel above the deck shows the totals, the mana curve, the cards and mana symbols per colour, and the card types.
+  list, sorted by card type, casting cost, color, rarity or name.
+- The panel above the deck shows the totals, the mana curve, the cards and mana symbols per color, and the card types.
 - A Commander deck shows its **bracket** (1-2, 3 or 4-5), read from its Game Changers, tutors, fast mana, mass land
   denial and extra turns. Point at it for the reasons. The lobby shows the same bracket next to the deck you play.
 
@@ -68,18 +68,18 @@ uses a deleted picture shows that token without art.
 
 | Button | What it does |
 |---|---|
-| **Lands** | Adds basic lands from a set. **Suggest lands** splits the lands needed to reach the deck size by the coloured symbols in the costs |
+| **Lands** | Adds basic lands from a set. **Suggest lands** splits the lands needed to reach the deck size by the colored symbols in the costs |
 | **Generate** | Builds a random deck, see below |
 | **Validate** | Checks the deck against every deck type the server knows, with the reasons it fails |
 
 ### The generator
 
-The same choices as the original's dialog: colours (plus any number of random ones), the sets to draw from (any, three
-release eras, or one set), 40, 60 or 100 cards, singleton, artifacts, non-basic lands, colourless cards, a commander, and
+The same choices as the original's dialog: colors (plus any number of random ones), the sets to draw from (any, three
+release eras, or one set), 40, 60 or 100 cards, singleton, artifacts, non-basic lands, colorless cards, a commander, and
 **Customize distribution** (the share of creatures, non-creatures and lands, and a low, default or high mana curve).
 
 It differs from the original in one way: a card is added as a run of one to four copies, so a deck looks like a deck instead
-of forty different cards. A commander deck picks a legendary creature of exactly your colours.
+of forty different cards. A commander deck picks a legendary creature of exactly your colors.
 
 The generator is also offered on the **New game** panel, to give the computer a random deck, or one of your saved decks.
 
