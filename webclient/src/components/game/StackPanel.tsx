@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useFlip } from '../../lib/useFlip'
+import { useGrow } from '../../lib/useGrow'
 import type { Card } from '../../protocol/messages'
 import { RulesLine } from '../../lib/richText'
 import { useStore } from '../../state/store'
@@ -103,6 +104,8 @@ export function StackPanel() {
   // a response pushes the rows down: they slide to their new places
   const list = useRef<HTMLOListElement>(null)
   useFlip(list, [stack?.map((c) => c.id).join(' ')])
+  const panel = useRef<HTMLElement>(null)
+  useGrow(panel, stack?.map((c) => c.id).join(' ') ?? '')
   const color = useSeatColor()
   const seen = useFx((s) => s.owners)
   const spells = useFx((s) => s.spells)
@@ -122,7 +125,7 @@ export function StackPanel() {
   stack.forEach((c) => targets.set(c.id, { name: c.name, color: color(stackOwner(board, c, seen)?.id) }))
 
   return (
-    <section className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
+    <section ref={panel} className={`stack-panel ${stack.length > 0 ? 'has-items' : ''}`} aria-label="stack" data-testid="stack">
       <header className="panel-title">
         Stack <span className="count">{stack.length}</span>
         {spells.n >= 3 && spells.turn === board.turn && (

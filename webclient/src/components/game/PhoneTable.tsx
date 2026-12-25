@@ -17,6 +17,7 @@ import { GameMenu } from './GameMenu'
 import { LogPanel } from './LogPanel'
 import { SplitBar, splitRows } from './SplitBar'
 import { PlayerPanel } from './PlayerPanel'
+import { useGrow } from '../../lib/useGrow'
 import { PhoneFan } from './PhoneFan'
 import { PromptBar } from './PromptBar'
 import { Opening, openingKind } from './Opening'
@@ -305,8 +306,10 @@ function StackStrip({ stack, open }: { stack: Card[]; open: () => void }) {
     const at = p ? (p.you ? 'you' : p.name) : [...players.flatMap((o) => o.battlefield), ...stack].find((c) => c.id === id)?.name
     return at ? [at] : []
   })
+  const strip = useRef<HTMLButtonElement>(null)
+  useGrow(strip, `${top.id} ${stack.length}`)
   return (
-    <button className="ph-strip" data-stack-id={top.id} aria-label={`On the stack: ${name}${aims.length ? `, aimed at ${aims.join(', ')}` : ''}. ${stack.length} in all. Open the stack`} onClick={open} data-testid="ph-strip">
+    <button ref={strip} className="ph-strip" data-stack-id={top.id} aria-label={`On the stack: ${name}${aims.length ? `, aimed at ${aims.join(', ')}` : ''}. ${stack.length} in all. Open the stack`} onClick={open} data-testid="ph-strip">
       <span className="stack-art">
         <CardTile card={top} width={30} />
       </span>

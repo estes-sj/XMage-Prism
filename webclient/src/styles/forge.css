@@ -865,3 +865,17 @@
 :where([data-motion='on']) .pay-steps i {
   transition: background-color 0.18s, box-shadow 0.18s;
 }
+
+/* what appears in a box that grows for it (useGrow.ts) comes up in the room it makes */
+:root[data-motion='on'] :is(.pp-pool, .pool-btn, .pp-counters .chip, .ph-strip, .stack-list) {
+  animation: grow-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes grow-in {
+  from {
+    opacity: 0;
+  }
+}
+/* no scroll bar for the moment the list is taller than its box */
+[data-growing] > .stack-list {
+  overflow: hidden;
+}

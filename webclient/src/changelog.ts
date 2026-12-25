@@ -72,6 +72,7 @@ export const CHANGES: Version[] = [
       fix('Each lobby page opens at its top, not where the last one was scrolled to'),
       fix('Card names on a phone have two lines at the top of the card, clear of the numbers and marks'),
       fix('A hand folded to its title opens again when you tap your hand, or press Show all'),
+      fix('Your box, the mana in it and the stack grow and shrink smoothly when something is added or leaves, and what is beside them moves along'),
       fix('Floating mana is no longer cut off on a phone held sideways, and the picture in the stack’s strip shows no cut words'),
       fix('Replays on a phone: the buttons no longer cover the names'),
       fix('Sharing out damage on a phone has one set of buttons, a finger wide, and covers no cards'),

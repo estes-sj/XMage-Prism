@@ -207,3 +207,45 @@ test('held sideways, floating mana is whole and the stack strip shows a picture 
   await expect(page.getByTestId('ph-strip').locator('.ability-head')).toBeHidden()
   await expect(page.getByTestId('ph-strip').locator('.pt-box')).toBeHidden()
 })
+
+test('the player box grows for floating mana over several frames, and does not bounce', async ({ page }) => {
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, animations: true } }))
+  })
+  await page.goto('/#/demo/board')
+  await expect(page.getByTestId('ph-fan')).toBeVisible()
+  await page.waitForTimeout(800)
+  /** the heights of a player's box after a change of their state, frame by frame */
+  const heights = (you: boolean, change: 'mana' | 'spent' | 'counter') =>
+    page.evaluate(
+      async ([you, change]) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const store = (globalThis as any).__xmageStore
+        const s = store.getState()
+        const g = structuredClone(s.game.state)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const p = g.players.find((p: any) => p.you === you)
+        if (change === 'counter') p.counters = [{ name: 'poison', count: 1 }]
+        else p.mana.red = change === 'mana' ? 1 : 0
+        const box = document.querySelector<HTMLElement>(`[data-player-id="${p.id}"]`)!
+        const seen = [box.offsetHeight]
+        store.setState({ game: { ...s.game, state: g } })
+        for (const end = performance.now() + 700; performance.now() < end; ) {
+          await new Promise(requestAnimationFrame)
+          seen.push(box.offsetHeight)
+        }
+        return seen
+      },
+      [you, change] as const,
+    )
+  const up = await heights(true, 'mana')
+  expect(up.at(-1)!).toBeGreaterThan(up[0] + 20)
+  expect(new Set(up).size, 'sizes on the way').toBeGreaterThan(3)
+  expect(up, 'only ever taller').toEqual([...up].sort((a, b) => a - b))
+  const down = await heights(true, 'spent')
+  expect(down.at(-1)).toBe(up[0])
+  expect(new Set(down).size, 'sizes on the way').toBeGreaterThan(3)
+  // an opponent's tab grows sideways only
+  expect(new Set(await heights(false, 'counter')).size).toBe(1)
+})
