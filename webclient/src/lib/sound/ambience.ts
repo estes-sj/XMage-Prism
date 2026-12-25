@@ -2,6 +2,7 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
+import { lute, songAt, TUNES } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
@@ -30,6 +31,8 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22
+/** a tune is meant to be heard, but from the corner of the room */
+const BARD = 0.3
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
@@ -133,13 +136,53 @@ function player() {
 
 const play = player()
 
+/** The bard's tune, over the fire of his tavern. It starts wherever his hands are by now. */
+function minstrel() {
+  const tunes = new Map<number, AudioBuffer>()
+  let on: { tune: number; source: AudioBufferSourceNode; out: GainNode } | null = null
+  return (here: boolean) => {
+    const song = here ? songAt(performance.now() / 1000) : null
+    if (on && song?.tune !== on.tune) {
+      // left the room: he stops; the end of a tune rings out by itself
+      if (!here) {
+        const { source, out } = on
+        out.gain.setTargetAtTime(0, out.context.currentTime, 0.3)
+        setTimeout(() => source.stop(), 1500)
+      }
+      on = null
+    }
+    const bus = song && !on && roomBus()
+    if (!song || !bus) return
+    const { ctx } = bus
+    let b = tunes.get(song.tune)
+    if (!b) {
+      const sound = lute(TUNES[song.tune], 22050) as Float32Array<ArrayBuffer>
+      b = ctx.createBuffer(1, sound.length, 22050)
+      b.copyToChannel(sound, 0)
+      tunes.set(song.tune, b)
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = b
+    const out = ctx.createGain()
+    out.gain.value = 0
+    out.gain.setTargetAtTime(BARD, ctx.currentTime, 0.25)
+    source.connect(out).connect(bus.out)
+    // making it took a moment
+    source.start(0, songAt(performance.now() / 1000)?.at ?? song.at)
+    on = { tune: song.tune, source, out }
+  }
+}
+const sing = minstrel()
+
 /** Plays the sound of the room a game stands in, while the page is in front. */
 export function useAmbience() {
   useEffect(() => {
     const look = () => {
       const { ui } = useSettings.getState()
       const room = tableArenaNow()
-      play(ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null)
+      const here = ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null
+      play(here)
+      sing(here === 'tavern')
     }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
@@ -148,6 +191,7 @@ export function useAmbience() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
       play(null)
+      sing(false)
     }
   }, [])
 }

@@ -1,3 +1,4 @@
+import { playingNow } from '../../../lib/sound/bard'
 import { FLAME } from '../fx/flames'
 import { stirNow } from './stir'
 
@@ -6,7 +7,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway'; at: [number, number][]; color?: [number, number, number]; speed?: number }
+export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard'; at: [number, number][]; color?: [number, number, number]; speed?: number }
 
 export const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble']
 
@@ -34,12 +35,14 @@ float flick(vec2 p) { return .8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * 
 const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
-uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones;
-// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes; seed; speed
+uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones; uniform vec3 song;
+// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand; seed; speed
 void main() { vec2 p = uv; float near = 0.;
   for (int i = 0; i < zones; i++) { vec2 d = (uv - Z[i].xy) / Z[i].zw; float up = -d.y, r = K[i].y; if (abs(d.x) > 3. || up < -1.5 || up > 3.) continue;
     if (K[i].x < .5) { near += exp(-dot(d * vec2(.9, .8), d * vec2(.9, .8))) * (ns(vec2(t * 6.5, r * 40.)) + .5 * ns(vec2(t * 15., r * 9.)) - .75); float w = exp(-d.x * d.x * 2.) * ss(.5, 1., up) * ss(3., 1.3, up); p.x += (ns(vec2(uv.x * 90., uv.y * 70. + t * 2.6)) - .5) * .0036 * w; }
     else if (K[i].x < 1.5) { float w = ss(1.1, .6, abs(d.x)) * ss(0., .1, up) * ss(1.25, .95, up); p.x -= sin(t * K[i].z + up * 2.2 + r * 6.3 + uv.x * 30.) * up * up * Z[i].z * .22 * w; }
+    else if (K[i].x > 3.5) p.y -= cos(song.z * 3.14159) * Z[i].w * .42 * exp(-dot(d, d) * 1.4) * song.x;
+    else if (K[i].x > 2.5) { float w = ss(1.2, .7, abs(d.x)) * ss(0., .12, up) * ss(1.4, 1.1, up) * song.x, b = song.y * 3.14159; p.x -= sin(b) * up * up * Z[i].z * .1 * w; p.y += abs(sin(b)) * up * Z[i].w * .022 * w; }
     else { float w = ss(1.15, .5, length(d * vec2(1., 1.) + vec2(0, .5))) * quake(r); p += (vec2(h1(vec2(floor(t * 28.), r)), h1(vec2(r, floor(t * 28.)))) - .5) * vec2(.004, .006) * w; p.y += Z[i].w * .1 * w * (.6 + .4 * sin(t * 9.)); } }
   float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : (flick(uv) + .55 * near) * LIVE; vec3 a = lin(texture(A, p).rgb), b = lin(texture(B, p).rgb) * max(.2, k); float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1); }`
@@ -209,6 +212,13 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   const zones: number[][] = []
   marks.forEach((m, i) => {
     const seed = (i * 0.618) % 1
+    if (m.kind === 'bard') {
+      // his seat, his head, the hand that plucks
+      const [seat, head, hand] = m.at
+      const tall = seat[1] - head[1]
+      zones.push([seat[0], seat[1], (tall * 0.75) / ratio, tall, 3, seed, 1], [hand[0], hand[1], (tall * 0.16) / ratio, tall * 0.16, 4, seed, 1])
+      return
+    }
     if (m.kind === 'sway' || m.kind === 'rumble') {
       const [a, b, , d] = m.at
       // a cloth hangs: its foot is at the top and it moves below
@@ -265,6 +275,7 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
         g.uniform1f(g.getUniformLocation(p, 'zap'), zap)
         g.uniform1f(g.getUniformLocation(p, 'low'), low)
         g.uniform3fv(g.getUniformLocation(p, 'wash'), wash)
+        g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow(seconds))
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)
         g.uniform1i(g.getUniformLocation(p, 'B'), 1)

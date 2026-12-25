@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector3 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
+import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
 import { KINDS, LIB, MARK_F, type Mark } from '../arena/live'
@@ -89,7 +90,7 @@ export function markQuads(marks: SolidMark[]) {
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || !m.at.length) return
+    if (m.kind === 'sway' || m.kind === 'bard' || !m.at.length) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -115,8 +116,14 @@ export function markQuads(marks: SolidMark[]) {
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
 const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size; in vec3 position; in vec2 uv; out vec2 u; out vec3 at; out float far;
-void main() { at = lo + position * size; u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
+const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6]; in vec3 position; in vec2 uv; out vec2 u; out vec3 at; out float far;
+// the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
+void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
+  vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 3.14159;
+  float before = smoothstep(.03, .055, dot(at - bard[4], face)); at += normalize(cross(neck, face)) * cos(song.z * 3.14159) * .05 * song.x * before * smoothstep(.42, .1, distance(at, bard[2]));
+  at += neck * .035 * sin(floor(song.z / 6.) * 2.4) * song.x * smoothstep(.2, .1, distance(at, bard[3]));
+  at += (side * sin(b) * .05 * h * h - vec3(0, abs(sin(b)) * .02 * h, 0) + side * sin(b * .5) * .05 * smoothstep(.75, 1.05, h) + face * .035 * abs(sin(b)) * smoothstep(.8, 1.1, h)) * song.x; }
+void main() { at = lo + position * size; play(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at; in float far; out vec4 o; uniform float arcs, reach;
 void main() { ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
@@ -138,8 +145,9 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
   const live = useLive()
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
+    const bard = head.marks.find((m) => m.kind === 'bard')
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, bard: { value: Array.from({ length: 6 }, (_, i) => new Vector3(...(bard?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y)) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })
@@ -161,6 +169,7 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
     const u = made.uniforms
     const { flare, zap, wash } = stirNow()
     if (live) u.t.value = performance.now() / 1000
+    u.song.value.fromArray(live && u.bard.value[1].y > 0 ? playingNow() : [0, 0, 0])
     u.flare.value = flare
     u.zap.value = zap
     u.wash.value.set(wash[0], wash[1], wash[2])

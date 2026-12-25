@@ -1,5 +1,6 @@
 """An adventurers' tavern at night: a great hearth, tables pushed to the walls, casks and a bar."""
 import random
+from mathutils import Euler, Matrix
 from bard import bard
 from kit import *
 reset()
@@ -146,7 +147,9 @@ with placed((4.75, 4.85, 0.28), (0, 0, -0.42), 1.28):
     stool(0, 0.05, 0.3, 0.62); bard()
 lamp((4.0, 3.1, 2.6), 60, (1, 0.7, 0.42), 'live', 0.4, 'SPOT', to=(4.75, 4.85, 1.4), spread=0.9)
 model('wicker_basket_01', (5.75, 4.3, 0.0), 0.4, width=0.5); mug(3.75, 5.4, 0.28)
-mark('sway', (4.0, 4.7, 0.95), (5.5, 4.7, 0.95), (5.5, 4.7, 3.0), (4.0, 4.7, 3.0), speed=1.5)
+_he = Matrix.LocRotScale(Vector((4.75, 4.85, 0.28)), Euler((0, 0, -0.42)), Vector((1.28,) * 3)); _lute = _he @ Matrix.LocRotScale(Vector((-0.09, -0.235, 0.985)), Euler((0.2, 1.12, 0)), None)
+# where he moves: seat, head, the hand that plucks, the one on the neck, the rose, and a point before it
+mark('bard', *(tuple(q) for q in (_he @ Vector((0, 0.05, 0.66)), _he @ Vector((0, -0.03, 1.56)), _lute @ Vector((-0.04, -0.06, 0.03)), _lute @ Vector((0.03, 0, 0.4)), _lute @ Vector((0, -0.024, 0.05)), _lute @ Vector((0, -0.8, 0.05)))))
 model('wine_barrel_01', (9.7, 5.6, 0), 0.4, 1.4); model('wooden_barrels_01', (-9.4, 5.2, 0), 0.4, 1.6); model('wooden_crate_01', (9.5, -0.9, 0), 0.3, width=0.9); model('antique_estoc', (6.6, -1.2, 0.08), 0.5, 1.8, tilt=(math.pi / 2, 0)); model('wooden_bucket_01', (-6.7, 3.9, 0), 0, 0.5)
 for x in (-8.4, 8.4):  # windows with the blue of the night
     box((x, B - 0.0, 2.4), (1.5, 0.14, 2.0), plain((0.02, 0.03, 0.06), 1, glow=(0.12, 0.22, 0.5), k=1.0), bevel=0)
