@@ -189,6 +189,8 @@ test.describe('a phone held sideways', () => {
   test('Play is in view without scrolling, and another page opens at its top', async ({ page }) => {
     await login(page, uniqueName('side'))
     await page.getByRole('button', { name: /Load: Krenko/ }).click()
+    // without a deck the box to paste one is open
+    await page.getByRole('button', { name: 'Hide the list' }).click()
     const bottom = () => page.getByTestId('create-table').evaluate((e) => e.getBoundingClientRect().bottom)
     await expect.poll(bottom).toBeLessThanOrEqual(340)
     const lobby = page.locator('.lobby')
