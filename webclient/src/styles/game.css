@@ -1896,6 +1896,22 @@ button.chip.action:hover {
   gap: 4px;
   z-index: 2;
 }
+/* high detail: the room behind the table, and tools that step back until they are needed */
+.table3d.fine {
+  background: #07090b center / cover;
+}
+.table3d.fine :is(.camera-bar, .toy-bar) {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.table3d.fine :is(.camera-bar, .toy-bar):is(:hover, :focus-within) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .table3d.fine :is(.camera-bar, .toy-bar) {
+    opacity: 1;
+  }
+}
 .camera-bar button.on {
   border-color: var(--gold);
   color: var(--gold);

@@ -6,11 +6,19 @@ import { expect, test } from './test'
 
 async function open(page: Page, fixture = 'board', query = '') {
   await page.addInitScript(() => location.protocol === 'about:' || localStorage.setItem('xmage.force3d', '1'))
+  // FINE=1 runs every test on the high-detail table too
+  if (process.env.FINE)
+    await page.addInitScript(() => {
+      if (location.protocol === 'about:') return
+      const kept = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+      localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...kept, ui: { ...kept.ui, animations: true, calm: false, highDetail: true } }))
+    })
   await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}?noprompt${query}`)
   await expect(page.getByTestId('board')).toBeVisible()
   await page.getByTestId('view-toggle').click()
   await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+  if (process.env.FINE) await expect(page.locator('.table3d.fine')).toBeVisible()
   // the scene mounts a moment after its canvas
   await page.waitForFunction(() => !!window.__table3d)
 }
@@ -112,6 +120,9 @@ test('the table draws nothing while nothing changes, and the camera presets move
 })
 
 test('a middle drag orbits the table and the camera stays there until H', async ({ page }) => {
+  // the software renderer needs far longer for a glide on the lit table
+  const slow = { timeout: process.env.FINE ? 40_000 : 5_000 }
+  test.setTimeout(120_000)
   await open(page)
   const land = (await page.locator('.hand .card-tile').first().getAttribute('data-card-id'))!
   const seated = await at(page, land)
@@ -119,12 +130,12 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down({ button: 'middle' })
   await page.mouse.move(box.x + box.width / 2 + 300, box.y + box.height / 3, { steps: 10 })
-  await expect.poll(async () => (await screenOf(page, land))?.x).not.toBeCloseTo(seated.x, 0)
+  await expect.poll(async () => (await screenOf(page, land))?.x, slow).not.toBeCloseTo(seated.x, 0)
   await page.mouse.up({ button: 'middle' })
   await page.waitForTimeout(1000)
   expect((await screenOf(page, land))!.x).not.toBeCloseTo(seated.x, 0)
   await page.keyboard.press('h')
-  await expect.poll(async () => (await screenOf(page, land))?.x).toBeCloseTo(seated.x, 0)
+  await expect.poll(async () => (await screenOf(page, land))?.x, slow).toBeCloseTo(seated.x, 0)
 })
 
 test('without a graphics card the 3D button is off and says why', async ({ page, browserName }) => {

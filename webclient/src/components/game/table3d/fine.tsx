@@ -1,0 +1,519 @@
+/**
+ * The high-detail 3D table (setting High detail): a lit felt table in a room, cards with an edge, badges that face the
+ * viewer, players and the stack at the table. Everything here is drawn on demand like the rest of the table.
+ */
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Points, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
+import type { Card, Game, Player } from '../../../protocol/messages'
+import { useHover } from '../../../lib/hover'
+import { motionOn } from '../../../lib/fx/useFx'
+import { useSeatAvatar } from '../../../lib/seats'
+import { useSettings } from '../../../lib/useSettings'
+import { useTablesReady } from '../../CardImage'
+import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
+import type { Bounds } from './seats'
+import { acquireCardTexture, canvasTexture, cardTextureKey, releaseCardTexture } from './textures'
+
+export const useFine = () => useSettings((s) => s.ui.highDetail && s.ui.animations && !s.ui.calm)
+
+/** how thick a card is, in table units */
+export const THICK = 0.03
+/** how long a dying card burns, in ms */
+export const BURN_MS = 1500
+
+/** The texture for a card, shared with every other card that has the same picture. */
+export function useCardTexture(card: Card, sleeve = ''): Texture | null {
+  const ready = useTablesReady()
+  const invalidate = useThree((s) => s.invalidate)
+  const most = useThree((s) => s.gl.capabilities.getMaxAnisotropy())
+  const fine = useFine()
+  const key = cardTextureKey(card, ready, sleeve)
+  const [texture, setTexture] = useState<Texture | null>(null)
+  useEffect(() => {
+    // the card only seeds the text face of a new key, so it is not a dependency
+    const entry = acquireCardTexture(key, card)
+    // text on a card that lies at an angle stays sharp
+    if (fine && entry.texture.anisotropy !== most) {
+      entry.texture.anisotropy = most
+      entry.texture.needsUpdate = true
+    }
+    setTexture(entry.texture)
+    entry.listeners.add(invalidate)
+    invalidate()
+    return () => {
+      entry.listeners.delete(invalidate)
+      releaseCardTexture(key)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, invalidate, fine, most])
+  return texture
+}
+
+// ---- shapes ----
+
+function outline<T extends Path>(s: T, w: number, h: number, r: number): T {
+  s.moveTo(-w + r, -h)
+  s.lineTo(w - r, -h)
+  s.absarc(w - r, -h + r, r, -Math.PI / 2, 0, false)
+  s.lineTo(w, h - r)
+  s.absarc(w - r, h - r, r, 0, Math.PI / 2, false)
+  s.lineTo(-w + r, h)
+  s.absarc(-w + r, h - r, r, Math.PI / 2, Math.PI, false)
+  s.lineTo(-w, -h + r)
+  s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false)
+  return s
+}
+
+/** gives a flat shape texture coordinates over a box of this size */
+function spread(g: BufferGeometry, w: number, h: number, middle: boolean) {
+  const { position: p, uv } = g.attributes
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + (middle ? 0.5 : 0), p.getY(i) / h + (middle ? 0.5 : 0))
+  return g
+}
+
+// every card of one size shares its shapes; a table has only a few sizes at a time
+const shapes = new Map<string, { face: BufferGeometry; body: BufferGeometry }>()
+export function cardShape(w: number, h: number) {
+  const key = `${w.toFixed(3)}|${h.toFixed(3)}`
+  let made = shapes.get(key)
+  if (!made) {
+    const s = outline(new Shape(), w / 2, h / 2, w * 0.05)
+    made = { face: spread(new ShapeGeometry(s, 5), w, h, true), body: new ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false, curveSegments: 5 }) }
+    shapes.set(key, made)
+  }
+  return made
+}
+
+/** The card's edge, under its face. */
+export function CardBody({ w, h }: { w: number; h: number }) {
+  return (
+    <mesh geometry={cardShape(w, h).body} position-z={-THICK - 0.002} castShadow receiveShadow raycast={() => null}>
+      <meshStandardMaterial color="#cfc8b8" roughness={0.8} />
+    </mesh>
+  )
+}
+
+// ---- the table and the room ----
+
+type Style = { felt: string; wood: [string, string]; lamp: string; sky: string; room: string }
+const TAVERN: Style = { felt: '#1f4a38', wood: ['#5b351b', '#1f0f05'], lamp: '#ffe2ba', sky: '#fff0d8', room: 'coffee' }
+const ARCANE: Style = { felt: '#2b2350', wood: ['#2c2340', '#0b0716'], lamp: '#f0e8ff', sky: '#e6e0ff', room: 'nebula' }
+const KEEP: Style = { felt: '#3f444c', wood: ['#3a3632', '#12100e'], lamp: '#fff0d8', sky: '#e2ebf5', room: 'island' }
+/** The table follows the background chosen for the board; plain felt stands in a tavern. */
+export function tableStyle(arena: string): Style {
+  const style = ['nebula', 'galaxy', 'abstract'].includes(arena) ? ARCANE : ['felt', 'coffee', ''].includes(arena) ? TAVERN : KEEP
+  return arena && arena !== 'felt' ? { ...style, room: arena } : style
+}
+
+function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, a: number) {
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`
+    g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5)
+  }
+}
+
+export function Room({ bounds, style }: { bounds: Bounds; style: Style }) {
+  const cx = (bounds.minX + bounds.maxX) / 2
+  const cz = (bounds.minZ + bounds.maxZ) / 2
+  const w = (bounds.maxX - bounds.minX) / 2 + 1.6
+  const h = (bounds.maxZ - bounds.minZ) / 2 + 1.2
+  const made = useMemo(() => {
+    const felt = canvasTexture((g, cw, ch) => {
+      g.fillStyle = style.felt
+      g.fillRect(0, 0, cw, ch)
+      speckle(g, cw, ch, 60000, 0.07)
+    }, 1024, 1024)
+    const wood = canvasTexture((g, cw, ch) => {
+      g.fillStyle = style.wood[0]
+      g.fillRect(0, 0, cw, ch)
+      g.strokeStyle = style.wood[1]
+      for (let i = 0; i < 240; i++) {
+        const y = Math.random() * ch
+        const s = Math.random() * 9
+        g.globalAlpha = 0.05 + Math.random() * 0.2
+        g.lineWidth = 0.5 + Math.random() * 2
+        g.beginPath()
+        for (let x = 0; x <= cw; x += 32) g.lineTo(x, y + Math.sin(x / 130 + s) * 5)
+        g.stroke()
+      }
+    }, 1024, 256)
+    // the lamp's pool of light: the felt darkens towards the rim
+    const pool = canvasTexture((g, cw, ch) => {
+      const q = g.createRadialGradient(cw / 2, ch / 2, cw * 0.2, cw / 2, ch / 2, cw * 0.72)
+      q.addColorStop(0, '#0000')
+      q.addColorStop(1, '#000b')
+      g.fillStyle = q
+      g.fillRect(0, 0, cw, ch)
+    }, 256, 256)
+    for (const t of [felt, wood]) t.wrapS = t.wrapT = RepeatWrapping
+    const top = spread(new ShapeGeometry(outline(new Shape(), w, h, 1.6), 10), 7, 7, false)
+    const shade = spread(new ShapeGeometry(outline(new Shape(), w, h, 1.6), 10), w * 2, h * 2, true)
+    const ring = outline(new Shape(), w + 0.95, h + 0.95, 2.3)
+    ring.holes.push(outline(new Path(), w, h, 1.6))
+    const rim = spread(new ExtrudeGeometry(ring, { depth: 0.4, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.16, bevelSegments: 4, curveSegments: 12 }), 6, 3, false)
+    return { felt, wood, pool, top, shade, rim }
+  }, [style, w, h])
+  useEffect(() => () => Object.values(made).forEach((x) => x.dispose()), [made])
+  return (
+    <>
+      <group position={[cx, 0, cz]} rotation-x={FLAT}>
+        <mesh geometry={made.top} position-z={-0.012} receiveShadow>
+          <meshStandardMaterial map={made.felt} roughness={0.95} />
+        </mesh>
+        <mesh geometry={made.shade} position-z={-0.006} raycast={() => null}>
+          <meshBasicMaterial map={made.pool} transparent depthWrite={false} />
+        </mesh>
+        <mesh geometry={made.rim} position-z={-0.25} castShadow receiveShadow raycast={() => null}>
+          <meshStandardMaterial map={made.wood} roughness={0.42} metalness={0.05} />
+        </mesh>
+      </group>
+      <group name="table:middle" position={[cx, 0, cz]} />
+    </>
+  )
+}
+
+/** where a card burns now, for the one light all of them share (another light would build every material again) */
+const fire = { at: new Vector3(), until: 0 }
+
+/** The lamp over the table, which dims while creatures fight so that they stand out. */
+export function Lamp({ bounds, style, fight }: { bounds: Bounds; style: Style; fight: boolean }) {
+  const key = useRef<DirectionalLight>(null)
+  const sky = useRef<HemisphereLight>(null)
+  const glow = useRef<PointLight>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  const cx = (bounds.minX + bounds.maxX) / 2
+  const cz = (bounds.minZ + bounds.maxZ) / 2
+  const reach = Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) / 2 + 2
+  const aim = useMemo(() => new Object3D(), [])
+  useEffect(() => {
+    aim.position.set(cx, 0, cz)
+    aim.updateMatrixWorld()
+    key.current?.shadow.camera.updateProjectionMatrix()
+    invalidate()
+  }, [aim, cx, cz, reach, fight, invalidate])
+  useFrame((_, delta) => {
+    if (!key.current || !sky.current || !glow.current) return
+    const t = motionOn() ? 1 - Math.exp(-Math.min(delta, 0.05) * 5) : 1
+    const toKey = fight ? 1.0 : 2.1
+    const toSky = fight ? 0.6 : 1.25
+    key.current.intensity += (toKey - key.current.intensity) * t
+    sky.current.intensity += (toSky - sky.current.intensity) * t
+    if (Math.abs(toKey - key.current.intensity) > 0.01) invalidate()
+    const now = performance.now()
+    const burns = now < fire.until
+    glow.current.position.copy(fire.at)
+    glow.current.intensity = burns ? 26 + Math.sin(now / 47) * 6 + Math.sin(now / 131) * 7 : 0
+  })
+  return (
+    <>
+      <hemisphereLight ref={sky} args={[style.sky, '#1a2430', 1.25]} />
+      <directionalLight ref={key} color={style.lamp} intensity={2.1} position={[cx - reach * 0.35, reach * 1.3, cz + reach * 0.3]} target={aim} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={4}>
+        <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 1, reach * 3.2]} />
+      </directionalLight>
+      <pointLight ref={glow} color="#ff7a2a" intensity={0} distance={8} decay={1.5} />
+    </>
+  )
+}
+
+// ---- things that face the viewer ----
+
+const parentTurn = new Quaternion()
+/** turns a group to the camera, whatever it rides on */
+export function useFacing() {
+  const ref = useRef<Group>(null)
+  useFrame(({ camera }) => {
+    const g = ref.current
+    if (g?.parent) g.quaternion.copy(g.parent.getWorldQuaternion(parentTurn).invert()).multiply(camera.quaternion)
+  })
+  return ref
+}
+
+const spot = new Vector3()
+/** A small badge that always faces the viewer and never gets smaller on screen than can be read. */
+export function Chip({ text, x, z, h, border = '#e9c566', fg = '#fff' }: { text: string; x: number; z: number; h: number; border?: string; fg?: string }) {
+  const w = h * Math.max(1.15, 0.62 * text.length + 0.35)
+  const texture = useLabel([text], '#10141af2', fg, border, Math.round((w / h) * 72), 72)
+  const ref = useFacing()
+  const mesh = useRef<Mesh>(null)
+  useFrame(({ camera, size }) => {
+    const m = mesh.current
+    if (!m || !ref.current) return
+    const px = (h * size.height) / (2 * Math.tan((((camera as PerspectiveCamera).fov ?? 40) * Math.PI) / 360) * camera.position.distanceTo(ref.current.getWorldPosition(spot)))
+    m.scale.setScalar(Math.min(1.7, Math.max(1, 17 / px)))
+  })
+  return (
+    <group ref={ref} position={[x, h * 0.55, z]}>
+      <mesh ref={mesh} raycast={() => null}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={texture} transparent toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+const KIND: Record<string, string> = { '+1/+1': '#2f9e58', '-1/-1': '#a3324a', loyalty: '#c98a1e', charge: '#3f7fd0', time: '#7a5bc0', poison: '#5f8f2a' }
+export function beadColor(name: string): string {
+  let hash = 0
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return KIND[name.toLowerCase()] ?? `#${new Color().setHSL((hash % 360) / 360, 0.5, 0.42).getHexString()}`
+}
+
+function Bead({ count, color, x, z, size }: { count: string; color: string; x: number; z: number; size: number }) {
+  const texture = useMemo(
+    () =>
+      canvasTexture((g) => {
+        const q = g.createRadialGradient(46, 38, 6, 64, 64, 62)
+        q.addColorStop(0, '#fff')
+        q.addColorStop(0.25, color)
+        q.addColorStop(1, '#0b1014')
+        g.fillStyle = q
+        g.beginPath()
+        g.arc(64, 64, 61, 0, 7)
+        g.fill()
+        g.lineWidth = 6
+        g.strokeStyle = '#ffffffcc'
+        g.stroke()
+        g.font = `800 ${count.length > 2 ? 46 : 68}px "Xm Text", sans-serif`
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.lineWidth = 10
+        g.strokeStyle = '#000b'
+        g.strokeText(count, 64, 69)
+        g.fillStyle = '#fff'
+        g.fillText(count, 64, 69)
+      }, 128, 128),
+    [count, color],
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <mesh position={[x, 0.007, z]} rotation-x={FLAT} raycast={() => null}>
+      <circleGeometry args={[size / 2, 24]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
+  )
+}
+
+/** The counters of a card as glass beads on its picture, so its name, rules and power stay readable. */
+export function Beads({ counters, w, h }: { counters: Card['counters']; w: number; h: number }) {
+  const size = w * 0.27
+  const more = counters.length > 3
+  return (
+    <>
+      {counters.slice(0, more ? 2 : 3).map((c, i) => (
+        <Bead key={c.name} count={String(c.count)} color={beadColor(c.name)} x={-w * 0.31 + i * size * 1.08} z={-h * 0.27} size={size} />
+      ))}
+      {more && <Bead count={`+${counters.length - 2}`} color="#4a5058" x={-w * 0.31 + 2 * size * 1.08} z={-h * 0.27} size={size} />}
+    </>
+  )
+}
+
+/** A player at the table: their picture in a ring of life, standing at the edge. It is also what you click to target them. */
+export function Portrait({ player, x, z, border, onClick }: { player: Player; x: number; z: number; border: string; onClick?: () => void }) {
+  const src = useSeatAvatar()(player)
+  const invalidate = useThree((s) => s.invalidate)
+  const cursor = useCursor()
+  const ref = useFacing()
+  // the ring is full at the most life this player had
+  const most = useRef(20)
+  most.current = Math.max(most.current, player.life)
+  const texture = useMemo(() => canvasTexture(() => undefined, 512, 600), [])
+  useEffect(() => () => texture.dispose(), [texture])
+  const { name, life, left } = player
+  useEffect(() => {
+    let alive = true
+    const img = new Image()
+    const paint = () => {
+      const g = (texture.image as HTMLCanvasElement).getContext('2d')
+      if (!alive || !g) return
+      const part = Math.max(0, Math.min(1, life / most.current))
+      g.clearRect(0, 0, 512, 600)
+      g.save()
+      g.beginPath()
+      g.arc(256, 246, 196, 0, 7)
+      g.fillStyle = '#182028'
+      g.fill()
+      g.clip()
+      if (left) g.filter = 'grayscale(1) brightness(.5)'
+      if (img.complete && img.width) g.drawImage(img, 60, 50, 392, 392)
+      g.restore()
+      g.lineWidth = 40
+      g.strokeStyle = '#0b0e12'
+      g.beginPath()
+      g.arc(256, 246, 214, 0, 7)
+      g.stroke()
+      g.lineWidth = 7
+      g.strokeStyle = border
+      g.beginPath()
+      g.arc(256, 246, 236, 0, 7)
+      g.stroke()
+      g.lineWidth = 22
+      g.lineCap = 'round'
+      g.strokeStyle = part > 0.4 ? '#58c98b' : part > 0.2 ? '#e8b04a' : '#ee5151'
+      g.beginPath()
+      g.arc(256, 246, 212, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part)
+      if (part > 0 && !left) g.stroke()
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      const box = (y: number, w: number, h: number) => {
+        g.fillStyle = '#0b0e12f0'
+        g.beginPath()
+        g.roundRect(256 - w / 2, y, w, h, 30)
+        g.fill()
+      }
+      box(360, 230, 126)
+      g.fillStyle = '#fff'
+      g.font = '700 104px "Xm Text", sans-serif'
+      g.fillText(left ? 'Out' : String(life), 256, 428, 210)
+      box(500, 480, 92)
+      g.fillStyle = '#e8e6df'
+      g.font = '600 62px "Xm Text", sans-serif'
+      g.fillText(name, 256, 549, 440)
+      texture.needsUpdate = true
+      invalidate()
+    }
+    img.onload = paint
+    img.src = src
+    paint()
+    return () => void (alive = false)
+  }, [texture, src, name, life, left, border, invalidate])
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position-y={0.09} castShadow raycast={() => null}>
+        <cylinderGeometry args={[0.5, 0.62, 0.16, 28]} />
+        <meshStandardMaterial color="#8a6420" metalness={0.7} roughness={0.35} />
+      </mesh>
+      <group ref={ref} position-y={1.05}>
+        <mesh
+          name={player.id}
+          onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined}
+          onPointerOver={onClick ? () => cursor(true) : undefined}
+          onPointerOut={onClick ? () => cursor(false) : undefined}
+        >
+          <planeGeometry args={[1.85, 2.17]} />
+          <meshBasicMaterial map={texture} transparent toneMapped={false} alphaTest={0.05} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+function StackCard({ card, i, n }: { card: Card; i: number; n: number }) {
+  const texture = useCardTexture(card)
+  const W = 1.9
+  const over = (on: boolean) => useHover.getState().setHover(on ? card.id : null)
+  // the entry that resolves next hangs in front
+  return (
+    <mesh position={[(i - (n - 1)) * 0.75, (i - (n - 1)) * 0.28, (i - n) * 0.12]} geometry={cardShape(W, W * 1.4).face} renderOrder={i} onPointerOver={(e) => (e.stopPropagation(), over(true))} onPointerOut={() => over(false)}>
+      <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={i === n - 1 ? '#fff' : '#a8a8a8'} toneMapped={false} />
+    </mesh>
+  )
+}
+
+/** The spells and abilities that wait, hanging over a lit ring at the side of the table. */
+export function FloatingStack({ stack, x, z }: { stack: Game['stack']; x: number; z: number }) {
+  const ref = useFacing()
+  // the state lists the entry that resolves next first
+  const shown = stack.slice(0, 5).reverse()
+  if (!shown.length) return null
+  return (
+    <group position={[x, 0, z]}>
+      <mesh rotation-x={FLAT} position-y={0.03} raycast={() => null}>
+        <torusGeometry args={[1.35, 0.025, 8, 60]} />
+        <meshBasicMaterial color="#e9c566" transparent opacity={0.75} toneMapped={false} />
+      </mesh>
+      <group ref={ref} position-y={1.9}>
+        {shown.map((card, i) => (
+          <StackCard key={card.id} card={card} i={i} n={shown.length} />
+        ))}
+      </group>
+    </group>
+  )
+}
+
+/** the frame of the active seat: a band around the battlefield, since the felt inside it is see-through */
+const frames = new Map<string, BufferGeometry>()
+export function frameShape(w: number, h: number) {
+  const key = `${w}|${h}`
+  let made = frames.get(key)
+  if (!made) {
+    const s = outline(new Shape(), w / 2 + 0.09, h / 2 + 0.09, 0.3)
+    s.holes.push(outline(new Path(), w / 2, h / 2, 0.22))
+    frames.set(key, (made = new ShapeGeometry(s, 6)))
+  }
+  return made
+}
+
+// ---- a card that dies ----
+
+/** Makes a card's material burn away from its lower edge; `burn` goes from 0 to 1. */
+function burning(burn: { value: number }, cold: boolean) {
+  return (sh: WebGLProgramParametersWithUniforms) => {
+    sh.uniforms.burn = burn
+    sh.uniforms.ember = { value: new Color(cold ? '#5f9dff' : '#ff5a12') }
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = uv;')
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vB; uniform float burn; uniform vec3 ember;
+float bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float bn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y);}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+float be = .55*vB.y + .3*bn(vB*7.) + .15*bn(vB*26.) - burn*1.15 + .08; if (be < 0.) discard;
+diffuseColor.rgb *= smoothstep(.0,.2,be);`,
+      )
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb += ember*3.2*(1.-smoothstep(.0,.07,be));')
+  }
+}
+
+const EMBERS = 60
+/** The face of a dying card, which burns away and throws embers; into exile it burns with a cold light. */
+export function BurningFace({ texture, w, h, cold }: { texture: Texture | null; w: number; h: number; cold: boolean }) {
+  const start = useRef(performance.now())
+  const invalidate = useThree((s) => s.invalidate)
+  const burn = useMemo(() => ({ value: 0 }), [])
+  const compile = useMemo(() => burning(burn, cold), [burn, cold])
+  const mat = useRef<MeshStandardMaterial>(null)
+  const points = useRef<Points>(null)
+  const parts = useMemo(() => ({ at: new Float32Array(EMBERS * 3).fill(-50), v: Array.from({ length: EMBERS }, () => ({ x: 0, y: 0, z: 0, from: Math.random() })) }), [])
+  useFrame((_, delta) => {
+    const u = Math.min(1, (performance.now() - start.current) / BURN_MS)
+    burn.value = u
+    const p = points.current
+    if (!p) return
+    p.getWorldPosition(fire.at)
+    fire.at.y += 0.9
+    if (!cold) fire.until = performance.now() + (u < 0.95 ? 80 : 0)
+    parts.v.forEach((v, i) => {
+      if (u > v.from * 0.85 && !v.y) {
+        // each ember leaves the burning edge once
+        parts.at.set([(Math.random() - 0.5) * w, (u * 1.1 - 0.5) * h, 0.03], i * 3)
+        Object.assign(v, { x: (Math.random() - 0.5) * 0.9, y: (Math.random() - 0.3) * 0.9, z: 1.4 + Math.random() * 2 })
+      }
+      parts.at[i * 3] += v.x * delta
+      parts.at[i * 3 + 1] += v.y * delta
+      parts.at[i * 3 + 2] += v.z * delta
+    })
+    p.geometry.attributes.position.needsUpdate = true
+    ;(p.material as unknown as { opacity: number }).opacity = u < 0.7 ? 1 : (1 - u) / 0.3
+    if (u < 1) invalidate()
+  })
+  useEffect(() => invalidate(), [invalidate])
+  return (
+    <>
+      <mesh geometry={cardShape(w, h).face} raycast={() => null}>
+        <meshStandardMaterial ref={mat} key={texture?.uuid ?? 'none'} map={texture} roughness={0.7} side={DoubleSide} onBeforeCompile={compile} customProgramCacheKey={() => 'burning'} />
+      </mesh>
+      <points ref={points} frustumCulled={false} raycast={() => null}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[parts.at, 3]} />
+        </bufferGeometry>
+        <pointsMaterial color={cold ? '#9cc4ff' : '#ff9a3c'} size={0.08} transparent blending={AdditiveBlending} depthWrite={false} />
+      </points>
+    </>
+  )
+}

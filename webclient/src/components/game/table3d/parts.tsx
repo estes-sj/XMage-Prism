@@ -60,7 +60,7 @@ export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5
 /**
  * The name and count under a pile. From far the words are a smear, so there it becomes a large count: G for the graveyard, E for exile.
  */
-export function ZoneLabel({ name, count, x, z, turn, onClick }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+export function ZoneLabel({ name, count, x, z, turn, onClick, plate }: { /** the colors of a brass sign (high detail), in place of a dark label */ plate?: { bg: string; fg: string; border: string }; name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
   const [far, setFar] = useState(false)
   const at = useRef<Group>(null)
   const { camera, size } = useThree()
@@ -72,7 +72,7 @@ export function ZoneLabel({ name, count, x, z, turn, onClick }: { name: string; 
   })
   return (
     <group ref={at} position={[x, 0, z]}>
-      {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} />}
+      {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} {...plate} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} {...plate} />}
     </group>
   )
 }

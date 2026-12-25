@@ -131,8 +131,27 @@ export interface CardPose {
   tapped: boolean
 }
 
-export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false): Layout {
-  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth: 230, shareRows, artifactsWithLands })
+export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false, maxCardWidth = 230): Layout {
+  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth, shareRows, artifactsWithLands })
+}
+
+/** The same rows, each moved to the middle of the battlefield. A row that fills it stays. */
+export function centerRows(layout: Layout): Layout {
+  const rows: { y: number; cards: [string, Layout['placed'] extends Map<string, infer P> ? P : never][] }[] = []
+  for (const entry of [...layout.placed].sort((a, b) => a[1].y - b[1].y)) {
+    const row = rows[rows.length - 1]
+    // cards fanned in a pile or behind their host start a little lower than each other, a new row starts well below
+    if (row && entry[1].y - row.y < layout.cardHeight * 0.7) row.cards.push(entry)
+    else rows.push({ y: entry[1].y, cards: [entry] })
+  }
+  const placed: Layout['placed'] = new Map()
+  for (const { cards } of rows) {
+    const left = Math.min(...cards.map(([, p]) => p.x))
+    const right = Math.max(...cards.map(([, p]) => p.x)) + layout.cardWidth
+    const shift = Math.max(0, Math.round((AREA_W - (right - left)) / 2)) - left
+    for (const [id, p] of cards) placed.set(id, right - left < AREA_W ? { ...p, x: p.x + shift } : p)
+  }
+  return { ...layout, placed }
 }
 
 /** The cards that lie under another of their pile, which shows the badges for all of them: from above theirs would show through it. */

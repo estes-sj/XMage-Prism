@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
   ({ id, name: id, types: ['Land'], subtypes: [], supertypes: [], rules: [], counters: [], power: '', toughness: '', token: false, permanent: { tapped, attachments: [], attachedTo: '' } }) as unknown as Card
+
+describe('centered rows', () => {
+  it('puts every row in the middle and keeps the order and gaps of its cards', () => {
+    const creature = (id: string) => ({ ...land(id), types: ['Creature'], power: '1', toughness: '1' }) as Card
+    const cards = [creature('a'), creature('b'), land('l')]
+    const before = layoutSeat(cards, false)
+    const after = centerRows(before)
+    const x = (l: typeof before, id: string) => l.placed.get(id)!.x
+    expect(x(after, 'b') - x(after, 'a')).toBe(x(before, 'b') - x(before, 'a'))
+    for (const row of [['a', 'b'], ['l']]) {
+      const middle = (Math.min(...row.map((id) => x(after, id))) + Math.max(...row.map((id) => x(after, id))) + after.cardWidth) / 2
+      expect(Math.abs(middle - 1100)).toBeLessThan(2)
+    }
+  })
+})
 
 describe('seats', () => {
   it('starts with you and keeps turn order around the table', () => {
