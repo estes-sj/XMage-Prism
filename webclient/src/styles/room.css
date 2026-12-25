@@ -137,3 +137,38 @@ html:has(.in-room) :is(body, #root) {
 .in-room .seat .card-tile {
   box-shadow: 0 -1px 0 color-mix(in srgb, var(--edge-hi) 55%, #0000), 0 -5px 16px -6px color-mix(in srgb, var(--edge-hi) 45%, #0000), 0 8px 16px -2px #000c;
 }
+/* the steps stand at the left, where the folded player panels leave room, and point into the table */
+.in-room:not(.phone) .table-wrap {
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+.in-room .table-wrap > .rail {
+  order: -1;
+}
+.in-room .table-wrap > .opening {
+  inset: 0 0 0 calc(var(--pp-w, 170px) + 58px);
+}
+.in-room .ask-win {
+  --mid: calc((var(--pp-w, 170px) + 100% + 58px) / 2);
+}
+.in-room :is(.phase-tip, .step-plate) {
+  right: auto;
+  left: calc(100% + 4px);
+}
+.in-room .step-plate {
+  padding: 5px 12px 5px 20px;
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+}
+.in-room .phase .stop-dot {
+  right: auto;
+  left: 3px;
+}
+/* on a phone the room shows behind the boards, and the strips are glass */
+.in-room.phone .ph-boards {
+  background: none;
+}
+.in-room.phone :is(.ph-top, .ph-bottom) {
+  background: var(--glass);
+}
+.in-room.phone .ph-top {
+  box-shadow: 0 1px 0 var(--edge);
+}

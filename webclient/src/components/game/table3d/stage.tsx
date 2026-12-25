@@ -45,7 +45,7 @@ export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
       uniforms: { map: { value: null }, from: { value: c.projectionMatrix.clone().multiply(c.matrixWorldInverse) }, k: { value: 1 } },
       vertexShader: 'uniform mat4 from; varying vec4 q; void main() { q = from * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // the picture is ready for the screen as it is; past its edges the room goes on in its mirror image, in shadow
-      fragmentShader: 'uniform sampler2D map; uniform float k; varying vec4 q; void main() { vec2 u = q.xy / max(.001, q.w) * .5 + .5; vec2 e = max(-u, u - 1.); float a = 1. - .86 * smoothstep(0., .45, max(e.x, e.y)); if (u.y > 1.) a *= smoothstep(1.35, 1., u.y); u = abs(mod(u + 1., 2.) - 1.); gl_FragColor = vec4(texture2D(map, clamp(u, .002, .998)).rgb * a * k, 1.); }',
+      fragmentShader: 'uniform sampler2D map; uniform float k; varying vec4 q; void main() { vec2 u = q.xy / max(.001, q.w) * .5 + .5; vec2 e = max(-u, u - 1.); float a = 1. - max(.93 * smoothstep(-.08, .05, e.x), .8 * smoothstep(0., .5, e.y)); if (u.y > 1.) a *= smoothstep(1.35, 1., u.y); u = abs(mod(u + 1., 2.) - 1.); gl_FragColor = vec4(texture2D(map, clamp(u, .002, .998)).rgb * a * k, 1.); }',
     })
     return { geometry, material }
   }, [])

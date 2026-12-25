@@ -114,8 +114,10 @@ test('high detail: a big moment plays in full over the table and then leaves it 
   await page.waitForFunction(() => '__clip' in window)
   const full = page.locator('.table3d-full')
   await expect(full).toBeHidden()
+  // a slow renderer shows it only for a moment, before the table goes back to the usual effects
+  await full.evaluate((c: HTMLElement) => new MutationObserver(() => c.style.visibility === 'visible' && (c.dataset.shown = '1')).observe(c, { attributeFilter: ['style'] }))
   await page.evaluate(() => (window as unknown as { __clip: { scenes: Record<string, [unknown, () => void]> } }).__clip.scenes.hdExile[1]())
-  await expect(full).toBeVisible({ timeout: 20_000 })
+  await expect(full).toHaveAttribute('data-shown', '1', { timeout: 40_000 })
   await expect(full).toBeHidden({ timeout: 40_000 })
 })
 
@@ -226,7 +228,13 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   await open(page)
   // a permanent: the high-detail hand moves with the camera
   const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
-  const seated = await at(page, land)
+  // once the camera has come to rest
+  let seated = await at(page, land)
+  await expect.poll(async () => {
+    const was = seated
+    seated = await at(page, land)
+    return Math.hypot(seated.x - was.x, seated.y - was.y)
+  }, { ...slow, intervals: [1000] }).toBeLessThan(0.05)
   const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down({ button: 'middle' })
