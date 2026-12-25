@@ -58,6 +58,31 @@
   --edge: #86603a;
   --edge-hi: #f0bd74;
 }
+.in-room[data-room='blackspire'] {
+  --glass: #0f0807bc;
+  --edge: #54302a;
+  --edge-hi: #ff8a4a;
+}
+.in-room[data-room='winterhold'] {
+  --glass: #090c12b8;
+  --edge: #56606e;
+  --edge-hi: #bcd2ea;
+}
+.in-room[data-room='hoard'] {
+  --glass: #110b06b8;
+  --edge: #80591f;
+  --edge-hi: #ffcf6a;
+}
+.in-room[data-room='tavern'] {
+  --glass: #130b06b8;
+  --edge: #744c28;
+  --edge-hi: #eab062;
+}
+.in-room[data-room='sanctum'] {
+  --glass: #0b0918b4;
+  --edge: #6a5a8c;
+  --edge-hi: #d8c4ff;
+}
 .in-room .table-wrap {
   background: none;
 }
@@ -171,4 +196,193 @@ html:has(.in-room) :is(body, #root) {
 }
 .in-room.phone .ph-top {
   box-shadow: 0 1px 0 var(--edge);
+}
+
+/* ---------- the flat board lies on the room's floor ---------- */
+/* a slight tilt, as the 3D table has: what is far is a little smaller. Everything on it stays where the pointer finds it */
+.in-room:not(.phone) .table {
+  transform: perspective(1500px) rotateX(15deg);
+  /* about its lower edge, so the last row never slips under the prompt */
+  transform-origin: 50% 100%;
+}
+.in-room:not(.phone) :is(.seat, .seat.theirs) {
+  position: relative;
+  border: 0;
+}
+/* a seat: an inlay let into the floor, and the playmat as if woven into the stone */
+.in-room:not(.phone) .seat:not(.mini)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  inset: 5px 10px 5px calc(var(--pp-w, 170px) + 2px);
+  border: 2px solid color-mix(in srgb, var(--edge-hi) 42%, #0000);
+  border-radius: 4px;
+  outline: 1px solid color-mix(in srgb, var(--edge-hi) 26%, #0000);
+  outline-offset: -8px;
+  background: radial-gradient(120% 90% at 50% 50%, #0000 55%, #0005);
+  pointer-events: none;
+}
+.in-room:not(.phone) .side .seat:not(.mini)::after {
+  inset: 54px 4px 5px;
+}
+.in-room:not(.phone) .seat[data-turn] {
+  box-shadow: none;
+  outline: 0;
+}
+.in-room:not(.phone) .seat:not(.mini)[data-turn]::after {
+  border-color: var(--edge-hi);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--edge-hi) 45%, #0000), inset 0 0 26px color-mix(in srgb, var(--edge-hi) 22%, #0000);
+}
+.in-room .seat[data-mat] .battlefield {
+  background: none;
+}
+.in-room .seat[data-mat] .battlefield::before,
+.in-room .seat[data-mat] .live-mat {
+  position: absolute;
+  inset: 12px 18px;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  opacity: 0.5;
+  mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000), linear-gradient(#0000, #000 14%, #000 86%, #0000);
+  mask-composite: intersect;
+}
+.in-room .seat[data-mat] .battlefield::before {
+  content: '';
+  background: var(--mat) center / cover no-repeat;
+}
+.in-room .seat[data-mat] .battlefield {
+  position: relative;
+}
+/* cards are slabs that lie on the floor: an edge toward you, and a shadow away from the light */
+.in-room:not(.phone) .seat .card-tile {
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--edge-hi) 55%, #0000), 0 3px 0 -1px #17130f, 0 4px 0 -1px #060505, 0 14px 16px -5px #000d, 0 22px 30px -8px #0009;
+}
+/* a player is a plaque that stands on the floor's rim, facing you: the tilt of the board would slant its words */
+.in-room:not(.phone) :is(.table, .opponents, .seat) {
+  transform-style: preserve-3d;
+}
+/* a hair above the board: in the same plane the pointer would find the board, not the cards */
+.in-room:not(.phone) .seat .battlefield {
+  transform: translateZ(0.1px);
+}
+.in-room:not(.phone) .table [role='separator'] {
+  translate: 0 0 0.2px;
+}
+.in-room:not(.phone) .seat .pp-frame {
+  align-self: center;
+  filter: none;
+  transform: rotateX(-15deg);
+  transform-origin: 50% 100%;
+}
+.in-room:not(.phone) .seat .pp-frame::after {
+  display: none;
+}
+/* the plaque is drawn behind the panel, which scrolls when a player has a lot */
+.in-room:not(.phone) .seat .pp-frame::before {
+  inset: 0;
+  clip-path: none;
+  background: linear-gradient(color-mix(in srgb, var(--edge) 26%, #0c0b0df0), #0a090bf0 45%);
+  border: 1px solid var(--edge);
+  border-top-color: var(--edge-hi);
+  border-radius: 10px;
+  box-shadow: 0 10px 22px #000a, inset 0 0 0 3px #0005, inset 0 0 0 4px color-mix(in srgb, var(--edge) 45%, #0000);
+}
+.in-room:not(.phone) .seat .pp-frame:has(> .priority)::before {
+  border-color: var(--edge-hi);
+}
+.in-room:not(.phone) .seat .player-panel {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* its numbers in one row, divided by fine lines */
+.in-room:not(.phone) .seat .pp-zones {
+  display: flex;
+  gap: 0;
+  border: 0;
+  box-shadow: none;
+}
+.in-room:not(.phone) .seat .pp-zones .chip {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.in-room:not(.phone) .seat .pp-zones .chip + .chip {
+  border-left: 1px solid color-mix(in srgb, var(--edge) 60%, #0000);
+}
+.in-room:not(.phone) .side .seat .pp-zones .chip {
+  flex: none;
+  padding: 3px 5px;
+}
+/* the board shows them */
+.in-room:not(.phone) .seat .pp-stats {
+  display: none;
+}
+/* with one or two boards across, the portrait is a medal on the plaque's upper edge */
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-frame {
+  margin: 4px 10px 6px 6px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-frame::before {
+  inset: 42px 0 0;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .player-panel {
+  padding: 8px 10px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-head {
+  display: grid;
+  grid-template: 'medal' auto 'name' auto 'tags' auto / 1fr;
+  justify-items: center;
+  gap: 3px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-medal {
+  width: 84px;
+  height: 84px;
+  box-shadow: 0 0 0 2px #0009, 0 0 0 4px var(--edge), 0 0 0 5px var(--edge-hi), 0 8px 16px #000c;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .player-panel.priority .pp-medal {
+  box-shadow: 0 0 0 2px #0009, 0 0 0 4px var(--edge), 0 0 0 6px var(--edge-hi), 0 0 20px var(--edge-hi);
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .player-panel .pp-avatar {
+  width: 76px;
+  height: 76px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-life {
+  grid-area: medal;
+  align-self: end;
+  justify-self: center;
+  margin: 0 0 -12px 80px;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-name {
+  max-width: 100%;
+  margin-top: 8px;
+  text-align: center;
+}
+.in-room:not(.phone) :is(.opponents:not(.side) .seat, .seat.mine) .pp-tracker {
+  justify-content: center;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 60%, #0000);
+  padding-top: 6px;
+}
+/* the room moves a little against the board as the pointer moves: it is behind, not under glass */
+.in-room .live-arena {
+  inset: -14px;
+  transform: translate(calc(var(--px, 0) * -11px), calc(var(--py, 0) * -7px));
+}
+/* the pickers */
+.arena-group h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.arena-group h4 small {
+  color: var(--muted);
+  font-weight: 400;
 }

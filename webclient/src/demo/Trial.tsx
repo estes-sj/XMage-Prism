@@ -7,6 +7,7 @@ import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import type { Card, Game } from '../protocol/messages'
 import { useStore } from '../state/store'
+import { copiesOfOpponent } from './Demo'
 
 /**
  * Tries out the high-detail light layer: `/#/demo/board?noprompt&trial`. A button for each effect, a stress test, and how
@@ -25,7 +26,20 @@ const COMMANDERS: [string, string][] = [['Edgar Markov', 'WBR'], ['Krenko, Mob B
 const STRESS = ['ultimate', 'beast', 'hitCreature', 'castR', 'castU', 'lifeUp', 'storm', 'castG', 'hitPlayer', 'castW', 'lifeDown', 'castB']
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** you, the first opponent and copies of them, `n` players in all */
+function seat(n: number) {
+  const s = useStore.getState()
+  const g = s.game?.state
+  if (!g || g.players.length === n) return
+  const two = g.players.filter((p) => p.you || p.id === g.players.find((o) => !o.you)?.id)
+  useStore.setState({ game: { ...s.game!, state: { ...g, players: [...two, ...copiesOfOpponent({ ...g, players: two }, n - 2)] } } })
+}
+
 export function Trial() {
+  const [players, setPlayers] = useState<number | null>(null)
+  const seated = useStore((s) => s.game?.state?.players.length ?? 0)
+  // again whenever a game is loaded or an effect puts the table back
+  useEffect(() => { if (players && seated) seat(players) }, [players, seated])
   const [groups, setGroups] = useState<Group[]>([])
   const [open, setOpen] = useState(true)
   const [playing, setPlaying] = useState('')
@@ -60,6 +74,7 @@ export function Trial() {
     if (innerWidth < 700) setOpen(false)
     setPlaying(name)
     clip().base()
+    if (players) seat(players)
     const before = ids.length === 1 && clip().scenes[ids[0]][0]
     if (before) {
       const s = useStore.getState()
@@ -110,6 +125,10 @@ export function Trial() {
       <p data-testid="fx-trial-results">{playing ? `Playing: ${playing}` : results.length ? results.map((r, i) => <span key={i}>{r}<br /></span>) : 'Press an effect. Then switch High detail off and press it again.'}</p>
       {open && (
         <div className="fx-trial-list">
+          <section>
+            <h4>Players</h4>
+            {[2, 3, 4, 5, 6].map((n) => <button type="button" key={n} data-players={n} aria-pressed={(players ?? seated) === n} onClick={() => setPlayers(n)}>{n}</button>)}
+          </section>
           <section>
             <h4>Rooms</h4>
             {ARENAS.filter((a) => isRoom(a.id)).map((a) => <button type="button" key={a.id} data-arena={a.id} aria-pressed={arena === a.id} onClick={() => setUi({ arena: a.id })}>{a.name}</button>)}

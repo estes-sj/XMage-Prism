@@ -26,6 +26,8 @@ for (const players of [2, 4])
         }).length
       })
     await expect.poll(missed, { timeout: 15_000 }).toBe(0)
+    // the divider between the boards, and the numbers on a player's plaque
+    for (const what of ['.table [role=separator]', '.seat.mine [data-zone=graveyard]', '.opponents [data-zone=graveyard]']) await page.locator(what).first().click({ trial: true })
     const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
     const id = await land.getAttribute('data-card-id')
     const to = (await page.locator('.seat.mine .battlefield').boundingBox())!
@@ -44,4 +46,16 @@ test('the settings show the rooms apart from the flat backgrounds', async ({ pag
   await expect(groups).toHaveCount(2)
   await expect(groups.first()).toContainText('Black spire')
   await expect(groups.last()).not.toContainText('Black spire')
+})
+
+test('the demo seats as many players as chosen, and keeps them when an effect plays', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt&trial')
+  await page.locator('[data-players="5"]').click()
+  await expect(page.locator('[data-players="5"]')).toHaveAttribute('aria-pressed', 'true')
+  const players = () => page.evaluate(() => (window as unknown as { __xmageStore: { getState(): { game: { state: { players: unknown[] } } } } }).__xmageStore.getState().game.state.players.length)
+  await expect.poll(players).toBe(5)
+  await page.locator('[data-effect="castR"]').click()
+  await expect.poll(players).toBe(5)
+  await page.locator('[data-players="2"]').click()
+  await expect.poll(players).toBe(2)
 })

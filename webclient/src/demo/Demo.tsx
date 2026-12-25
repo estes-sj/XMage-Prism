@@ -69,7 +69,7 @@ export function Demo({ name }: { name: string }) {
 }
 
 /** Copies of the first opponent with new ids, for `?players=`. */
-function copiesOfOpponent(game: Game, count: number): Game['players'] {
+export function copiesOfOpponent(game: Game, count: number): Game['players'] {
   const opponent = game.players.find((p) => !p.you)
   if (!opponent) return []
   return Array.from({ length: count }, (_, k) => {
