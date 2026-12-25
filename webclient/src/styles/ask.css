@@ -547,6 +547,7 @@
 }
 .ask-win {
   --mid: calc((var(--pp-w, 170px) + 100% - 58px) / 2);
+  --room: calc(100% - var(--pp-w, 170px) - 58px - 12px);
   position: absolute;
   z-index: 13;
   left: var(--mid);
@@ -555,7 +556,7 @@
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
   column-gap: 18px;
-  width: min(660px, 100% - 24px);
+  width: min(660px, var(--room));
   max-height: calc(100% - 12px);
   border: 1px solid #b08d42;
   border-radius: 9px;
@@ -566,7 +567,7 @@
   top: auto;
   bottom: 6px;
   translate: -50% 0;
-  width: min(800px, 100% - 24px);
+  width: min(800px, var(--room));
 }
 .ask-win.low:not(.folded) {
   padding-block: 12px;
@@ -587,7 +588,7 @@
   padding-block: 5px;
 }
 .ask-win:has(.ask-cards) {
-  width: min(780px, 100% - 24px);
+  width: min(780px, var(--room));
 }
 .ask-win .ask-top {
   display: contents;
@@ -695,6 +696,18 @@
     margin-left: 10px;
   }
 }
+/* a small window: the answers get the room of the picture, which the stack shows as well */
+@media (max-width: 1250px) {
+  .ask-win.low {
+    column-gap: 0;
+  }
+  .ask-win.low .ask-pic {
+    display: none;
+  }
+  .game .ask-win.low .ask-peek {
+    margin-left: 14px;
+  }
+}
 /* folded to one line, to look at the table */
 .ask-win.folded {
   grid-template: auto / auto minmax(0, 1fr) auto;
@@ -702,7 +715,7 @@
   top: auto;
   bottom: 6px;
   translate: -50% 0;
-  width: min(460px, 100% - 24px);
+  width: min(460px, var(--room));
   padding: 8px 10px 8px 16px;
 }
 .ask-win.folded .ask-pic {

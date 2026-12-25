@@ -184,3 +184,48 @@ test('always no: the answer is kept for the ability, or for the question whoever
   await page.getByTestId('always-yes-any').click()
   expect(await sent()).toEqual([['REQUEST_AUTO_ANSWER_TEXT_YES', 'Draw a card?', true], true])
 })
+
+test('a question opens over the table, keeps the place it is dragged to and folds to one line; yes or no stands in the action bar', async ({ page }) => {
+  await page.goto('/#/demo/board?players=2&noprompt')
+  await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
+  const ask = (type: string, event: object) =>
+    page.evaluate(
+      ([type, event]) => {
+        const store = (window as unknown as { __xmageStore: { setState: (f: (s: any) => any) => void } }).__xmageStore
+        store.setState((s) => {
+          const land = { ...s.game.state.hand[0], id: '00000000-0000-4000-8000-0000000000aa', name: 'Hallowed Fountain', rules: ["As {this} enters, you may pay 2 life. If you don't, it enters tapped."], targets: [] }
+          const state = { ...s.game.state, stack: [land] }
+          return { game: { ...s.game, state, prompt: { type, event: { options: {}, cards: [], targets: [], ...(event as object), game: state } } } }
+        })
+      },
+      [type, event] as const,
+    )
+  const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!
+  const color = { choice: { message: 'Choose a color', required: true, options: { W: 'White', U: 'Blue' } } }
+  await ask('GAME_CHOOSE_CHOICE', color)
+  const win = page.getByTestId('choice-dialog')
+  await expect(win).toBeVisible()
+  const [w, table, side] = [await box('.ask-win'), await box('.table-wrap'), await box('.sidebar')]
+  expect(w.x + w.width).toBeLessThan(side.x)
+  expect(w.y + w.height).toBeLessThanOrEqual(table.y + table.height)
+  await expect(page.locator('.stack-panel')).toContainText('Hallowed Fountain')
+
+  await page.mouse.move(w.x + w.width / 2, w.y + 24)
+  await page.mouse.down()
+  await page.mouse.move(w.x + w.width / 2 - 60, w.y + 74, { steps: 4 })
+  await page.mouse.up()
+  const moved = await box('.ask-win')
+  expect(Math.round(moved.x)).toBe(Math.round(w.x - 60))
+  await page.getByTestId('ask-fold').click()
+  await expect(win.getByRole('button', { name: 'White' })).toBeHidden()
+  await page.getByTestId('ask-fold').click()
+  await ask('GAME_CHOOSE_CHOICE', color)
+  await expect.poll(async () => Math.round((await box('.ask-win')).x)).toBe(Math.round(moved.x))
+
+  await ask('GAME_ASK', { message: "Pay 2 life?<br><font color='#fff' object_id='00000000-0000-4000-8000-0000000000aa'>Hallowed Fountain</font> [abc]" })
+  const bar = page.locator('.dock-row > .ask-bar')
+  await expect(bar).toContainText('Hallowed Fountain: pay 2 life?')
+  await expect(bar.getByTestId('ask-left')).toHaveText('Pay 2 life')
+  await expect(bar.getByTestId('ask-right')).toHaveText('Enter tapped')
+  await expect(page.locator('.ask-win')).toHaveCount(0)
+})
