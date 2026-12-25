@@ -1,3 +1,4 @@
+import { flames } from './flames'
 import { TAU, clamp, lerp, seeded } from '../intro/kit'
 import { running } from './runner'
 
@@ -156,6 +157,7 @@ export function cracks(g: G, seed: number, x: number, y: number, n: number, len:
 /** flames standing on a line `w` wide */
 export function fire(g: G, x: number, y: number, w: number, t: number, n: number, k: number, seed: number, high = 90) {
   if (k <= 0) return
+  if (running.glow && flames(g, x, y + high * 0.06, w * 1.5, high * 1.5 * Math.min(1, k), t, seed, k * 2)) return
   const z = high / 90
   many(seed, n, (r) => {
     const p = r()

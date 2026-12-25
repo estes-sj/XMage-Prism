@@ -1,3 +1,4 @@
+import { FLAME } from '../fx/flames'
 import { stirNow } from './stir'
 
 /**
@@ -17,6 +18,7 @@ float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
 float fbm(vec2 p) { float a = .5, v = 0.; for (int i = 0; i < 4; i++) { v += a * ns(p); p = mat2(.8, .6, -.6, .8) * p * 2.03 + 7.1; a *= .5; } return v; }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)) * 4.; }
 vec3 tone(vec3 x) { return pow(clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.), vec3(1. / 2.2)); }
+${FLAME}
 // an arc strikes for a third of a second, now and then; its light and its line ask the same clock
 float strike(float seed) { float k = t * .55 + seed * 7.; float f = fract(k); return step(.45, h1(vec2(floor(k), seed))) * step(f, .3) * (.45 + .55 * h1(vec2(floor(t * 24.), seed))) * ss(.3, .16, f); }
 float arc(float seed) { return max(strike(seed), zap * (.6 + .4 * h1(vec2(floor(t * 30.), seed)))); }
@@ -40,9 +42,10 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y) * 2.6 - vec2(0, .7); p.x += (ns(vec2(t * 1.7, r * 9.)) - .5) * .5 * ss(0., 1., p.y); float h = 1. + .22 * (ns(vec2(t * 4.1, r * 5.)) - .5);
     float y = p.y / h, wd = .2 * sqrt(max(0., y)) * (1. - y) * 2.1; float body = ss(wd + .05, wd - .06, abs(p.x)) * step(0., y) * step(y, 1.); c = mix(vec3(.25, .4, 1.1), hot, ss(.02, .3, y)) * body; c += hot * vec3(.31, .26, .23) * .34 * exp(-dot(p - vec2(0, .45), p - vec2(0, .45)) * 1.9) * (.8 + .4 * ns(vec2(t * 3., r)));
     c *= ss(0., .25, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
-  } else if (k == 1) { // a wood fire: tongues that rise and tear off
-    vec2 p = vec2((u.x - .5) * 2., 1. - u.y); vec2 q = vec2(p.x * 1.7 * s.z, p.y * 1.3 - t * 1.25); float n = fbm(q + vec2(fbm(q * 1.6 + 4.), 0) * .9); float shape = (1. - p.x * p.x) * 1.15 - p.y * 1.25; float f = ss(.0, .75, shape - .1 + (n - .5) * 1.5) * ss(0., .08, p.y + .02);
-    c = vec3(3.4, 1.05, .16) * f + vec3(2.6, 2.1, .9) * pow(f, 4.) * ss(.75, .0, p.y);
+  } else if (k == 1) { // a wood fire, or the fire in a bowl
+    // drawn on a wider and taller quad than its place, which leaves room for its light
+    vec2 p = vec2((u.x - .5) * 2. * 1.5, (1. - u.y) * 1.45 - .12); float f = heat(p, s.z / 1.5 * 1.45, r); c = blazing(f, col.r == 1. ? vec3(-1) : col); al = .8 * ss(.05, .5, f); c += hot * vec3(.3, .2, .12) * .3 * exp(-dot(p * vec2(1.1, 1.7) - vec2(0, .5), p * vec2(1.1, 1.7) - vec2(0, .5)) * 1.8) * (.8 + .4 * ns(vec2(t * 3., r)));
+    c *= ss(0., .2, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y + .12)));
   } else if (k == 2) { // a fan behind its grille: curved blades that catch the light
     vec2 p = u * 2. - 1.; float d = length(p), a = atan(p.y, p.x) + t * s.w + d * .9; if (d > 1.) discard; float b = fract(a / 6.28318 * 14.); float lit = .25 + .75 * pow(b, 1.6); vec3 m = mix(vec3(.015), col, lit * ss(.16, .3, d)) ;
     m *= .55 + .45 * dot(normalize(p + .001), vec2(-.5, -.8)); m = mix(m, col * 1.7, ss(.2, .17, d) * (.5 + .5 * (1. - d / .2))); m *= ss(0., .04, abs(b - .5) < .5 ? min(b, 1. - b) : 0.) ; c = m; al = ss(1., .97, d);
@@ -63,9 +66,19 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
   if (k < 2 || k == 5) c *= LIVE;
   o = vec4((1. - exp(-c)) * dim, al); }`
 
+/** how tall a candle's flame can be, in parts of the picture */
+const BOWL = 0.03
+
 /** the corners of each mark's quad, clockwise from the top left, in parts of the picture */
-function quadOf(m: Mark, ratio: number): { q: [number, number][]; wide: number } {
+function quadOf(m: Mark, ratio: number): { q: [number, number][]; wide: number; fire?: boolean } {
   const [a, b, c] = m.at
+  // a tall flame burns in a bowl, not on a candle
+  const bowl = m.kind === 'flame' && a[1] - b[1] > BOWL
+  if (m.kind === 'fire' || bowl) {
+    const [x, y, w, h] = bowl ? [a[0], a[1], ((a[1] - b[1]) * 0.95) / ratio, a[1] - b[1]] : [(a[0] + b[0]) / 2, a[1], b[0] - a[0], a[1] - c[1]]
+    const [l, top, foot] = [(w * 1.5) / 2, y - h * 1.33, y + h * 0.12]
+    return { q: [[x - l, top], [x + l, top], [x + l, foot], [x - l, foot]], wide: (l * 2 * ratio) / (foot - top), fire: true }
+  }
   if (m.kind === 'flame') {
     // the quad reaches past the flame, for its halo
     const h = Math.max(0.004, a[1] - b[1]) * 2.6
@@ -73,7 +86,6 @@ function quadOf(m: Mark, ratio: number): { q: [number, number][]; wide: number }
     const y = a[1] + (0.7 / 2.6) * h
     return { q: [[a[0] - w / 2, y - h], [a[0] + w / 2, y - h], [a[0] + w / 2, y], [a[0] - w / 2, y]], wide: 1.3 }
   }
-  if (m.kind === 'fire') return { q: [[a[0], c[1]], [b[0], c[1]], b, a], wide: ((b[0] - a[0]) * ratio) / (a[1] - c[1]) }
   if (m.kind === 'arc') {
     const [dx, dy] = [(b[0] - a[0]) * ratio, b[1] - a[1]]
     const [nx, ny] = [(dy * 0.4) / ratio, -dx * 0.4]
@@ -123,10 +135,10 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   const ratio = steady.naturalWidth / steady.naturalHeight
   const out: number[] = []
   marks.forEach((m, i) => {
-    const { q, wide } = quadOf(m, ratio)
+    const { q, wide, fire } = quadOf(m, ratio)
     const near = nearness(q)
     const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
-    for (const j of [0, 1, 2, 0, 2, 3]) out.push(q[j][0], q[j][1], 0, uv[j][0] * near[j], uv[j][1] * near[j], near[j], KINDS.indexOf(m.kind), (i * 0.618) % 1, wide, m.speed ?? 1, ...(m.color ?? [1, 1, 1]))
+    for (const j of [0, 1, 2, 0, 2, 3]) out.push(q[j][0], q[j][1], 0, uv[j][0] * near[j], uv[j][1] * near[j], near[j], KINDS.indexOf(fire ? 'fire' : m.kind), (i * 0.618) % 1, wide, m.speed ?? 1, ...(m.color ?? [1, 1, 1]))
   })
   const vao = g.createVertexArray()
   g.bindVertexArray(vao)

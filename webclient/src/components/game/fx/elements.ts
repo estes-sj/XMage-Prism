@@ -1,7 +1,8 @@
 import type { Element } from '../../../lib/fx/diff'
 import { TAU, clamp, eBack, eIn, eIO, eOut, lerp, pr } from '../intro/kit'
 import { ring } from './paint'
-import { dots } from './runner'
+import { fireBurst, flames } from './flames'
+import { dots, running } from './runner'
 import { burst, cracks, frost, hump, icicle, limb, lob, many, puff, shaft, streak, wash, type P2 } from './pen'
 import { squash, type Spot } from './where'
 
@@ -19,6 +20,22 @@ const scaleOf = (b: Spot) => clamp(Math.max(b.w, b.h) / 230, 0.3, 1.1)
 function fireball(g: G, t: number, a: Pt, b: Spot, seed: number) {
   const s = scaleOf(b)
   const k = eIn(pr(t, 0.2, HIT))
+  if (running.glow) {
+    // High detail: a head of fire that drags its flames behind it, and one burst that turns to smoke
+    const [x, y] = lob(a, b, k, 90 * s)
+    const [x2, y2] = lob(a, b, clamp(k + 0.02), 90 * s)
+    const [x0, y0] = lob(a, b, clamp(k - 0.02), 90 * s)
+    const z = 74 * s * eOut(pr(t, 0, 0.3))
+    if (t < HIT) puff(g, x, y, z * 1.7, '#ff6a1a', 0.45)
+    if (t >= HIT || flames(g, x, y, z * 1.25, z * (1.2 + 1.9 * k), t * 1.6, seed, pr(t, 0, 0.15), Math.atan2(y2 - y0, x2 - x0) - Math.PI / 2)) {
+      if (t < HIT) puff(g, x, y, z * 0.55, '#ffe2a0', 0.95)
+      const u = t - HIT
+      if (fireBurst(g, b.x, b.y, 235 * s, u / 1.15, seed)) {
+        ring(g, b.x, b.y, 230 * s * eOut(pr(u, 0, 0.5)), 4, '#ffb765', u > 0 ? 0.6 * (1 - pr(u, 0, 0.5)) : 0, squash())
+        return
+      }
+    }
+  }
   if (t < HIT) {
     const z = (20 + 26 * eOut(pr(t, 0, 0.3))) * s
     many(seed, 30, (r, i) => {
@@ -170,6 +187,13 @@ export function wipeSky(g: G, element: Element | 'void', t: number, w: number, h
   if (element === 'fire') {
     const x = frontAt(element, t, w)
     const z = Math.max(1, h / 500)
+    if (running.glow) {
+      // High detail: a wall of flames from the back of the table to the front, over the light it throws ahead
+      for (let i = 0; i < 5; i++) puff(g, x - 40 * z, (i + 0.5) * (h / 5), 260 * z, '#ff6a1a', 0.16)
+      let burns = true
+      for (let i = 0; i < 8; i++) burns &&= flames(g, x + (Math.sin(i * 2.4) * 40 - 50) * z, (i + 1) * (h / 7.2), 270 * z, (190 + 45 * Math.sin(i * 1.7)) * z, t * 1.2 + i, seed + i, 0.95, 0.16)
+      if (burns) return
+    }
     many(seed, 130, (r) => {
       const p = r()
       const u = (t * (1 + r()) + p) % 1
