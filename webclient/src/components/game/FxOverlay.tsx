@@ -476,8 +476,8 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // the opening circle deals the hand when it ends: not under it as well
       if (e.opening === 'deal' && !introDeals.has(e) && (document.querySelector('.game-intro:not([data-done])') || e.ids.every((id) => introDealt.has(id)))) return true
       // the opening hand is dealt on both views, instead of drawn: into the window that asks about it, which opens a
-      // moment later, or into the hand when nothing is asked
-      if (!openingShows(e.ids) && age < 2 * WAIT_MS) return false
+      // moment later, or into the hand when nothing is asked (sooner than WAIT_MS, when the event is let go)
+      if (!openingShows(e.ids) && age < 0.8 * WAIT_MS) return false
       if (!out.busy) addBeat(dealBeat(e.playerId, e.ids, e.opening === 'redeal' ? Math.max(0, 0.8 - age / 1000) : 0, k), k)
       return true
     }
