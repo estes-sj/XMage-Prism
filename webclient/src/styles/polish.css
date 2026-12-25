@@ -841,6 +841,53 @@ kbd {
   overflow: auto;
   padding: 16px;
 }
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+.legal h2 {
+  margin: 24px 0 6px;
+  font-size: 18px;
+}
+.legal a,
+.modal p > a:not(.button) {
+  color: var(--acc-hi);
+}
+.legal table {
+  border-collapse: collapse;
+}
+.legal td,
+.legal th {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid #ffffff1f;
+  text-align: left;
+  vertical-align: top;
+  font-weight: inherit;
+}
+.legal :is(thead, tbody) th {
+  font-weight: 700;
+}
+/* on a phone each row is a block: what, why and how long under each other */
+@media (max-width: 600px) {
+  .legal thead {
+    display: none;
+  }
+  .legal tr {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid #ffffff1f;
+  }
+  .legal :is(td, th) {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .legal td:last-child::before {
+    content: 'Kept: ';
+    color: var(--muted);
+  }
+}
 .gallery-head {
   display: flex;
   align-items: baseline;

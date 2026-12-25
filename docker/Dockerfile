@@ -41,6 +41,8 @@ RUN useradd --system --create-home --home-dir /opt/xmage xmage
 WORKDIR /opt/xmage
 COPY --from=build --chown=xmage:xmage /out/ /opt/xmage/
 COPY --from=web --chown=xmage:xmage /web/dist/ /opt/xmage/web/
+COPY LICENSE /opt/xmage/LICENSE.txt
+COPY mage/LICENSE.txt /opt/xmage/LICENSE-XMage.txt
 # the upstream client's Commander precons, decks for the computer players at a chosen bracket
 COPY --chown=xmage:xmage ["mage/Mage.Client/release/sample-decks/Commander/", "/opt/xmage/precons/"]
 # its 60 card Duel Decks and Planeswalker decks, for new players to pick

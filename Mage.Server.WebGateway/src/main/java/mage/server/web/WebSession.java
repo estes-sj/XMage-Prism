@@ -73,7 +73,7 @@ final class WebSession {
     private long seq;
     private String userName = "";
     /** logged in with a registered name's password, so the name is really this player's */
-    private boolean registered;
+    private volatile boolean registered;
     /** the player's address, see clientIp */
     private String address = "";
     /** the same for counting: one person's IPv6 network is one address, see network */
@@ -215,7 +215,7 @@ final class WebSession {
     }
 
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
-    private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode",
+    private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
             "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
             "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
@@ -566,6 +566,27 @@ final class WebSession {
                 account();
                 String token = signOutElsewhere(payload);
                 reply(id, p -> p.put("signInToken", token));
+                break;
+            }
+            case "accountData": {
+                ObjectNode data = AccountData.all(account());
+                reply(id, p -> p.set("data", data));
+                break;
+            }
+            case "accountDelete": {
+                requireOwnPassword(payload.path("password").asText(""));
+                String user = userName;
+                if (managers.userManager().getUserByName(user).filter(mage.server.User::isAtTable).isPresent()) {
+                    throw new IllegalArgumentException("Leave your table or finish your game first, then delete the account.");
+                }
+                // nothing may be saved under the name while its files go
+                WebGateway.sessions.values().stream().filter(s -> s != this && s.isLocalPlayer(user)).forEach(s -> s.registered = false);
+                signOutOthers(user);
+                List<String> friends = AccountData.delete(user);
+                registered = false;
+                logger.info("an account was deleted by its player");
+                reply(id, p -> p.put("deleted", true));
+                for (String friend : friends) tellFriends(friend);
                 break;
             }
             case "newRecoveryCode": {

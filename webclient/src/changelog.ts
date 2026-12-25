@@ -24,6 +24,16 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-25',
+    items: [
+      feature('Delete your account and all the server keeps under your name: Settings, Account'),
+      feature('Download my data, in the same place, gives you all of it as a file'),
+      feature('Terms of use and a Privacy page, linked on the sign-in screen and in About: what is kept, why and for how long'),
+      feature('The licenses of the fonts, of XMage and of every library in the page can be read from the Terms'),
+    ],
+  },
+  {
     version: '0.9.4',
     date: '2026-12-24',
     highlights: [

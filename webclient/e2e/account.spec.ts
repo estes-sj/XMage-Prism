@@ -73,6 +73,43 @@ test('a registered name resets its password with the recovery code, which works 
   await expect(page.getByRole('alert')).toContainText('do not match')
 })
 
+test('a player downloads their data and deletes the account, and the name is free', async ({ page }) => {
+  const name = uniqueName('del')
+  await register(page, name, 'first-password')
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings').getByRole('button', { name: 'Account', exact: true }).click()
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download my data' }).click()
+  const text = await (await file).createReadStream().then(async (s) => (await s.toArray()).join(''))
+  expect(JSON.parse(text)).toMatchObject({ name, decks: [], friends: { friends: [] } })
+
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  const dialog = page.getByTestId('delete-account')
+  await dialog.getByLabel('Password').fill('not-my-password')
+  await dialog.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Wrong password')
+  await dialog.getByLabel('Password').fill('first-password')
+  await dialog.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(page.getByTestId('notice')).toContainText('deleted')
+
+  // the name is free: it can be registered again, and is a new account
+  await register(page, name, 'other-password')
+})
+
+test('the terms and the privacy page open without signing in', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('agree').getByRole('link', { name: 'Terms' }).click()
+  await expect(page.getByRole('heading', { name: 'Terms of use' })).toBeVisible()
+  for (const link of ['licenses of XMage Prism and XMage', 'libraries in this page', 'fonts']) {
+    const file = await page.request.get((await page.getByRole('link', { name: link }).getAttribute('href'))!)
+    expect(await file.text()).toContain('Copyright')
+  }
+  await page.getByRole('link', { name: 'Privacy', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+})
+
 test('a signed in player changes the password and asks for a new code', async ({ page }) => {
   const name = uniqueName('chg')
   const code = await register(page, name, 'first-password')

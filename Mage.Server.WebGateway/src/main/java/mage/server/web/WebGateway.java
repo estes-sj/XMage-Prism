@@ -108,6 +108,7 @@ public final class WebGateway {
                 "hostedUrl", java.util.Objects.requireNonNullElse(System.getenv("HOSTED_URL"), ""),
                 "remoteServers", RemoteServers.listed(),
                 "remoteCustom", RemoteServers.customAllowed(),
+                "contact", java.util.Objects.requireNonNullElse(System.getenv("SERVER_CONTACT"), ""),
                 "turnstileSiteKey", Turnstile.siteKey())));
         // an invite link: its preview in a chat names the table, a browser goes on to the lobby
         app.get("/join/{id}", ctx -> ctx.html(InvitePage.html(managers, ctx.pathParam("id"), "https://" + ctx.host())));

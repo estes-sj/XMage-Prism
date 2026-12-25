@@ -24,6 +24,7 @@ const GameScreen = lazy(() => game().then((m) => ({ default: m.GameScreen })))
 const DeckEditor = lazy(() => import('./screens/DeckEditor').then((m) => ({ default: m.DeckEditor })))
 const Demo = lazy(() => import('./demo/Demo').then((m) => ({ default: m.Demo })))
 const Learn = lazy(() => import('./demo/Learn'))
+const Legal = lazy(() => import('./screens/Legal'))
 const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
 
 /** how Chrome, Firefox and Safari word a file that did not come */
@@ -143,6 +144,7 @@ export default function App() {
   if (demo) return <Part><Demo name={demo} /></Part>
   if (hash === '#/gallery') return <Part><Gallery /></Part>
   if (hash === '#/learn') return <Part><Learn /></Part>
+  if (hash === '#/terms' || hash === '#/privacy') return <Part><Legal key={hash} page={hash === '#/terms' ? 'terms' : 'privacy'} /></Part>
 
   const signedIn = signedInNow
 

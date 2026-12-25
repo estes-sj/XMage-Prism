@@ -30,6 +30,8 @@ const textSize = {
 export default defineConfig({
   plugins: [react()],
   css: { postcss: { plugins: [textSize] } },
+  // the notices the bundled packages ask for, linked from #/terms
+  build: { license: { fileName: 'info/web-licenses.txt' } },
   preview: { proxy },
   test: {
     include: ['src/**/*.test.ts'], // the Playwright specs in e2e/ run with `npm run e2e`

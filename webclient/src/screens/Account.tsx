@@ -171,6 +171,53 @@ export function AccountDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** For a registered player who wants to go: the password once more, then the account and all that is kept under it is gone. */
+export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+  const username = useStore((s) => s.username)
+  const remove = useStore((s) => s.deleteAccount)
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  return (
+    <Modal title="Delete your account" onClose={onClose} testId="delete-account">
+      <form
+        className="col"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          setBusy(true)
+          setProblem('')
+          try {
+            await remove(password) // signs out, which takes this dialog away
+          } catch (e) {
+            setProblem(e instanceof Error ? e.message : String(e))
+            setBusy(false)
+          }
+        }}
+      >
+        <p>
+          This deletes <b>{username}</b> from the server with its decks, settings, friends, game record, token pictures and feedback. It cannot be undone, and anyone can take the name afterwards. What is kept in this browser stays.
+        </p>
+        <p className="muted small-text">
+          Want to keep something? Use Download my data first. What stays behind for a while is on the <a href="#/privacy">Privacy page</a>.
+        </p>
+        <input type="text" value={username} autoComplete="username" readOnly hidden />
+        <label>
+          Password
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus />
+        </label>
+        {problem && (
+          <div className="error" role="alert">
+            {problem}
+          </div>
+        )}
+        <button className="danger" disabled={busy || !password}>
+          Delete my account
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
 /** For a signed in guest: the name becomes an account, and the decks of this browser come along. */
 export function CreateAccountDialog({ onClose }: { onClose: () => void }) {
   const username = useStore((s) => s.username)

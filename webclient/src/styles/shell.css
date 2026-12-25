@@ -916,6 +916,9 @@
 .lhint {
   text-align: center;
 }
+.lhint a {
+  color: var(--acc-hi);
+}
 .lhint .link {
   padding-inline: 4px;
   box-shadow: none;

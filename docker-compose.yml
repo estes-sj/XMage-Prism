@@ -26,6 +26,7 @@ services:
       WEB_ENABLED: "true"
       DOCS_URL: "${DOCS_URL:-}"   # where the page's Help links go; empty links to the project's docs site
       LOBBY_NOTICE: "${LOBBY_NOTICE:-}"   # a line shown above the lobby, e.g. "IP whitelist is enabled"
+      SERVER_CONTACT: "${SERVER_CONTACT:-}"   # who runs this server and how to reach them, shown on its Terms and Privacy pages, e.g. "Jane Doe, privacy@example.org"
       HOSTED_URL: "${HOSTED_URL:-}"   # another XMage Prism the sign-in page offers, e.g. https://prism.example.org
       REMOTE_SERVERS: "${REMOTE_SERVERS:-}"   # other XMage servers players may sign in on: "Name=host:port,..." (empty: beta and XDHS)
       REMOTE_CUSTOM: "${REMOTE_CUSTOM:-}"   # true lets players type any public XMage server address

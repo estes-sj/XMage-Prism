@@ -297,6 +297,11 @@ export function Login() {
             </span>
             <strong>{busy ? 'Connecting…' : waiting ? 'Checking…' : server === 'hosted' ? 'Go there' : creating ? 'Create account' : 'Enter the lobby'}</strong>
           </button>
+          {server !== 'hosted' && (
+            <div className="muted small-text lhint" data-testid="agree">
+              By going on you agree to the <a href="#/terms">Terms</a>. What we keep: <a href="#/privacy">Privacy</a>.
+            </div>
+          )}
           {server === 'here' && (
             <div className="muted small-text lhint">
               {creating ? 'Have one already?' : 'Keep your name and decks?'}{' '}

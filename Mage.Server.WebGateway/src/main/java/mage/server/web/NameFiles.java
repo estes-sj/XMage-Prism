@@ -30,6 +30,37 @@ final class NameFiles {
         return hex.toString();
     }
 
+    /** The name a file is kept for, "" when it is not one of these files. */
+    static String nameOf(Path f) {
+        String file = f.getFileName().toString();
+        String hex = file.substring(0, Math.max(0, file.indexOf('.')));
+        if (!hex.matches("([0-9a-f]{2})+")) {
+            return "";
+        }
+        byte[] bytes = new byte[hex.length() / 2];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    /** Deletes the name's files, the damaged and half written ones too, and what bringHome moved out of the way for it. */
+    static void delete(String name, Path... dirs) throws IOException {
+        for (Path dir : dirs) {
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.list(dir)) {
+                for (Path f : files.collect(Collectors.toList())) {
+                    String owner = nameOf(f);
+                    if (owner.equals(name) || owner.equalsIgnoreCase(name) && f.getFileName().toString().endsWith(".moved")) {
+                        Files.deleteIfExists(f);
+                    }
+                }
+            }
+        }
+    }
+
     /** The other spellings of the name that have a file in the folder. */
     static List<String> spellings(Path dir, String name) throws IOException {
         if (!Files.isDirectory(dir)) {
@@ -38,17 +69,8 @@ final class NameFiles {
         try (Stream<Path> files = Files.list(dir)) {
             List<String> out = new ArrayList<>();
             for (Path f : files.collect(Collectors.toList())) {
-                String file = f.getFileName().toString();
-                String hex = file.substring(0, Math.max(0, file.indexOf('.')));
-                if (hex.length() != hex(name).length() || !hex.matches("([0-9a-f]{2})+") || !file.matches("[0-9a-f]+\\.(json|txt)")) {
-                    continue;
-                }
-                byte[] bytes = new byte[hex.length() / 2];
-                for (int i = 0; i < bytes.length; i++) {
-                    bytes[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
-                }
-                String other = new String(bytes, StandardCharsets.UTF_8);
-                if (other.equalsIgnoreCase(name) && !other.equals(name)) {
+                String other = nameOf(f);
+                if (other.equalsIgnoreCase(name) && !other.equals(name) && f.getFileName().toString().matches("[0-9a-f]+\\.(json|txt)")) {
                     out.add(other);
                 }
             }
