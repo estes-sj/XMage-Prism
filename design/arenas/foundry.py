@@ -100,7 +100,25 @@ for i, (x, y) in enumerate(((-8.5, -4.9), (-7.7, -5.5), (-8.7, -6.2))):
     ring((x, y, 0.25 + h / 2), 0.38, 0.05, brass)
 lamp((-7.2, -4.6, 1.6), 55, BLUE, 'steady', 0.6)
 mark('pulse', (-10.4, -7, 1.2), (-6.4, -7, 1.2), (-6.4, -3.8, 1.8), (-10.4, -3.8, 1.8), color=[0.06, 0.2, 0.65], speed=0.6)
-model('treasure_chest', (4.6, 5.0, 0), 0.2, 1.0); model('wine_barrel_01', (5.9, 5.0, 0), 0.4, 1.5)
+# ---- the great trip hammer: a beam on a stand, its head over a block of steel; it is modeled raised
+hx, hy, hz, UP = 5.75, 4.55, 1.55, 0.42
+for d in (-0.4, 0.4):
+    box((hx, hy + d, 0), (0.42, 0.16, 1.95), steel, bevel=0.03); tube((hx, hy + d * 1.28, hz), 0.24, 0.1, brass, rot=(math.pi / 2, 0, 0))
+box((hx, hy, 0), (1.1, 1.3, 0.22), stone, bevel=0.05); gear((hx, hy - 0.66, hz), 0.5, brass, 14)
+_bx = hx - 2.15
+box((_bx, hy, 0), (1.15, 1.05, 0.35), stone, bevel=0.05); box((_bx, hy, 0.35), (0.72, 0.7, 0.5), steel, bevel=0.05); box((_bx, hy, 0.85), (0.85, 0.8, 0.12), dark, bevel=0.03)
+box((_bx, hy, 0.97), (0.5, 0.2, 0.06), plain((0.3, 0.05, 0), 0.5, glow=(1, 0.3, 0.035), k=5), bevel=0.015, group='live'); lamp((_bx, hy - 0.2, 1.5), 26, WARM, 'live', 0.15)
+_had = set(bpy.data.objects)
+with placed((hx, hy, hz), (0, UP, 0)):
+    box((-0.75, 0, -0.13), (2.9, 0.3, 0.26), tex('dark_wood', 0.6, (1.0, 0.72, 0.5)), bevel=0.03)
+    for x in (-1.6, -0.9, 0.35):
+        box((x, 0, -0.16), (0.1, 0.36, 0.32), brass, bevel=0.01)
+    box((-2.15, 0, -0.5), (0.5, 0.52, 0.74), plain((0.32, 0.33, 0.37), 0.32, 1), bevel=0.05); box((-2.15, 0, -0.52), (0.58, 0.6, 0.13), dark, bevel=0.02); box((-2.15, 0, 0.12), (0.58, 0.6, 0.1), copper, bevel=0.02)
+    tube((0, 0.31, 0), 0.13, 0.62, brass, rot=(math.pi / 2, 0, 0))
+lamp((hx - 1.8, 1.9, 3.8), 260, (1, 0.8, 0.6), 'steady', 0.7, 'SPOT', to=(hx - 1.1, hy, 1.4), spread=0.85); lamp((hx - 3.0, 3.6, 2.6), 40, WARM, 'live', 0.4)
+_beam = [o for o in bpy.data.objects if o not in _had]
+swing(_beam, (hx, hy, hz), (hx - 1.05, hy, hz), (hx, hy, hz + 1.05), UP, speed=3)
+mark('blow', (_bx - 1.0, hy - 0.42, 0.1), (_bx + 1.0, hy - 0.42, 0.1), (_bx + 1.0, hy - 0.42, 2.1), (_bx - 1.0, hy - 0.42, 2.1), color=[1.5, 0.7, 0.25])
 model('industrial_caged_sconce', (S - 0.35, 4.3, 3.0), -1.57, 0.7)
 # ---- wheels on the wall, a bench with tools, plates and rivets in the floor
 import random
@@ -128,6 +146,6 @@ for y in (-6.4, -5.6, 3.6):  # cables from the coils
     pipe([(-9.3, y, 0.06), (-7.3, y + 0.4, 0.06), (-6.9, y + 1.6, 0.06), (-8.3, y + 2.2, 0.06)], 0.05, dark)
 lamp((0, -3, 9), 170, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
-for x, y, z, w in ((4.2, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
+for x, y, z, w in ((2.4, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
     mark('steam', (x - 1.5, y, z), (x + 1.5, y, z), (x + 1.5, y, z + 3.2), (x - 1.5, y, z + 3.2), color=[0.75, 0.78, 0.85], speed=w)
 save('foundry', '/w/rooms')

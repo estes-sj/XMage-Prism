@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { FALL, LOW, smithNow, toastNow } from './smith'
+import { DROP, FALL, hammerNow, LOW, smithNow, toastNow } from './smith'
 
 test('the hammer never jumps, and the work glows when it lands', () => {
   let [last] = smithNow(0)
@@ -22,4 +22,10 @@ test('the guest sips, sets his mug down, and holds it high when something great 
   }
   expect(toastNow(10, 0)[0]).toBeCloseTo(LOW)
   expect(toastNow(10, 1)[0]).toBeGreaterThan(-0.1)
+})
+
+test('the trip hammer waits raised, and falls again and again when something great happens', () => {
+  expect(hammerNow(5.2, 0)[0]).toBeCloseTo(0)
+  const falls = Array.from({ length: 300 }, (_, i) => hammerNow(3 + i / 100, 1)[0]).filter((a, i, all) => a < DROP * 0.95 && !(all[i - 1] < DROP * 0.95))
+  expect(falls.length).toBeGreaterThanOrEqual(2)
 })

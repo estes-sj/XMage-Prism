@@ -36,5 +36,20 @@ export function toastNow(seconds: number, great: number): [number, number] {
   return [LOW * (1 - Math.max(0.8 * sip, ease(great))) + 0.07 * great * Math.sin(seconds * 5), 0]
 }
 
+/** how far the foundry's trip hammer falls from where it is modeled (design/arenas/foundry.py), in radians */
+export const DROP = -0.42
+
+/** one stroke, `s` seconds after it is let go: down at once, a small spring, and slowly up again (1 is down) */
+const stroke = (s: number) => (s < 0.13 ? (s / 0.13) ** 2 : s < 0.4 ? 1 - 0.12 * Math.sin(((s - 0.13) / 0.27) * Math.PI) : s < 1 ? 1 - ease((s - 0.4) / 0.6) : 0)
+
+/** The foundry's hammer: one stroke now and then, and stroke upon stroke when something great happens. */
+export function hammerNow(seconds: number, great: number): [number, number] {
+  const calm = seconds % 13
+  const wild = seconds % 1.05
+  const g = ease(great)
+  const heat = (s: number) => (s < 0.13 ? 0 : Math.exp(-(s - 0.13) * 4))
+  return [DROP * Math.max(stroke(calm), g * stroke(wild)), Math.max(heat(calm), g * heat(wild))]
+}
+
 /** where the arm of a room's `swing` mark is; its speed says whose arm it is */
-export const armNow = (whose: number | undefined, seconds: number, great: number) => (whose === 2 ? toastNow(seconds, great) : smithNow(seconds))
+export const armNow = (whose: number | undefined, seconds: number, great: number) => (whose === 2 ? toastNow(seconds, great) : whose === 3 ? hammerNow(seconds, great) : smithNow(seconds))
