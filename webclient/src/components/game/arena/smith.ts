@@ -1,4 +1,4 @@
-/** The smith of the lava forge: five blows, then he looks at his work. All of it follows from the clock. */
+/** Arms that move in the rooms. The smith of the lava forge: five blows, then he looks at his work. All of it follows from the clock. */
 const BEAT = 1.7
 const BLOWS = 5
 const PAUSE = 4.5
@@ -25,3 +25,16 @@ export function smithNow(seconds: number): [number, number] {
   const v = (u - LANDS) / (1 - LANDS)
   return [FALL + 0.2 * Math.abs(Math.sin(v * Math.PI * 2)) * (1 - v) ** 2, heat]
 }
+
+/** how far a guest's arm is lowered from where it is modeled (design/arenas/guest.py), in radians */
+export const LOW = -0.95
+
+/** The tavern's guest: his mug rests on the table, he takes a sip now and then, and raises it when something great happens. */
+export function toastNow(seconds: number, great: number): [number, number] {
+  const s = seconds % 23
+  const sip = s < 1.2 ? ease(s / 1.2) : s < 2.6 ? 1 : s < 3.8 ? 1 - ease((s - 2.6) / 1.2) : 0
+  return [LOW * (1 - Math.max(0.8 * sip, ease(great))) + 0.07 * great * Math.sin(seconds * 5), 0]
+}
+
+/** where the arm of a room's `swing` mark is; its speed says whose arm it is */
+export const armNow = (whose: number | undefined, seconds: number, great: number) => (whose === 2 ? toastNow(seconds, great) : smithNow(seconds))

@@ -301,7 +301,7 @@ def mark(kind, *points, **more):
 arms = []  # parts that turn by themselves: their things, where they are in the picture
 
 
-def swing(parts, at, x, z, raised):
+def swing(parts, at, x, z, raised, **more):
     """parts that turn around `at` in the plane of x and z: the 2D picture gets them as one of their own (<name>-c.webp)"""
     s = bpy.context.scene
     bpy.context.view_layer.update()
@@ -310,7 +310,7 @@ def swing(parts, at, x, z, raised):
     crop = [min(p.x for p in q) - m, 1 - max(p.y for p in q) - m, max(p.x for p in q) + m, 1 - min(p.y for p in q) + m]
     crop = [round(min(1, max(0, c)), 4) for c in crop]
     arms.append((parts, crop))
-    mark('swing', at, x, z, crop=crop, raised=raised)
+    mark('swing', at, x, z, crop=crop, raised=raised, **more)
 
 
 def candle(at, watts=14, size=0.16):

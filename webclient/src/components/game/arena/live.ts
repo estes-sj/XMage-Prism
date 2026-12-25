@@ -1,6 +1,6 @@
 import { playingNow } from '../../../lib/sound/bard'
 import { KINDS, LIB, markShader } from './looks'
-import { smithNow } from './smith'
+import { armNow } from './smith'
 import { stirNow } from './stir'
 
 /**
@@ -201,7 +201,7 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
         g.uniform3fv(g.getUniformLocation(p, 'omen'), omen)
         g.uniform1fv(g.getUniformLocation(p, 'spell'), spell)
         g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow(seconds))
-        g.uniform2fv(g.getUniformLocation(p, 'smith'), smithNow(seconds))
+        g.uniform2fv(g.getUniformLocation(p, 'smith'), armNow(swing?.speed, seconds, omen[0]))
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)
         g.uniform1i(g.getUniformLocation(p, 'B'), 1)

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { FALL, smithNow } from './smith'
+import { FALL, LOW, smithNow, toastNow } from './smith'
 
 test('the hammer never jumps, and the work glows when it lands', () => {
   let [last] = smithNow(0)
@@ -11,4 +11,15 @@ test('the hammer never jumps, and the work glows when it lands', () => {
   const [angle, heat] = smithNow(1.7 * 0.62 + 0.001)
   expect(angle).toBeCloseTo(FALL, 1)
   expect(heat).toBeGreaterThan(0.95)
+})
+
+test('the guest sips, sets his mug down, and holds it high when something great happens', () => {
+  let [last] = toastNow(0, 0)
+  for (let t = 0; t < 50; t += 0.02) {
+    const [angle] = toastNow(t, 0)
+    expect(Math.abs(angle - last)).toBeLessThan(0.05)
+    last = angle
+  }
+  expect(toastNow(10, 0)[0]).toBeCloseTo(LOW)
+  expect(toastNow(10, 1)[0]).toBeGreaterThan(-0.1)
 })

@@ -1,6 +1,7 @@
 """An adventurers' tavern at night: a great hearth, tables pushed to the walls, casks and a bar."""
 import random
 from bard import bard
+from guest import RAISED, SHOULDER, guest
 from kit import *
 from mathutils import Euler, Matrix
 reset()
@@ -113,7 +114,7 @@ for x, y in ((7.75, 3.4), (8.6, 3.35), (7.7, 2.35), (8.6, 2.25), (7.7, 1.75), (8
     mug(x, y, z)
 light(8.2, 3.2, z); light(8.15, 1.6, z); light(8.45, 0.75, z, 24)
 # a cartwheel laid on a cask: cards and dice
-def wheel(x, y, rad, foods):
+def wheel(x, y, rad, foods, stools=(0, 1, 2)):
     model('wine_barrel_01', (x, y, 0), r.random(), 0.86, tint=(0.75, 0.6, 0.5)); z = 0.88
     tube((x, y, z), rad, 0.05, planks, n=48, bevel=0.01); ring((x, y, z + 0.03), rad, 0.05, iron); ring((x, y, z + 0.055), rad * 0.3, 0.02, iron)
     for i in range(8):
@@ -121,9 +122,16 @@ def wheel(x, y, rad, foods):
     z += 0.07; light(x, y, z)
     for i, f in enumerate(foods):
         a = 0.6 + i * 2.1; (mug(x + rad * 0.6 * math.cos(a), y + rad * 0.6 * math.sin(a), z) if f == 'mug' else dish(x + rad * 0.55 * math.cos(a), y + rad * 0.55 * math.sin(a), z, f, 0.95))
-    for i in range(3):
+    for i in stools:
         a = i * 2.1 - 0.4; stool(x + rad * 1.5 * math.cos(a), y + rad * 1.5 * math.sin(a), a)
-wheel(8.3, -2.3, 0.82, ('mug', 'rolls', 'mug')); wheel(-5.7, 5.0, 0.68, ('mug', 'cheese', 'mug'))
+wheel(8.3, -2.3, 0.82, ('mug', 'rolls', 'mug')); wheel(-5.7, 4.75, 0.68, ('rolls', 'cheese', 'mug'), ())
+# two old friends at it; the one by the hearth raises his mug when something great happens
+for at, turn, look in (((-6.75, 4.6, 0), 1.35, dict(coat=(0.05, 0.13, 0.3), under=(0.25, 0.2, 0.15), hair=(0.42, 0.4, 0.38), long_beard=False, hood=True, raises=False, seed=3)), ((-4.6, 4.6, 0), -math.pi / 2, dict(coat=(0.07, 0.2, 0.07), under=(0.2, 0.13, 0.08), hair=(0.42, 0.13, 0.03), seed=5))):
+    with placed(at, (0, 0, turn), 1.2):
+        stool(0, 0.05, 0.3); _arm = guest(**look)
+_him = Matrix.LocRotScale(Vector((-4.6, 4.6, 0)), Euler((0, 0, -math.pi / 2)), Vector((1.2,) * 3)); _s = Vector(SHOULDER)
+swing(_arm, *(tuple(_him @ q) for q in (_s, _s + Vector((0, -0.3, 0)), _s + Vector((0, 0, 0.3)))), RAISED, speed=2)
+lamp((-4.9, 2.9, 2.7), 45, (1, 0.72, 0.46), 'live', 0.4, 'SPOT', to=(-5.6, 4.6, 1.3), spread=1.1)
 # the slice of a great oak on its own stump, bark all round; a game of chess on it
 x, y = -7.7, -3.5; model('tree_stump_01', (x, y, 0), 0.4, 0.8, tint=(0.7, 0.55, 0.45)); n = 40
 q = [(x + (0.98 + 0.07 * math.sin(i * 0.8) + 0.04 * math.sin(i * 2.3)) * math.cos(i * math.pi / 20), y + (0.98 + 0.07 * math.sin(i * 0.8) + 0.04 * math.sin(i * 2.3)) * math.sin(i * math.pi / 20)) for i in range(n)]

@@ -7,7 +7,7 @@ import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
 import type { Mark } from '../arena/live'
 import { KINDS, LIB, markShader } from '../arena/looks'
-import { smithNow } from '../arena/smith'
+import { armNow } from '../arena/smith'
 import { stirNow } from '../arena/stir'
 
 type P3 = [number, number, number]
@@ -145,7 +145,7 @@ export function markQuads(marks: SolidMark[]) {
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
 const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], omen; uniform float t, beast; uniform vec2 smith; uniform float held; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
+const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
 // the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
   vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 3.14159;
@@ -155,12 +155,12 @@ void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (son
 // a sleeper's head rises and sinks with its breath, and comes up when it wakes: foot, top, cheek, both eyes, the edge of a lid
 void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
   at.y += tall * w * (.02 * (.5 + .5 * sin(t * .9)) + .09 * omen.x); at.z += tall * .1 * omen.x * w; }
-// the smith's arm, held up in the model, turns around his shoulder: the shoulder, a step to the side, one up
-void swing() { vec3 X = bard[1] - bard[0], Z = bard[2] - bard[0], d = at - bard[0]; float s = dot(X, X); vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
+// an arm, held up in the model, turns around its shoulder: the shoulder, a step to the side, one up
+void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
   if (length(p) > .385 && (along < 0. || along > 2.3 || abs(off) > .5 || abs(p.z) > .5)) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
 // a sleeper's flank swells as it breathes: foot, top, one end
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
-void main() { at = was = lo + position * size; if (beast > 2.5) nap(); else if (beast > 1.5) swing(); else if (beast > .5) sleep(); else play(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
+void main() { at = was = lo + position * size; if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
 void main() { ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
@@ -184,9 +184,11 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
   const live = useLive()
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
-    const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap')
+    const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'nap')
+    const arm = head.marks.find((m) => m.kind === 'swing')
+    const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'swing' ? 2 : bard?.kind === 'nap' ? 3 : 0 }, smith: { value: new Vector2() }, held: { value: bard?.raised ?? 0 }, bard: { value: Array.from({ length: 6 }, (_, i) => new Vector3(...(bard?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y)) },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 6) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })
@@ -194,7 +196,7 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
       glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
     })
-    return { uniforms, walls, marks, quads: markQuads(head.marks) }
+    return { uniforms, walls, marks, arm, quads: markQuads(head.marks) }
   }, [head, steady, moving])
   useEffect(() => () => (made.walls.dispose(), made.marks.dispose(), made.quads.dispose()), [made])
   useEffect(() => {
@@ -211,7 +213,7 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
     u.song.value.fromArray(live && !u.beast.value && u.bard.value[1].y > 0 ? playingNow() : [0, 0, 0])
     u.omen.value.fromArray(omen)
     u.spell.value = spell
-    if (live) u.smith.value.fromArray(smithNow(performance.now() / 1000))
+    if (live) u.smith.value.fromArray(armNow(made.arm?.speed, performance.now() / 1000, omen[0]))
     u.flare.value = flare
     u.zap.value = zap
     u.wash.value.set(wash[0], wash[1], wash[2])
