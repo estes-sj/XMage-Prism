@@ -3,7 +3,7 @@ import { useStore } from '../../state/store'
 import { Modal } from '../../components/game/Modal'
 import { PROTOCOL_VERSION } from '../../protocol/messages'
 import { MAX_IMAGES, toPicture, type Picture } from '../../lib/feedbackImages'
-import { COFFEE_URL, useDocsUrl } from '../../lib/useDocs'
+import { COFFEE_URL, FAN_NOTICE, useDocsUrl } from '../../lib/useDocs'
 import { CHANGES } from '../../changelog'
 import { imageCandidates } from '../../images/resolver'
 import type { Card } from '../../protocol/messages'
@@ -54,7 +54,10 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         </a>
       </p>
       <p className="muted small-text">{DEVS} and hundreds of other developers, see github.com/magefree/mage/graphs/contributors.</p>
-      <p className="muted small-text">Card images from Scryfall. Magic: The Gathering is © Wizards of the Coast; this project is not affiliated with them.</p>
+      <p className="muted small-text">Card images from Scryfall. {FAN_NOTICE}</p>
+      <p className="small-text">
+        <a href="#/terms">Terms of use and licenses</a> · <a href="#/privacy">Privacy</a>
+      </p>
     </Modal>
   )
 }

@@ -93,12 +93,20 @@ interface DecksStore {
 const rpc = <T,>(type: string, payload?: Record<string, unknown>) => useStore.getState().rpc<T>(type, payload)
 const onServer = () => useStore.getState().registered
 
+/** the account whose decks are shown, empty for this browser's */
+let shown = ''
+
 export const useDecks = create<DecksStore>((set, get) => ({
   decks: readLocal(),
   local: [],
   async refresh() {
-    if (!onServer()) return set({ decks: readLocal(), local: [] })
+    const who = onServer() ? useStore.getState().username : ''
+    // someone else signed in: no list at all until theirs is here, rather than another's
+    if (who && who !== shown) set({ decks: [], local: [] })
+    shown = who
+    if (!who) return set({ decks: readLocal(), local: [] })
     const { decks } = await rpc<{ decks: SavedDeck[] }>('savedDecks')
+    if (shown !== who) return
     set({ decks, local: toOffer(readLocal(), decks, readCopied()) })
   },
   async save(deck, oldName = '') {

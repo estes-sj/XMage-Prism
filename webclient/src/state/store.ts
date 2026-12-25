@@ -217,6 +217,7 @@ interface Store {
   /** a new password for this name; every other browser is signed out */
   changePassword: (password: string, newPassword: string) => Promise<void>
   signOutElsewhere: () => Promise<void>
+  deleteAccount: (password: string) => Promise<void>
   resetPassword: (url: string, username: string, code: string, newPassword: string) => Promise<boolean>
   disconnect: () => void
   clearError: () => void
@@ -1153,6 +1154,12 @@ let reactionKey = 0
       loginPassword = newPassword
       keepSignIn(username, reply.signInToken)
       set({ recoveryCode: reply.recoveryCode })
+    },
+
+    async deleteAccount(password) {
+      await client.call('accountDelete', { password })
+      get().disconnect()
+      set({ notice: { ok: true, text: 'Your account is deleted.', at: Date.now() } })
     },
 
     async signOutElsewhere() {

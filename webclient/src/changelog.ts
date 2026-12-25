@@ -24,6 +24,19 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-25',
+    items: [
+      feature('Delete your account and all the server keeps under your name: Settings, Account'),
+      feature('Download my data, in the same place, gives you all of it as a file'),
+      feature('Terms of use and a Privacy page, linked on the sign-in screen and in About: what is kept, why and for how long'),
+      feature('The licenses of the fonts, of XMage and of every library in the page can be read from the Terms'),
+      fix('On a laptop screen “Select attackers” is written out, and on a phone a card without its picture yet shows its name once'),
+      fix('With large text, the board layouts and the account buttons in Settings show all their words on a phone, and the buttons over the table stay on an upright tablet'),
+      feature('A top card played revealed (Oracle of Mul Daya, Courser of Kruphix) lies face up on the library, and you play it from there'),
+    ],
+  },
+  {
     version: '0.9.4',
     date: '2026-12-24',
     highlights: [
@@ -35,6 +48,7 @@ export const CHANGES: Version[] = [
       feature('Each computer opponent can get a random deck with the colors and size you pick, in its own row of the computer settings'),
       fix('A random deck for the computer follows the Highlander formats: 100 different cards, or 60 in the Australian one. Before, the game could not start'),
       fix('A 100-card Highlander deck with a legendary creature is accepted: one card was taken for a commander and the deck was called too small'),
+      fix('Sign in and your account’s decks are on the Play page at once. Before, it showed the decks of that browser until you opened the Decks page'),
       feature('Your settings are kept in your account: sign in on any browser and your table looks and plays as you left it, without the first-time setup. Card sizes, the board layout and the sound are kept apart for touch screens and computers. What this browser has moves into your account the first time you sign in'),
       feature('A tip while a game loads: keys, playmats, decks and more, picked for your device and for a guest or an account. It stays five seconds, or press Go to the table. Settings, Comfort turns the tips off'),
       feature('New pictures and sounds at the table: taking control of a permanent, scry and surveil, searching your library for a card, the Ring, a planeswalker’s ultimate, falling to 5 life or less, proliferate, storm, and a spacecraft that is charged.'),

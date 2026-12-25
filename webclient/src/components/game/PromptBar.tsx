@@ -357,7 +357,7 @@ export function PromptBar() {
             {/* Done finishes declaring attackers or blockers; any other plain select is a pass */}
             {primary(optionIds(shown, 'possibleAttackers').length || optionIds(shown, 'possibleBlockers').length ? 'Done' : 'Pass priority', 'done', () => void answerBoolean(true), '↵ ␣')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
-            {e.specialButton === 'All attack' && <span className="prompt-hint">Shift-click a pile to send all of it</span>}
+            {e.specialButton === 'All attack' && <span className="prompt-hint pile-hint">Shift-click a pile to send all of it</span>}
           </>
         )}
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 interface ServerConfig {
   docsUrl?: string
   notice?: string
+  contact?: string
   hostedUrl?: string
   remoteServers?: { name: string; host: string; port: number }[]
   remoteCustom?: boolean
@@ -45,6 +46,10 @@ function loadConfig(): Promise<ServerConfig> {
 /** The project's tip jar, linked on the login page and in About. */
 export const COFFEE_URL = 'https://buymeacoffee.com/samuelestem'
 
+/** The words Wizards' Fan Content Policy asks for. */
+export const FAN_NOTICE =
+  'XMage Prism is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.'
+
 /** Where the documentation is: the server's DOCS_URL, else the project's docs site. */
 const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || DOCS)
 
@@ -59,6 +64,19 @@ export function useLobbyNotice(): string {
     }
   }, [])
   return notice
+}
+
+/** The server's SERVER_CONTACT: who runs it and how to reach them, empty when it does not say. */
+export function useContact(): string {
+  const [contact, setContact] = useState('')
+  useEffect(() => {
+    let live = true
+    void loadConfig().then((c) => live && setContact(c.contact ?? ''))
+    return () => {
+      live = false
+    }
+  }, [])
+  return contact
 }
 
 /** The Cloudflare Turnstile site key registering needs, empty when the server does not check, null until the config is read. */

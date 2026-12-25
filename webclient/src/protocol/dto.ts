@@ -438,6 +438,8 @@ export interface Player {
     human: boolean;
     life: number;
     libraryCount: number;
+    /** the top card of the library while it is played revealed (Oracle of Mul Daya) */
+    topCard?: Card | null;
     handCount: number;
     active: boolean;
     hasPriority: boolean;

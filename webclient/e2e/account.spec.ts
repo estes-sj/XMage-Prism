@@ -73,6 +73,43 @@ test('a registered name resets its password with the recovery code, which works 
   await expect(page.getByRole('alert')).toContainText('do not match')
 })
 
+test('a player downloads their data and deletes the account, and the name is free', async ({ page }) => {
+  const name = uniqueName('del')
+  await register(page, name, 'first-password')
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings').getByRole('button', { name: 'Account', exact: true }).click()
+  const file = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download my data' }).click()
+  const text = await (await file).createReadStream().then(async (s) => (await s.toArray()).join(''))
+  expect(JSON.parse(text)).toMatchObject({ name, decks: [], friends: { friends: [] } })
+
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  const dialog = page.getByTestId('delete-account')
+  await dialog.getByLabel('Password').fill('not-my-password')
+  await dialog.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Wrong password')
+  await dialog.getByLabel('Password').fill('first-password')
+  await dialog.getByRole('button', { name: 'Delete my account' }).click()
+  await expect(page.getByTestId('notice')).toContainText('deleted')
+
+  // the name is free: it can be registered again, and is a new account
+  await register(page, name, 'other-password')
+})
+
+test('the terms and the privacy page open without signing in', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('agree').getByRole('link', { name: 'Terms' }).click()
+  await expect(page.getByRole('heading', { name: 'Terms of use' })).toBeVisible()
+  for (const link of ['licenses of XMage Prism and XMage', 'libraries in this page', 'fonts']) {
+    const file = await page.request.get((await page.getByRole('link', { name: link }).getAttribute('href'))!)
+    expect(await file.text()).toContain('Copyright')
+  }
+  await page.getByRole('link', { name: 'Privacy', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible()
+})
+
 test('a signed in player changes the password and asks for a new code', async ({ page }) => {
   const name = uniqueName('chg')
   const code = await register(page, name, 'first-password')
@@ -154,6 +191,8 @@ test('decks made as a guest come along when the name is registered, and follow i
   await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
   await expect(page.getByTestId('decks-offer')).toHaveCount(0)
 
+  const mine = await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.decks.v2')!)[0].name as string)
+
   // a second account made in this browser gets them too
   await signOut(page)
   await register(page, uniqueName('sec'), 'goblin-king-1')
@@ -171,7 +210,18 @@ test('decks made as a guest come along when the name is registered, and follow i
     await pw.fill('goblin-king-1')
     await p.getByRole('button', { name: 'Enter the lobby' }).click()
   }
+  await p.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Left here', text: '4 Lightning Bolt\n56 Mountain', cards: 60, updated: 1 }]))
+    // as players have it: a deck chosen, and the list to paste into closed (the other tests start with it open)
+    localStorage.setItem('xmage.deckText', '60 Mountain')
+    localStorage.setItem('xmage.editList', '0')
+  })
+  const chip = (deck: string) => p.locator(`.deck-chip[title="${deck}"]`)
   await signIn(name)
+  // on the page that opens, not only after a look at the Decks page: the account's decks, none that lie in this browser
+  await expect(chip(mine)).toBeVisible()
+  await expect(chip('Left here')).toHaveCount(0)
   await decksPage(p)
   await expect(p.getByTestId('deck-store')).toContainText('1/50 saved on the server')
   await signOut(p)
@@ -179,6 +229,8 @@ test('decks made as a guest come along when the name is registered, and follow i
   // a password for a name nobody registered lets you in as a guest, and says so
   await signIn(uniqueName('nob'))
   await expect(p.getByText(/Nobody has registered/)).toBeVisible()
+  await expect(chip('Left here')).toBeVisible()
+  await expect(chip(mine)).toHaveCount(0)
   await other.close()
 })
 

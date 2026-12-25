@@ -120,7 +120,7 @@ These follow the same pattern. Their payloads are the records in `Dto.java`, and
 
 | Area | Commands |
 |---|---|
-| Accounts | `resetPassword` (name, recovery code, new password), `changePassword`, `newRecoveryCode`, `signOut`, `signOutElsewhere` (ends every other sign-in of the name). `connect`, `register` (by a signed-in guest, for their own name) and `changePassword` take `stay: true` and answer with a `signInToken`; `connect` takes it in place of the password and answers with the next one |
+| Accounts | `resetPassword` (name, recovery code, new password), `changePassword`, `newRecoveryCode`, `signOut`, `signOutElsewhere` (ends every other sign-in of the name). `connect`, `register` (by a signed-in guest, for their own name) and `changePassword` take `stay: true` and answer with a `signInToken`; `connect` takes it in place of the password and answers with the next one. `accountData` answers with all that is kept under the name, `accountDelete` (`password`) deletes it with the account; refused at a table |
 | Settings | `setSettings` (the skip and stop settings, sent again after a reconnect), `accountSettingsPut` (`changes` to a registered player's page settings, in the parts `ui`, `engine`, `touch` and `mouse`; the reply to `connect` has them all as `accountSettings`) |
 | Lobby | `chatFindByRoom`, `chatLeave`, `roomUsers`, `serverMessages`, `finishedMatches`, `swapSeats`, `watchTable`, `gameWatchStart`, `gameWatchStop` |
 | Decks | `deckLegality` (every deck type), `deckBracket` (the Commander bracket of a list), `deckExport`, `deckGenerate`, `deckSave` and `deckSubmit` (sideboarding), `cardSearch`, `cardSets`, `cardPrints`, `tokenPrints`, `cardSuggest` (a replacement for a card XMage lacks, needs `OPENAI_API_KEY`) |

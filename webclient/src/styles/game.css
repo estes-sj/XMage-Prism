@@ -33,7 +33,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   .topbar .demo-note .small-text,
   .topbar .turn .step {
     display: none;

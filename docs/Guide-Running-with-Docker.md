@@ -96,6 +96,7 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `TRUSTED_PROXIES` | Your own proxies (nginx, cloudflared) as the server sees them, comma separated. Only they may name the player's address with `CF-Connecting-IP` or `X-Forwarded-For`, and only they skip the person check when they send neither. Empty: any private address, which is fine unless other machines on your LAN can reach the port |
 | `DOCS_URL` | Where the Documentation links go, this documentation site when unset |
 | `LOBBY_NOTICE` | A line shown above the lobby for everyone, for example `IP whitelist is enabled`. Nothing when unset |
+| `SERVER_CONTACT` | Who runs this server and how to reach them, for example `Jane Doe, privacy@example.org`. Shown to everyone on the Terms and Privacy pages. Without it, those pages point to **Send feedback** |
 | `HOSTED_URL` | Another XMage Prism the sign-in page offers as a choice, for example `https://prism.example.org`. Choosing it opens that site |
 | `REMOTE_SERVERS` | Other XMage servers players may sign in on through this one, as `Name=host:port,Name=host:port`. Unset: the public beta server and XDHS. `none` offers no other server |
 | `REMOTE_CUSTOM` | `true` lets players type the address of any other public XMage server. Addresses on this machine or a private network are always refused |
@@ -104,6 +105,16 @@ ignores `.env`, so secrets stay out of the repository. Every setting is optional
 | `BOT_KEYS` | Keys that outside computer players sign in with, comma separated. Empty: no outside bots |
 | `MAX_AI_PLAYERS` | Computer players across all tables. 7 for each GB of `XMAGE_HEAP` when unset, so 28 at `4g` |
 | `ALERT_WEBHOOK` | A Discord webhook that is told when the game or computer limit refuses someone, once per limit every 15 minutes. Off when unset |
+
+## Terms, privacy and your players' data
+
+The sign-in page links `#/terms` and `#/privacy`. They describe what this software keeps and are written for whoever
+runs it, so read them before you open a server to others: the law where you live may ask for more, and the text is no
+legal advice. Set `SERVER_CONTACT`. If you change what is stored or sent, or your proxy keeps logs for long, change
+`webclient/src/screens/Legal.tsx` too.
+
+A player deletes their account, or downloads its data, under **Settings, Account**. This does not reach backups, logs, or
+feedback already posted to Discord: delete those by hand when a player asks.
 
 ## Signing in on other servers
 

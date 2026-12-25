@@ -42,3 +42,21 @@ test('two registered players become friends, one invites the other to a table, a
   await expect(other.getByTestId('friend')).toHaveCount(0)
   await expect(page.getByTestId('friend')).toHaveCount(0)
 })
+
+test('a player who deletes the account is gone from the friends of others', async ({ page, browser }) => {
+  const [ann, bob] = [uniqueName('an'), uniqueName('bo')]
+  const other = await (await browser.newContext()).newPage()
+  await register(page, ann)
+  await register(other, bob)
+  await page.getByLabel('Add a friend by name').fill(bob)
+  await page.getByTestId('friends').getByRole('button', { name: 'Ask' }).click()
+  await other.getByTestId('friend-ask').getByRole('button', { name: 'Accept' }).click()
+  await expect(other.getByTestId('friend').filter({ hasText: ann })).toBeVisible()
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('settings').getByRole('button', { name: 'Account', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  await page.getByTestId('delete-account').getByLabel('Password').fill('first-password')
+  await page.getByTestId('delete-account').getByRole('button', { name: 'Delete my account' }).click()
+  await expect(page.getByTestId('notice')).toContainText('deleted')
+  await expect(other.getByTestId('friend')).toHaveCount(0)
+})

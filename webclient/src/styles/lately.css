@@ -172,9 +172,9 @@
 .setup-hand.open:hover {
   height: 94px;
 }
-/* the five layouts in one row: their names and pictures, the words are on the Board page */
+/* the five layouts, in one row where they fit: their names and pictures, the words are on the Board page */
 .basics .layout-picks {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(76px * var(--text-size, 1)), 1fr));
 }
 .basics .layout-pick small {
   display: none;
@@ -189,9 +189,6 @@
   }
 }
 @media (max-width: 600px) {
-  .basics .layout-picks {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   /* the name over its control, which gets the whole width */
   .basics .slider {
     display: grid;

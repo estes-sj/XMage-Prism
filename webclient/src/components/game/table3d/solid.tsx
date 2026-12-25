@@ -113,7 +113,8 @@ export function markQuads(marks: SolidMark[]) {
 }
 
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
-const CLEAR_VIEW = 'if (far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
+// (the floor never does)
+const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
 const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size; in vec3 position; in vec2 uv; out vec2 u; out vec3 at; out float far;
 void main() { at = lo + position * size; u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at; in float far; out vec4 o; uniform float arcs, reach;
@@ -121,9 +122,11 @@ void main() { ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
   vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k), c = a + b; float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1.); }`
-const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit;
+const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach;
 in vec3 position; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
 void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
+  // no flame without its candle, see CLEAR_VIEW
+  if (-(viewMatrix * p).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // upright from the side, and leaning back a little toward a camera above it
   vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55));
   p.xyz += (side * off.x + up * off.y) * unit; gl_Position = projectionMatrix * viewMatrix * p; gl_Position.z -= .0006 * gl_Position.w; }`

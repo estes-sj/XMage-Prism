@@ -12,6 +12,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Who a registered player is friends with, one JSON file per name under saved/friends. Both must say yes, either can
@@ -94,6 +95,35 @@ final class FriendStore {
             }
         }
         return were;
+    }
+
+    /** Takes the name off everyone's list, their open requests too, and returns who had it. */
+    static synchronized List<String> forget(String user) throws IOException {
+        List<String> had = new ArrayList<>();
+        if (!Files.isDirectory(dir)) {
+            return had;
+        }
+        List<Path> files;
+        try (Stream<Path> all = Files.list(dir)) {
+            files = all.filter(f -> f.getFileName().toString().endsWith(".json")).toList();
+        }
+        for (Path f : files) {
+            String other = NameFiles.nameOf(f);
+            if (other.isEmpty() || other.equals(user)) {
+                continue;
+            }
+            Dto.Friends list;
+            try {
+                list = of(other);
+            } catch (IllegalArgumentException e) {
+                continue; // someone else's damaged file must not keep this account
+            }
+            if (list.friends().remove(user) | list.asks().remove(user)) {
+                write(other, list);
+                had.add(other);
+            }
+        }
+        return had;
     }
 
     private static void write(String user, Dto.Friends list) throws IOException {

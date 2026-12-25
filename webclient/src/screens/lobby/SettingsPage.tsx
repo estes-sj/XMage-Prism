@@ -4,6 +4,7 @@ import { Pill, isBack, viewSwap } from '../../lib/viewSwap'
 import { BasicsSection, BoardSection, ComfortSection, GameSection, LookSection, MotionSoundSection, StepsSection } from '../../components/settings/Sections'
 import { KeyGroups } from '../../components/game/ShortcutsHelp'
 import { useStore } from '../../state/store'
+import { DeleteAccountDialog } from '../Account'
 import { useDecks } from '../../lib/savedDecks'
 import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type UiSettings } from '../../lib/useSettings'
 import { avatarFor, avatarUrl } from '../../lib/looks'
@@ -16,6 +17,15 @@ function AccountSection({ onAccount }: { onAccount?: () => void }) {
   const avatar = useSettings((s) => s.ui.avatar)
   const { decks, local, upload } = useDecks()
   const [problem, setProblem] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const download = async () => {
+    const { data } = await useStore.getState().rpc<{ data: unknown }>('accountData')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    link.download = `xmage-prism-${username}.json`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
   return (
     <div className="account-page">
       <h3>Your name</h3>
@@ -48,7 +58,18 @@ function AccountSection({ onAccount }: { onAccount?: () => void }) {
             </>
           )}
         </span>
+        {registered && (
+          <>
+            <span>Your data</span>
+            <button onClick={() => void download().then(() => setProblem(null), (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)))}>Download my data</button>
+            <span>Leave for good</span>
+            <button onClick={() => setDeleting(true)}>
+              Delete my account…
+            </button>
+          </>
+        )}
       </div>
+      {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
       {problem && <div className="bad small-text">{problem}</div>}
     </div>
   )

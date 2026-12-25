@@ -227,7 +227,7 @@ const CardsIcon = () => (
   </svg>
 )
 
-const TITLES = { deck: 'Deck list', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
+const TITLES = { deck: 'Deck list', library: 'Top of the library', hand: 'Hand', graveyard: 'Graveyard', sideboard: 'Sideboard', exile: 'Exile', command: 'Command zone', revealed: 'Revealed', lookedAt: 'Looked at', exileZone: 'Exile' }
 
 /** A zone's cards laid out large enough to read. Opened from the counts on a player's panel or with a key. */
 export function ZoneViewer() {
@@ -246,6 +246,9 @@ export function ZoneViewer() {
   switch (zone.zone) {
     case 'graveyard':
       cards = player?.graveyard ?? []
+      break
+    case 'library':
+      cards = player?.topCard ? [player.topCard] : []
       break
     case 'sideboard':
       cards = player?.sideboard ?? []

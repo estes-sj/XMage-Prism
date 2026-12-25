@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FAN_NOTICE } from '../lib/useDocs'
 import { Modal } from '../components/game/Modal'
 
 const glob = {
@@ -46,8 +47,7 @@ export function Gallery() {
         </section>
       ))}
       <p className="muted small-text">
-        Card images from Scryfall. Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used
-        are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+        Card images from Scryfall. {FAN_NOTICE}
       </p>
       {open !== null && all[open] && (
         // the shared dialog: Escape and Close shut it, the focus goes back to the thumbnail

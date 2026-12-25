@@ -633,6 +633,11 @@ hand:Human:Craterhoof Behemoth:1
 hand:Human:Raise Dead:1
 battlefield:Computer:Sphinx of the Steel Wind:1
 
+// The top card of the library lies face up and is played from there (webclient/e2e/cheat-top-card.spec.ts)
+[top-card]
+battlefield:Human:Oracle of Mul Daya:1
+library:Human:Forest:1
+
 // Twenty fights at once, the forecast against the engine (webclient/e2e/cheat-plan8b-combat.spec.ts)
 [t8b-fights]
 battlefield:Human:Fervor:1

@@ -138,7 +138,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
     return out
   }, [everyone, player.name])
 
-  const zone = (z: 'graveyard' | 'exile' | 'command') => () => openZone({ playerId: player.id, zone: z })
+  const zone = (z: 'library' | 'graveyard' | 'exile' | 'command') => () => openZone({ playerId: player.id, zone: z })
   // a hand shared with you or played revealed (Zur's Weirding) opens from its count
   const hand = useStore((s) => (s.game?.state && !player.you ? knownHand({ revealed: s.game.shown?.revealed ?? s.game.state.revealed, otherHands: s.game.state.otherHands }, player) : null))
   /** a card in a zone that can be cast or activated from there now, such as Gravecrawler with a Zombie in play */
@@ -275,9 +275,15 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
             <ZoneHand /> {player.handCount}
           </span>
         )}
-        <span className="chip" title="Library" data-zone="library">
-          <ZoneLibrary /> {player.libraryCount}
-        </span>
+        {player.topCard ? (
+          <button className={`chip action ${hint(usable([player.topCard]))}`} title={`Library, top card revealed: ${player.topCard.name}${usable([player.topCard]) ? ', can be played from here' : ''}`} onClick={(e) => { e.stopPropagation(); zone('library')() }} data-testid="library-chip" data-zone="library">
+            <ZoneLibrary /> {player.libraryCount}
+          </button>
+        ) : (
+          <span className="chip" title="Library" data-zone="library">
+            <ZoneLibrary /> {player.libraryCount}
+          </span>
+        )}
         <button className={`chip action ${hint(usable(player.graveyard))} ${picks(player.graveyard) ? 'pick' : ''}`} title={picks(player.graveyard) ? `Graveyard, ${picks(player.graveyard)} to pick from here` : usable(player.graveyard) ? `Graveyard, ${usable(player.graveyard)} can be played from here` : `Graveyard, card types: ${typeCounts(player.graveyard)}`} onClick={(e) => { e.stopPropagation(); zone('graveyard')() }} data-testid="graveyard-chip" data-zone="graveyard">
           <ZoneGrave /> {player.graveyard.length}
         </button>
