@@ -3,7 +3,9 @@ import { useStore } from '../../state/store'
 import { useElementSize } from '../../lib/useElementSize'
 import { plain } from '../../lib/richText'
 import type { Prompt } from '../../protocol/messages'
+import { motionOn, useFx } from '../../lib/fx/useFx'
 import { CardTile } from '../CardTile'
+import { rememberOpening } from './fx/where'
 
 /** The two questions before the first turn, which get the table instead of a line in the bar. */
 export function openingKind(prompt: Prompt | null | undefined): 'hand' | 'start' | null {
@@ -47,6 +49,14 @@ export function Opening() {
   }
 
   const hand = state.hand
+  const you = state.players.find((p) => p.you)
+  // its cards leave from where they are now: down to the hand, or back to the library
+  const answer = (mulligan: boolean) => {
+    const ids = hand.map((c) => c.id)
+    rememberOpening(ids)
+    void answerBoolean(mulligan)
+    if (!mulligan && you && motionOn()) useFx.getState().push([{ kind: 'draw', playerId: you.id, ids, count: ids.length, opening: 'keep' }])
+  }
   const lands = hand.filter((c) => c.types.includes('Land')).length
   const message = plain(game.prompt.event.message ?? '')
   const fewer = /down to (\d+)/.exec(message)?.[1]
@@ -70,10 +80,10 @@ export function Opening() {
           </div>
         )}
         <div className="opening-answers">
-          <button className="primary" onClick={() => void answerBoolean(false)} data-testid="ask-right">
+          <button className="primary" onClick={() => answer(false)} data-testid="ask-right">
             Keep
           </button>
-          <button onClick={() => void answerBoolean(true)} data-testid="ask-left">
+          <button onClick={() => answer(true)} data-testid="ask-left">
             {fewer ? `Mulligan to ${fewer}` : /for free/i.test(message) ? 'Mulligan, free' : 'Mulligan'}
           </button>
         </div>

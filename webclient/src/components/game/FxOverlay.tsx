@@ -19,14 +19,14 @@ import { shakeFor } from '../../lib/fx/shake'
 import { conjureBeat, wipeAsBeat, wipeBeat } from './fx/table'
 import { CLASHES, cascadeBeat, crewBeat, endingBeat, fightBeat, playerCounterBeat, sigilBeat, styleBeat, wheelBeat, type Ending } from './fx/deeds'
 import { characterBeat, characterOf, chargeBeat } from './fx/arrivals'
-import { cardAt, handAt, playerAt, spotOf, stackAt, zoneAt, type Spot } from './fx/where'
+import { cardAt, handAt, playerAt, spotOf, stackAt, zoneAt, type Spot, openingShows } from './fx/where'
 import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { entranceBeat, finalBlowBeat, pointBeat } from './fx/moments'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
-import { dealBeat, mulliganBeat, untapBeat } from './fx/opening'
+import { dealBeat, keepBeat, mulliganBeat, untapBeat } from './fx/opening'
 import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
 import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, frostBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
@@ -469,11 +469,16 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     case 'draw': {
       if (!e.opening || !e.ids.length) break
+      if (e.opening === 'keep') {
+        if (!out.busy) addBeat(keepBeat(e.ids, k), k)
+        return true
+      }
       // the opening circle deals the hand when it ends: not under it as well
       if (e.opening === 'deal' && !introDeals.has(e) && (document.querySelector('.game-intro:not([data-done])') || e.ids.every((id) => introDealt.has(id)))) return true
-      // the opening hand is dealt on both views, instead of drawn: wait for the hand to show the new cards
-      if (!e.ids.every((id) => document.querySelector(`.hand [data-card-id="${CSS.escape(id)}"]`)) && age < WAIT_MS) return false
-      if (!out.busy) addBeat(dealBeat(e.playerId, e.ids, e.opening === 'redeal' ? 0.8 : 0, k), k)
+      // the opening hand is dealt on both views, instead of drawn: into the window that asks about it, which opens a
+      // moment later, or into the hand when nothing is asked
+      if (!openingShows(e.ids) && age < 2 * WAIT_MS) return false
+      if (!out.busy) addBeat(dealBeat(e.playerId, e.ids, e.opening === 'redeal' ? Math.max(0, 0.8 - age / 1000) : 0, k), k)
       return true
     }
     case 'mill':

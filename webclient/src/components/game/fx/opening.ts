@@ -1,7 +1,7 @@
 import { eIO, eOut, lerp, pr } from '../intro/kit'
 import type { Beat } from './runner'
 import { cardBack, cardPicture, glow, glowText, pilePulse } from './paint'
-import { cardAt, pictureOf, spotOf, zoneAt, type Spot } from './where'
+import { cardAt, handCard, openedAt, pictureOf, spotOf, zoneAt, type Spot } from './where'
 
 type Pt = { x: number; y: number }
 const arc = (a: Pt, b: Pt, k: number, lift: number): Pt => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(Math.PI * k) * lift })
@@ -20,11 +20,10 @@ function card(g: CanvasRenderingContext2D, p: Pt, w: number, h: number, turn: nu
   g.restore()
 }
 
-const handCard = (id: string) => document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`)
 
 /**
- * Your opening hand dealt: one card after another flies off the library to its place in the hand, turning face up as
- * it lands, where the real card then shows. `after` seconds first (the old hand going back after a mulligan).
+ * Your opening hand dealt: one card after another flies off the library to its place in the hand (or in the window
+ * that asks whether to keep it), turning face up as it lands, where the real card then shows. `after` seconds first (the old hand going back after a mulligan).
  */
 export function dealBeat(playerId: string, ids: string[], after: number, k: number): Beat {
   const els = ids.slice(0, 10).map(handCard)
@@ -43,6 +42,31 @@ export function dealBeat(playerId: string, ids: string[], after: number, k: numb
         const fly = eOut(u)
         const w = lerp(to.w * 0.6, to.w, fly)
         card(g, arc(from, to, fly, 60), w, w * (to.h / to.w), pr(u, 0.55, 0.95), pictureOf(el), true, (1 - fly) * -0.25, playerId)
+      })
+    },
+  }
+}
+
+/** the hand you keep: its cards glide from the window that asked down to their places in the hand */
+export function keepBeat(ids: string[], k: number): Beat {
+  const cards = ids.flatMap((id) => {
+    const at = openedAt.get(id)
+    const el = handCard(id)
+    return at && el ? [{ ...at, el }] : []
+  })
+  const GLIDE = 0.42
+  cards.forEach(({ el }, i) => el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.98 }, { opacity: 1 }], { duration: (i * 0.03 + GLIDE) * 1000 * k }))
+  return {
+    name: `keep ${cards.length}`,
+    dur: GLIDE + cards.length * 0.03 + 0.05,
+    draw(g, t) {
+      cards.forEach(({ spot, img, el }, i) => {
+        const u = Math.max(0, (t - i * 0.03) / GLIDE)
+        if (!el.isConnected || u >= 1) return
+        const to = spotOf(el.getBoundingClientRect())
+        const p = eIO(u)
+        const w = lerp(spot.w, to.w, p)
+        cardPicture(g, { x: lerp(spot.x, to.x, p), y: lerp(spot.y, to.y, p), w, h: w * (spot.h / spot.w) }, img, 0, 1)
       })
     },
   }

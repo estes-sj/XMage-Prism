@@ -333,6 +333,10 @@ describe('diffGame', () => {
     const events = diffGame(opening, redealt)
     expect(events).toContainEqual({ kind: 'mulligan', playerId: me.id, was: opening.hand.map((c) => c.id) })
     expect(events).toContainEqual({ kind: 'draw', playerId: me.id, ids: redealt.hand.map((c) => c.id), count: redealt.hand.length, opening: 'redeal' })
+    // a card that is dealt again went back like the others
+    const again = { ...redealt, hand: [opening.hand[0], ...redealt.hand.slice(1)] }
+    expect(diffGame(opening, again)).toContainEqual({ kind: 'mulligan', playerId: me.id, was: opening.hand.map((c) => c.id) })
+    expect(diffGame(opening, again)).toContainEqual(expect.objectContaining({ kind: 'draw', opening: 'redeal', ids: again.hand.map((c) => c.id) }))
     // once the game is under way a hand that changes is no mulligan
     const later = clone(base)
     later.hand = later.hand.slice(1)

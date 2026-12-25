@@ -60,8 +60,8 @@ export type FxEvent =
    * (the graveyard or exile of `owner`)
    */
   | { kind: 'resolve'; id: string; card: Card; look: Look; mass: boolean; targets: string[]; to: 'graveyard' | 'exile' | 'other'; owner: string | null }
-  /** cards drawn: for you the new cards in hand, for others only how many; your opening hand is `deal`t (`redeal` after a mulligan in the same update) */
-  | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal'; tutor?: boolean }
+  /** cards drawn: for you the new cards in hand, for others only how many; your opening hand is `deal`t (`redeal` after a mulligan in the same update), and `keep` once you keep it */
+  | { kind: 'draw'; playerId: string; ids: string[]; count: number; opening?: 'deal' | 'redeal' | 'keep'; tutor?: boolean }
   /** your hand went back to the library for a mulligan: the ids it had */
   | { kind: 'mulligan'; playerId: string; was: string[] }
   /**
@@ -284,9 +284,13 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     // dealt, with the library as big as before when both happen in one update
     const opening = p.you && !next.players.some((o) => o.id === next.activePlayerId)
     const had = new Set(prev.hand.map((c) => c.id))
-    const ids = p.you && (taken || opening) ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
+    const dealt = p.you && (taken || opening) ? next.hand.filter((c) => !had.has(c.id)).map((c) => c.id) : []
+    const gone = opening ? prev.hand.filter((c) => !next.hand.some((n) => n.id === c.id)).map((c) => c.id) : []
+    // a mulligan sends all of them back, also one that is dealt again
+    const redealt = gone.length > 0 && dealt.length > 0
+    const back = redealt ? prev.hand.map((c) => c.id) : gone
+    const ids = redealt ? next.hand.map((c) => c.id) : dealt
     const count = p.you ? ids.length : Math.min(taken, p.handCount - before.handCount)
-    const back = opening ? prev.hand.filter((c) => !next.hand.some((n) => n.id === c.id)).map((c) => c.id) : []
     if (back.length) out.push({ kind: 'mulligan', playerId: p.id, was: back })
     // a card searched for and put in the hand left the library too
     const tutor = !opening && said(log, p.name, ' searches ')

@@ -7,7 +7,7 @@ import { useCombatSummary } from './combat'
 import { useSettings } from '../useSettings'
 import { playFx } from './fxSounds'
 import { planWipe, type WipePlan } from '../../components/game/fx/table'
-import { cardAt, cardEl, in3d, pictureOf, playerAt, spotOf, stackAt, type Spot } from '../../components/game/fx/where'
+import { cardAt, cardEl, in3d, openedAt, pictureOf, playerAt, spotOf, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
 import { imageCandidates } from '../../images/resolver'
 
@@ -213,6 +213,8 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
   if (typeof document === 'undefined' || !motionOn()) return {}
   if (event.kind === 'discard' || event.kind === 'mulligan') {
     const cards = (event.kind === 'discard' ? event.cards.map((c) => c.was) : event.was).flatMap((was) => {
+      const opened = was && event.kind === 'mulligan' && openedAt.get(was)
+      if (opened) return [opened]
       const el = was ? document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(was)}"]`) : null
       return el ? [{ spot: spotOf(el.getBoundingClientRect()), img: pictureOf(el) }] : []
     })

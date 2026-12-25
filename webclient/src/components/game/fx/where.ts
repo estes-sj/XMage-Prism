@@ -114,3 +114,18 @@ export const squash = () => (in3d() ? 0.42 : 1)
 
 /** a card's loaded picture on the page, kept to draw after the card has gone */
 export const pictureOf = (el: Element | null) => el?.querySelector<HTMLImageElement>('img.card-img.loaded') ?? null
+
+const inOpening = (id: string) => document.querySelector<HTMLElement>(`.opening-cards [data-card-id="${CSS.escape(id)}"]`)
+/** a card of your opening hand: in the "Keep this hand?" window while that is open, else in the hand */
+export const handCard = (id: string) => inOpening(id) ?? document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`)
+export const openingShows = (ids: string[]) => ids.every(inOpening)
+
+/** where the cards of that window were when it was answered, for the flight that starts there once it is gone */
+export const openedAt = new Map<string, { spot: Spot; img: HTMLImageElement | null }>()
+export function rememberOpening(ids: string[]) {
+  openedAt.clear()
+  for (const id of ids) {
+    const el = inOpening(id)
+    if (el) openedAt.set(id, { spot: spotOf(el.getBoundingClientRect()), img: pictureOf(el) })
+  }
+}
