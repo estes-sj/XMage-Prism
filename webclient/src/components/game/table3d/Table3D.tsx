@@ -30,7 +30,7 @@ import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
-import { matTexture, canvasTexture, drawHourglass, textureKeys } from './textures'
+import { matTexture, canvasTexture, drawHourglass, drawZoneMark, textureKeys } from './textures'
 import { DRAGGED, FLAT, Label, PileSign, ZoneLabel, useCursor } from './parts'
 import { HandFan } from './HandFan'
 import { Overscan, useMetal, useView } from './view'
@@ -290,17 +290,37 @@ function Inlay({ on }: { on: boolean }) {
   )
 }
 
-/** The low stand a pile lies on in a room: a dark slab with a metal edge, there also while the pile is empty. */
-function Stand({ x, z }: { x: number; z: number }) {
+const [STAND_W, STAND_D] = [PILE_W + 0.2, PILE_W * 1.4 + 0.2]
+/** The low stand a pile lies on in a room: a carved recess with a metal edge, and the zone's mark cut into it, which shows while the pile is empty. */
+function Stand({ zone, x, z, turn }: { zone: string; x: number; z: number; turn: number }) {
   const metal = useMetal()
-  const [w, d] = [PILE_W + 0.2, PILE_W * 1.4 + 0.2]
+  const recess = useMemo(() => canvasTexture((g, w, h) => {
+    const floor = g.createRadialGradient(w / 2, h / 2, w * 0.1, w / 2, h / 2, h * 0.62)
+    floor.addColorStop(0, '#2e2823')
+    floor.addColorStop(1, '#0b0908')
+    g.fillStyle = floor
+    g.fillRect(0, 0, w, h)
+    g.strokeStyle = metal.hi
+    g.globalAlpha = 0.4
+    g.lineWidth = 3
+    g.beginPath()
+    g.roundRect(26, 26, w - 52, h - 52, 14)
+    g.stroke()
+    // cut into the stone: a dark edge below, the metal in it above
+    g.globalAlpha = 0.9
+    drawZoneMark(g, zone, w / 2, h / 2 + 4, w * 0.5, '#000')
+    g.globalAlpha = 0.6
+    drawZoneMark(g, zone, w / 2, h / 2, w * 0.5, metal.hi)
+  }, 320, Math.round((320 * STAND_D) / STAND_W)), [zone, metal])
+  useEffect(() => () => recess.dispose(), [recess])
+  const edge = useMemo(() => frameShape(STAND_W, STAND_D, 0.04), [])
   return (
     <group position={[x, 0, z]}>
-      <mesh position-y={0.006} rotation-x={FLAT} raycast={() => null} receiveShadow>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#0d0b0a" roughness={0.55} metalness={0.2} />
+      <mesh position-y={0.006} rotation={[FLAT, 0, turn]} raycast={() => null} receiveShadow>
+        <planeGeometry args={[STAND_W, STAND_D]} />
+        <meshStandardMaterial map={recess} emissiveMap={recess} emissive="#fff" emissiveIntensity={0.35} roughness={0.6} metalness={0.1} />
       </mesh>
-      <mesh position-y={0.009} rotation-x={FLAT} raycast={() => null} geometry={useMemo(() => frameShape(w, d, 0.04), [w, d])}>
+      <mesh position-y={0.009} rotation-x={FLAT} raycast={() => null} geometry={edge}>
         <meshStandardMaterial color={metal.lo} emissive={metal.hi} emissiveIntensity={0.3} metalness={0.7} roughness={0.35} />
       </mesh>
     </group>
@@ -556,7 +576,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
       {/* the active seat's battlefield is framed */}
       {room ? <Inlay on={player.active} /> : <ActiveFrame on={player.active} />}
-      {room && [0, 1, 2, ...(player.command.length ? [3] : [])].map((i) => <Stand key={i} x={pileX(i)} z={pileZ(i)} />)}
+      {room && ['Exile', 'Graveyard', 'Library', ...(player.command.length ? ['Command'] : [])].map((zone, i) => <Stand key={zone} zone={zone} x={pileX(i)} z={pileZ(i)} turn={turn} />)}
       <mesh rotation-x={FLAT} position-y={0.01} receiveShadow={fine} onDoubleClick={fine ? () => flyTo(player.id) : undefined}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
         {fine ? <meshStandardMaterial color="#000" transparent opacity={player.left ? 0.6 : dropHint ? 0.05 : player.active ? 0.14 : 0.24} roughness={1} /> : <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />}

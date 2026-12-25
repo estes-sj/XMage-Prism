@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMetal, useView } from './view'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Color, Vector3, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
-import { canvasTexture, drawLabel } from './textures'
+import { canvasTexture, drawLabel, drawZoneMark } from './textures'
 
 /** turns a plane, which faces the viewer, to lie on the table */
 export const FLAT = -Math.PI / 2
@@ -59,20 +59,26 @@ export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5
 }
 
 
-/**
- * The name and count under a pile. From far the words are a smear, so there it becomes a large count: G for the graveyard, E for exile.
- */
-export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+/** true while a line of this size is less than `px` pixels high on the screen */
+function useFar(at: RefObject<Object3D | null>, line: number, px: number) {
   const [far, setFar] = useState(false)
-  const at = useRef<Group>(null)
   const camera = useThree((s) => s.camera)
   const size = useView()
   useFrame(() => {
     if (!at.current) return
-    const px = linePx(camera as PerspectiveCamera, at.current, size.height, 0.26)
+    const now = linePx(camera as PerspectiveCamera, at.current, size.height, line)
     // two limits, so it does not flicker between the two at one distance
-    if (px < 13 !== far && (px < 12 || px > 14)) setFar(px < 13)
+    if (now < px !== far && Math.abs(now - px) > 1) setFar(now < px)
   })
+  return far
+}
+
+/**
+ * The name and count under a pile. From far the words are a smear, so there it becomes a large count: G for the graveyard, E for exile.
+ */
+export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+  const at = useRef<Group>(null)
+  const far = useFar(at, 0.26, 13)
   return (
     <group ref={at} position={[x, 0, z]}>
       {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} />}
@@ -80,40 +86,81 @@ export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string;
   )
 }
 
-/** A brass sign at the foot of a pile (high detail): its count, large enough to read from your seat, under its name. */
+const SIGN_FONT = '700 92px "Xm Display"'
+/** true once the heading font can be drawn on a canvas */
+function useSignFont() {
+  const [ready, setReady] = useState(() => document.fonts?.check(SIGN_FONT) ?? true)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    if (ready) return
+    let on = true
+    document.fonts.load(SIGN_FONT).then(() => on && (setReady(true), invalidate()), () => undefined)
+    return () => void (on = false)
+  }, [ready, invalidate])
+  return ready
+}
+
+/** An engraved plate at the foot of a pile (high detail): the zone's name, and under it its mark and its count, large enough to read from your seat. From far the name is a smear, so there mark and count fill the plate. */
 export function PileSign({ name, count, x, z, turn, onClick }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
   const cursor = useCursor()
   const metal = useMetal()
+  const font = useSignFont()
+  const at = useRef<Mesh>(null)
+  const far = useFar(at, 0.22, 13) && count !== undefined
   const h = count === undefined ? 0.4 : 0.86
-  const texture = useMemo(
-    () =>
-      canvasTexture((g, w, high) => {
-        g.fillStyle = metal.hi
+  const texture = useMemo(() => {
+    const made = canvasTexture((g, w, high) => {
+      const pale = `#${new Color(metal.hi).lerp(new Color('#fff'), 0.55).getHexString()}`
+      const plate = (inset: number, r: number, paint: string | CanvasGradient) => {
+        g.fillStyle = paint
         g.beginPath()
-        g.roundRect(0, 0, w, high, 26)
+        g.roundRect(inset, inset, w - inset * 2, high - inset * 2, r)
         g.fill()
-        // the room's metal, lit from above, light enough for its dark letters
-        const face = g.createLinearGradient(0, 0, 0, high)
-        face.addColorStop(0, metal.hi)
-        face.addColorStop(1, `#${new Color(metal.lo).lerp(new Color(metal.hi), 0.45).getHexString()}`)
-        g.fillStyle = face
-        g.beginPath()
-        g.roundRect(6, 6, w - 12, high - 12, 21)
-        g.fill()
-        g.fillStyle = '#1c1002'
+      }
+      // a rim of the room's metal, lit from above, around a dark face
+      const rim = g.createLinearGradient(0, 0, 0, high)
+      rim.addColorStop(0, metal.hi)
+      rim.addColorStop(1, metal.lo)
+      plate(0, 34, rim)
+      plate(9, 27, '#050404')
+      const face = g.createLinearGradient(0, 0, 0, high)
+      face.addColorStop(0, '#2a2420')
+      face.addColorStop(1, '#120f0d')
+      plate(13, 24, face)
+      g.textBaseline = 'middle'
+      if (!far) {
         g.textAlign = 'center'
-        g.textBaseline = 'middle'
-        g.font = '700 60px "Xm Text", sans-serif'
-        g.fillText(name, w / 2, 42, w - 22)
-        if (count === undefined) return
-        g.font = '800 98px "Xm Text", sans-serif'
-        g.fillText(String(count), w / 2, 118, w - 22)
-      }, 244, Math.round(h * 200)),
-    [name, count, h, metal],
-  )
+        g.fillStyle = pale
+        g.font = `${SIGN_FONT}, serif`
+        g.fillText(name, w / 2, count === undefined ? high / 2 : 66, w - 64)
+        // a rule that thins out to both sides
+        const rule = g.createLinearGradient(40, 0, w - 40, 0)
+        rule.addColorStop(0, `${metal.hi}00`)
+        rule.addColorStop(0.5, metal.hi)
+        rule.addColorStop(1, `${metal.hi}00`)
+        g.fillStyle = rule
+        if (count !== undefined) g.fillRect(40, 118, w - 80, 4)
+      }
+      if (count === undefined) return
+      // mark and count stand in the middle together
+      const [mark, tall, mid] = far ? [165, 270, high / 2] : [130, 184, 122 + (high - 13 - 122) / 2]
+      g.font = `800 ${tall}px "Xm Text", sans-serif`
+      const text = String(count)
+      const wide = Math.min(g.measureText(text).width, w - 68 - mark)
+      const left = (w - mark - 20 - wide) / 2
+      drawZoneMark(g, name, left + mark / 2, mid, mark, metal.hi)
+      g.textAlign = 'left'
+      g.fillStyle = count ? '#fff' : '#a79f95'
+      g.fillText(text, left + mark + 20, mid + tall * 0.045, wide)
+    }, 512, Math.round(h * 420))
+    made.anisotropy = 16
+    return made
+    // drawn again when the font has come
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, count, h, metal, font, far])
   useEffect(() => () => texture.dispose(), [texture])
   return (
-    <mesh position={[x, 0.03, z]} rotation={[FLAT, 0, turn]} onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined} onPointerOver={onClick ? () => cursor(true) : undefined} onPointerOut={onClick ? () => cursor(false) : undefined}>
+    <mesh ref={at} position={[x, 0.03, z]} rotation={[FLAT, 0, turn]} onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined} onPointerOver={onClick ? () => cursor(true) : undefined} onPointerOut={onClick ? () => cursor(false) : undefined}>
       <planeGeometry args={[1.22, h]} />
       <meshBasicMaterial map={texture} transparent toneMapped={false} />
     </mesh>

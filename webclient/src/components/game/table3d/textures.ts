@@ -142,6 +142,32 @@ export function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h
   return texture
 }
 
+/** The zones' marks, the same shapes as the 2D ZoneIcons, in a box of 24: what is filled faintly and what is only drawn. */
+const ZONE_MARKS: Record<string, { fill?: string; line: string }> = {
+  Library: { fill: 'M5 4.5h12v16H5z', line: 'M5 4.5h12v16H5z M7.5 4.5V2.5h12v16H17 M11 8l3 4.5-3 4.5-3-4.5z' },
+  Graveyard: { fill: 'M6 20.5V10a6 6 0 0 1 12 0v10.5z', line: 'M6 20.5V10a6 6 0 0 1 12 0v10.5z M3.5 21h17 M12 8.5v7 M9.5 11h5' },
+  Exile: { line: 'M12 12.5a1.2 1.2 0 1 1 1.2-1.2 3.2 3.2 0 1 1-5.8 1.9 5.4 5.4 0 1 1 10.3 1.8 7.6 7.6 0 1 1-13.4-5.3' },
+  Command: { fill: 'M3 17.5l1.4-10 4.6 4.2L12 5l3 6.7 4.6-4.2 1.4 10z', line: 'M3 17.5l1.4-10 4.6 4.2L12 5l3 6.7 4.6-4.2 1.4 10z M3.5 20.5h17' },
+}
+export function drawZoneMark(g: CanvasRenderingContext2D, zone: string, x: number, y: number, size: number, color: string) {
+  const mark = ZONE_MARKS[zone]
+  if (!mark) return
+  g.save()
+  g.translate(x - size / 2, y - size / 2)
+  g.scale(size / 24, size / 24)
+  g.lineWidth = 1.5
+  g.lineCap = g.lineJoin = 'round'
+  g.strokeStyle = g.fillStyle = color
+  if (mark.fill) {
+    const was = g.globalAlpha
+    g.globalAlpha = was * 0.22
+    g.fill(new Path2D(mark.fill))
+    g.globalAlpha = was
+  }
+  g.stroke(new Path2D(mark.line))
+  g.restore()
+}
+
 const mats = new Map<string, CanvasTexture>()
 /** A playmat's picture, drawn once and kept: there are only a few. `drawn` is called when it is ready to show. */
 export function matTexture(id: string, drawn: () => void): CanvasTexture {
