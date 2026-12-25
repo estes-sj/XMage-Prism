@@ -1,0 +1,26 @@
+import { expect, test } from 'vitest'
+import { stirNow, stirred, washed } from './stir'
+
+test('a big effect flares the fires for a moment, and a small one after it does not cut it short', () => {
+  stirred('wipe 5 fire', 1000)
+  const top = stirNow(1200).flare
+  expect(top).toBeGreaterThan(0.7)
+  stirred('death burn', 1210)
+  expect(stirNow(1220).flare).toBeGreaterThan(0.7)
+  expect(stirNow(5000).flare).toBe(0)
+})
+
+test('a spell strikes an arc, other beats do not', () => {
+  stirred('shuffle', 9000)
+  expect(stirNow(9010).zap).toBe(0)
+  stirred('cast fire', 9100)
+  expect(stirNow(9110).zap).toBeGreaterThan(0.9)
+  expect(stirNow(9600).zap).toBe(0)
+})
+
+test('a commander colors the room and lets go of it again', () => {
+  washed([1, 0.2, 0], 20000, 4000)
+  expect(stirNow(22000).wash).toEqual([1, 0.2, 0])
+  expect(stirNow(24001).wash).toEqual([0, 0, 0])
+  expect(stirNow(19990).wash).toEqual([0, 0, 0])
+})

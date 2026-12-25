@@ -8,6 +8,10 @@ export const ARENAS = [
   { id: 'icehall', name: 'Ice hall' },
   { id: 'lavahall', name: 'Lava forge' },
   { id: 'skytemple', name: 'Sky temple' },
+  { id: 'library', name: 'Library' },
+  { id: 'sunken', name: 'Sunken temple' },
+  { id: 'graveyard', name: 'Graveyard' },
+  { id: 'desert', name: 'Desert ruin' },
   { id: 'felt', name: 'Green felt' },
   { id: 'duel', name: 'Duel' },
   { id: 'coffee', name: 'Coffee' },
@@ -20,7 +24,7 @@ export const ARENAS = [
 ] as const
 
 /** rooms of our own (design/arenas): High detail shows them in motion */
-const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple']
+const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple', 'library', 'sunken', 'graveyard', 'desert']
 export const isRoom = (id: string) => ROOMS.includes(id)
 
 export const THEMES = [

@@ -1,3 +1,5 @@
+import { stirNow } from './stir'
+
 /**
  * Draws a painted room that moves: its steady light and its flickering light are two pictures (design/arenas), added
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
@@ -8,7 +10,7 @@ export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse'
 const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft']
 
 const LIB = `#version 300 es
-precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim;
+precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim, flare, zap, low; uniform vec3 wash;
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
@@ -17,12 +19,16 @@ vec3 lin(vec3 c) { return pow(c, vec3(2.2)) * 4.; }
 vec3 tone(vec3 x) { return pow(clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.), vec3(1. / 2.2)); }
 // an arc strikes for a third of a second, now and then; its light and its line ask the same clock
 float strike(float seed) { float k = t * .55 + seed * 7.; float f = fract(k); return step(.45, h1(vec2(floor(k), seed))) * step(f, .3) * (.45 + .55 * h1(vec2(floor(t * 24.), seed))) * ss(.3, .16, f); }
+float arc(float seed) { return max(strike(seed), zap * (.6 + .4 * h1(vec2(floor(t * 30.), seed)))); }
+// how bright the fires burn: more after a big hit, less once players are out
+#define LIVE ((1. + 1.1 * flare) * low)
 float flick(vec2 p) { return .8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3)); }
 `
 const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
-void main() { float k = arcs > .5 ? .55 + 1.5 * max(strike(1.), strike(2.)) : flick(uv); o = vec4(tone(lin(texture(A, uv).rgb) + lin(texture(B, uv).rgb) * k) * dim, 1); }`
+void main() { float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : flick(uv) * LIVE; vec3 a = lin(texture(A, uv).rgb), b = lin(texture(B, uv).rgb) * k; float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+  o = vec4(tone(c) * dim, 1); }`
 const MARK_V = `#version 300 es
 layout(location = 0) in vec3 p; layout(location = 1) in vec3 q; layout(location = 2) in vec4 a; layout(location = 3) in vec3 c;
 uniform vec4 fit; out vec3 w; flat out vec4 s; flat out vec3 col; void main() { w = q; s = a; col = c; vec2 v = (p.xy - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
@@ -41,7 +47,7 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
     vec2 p = u * 2. - 1.; float d = length(p), a = atan(p.y, p.x) + t * s.w + d * .9; if (d > 1.) discard; float b = fract(a / 6.28318 * 14.); float lit = .25 + .75 * pow(b, 1.6); vec3 m = mix(vec3(.015), col, lit * ss(.16, .3, d)) ;
     m *= .55 + .45 * dot(normalize(p + .001), vec2(-.5, -.8)); m = mix(m, col * 1.7, ss(.2, .17, d) * (.5 + .5 * (1. - d / .2))); m *= ss(0., .04, abs(b - .5) < .5 ? min(b, 1. - b) : 0.) ; c = m; al = ss(1., .97, d);
   } else if (k == 3) { // an arc between two points
-    float on = strike(1. + step(.5, r)); vec2 p = vec2(u.x, (u.y - .5) * 2.); float e = sin(3.14159 * p.x), sd = floor(t * 24.); float off = ((fbm(vec2(p.x * 5., sd * 1.7 + r * 30.)) - .5) * 1.1 + (ns(vec2(p.x * 26., sd)) - .5) * .16) * e; float d = abs(p.y - off) + .002;
+    float on = arc(1. + step(.5, r)); vec2 p = vec2(u.x, (u.y - .5) * 2.); float e = sin(3.14159 * p.x), sd = floor(t * 24.); float off = ((fbm(vec2(p.x * 5., sd * 1.7 + r * 30.)) - .5) * 1.1 + (ns(vec2(p.x * 26., sd)) - .5) * .16) * e; float d = abs(p.y - off) + .002;
     c = (vec3(.5, .75, 1.6) * .012 / d + vec3(2.5, 3., 4.) * ss(.035, .0, d)) * on * ss(0., .02, p.x) * ss(1., .98, p.x) * ss(1., .6, abs(p.y));
   } else if (k == 4) { // clouds pass the moon behind the panes
     float n = fbm(vec2(u.x * 2.2 - t * .035, u.y * 2.6) + r * 9.); vec2 m = (u - vec2(.62, .27)) * vec2(1., 1.45); float moon = ss(.115, .1, length(m)); c = col * (moon * 2.4 * (1. - .75 * ss(.45, .7, n)) + .55 * exp(-length(m) * 4.) + .35 * ss(.4, .75, n) * exp(-length(m) * 2.5));
@@ -54,6 +60,7 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
   } else { // shafts of light that slowly turn
     float n = ns(vec2(u.x * 7. + t * .05, t * .04 + r * 9.)) * ns(vec2(u.x * 17. - t * .04, 4. + r)); c = col * pow(n * 1.8, 2.) * ss(1., .1, u.y) * ss(0., .22, min(u.x, 1. - u.x));
   }
+  if (k < 2 || k == 5) c *= LIVE;
   o = vec4((1. - exp(-c)) * dim, al); }`
 
 /** the corners of each mark's quad, clockwise from the top left, in parts of the picture */
@@ -88,7 +95,7 @@ export function nearness([a, b, c, d]: [number, number][]): number[] {
   return [1 / (1 - k), 1 / (1 - m), 1 / k, 1 / m]
 }
 
-export interface Room { draw: (seconds: number, dim: number) => void; size: (w: number, h: number) => void; free: () => void }
+export interface Room { draw: (seconds: number, dim: number, /** what is left of the candles' light */ low?: number) => void; size: (w: number, h: number) => void; free: () => void }
 
 export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, moving: HTMLImageElement, marks: Mark[]): Room | null {
   const g = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' })
@@ -132,7 +139,7 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   const none = g.createVertexArray()
   const arcs = marks.some((m) => m.kind === 'arc') ? 1 : 0
   const fit = [0, 0, 1, 1]
-  let last: [number, number] | null = null
+  let last: [number, number, number] | null = null
   const made: Room = {
     size(w, h) {
       if (w === canvas.width && h === canvas.height && last) return
@@ -145,13 +152,18 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
       // a new size empties the canvas: drawn again at once, or it would blink black
       if (last) made.draw(...last)
     },
-    draw(seconds, dim) {
-      last = [seconds, dim]
+    draw(seconds, dim, low = 1) {
+      last = [seconds, dim, low]
+      const { flare, zap, wash } = stirNow()
       for (const p of [room, mark]) {
         g.useProgram(p)
         g.uniform1f(g.getUniformLocation(p, 't'), seconds)
         g.uniform1f(g.getUniformLocation(p, 'dim'), dim)
         g.uniform1f(g.getUniformLocation(p, 'arcs'), arcs)
+        g.uniform1f(g.getUniformLocation(p, 'flare'), flare)
+        g.uniform1f(g.getUniformLocation(p, 'zap'), zap)
+        g.uniform1f(g.getUniformLocation(p, 'low'), low)
+        g.uniform3fv(g.getUniformLocation(p, 'wash'), wash)
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)
         g.uniform1i(g.getUniformLocation(p, 'B'), 1)

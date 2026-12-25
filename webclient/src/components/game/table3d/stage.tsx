@@ -1,16 +1,21 @@
-import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
-import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, LinearFilter, PerspectiveCamera, ShaderMaterial, Texture, TextureLoader } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, LinearFilter, PerspectiveCamera, type PointLight, ShaderMaterial, Texture, TextureLoader } from 'three'
+import { motionOn } from '../../../lib/fx/useFx'
 import { arenaUrl } from '../../../lib/looks'
 import { runRoom, useLive } from '../arena/LiveArena'
+import { stirNow } from '../arena/stir'
 import type { Bounds } from './seats'
 
 /** the camera the rooms were rendered with, and the floor the seats get in them (design/arenas/kit.py) */
 const CAM = { x: 0, y: 13.4, z: 13.2, look: [0, 0, -0.75] as const, lens: 31 }
 const CLEAR = { w: 15.4, h: 11, back: -4.3 }
-const [SIDE, BACK, FRONT, TALL] = [9.6, -6, 7.4, 5.6]
+const [SIDE, BACK, FRONT, TALL] = [9.6, -6, 11, 8]
 
 /** what the seated camera shows of a room: some of its back wall too */
+/** the color its fire, moon or water throws on the cards, from the middle of the back wall */
+export const GLOW: Record<string, string> = { manor: '#ff8a3c', foundry: '#ff9a4a', grove: '#6dffae', icehall: '#7cc4ff', lavahall: '#ff5a1e', skytemple: '#ffb469', library: '#7f9dff', sunken: '#43e6d4', graveyard: '#5dffa8', desert: '#ff9440' }
+
 export const inRoom = (b: Bounds): Bounds => ({ ...b, minZ: b.minZ - (b.maxZ - b.minZ) * 0.17 })
 
 /** floor, back wall and side walls, in the room's own measure */
@@ -39,8 +44,8 @@ export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
       side: DoubleSide,
       uniforms: { map: { value: null }, from: { value: c.projectionMatrix.clone().multiply(c.matrixWorldInverse) }, k: { value: 1 } },
       vertexShader: 'uniform mat4 from; varying vec4 q; void main() { q = from * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      // the picture is ready for the screen as it is; past its edges the room is dark
-      fragmentShader: 'uniform sampler2D map; uniform float k; varying vec4 q; void main() { vec2 u = q.xy / q.w * .5 + .5; vec2 e = min(u, 1. - u); float a = smoothstep(-.02, .05, min(e.x, e.y)); gl_FragColor = vec4(texture2D(map, clamp(u, .002, .998)).rgb * a * k, 1.); }',
+      // the picture is ready for the screen as it is; past its edges the room goes on in its mirror image, in shadow
+      fragmentShader: 'uniform sampler2D map; uniform float k; varying vec4 q; void main() { vec2 u = q.xy / max(.001, q.w) * .5 + .5; vec2 e = max(-u, u - 1.); float a = 1. - .86 * smoothstep(0., .45, max(e.x, e.y)); if (u.y > 1.) a *= smoothstep(1.35, 1., u.y); u = abs(mod(u + 1., 2.) - 1.); gl_FragColor = vec4(texture2D(map, clamp(u, .002, .998)).rgb * a * k, 1.); }',
     })
     return { geometry, material }
   }, [])
@@ -78,7 +83,25 @@ export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
         <planeGeometry args={[SIDE * 2 * k, 13 * k]} />
         <shadowMaterial opacity={0.5} />
       </mesh>
+      <Hearth color={GLOW[arena] ?? '#ff8a3c'} at={[cx, 2.2 * k, bounds.minZ - 0.4 * k]} reach={(bounds.maxZ - bounds.minZ) * 1.25} />
       <group name="table:middle" position={[cx, 0, cz]} />
     </>
   )
 }
+
+/** The room's own light on the cards: it flickers with the fire, flares with it, and takes a commander's colors. */
+function Hearth({ color, at, reach }: { color: string; at: [number, number, number]; reach: number }) {
+  const ref = useRef<PointLight>(null)
+  useFrame(() => {
+    const l = ref.current
+    if (!l) return
+    const t = performance.now() / 1000
+    const { flare, wash } = stirNow()
+    const w = Math.max(...wash)
+    l.color.set(color)
+    if (w > 0) l.color.lerp(tint.setRGB(...wash), w)
+    l.intensity = reach * reach * (0.2 + (motionOn() ? 0.05 * Math.sin(t * 7.3) + 0.035 * Math.sin(t * 17.1 + 2) : 0) + 0.45 * flare + 0.25 * w)
+  })
+  return <pointLight ref={ref} position={at} distance={reach * 1.6} decay={2} />
+}
+const tint = new Color()

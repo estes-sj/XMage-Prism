@@ -112,6 +112,10 @@ const TABLES: Record<string, Style> = {
   icehall: { felt: '#29435c', wood: ['#5a6c80', '#1c2836'], lamp: '#dceeff', sky: '#c4dfff', room: 'icehall' },
   lavahall: { felt: '#3a2622', wood: ['#33241e', '#100805'], lamp: '#ffc89a', sky: '#ffd0b4', room: 'lavahall' },
   skytemple: { felt: '#4a3d5e', wood: ['#b9a48c', '#6d5a48'], lamp: '#ffdcb4', sky: '#e8d8ff', room: 'skytemple' },
+  library: { felt: '#17383c', wood: ['#4a2f1c', '#150b05'], lamp: '#ffd8a6', sky: '#dfe4ff', room: 'library' },
+  sunken: { felt: '#1b4a4c', wood: ['#3c5c58', '#0e1f1f'], lamp: '#d2fff6', sky: '#a8f0ea', room: 'sunken' },
+  graveyard: { felt: '#2c3236', wood: ['#3a3d40', '#111315'], lamp: '#dfe8ff', sky: '#c8d8f4', room: 'graveyard' },
+  desert: { felt: '#6a4a2e', wood: ['#94683e', '#38220f'], lamp: '#ffcf96', sky: '#ffe0c4', room: 'desert' },
 }
 /** The table follows the background chosen for the board; plain felt stands in a tavern. */
 export function tableStyle(arena: string): Style {
@@ -502,11 +506,11 @@ export function FloatingStack({ stack, x, z }: { stack: Game['stack']; x: number
 
 /** the frame of the active seat: a band around the battlefield, since the felt inside it is see-through */
 const frames = new Map<string, BufferGeometry>()
-export function frameShape(w: number, h: number) {
-  const key = `${w}|${h}`
+export function frameShape(w: number, h: number, wide = 0.09) {
+  const key = `${w}|${h}|${wide}`
   let made = frames.get(key)
   if (!made) {
-    const s = outline(new Shape(), w / 2 + 0.09, h / 2 + 0.09, 0.3)
+    const s = outline(new Shape(), w / 2 + wide, h / 2 + wide, 0.21 + wide)
     s.holes.push(outline(new Path(), w / 2, h / 2, 0.22))
     frames.set(key, (made = new ShapeGeometry(s, 6)))
   }

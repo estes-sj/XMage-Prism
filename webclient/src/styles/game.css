@@ -42,6 +42,11 @@
 .game .topbar .turn {
   font-weight: 600;
 }
+/* a button with a word, not an icon */
+.game .topbar [data-testid='board-list-button'] {
+  width: auto;
+  padding: 0 8px;
+}
 .game .topbar .step {
   font-weight: 400;
 }
@@ -1920,13 +1925,11 @@ button.chip.action:hover {
   inset: 0;
 }
 /* a room in motion, behind everything on the table */
-.table-wrap:has(> .live-arena) {
-  isolation: isolate;
-}
 .live-arena {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
+  background: #07090b center / cover;
   overflow: hidden;
   pointer-events: none;
 }
@@ -1955,7 +1958,7 @@ button.chip.action:hover {
   gap: 2px;
   color: #fff4dc;
   text-align: center;
-  text-shadow: 0 2px 14px #000, 0 0 3px #000;
+  text-shadow: 0 2px 14px #000, 0 0 4px #000, 0 1px 2px #000, 0 0 30px #000;
   pointer-events: none;
 }
 @media (orientation: portrait) {
@@ -1967,12 +1970,12 @@ button.chip.action:hover {
   font: 700 clamp(30px, 5.4vw, 74px) / 1.05 'Xm Display', serif;
 }
 .entrance-name span {
-  font: 600 clamp(15px, 1.9vw, 26px) 'Xm Display', serif;
+  font: 600 clamp(18px, 1.8vw, 26px) 'Xm Text', sans-serif;
   color: #e8dcc4;
 }
 .entrance-name small {
-  font-size: 13px;
-  color: #d8cdb8;
+  font-size: 15px;
+  color: #efe6d4;
 }
 /* the full effects, right over the table's own canvas */
 .table3d-full {

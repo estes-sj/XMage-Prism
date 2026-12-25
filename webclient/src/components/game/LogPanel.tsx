@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSeatColor } from '../../lib/seats'
 import { plain, Rich, RulesLine } from '../../lib/richText'
-import { nameColor } from '../../lib/looks'
+import { isRoom, nameColor } from '../../lib/looks'
 import { GLOSSARY } from '../../lib/keywords'
 import { cardByRef, clockTime, readLogLine, storyLog, type LogKind, type StoryLine } from '../../lib/logLine'
 import { motionOn } from '../../lib/fx/useFx'
@@ -67,7 +67,9 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
   const expanded = useUi((s) => s.logExpanded)
   const setExpanded = useUi((s) => s.setLogExpanded)
   const style = useSettings((s) => s.ui.logStyle)
-  const folded = useSettings((s) => s.ui.logFolded) && !docked
+  // in a room the log keeps out of its way until it is opened there
+  const fold = useSettings((s) => (isRoom(s.ui.arena) ? 'roomLogFolded' : 'logFolded'))
+  const folded = useSettings((s) => s.ui[fold]) && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
   const color = useSeatColor()
@@ -248,7 +250,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
                 <button role="menuitem" onClick={() => (close(), setExpanded(!expanded))}>
                   {expanded ? 'Give the stack its place back' : 'Let the log take the whole column'}
                 </button>
-                <button role="menuitem" onClick={() => (close(), setUi({ logFolded: !folded }))}>
+                <button role="menuitem" onClick={() => (close(), setUi({ [fold]: !folded }))}>
                   {folded ? 'Open the log' : 'Fold the log to one line'}
                 </button>
               </>
@@ -273,7 +275,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
         </button>
         <button
           className={`icon-btn log-fold ${folded ? 'on' : ''}`}
-          onClick={() => setUi({ logFolded: !folded })}
+          onClick={() => setUi({ [fold]: !folded })}
           aria-pressed={folded}
           title={folded ? 'Open the log and chat again' : 'Fold the log and chat to one line, so the stack has the column'}
           aria-label={folded ? 'Open the log' : 'Fold the log'}

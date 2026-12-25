@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { arenaUrl, isRoom } from '../../../lib/looks'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSettings } from '../../../lib/useSettings'
+import { useStore } from '../../../state/store'
 import { makeRoom, type Mark } from './live'
 
 const picture = (src: string) => {
@@ -21,6 +22,7 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
   let gone = false
   let last = 0
   let slow = 0
+  let low = 1
   const stop = () => {
     if (gone) return
     gone = true
@@ -36,7 +38,11 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
     // shortcut: 120 ms is a guess at what is too slow, set it from real devices
     slow = Math.max(0, slow + (took > 120 && took < 1000 ? took : -took))
     if (slow > 3000) return stop()
-    room!.draw(now / 1000, dim)
+    // each player who is out takes some of the candlelight along
+    const players = useStore.getState().game?.state?.players ?? []
+    const goal = 1 - 0.55 * (players.filter((p) => p.left).length / Math.max(1, players.length - 1))
+    low += (Math.max(0.45, goal) - low) * Math.min(1, took / 1500)
+    room!.draw(now / 1000, dim, low)
     drawn?.()
   }
   const file = arenaUrl(arena).replace('.webp', '')
@@ -51,10 +57,10 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
   return stop
 }
 
-/** The chosen room in motion behind the flat board, over its still picture. */
-export function LiveArena({ dim }: { dim: number }) {
+/** The chosen room in motion behind the whole screen, over its still picture; on a phone only the picture. */
+export function LiveArena({ dim, still = false }: { dim: number; still?: boolean }) {
   const arena = useSettings((s) => s.ui.arena)
-  const live = useLive()
+  const live = useLive() && !still
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const box = ref.current
@@ -76,5 +82,5 @@ export function LiveArena({ dim }: { dim: number }) {
       stop()
     }
   }, [arena, live, dim])
-  return <div ref={ref} className="live-arena" aria-hidden="true" data-testid="live-arena" />
+  return <div ref={ref} className="live-arena" style={{ backgroundImage: `linear-gradient(#0005, #0005), url(${arenaUrl(arena)})` }} aria-hidden="true" data-testid="live-arena" />
 }

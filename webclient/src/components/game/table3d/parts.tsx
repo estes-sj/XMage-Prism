@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import { useMetal, useView } from './view'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Vector3, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { Color, Vector3, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import { canvasTexture, drawLabel } from './textures'
 
 /** turns a plane, which faces the viewer, to lie on the table */
@@ -34,7 +35,8 @@ const growth = (camera: PerspectiveCamera, mesh: Mesh, screen: number, line: num
 export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5e9ee', border, turn = 0, follow, name, onClick, grows = 1 }: { /** seen from far it is drawn larger, at most this many times, so its text stays readable */ grows?: number;  /** the group this label rides on: while it turns (a card tapping), the text turns back with it */ follow?: RefObject<Object3D | null>; name?: string; lines: string[]; x: number; z: number; y?: number; w: number; h: number; bg?: string; fg?: string; border?: string; turn?: number; onClick?: () => void }) {
   const texture = useLabel(lines, bg, fg, border, Math.round(w * 200), Math.round(h * 200))
   const cursor = useCursor()
-  const { camera, size } = useThree()
+  const camera = useThree((s) => s.camera)
+  const size = useView()
   const mesh = useRef<Mesh>(null)
   useFrame(() => {
     if (follow?.current && mesh.current) mesh.current.rotation.z = turn - follow.current.rotation.y
@@ -63,7 +65,8 @@ export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5
 export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
   const [far, setFar] = useState(false)
   const at = useRef<Group>(null)
-  const { camera, size } = useThree()
+  const camera = useThree((s) => s.camera)
+  const size = useView()
   useFrame(() => {
     if (!at.current) return
     const px = linePx(camera as PerspectiveCamera, at.current, size.height, 0.26)
@@ -80,15 +83,20 @@ export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string;
 /** A brass sign at the foot of a pile (high detail): its count, large enough to read from your seat, under its name. */
 export function PileSign({ name, count, x, z, turn, onClick }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
   const cursor = useCursor()
+  const metal = useMetal()
   const h = count === undefined ? 0.4 : 0.86
   const texture = useMemo(
     () =>
       canvasTexture((g, w, high) => {
-        g.fillStyle = '#f0d183'
+        g.fillStyle = metal.hi
         g.beginPath()
         g.roundRect(0, 0, w, high, 26)
         g.fill()
-        g.fillStyle = '#c99b4a'
+        // the room's metal, lit from above, light enough for its dark letters
+        const face = g.createLinearGradient(0, 0, 0, high)
+        face.addColorStop(0, metal.hi)
+        face.addColorStop(1, `#${new Color(metal.lo).lerp(new Color(metal.hi), 0.45).getHexString()}`)
+        g.fillStyle = face
         g.beginPath()
         g.roundRect(6, 6, w - 12, high - 12, 21)
         g.fill()
@@ -101,7 +109,7 @@ export function PileSign({ name, count, x, z, turn, onClick }: { name: string; c
         g.font = '800 98px "Xm Text", sans-serif'
         g.fillText(String(count), w / 2, 118, w - 22)
       }, 244, Math.round(h * 200)),
-    [name, count, h],
+    [name, count, h, metal],
   )
   useEffect(() => () => texture.dispose(), [texture])
   return (

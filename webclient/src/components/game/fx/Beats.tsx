@@ -1,15 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { fitCanvas } from '../intro/kit'
+import { drawWords } from './paint'
 import { clearBeats, power, running } from './runner'
 
 /** The canvas the table effects are drawn on, over the flat board or the 3D table. */
 export function BeatCanvas() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const over = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current
     if (!c) return
     const g = c.getContext('2d')
     if (!g) return
+    const top = over.current
+    const words = top?.getContext('2d') ?? null
+    running.words = words ? [] : null
     let frame = 0
     let size = ''
     let dirty = false
@@ -29,6 +34,7 @@ export function BeatCanvas() {
         size = `${w}x${h}${power.light}`
         const dpr = fitCanvas(c, w, h, power.light ? 1 : 2)
         g.setTransform(dpr, 0, 0, dpr, 0, 0)
+        if (top) fitCanvas(top, w, h, power.light ? 1 : 2)
       }
       g.clearRect(0, 0, w, h)
       const live = running.live
@@ -49,6 +55,11 @@ export function BeatCanvas() {
         }
         g.restore()
       }
+      if (words && top) {
+        words.clearRect(0, 0, top.width, top.height)
+        drawWords(words, running.words ?? [])
+        running.words = []
+      }
       dirty = live.length > 0
       if (dirty) frame = requestAnimationFrame(draw)
     }
@@ -60,9 +71,15 @@ export function BeatCanvas() {
     return () => {
       running.wake = null
       if (frame) cancelAnimationFrame(frame)
-      if (dirty) g.clearRect(0, 0, c.width, c.height)
+      if (dirty) (g.clearRect(0, 0, c.width, c.height), top && words?.clearRect(0, 0, top.width, top.height))
+      running.words = null
       clearBeats()
     }
   }, [])
-  return <canvas ref={ref} className="fx-canvas" aria-hidden="true" />
+  return (
+    <>
+      <canvas ref={ref} className="fx-canvas" aria-hidden="true" />
+      <canvas ref={over} className="fx-canvas fx-words" aria-hidden="true" />
+    </>
+  )
 }

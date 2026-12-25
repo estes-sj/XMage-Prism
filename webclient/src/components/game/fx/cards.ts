@@ -399,18 +399,6 @@ export function extraTurnBeat(label: string): Beat {
       cone(1 - sand, 1)
       cone(sand, -1)
       g.restore()
-      // a plate behind the words, which would be lost over a row of cards
-      g.save()
-      g.globalAlpha = alpha * 0.88
-      g.font = '700 26px "Xm Display", serif'
-      const wide = g.measureText(label).width + 36
-      g.fillStyle = '#120d08'
-      g.strokeStyle = '#b8924e'
-      g.beginPath()
-      g.roundRect(m.x - wide / 2, m.y + s + 2, wide, 40, 6)
-      g.fill()
-      g.stroke()
-      g.restore()
       glowText(g, label, m.x, m.y + s + 22, 26, '#ffe6b0', alpha)
     },
   }

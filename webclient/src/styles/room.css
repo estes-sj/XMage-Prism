@@ -1,0 +1,139 @@
+/* A board in one of the rooms (arena/LiveArena.tsx, table3d/stage.tsx): the room is behind the whole screen, and the
+   panels are dark glass in frames of its own material. No blur: it would be done again for every frame of the room. */
+.in-room {
+  --glass: #0a0c10b0;
+  --edge: #6d5433;
+  --edge-hi: #c79a55;
+  --line: color-mix(in srgb, var(--edge) 55%, #0000);
+  --line-2: color-mix(in srgb, var(--edge) 85%, #0000);
+  background: none;
+}
+.in-room[data-room='manor'] {
+  --glass: #120a07b8;
+  --edge: #6b4226;
+  --edge-hi: #c48a4e;
+}
+.in-room[data-room='foundry'] {
+  --glass: #0c0d10b8;
+  --edge: #8a6430;
+  --edge-hi: #e0b264;
+}
+.in-room[data-room='grove'] {
+  --glass: #07100cb4;
+  --edge: #4a5c38;
+  --edge-hi: #93c98a;
+}
+.in-room[data-room='icehall'] {
+  --glass: #08111cb0;
+  --edge: #4c6f90;
+  --edge-hi: #b4defa;
+}
+.in-room[data-room='lavahall'] {
+  --glass: #120907b8;
+  --edge: #69382a;
+  --edge-hi: #ff9858;
+}
+.in-room[data-room='skytemple'] {
+  --glass: #120f1cb0;
+  --edge: #8a7554;
+  --edge-hi: #f2cf96;
+}
+.in-room[data-room='library'] {
+  --glass: #0d0a09b8;
+  --edge: #5f4530;
+  --edge-hi: #d2a860;
+}
+.in-room[data-room='sunken'] {
+  --glass: #051216b0;
+  --edge: #2f6a6c;
+  --edge-hi: #8ce6dc;
+}
+.in-room[data-room='graveyard'] {
+  --glass: #090c11b8;
+  --edge: #48525e;
+  --edge-hi: #a6d8bc;
+}
+.in-room[data-room='desert'] {
+  --glass: #150d08b4;
+  --edge: #86603a;
+  --edge-hi: #f0bd74;
+}
+.in-room .table-wrap {
+  background: none;
+}
+.in-room :is(.topbar, .sidebar, .dock) {
+  background: none;
+  border-color: var(--line);
+}
+.in-room .topbar {
+  background: linear-gradient(var(--glass), color-mix(in srgb, var(--glass) 70%, #0000));
+}
+.in-room .dock {
+  border: 0;
+  background: linear-gradient(#0000, var(--glass) 45%);
+}
+.in-room .sidebar {
+  border: 0;
+  gap: 8px;
+  padding: 8px 8px 8px 0;
+}
+.in-room .rail {
+  background: none;
+  border: 0;
+}
+/* the frame: a lit upper edge, as metal or wood has */
+.in-room :is(.log-panel, .stack-panel.has-items, .combat-summary, .player-panel, .rail .phases) {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-top-color: var(--edge-hi);
+  border-radius: 8px;
+  box-shadow: 0 6px 22px #0008, inset 0 1px 0 #ffffff14, inset 0 0 0 2px #0004;
+}
+.in-room .stack-panel:not(.has-items) {
+  background: none;
+  border-color: #0000;
+}
+.in-room .stack-panel:not(.has-items) > * {
+  visibility: hidden;
+}
+.in-room :is(.topbar, .camera-bar, .toy-bar, .prompt, .side-tabs) button:not(.primary, .on) {
+  background: linear-gradient(color-mix(in srgb, var(--edge) 42%, #0b0b0dd9), color-mix(in srgb, var(--edge) 16%, #0b0b0dd9));
+  border-color: var(--edge);
+  border-top-color: var(--edge-hi);
+}
+/* the 3D canvas draws the room past the table's own place. The pointer reaches it through the boxes above it */
+/* a layer of its own, or the board's box would be over the canvas and take its clicks */
+.game.in-room:has(.table3d.wide) {
+  isolation: isolate;
+}
+.in-room .table3d.wide {
+  background: none;
+}
+.in-room .table3d.wide > div:first-child {
+  position: fixed !important;
+  inset: 0;
+  z-index: -1;
+}
+.in-room .table3d-wrap.folded:has(.wide),
+.in-room .table-wrap:has(.wide),
+.in-room .table3d.wide {
+  pointer-events: none;
+}
+.in-room .table3d.wide > *,
+.in-room .table-wrap:has(.wide) > :not(.table3d-wrap) {
+  pointer-events: auto;
+}
+.in-room .table3d.wide .table3d-full {
+  pointer-events: none;
+}
+/* the page's own color would cover what lies behind the board */
+html:has(.in-room) {
+  background: #07090b;
+}
+html:has(.in-room) :is(body, #root) {
+  background: none;
+}
+/* cards on the flat board lie in the room's light: its color along their upper edge, and a shadow below */
+.in-room .seat .card-tile {
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--edge-hi) 55%, #0000), 0 -5px 16px -6px color-mix(in srgb, var(--edge-hi) 45%, #0000), 0 8px 16px -2px #000c;
+}

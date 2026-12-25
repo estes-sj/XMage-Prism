@@ -132,6 +132,32 @@ test('high detail: a room stands around the table, and a commander steps out of 
   await expect(page.locator('.entrance')).toHaveCount(0, { timeout: 40_000 })
 })
 
+test('high detail: a room fills the whole screen, and the pointer still meets the cards and the panels', async ({ page }) => {
+  test.skip(!process.env.FINE, 'belongs to the high-detail table')
+  test.setTimeout(90_000)
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    const kept = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...kept, ui: { ...kept.ui, arena: 'manor' } }))
+  })
+  await open(page)
+  const canvas = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
+  const view = page.viewportSize()!
+  expect([canvas.x, canvas.y, canvas.width, canvas.height].map(Math.round)).toEqual([0, 0, view.width, view.height])
+  // the log waits folded, and opens
+  await expect(page.locator('.log-panel')).toHaveClass(/folded/)
+  await page.locator('.log-panel .log-fold').click()
+  await expect(page.locator('.log-panel')).not.toHaveClass(/folded/)
+  // a card in the hand, then a card on the table
+  const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
+  const from = await at(page, bolt)
+  await page.mouse.click(from.x, from.y)
+  await expect(page.getByTestId('prompt')).toContainText('Select target', { timeout: 20_000 })
+  const face = await at(page, (await page.locator('.panels3d [data-player-id]').first().getAttribute('data-player-id'))!)
+  await page.mouse.click(face.x, face.y)
+  await expect(page.getByTestId('prompt')).not.toContainText('Select target', { timeout: 20_000 })
+})
+
 test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
   test.skip(!!process.env.FINE, 'the high-detail table holds the hand itself, there is no bar')
   await open(page)

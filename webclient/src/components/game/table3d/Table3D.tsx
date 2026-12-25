@@ -33,6 +33,7 @@ import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { matTexture, canvasTexture, drawHourglass, textureKeys } from './textures'
 import { DRAGGED, FLAT, Label, PileSign, ZoneLabel, useCursor } from './parts'
 import { HandFan } from './HandFan'
+import { Overscan, useMetal, useView } from './view'
 import { fightSpots } from './fan'
 import { commanderDamage } from '../../../lib/fx/diff'
 import { AboveIcon, HandIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
@@ -266,6 +267,46 @@ function ActiveFrame({ on }: { on: boolean }) {
   )
 }
 
+/** Each seat's place in a room: a double line of the room's metal let into the floor, which shines on the turn it is for. */
+function Inlay({ on }: { on: boolean }) {
+  const metal = useMetal()
+  const lines = useMemo(() => [frameShape(areaW + 0.3, areaD + 0.3, 0.045), frameShape(areaW + 0.02, areaD + 0.02, 0.02)], [])
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * (areaW / 2 + 0.07), z * (areaD / 2 + 0.07)] as const))
+  const glow = on ? 0.95 : 0.12
+  return (
+    <group position-y={0.004}>
+      {lines.map((g, i) => (
+        <mesh key={i} rotation-x={FLAT} raycast={() => null} receiveShadow geometry={g}>
+          <meshStandardMaterial color={metal.lo} emissive={metal.hi} emissiveIntensity={i ? glow * 0.6 : glow} metalness={0.7} roughness={0.4} />
+        </mesh>
+      ))}
+      {corners.map(([x, z]) => (
+        <mesh key={`${x} ${z}`} position={[x, 0.001, z]} rotation={[FLAT, 0, Math.PI / 4]} raycast={() => null}>
+          <planeGeometry args={[0.24, 0.24]} />
+          <meshStandardMaterial color={metal.lo} emissive={metal.hi} emissiveIntensity={glow} metalness={0.7} roughness={0.4} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** The low stand a pile lies on in a room: a dark slab with a metal edge, there also while the pile is empty. */
+function Stand({ x, z }: { x: number; z: number }) {
+  const metal = useMetal()
+  const [w, d] = [PILE_W + 0.2, PILE_W * 1.4 + 0.2]
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position-y={0.006} rotation-x={FLAT} raycast={() => null} receiveShadow>
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial color="#0d0b0a" roughness={0.55} metalness={0.2} />
+      </mesh>
+      <mesh position-y={0.009} rotation-x={FLAT} raycast={() => null} geometry={useMemo(() => frameShape(w, d, 0.04), [w, d])}>
+        <meshStandardMaterial color={metal.lo} emissive={metal.hi} emissiveIntensity={0.3} metalness={0.7} roughness={0.35} />
+      </mesh>
+    </group>
+  )
+}
+
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
 const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, cold = false, flip = 0, held = false, aside = false, sleeve, from }: CardMeshProps) {
   const fine = useFine()
@@ -453,6 +494,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const held = usePaying((s) => s.held)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const fine = useFine()
+  const room = useSettings((s) => fine && isRoom(s.ui.arena))
   // labels read the right way up from the side the camera looks from, whichever way this seat faces
   const turn = face - pose.angle
   // across the table the cards are turned to read the right way up; around a circle they would not fit their rows
@@ -513,7 +555,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   return (
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
       {/* the active seat's battlefield is framed */}
-      <ActiveFrame on={player.active} />
+      {room ? <Inlay on={player.active} /> : <ActiveFrame on={player.active} />}
+      {room && [0, 1, 2, ...(player.command.length ? [3] : [])].map((i) => <Stand key={i} x={pileX(i)} z={pileZ(i)} />)}
       <mesh rotation-x={FLAT} position-y={0.01} receiveShadow={fine} onDoubleClick={fine ? () => flyTo(player.id) : undefined}>
         <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
         {fine ? <meshStandardMaterial color="#000" transparent opacity={player.left ? 0.6 : dropHint ? 0.05 : player.active ? 0.14 : 0.24} roughness={1} /> : <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />}
@@ -800,7 +843,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   const stage = useSettings((s) => fine && isRoom(s.ui.arena))
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const gl = useThree((s) => s.gl)
-  const size = useThree((s) => s.size)
+  const size = useView()
   const set = useThree((s) => s.set)
   const invalidate = useThree((s) => s.invalidate)
   const { orbit, view, nonce } = useCamera()
@@ -917,6 +960,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     fitted.current = key
     if (leanOnly && (moved.current || freeNow.current || !controls.enabled || !follow || view.kind !== 'seat')) return
     const scratch = camera.clone()
+    scratch.clearViewOffset()
     scratch.aspect = size.width / Math.max(1, size.height)
     scratch.updateProjectionMatrix()
     const fit =
@@ -1187,7 +1231,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const me = seats[0]?.you ? seats[0] : null
   const style = tableStyle(arena)
   return (
-    <div className={`table3d ${fine ? 'fine' : ''}`} data-testid="table3d" style={fine ? { backgroundImage: isRoom(arena) ? 'none' : `linear-gradient(#0009, #000b), url(${arenaUrl(style.room)})` } : undefined} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
+    <div className={`table3d ${fine ? 'fine' : ''} ${fine && isRoom(arena) ? 'wide' : ''}`} data-testid="table3d" style={fine ? { backgroundImage: isRoom(arena) ? 'none' : `linear-gradient(#0009, #000b), url(${arenaUrl(style.room)})` } : undefined} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {/* another canvas for the other look: shadows are set up once, when it is made */}
       <Canvas key={String(fine)} shadows={fine ? 'percentage' : false} frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)} onCreated={({ gl }) => watchLost(gl.domElement, () => setLost(true))}>
         {!fine && <color attach="background" args={['#0b1210']} />}
@@ -1200,6 +1244,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
             <directionalLight position={[6, 14, 9]} intensity={2.2} />
           </>
         )}
+        {fine && isRoom(arena) && <Overscan />}
         <CameraRig n={n} fight={meets && n === 2} />
         <ScreenProbe />
         {fine && isRoom(arena) ? <Stage arena={arena} bounds={bounds} /> : fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}

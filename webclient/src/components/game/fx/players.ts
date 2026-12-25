@@ -67,8 +67,8 @@ export function outBeat(playerId: string, name: string, place: number, of: numbe
       g.fill()
       g.stroke()
       g.restore()
-      glowText(g, `${name} is out`, s.x, s.y - 10 * pop, 24 * pop, '#ffb49a', eOut(k))
-      glowText(g, `${nth(place)} of ${of} · turn ${turn}`, s.x, s.y + 18 * pop, 15 * pop, '#e8d6c0', eOut(k))
+      glowText(g, `${name} is out`, s.x, s.y - 17 * pop, 24 * pop, '#ffb49a', eOut(k))
+      glowText(g, `${nth(place)} of ${of} · turn ${turn}`, s.x, s.y + 20 * pop, 15 * pop, '#e8d6c0', eOut(k))
     },
   }
 }

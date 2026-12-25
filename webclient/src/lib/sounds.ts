@@ -7,7 +7,7 @@ import { themeSound } from './sound/table'
 /** The original client's sounds, by their file names; callers still name these, the modern pack maps them below. */
 export type Sound = 'OnGameStart' | 'OnPlayerJoined' | 'OnPlayerWon' | 'OnPlayerLost' | 'OnStackNew' | 'OnDraw' | 'OnSkipButton' | 'OnSkipButtonCancel' | 'OnAttack' | 'OnBlock' | 'FeedbackNeeded' | 'OnPlayerSubmittedDeck'
 
-type Channel = 'sfx' | 'ui' | 'music'
+type Channel = 'sfx' | 'ui' | 'music' | 'room'
 
 /** made in the worker, see effects.ts */
 const MADE: Partial<Record<Sound, EffectSound>> = { OnGameStart: 'start', OnPlayerWon: 'vicDrums', OnPlayerLost: 'defCello' }
@@ -189,6 +189,12 @@ export function musicBus(): { ctx: AudioContext; out: AudioNode } | null {
   return { ctx: audio.ctx, out: audio.gains.music }
 }
 
+/** The same for the quiet sound of the room a game stands in. */
+export function roomBus(): { ctx: AudioContext; out: AudioNode } | null {
+  if (!useSettings.getState().ui.sound || audio?.ctx.state !== 'running') return null
+  return { ctx: audio.ctx, out: audio.gains.room }
+}
+
 /** until when a table sound is heard: no button click on top of it */
 let sounding = 0
 const lastPlayed = new Map<SoundKey, { at: number; run: number }>()
@@ -204,7 +210,7 @@ function context() {
     const ctx = new Ctx()
     const master = ctx.createGain()
     master.connect(ctx.destination)
-    const gains = { sfx: ctx.createGain(), ui: ctx.createGain(), music: ctx.createGain() }
+    const gains = { sfx: ctx.createGain(), ui: ctx.createGain(), music: ctx.createGain(), room: ctx.createGain() }
     for (const g of Object.values(gains)) g.connect(master)
     room(ctx, gains.sfx, master)
     audio = { ctx, master, gains }
@@ -252,6 +258,7 @@ function applyVolumes() {
   audio.master.gain.value = ui.volume
   audio.gains.sfx.gain.value = ui.sfxVolume
   audio.gains.ui.gain.value = ui.uiVolume
+  audio.gains.room.gain.setTargetAtTime(ui.roomVolume * (speaking ? 0.4 : 1), audio.ctx.currentTime, 0.15)
   audio.gains.music.gain.setTargetAtTime(ui.musicVolume * (speaking ? 0.3 : 1), audio.ctx.currentTime, 0.15)
 }
 

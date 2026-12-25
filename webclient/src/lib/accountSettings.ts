@@ -12,8 +12,8 @@ export type Saved = Partial<Record<'ui' | 'engine' | 'touch' | 'mouse', Record<s
 type Part = keyof Saved
 
 const PER_DEVICE: (keyof UiSettings)[] = [
-  'battlefieldScale', 'boardSplit', 'handScale', 'handView', 'rowSharing', 'boardRows', 'artifactRow', 'cardLook', 'boardLayout', 'view', 'logFolded', 'textSize',
-  'sound', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicInLobby', 'gameMusic', 'musicVolume', 'vibrate',
+  'battlefieldScale', 'boardSplit', 'handScale', 'handView', 'rowSharing', 'boardRows', 'artifactRow', 'cardLook', 'boardLayout', 'view', 'logFolded', 'roomLogFolded', 'textSize',
+  'sound', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicInLobby', 'gameMusic', 'musicVolume', 'roomVolume', 'vibrate',
 ]
 /** the browser asks for this permission itself, so it cannot come from elsewhere */
 const HERE_ONLY: (keyof UiSettings)[] = ['notify']

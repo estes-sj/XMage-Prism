@@ -1,6 +1,6 @@
 import { TAU, clamp, eOut, pr, seeded } from '../intro/kit'
 import type { Beat } from './runner'
-import { glow, ring } from './paint'
+import { edged, glow, overLight, ring } from './paint'
 import { cardAt, middle, playerAt, squash, stackAt, type Spot } from './where'
 
 /** The rare moments: a commander's first cast, the hit that ends the game, and a card somebody points at. */
@@ -20,6 +20,7 @@ export function entranceBeat(name: string, colors: string, short: boolean): Beat
       const size = Math.min(w * 0.085, short ? 34 : 64, (w * 1.5) / title.length)
       const y = mid.y + (short ? 0 : mid.h * 0.24)
       const alpha = eOut(pr(t, 0, 0.35)) * (1 - pr(t, dur - 0.5, dur))
+      const letters = (g: CanvasRenderingContext2D) => {
       if (!short) {
         // a dark band, so the name reads over any board
         const band = g.createLinearGradient(0, y - size * 1.3, 0, y + size * 1.5)
@@ -37,21 +38,20 @@ export function entranceBeat(name: string, colors: string, short: boolean): Beat
       g.font = `700 ${size}px "Xm Display", serif`
       g.textBaseline = 'middle'
       g.fillStyle = tint
-      g.shadowColor = tint
-      g.shadowBlur = 16
       const spread = size * (0.42 * (1 - eOut(pr(t, 0, short ? 0.4 : 0.8))) + 0.03)
       const widths = [...title].map((c) => g.measureText(c).width + spread)
       let x = mid.x - (widths.reduce((a, b) => a + b, 0) - spread) / 2
-      ;[...title].forEach((c, i) => (g.fillText(c, x, y), (x += widths[i])))
+      ;[...title].forEach((c, i) => (edged(g, c, x, y, size, tint), (x += widths[i])))
       if (!short && rest.length) {
-        g.shadowBlur = 0
         g.textAlign = 'center'
         g.globalAlpha = alpha * pr(t, 0.4, 0.8)
-        g.fillStyle = '#e8dcc4'
-        g.font = `600 ${Math.max(14, size * 0.34)}px "Xm Display", serif`
-        g.fillText(rest.join(', '), mid.x, y + size * 0.95)
+        const small = Math.max(20, size * 0.36)
+        g.font = `600 ${small}px "Xm Text", sans-serif`
+        edged(g, rest.join(', '), mid.x, y + size * 0.95, small, '#e8dcc4')
       }
       g.restore()
+      }
+      overLight(g, { letters })
     },
   }
 }

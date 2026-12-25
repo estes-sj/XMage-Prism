@@ -230,9 +230,9 @@ export function moveBeat(e: SignEvent, img: Img, life: At, yours: boolean): Beat
         const a = pr(t, 0, 0.2) * off(t, 2.2, 2.6)
         dim(g, w, h, 0.5 * a)
         const shownRows = rows.slice(0, 5)
-        const top = m.y - ((shownRows.length - 1) * 46) / 2
+        const top = m.y - ((shownRows.length - 1) * 66) / 2
         shownRows.forEach(([, won, what, n], i) => {
-          const y = top + i * 46
+          const y = top + i * 66
           const win = won ? pr(t, 1.3, 1.5) : 0
           puff(g, m.x, y, 120, '#ffd98a', 0.45 * win * a)
           glowText(g, what.length > 30 ? `${what.slice(0, 29)}…` : what, m.x, y - 6, 24 + 4 * win, win ? '#ffe9bd' : '#cdbf9c', a)
@@ -244,7 +244,7 @@ export function moveBeat(e: SignEvent, img: Img, life: At, yours: boolean): Beat
             g.globalAlpha = a
             g.fillStyle = won ? '#ffcf6b' : '#a56bff'
             g.beginPath()
-            g.arc(m.x + (j - (count - 1) / 2) * 18, y + 17, 6 * k, 0, TAU)
+            g.arc(m.x + (j - (count - 1) / 2) * 18, y + 27, 6 * k, 0, TAU)
             g.fill()
             g.restore()
           }

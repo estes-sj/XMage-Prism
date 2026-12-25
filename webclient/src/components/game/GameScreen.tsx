@@ -117,6 +117,8 @@ export function GameScreen() {
   const focusLast = useUi((s) => s.focusLast)
   const setFocusPick = useUi((s) => s.setFocusPick)
   const arena = useSettings((s) => s.ui.arena)
+  // the room is behind the whole screen, and the panels are glass in it
+  const inRoom = isRoom(arena)
   // the 3D table only where it can run well, the flat board otherwise
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
@@ -287,7 +289,8 @@ export function GameScreen() {
   const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : ''}`} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
+      {inRoom && (view !== '3d' || phone) && <LiveArena dim={0.67} still={phone} />}
       <ForgeDefs />
       <Bubbles />
       {phone ? (
@@ -379,8 +382,7 @@ export function GameScreen() {
         </button>
       </header>
 
-      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' ? { backgroundImage: `${isRoom(arena) ? 'linear-gradient(#0005, #0005)' : 'linear-gradient(#0b1210aa, #0b1210cc)'}, url(${arenaUrl(arena)})` } : undefined}>
-        {view !== '3d' && isRoom(arena) && <LiveArena dim={0.67} />}
+      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' && !inRoom ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         {view === '3d' ? (
           <div className={`table3d-wrap ${fine ? 'folded' : ''}`}>
             <div className="panels3d">

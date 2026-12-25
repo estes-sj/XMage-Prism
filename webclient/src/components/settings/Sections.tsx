@@ -649,6 +649,7 @@ export function MotionSoundSection() {
               ['uiVolume', 'Buttons and questions'],
               ['voiceVolume', 'Spoken lines (classic)'],
               ['musicVolume', 'Music'],
+              ['roomVolume', 'The room (High detail)'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="row-field volume-field">

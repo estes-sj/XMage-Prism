@@ -12,6 +12,7 @@ import type { Highlight } from '../../CardTile'
 import { cardShape, useCardTexture } from './fine'
 import { fanSlot, type FanSlot } from './fan'
 import { DRAGGED, useCursor } from './parts'
+import { useView, viewRect } from './view'
 
 const DEPTH = 2
 /** a card let go above this height of the view (-1 to 1) is played */
@@ -20,7 +21,7 @@ const PLAY_ABOVE = -0.45
 /** Your hand, held in front of the camera: it stays at the bottom of the view however the camera moves. */
 export function HandFan({ cards, prompt, step, colors }: { cards: Card[]; prompt: Prompt | null; step: string | null; colors: Record<NonNullable<Highlight>, string> }) {
   const ref = useRef<Group>(null)
-  const size = useThree((s) => s.size)
+  const size = useView()
   const fov = useThree((s) => (s.camera as PerspectiveCamera).fov)
   const { sorted, matches } = useHandView(cards, (c) => cardInteraction(prompt, c, true, step))
   const hovered = useHover((s) => s.cardId)
@@ -94,7 +95,7 @@ function FanCard({ card, order, slot, hw, hh, hot, dim, color, uuid }: { card: C
     if (controls) controls.enabled = on
   }
   const view = (e: PointerEvent) => {
-    const r = get().gl.domElement.getBoundingClientRect()
+    const r = viewRect(get().gl.domElement)
     return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }
   }
   const release = () => {

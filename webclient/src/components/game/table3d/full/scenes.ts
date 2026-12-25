@@ -250,7 +250,9 @@ export function wingPicture() {
 /** a caption in the table's lettering */
 export function caption(words, color) {
   const c = document.createElement('canvas'); c.width = 1200; c.height = 180; const g = c.getContext('2d')
-  g.font = '700 92px "Xm Display", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000'; g.shadowBlur = 26; g.fillStyle = color
-  for (let i = 0; i < 2; i++) g.fillText(words, 600, 90, 1150)
+  g.font = '700 84px "Xm Display", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
+  const half = Math.min(585, g.measureText(words).width / 2 + 60)
+  g.fillStyle = 'rgba(11,8,6,.84)'; g.beginPath(); g.roundRect(600 - half, 20, half * 2, 140, 34); g.fill()
+  g.lineWidth = 12; g.strokeStyle = '#0b0806'; g.strokeText(words, 600, 92, 1090); g.fillStyle = color; g.fillText(words, 600, 92, 1090)
   return c
 }

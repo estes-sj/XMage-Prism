@@ -224,6 +224,10 @@
   width: 100%;
   height: 100%;
 }
+/* the effects' words, above the light layer */
+.fx-words {
+  z-index: 1;
+}
 /* the light layer's performance meter, for trying it out */
 .fx-meter {
   position: absolute;

@@ -2,7 +2,7 @@ import { sleeveUrl } from '../../../lib/seatArt'
 import { lookOfId } from '../../../lib/seatLook'
 import { TAU, drawRune, eOut, goldStroke, makeRunes, pr, seeded } from '../intro/kit'
 import { calmOn } from '../../../lib/fx/useFx'
-import { power, sparks } from './runner'
+import { running, sparks } from './runner'
 import type { Spot } from './where'
 import { CARD_BACK } from '../../../images/resolver'
 
@@ -95,27 +95,80 @@ export function glow(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.restore()
 }
 
-/** a short line in the display face with a glow */
+/** the smallest letters an effect writes: smaller ones cannot be read in the second they are there */
+const SMALLEST = 21
+
+/** a short line on a dark plate, above the light of the effects, with dark edges round its letters */
 export function glowText(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string, alpha: number) {
-  if (alpha <= 0) return
+  if (alpha <= 0 || !text) return
+  size = Math.max(size, SMALLEST)
+  // the display face is thin: only large words have it
+  const font = size < 30 ? `700 ${size}px "Xm Text", sans-serif` : `700 ${size}px "Xm Display", serif`
   g.save()
-  g.globalAlpha = alpha
-  g.font = `700 ${size}px "Xm Display", serif`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.shadowColor = color
-  g.shadowBlur = power.light ? 0 : 14
-  g.fillStyle = color
+  g.font = font
   // whole on the screen, also over a card at its edge
   const m = g.getTransform()
-  const half = g.measureText(text).width / 2 + 8
+  const wide = g.measureText(text).width
+  const half = wide / 2 + size * 0.6
   if (!m.b && m.a > 0) x = Math.max(half - m.e / m.a, Math.min((g.canvas.width - m.e) / m.a - half, x))
-  g.fillText(text, x, y)
-  g.shadowBlur = 0
-  g.lineWidth = 1
-  g.strokeStyle = 'rgba(0,0,0,.6)'
-  g.strokeText(text, x, y)
   g.restore()
+  const alphaNow = Math.min(1, alpha)
+  overLight(g, {
+    // a count or a question mark needs no plate, its edge is enough
+    plate: text.length < 3 ? undefined : (w) => {
+      w.globalAlpha = alphaNow * 0.84
+      w.beginPath()
+      w.roundRect(x - half, y - size * 0.82, half * 2, size * 1.6, size * 0.4)
+      w.fillStyle = '#0b0806'
+      w.fill()
+      w.globalAlpha = alphaNow * 0.45
+      w.strokeStyle = color
+      w.lineWidth = 1.2
+      w.stroke()
+    },
+    letters: (w) => {
+      w.globalAlpha = alphaNow
+      w.font = font
+      w.textAlign = 'center'
+      w.textBaseline = 'middle'
+      edged(w, text, x, y, size, color)
+    },
+  })
+}
+
+/** letters with a dark edge, in their color made a little lighter */
+export function edged(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string) {
+  g.lineJoin = 'round'
+  g.lineWidth = Math.max(3, size * 0.16)
+  g.strokeStyle = '#0b0806'
+  g.strokeText(text, x, y)
+  g.fillStyle = color
+  g.fillText(text, x, y)
+  g.save()
+  g.globalAlpha *= 0.4
+  g.fillStyle = '#fff'
+  g.fillText(text, x, y)
+  g.restore()
+}
+
+export interface Words { plate?: (g: CanvasRenderingContext2D) => void; letters: (g: CanvasRenderingContext2D) => void }
+
+/** Draws words on their own canvas above the light layer, which would take light letters for a lamp and wash them out. */
+export function overLight(g: CanvasRenderingContext2D, words: Words) {
+  if (running.words) return void running.words.push({ ...words, at: g.getTransform() })
+  for (const draw of [words.plate, words.letters]) if (draw) (g.save(), draw(g), g.restore())
+}
+
+/** the words of one frame: every plate first, so none lies over another line's letters */
+export function drawWords(g: CanvasRenderingContext2D, all: (Words & { at: DOMMatrix })[]) {
+  for (const part of ['plate', 'letters'] as const) for (const w of all) {
+    const draw = w[part]
+    if (!draw) continue
+    g.save()
+    g.setTransform(w.at)
+    draw(g)
+    g.restore()
+  }
 }
 
 /** a pile takes cards: a ring swells round it and the count floats up */

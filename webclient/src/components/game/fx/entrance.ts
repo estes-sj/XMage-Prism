@@ -1,3 +1,4 @@
+import { washed } from '../arena/stir'
 import { artByName, imageCandidates, scryfallNumber } from '../../../images/resolver'
 import { calmOn, motionOn } from '../../../lib/fx/useFx'
 import { useSettings } from '../../../lib/useSettings'
@@ -174,6 +175,9 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
     g.uniform4f(at('box'), (0.5 - x) * size * ratio, head + top * size - size / 2, size * ratio, size)
     const mine = colors ? [...colors] : ['']
     const list = mine.length === 1 ? [mine[0], mine[0]] : mine
+    // the whole room takes its first color, a little lighter so that black and blue still light it
+    const first = RGB[mine[0]]
+    washed(first.map((v) => 0.25 + (0.75 * v) / Math.max(...first)) as [number, number, number], t0, ms + 600)
     g.uniform3fv(at('C'), list.flatMap((c, i) => RGB[c].map((v) => (mine.length === 1 && i ? v * 0.62 + 0.05 : v))))
     g.uniform1i(at('n'), list.length)
     const has = (c: string) => (mine.includes(c) ? 1 / Math.sqrt(mine.length) : 0)

@@ -1,7 +1,9 @@
 import { scoreOf } from '../../../lib/fx/effectSounds'
 import { calmOn } from '../../../lib/fx/useFx'
 import { playMade } from '../../../lib/sounds'
+import { stirred } from '../arena/stir'
 import type { FullPlan } from './full'
+import type { Words } from './paint'
 import { in3d } from './where'
 
 /**
@@ -51,6 +53,7 @@ const SHOW = new Set(['ember', 'gleam', 'final blow'])
 export function addBeat(beat: Beat, k = 1) {
   if (SHOW.has(beat.name) && calmOn()) return
   live[beat.under ? 'unshift' : 'push']({ beat, start: performance.now() + (beat.delay ?? 0), scale: 1000 * k })
+  stirred(beat.name, performance.now() + (beat.delay ?? 0))
   const score = scoreOf(beat.name)
   if (score) playMade(score.key, (beat.delay ?? 0) + score.hit * 1000 * k, score.peak)
   played.push(`${beat.name}${in3d() ? ' 3d' : ''}`)
@@ -66,4 +69,4 @@ export function clearBeats() {
 }
 
 /** for the canvas: the beats running now, and a call to wake it (and the light layer, glow.ts) when one is added */
-export const running = { live, glow: null as (() => void) | null, /** the high-detail 3D table, which answers the big ones */ table: null as ((beat: string, start: number, k: number) => void) | null, /** the 3D table's own full effects; false when it leaves one to the canvas */ full: null as ((plan: FullPlan, k: number) => boolean) | null, set wake(f: (() => void) | null) { wake = f } }
+export const running = { live, glow: null as (() => void) | null, /** this frame's words, drawn above the light (paint.ts); null without a canvas for them */ words: null as (Words & { at: DOMMatrix })[] | null, /** the high-detail 3D table, which answers the big ones */ table: null as ((beat: string, start: number, k: number) => void) | null, /** the 3D table's own full effects; false when it leaves one to the canvas */ full: null as ((plan: FullPlan, k: number) => boolean) | null, set wake(f: (() => void) | null) { wake = f } }
