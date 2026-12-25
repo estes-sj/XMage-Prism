@@ -657,8 +657,8 @@ let reactionKey = 0
     updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, ...said }] }))
     setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
   }
-  /** the source of the last look at a library, by a scry or otherwise */
-  let looked: string | null = null
+  /** the turn and source of the last look at a library, by a scry or otherwise */
+  let looked: { turn: number; source: string | null } | null = null
   /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil, a storm */
   function gameLine(line: string) {
     showCardRoll(line)
@@ -668,9 +668,9 @@ let reactionKey = 0
     if (scry) useFx.getState().push([scry])
     // a dig writes a line for each card it puts back: one look, by the source both name
     const source = /\(source: .+\)$/.exec(line.replace(/<[^>]*>/g, ''))?.[0] ?? null
-    const dig = scry ? null : digLine(line, g.state.players, looked)
+    const dig = scry ? null : digLine(line, g.state.players, looked?.turn === g.state.turn ? looked.source : null)
     if (dig) useFx.getState().push([dig])
-    if (scry || dig) looked = source
+    if (scry || dig) looked = { turn: g.state.turn, source }
     const storm = stormLine(line)
     if (storm) useFx.getState().push([storm])
     const sign = signLine(line, g.state.players, g.state.turn)

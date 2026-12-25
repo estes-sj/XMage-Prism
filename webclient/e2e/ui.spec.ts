@@ -310,3 +310,31 @@ test.describe('settings', () => {
     expect(after).toBeLessThan(before)
   })
 })
+
+test('zoom shows the picture the table already has until the larger one is in, never the text card', async ({ page }) => {
+  await page.addInitScript(() => location.protocol !== 'about:' && localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true } })))
+  await page.route('**/img?*', async (route) => {
+    if (decodeURIComponent(route.request().url()).includes('version=large')) await new Promise((r) => setTimeout(r, 400))
+    await route.fulfill({ path: 'public/news/start.webp', contentType: 'image/webp' })
+  })
+  await open(page, 'board')
+  const tile = page.locator('.hand .card-tile:has(.card-img.loaded)').first()
+  await tile.hover()
+  // every frame of the zoom: is the text card in it?
+  await page.evaluate(() => {
+    const seen = { frames: 0, text: 0 }
+    Object.assign(window, { __zoomed: seen })
+    const look = () => {
+      const zoom = document.querySelector('.zoom-card')
+      if (zoom) (seen.frames++, (seen.text += zoom.querySelector('.card-face') ? 1 : 0))
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.keyboard.down('z')
+  await expect(page.locator('.zoom-card .card-img[src*="large"].loaded')).toBeVisible()
+  await page.waitForTimeout(500) // its fade
+  const seen = await page.evaluate(() => (window as unknown as { __zoomed: { frames: number; text: number } }).__zoomed)
+  expect(seen.frames).toBeGreaterThan(5)
+  expect(seen.text).toBe(0)
+})

@@ -106,6 +106,10 @@ export function glowText(g: CanvasRenderingContext2D, text: string, x: number, y
   g.shadowColor = color
   g.shadowBlur = power.light ? 0 : 14
   g.fillStyle = color
+  // whole on the screen, also over a card at its edge
+  const m = g.getTransform()
+  const half = g.measureText(text).width / 2 + 8
+  if (!m.b && m.a > 0) x = Math.max(half - m.e / m.a, Math.min((g.canvas.width - m.e) / m.a - half, x))
   g.fillText(text, x, y)
   g.shadowBlur = 0
   g.lineWidth = 1

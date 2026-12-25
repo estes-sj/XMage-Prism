@@ -21,12 +21,7 @@ const beside = (b: Spot, c: { w: number; h: number }) => ({
   x: clamp(b.x + (b.x < innerWidth / 2 ? 1 : -1) * c.w * 1.1, c.w * 0.7, innerWidth - c.w * 0.7),
   y: clamp(b.y + (b.y < innerHeight / 2 ? 1 : -1) * c.h * 0.4, c.h * 0.7, innerHeight - c.h * 0.7),
 })
-const label = (g: G, text: string, x: number, y: number, size: number, color: string, a: number) => {
-  // glowText's own font, to keep a long name on the screen
-  g.font = `700 ${size}px "Xm Display", serif`
-  const half = g.measureText(text).width / 2 + 8
-  glowText(g, text, clamp(x, half, innerWidth - half), clamp(y, 18, innerHeight - 18), size, color, a)
-}
+const label = (g: G, text: string, x: number, y: number, size: number, color: string, a: number) => glowText(g, text, x, clamp(y, 18, innerHeight - 18), size, color, a)
 
 export function moveBeat(e: SignEvent, img: Img, life: At, yours: boolean): Beat | null {
   const { ids } = e

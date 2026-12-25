@@ -72,7 +72,7 @@ export function signLine(line: string, players: Named[], turn = 2): SignEvent | 
 export function mergeSigns(signs: SignEvent[]): SignEvent[] {
   const out = new Map<string, SignEvent>()
   for (const s of signs) {
-    const key = `${s.what} ${s.playerId ?? ''}`
+    const key = `${s.what} ${s.playerId ?? ''} ${s.text ?? ''}`
     const had = out.get(key)
     const n = s.what === 'prevent' ? (had?.n ?? 0) + (s.n ?? 0) : s.n
     out.set(key, { ...s, ids: [...new Set([...(had?.ids ?? []), ...s.ids])], ...(n !== undefined && { n }) })

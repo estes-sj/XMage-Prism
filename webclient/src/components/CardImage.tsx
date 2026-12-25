@@ -9,6 +9,7 @@ import {
 } from "../images/resolver";
 import { ManaCost, RulesLine } from "../lib/richText";
 import { whiteBorder } from "../lib/border";
+import { loadedPictures } from "../lib/fx/pictures";
 import { useSettings } from "../lib/useSettings";
 import { useStore } from "../state/store";
 import type { Game } from "../protocol/messages";
@@ -188,11 +189,13 @@ interface Props {
 
 /** pictures that have loaded once: a new tile (or a flying copy) shows them at once instead of a frame of its text face */
 const LOADED = new Set<string>();
+/** the 3D table loads its own */
+const has = (src: string) => LOADED.has(src) || loadedPictures.has(src);
 
 /** True when the card's picture has loaded once; otherwise starts loading it, so a later look finds it ready. */
 export function imageReady(card: Card): boolean {
   const candidates = imageCandidates(card);
-  if (!candidates.length || candidates.some((u) => LOADED.has(u))) return true;
+  if (!candidates.length || candidates.some(has)) return true;
   const img = new Image();
   img.referrerPolicy = "no-referrer";
   img.onload = () => LOADED.add(candidates[0]);
@@ -223,11 +226,11 @@ export const CardImage = memo(function CardImage({
   const current = tried.key === key ? tried : { key, index: 0, loaded: false, fresh: false };
   const src = candidates[current.index];
 
-  const loaded = current.loaded || (!!src && LOADED.has(src));
+  const loaded = current.loaded || (!!src && has(src));
   // a large picture loads over the normal one already on screen, rather than over the text face
   const under =
-    size === "large" && !loaded
-      ? imageCandidates(card, "normal").find((u) => LOADED.has(u))
+    size === "large" && (!loaded || current.fresh)
+      ? imageCandidates(card, "normal").find(has)
       : undefined;
   if (card.faceDown && !src) return <div className="card-back" />;
   if (isAbilityCard(card)) return <AbilityFace card={card} large={large} />;

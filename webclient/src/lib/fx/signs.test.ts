@@ -44,6 +44,9 @@ it('joins the creatures tapped for one spell, and adds up what was prevented', (
   const convoke = [1, 2].map((n) => read(`Convoke: ${who('Ann')} taps ${card(n, 'Elf')} to pay {G}`)!)
   const fog = [2, 3].map((n) => read(`${card(1, 'Fog')}: Prevented ${n} damage from ${card(n, 'Bear')} to ${who('Ann')}`)!)
   expect(mergeSigns([...convoke, ...fog])).toMatchObject([{ what: 'convoke', ids: [id(1), id(2)] }, { what: 'prevent', n: 5 }])
+  // two marks with different words stay two
+  const mark = (n: number, text: string): SignEvent => ({ kind: 'sign', what: 'mark', ids: [id(n)], text })
+  expect(mergeSigns([mark(1, 'Exerted'), mark(2, 'Suspected'), mark(3, 'Exerted')])).toMatchObject([{ ids: [id(1), id(3)], text: 'Exerted' }, { ids: [id(2)], text: 'Suspected' }])
 })
 
 const base = board.game as unknown as Game
