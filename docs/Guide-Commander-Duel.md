@@ -10,7 +10,7 @@ nav_order: 6.5
    *Variant Magic - Commander* deck rules.
 3. Each player picks a deck: click one of the deck chips (the **Krenko goblins (Commander)** sample is a valid deck), or
    **Paste a list** with 99 cards, a blank line, then the commander. The MTGA export format with a `Commander` header
-   works too. **Check deck** asks the server's own validator, which checks size, singleton and colour identity. The deck
+   works too. **Check deck** asks the server's own validator, which checks size, singleton and color identity. The deck
    also shows its Commander bracket.
 4. One player clicks **or open the table to other players** under the Play button, then **Open table**. The table
    waits on the Play page with a link to send to the other player.

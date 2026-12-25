@@ -29,7 +29,7 @@ nav_order: 14
 2. **Seat height.** The original splits the table evenly. The game screen gives each seat height in proportion to what it needs at the
    largest card size.
 3. **Raised pile cards.** Cards that can be clicked are drawn above the rest of their pile.
-4. **Tapped offset.** A card turned about its centre sticks out to the left by half the difference of its sides, so the renderer
+4. **Tapped offset.** A card turned about its center sticks out to the left by half the difference of its sides, so the renderer
    moves it back in. The original paints within its own bounds.
 
 ## Tests

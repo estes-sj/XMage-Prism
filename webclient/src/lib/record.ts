@@ -117,7 +117,7 @@ export function milestones(games: PlayedGame[]): Milestone[] {
     { id: 'first', name: 'First win', what: 'Win a game.', by: first(() => true) },
     { id: 'person', name: 'Across the table', what: 'Win against a person.', by: first(human) },
     ...COLORS.map((c) => ({ id: `color-${c}`, name: `First win with ${COLOR_NAMES[c]}`, what: `Win with ${COLOR_NAMES[c]} in your deck.`, by: first((g) => g.colors.includes(c)) })),
-    { id: 'five', name: 'Every colour', what: 'Win with a five-colour deck.', by: first((g) => g.colors.length === 5) },
+    { id: 'five', name: 'Every color', what: 'Win with a five-color deck.', by: first((g) => g.colors.length === 5) },
     { id: 'pod', name: 'Last one standing', what: 'Win a game with four or more players.', by: first((g) => g.opponents.length >= 3) },
     { id: 'quick', name: 'Over in a flash', what: 'Win by turn 8.', by: first((g) => g.turns > 0 && g.turns <= 8) },
     { id: 'long', name: 'The long road', what: 'Win after turn 30.', by: first((g) => g.turns > 30) },

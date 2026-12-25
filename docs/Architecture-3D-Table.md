@@ -102,7 +102,7 @@ that player's battlefield, so a toy never becomes invisible while it still count
 ## When the table is not offered
 
 `lib/webgl.ts` hides the 3D table on a phone width, without WebGL 2, or when the renderer is a software one (SwiftShader,
-llvmpipe, Microsoft Basic Render): the 3D button is greyed out with the reason. If a player's computer is still too slow,
+llvmpipe, Microsoft Basic Render): the 3D button is grayed out with the reason. If a player's computer is still too slow,
 40 slow frames in a row during camera moves bring up an offer to switch to the flat board.
 
 There are no lights, real shadows or effects: cards use unlit materials and a dark plane as a shadow, so there is no

@@ -9,7 +9,7 @@ test('a card that cannot be played says why, and a mode without a target stays i
   await seed(page, 't8b-reasons')
   for (const [name, why] of [
     ['Craterhoof Behemoth', /Craterhoof Behemoth costs .*You can make 6 mana now/],
-    ['Grizzly Bears', /Your mana does not have the right colours/],
+    ['Grizzly Bears', /Your mana does not have the right colors/],
     ['Raise Dead', /No legal target for Raise Dead/],
   ] as const) {
     await myCard(page, 'hand', name).dispatchEvent('click')

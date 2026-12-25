@@ -33,7 +33,7 @@ applies to upstream's newest code.
 |---|---|
 | The gateway hook | `Main` starts the gateway when `xmage.web.enabled=true`. `pom.xml` adds the gateway module on JDK 17 or newer |
 | Crash and save fixes | Fresh views after an undo, a watcher's first view, replay files written safely, the card database surviving an interrupted computer player, Room doors, classes that could not be saved (dungeons, behold, twelve cards), crashes in Carom, Extraordinary Journey and The Aesir Escape Valhalla |
-| Memory and stability | A cap on the replay states a game keeps, cleanup when a game ends, games end once no person is left in them, a memory limit on Mad's look-ahead, an end to Mad's endless `{T}` loops, Monte Carlo threads that stop, simulations that can be cancelled, replays kept over a restart |
+| Memory and stability | A cap on the replay states a game keeps, cleanup when a game ends, games end once no person is left in them, a memory limit on Mad's look-ahead, an end to Mad's endless `{T}` loops, Monte Carlo threads that stop, simulations that can be canceled, replays kept over a restart |
 | Computer players | Monte Carlo plays at all (upstream stopped it on its first decision). A tree of fair game copies lets outside bots look ahead without seeing your hand or their next draws |
 | More data for the client | Restricted mana in the pool, where each power and toughness change comes from, restrictions put on a permanent by other cards, a reveal shown right away |
 | Play fixes | Hold priority that lasts until it is used, a Reset blocks button, the token art each player chose, a faster legality check |

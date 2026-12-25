@@ -150,7 +150,7 @@ function TapLandsCheck() {
             <input type="checkbox" checked={ui.autoTapLands} onChange={() => setUi({ autoTapLands: !ui.autoTapLands })} data-testid="auto-tap-lands" />
             <span>
               Tap lands to pay automatically
-              <small>A cost starts by tapping the lands that pay it, the ones making the fewest colours first. What lands cannot pay is left to you. Tap lands in the payment bar does the same once.</small>
+              <small>A cost starts by tapping the lands that pay it, the ones making the fewest colors first. What lands cannot pay is left to you. Tap lands in the payment bar does the same once.</small>
             </span>
           </label>
   )
@@ -333,7 +333,7 @@ export function BoardSection() {
             <input type="checkbox" checked={ui.choiceMarks} onChange={() => setUi({ choiceMarks: !ui.choiceMarks })} data-testid="choice-marks" />
             <span>
               Choice marks on cards
-              <small>A small mark in a corner of each card you can use (▶), pay with (◆), target (⌖) or have chosen (✓), so the choice reads without the coloured frame.</small>
+              <small>A small mark in a corner of each card you can use (▶), pay with (◆), target (⌖) or have chosen (✓), so the choice reads without the colored frame.</small>
             </span>
           </label>
           <label className="check-row">
@@ -385,8 +385,8 @@ export function BoardSection() {
           <label className="check-row">
             <input type="checkbox" checked={ui.seatColors} onChange={() => setUi({ seatColors: !ui.seatColors })} data-testid="seat-colors" />
             <span>
-              Give every seat its own colour
-              <small>On its picture, arrows, stack entries and in the last actions. Off uses the theme’s colour for everyone.</small>
+              Give every seat its own color
+              <small>On its picture, arrows, stack entries and in the last actions. Off uses the theme’s color for everyone.</small>
             </span>
           </label>
     </div>
@@ -568,7 +568,7 @@ export function ComfortSection() {
       <TextSizePick />
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
       {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
-      {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
+      {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its color.')}
       {row('tips', 'Tips while a game loads', 'Each game starts with a tip and up to five seconds to read it. Off opens the table at once.')}
       <MotionPick />
       {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations || ui.calm)}
@@ -665,7 +665,7 @@ export function MotionSoundSection() {
             <input type="checkbox" checked={ui.gameMusic} disabled={!ui.sound} onChange={() => setUi({ gameMusic: !ui.gameMusic })} data-testid="game-music" />
             <span>
               Music in games
-              <small>It takes its scale from your deck's colours and follows the game: your turn, combat, low life.</small>
+              <small>It takes its scale from your deck's colors and follows the game: your turn, combat, low life.</small>
             </span>
           </label>
           <label className="row-field">

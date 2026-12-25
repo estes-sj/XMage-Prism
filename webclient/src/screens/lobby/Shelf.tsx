@@ -17,8 +17,8 @@ const ORDERS: Record<string, { label: string; compare: (a: Precon, b: Precon) =>
   low: { label: 'Bracket, lowest first', compare: (a, b) => a.bracket - b.bracket },
   high: { label: 'Bracket, highest first', compare: (a, b) => b.bracket - a.bracket },
   commander: { label: 'Commander', compare: (a, b) => a.commander.localeCompare(b.commander) },
-  few: { label: 'Fewest colours', compare: (a, b) => colorCount(a) - colorCount(b) },
-  many: { label: 'Most colours', compare: (a, b) => colorCount(b) - colorCount(a) },
+  few: { label: 'Fewest colors', compare: (a, b) => colorCount(a) - colorCount(b) },
+  many: { label: 'Most colors', compare: (a, b) => colorCount(b) - colorCount(a) },
 }
 /** a 60 card deck has neither a bracket nor a commander */
 const COMMANDER_ONLY = ['low', 'high', 'commander']
@@ -68,7 +68,7 @@ export function Shelf({ find, onPlay, onPick }: { find: string; onPlay?: () => v
             ))}
           </select>
         </label>
-        <div className="seg shelf-colors" role="group" aria-label="Colours in the deck">
+        <div className="seg shelf-colors" role="group" aria-label="Colors in the deck">
           {['W', 'U', 'B', 'R', 'G'].map((c) => (
             <button key={c} className={colors.includes(c) ? 'on' : ''} aria-pressed={colors.includes(c)} aria-label={{ W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' }[c]} onClick={() => setColors(colors.includes(c) ? colors.filter((x) => x !== c) : [...colors, c])}>
               <ManaSymbol symbol={c} size={16} />

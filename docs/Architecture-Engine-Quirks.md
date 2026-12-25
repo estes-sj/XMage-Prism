@@ -93,7 +93,7 @@ so every card looks like a choice and a click on one brings the same prompt back
 
 ## Every untapped land is offered when paying mana
 
-During a mana payment the engine marks every land with a mana ability as playable, also those of a colour the cost
+During a mana payment the engine marks every land with a mana ability as playable, also those of a color the cost
 does not need. Tapping one of those puts its mana in the pool without paying. The client highlights what the engine
 marks, as the original does.
 

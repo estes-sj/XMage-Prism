@@ -22,15 +22,15 @@ returns the same shapes, so the whole screen is exercised. Refreshing, or the Re
 
 It is not the rules engine, and the demo says so on screen. What it does:
 
-- one land drop a turn; casting with automatic payment (it taps any untapped sources, **colours are not checked**)
+- one land drop a turn; casting with automatic payment (it taps any untapped sources, **colors are not checked**)
 - spells that target, from their text (any target, target creature, target player); the stack and passing to resolve it
 - damage, destroy, +1/+1 counter and drain effects
 - declaring attackers (click again to take one back, "All attack"), the opponent blocking, combat damage, commander damage
 - skip buttons and turn passing; the opponent takes empty turns; a copy of a card in hand is drawn each turn
 - trigger ordering, including the automatic ordering menu; concede and lethal damage end the game
 
-What it does not do: activated abilities, mana colours, the opponent casting or attacking, blocking by you, or anything the spell text
-parser does not recognise (the log says so). The engine has its own unit tests, `npm test`.
+What it does not do: activated abilities, mana colors, the opponent casting or attacking, blocking by you, or anything the spell text
+parser does not recognize (the log says so). The engine has its own unit tests, `npm test`.
 
 Fixtures live in
 `webclient/src/fixtures/`:

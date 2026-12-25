@@ -381,7 +381,7 @@ export function PromptBar() {
             {secondary('Cancel', () => void answerBoolean(false), undefined, 'Esc')}
             {e.specialButton ? secondary(e.specialButton, () => void answerString('special'), 'special') : null}
             {secondary('Tap lands', () => void autoTap(), 'tap-lands')}
-            <span className="prompt-hint">Click your untapped lands, or a colour in your mana pool</span>
+            <span className="prompt-hint">Click your untapped lands, or a color in your mana pool</span>
           </>
         )}
         {!opening && <button

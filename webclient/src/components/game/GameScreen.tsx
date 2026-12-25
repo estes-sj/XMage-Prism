@@ -308,7 +308,7 @@ export function GameScreen() {
         {demo && (
           <div className="demo-note" data-testid="demo-note">
             <span className="tag demo">Demo, offline</span>
-            <span className="muted small-text" title="Costs are paid by tapping any untapped sources, colours are not checked. Activated abilities do nothing. The opponent takes empty turns and blocks with what it has. Only damage, destroy, +1/+1 counter and drain effects are understood.">
+            <span className="muted small-text" title="Costs are paid by tapping any untapped sources, colors are not checked. Activated abilities do nothing. The opponent takes empty turns and blocks with what it has. Only damage, destroy, +1/+1 counter and drain effects are understood.">
               A local stand-in plays this game, not the real rules. Refresh to start over.
             </span>
             <button className="small" onClick={restartDemo} data-testid="restart-demo-top">

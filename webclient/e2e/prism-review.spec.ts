@@ -634,7 +634,7 @@ test('C5: a passworded table reads Password required once with a drawn lock, in 
   const list = a.getByPlaceholder(/Paste a decklist/).first()
   if (!(await list.isVisible())) await a.getByRole('button', { name: 'Paste a list' }).click()
   await list.fill('20 Wastes')
-  await expect(a.locator('.deck-title .pips')).toHaveText('Colourless', { timeout: 10_000 })
+  await expect(a.locator('.deck-title .pips')).toHaveText('Colorless', { timeout: 10_000 })
   await list.fill('10 Mountain\n10 Island\n4 Lightning Bolt\n4 Counterspell')
   await expect(a.locator('.deck-title .pips')).toHaveText('Blue, Red', { timeout: 10_000 })
   const axe = await new AxeBuilder({ page: a }).include('.deck-title').analyze()

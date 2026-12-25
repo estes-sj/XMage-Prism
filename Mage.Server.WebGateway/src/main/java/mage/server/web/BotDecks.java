@@ -200,7 +200,7 @@ final class BotDecks {
         }
         // the sender's choice cannot be met: a refusal, logged as one line
         throw new IllegalArgumentException("Could not make a bracket " + bracket + " deck" + (wanted.isEmpty() ? "" : " in " + wanted)
-                + " that is legal for " + deckType + ", try another bracket or colours." + (problems.isEmpty() ? "" : " (" + problems.get(0) + ")"));
+                + " that is legal for " + deckType + ", try another bracket or colors." + (problems.isEmpty() ? "" : " (" + problems.get(0) + ")"));
     }
 
     /** The deck with what the bracket does not allow taken out and, for 3 to 5, what makes it that strong put in. */
