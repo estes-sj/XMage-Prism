@@ -54,7 +54,7 @@ test('the printing, token art and Randomize prints windows', async ({ page }) =>
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n4 Treasure Map\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).click()
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   await expect(page.getByTestId('deck-tokens')).toBeVisible()
   await scan(page, 'deck editor with the Tokens panel')
   await page.locator('[data-testid=deck-deck] .dpile-card').first().hover({ position: { x: 30, y: 8 } })

@@ -390,7 +390,7 @@ test('12 import a deck', async ({ browser }) => {
   await page.waitForTimeout(800)
   await imp.getByRole('button', { name: 'Read it' }).click()
   await page.waitForTimeout(800)
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   await expect.poll(() => page.locator('[data-testid=deck-deck] .dpile-card').count(), { timeout: 30_000 }).toBeGreaterThan(20)
   await page.waitForTimeout(2500)
   await page.getByLabel('Search cards').pressSequentially('Shivan', { delay: 120 })

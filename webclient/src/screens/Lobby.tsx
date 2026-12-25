@@ -5,7 +5,8 @@ import { lessonsSeen, seeLessons } from '../demo/lessonsSeen'
 import { WhatsChanged } from './lobby/WhatsChanged'
 import { useLobbyNotice, useSignInPlaces } from '../lib/useDocs'
 import { useFlip } from '../lib/useFlip'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { TOUCH } from '../lib/touch'
 import { SAMPLE_DECKS } from '../sampleDecks'
 import { useStore } from '../state/store'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
@@ -292,7 +293,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
         </button>
       </div>
       <div className="deck-links muted small-text">
-        <span>Click a deck to load it</span>·
+        <span>{TOUCH ? 'Tap' : 'Click'} a deck to load it</span>·
         <button className="link" onClick={openEditor} data-testid="open-editor">
           Edit in deck editor
         </button>
@@ -1225,6 +1226,11 @@ export function Lobby() {
   const openAccount = () => setAccount(useStore.getState().registered ? 'own' : 'new')
   const notice = useLobbyNotice()
   const { alerts, motd } = useServerMessages()
+  // each page opens at its top, not where the last one was scrolled to
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    root.current?.scrollTo(0, 0)
+  }, [page])
   const go = (to: LobbyPage) => to !== page && viewSwap(() => setPage(to), isBack(PAGES, page, to), 'page')
   const remote = useStore((s) => s.remote)
   const mine = tables.find((t) => !t.tournament && ['WAITING', 'READY_TO_START', 'STARTING'].includes(t.state) && t.seats.some((s) => s.name === username))
@@ -1248,7 +1254,7 @@ export function Lobby() {
   }, [settingsOpen, setPage])
 
   return (
-    <div className={`lobby page-${page}`}>
+    <div ref={root} className={`lobby page-${page}`}>
       {notice && <div className="ip-note arrive">{notice}</div>}
       {alerts.map((a) => (
         <div key={a} className="ip-note arrive" role="status" data-testid="server-alert">

@@ -59,7 +59,7 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).tap()
-  await imp.getByRole('button', { name: 'Replace deck' }).tap()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).tap()
   await expect(page.getByTestId('deck-tokens')).toBeAttached()
 
   // a phone shows one of Add cards / Deck / Sideboard at a time

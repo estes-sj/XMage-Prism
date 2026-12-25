@@ -105,7 +105,7 @@ test('pick a printing, pick token art, upload a picture and delete it with the k
   const imp = page.getByTestId('import-dialog')
   await imp.getByLabel('Decklist').fill('4 Mogg War Marshal\n20 Mountain')
   await imp.getByRole('button', { name: 'Read it' }).click()
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   await expect(page.getByTestId('deck-tokens')).toBeVisible()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
 

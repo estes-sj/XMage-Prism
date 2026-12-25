@@ -29,7 +29,7 @@ for (const [site, { file, text }] of Object.entries(LISTS)) {
     await expect(imp).toContainText('24 in the deck', { timeout: 15_000 })
     await expect(imp).toContainText('3 in the sideboard')
     await expect(imp.locator('.bad')).toHaveCount(0)
-    await imp.getByRole('button', { name: 'Replace deck' }).click()
+    await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
     await expect(page.locator('.deck-editor')).toContainText('Lightning Bolt')
     await expect(page.locator('.deck-editor')).toContainText('Pyroblast')
   })

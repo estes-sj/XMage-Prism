@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { takeCard } from './helpers'
+import { orderAll } from './helpers'
 import { atMyAttack, cheat, cheatsEnabled, gameState, myCard, passUntil, payAndResolve, player, seed, snapshot, startCheatGame } from './cheats'
 
 // Every way a game ends (test plan 3), each from a seeded board in docker/dev/init.txt. The game must end for the
@@ -82,7 +82,7 @@ test('an empty library: four Worldspine Wurms sacrificed to Altar of Dementia, t
       if (s.type !== 'GAME_TARGET') return false
       if (/triggered ability/i.test(s.message)) {
         // Worldspine Wurm's two triggers, in any order
-        await takeCard(page.getByTestId('card-list-dialog').locator('.ask-ctl .card-tile').first())
+        await orderAll(page)
         return true
       }
       if (/sacrifice/i.test(s.message)) await page.locator('.seat.mine .battlefield .card-tile.hl-target[data-name="Worldspine Wurm"], .seat.mine .battlefield .card-tile.hl-target').first().dispatchEvent('click')

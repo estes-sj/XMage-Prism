@@ -5,6 +5,7 @@
   --acc: #8a6f33;
   --acc-hi: #e9c566;
   --acc-lo: #a8791d;
+  --acc-ink: #241702;
   --lobby-bg: url('/arenas/nebula.webp');
   --deck-bg: url('/arenas/coffee.webp');
 }
@@ -13,6 +14,7 @@
   --acc: #3a6f96;
   --acc-hi: #8fcdf2;
   --acc-lo: #2f6f9f;
+  --acc-ink: #04192a;
   --lobby-bg: url('/arenas/island.webp');
   --deck-bg: url('/arenas/island.webp');
 }
@@ -21,6 +23,7 @@
   --acc: #7a5230;
   --acc-hi: #e0b27e;
   --acc-lo: #8a5a2c;
+  --acc-ink: #241204;
   --lobby-bg: url('/arenas/coffee.webp');
   --deck-bg: url('/arenas/coffee.webp');
 }
@@ -29,6 +32,7 @@
   --acc: #5d6874;
   --acc-hi: #dfe5ea;
   --acc-lo: #7a8590;
+  --acc-ink: #14181c;
   --lobby-bg: url('/arenas/carbon.webp');
   --deck-bg: url('/arenas/carbon.webp');
 }

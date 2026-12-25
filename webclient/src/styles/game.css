@@ -2613,9 +2613,9 @@ button.icon-btn.view-toggle {
 .opening-box {
   max-width: 100%;
   padding: 18px 20px;
-  border: 1px solid #c9a35a88;
+  border: 1px solid var(--acc);
   border-radius: 12px;
-  background: #0f1512f2;
+  background: linear-gradient(#1c1d21, #121316 45%, #0e0f11);
   box-shadow: 0 18px 50px #000c;
   text-align: center;
   pointer-events: auto;

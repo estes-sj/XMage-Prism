@@ -5,9 +5,47 @@ import { BASIC_LANDS, COLOR_NAMES, count, sideParts, suggestLands, type Deck } f
 import { useStore } from '../../state/store'
 import { ManaSymbol } from '../../lib/richText'
 import { PrintFilterControls } from './PrintPicker'
+import { Shelf } from '../lobby/Shelf'
 import { RANDOM_KINDS, usePrintFilter } from '../../lib/printFilter'
 
 const asError = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+// ---------- a blank deck ----------
+
+/** What a blank deck can start from. */
+export function StartDialog({ onPick, precons }: { onPick: (how: 'import' | 'precon' | 'scratch') => void; precons: boolean }) {
+  return (
+    <Modal title="How do you want to start?" onClose={() => onPick('scratch')} testId="start-dialog">
+      <div className="deck-start">
+        <button onClick={() => onPick('import')}>
+          <b>Paste or import</b>
+          <span>A list, a file, or a link to a Moxfield or Archidekt deck</span>
+        </button>
+        {precons && (
+          <button onClick={() => onPick('precon')}>
+            <b>Use a ready-made deck</b>
+            <span>Commander and 60 card decks, to play as they are or change</span>
+          </button>
+        )}
+        <button onClick={() => onPick('scratch')}>
+          <b>Start from scratch</b>
+          <span>Search for cards and add them one by one</span>
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** The ready-made decks, to open one in the editor. */
+export function PreconDialog({ onClose, onPick }: { onClose: () => void; onPick: (name: string, text: string) => Promise<void> }) {
+  const [find, setFind] = useState('')
+  return (
+    <Modal title="Ready-made decks" wide onClose={onClose} testId="precon-dialog">
+      <input type="search" placeholder="Find a deck" aria-label="Find a deck" value={find} onChange={(e) => setFind(e.target.value)} />
+      <Shelf find={find} onPick={onPick} />
+    </Modal>
+  )
+}
 
 // ---------- import ----------
 
@@ -30,7 +68,7 @@ function sideName(d: DeckPreview) {
   return commander ? `with ${commanders.map((c) => c.name).join(' and ')} as commander` : `${count(d.sideboard)} in the sideboard`
 }
 
-export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side' | 'maybe'>, add: boolean, name: string | undefined, missing: Missing[]) => void }) {
+export function ImportDialog({ blank, onClose, onImport }: { /** nothing in the deck yet: nothing to add to or replace */ blank: boolean; onClose: () => void; onImport: (deck: Pick<Deck, 'main' | 'side' | 'maybe'>, add: boolean, name: string | undefined, missing: Missing[]) => void }) {
   const rpc = useStore((s) => s.rpc)
   const [text, setText] = useState('')
   const [format, setFormat] = useState('')
@@ -87,14 +125,16 @@ export function ImportDialog({ onClose, onImport }: { onClose: () => void; onImp
           <span className="muted hint">
             {result ? `${count(result.main)} in the deck, ${sideName(result)}${unknown ? `, ${unknown} not in XMage (stand-ins are offered after the import)` : ''}` : 'Paste a list or a Moxfield or Archidekt link, or choose a file, then read it.'}
           </span>
-          <button onClick={() => void read()} disabled={!text.trim() || busy}>
+          <button className={blank && !found ? 'primary' : ''} onClick={() => void read()} disabled={!text.trim() || busy}>
             {busy ? 'Reading…' : 'Read it'}
           </button>
-          <button disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, true, undefined, result.missing ?? [])}>
-            Add to deck
-          </button>
-          <button className="primary" disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard, maybe: result.maybe }, false, name, result.missing ?? [])}>
-            Replace deck
+          {!blank && (
+            <button disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard }, true, undefined, result.missing ?? [])}>
+              Add to deck
+            </button>
+          )}
+          <button className={blank && !found ? '' : 'primary'} disabled={!found} onClick={() => result && onImport({ main: result.main, side: result.sideboard, maybe: result.maybe }, false, name, result.missing ?? [])}>
+            {blank ? 'Use this list' : 'Replace deck'}
           </button>
         </>
       }

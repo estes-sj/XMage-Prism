@@ -1,40 +1,50 @@
 /* One question (Ask.tsx): a window over the table, a line in the action bar, or a sheet over the hand where there is no
-   side column. One family of buttons: gold for the answer that goes on, a filled slab with an edge for every other. */
+   side column. Made like the player boxes: near black, cut corners, a pin in each. The theme's colour is only on the
+   frame, the numbers, what is picked and the button that goes on. */
 .ask-slot {
   display: contents;
 }
 .ask-panel {
+  --well: #08090a;
+  --well-line: #ffffff14;
+  --face: linear-gradient(#1c1d21, #121316 45%, #0e0f11);
+  --picked: color-mix(in srgb, var(--acc-hi) 15%, #0b0c0e);
+  --go: linear-gradient(var(--acc-hi), color-mix(in srgb, var(--acc-hi) 62%, var(--acc-lo)));
+  --muted: #a9a69e;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 16px;
-  background: #15120d;
-  color: #e5e9ee;
-  font: 400 15px/1.42 var(--ui);
+  color: #ece9e2;
+  font: 400 15px/1.4 var(--ui);
   outline: none;
+}
+/* the frame: a line that runs from bright to dark, and the face one pixel inside it */
+.ask-panel:not(.ask-bar) {
+  --cut: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+  isolation: isolate;
+}
+.ask-panel:not(.ask-bar)::before,
+.ask-panel:not(.ask-bar)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--acc-hi), var(--acc) 30%, var(--acc) 75%, var(--acc-lo));
+  clip-path: var(--cut);
+}
+.ask-panel:not(.ask-bar)::after {
+  --pin: var(--acc-hi) 2.2px, #0000 2.9px;
+  inset: 1px;
+  background:
+    radial-gradient(circle at 11px 11px, var(--pin)), radial-gradient(circle at calc(100% - 11px) 11px, var(--pin)),
+    radial-gradient(circle at 11px calc(100% - 11px), var(--pin)), radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), var(--pin)),
+    var(--face);
 }
 .ask-grab {
   display: none;
 }
-.ask-top {
-  flex: none;
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 15px;
-  align-items: center;
-}
-.ask-top.two {
-  grid-template-columns: 132px minmax(0, 1fr);
-}
-.ask-top.bare {
-  grid-template-columns: minmax(0, 1fr);
-}
 .ask-pic {
   position: relative;
-}
-.ask-top.two .ask-pic > .card-tile:last-child {
-  margin-left: 40px;
-  box-shadow: -4px 0 8px #000a;
 }
 .ask-pic > .ask-under {
   position: absolute;
@@ -44,152 +54,249 @@
 }
 .ask-top h2 {
   margin: 0;
-  color: #fbecc2;
-  font: 700 22px/1.08 var(--display);
+  color: #f8efd9;
+  font: 700 23px/1.1 var(--display);
   letter-spacing: 0;
   text-transform: none;
   overflow-wrap: anywhere;
 }
 .ask-top p {
-  margin: 6px 0 0;
-  color: #c3beb2;
+  margin: 3px 0 0;
+  color: var(--muted);
 }
 /* the control scrolls when it is long; the question above and the button below stay */
 .ask-ctl {
   flex: 0 1 auto;
   min-height: 0;
-  margin: 14px -16px 0;
-  padding: 0 16px;
   overflow: hidden auto;
 }
 .ask-ctl p {
   margin: 8px 0 0;
 }
+/* the button that goes on stands last, at the right */
 .ask-acts {
   flex: none;
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
 }
-.game .ask-panel :is(.ask-go, .ask-no, .ask-peek, .ask-always) {
+.game .ask-panel :is(.ask-go, .ask-no, .ask-always) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 40px;
-  padding: 6px 16px;
-  border: 1px solid #8a7850;
+  padding: 6px 18px;
+  border: 0;
   border-radius: 5px;
-  background: #2c271c;
-  box-shadow: none;
-  color: #f5eedc;
+  background: #25262a;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  color: #ece9e2;
   font: 600 15px/1.2 var(--ui);
   letter-spacing: 0;
   text-transform: none;
 }
-.game .ask-panel :is(.ask-no, .ask-peek, .ask-always):hover:not(:disabled) {
-  border-color: #e9c566;
-  background: #3b3424;
+.game .ask-panel :is(.ask-no, .ask-always):hover:not(:disabled) {
+  background: #303237;
 }
 .game .ask-panel .ask-go {
-  flex: 1;
-  min-width: 0;
-  border-color: #ffe9a0;
-  background: linear-gradient(#e9c566, #bd8f31);
-  color: #241702;
+  background: var(--go);
+  box-shadow: inset 0 1px #ffffff70;
+  color: var(--acc-ink);
 }
 .game .ask-panel .ask-go:hover:not(:disabled) {
-  background: linear-gradient(#f3d47f, #c89a3a);
+  filter: brightness(1.08);
 }
 .game .ask-panel :is(.ask-go, .ask-no):disabled {
   opacity: 1;
-  border-color: #4a4333;
-  background: #1d1a13;
-  color: #a39c8a;
+  background: #1b1c1f;
+  box-shadow: inset 0 0 0 1px var(--well-line);
+  color: #97948d;
 }
 .game .ask-panel .ask-no.danger:not(:disabled) {
   color: #ff9a86;
 }
-/* two piles are two equal answers */
-.game .ask-panel .ask-piles .ask-go {
-  border-color: #8a7850;
-  background: #2c271c;
-  color: #f5eedc;
+/* what is only a way to look: words, no box */
+.game .ask-panel :is(.ask-peek, .ask-more, .ask-rest) {
+  min-height: 34px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font: 500 14px/1.2 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
 }
-.game .ask-panel .ask-piles .ask-go:hover {
-  border-color: #e9c566;
-  background: #3b3424;
+.game .ask-panel :is(.ask-peek, .ask-more, .ask-rest):hover {
+  color: #fff;
+}
+.game .ask-panel :is(.ask-more, .ask-rest) {
+  text-decoration: underline #ffffff40;
+  text-underline-offset: 4px;
+}
+.game .ask-panel .ask-more,
+.ask-count {
+  margin-right: auto;
+}
+.ask-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.ask-count i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--acc);
+  rotate: 45deg;
+}
+.ask-count i.on {
+  border-color: var(--acc-hi);
+  background: var(--acc-hi);
+}
+.ask-count i:last-of-type {
+  margin-right: 4px;
 }
 
-/* rows: modes, abilities, words, creature types */
+/* answers are wells: dark, with a line you barely see until you point or pick */
 .ask-panel .ask-rows {
+  counter-reset: row;
   display: grid;
-  gap: 8px;
+  gap: 7px;
   max-height: none;
   margin: 0;
   overflow: visible;
 }
+.game .ask-panel :is(.ask-rows, .ask-piles) button {
+  border: 0;
+  border-radius: 5px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--well-line);
+  color: #e4e1da;
+  font: 400 15px/1.35 var(--ui);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
 .game .ask-panel .ask-rows button {
+  counter-increment: row;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   height: 100%;
   min-height: 46px;
-  padding: 8px 14px;
-  border: 1px solid #8a7850;
-  border-radius: 5px;
-  background: #2c271c;
-  box-shadow: none;
-  color: #f5eedc;
-  font: 500 15px/1.35 var(--ui);
-  letter-spacing: 0;
+  padding: 6px 15px 6px 13px;
   text-align: left;
-  text-transform: none;
-  white-space: normal;
 }
-.game .ask-panel .ask-rows button:hover {
-  border-color: #e9c566;
-  background: #3b3424;
+.game .ask-panel :is(.ask-rows, .ask-piles) button:hover {
+  background: #101113;
+  box-shadow: inset 0 0 0 1px var(--acc);
 }
-.game .ask-panel .ask-rows button[aria-checked='true'] {
-  border-color: #e9c566;
-  background: #4a3c18;
-  box-shadow: inset 0 0 0 1px #e9c566;
+.game .ask-panel :is(.ask-rows, .ask-piles) button:is([aria-checked='true'], [aria-pressed='true']) {
+  background: var(--picked);
+  box-shadow: inset 0 0 0 1.5px var(--acc-hi);
+  color: #fff;
+}
+/* the number is the key that presses the row; a check takes its place once it is picked */
+.ask-panel .ask-rows button::before,
+.ask-panel .ask-rows i {
+  flex: none;
+  width: 16px;
+  color: var(--acc-hi);
+  font: 600 21px/1 var(--display);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+.ask-panel .ask-rows button::before {
+  content: counter(row) / '';
+}
+.ask-panel .ask-rows.ticks i {
+  font: 700 16px/1 var(--ui);
+}
+.ask-panel .ask-rows li:nth-child(n + 10) button::before,
+.ask-panel .ask-rows button[aria-checked='true']::before,
+.ask-panel .ask-rows button[aria-checked='false'] > i,
+.ask-panel :is(.ask-order, .ask-colors) button::before {
+  display: none;
 }
 .ask-panel .ask-rows :is(b, small) {
   display: block;
 }
 .ask-panel .ask-rows small,
 .ask-panel .ask-rows em {
-  color: #9a9484;
+  color: var(--muted);
   font-size: 13px;
   font-style: normal;
 }
-.ask-rows.ticks i {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border: 1px solid #6e685a;
-  border-radius: 3px;
-  font: 700 13px/19px var(--ui);
+/* triggers to put in order: pictures beside each other in a window, rows on a sheet; the diamond says which comes when */
+.ask-panel .ask-order.pics {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  padding-top: 13px;
+}
+.game .ask-panel .ask-order.pics button {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  padding: 8px 8px 12px;
   text-align: center;
 }
-.ask-rows.ticks [aria-checked='true'] i {
-  background: #e9c566;
-  border-color: #e9c566;
-  color: #241702;
+.ask-panel .ask-order.pics .ask-art {
+  width: 100%;
+  height: 112px;
+  border-radius: 3px;
+  opacity: 1;
+}
+.ask-panel .ask-order small {
+  margin-top: 3px;
+}
+.ask-panel .ask-order.pics i {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -11px;
+  width: 28px;
+  translate: -50% 0;
+  color: var(--acc-ink);
+  font: 700 15px/28px var(--ui);
+  isolation: isolate;
+}
+.ask-panel .ask-order.pics i::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: var(--acc-hi);
+  rotate: 45deg;
+}
+/* five mana signs in one line */
+.ask-panel .ask-colors {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 92px);
+  justify-content: center;
+}
+.game .ask-panel .ask-colors button {
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 0 10px;
+  font-size: 14px;
 }
 .ask-panel .ask-rows .left-out {
   display: block;
   padding: 8px 14px;
-  border: 1px solid #4a4333;
   border-radius: 5px;
-  color: #a39c8a;
+  box-shadow: inset 0 0 0 1px var(--well-line);
+  color: var(--muted);
 }
 .ask-panel .ask-rows .left-out em {
   display: block;
   color: #ff9a86;
 }
 .game .ask-panel .ask-rows .ask-type {
-  padding: 0 14px 0 0;
+  padding: 0 14px 0 13px;
   overflow: hidden;
 }
 .ask-type > span:not(.ask-art) {
@@ -218,9 +325,9 @@
   height: 40px;
   margin: 12px 0;
   padding: 0 12px;
-  border: 1px solid #38342b;
-  border-radius: 4px;
-  background: #1a1813;
+  border: 1px solid #ffffff1f;
+  border-radius: 5px;
+  background: var(--well);
   color: #fff;
   font: 400 15px var(--ui);
 }
@@ -239,14 +346,8 @@
   flex: 1 1 0;
   min-width: 0;
 }
-.ask-panel .order-first {
-  margin: 0 0 14px;
-}
-.ask-panel .order-first h3 {
-  margin: 0 0 10px;
-}
 
-/* cards to pick from: a dimmed picture that lights up when it is picked */
+/* cards to pick from */
 .ask-cards {
   display: grid;
   grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
@@ -267,7 +368,7 @@
   box-shadow: none;
 }
 .ask-panel .ask-cards .card-tile:is(.hl-target:hover, .hl-target:focus-visible) {
-  outline: 2px solid #ffffff8c;
+  outline: 1px solid var(--acc-hi);
   outline-offset: 1px;
 }
 /* whatever is bright here may be picked */
@@ -275,7 +376,7 @@
   display: none;
 }
 .ask-panel .picked .card-tile {
-  outline: 2px solid #e9c566;
+  outline: 2px solid var(--acc-hi);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -285,7 +386,7 @@
 .ask-name {
   display: block;
   margin-top: 6px;
-  color: #c3beb2;
+  color: #cbc8c0;
   font: 500 13px/1.3 var(--ui);
   overflow-wrap: anywhere;
 }
@@ -294,7 +395,7 @@
 }
 .ask-name small {
   display: block;
-  color: #9a9484;
+  color: var(--muted);
   font: 400 12px/1.3 var(--ui);
 }
 .ask-prints {
@@ -308,27 +409,35 @@
   flex: none;
 }
 .ask-prints .card-tile.on {
-  outline: 2px solid #e9c566;
+  outline: 2px solid var(--acc-hi);
 }
 
-/* a number */
+/* a number: the well with less and more, and beside it what it costs and the scale */
+.ask-num {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
 .ask-big {
   display: flex;
   align-items: center;
-  gap: 4px;
+  border-radius: 5px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--well-line);
 }
 .game .ask-panel .ask-big input {
-  height: 52px;
+  height: 58px;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   color: #fff;
-  font-family: var(--ui);
+  font-family: var(--display);
   /* over the 16px of every field on a touch screen (shell.css) */
-  font-size: calc(1px * 44) !important;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: calc(1px * 42) !important;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
   appearance: textfield;
 }
@@ -338,32 +447,45 @@
 .ask-panel input[type='number']::-webkit-inner-spin-button {
   display: none;
 }
-.ask-note {
-  flex: 1;
-  margin-left: 6px;
-  color: #c3beb2;
-  font-size: 13px;
-  text-align: right;
+.ask-ctl .ask-note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.ask-note b {
+  color: #ece9e2;
+  font-weight: 600;
 }
 .game .ask-panel .ask-by {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
+  width: 38px;
   min-width: 0;
   height: 36px;
   min-height: 0;
   padding: 0;
-  border: 1px solid #8a7850;
+  border: 0;
   border-radius: 5px;
-  background: #2c271c;
-  box-shadow: none;
-  color: #f5eedc;
+  background: #25262a;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  color: var(--acc-hi);
   font: 600 18px/1 var(--ui);
 }
+.game .ask-panel .ask-big .ask-by {
+  width: 42px;
+  height: 58px;
+  background: none;
+  box-shadow: none;
+}
 .game .ask-panel .ask-by:hover:not(:disabled) {
-  border-color: #e9c566;
-  background: #3b3424;
+  background: #303237;
+}
+.game .ask-panel .ask-big .ask-by:hover:not(:disabled) {
+  background: #ffffff0d;
 }
 .ask-panel .ask-by:disabled {
   opacity: 0.3;
@@ -372,13 +494,13 @@
   display: grid;
   grid-template-columns: auto auto;
   justify-content: space-between;
-  margin-top: 6px;
 }
 .ask-scale input {
+  --bar: linear-gradient(90deg, var(--acc-hi) var(--at), #2b2d31 var(--at));
   grid-column: 1 / -1;
   appearance: none;
   width: 100%;
-  height: 34px;
+  height: 30px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -386,40 +508,42 @@
   cursor: pointer;
 }
 .ask-scale input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #e9c566 var(--at), #35312a var(--at));
+  height: 5px;
+  border-radius: 5px;
+  background: var(--bar);
 }
 .ask-scale input::-moz-range-track {
-  height: 4px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #e9c566 var(--at), #35312a var(--at));
+  height: 5px;
+  border-radius: 5px;
+  background: var(--bar);
 }
 .ask-scale input::-webkit-slider-thumb {
   appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -8px;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
   border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px #000;
+  border-radius: 2px;
+  background: #f8efd9;
+  box-shadow: 0 0 0 2px #0e0f11;
+  rotate: 45deg;
 }
 .ask-scale input::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+  width: 15px;
+  height: 15px;
   border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px #000;
+  border-radius: 2px;
+  background: #f8efd9;
+  box-shadow: 0 0 0 2px #0e0f11;
+  rotate: 45deg;
 }
 .game .ask-panel .ask-scale button {
-  min-height: 28px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
-  color: #9a9484;
+  color: var(--muted);
   font: 400 13px var(--ui);
 }
 .game .ask-panel .ask-scale button:hover {
@@ -458,22 +582,30 @@
 .game .ask-panel .ask-tally .kill input {
   color: #ff9a86;
 }
+/* a pile is one answer: its cards lie over each other */
 .ask-piles {
-  display: grid;
-  gap: 18px;
-}
-.ask-piles section {
   display: grid;
   gap: 8px;
 }
-.ask-piles h3 {
-  margin: 0;
-  color: #fbecc2;
-  font: 700 18px/1.2 var(--display);
+.game .ask-panel .ask-piles button {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 12px;
+  padding: 16px 14px 12px;
+  font-weight: 500;
+  text-align: center;
 }
-.ask-piles h3 small {
-  color: #9a9484;
-  font: 400 13px var(--ui);
+.ask-pile {
+  display: flex;
+  max-width: 100%;
+  /* the names stay in sight: each card shows a third of itself at least */
+  padding-right: 62px;
+}
+.ask-pile .card-tile {
+  flex: none;
+  margin-right: -62px;
+  box-shadow: -3px 0 8px #000a;
 }
 
 /* ---------- on the table itself ---------- */
@@ -507,7 +639,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   height: 32px;
-  box-shadow: 0 0 0 1px #e9c566, 0 2px 6px #000a;
+  box-shadow: 0 0 0 1px var(--acc-hi), 0 2px 6px #000a;
   pointer-events: auto;
 }
 .ask-step b {
@@ -532,7 +664,7 @@
 .ask-ring {
   position: absolute;
   border-radius: 5px;
-  outline: 2px solid #e9c566;
+  outline: 2px solid var(--acc-hi);
   outline-offset: 1px;
 }
 @media (pointer: coarse) {
@@ -545,6 +677,7 @@
 .table-wrap:has(> .ask-slot) {
   position: relative;
 }
+/* the card is large and stands out over the left edge */
 .ask-win {
   --mid: calc((var(--pp-w, 170px) + 100% - 58px) / 2);
   --room: calc(100% - var(--pp-w, 170px) - 58px - 12px);
@@ -553,91 +686,101 @@
   left: var(--mid);
   top: 50%;
   translate: -50% -50%;
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
-  column-gap: 18px;
-  width: min(660px, var(--room));
+  width: min(720px, var(--room));
   max-height: calc(100% - 12px);
-  border: 1px solid #b08d42;
-  border-radius: 9px;
-  box-shadow: 0 18px 44px #000c;
+  padding: 20px 24px 18px;
+  /* not a drop-shadow filter: with one, Chrome gives presses on the buttons to the cards scrolled out of sight under them */
+  border-radius: 14px;
+  box-shadow: 0 16px 40px #000c;
+}
+.ask-win:has(.ask-pic) {
+  padding-left: 200px;
 }
 /* low, over your own lands: the creatures its answers would change stay in sight */
 .ask-win.low {
   top: auto;
   bottom: 6px;
   translate: -50% 0;
+  width: min(872px, var(--room));
+  padding-block: 14px 13px;
+}
+.ask-win:has(.ask-num) {
+  width: min(690px, var(--room));
+}
+.ask-win:has(.ask-cards) {
   width: min(800px, var(--room));
 }
-.ask-win.low:not(.folded) {
-  padding-block: 12px;
+.ask-win:has(.ask-colors) {
+  width: min(560px, var(--room));
 }
-.ask-win.low .ask-said {
+.ask-win:has(.ask-colors):has(.ask-pic) {
+  width: min(736px, var(--room));
+}
+.ask-win .ask-pic {
+  position: absolute;
+  left: -12px;
+  bottom: 16px;
+  filter: drop-shadow(0 6px 11px #000c);
+}
+.ask-win:has(.ask-cards) .ask-pic {
+  top: 18px;
+  bottom: auto;
+}
+.ask-win .two .ask-pic > .card-tile:last-child {
+  margin-left: 44px;
+}
+.ask-win .ask-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #ffffff17;
+}
+.ask-win .ask-said {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 12px;
-}
-.ask-win.low .ask-said p {
-  margin: 0;
-}
-.ask-win.low :is(.ask-ctl, .ask-acts) {
-  margin-top: 10px;
-}
-.game .ask-win.low .ask-rows button {
-  padding-block: 5px;
-}
-.ask-win:has(.ask-cards) {
-  width: min(780px, var(--room));
-}
-.ask-win .ask-top {
-  display: contents;
-}
-.ask-win .ask-pic {
-  grid-row: 1 / -1;
-  align-self: start;
-}
-.ask-win .two .ask-pic > .card-tile:last-child {
-  margin-left: 56px;
-}
-.ask-win .ask-said {
-  align-self: start;
-  grid-column: 2;
+  gap: 1px 12px;
+  min-width: 0;
   cursor: grab;
   touch-action: none;
 }
 .ask-win .ask-said:active {
   cursor: grabbing;
 }
-.ask-win .bare .ask-said {
-  grid-column: 1 / 3;
-}
 .ask-win .ask-said h2 {
   font-size: 26px;
 }
-.game .ask-win .ask-peek {
-  grid-area: 1 / 3;
-  align-self: start;
-  min-height: 34px;
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 500;
+.ask-win .ask-said p {
+  margin: 0;
 }
-.ask-win .ask-ctl {
-  grid-area: 2 / 2 / auto / -1;
-  margin-inline: 0 -16px;
-  padding-inline: 0 16px;
+.game .ask-win .ask-peek {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ask-peek::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+.ask-win.folded .ask-peek::after {
+  rotate: 225deg;
+  translate: 0 2px;
 }
 .ask-win .ask-acts {
-  grid-area: 3 / 2 / auto / -1;
-  align-self: end;
+  margin-top: 14px;
 }
-.ask-win .bare ~ :is(.ask-ctl, .ask-acts) {
-  grid-column-start: 1;
-}
-/* a lone way out does not need the whole width */
-.ask-win .ask-acts > .ask-no:only-child {
-  margin-left: auto;
+.ask-win .ask-acts:last-child:nth-child(2) {
+  margin-top: 2px;
 }
 .ask-win.low .ask-rows {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -645,85 +788,42 @@
 .ask-win .ask-piles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ask-win .ask-piles section {
-  align-content: space-between;
-}
-/* the number is the key that presses the row; a check takes its place once it is picked */
+/* the keys that press the buttons */
 @media (hover: hover) {
-  .ask-win {
-    counter-reset: row;
-  }
-  .ask-win .ask-rows button {
-    counter-increment: row;
-  }
-  .ask-win .ask-rows button::before,
-  .ask-win:not(:has(.ask-piles)) .ask-go:not([data-nokey])::after,
-  .ask-bar .ask-go::after,
-  :is(.ask-win, .ask-bar) .ask-no:not([data-nokey])::after {
-    display: inline-block;
-    flex: none;
-    min-width: 21px;
-    padding: 0 5px;
-    border-radius: 4px;
-    background: #0000004d;
-    color: #d9cfb4;
-    font: 600 12px/20px var(--ui);
-    text-align: center;
-  }
-  .ask-win .ask-rows button::before {
-    content: counter(row) / '';
-  }
-  .ask-win .ask-rows li:nth-child(n + 10) button::before,
-  .ask-win .ask-rows button[aria-checked='true']::before,
-  .ask-win .ask-rows button:not([aria-checked='true']) > i {
-    display: none;
-  }
-  .ask-win .ask-rows .ask-type::before {
-    margin-left: 12px;
-  }
-  .ask-win:not(:has(.ask-piles)) .ask-go:not([data-nokey])::after,
-  .ask-bar .ask-go::after {
+  :is(.ask-win, .ask-bar) :is(.ask-go, .ask-no):not([data-nokey], :disabled)::after {
     content: '↵' / '';
     margin-left: 10px;
-    background: #2417022e;
-    color: #241702;
-  }
-  :is(.ask-win, .ask-bar) .ask-go:disabled::after {
-    color: inherit;
+    font: 500 12px/1 var(--ui);
+    opacity: 0.65;
   }
   :is(.ask-win, .ask-bar) .ask-no:not([data-nokey])::after {
     content: 'Esc' / '';
-    margin-left: 10px;
   }
 }
 /* a small window: the answers get the room of the picture, which the stack shows as well */
 @media (max-width: 1250px) {
-  .ask-win.low {
-    column-gap: 0;
+  .ask-win.low:has(.ask-pic) {
+    padding-left: 24px;
   }
   .ask-win.low .ask-pic {
     display: none;
   }
-  .game .ask-win.low .ask-peek {
-    margin-left: 14px;
-  }
 }
 /* folded to one line, to look at the table */
 .ask-win.folded {
-  grid-template: auto / auto minmax(0, 1fr) auto;
-  align-items: center;
   top: auto;
   bottom: 6px;
   translate: -50% 0;
   width: min(460px, var(--room));
-  padding: 8px 10px 8px 16px;
+  padding: 8px 22px;
+}
+.ask-win.folded .ask-top {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .ask-win.folded .ask-pic {
   display: none;
-}
-.ask-win.folded .ask-said {
-  grid-column: 1 / 3;
-  align-self: center;
 }
 .ask-win.folded .ask-said h2 {
   overflow: hidden;
@@ -743,17 +843,34 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  position: relative;
   padding: 5px 8px 5px 10px;
-  border: 1px solid #d9b659;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #1d2136, #120f0a 55%);
+  border-radius: 7px;
+  background: linear-gradient(#1c1d21, #0e0f11);
+  box-shadow: inset 0 0 0 1.5px var(--acc-hi);
 }
+/* the card that asks stands up out of the bar */
 .ask-bar .ask-pic {
   flex: none;
+  align-self: flex-end;
+  height: 40px;
+  filter: drop-shadow(0 3px 7px #000c);
+}
+.ask-bar .ask-pic > .card-tile {
+  position: absolute;
+  bottom: 0;
+}
+.ask-bar .ask-pic {
+  width: 58px;
+}
+.ask-bar.two .ask-pic {
+  width: 80px;
+}
+.ask-bar .ask-pic > .ask-under {
+  top: auto;
 }
 .ask-bar.two .ask-pic > .card-tile:last-child {
-  margin-left: 16px;
-  box-shadow: -2px 0 4px #000a;
+  left: 22px;
 }
 .ask-bar .ask-said {
   flex: 1;
@@ -763,7 +880,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  color: #fbecc2;
+  color: #fff;
   font: 600 15px/1.25 var(--ui);
   letter-spacing: 0;
   text-transform: none;
@@ -775,11 +892,8 @@
 }
 .ask-bar p {
   margin: 2px 0 0;
-  color: #bdb5a1;
+  color: var(--muted);
   font-size: 13px;
-}
-.ask-bar .ask-acts {
-  margin: 0;
 }
 .game .ask-bar :is(.ask-go, .ask-no, .ask-always) {
   flex: none;
@@ -789,14 +903,22 @@
 
 /* ---------- no side column: a sheet over the hand ---------- */
 .board > .ask-slot > .ask-panel {
+  --cut: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px);
   position: fixed;
   inset: auto 0 0;
   z-index: 155;
   max-height: min(74dvh, calc(100dvh - 130px));
-  padding: 0 18px calc(16px + env(safe-area-inset-bottom));
-  border-top: 1px solid #a8873f;
-  border-radius: 12px 12px 0 0;
-  box-shadow: 0 -10px 30px #0009;
+  padding: 0 16px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -8px 26px #000b;
+  transition: transform 0.18s ease-out;
+}
+.board > .ask-slot > .ask-panel::after {
+  --pin: #0000 0, #0000 0;
+  inset: 1px 1px 0;
+}
+.board > .ask-slot > .ask-panel:has(.ask-grab:active) {
+  transition: none;
 }
 .board > .ask-slot .ask-grab {
   flex: none;
@@ -808,61 +930,132 @@
   border: 0;
   background: none;
   box-shadow: none;
+  touch-action: none;
 }
 .ask-grab::before {
   content: '';
   display: block;
-  width: 40px;
-  height: 4px;
+  width: 44px;
+  height: 5px;
   margin: auto;
-  border-radius: 4px;
-  background: #ffffff59;
+  border-radius: 5px;
+  background: #8b8983;
 }
+/* the card stands out over the top edge */
 .board > .ask-slot .ask-top {
-  grid-template-columns: 66px minmax(0, 1fr);
+  flex: none;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+.board > .ask-slot .ask-top.two {
+  grid-template-columns: 132px minmax(0, 1fr);
 }
 .board > .ask-slot .ask-top.bare {
   grid-template-columns: minmax(0, 1fr);
 }
-.board > .ask-slot .ask-top.two {
-  grid-template-columns: 94px minmax(0, 1fr);
-}
 .board > .ask-slot .ask-pic {
-  zoom: 0.717;
+  margin-top: -58px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 8px #000a);
+}
+.board > .ask-slot .two .ask-pic > .card-tile:last-child {
+  margin-left: 40px;
+}
+.board > .ask-slot .ask-said {
+  align-self: center;
 }
 .board > .ask-slot .ask-ctl {
-  margin-inline: -18px;
-  padding-inline: 18px;
+  margin: 13px -16px 0;
+  padding: 0 16px;
+}
+.board > .ask-slot .ask-acts {
+  margin-top: 13px;
+}
+.game.board > .ask-slot > .ask-panel .ask-acts > :is(.ask-go, .ask-no) {
+  min-height: 46px;
+}
+.game.board > .ask-slot > .ask-panel .ask-acts > .ask-go,
+.game.board > .ask-slot > .ask-panel .ask-acts > .ask-no:only-child {
+  flex: 1;
+  min-width: 0;
+}
+.board > .ask-slot .ask-count {
+  display: none;
+}
+.board > .ask-slot .ask-num {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.board > .ask-slot .ask-big {
+  justify-content: space-between;
+}
+/* less and more, a finger wide */
+.game.board > .ask-slot > .ask-panel .ask-tally .ask-by {
+  width: 46px;
+  height: 44px;
+}
+.game.board > .ask-slot > .ask-panel .ask-big .ask-by {
+  width: 64px;
 }
 .ask-panel.folded :is(.ask-ctl, .ask-acts, .ask-top p) {
   display: none;
 }
 .board > .ask-slot .ask-panel.folded .ask-pic {
-  zoom: 0.35;
+  margin: 0;
+  zoom: 0.4;
 }
 .board > .ask-slot .ask-panel.folded .ask-top:not(.bare) {
-  grid-template-columns: 46px minmax(0, 1fr);
+  grid-template-columns: 38px minmax(0, 1fr);
 }
 @media (min-width: 601px) {
   .board > .ask-slot > .ask-panel {
     left: auto;
     right: 12px;
     width: min(400px, calc(100vw - 24px));
-    border: 1px solid #a8873f;
-    border-bottom: 0;
   }
 }
 /* a phone held sideways: along the right side, the table stays in view beside it */
 @media (orientation: landscape) and (max-height: 500px) {
   .board > .ask-slot > .ask-panel {
     right: 0;
-    width: min(340px, 46vw);
+    width: min(380px, 46vw);
     max-height: 100dvh;
+    padding: 0 14px 10px;
   }
-  .board > .ask-slot > .ask-panel:not(.folded) {
-    top: 0;
-    border-radius: 0;
-    border-width: 0 0 0 1px;
+  .board > .ask-slot .ask-grab {
+    height: 18px;
+    min-height: 18px;
+  }
+  .board > .ask-slot .ask-pic {
+    margin: 0;
+    zoom: 0.5;
+  }
+  .board > .ask-slot .ask-top:not(.bare) {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .board > .ask-slot .ask-top.two {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .ask-panel .ask-top h2 {
+    font-size: 19px;
+  }
+  .board > .ask-slot :is(.ask-ctl, .ask-acts) {
+    margin-top: 8px;
+  }
+  .game .ask-panel .ask-rows {
+    gap: 5px;
+  }
+  .game .ask-panel .ask-rows button {
+    min-height: 42px;
+    padding-block: 3px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  .game.board > .ask-slot > .ask-panel .ask-acts > :is(.ask-go, .ask-no) {
+    min-height: 42px;
   }
 }
 :where([data-motion='on']) .ask-panel {
@@ -907,7 +1100,7 @@
 .dock-win h2 {
   flex: 1;
   margin: 0;
-  color: #fbecc2;
+  color: #f8efd9;
   font: 700 15px/1.2 var(--display);
 }
 .dock-win .card-grid {
@@ -926,14 +1119,14 @@
   z-index: 140;
   width: min(276px, calc(100vw - 24px));
   padding: 14px;
-  background: #15120d;
+  background: linear-gradient(#1c1d21, #121316 45%, #0e0f11);
   border: 1px solid var(--acc);
   border-radius: 10px;
   box-shadow: 0 10px 28px #000b;
 }
 .request-card h2 {
   margin: 0 0 6px;
-  color: #fbecc2;
+  color: #f8efd9;
   font: 700 15px/1.2 var(--display);
 }
 .request-card p {
@@ -959,8 +1152,10 @@
   }
 }
 .game .ask-panel .ask-always {
-  flex: none;
   padding-inline: 12px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
   font-weight: 500;
 }
 .menu-note {

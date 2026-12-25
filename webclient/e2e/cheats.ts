@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { test } from './test'
-import { login, newDuel, uniqueName, endList, takeCard } from './helpers'
+import { login, newDuel, uniqueName, endList, orderAll, takeCard } from './helpers'
 
 // Scenarios that seed a board with the engine's cheats. They need the test-mode dev stack, see docker/compose.dev.yml:
 //   CHEATS=1 BASE_URL=http://localhost:18081 npm run e2e -- cheat-
@@ -149,7 +149,8 @@ export async function payAndResolve(page: Page, until: () => Promise<boolean>, t
       // a card from a list (a library search): the next one that can be picked, then Done
       const list = page.getByTestId('card-list-dialog')
       const next = list.locator('.ask-ctl .card-tile.hl-target').first()
-      if (await next.count()) await takeCard(next).catch(() => undefined)
+      if (await page.getByTestId('order-first').isVisible()) await orderAll(page).catch(() => undefined)
+      else if (await next.count()) await takeCard(next).catch(() => undefined)
       else await endList(page).catch(() => undefined)
     } else if (s.type === 'GAME_TARGET' && /selected [1-9]/.test(s.message)) {
       // "any number of targets" waits for Done once the wanted ones are picked

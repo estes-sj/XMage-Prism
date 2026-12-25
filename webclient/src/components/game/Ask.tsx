@@ -79,7 +79,7 @@ function Panel({ card, under, title, question, children, footer, testId, low, ba
         el.click()
       }
       const field = e.target instanceof HTMLInputElement
-      if (/^[1-9]$/.test(e.key) && !field) press(box.current?.querySelectorAll<HTMLElement>('.ask-rows button, .ask-cards [role=button]')[Number(e.key) - 1])
+      if (/^[1-9]$/.test(e.key) && !field) press(box.current?.querySelectorAll<HTMLElement>('.ask-rows button, .ask-piles button, .ask-cards [role=button]')[Number(e.key) - 1])
       else if (e.key === 'Enter' && !(e.target instanceof HTMLElement && e.target.matches(':focus-visible') && e.target.closest('button, a, [role=button]'))) press(box.current?.querySelector<HTMLElement>('.ask-go:not(:disabled, [data-nokey])'))
       else if (e.key === 'Escape') press(box.current?.querySelector<HTMLElement>('.ask-no:not([data-nokey])'))
     }
@@ -118,8 +118,36 @@ function Panel({ card, under, title, question, children, footer, testId, low, ba
     onPointerUp: () => void (grip.current = null),
     onPointerCancel: () => void (grip.current = null),
   }
+  // the line at the top of a sheet slides it down and up again under the finger; a press does the same
+  const pull = useRef<{ y: number; by: number } | null>(null)
+  const pulled = useRef(false)
+  const slide = {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      pull.current = { y: e.clientY, by: 0 }
+      pulled.current = false
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (!pull.current || !box.current) return
+      pull.current.by = e.clientY - pull.current.y
+      if (Math.abs(pull.current.by) > 5) pulled.current = true
+      box.current.style.transform = pulled.current && !folded ? `translateY(${Math.max(0, pull.current.by)}px)` : ''
+    },
+    onPointerUp: () => {
+      const by = pull.current?.by ?? 0
+      pull.current = null
+      if (box.current) box.current.style.transform = ''
+      if (pulled.current && (folded ? by < -20 : by > 40)) setFolded(!folded)
+    },
+    onPointerCancel: () => {
+      pull.current = null
+      if (box.current) box.current.style.transform = ''
+    },
+    // the click that ends a slide is not a press
+    onClick: () => !pulled.current && setFolded(!folded),
+  }
   const name = card ? (card.source?.name ?? card.name) : null
-  const width = place === 'sheet' ? 92 : place === 'bar' ? 32 : under ? 150 : low ? 140 : 190
+  const width = place === 'sheet' ? 92 : place === 'bar' ? 58 : under ? 150 : 194
   const fold = folded ? 'Open the question' : 'Fold the question to look at the table'
   const picture = card && (
     // the arrows of a spell on the stack start here while a sheet hides the stack
@@ -149,7 +177,7 @@ function Panel({ card, under, title, question, children, footer, testId, low, ba
       aria-labelledby={head}
       data-testid={testId}
     >
-      {place === 'sheet' && <button className="ask-grab" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-label={fold} data-testid="ask-fold" />}
+      {place === 'sheet' && <button className="ask-grab" {...slide} aria-expanded={!folded} aria-label={fold} data-testid="ask-fold" />}
       <header className={`ask-top ${card ? '' : 'bare'} ${under ? 'two' : ''}`} onClick={() => place === 'sheet' && folded && setFolded(false)}>
         {picture}
         <div className="ask-said" {...drag}>

@@ -22,7 +22,8 @@ test('a lifegain chain resolves with one press of All and one target pick', asyn
     const s = await snapshot(page)
     const stack = await stackNames(page)
     const dialog = page.getByTestId('card-list-dialog')
-    if (await dialog.isVisible()) {
+    if (await page.getByTestId('order-steps').isVisible()) await page.getByTestId('order-steps').click()
+    else if (await dialog.isVisible()) {
       // only different triggers may still ask for their order (Trostani's and Hornet Queen's own, as it enters)
       const groups = await dialog.locator('.grid-card').count()
       if (groups === 1) {

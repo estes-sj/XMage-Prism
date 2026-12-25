@@ -505,3 +505,34 @@
     min-height: 40px;
   }
 }
+
+/* a blank deck: three ways to begin */
+.deck-start {
+  display: grid;
+  gap: 8px;
+}
+.deck-start button {
+  display: grid;
+  gap: 3px;
+  padding: 14px 18px;
+  border: 1px solid #ffffff1c;
+  border-radius: 6px;
+  background: #08090a;
+  box-shadow: none;
+  color: #ece9e2;
+  font: 400 14px/1.4 var(--ui);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.deck-start button:hover {
+  border-color: var(--acc-hi);
+}
+.deck-start b {
+  color: #f8efd9;
+  font: 700 20px/1.2 var(--display);
+}
+.deck-start span {
+  color: #a9a69e;
+}

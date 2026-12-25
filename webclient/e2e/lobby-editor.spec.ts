@@ -73,7 +73,7 @@ test('Settings is split into Game, Steps, Board, Look and Sound & motion', async
 test('the Not in XMage panel shows its whole title, and a line naming both faces finds the card', async ({ page }) => {
   await login(page, uniqueName('nix'))
   const imp = await importDeck(page, ['1 Witch Enchanter // Witch-Blessed Meadow', '1 Notacard Ofanykind', '20 Forest'])
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   const missing = page.getByTestId('missing-cards')
   await expect(missing).toContainText('Notacard Ofanykind')
   await expect(missing).not.toContainText('Witch Enchanter')
@@ -89,8 +89,37 @@ test('the deck editor names the size of each token, and a token made in two size
   await login(page, uniqueName('tok'))
   // Garruk makes 3/3 Beasts, Rampaging Baloths makes 4/4 Beasts
   const imp = await importDeck(page, ['1 Garruk, Primal Hunter', '1 Rampaging Baloths', '20 Forest'])
-  await imp.getByRole('button', { name: 'Replace deck' }).click()
+  await imp.getByRole('button', { name: /^(Replace deck|Use this list)$/ }).click()
   const tokens = page.getByTestId('deck-tokens')
   await expect(tokens).toContainText('3/3')
   await expect(tokens).toContainText('4/4')
+})
+
+test.describe('a blank deck', () => {
+  test.use({ askStart: true })
+  test('a new deck asks how to start: a pasted list, a ready-made deck, or from scratch', async ({ page }) => {
+    const start = page.getByTestId('start-dialog')
+    await login(page, uniqueName('new'))
+    await page.getByRole('button', { name: 'Build a new deck in the deck editor' }).click()
+    await start.getByRole('button', { name: /^Paste or import/ }).click()
+    const imp = page.getByTestId('import-dialog')
+    await imp.getByLabel('Decklist').fill('20 Mountain')
+    await imp.getByRole('button', { name: 'Read it' }).click()
+    await imp.getByRole('button', { name: 'Use this list' }).click()
+    await expect(page.getByTestId('pane-main').locator('.ed-pane-count')).toHaveText('20')
+
+    await editorMenu(page, 'New')
+    await page.getByTestId('confirm-yes').click()
+    await start.getByRole('button', { name: /^Use a ready-made deck/ }).click()
+    await page.getByTestId('precon-dialog').getByRole('button', { name: 'Use this deck' }).first().click()
+    await expect(page.getByTestId('precon-dialog')).toHaveCount(0)
+    await expect(page.getByTestId('pane-main').locator('.ed-pane-count')).toHaveText('100')
+    await expect(page.getByLabel('Deck name')).not.toHaveValue('')
+
+    await editorMenu(page, 'New')
+    await page.getByTestId('confirm-yes').click()
+    await start.getByRole('button', { name: /^Start from scratch/ }).click()
+    await expect(start).toHaveCount(0)
+    await expect(page.getByTestId('pane-main').locator('.ed-pane-count')).toHaveText('0')
+  })
 })
