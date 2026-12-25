@@ -2,7 +2,7 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
-import { songAt, TUNES } from './bard'
+import { songAt } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
@@ -31,8 +31,8 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22
-/** a tune is meant to be heard, but from the corner of the room */
-const BARD = 0.21
+/** a song is meant to be heard, but from the corner of the room */
+const MUSIC = 0.21
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
@@ -136,32 +136,34 @@ function player() {
 
 const play = player()
 
-/** The bard's tune, over the fire of his tavern. It starts wherever his hands are by now. */
+/** The song of a room, over its quiet sound. It starts wherever the clock is by now, which the bard's hands follow too. */
 function minstrel() {
-  // only the tune he is at: decoded, one takes some 60 MB
-  let had: { tune: number; sound: AudioBuffer | null } | null = null
-  let on: { tune: number; source: AudioBufferSourceNode; out: GainNode } | null = null
-  return (here: boolean) => {
-    const song = here ? songAt(performance.now() / 1000) : null
-    if (on && song?.tune !== on.tune) {
-      // left the room: he stops; the end of a tune rings out by itself
-      if (!here) {
+  // only the song that plays now: decoded, one takes some 60 MB
+  let had: { file: string; sound: AudioBuffer | null } | null = null
+  let on: { room: string; file: string; source: AudioBufferSourceNode; out: GainNode } | null = null
+  return (room: string | null) => {
+    const song = room ? songAt(performance.now() / 1000, room) : null
+    if (on && (on.room !== room || on.file !== song?.tune.file)) {
+      // left the room: the music stops; the end of a song rings out by itself
+      if (on.room !== room) {
         const { source, out } = on
         out.gain.setTargetAtTime(0, out.context.currentTime, 0.3)
         setTimeout(() => source.stop(), 1500)
       }
       on = null
     }
+    if (had && had.file !== song?.tune.file) had = null
     const bus = song && !on && roomBus()
-    if (!song || !bus) return
+    if (!room || !song || !bus) return
     const { ctx } = bus
-    if (had?.tune !== song.tune) {
-      const now = (had = { tune: song.tune, sound: null as AudioBuffer | null })
-      fetch(TUNES[song.tune].file)
+    const { file } = song.tune
+    if (!had) {
+      const now = (had = { file, sound: null as AudioBuffer | null })
+      fetch(file)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => void (now.sound = b))
-        // without his tune the room still has its fire
+        // without music the room still has its own sound
         .catch(() => {})
       return
     }
@@ -170,10 +172,10 @@ function minstrel() {
     source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(BARD, ctx.currentTime, 0.25)
+    out.gain.setTargetAtTime(MUSIC, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
-    on = { tune: song.tune, source, out }
+    on = { room, file, source, out }
   }
 }
 const sing = minstrel()
@@ -186,7 +188,7 @@ export function useAmbience() {
       const room = tableArenaNow()
       const here = ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null
       play(here)
-      sing(here === 'tavern')
+      sing(here)
     }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
@@ -195,7 +197,7 @@ export function useAmbience() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
       play(null)
-      sing(false)
+      sing(null)
     }
   }, [])
 }

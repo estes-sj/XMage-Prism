@@ -1,7 +1,8 @@
 # The bard's music
 
-Two tunes composed for XMage Prism: "The Last Barrel" (a jig) and "Snow on the Old Road" (a ballad). They are rendered
-from notes in `tunes.py` on recorded instruments, all CC0 1.0:
+Songs composed for XMage Prism: "The Last Barrel" (a jig), "Snow on the Old Road" (a ballad), "Lanterns on the Ferry"
+(a waltz), "The Goat at the Gate" (a dance over a drone) and "The Empty Chair at Supper" (a lament). They are rendered
+from notes on recorded instruments, all CC0 1.0:
 
 - [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
@@ -16,5 +17,5 @@ from notes in `tunes.py` on recorded instruments, all CC0 1.0:
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
 
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
-`ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a tune changes its tempo or
-length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.
+`ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a song changes its tempo,
+meter or length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.
