@@ -32,6 +32,24 @@ export function askQuestion(event: GameEvent): string {
     .trim()
 }
 
+const lower = (s: string) => s.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())
+
+/** A question as one line for the action bar: the engine puts the card's name on a second line, here it comes first. */
+export function askLine(event: GameEvent): string {
+  const text = event.message || event.choice?.message || ''
+  const name = /<font[^>]*object_id=[^>]*>[^<]*<\/font>(?=(?:\s*\[[0-9a-f]{3}\])?\s*(?:<\/div>|\))?\s*$)/i.exec(text)
+  const before = name && text.slice(0, name.index).match(/(?:<div[^>]*>|<br\s*\/?>|\(source:)\s*$/i)
+  if (name && before) return `${name[0]}: ${lower(askQuestion(event)).replace(/\.$/, '')}`
+  return promptText(text.replace(/<br\s*\/?>|<\/?div[^>]*>/gi, ' ').trim())
+}
+
+/** What yes and no do, where the question's own words say it; null leaves the plain word. */
+export function yesNo(text: string, rules: string[]): { yes: string | null; no: string | null; or: string | null } {
+  const yes = /^((?:Pay|Sacrifice|Discard|Exile|Reveal|Cast|Draw|Search|Shuffle|Return|Untap|Tap|Create|Mill) [^?(]{1,26})\?/.exec(text)?.[1] ?? null
+  const tapped = !!yes && (/\(otherwise .* will be tapped\)/.test(text) || rules.some((r) => /if you don['’]t, (?:it|{this}|this land|~) enters (?:the battlefield )?tapped/i.test(bare(r))))
+  return { yes, no: tapped ? 'Enter tapped' : yes?.startsWith('Pay ') ? 'Don’t pay' : null, or: tapped ? 'Or it enters tapped' : null }
+}
+
 /** How many modes the engine wants, when it asks for more than one and one press each would hide what was picked first. */
 export function modeCount(message: string): { least: number; most: number } | null {
   const m = /\bChoose mode \(selected (\d+) of (\d+), min (\d+)\)/.exec(message)

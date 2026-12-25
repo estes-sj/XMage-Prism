@@ -741,7 +741,7 @@
 }
 .dock .prompt {
   outline: 0;
-  grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
+  grid-template-columns: fit-content(60%) minmax(0, 1fr) auto;
   grid-template-areas: 'title sub buttons';
   align-items: center;
   column-gap: 14px;

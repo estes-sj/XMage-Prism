@@ -189,12 +189,12 @@ export function FloatingWindow({ title, onClose, children, footer, start = { x: 
           <h2 id={head}>{title}</h2>
           {folded && (
             <button className="small" onClick={() => ((byHand.current = false), setFolded(false))}>
-              Unfold
+              Open
             </button>
           )}
           {tab && dock.body && (
             <button className="small" onClick={() => (loose.delete(place), setFree(false))} title="Put it beside the log" data-testid="dock-back">
-              Dock
+              To the side
             </button>
           )}
           {!folded && onClose && (

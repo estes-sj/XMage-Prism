@@ -4,7 +4,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { fitInView } from '../../lib/fitInView'
 import type { Card, GameEvent, Prompt } from '../../protocol/messages'
 import { amountAnswer } from '../../lib/amounts'
-import { amountRows, askQuestion, askSource, modeCount, mostX, preview, xCost, xKills } from '../../lib/askSource'
+import { amountRows, askQuestion, askSource, modeCount, mostX, preview, xCost, xKills, yesNo } from '../../lib/askSource'
 import { ManaSymbol, plain, Rich, WithSymbols } from '../../lib/richText'
 import { useElementSize } from '../../lib/useElementSize'
 import { useStore } from '../../state/store'
@@ -14,7 +14,7 @@ import { motionOn } from '../../lib/fx/useFx'
 import { fxIdle } from './FxOverlay'
 import { CardTile } from '../CardTile'
 import { TYPE_ORDER } from '../../lib/deckModel'
-import { AskMarks, AskPanel, useAskBusy, useAskMarks, useReach, type AskMark } from './Ask'
+import { AskMarks, AskPanel, AskSheet, useAskBusy, useAskMarks, useReach, type AskMark } from './Ask'
 import { COMPARE } from './Hand'
 import { openingKind } from './Opening'
 import { chosenTargets, possibleTargets, stopLabel, wantedFirst } from './interaction'
@@ -41,7 +41,7 @@ function useLanded(question: number) {
   return landed === question
 }
 
-export function PromptDialogs() {
+export function PromptDialogs({ sheet = false }: { /** no side column: every question is a sheet over the hand */ sheet?: boolean }) {
   const prompt = useStore((s) => (s.game?.watching || s.game?.replay ? null : s.game?.prompt))
   // while several picks go out one by one, the panel they were made in stays
   const busy = useAskBusy((s) => s.busy)
@@ -52,7 +52,7 @@ export function PromptDialogs() {
   const dialog = shown && landed ? promptDialog(shown) : null
   return dialog && (
     <div className="ask-slot" key={last.current.key} inert={busy}>
-      {dialog}
+      <AskSheet value={sheet}>{dialog}</AskSheet>
       <AskMarks />
     </div>
   )
@@ -88,7 +88,8 @@ function useAsked(event: GameEvent) {
     const { game } = useStore.getState()
     return { card: askSource({ type: '', event } as unknown as Prompt, game?.state), text: askQuestion(event), game: game?.state ?? null }
   })
-  return { ...asked, question: <Rich html={asked.text} /> }
+  const name = asked.card && (asked.card.source?.name ?? asked.card.name)
+  return { ...asked, question: <Rich html={asked.text} />, line: name ? <>{name}: <Rich html={asked.text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} /></> : <Rich html={asked.text} /> }
 }
 
 /** Sends several picks one after another, waiting for the engine to ask again between them; it may stop asking early. */
@@ -480,6 +481,7 @@ function AbilityDialog({ event }: { event: GameEvent }) {
       title={question}
       question={question}
       testId="ability-dialog"
+      low={/choose mode/i.test(event.message ?? '')}
       footer={
         <>
           {many && (
@@ -569,6 +571,7 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
       title={question}
       question={question}
       testId="choice-dialog"
+      low={mine.length > 0}
       // the original answers a cancelled choice with an empty string; a boolean was left over and passed priority
       footer={!choice.required ? <button className="ask-no" onClick={() => void answerString('')}>Cancel</button> : undefined}
     >
@@ -648,6 +651,7 @@ function AmountDialog({ event, min, max, label }: { event: GameEvent; min: numbe
       title={question}
       question={question}
       testId="amount-dialog"
+      low={isX}
       footer={
         <button className="ask-go" disabled={!ok} onClick={() => void answerInteger(value)} data-testid="ask-go">
           {isX ? `${card && game?.stack.includes(card) && !card.source ? 'Cast' : 'Use'} with X = ${value.toLocaleString()}` : `Choose ${value.toLocaleString()}`}
@@ -693,7 +697,7 @@ const mostCost = (cost: string, x: number) => [...cost.matchAll(/\{([^}]+)\}/g)]
 /** Sharing a number out: on the creatures and players themselves where they are in reach, in rows here otherwise. */
 function MultiAmountDialog({ event }: { event: GameEvent }) {
   const answerString = useStore((s) => s.answerString)
-  const { card, question, game } = useAsked(event)
+  const { card, question, line, game } = useAsked(event)
   const rows = useMemo(() => amountRows(event.amountLabels ?? [], game), [event, game])
   const [values, setValues] = useState<number[]>(() => rows.map((r) => r.value))
   const min = event.min ?? 0
@@ -714,16 +718,26 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
   )
   useAskMarks(marks)
   const left = max - total
+  // the action bar has no rows: the window opens when one of them cannot be pressed on the table, for longer than a glide
+  const all = rows.every((r) => r.id && reach.has(r.id))
+  const [bar, setBar] = useState(all)
+  useEffect(() => {
+    if (all) return
+    const t = setTimeout(() => setBar(false), 900)
+    return () => clearTimeout(t)
+  }, [all])
+  const spare = min !== max && ok && left > 0 ? (/trample/i.test(event.options?.header ?? event.message ?? '') ? `${left} tramples through` : `${left} may stay unplaced`) : null
   return (
     <AskPanel
       card={card}
       title={question}
       question={question}
       testId="multi-amount-dialog"
+      bar={bar ? { line, under: total < min ? `${min - total} left to place` : (spare ?? 'All placed') } : undefined}
       footer={
         <>
           <button className="ask-go" disabled={!ok} onClick={() => void answerString(amountAnswer(values))} data-testid="ask-go">
-            {total < min ? `${min - total} left to place` : total > max ? `${total - max} too many` : damage ? 'Deal the damage' : 'Done'}
+            {total < min && !bar ? `${min - total} left to place` : total > max ? `${total - max} too many` : damage ? 'Deal the damage' : 'Done'}
           </button>
           {values.some((v, i) => v > rows[i].min) && (
             <button className="ask-no" onClick={() => setValues(rows.map((r) => r.min))}>
@@ -749,7 +763,7 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
           </div>
         ))}
       </div>
-      {min !== max && ok && left > 0 && <p className="muted">{/trample/i.test(event.options?.header ?? event.message ?? '') ? `${left} tramples through` : `${left} may stay unplaced`}</p>}
+      {spare && <p className="muted">{spare}</p>}
     </AskPanel>
   )
 }
@@ -757,10 +771,10 @@ function MultiAmountDialog({ event }: { event: GameEvent }) {
 /** Yes or no, in the words of the engine's buttons. */
 function YesNoDialog({ event }: { event: GameEvent }) {
   const answerBoolean = useStore((s) => s.answerBoolean)
-  const { card, question, text, game } = useAsked(event)
-  const pay = /^Pay ((?:\{[^}]+\})+)\?/.exec(plain(text))?.[1]
-  const yes = event.options?.['UI.left.btn.text'] ?? (pay ? `Pay ${pay}` : 'Yes')
-  const no = event.options?.['UI.right.btn.text'] ?? (pay ? 'Don’t pay' : 'No')
+  const { card, question, line, text, game } = useAsked(event)
+  const says = yesNo(plain(text), card?.rules ?? [])
+  const yes = event.options?.['UI.left.btn.text'] ?? says.yes ?? 'Yes'
+  const no = event.options?.['UI.right.btn.text'] ?? says.no ?? 'No'
   const act = useStore((s) => s.playerAction)
   // the engine keeps these answers for the rest of the game, under the ability that asks or under the bare question
   const words = event.options?.autoAnswerMessage
@@ -778,6 +792,8 @@ function YesNoDialog({ event }: { event: GameEvent }) {
       title={question}
       question={question}
       testId="ask-dialog"
+      // longer than two lines of the action bar: a window
+      bar={plain(text).length < 90 ? { line, under: says.or } : undefined}
       footer={
         <>
           <button className="ask-go" onClick={() => void answerBoolean(true)} data-testid="ask-left">
@@ -787,7 +803,7 @@ function YesNoDialog({ event }: { event: GameEvent }) {
             <WithSymbols text={no} />
           </button>
           {words && !/mulligan/i.test(plain(text)) && (
-            <MenuButton className="ask-always" label="Always give the same answer" testId="ask-always" face="▾">
+            <MenuButton className="ask-always" label="Always give the same answer" testId="ask-always" face="Always ▾">
               {(close) => (
                 <>
                   {[...(asker ? [true] : []), false].map((thisOne) => (

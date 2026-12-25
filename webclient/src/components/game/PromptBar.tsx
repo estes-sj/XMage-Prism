@@ -9,6 +9,7 @@ import { useUi } from '../../lib/useUi'
 import { plain, Rich } from '../../lib/richText'
 import { optionIds, stepLabel, stopLabel } from './interaction'
 import { openingKind } from './Opening'
+import { askLine } from '../../lib/askSource'
 import { promptText } from '../../lib/plainWords'
 import { repeatable } from '../../lib/chain'
 import { play, playKey } from '../../lib/sounds'
@@ -265,6 +266,7 @@ export function PromptBar() {
   const opening = openingKind(shown)
   const e = shown.event
   const options = e.options ?? {}
+  const line = askLine(e) || promptText(String(options.header ?? options.title ?? ''))
   const right = options['UI.right.btn.text']
   // the primary button is always first and the escape button second, whatever the prompt
   // key: the shortcut in useGameKeys that presses this button, shown small beside the label
@@ -302,7 +304,7 @@ export function PromptBar() {
       <div className="prompt-title">
         {/* whose turn it is stays in sight, the line below gives way to the engine's hints */}
         {turnChip}
-        <span className="prompt-text" key={idle && shown.type !== 'GAME_PLAY_MANA' ? 'idle' : String(e.message || e.choice?.message || '')}>{idle && shown.type !== 'GAME_PLAY_MANA' ? waitingTitle : <Rich html={opening === 'hand' ? 'Keep or mulligan your opening hand' : opening ? 'Choose who plays first' : promptText(e.message || e.choice?.message || String(options.header ?? options.title ?? '') || shown.type)} />}</span>
+        <span className="prompt-text" title={idle ? undefined : plain(line)} key={idle && shown.type !== 'GAME_PLAY_MANA' ? 'idle' : String(e.message || e.choice?.message || '')}>{idle && shown.type !== 'GAME_PLAY_MANA' ? waitingTitle : <Rich html={opening === 'hand' ? 'Keep or mulligan your opening hand' : opening ? 'Choose who plays first' : line || shown.type} />}</span>
         {respond && (
           <span className="respond-chip" data-testid="respond-chip">
             <span className="dot" />
@@ -312,7 +314,7 @@ export function PromptBar() {
       </div>
       {/* one polite announcement per new question */}
       <span className="sr-only" role="status" data-testid="prompt-live">
-        {idle ? '' : plain(promptText(e.message || e.choice?.message || String(options.header ?? options.title ?? '')))}
+        {idle ? '' : plain(line)}
       </span>
       <div className="prompt-sub">
         {/* in place of the turn, so the bar keeps its height and its buttons stay put */}

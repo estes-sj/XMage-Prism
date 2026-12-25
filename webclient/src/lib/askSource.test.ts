@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game, Prompt } from '../protocol/messages'
-import { amountRows, askQuestion, askSource, modeCount, mostX, preview, xKills } from './askSource'
+import { amountRows, askLine, askQuestion, askSource, modeCount, mostX, preview, xKills, yesNo } from './askSource'
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const card = (n: number, o: Partial<Card> = {}) => ({ id: id(n), name: `C${n}`, types: ['Creature'], power: '2', toughness: '2', rules: [], ...o }) as unknown as Card
@@ -20,6 +20,22 @@ describe('who asks and what', () => {
     expect(askQuestion({ message: `Pay {1}?<div style='font-size:11pt'>${font(2, 'C2')}</div>` } as never)).toBe('Pay {1}?')
     expect(askQuestion({ message: `Announce the value for {X} (source: ${font(2, 'C2')})` } as never)).toBe('Choose X.')
     expect(askQuestion({ message: 'Choose mode (selected 0 of 2, min 2)<br>' + font(2, 'C2') } as never)).toBe('Choose 2')
+  })
+})
+
+describe('the words of the action bar', () => {
+  it('puts the name on the second line first, and leaves other text in one line', () => {
+    expect(askLine({ message: `Choose mode (selected 0 of 1, min 1)<br>${font(2, 'C2')}` } as never)).toMatch(/^<font.*>C2<\/font>: choose one$/)
+    expect(askLine({ message: `Announce the value for {X} (source: ${font(2, 'C2')})` } as never)).toMatch(/C2<\/font>: choose X$/)
+    expect(askLine({ message: `Select attackers<br>now` } as never)).toBe('Select attackers now')
+    expect(askLine({ message: `Pay for ${font(2, 'C2')}` } as never)).toMatch(/^Pay for <font/)
+  })
+  it('says what yes and no do when the question does', () => {
+    expect(yesNo('Pay 2 life? (otherwise Hallowed Fountain will be tapped)', [])).toEqual({ yes: 'Pay 2 life', no: 'Enter tapped', or: 'Or it enters tapped' })
+    expect(yesNo('Pay 2 life?', ["As {this} enters, you may pay 2 life. If you don't, it enters tapped."]).no).toBe('Enter tapped')
+    expect(yesNo('Pay {3}?', []).no).toBe('Don’t pay')
+    expect(yesNo('Sacrifice a land?', [])).toEqual({ yes: 'Sacrifice a land', no: null, or: null })
+    expect(yesNo('Put it on the bottom of your library?', []).yes).toBeNull()
   })
 })
 

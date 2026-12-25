@@ -37,7 +37,7 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
   await win.getByRole('button', { name: 'Fold to the title' }).click()
   await expect(tile).toBeHidden()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/fold-shut.png` })
-  await win.getByRole('button', { name: 'Unfold' }).click()
+  await win.getByRole('button', { name: 'Open' }).click()
   await expect(tile).toBeVisible()
 
   // folded by hand, it stays folded after a question came and went
@@ -54,7 +54,7 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
   await ask(false)
   await expect(page.getByTestId('card-list-dialog')).toHaveCount(0)
   await expect(tile).toBeHidden()
-  await expect(win.getByRole('button', { name: 'Unfold' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Open' })).toBeVisible()
 })
 
 test('cards zoom in the deck list, a sideboard and a companion window too', async ({ page }) => {

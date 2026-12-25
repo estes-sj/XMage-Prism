@@ -101,7 +101,10 @@ that colour while a payment is pending.
 
 - The bar above the hand says what the game wants, and uses the engine's own button labels (for example *Mulligan* and *Keep*).
   It is blue when the game waits for you and green when it waits for someone else.
-- Choices, numbers, piles and lists of cards open as dialogs. The page behind stays visible and hover still works.
+- Choices, numbers, piles and lists of cards open as a window over the table, with the card that asks beside the answers. Drag it by
+  its title, or press *Look at the table* to fold it to one line. The number on an answer is its key. On a phone it is a sheet over
+  your hand.
+- Yes or no, and an amount you share out, are asked in the bar itself. You share it out with − and + on the creatures and players.
 - **Triggered abilities to order** show each ability with the card it comes from. Identical ones are grouped with a count, any of
   them is a valid choice. Each has an **Order** button (or right-click it) for the original's automatic ordering: always first or last, for this ability or for every
   ability with the same text, and reset.
@@ -168,7 +171,8 @@ The bar at the top of the lobby has four pages:
 Under the Play form are longer things to do:
 
 - **The gauntlet:** five computers in a row, each stronger, with your life carried over.
-- **Sealed:** open six packs, build forty cards and play three computers that did the same.
+- **Sealed:** open six packs, build forty cards and play three computers that did the same. *Prints* on a card, or the
+  picture of a basic land, changes its art.
 - **Booster draft:** eight seats and three packs of one set. Up to five people sit down, computers take the other seats.
   With two or more people each pick has a 75 second clock, then a card is taken for you. After the draft you build a
   deck and play three of the computers with the decks they drafted. A server restart ends a draft under way.

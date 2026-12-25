@@ -2231,6 +2231,7 @@ button.icon-btn.view-toggle {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .turn-chip,
 .respond-chip {

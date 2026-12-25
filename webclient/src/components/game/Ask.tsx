@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import type { Mark } from '../../lib/askSource'
 import type { Card } from '../../protocol/messages'
 import { useAsking } from '../../lib/seatLook'
+import { useStore } from '../../state/store'
 import { CardTile } from '../CardTile'
 import { cardsMove } from './ArrowsOverlay'
 
@@ -20,15 +21,33 @@ interface Props {
   children?: ReactNode
   footer?: ReactNode
   testId: string
+  /** opens low, over your own lands: its answers show what they do to the creatures */
+  low?: boolean
+  /** a short question that fits the action bar: its one line, and a smaller one under it */
+  bar?: { line: ReactNode; under?: ReactNode }
 }
+
+type Place = 'sheet' | 'window' | 'bar'
+/** where there is no side column every question is a sheet over the hand */
+export const AskSheet = createContext(false)
+
+/** where you dragged the window, until the game ends */
+let left: { game: string | undefined; x: number; y: number } | null = null
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('input:not([type=range]):not([type=number]), textarea, select, [contenteditable="true"]')
 
-/**
- * One question, beside the table and never over it: in the side column under the stack, or as a sheet along the bottom
- * where there is no column (ask.css), which folds to its title. Number keys press a row, Enter the main button.
- */
-export function AskPanel({ card, under, title, question, children, footer, testId }: Props) {
+/** One question: a window over the table, a line in the action bar, or a sheet over the hand (ask.css). */
+export function AskPanel(props: Props) {
+  const sheet = useContext(AskSheet)
+  const inBar = !!props.bar && !sheet
+  const [host, setHost] = useState<Element | null>(null)
+  useLayoutEffect(() => setHost(inBar ? document.querySelector('.dock-row') : null), [inBar])
+  if (inBar) return host && createPortal(<Panel {...props} place="bar" />, host)
+  return <Panel {...props} place={sheet ? 'sheet' : 'window'} />
+}
+
+/** Number keys press a row, Enter the main button, Escape the way out. */
+function Panel({ card, under, title, question, children, footer, testId, low, bar, place }: Props & { place: Place }) {
   const box = useRef<HTMLElement>(null)
   const head = useId()
   const [folded, setFolded] = useState(false)
@@ -40,15 +59,15 @@ export function AskPanel({ card, under, title, question, children, footer, testI
       if (before?.isConnected && (!document.activeElement || document.activeElement === document.body)) before.focus({ preventScroll: true })
     }
   }, [])
-  // the windows opened before it fold to their title while it is asked, and the arrows follow the stack as it makes room
+  // the windows opened before it fold to their title while it is asked; a sheet shows the card in place of the stack
   useLayoutEffect(() => {
-    useAsking.setState((s) => ({ n: s.n + 1, card: card?.id ?? null }))
+    useAsking.setState((s) => ({ n: s.n + 1, card: place === 'sheet' ? (card?.id ?? null) : null }))
     cardsMove(300)
     return () => {
       useAsking.setState((s) => ({ n: s.n - 1, card: null }))
       cardsMove(300)
     }
-  }, [card?.id])
+  }, [card?.id, place])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal, .context-menu, [data-testid="game-menu"]')) return
@@ -67,22 +86,81 @@ export function AskPanel({ card, under, title, question, children, footer, testI
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
+  const gameId = useStore((s) => s.game?.gameId)
+  const [at, setAt] = useState(left?.game === gameId ? left : null)
+  const moveTo = (x: number, y: number) => {
+    const el = box.current
+    const room = el?.offsetParent
+    if (!el || !room) return
+    left = { game: gameId, x: Math.max(0, Math.min(x, room.clientWidth - el.offsetWidth)), y: Math.max(0, Math.min(y, room.clientHeight - el.offsetHeight)) }
+    setAt(left)
+  }
+  // a taller question, or a smaller screen, than where it was left
+  useLayoutEffect(() => {
+    if (place !== 'window') return
+    const fit = () => left?.game === gameId && moveTo(left!.x, left!.y)
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place, folded])
+  const grip = useRef<{ x: number; y: number } | null>(null)
+  const drag = place === 'window' && {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      const el = box.current
+      const room = el?.offsetParent
+      if (!el || !room || (e.target as HTMLElement).closest('button')) return
+      const [r, o] = [el.getBoundingClientRect(), room.getBoundingClientRect()]
+      grip.current = { x: e.clientX - r.left + o.left, y: e.clientY - r.top + o.top }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => grip.current && moveTo(e.clientX - grip.current.x, e.clientY - grip.current.y),
+    onPointerUp: () => void (grip.current = null),
+    onPointerCancel: () => void (grip.current = null),
+  }
   const name = card ? (card.source?.name ?? card.name) : null
+  const width = place === 'sheet' ? 92 : place === 'bar' ? 32 : under ? 150 : low ? 140 : 190
+  const fold = folded ? 'Open the question' : 'Fold the question to look at the table'
+  const picture = card && (
+    // the arrows of a spell on the stack start here while a sheet hides the stack
+    <div className="ask-pic" data-stack-id={place === 'sheet' ? card.id : undefined}>
+      {under && <CardTile card={under} width={width} className="ask-under" />}
+      <CardTile card={card} width={width} />
+    </div>
+  )
+  if (place === 'bar')
+    return (
+      <section ref={box} tabIndex={-1} className={`ask-panel ask-bar ${under ? 'two' : ''}`} role="dialog" aria-labelledby={head} data-testid={testId}>
+        {picture}
+        <div className="ask-said">
+          <h2 id={head}>{bar!.line}</h2>
+          {bar!.under && <p>{bar!.under}</p>}
+        </div>
+        <footer className="ask-acts">{footer}</footer>
+      </section>
+    )
   return (
-    <section ref={box} tabIndex={-1} className={`ask-panel ${folded ? 'folded' : ''}`} role="dialog" aria-labelledby={head} data-testid={testId}>
-      <button className="ask-grab" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-label={folded ? 'Open the question' : 'Fold the question to look at the table'} data-testid="ask-fold" />
-      <header className={`ask-top ${card ? '' : 'bare'} ${under ? 'two' : ''}`} onClick={() => folded && setFolded(false)}>
-        {/* the arrows of a spell on the stack start here while it asks */}
-        {card && (
-          <div className="ask-pic" data-stack-id={card.id}>
-            {under && <CardTile card={under} width={92} className="ask-under" />}
-            <CardTile card={card} width={92} />
-          </div>
-        )}
-        <div>
+    <section
+      ref={box}
+      tabIndex={-1}
+      className={`ask-panel ${place === 'window' ? 'ask-win' : ''} ${low ? 'low' : ''} ${folded ? 'folded' : ''}`}
+      style={at && place === 'window' ? { left: at.x, top: at.y, bottom: 'auto', translate: 'none' } : undefined}
+      role="dialog"
+      aria-labelledby={head}
+      data-testid={testId}
+    >
+      {place === 'sheet' && <button className="ask-grab" onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-label={fold} data-testid="ask-fold" />}
+      <header className={`ask-top ${card ? '' : 'bare'} ${under ? 'two' : ''}`} onClick={() => place === 'sheet' && folded && setFolded(false)}>
+        {picture}
+        <div className="ask-said" {...drag}>
           <h2 id={head}>{name ?? title}</h2>
           {(name || question !== title) && question && <p>{question}</p>}
         </div>
+        {place === 'window' && (
+          <button className="ask-peek" onClick={() => setFolded(!folded)} aria-expanded={!folded} title={fold} data-testid="ask-fold">
+            {folded ? 'Open' : 'Look at the table'}
+          </button>
+        )}
       </header>
       {children && <div className="ask-ctl">{children}</div>}
       {footer && <footer className="ask-acts">{footer}</footer>}
@@ -121,12 +199,14 @@ function inReach(id: string): boolean {
 
 /** The ids of these that can be reached on the table, measured again while the board settles. */
 export function useReach(ids: string): Set<string> {
-  const [reach, setReach] = useState('')
+  const now = () => ids.split(' ').filter((id) => id && inReach(id)).join(' ')
+  const [reach, setReach] = useState(now)
   useEffect(() => {
-    const read = () => setReach(ids.split(' ').filter((id) => id && inReach(id)).join(' '))
+    const read = () => setReach(now())
     read()
     const t = setInterval(read, 400)
     return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids])
   return new Set(reach.split(' '))
 }
@@ -142,13 +222,17 @@ export function AskMarks() {
     return () => clearInterval(t)
   }, [marks])
   if (!marks.length) return null
+  // nothing is marked through the window that asks
+  const win = document.querySelector('.ask-win')?.getBoundingClientRect()
   return createPortal(
     <div className="ask-marks">
       {marks.map((m) => {
         const r = spot(m.id)?.getBoundingClientRect()
         if (!r?.width) return null
+        const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
+        if (win && x > win.left && x < win.right && y > win.top && y < win.bottom) return null
         if (m.ring) return <span key={m.id} className="ask-ring" style={{ left: r.left, top: r.top, width: r.width, height: r.height }} />
-        const at = { left: r.left + r.width / 2, top: r.top + r.height / 2 }
+        const at = { left: x, top: y }
         if (!m.less) return <span key={m.id} className={`ask-mark ${m.kill ? 'kill' : ''}`} style={at}>{m.text}</span>
         return (
           // as wide as the card, so those on two neighbours do not meet
