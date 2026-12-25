@@ -5,6 +5,12 @@ const DOOR = /^(?:<[^>]*>)*\s*(\S+)(?:<[^>]*>)*\s+(has joined|has lost connectio
 
 const list = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.length} people`)
 
+/** Who lost the connection or is back, from the server's own line: what a player types never counts. */
+export function connectionLine(m: Pick<Chat, 'username' | 'message'>): { name: string; back: boolean } | null {
+  const said = m.username ? null : /^(\S+) has (lost connection|reconnected)$/.exec((m.message ?? '').replace(/<[^>]*>/g, '').trim())
+  return said && { name: said[1], back: said[2] === 'reconnected' }
+}
+
 /** The chat with each run of comings and goings folded into one quiet line, dated by the last of them. */
 export function foldDoors(chat: Chat[]): Chat[] {
   const out: Chat[] = []

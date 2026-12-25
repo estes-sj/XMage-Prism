@@ -336,7 +336,7 @@ final class WebSession {
 
     private volatile long lastMove = System.nanoTime();
 
-    private static final java.util.Set<String> MOVES = java.util.Set.of("createTable", "joinTable", "startMatch", "rematch", "gameJoin",
+    private static final java.util.Set<String> MOVES = java.util.Set.of("createTable", "joinTable", "startMatch", "draftStart", "draftPick", "rematch", "gameJoin",
             "deckSave", "deckSubmit", "boardRestore", "chatSend", "react", "point", "diceRoll", "toyAdd", "toyMove", "toyUpdate", "toyRemove");
 
     /** What a person does at a table, not what an open page asks for by itself. */
@@ -991,7 +991,7 @@ final class WebSession {
                 List<Dto.RoomUser> users = new ArrayList<>();
                 for (mage.view.RoomUsersView view : server.roomGetUsers(mainRoom())) {
                     for (mage.view.UsersView u : view.getUsersView()) {
-                        users.add(ViewMapper.roomUser(u, idleSecs(u.getUserName())));
+                        users.add(ViewMapper.roomUser(u, idleSecs(u.getUserName()), Drafts.picking(u.getUserName())));
                     }
                 }
                 reply(id, p -> p.set("users", Json.MAPPER.valueToTree(users)));

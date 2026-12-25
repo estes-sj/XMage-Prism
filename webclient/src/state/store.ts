@@ -1,4 +1,5 @@
 import { boardSet, usePuzzle } from '../lib/puzzle'
+import { connectionLine } from '../lib/doors'
 import { setDraft, type DraftState } from '../lib/draft'
 import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
@@ -845,10 +846,10 @@ let reactionKey = 0
         else {
           set((s) => ({ chat: [...s.chat.slice(-199), message] }))
           // somebody at the table lost the connection, or is back
-          const door = /^(\S+) has (lost connection|reconnected)$/.exec((message.message ?? '').replace(/<[^>]*>/g, '').trim())
-          const gone = door && door[1] !== get().username && get().game?.state?.players.find((p) => p.name === door[1])
+          const door = connectionLine(message)
+          const gone = door && door.name !== get().username && get().game?.state?.players.find((p) => p.name === door.name)
           if (door && gone) {
-            const back = door[2] === 'reconnected'
+            const { back } = door
             signal(back ? 'backAgain' : 'away')
             useFx.getState().push([{ kind: 'sign', what: back ? 'back' : 'away', ids: [], playerId: gone.id, text: back ? `${gone.name} is back` : `${gone.name} lost the connection` }])
           }

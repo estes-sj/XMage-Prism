@@ -183,6 +183,15 @@ final class Drafts {
         }
     }
 
+    /** In a draft under way: a restart would end it, so the check before an update counts it like a game. */
+    static boolean picking(String name) {
+        Room room = roomOf(name);
+        if (room == null) return false;
+        synchronized (room) {
+            return room.pod != null && !room.pod.over;
+        }
+    }
+
     /** The drafts one can still join, and the one this person is in. */
     static void list(ObjectNode p, String name) {
         var open = p.putArray("open");

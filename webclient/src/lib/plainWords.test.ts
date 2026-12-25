@@ -22,6 +22,7 @@ test('engine words', () => {
 
 test('what a player online is doing', () => {
   expect(playerDoing('not active')).toBe('In the lobby')
+  expect(playerDoing('Drafting: 1')).toBe('Drafting')
   expect(playerDoing('Match: 2 Watch: 1 ')).toBe('In a match (2), Watching')
   expect(quitDetail('170 (T:1 Q:5)')).toBe('Of 170 matches: 1 ran out of time, 5 quit')
   expect(quitDetail('0')).toBeUndefined()
