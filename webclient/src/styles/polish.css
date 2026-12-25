@@ -854,6 +854,12 @@ kbd {
 .modal p > a:not(.button) {
   color: var(--acc-hi);
 }
+/* a finger high, without moving the lines apart */
+.lhint a,
+.legal a,
+.modal p > a:not(.button) {
+  padding-block: 8px;
+}
 .legal table {
   border-collapse: collapse;
 }
