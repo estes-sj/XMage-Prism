@@ -6,10 +6,52 @@ from kit import *
 from kit import _shoot
 
 
+REAL = bool(os.environ.get('REAL'))
+
+
+def painted():
+    """grey fur in strands that run along the body (see strands): dark on the back, pale below"""
+    m = bpy.data.materials.new('coat'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; L = t.links.new
+
+    def N(kind, **at):
+        q = t.nodes.new('ShaderNode' + kind)
+        for k, v in at.items():
+            q.inputs[k].default_value = v
+        return q
+
+    def sum_(a, k, c):
+        q = N('Math'); q.operation = 'MULTIPLY_ADD'; L(a, q.inputs[0]); q.inputs[1].default_value = k
+        if isinstance(c, float):
+            q.inputs[2].default_value = c
+        else:
+            L(c, q.inputs[2])
+        return q.outputs[0]
+    uv, g, sep = N('UVMap'), N('NewGeometry'), N('SeparateXYZ'); uv.uv_map = 'UVMap'; L(g.outputs['Normal'], sep.inputs[0])
+    fine, lock, patch = N('TexNoise', Scale=1.0, Detail=3), N('TexNoise', Scale=0.3, Detail=3), N('TexNoise', Scale=4.0, Detail=3)
+    L(uv.outputs[0], fine.inputs['Vector']); L(uv.outputs[0], lock.inputs['Vector']); L(g.outputs['Position'], patch.inputs['Vector'])
+    hair = sum_(fine.outputs[0], 0.55, sum_(lock.outputs[0], 0.75, -0.65)); tone_ = sum_(hair, 1.1, sum_(sep.outputs['Z'], -0.32, sum_(patch.outputs[0], 0.35, 0.28)))
+    c = N('ValToRGB'); r = c.color_ramp.elements; r[0].position, r[0].color, r[1].position, r[1].color = 0.02, (0.022, 0.022, 0.027, 1), 0.85, (0.62, 0.57, 0.5, 1); q = r.new(0.35); q.color = (0.13, 0.125, 0.125, 1)
+    L(tone_, c.inputs[0]); L(c.outputs[0], b.inputs['Base Color'])
+    u = N('Bump', Strength=1.0, Distance=0.025); L(hair, u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = 0.95
+    return m
+
+
+def strands(o, n=24):
+    """lays the coat's strands along a loft of rings with n points: across is fine, along is long"""
+    m = o.data; uv = m.uv_layers.get('UVMap') or m.uv_layers.new(name='UVMap'); m.uv_layers.active = uv
+    co = [v.co for v in m.vertices]; k = len(co) // n; far = [0.0]
+    for i in range(1, k):
+        far.append(far[-1] + (sum((co[i * n + j] for j in range(n)), Vector()) / n - sum((co[(i - 1) * n + j] for j in range(n)), Vector()) / n).length)
+    for f in m.polygons:
+        at = [v % n for v in f.vertices]; seam = max(at) - min(at) > n / 2
+        for l, v, a in zip(f.loop_indices, f.vertices, at):
+            uv.data[l].uv = ((a + n if seam and a < n / 2 else a) * 3.2, far[min(k - 1, v // n)] * 11)
+
+
 def fur(o, n, long, mats, r, lean=0.1, along=None, pale=lambda p: 0):
     """tufts all over a body that lie the way it runs: `along` gives that way at a point"""
-    few = 4 if os.environ.get('REAL') else 1  # a room to walk in gets fewer and wider tufts
-    n //= few
+    if REAL:  # tufts are too small for the picture of a room to walk in: a thicker body with a painted coat
+        strands(o, 16 if along is not None and long == 0.05 and n < 9000 else 24); d = o.modifiers.new('d', 'DISPLACE'); t = bpy.data.textures.new('v', 'CLOUDS'); t.noise_scale = 0.16; d.texture, d.strength, d.mid_level, d.texture_coords = t, long * 0.42, 0.0, 'GLOBAL'; return
     m = o.data; o.data.calc_loop_triangles()
     tri = [(m.vertices[t.vertices[0]].co, m.vertices[t.vertices[1]].co, m.vertices[t.vertices[2]].co, m.vertices[t.vertices[0]].normal, t.area) for t in m.loop_triangles]
     v, f, k = [], [], []
@@ -18,7 +60,7 @@ def fur(o, n, long, mats, r, lean=0.1, along=None, pale=lambda p: 0):
         if nn.dot(p - along[1](p)) < 0:
             nn = -nn
         d = along[0](p); d = (d - nn * d.dot(nn)).normalized() + Vector((r.gauss(0, 0.16), r.gauss(0, 0.16), r.gauss(0, 0.1)))
-        s = d.cross(nn).normalized() * long * r.uniform(0.04, 0.07) * few ** 0.6; l = long * r.uniform(0.7, 1.25)
+        s = d.cross(nn).normalized() * long * r.uniform(0.04, 0.07); l = long * r.uniform(0.7, 1.25)
         q = [p - nn * 0.012 + s, p - nn * 0.012 - s, p + d * l * 0.55 + nn * lean * l * 0.55 - s * 0.75, p + d * l * 0.55 + nn * lean * l * 0.55 + s * 0.75, p + d * l + nn * lean * l * 0.6]
         i = len(v); v += [tuple(x) for x in q]; f += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
         # dark on the back, pale toward the belly and the feet
@@ -31,7 +73,7 @@ def fur(o, n, long, mats, r, lean=0.1, along=None, pale=lambda p: 0):
 
 def wolf():
     r = random.Random(8)
-    skin, nose = plain((0.07, 0.065, 0.065), 0.9), plain((0.012, 0.01, 0.01), 0.25)
+    skin, nose = painted() if REAL else plain((0.07, 0.065, 0.065), 0.9), plain((0.012, 0.01, 0.01), 0.25)
     coat = [plain(c, 0.8) for c in ((0.05, 0.05, 0.057), (0.115, 0.11, 0.112), (0.23, 0.215, 0.2), (0.42, 0.39, 0.345), (0.66, 0.62, 0.56))]
 
     def body(rings, n, long, k=8, mats=coat, back=True):
