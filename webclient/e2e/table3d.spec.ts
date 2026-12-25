@@ -119,6 +119,19 @@ test('high detail: a big moment plays in full over the table and then leaves it 
   await expect(full).toBeHidden({ timeout: 40_000 })
 })
 
+test('high detail: a room stands around the table, and a commander steps out of the smoke once', async ({ page }) => {
+  test.skip(!process.env.FINE, 'belongs to the high-detail table')
+  test.setTimeout(90_000)
+  await page.route('**/cut?*', (r) => r.fulfill({ status: 204 })) // without the service the whole art is shown
+  await open(page, 'board', '&trial')
+  const picture = page.waitForResponse(/arenas\/manor-b\.webp/)
+  await page.locator('[data-arena=manor]').click()
+  expect((await picture).ok()).toBe(true)
+  await page.locator('[data-commander="Krenko, Mob Boss"]').click()
+  await expect(page.locator('.entrance-name')).toContainText('Krenko', { timeout: 20_000 })
+  await expect(page.locator('.entrance')).toHaveCount(0, { timeout: 40_000 })
+})
+
 test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
   test.skip(!!process.env.FINE, 'the high-detail table holds the hand itself, there is no bar')
   await open(page)

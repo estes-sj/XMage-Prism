@@ -11,6 +11,8 @@ const proxy = {
   '/token-art': { target: `http://${gateway}` },
   '/config.json': { target: `http://${gateway}` },
   '/join': { target: `http://${gateway}` },
+  // the figures of the commander entrances, see design/cutouts
+  '/cut': { target: 'http://127.0.0.1:19098' },
   '/client-error': { target: `http://${gateway}` },
 }
 

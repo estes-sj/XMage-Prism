@@ -1,0 +1,104 @@
+"""A clearing in an old forest: standing stones with living runes, a spring, shafts of light."""
+import random
+from kit import *
+reset()
+world((0.05, 0.1, 0.1), 0.5)
+r = random.Random(7)
+ground, moss, bark = tex('forest_leaves_02', 0.2, (0.27, 0.34, 0.25)), tex('mossy_cobblestone', 0.2, (0.34, 0.42, 0.34)), tex('bark_brown_02', 0.3, (0.5, 0.45, 0.36), bump=2)
+rock = tex('rock_wall_10', 0.35, (0.42, 0.48, 0.42), bump=1.6)
+GREEN = (0.25, 1, 0.55)
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=120, size=1, location=(0, 0, 0))
+g = bpy.context.object
+g.scale = (30, 24, 1)
+bpy.ops.object.transform_apply(scale=True)
+from mathutils import noise
+for v in g.data.vertices:
+    x, y = v.co.x, v.co.y
+    far = max(0, max(abs(x) / 7.4, abs(y - 0.0) / 4.7) - 1)
+    pond = max(0, 1 - math.hypot((x + 7.3) / 2.3, (y - 2.6) / 1.9))
+    v.co.z = noise.noise((x * 0.6, y * 0.6, 0)) * 0.06 + min(1.6, far * far * 5 + far * 0.8 * (0.6 + noise.noise((x * 0.5, y * 0.5, 4)))) - (1.4 * pond ** 0.7 + far * 2 * (pond > 0) * pond if pond > 0 else 0)
+g.data.materials.append(ground)
+bpy.ops.object.shade_smooth()
+# the floor of old slabs, sunk in moss
+tube((0, -0.4, -0.02), 4.5, 0.07, moss, n=80, bevel=0.03)
+for q, n in ((4.5, 34), (2.6, 0)):
+    ring((0, -0.4, 0.05), q, 0.045, rock)
+    for i in range(n):
+        a = i * 6.2832 / n
+        box((q * math.cos(a), q * math.sin(a) - 0.4, -0.05), (0.42, 0.62, 0.16 + 0.05 * r.random()), rock, turn=a, bevel=0.05)
+
+
+def tree(x, y, w, lean=0.0):
+    h = 9
+    pts = [(x + lean * z * 0.16 + 0.12 * math.sin(z * 1.3 + x), y + 0.05 * z, z - 0.3) for z in np.linspace(0, h, 14)]
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=1, depth=1, location=(0, 0, 0), end_fill_type='NOTHING')
+    o = bpy.context.object
+    import bmesh
+    bm = bmesh.new()
+    rows = []
+    for j, p in enumerate(pts):
+        z = p[2]
+        row = []
+        for i in range(56):
+            a = i * 6.2832 / 56
+            flare = 1 + 1.5 * math.exp(-max(0, z + 0.2) * 1.5) * (0.55 + 0.45 * math.sin(a * 5 + x * 3) ** 2)
+            rad = w * (1 - 0.035 * z) * flare * (1 + 0.1 * math.sin(a * 9 + z * 0.8 + x) + 0.07 * noise.noise((math.cos(a) * 2, math.sin(a) * 2, z)))
+            row.append(bm.verts.new((p[0] + rad * math.cos(a), p[1] + rad * math.sin(a), z)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(56):
+            bm.faces.new((a[i], a[(i + 1) % 56], b[(i + 1) % 56], b[i])).smooth = True
+    bm.to_mesh(o.data)
+    o.data.materials.append(bark)
+    for i in range(6):  # roots
+        a = i * 1.047 + x
+        L = w * (2.4 + r.random() * 1.6)
+        pipe([(x + w * 0.7 * math.cos(a), y + w * 0.7 * math.sin(a), 0.75), (x + L * 0.6 * math.cos(a + 0.2), y + L * 0.6 * math.sin(a + 0.2), 0.3), (x + L * math.cos(a + 0.5), y + L * math.sin(a + 0.5), -0.1)], w * 0.17, bark)
+
+
+for t in ((-8.9, 6.1, 1.0, -0.4), (-5.0, 7.0, 0.75, 0.2), (4.9, 6.9, 0.85, -0.2), (8.9, 5.2, 1.15, 0.4), (-10.2, -2.6, 0.95, -0.5), (10.1, -1.2, 0.9, 0.5), (-1.9, 8.4, 0.6, 0.1), (2.2, 8.2, 0.6, 0), (7.0, 8.4, 0.6, 0), (-7.2, 8.6, 0.6, 0)):
+    tree(*t)
+# ---- the stones and the gate at the back
+rune = plain((0.02, 0.08, 0.04), 0.6, glow=(0.1, 1, 0.45), k=1.6)
+for i, (x, y, h, t) in enumerate(((-6.0, 4.6, 2.3, 0.15), (-3.6, 5.6, 2.9, -0.05), (3.6, 5.6, 2.8, 0.08), (6.1, 4.5, 2.2, -0.2), (7.7, 1.8, 1.9, -0.5), (7.9, -3.0, 1.6, -0.9), (-8.0, -1.6, 1.8, 0.7))):
+    box((x, y, -0.2), (0.95, 0.6, h + 0.2), rock, turn=t, bevel=0.13, tilt=(0.05 * math.sin(i * 3), 0.05 * math.cos(i * 5)))
+    c, s = math.cos(t), math.sin(t)
+    at = lambda u, z: (x + u * c + 0.33 * s, y + u * s - 0.33 * c, z)
+    k = i % 4
+    for a, b in (((-0.18, 0.55), (0, 0.85)), ((0.18, 0.55), (0, 0.85)), ((0, 0.45), (0, 0.8)), ((-0.18, 0.7), (0.18, 0.7)), ((0.2, 0.4), (-0.2, 0.62)))[k:k + 3] if k < 3 else (((-0.18, 0.5), (0.18, 0.5)), ((0, 0.42), (0, 0.85)), ((0, 0.85), (0.2, 0.7))):
+        pipe([at(a[0], a[1] * h), at(b[0], b[1] * h)], 0.03, rune, 'live')
+    lamp(at(0, 0.62 * h)[:1] + (at(0, 0)[1] - 0.5 * c, 0.62 * h), 26, GREEN, 'live', 0.2)
+    p = at(0, 0.64 * h)
+    mark('pulse', (p[0] - 1, p[1] - 0.1, p[2] - 0.9), (p[0] + 1, p[1] - 0.1, p[2] - 0.9), (p[0] + 1, p[1] - 0.1, p[2] + 0.9), (p[0] - 1, p[1] - 0.1, p[2] + 0.9), color=[0.06, 0.3, 0.15], speed=0.7)
+for x in (-1.25, 1.25):
+    box((x, 6.2, 0), (0.85, 0.75, 3.1), rock, bevel=0.12)
+box((0, 6.2, 3.05), (3.9, 0.85, 0.65), rock, bevel=0.14, tilt=(0, 0.02))
+box((0, 6.5, 0), (1.7, 0.05, 3.0), plain((0, 0.02, 0.01), 0.9, glow=(0.05, 0.5, 0.26), k=0.5), group='live', bevel=0)
+mark('pulse', (-1.7, 6.1, -0.2), (1.7, 6.1, -0.2), (1.7, 6.1, 3.4), (-1.7, 6.1, 3.4), color=[0.1, 0.5, 0.3], speed=0.5)
+lamp((0, 5.3, 1.4), 170, (0.3, 1, 0.6), 'live', 0.6)
+# ---- the spring
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-7.3, 2.6, -0.16)); bpy.context.object.scale = (4.4, 3.8, 1)
+bpy.context.object.data.materials.append(plain((0.01, 0.05, 0.05), 0.03, glow=(0.005, 0.05, 0.05), k=0.25))
+mark('water', (-9.0, 1.4, -0.1), (-5.7, 1.4, -0.1), (-5.8, 3.9, -0.1), (-8.9, 3.9, -0.1), color=[0.16, 0.5, 0.42])
+lamp((-7.3, 2.6, 0.5), 30, (0.2, 0.9, 0.8), 'steady', 0.8)
+# ---- what grows and lies about
+def spot():
+    while True:
+        x, y = r.uniform(-9.5, 9.5), r.uniform(-6.6, 6.4)
+        if (abs(x) > 6.6 or y > 5.0) and math.hypot((x + 7.3) / 2.2, (y - 2.6) / 1.8) > 1 and not (abs(x) < 2.2):
+            return x, y, 0.05 if abs(x) < 8 else 0.3
+for i in range(46):
+    model('fern_02', spot(), r.random() * 6, width=r.uniform(1.2, 2.3), tint=(0.5, 0.75, 0.5))
+for i in range(9):
+    model('boulder_01', spot(), r.random() * 6, height=r.uniform(0.35, 0.9), tint=(0.5, 0.55, 0.5))
+model('tree_stump_01', (8.4, -4.9, 0.1), 1, 1.0); model('dead_tree_trunk_02', (-8.3, -5.4, 0.15), 0.9, width=4.2)
+cap = plain((0.03, 0.12, 0.14), 0.4, glow=(0.02, 0.35, 0.6), k=0.35)
+for cx, cy in ((-9.0, 4.6), (8.6, 3.4), (8.9, -4.2), (-8.6, -3.7), (6.9, 5.7), (-5.6, 5.9)):
+    for i in range(6):
+        x, y, h = cx + r.uniform(-0.5, 0.5), cy + r.uniform(-0.4, 0.4), r.uniform(0.25, 0.6)
+        tube((x, y, 0.05), 0.045, h + 0.2, plain((0.5, 0.6, 0.55), 0.6), n=12); ball((x, y, 0.22 + h), 0.12 + h * 0.2, cap, 0.55)
+    lamp((cx, cy - 0.3, 0.9), 16, (0.2, 0.8, 1), 'steady', 0.3)
+lamp((-6, 3, 14), 2.0, (0.75, 0.95, 0.75), 'steady', 0.1, 'SUN', to=(0, -1, 0))
+lamp((0, -2, 10), 200, (0.7, 0.95, 0.8), 'steady', 8, 'AREA', to=(0, 0, 0))
+mark('shaft', (-7.5, 3, 0), (3.5, 3, 0), (2.0, 7, 7.5), (-9.5, 7, 7.5), color=[0.16, 0.26, 0.15])
+save('grove', '/w/rooms')

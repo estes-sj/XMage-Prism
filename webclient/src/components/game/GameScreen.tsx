@@ -5,7 +5,9 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type BoardLayout } from '../../lib/useSettings'
-import { arenaUrl } from '../../lib/looks'
+import { arenaUrl, isRoom } from '../../lib/looks'
+import { LiveArena } from './arena/LiveArena'
+import { figureOf } from './fx/entrance'
 import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
 import { useDocsUrl } from '../../lib/useDocs'
@@ -164,6 +166,11 @@ export function GameScreen() {
   useBoardGlide(root)
 
   const state = game?.state ?? null
+  // the commanders' figures are fetched before anybody casts one
+  const highDetail = useSettings((s) => s.ui.highDetail)
+  useEffect(() => {
+    if (highDetail) for (const p of state?.players ?? []) for (const c of p.command) if (c.commander) void figureOf(c)
+  }, [highDetail, state?.players])
   const prompt = game?.prompt ?? null
   const step = state?.step ?? null
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
@@ -372,7 +379,8 @@ export function GameScreen() {
         </button>
       </header>
 
-      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
+      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' ? { backgroundImage: `${isRoom(arena) ? 'linear-gradient(#0005, #0005)' : 'linear-gradient(#0b1210aa, #0b1210cc)'}, url(${arenaUrl(arena)})` } : undefined}>
+        {view !== '3d' && isRoom(arena) && <LiveArena dim={0.67} />}
         {view === '3d' ? (
           <div className={`table3d-wrap ${fine ? 'folded' : ''}`}>
             <div className="panels3d">

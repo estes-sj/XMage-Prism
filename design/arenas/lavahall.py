@@ -1,0 +1,68 @@
+"""A forge in the mountain: lava in channels on both sides, falling from the back wall."""
+import random
+from kit import *
+reset()
+world((0.05, 0.03, 0.03), 0.3)
+r = random.Random(11)
+rock, slab = tex('rock_wall_10', 0.24, (0.36, 0.3, 0.29), bump=2), tex('dark_rock_02', 0.2, (0.5, 0.42, 0.4), rough=0.55)
+brick, iron = tex('castle_brick_07', 0.35, (0.3, 0.25, 0.24)), tex('metal_plate', 0.6, (0.2, 0.18, 0.18), 0.42, 0.9)
+bronze = plain((0.5, 0.25, 0.1), 0.34, 1)
+hot = lava()
+RED = (1, 0.3, 0.07)
+B = 6.0
+box((0, -0.4, -1.4), (13.2, 13.4, 1.4), slab, bevel=0.1)
+box((0, 0, -2.2), (30, 20, 0.8), rock)
+# the two channels and what they light
+for k in (-1, 1):
+    box((k * 7.9, -0.6, -0.72), (2.6, 14.5, 0.1), hot, group='live', bevel=0)
+    mark('lava', (k * 7.9 - 1.25, -6.9, -0.6), (k * 7.9 + 1.25, -6.9, -0.6), (k * 7.9 + 1.25, 5.6, -0.6), (k * 7.9 - 1.25, 5.6, -0.6), speed=0.05 * k)
+    for y in (-5, -1.7, 1.6, 4.6):
+        lamp((k * 7.9, y, 0.2), 95, RED, 'live', 1.0)
+    for i in range(16):
+        y = -7 + i * 0.85
+        box((k * 6.55, y, -0.6), (0.5, 0.8, 0.74 + 0.05 * r.random()), brick, turn=r.uniform(-0.03, 0.03), bevel=0.05)
+    for i in range(40):
+        y = r.uniform(-7.5, 6)
+        x = k * r.uniform(9.3, 11.5)
+        o = ball((x, y, -0.4 + (abs(x) - 9.3) * 1.1), r.uniform(0.5, 1.15), rock, r.uniform(0.6, 1.1))
+        d = o.modifiers.new('n', 'DISPLACE'); t = bpy.data.textures.new('t', 'CLOUDS'); t.noise_scale = 0.6; d.texture, d.strength, d.texture_coords = t, 0.7, 'GLOBAL'
+    # bridges of iron over the channel
+    for y in (2.9, -4.2):
+        box((k * 7.9, y, -0.02), (3.1, 1.0, 0.08), iron); [pipe([(k * 7.9 - 1.5, y + d, 0.45), (k * 7.9 + 1.5, y + d, 0.45)], 0.04, bronze) for d in (-0.5, 0.5)]
+        for x in (-1.5, 0, 1.5):
+            for d in (-0.5, 0.5):
+                tube((k * 7.9 + x, y + d, 0), 0.045, 0.5, bronze)
+# the back wall, with the fall in a great mouth
+box((0, B + 0.6, -1), (30, 1.0, 7), rock)
+for k in (-1, 1):
+    for x in (2.2, 5.4):
+        box((k * x, B - 0.1, 0), (0.95, 0.8, 5.4), brick, bevel=0.07); box((k * x, B - 0.15, 0), (1.2, 1.0, 0.5), brick, bevel=0.07); box((k * x, B - 0.15, 3.9), (1.2, 1.0, 0.4), brick, bevel=0.07)
+box((0, B - 0.05, 3.4), (3.6, 0.9, 0.8), brick, bevel=0.08); model('lion_head', (0, B - 0.55, 3.3), 0, 1.2, tint=(0.5, 0.28, 0.15))
+box((0, B + 0.04, 0.0), (2.6, 0.1, 3.4), hot, group='live', bevel=0)
+mark('lava', (-1.2, B - 0.05, 0.1), (-1.2, B - 0.05, 3.35), (1.2, B - 0.05, 3.35), (1.2, B - 0.05, 0.1), speed=0.45)
+tube((0, B - 0.9, 0), 1.75, 0.35, brick, bevel=0.06, n=64); tube((0, B - 0.9, 0.33), 1.5, 0.05, hot, group='live', n=64)
+mark('lava', (-1.4, B - 2.2, 0.42), (1.4, B - 2.2, 0.42), (1.4, B - 0.2, 0.42), (-1.4, B - 0.2, 0.42), speed=0.08)
+lamp((0, B - 1.6, 1.6), 330, RED, 'live', 0.8)
+# the floor: a ring of bronze with a hammer's mark, cracks that glow at its rim
+ring((0, -0.7, 0.0), 3.4, 0.08, bronze); ring((0, -0.7, 0.0), 3.0, 0.03, bronze)
+for i in range(12):
+    a = i * math.pi / 6
+    box((3.2 * math.cos(a), 3.2 * math.sin(a) - 0.7, 0), (0.12, 0.3, 0.02), bronze, turn=a - math.pi / 2, bevel=0)
+ring((0, -0.7, 0.0), 1.15, 0.05, bronze)
+for i in range(3):  # three tongues of fire
+    a = math.pi / 2 + i * 2 * math.pi / 3
+    f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) - 0.7 + w * math.cos(a), 0.0)
+    pipe([f(1.2, -0.7), f(1.9, -0.55), f(2.75, 0.1), f(2.1, 0.12), f(1.75, 0.6), f(1.2, 0.75)], 0.035, bronze)
+# braziers, an anvil, tools, chains
+for x, y in ((-5.6, 4.9), (5.6, 4.9), (-5.9, -5.4), (5.9, -5.4)):
+    tube((x, y, 0), 0.4, 0.15, iron, bevel=0.03); tube((x, y, 0.15), 0.1, 0.95, iron); tube((x, y, 1.05), 0.18, 0.38, iron, top=0.52); ring((x, y, 1.43), 0.51, 0.05, bronze)
+    tube((x, y, 1.38), 0.46, 0.04, plain((0.02, 0, 0), 1, glow=(1, 0.2, 0.02), k=1), group='live')
+    lamp((x, y, 1.95), 85, (1, 0.42, 0.13), 'live', 0.2); mark('flame', (x, y, 1.3), (x, y, 2.5))
+box((-3.9, 4.9, 0), (0.7, 0.6, 0.55), tex('dark_wood', 0.6, (0.6, 0.45, 0.35)), bevel=0.05); box((-3.9, 4.9, 0.55), (0.45, 0.35, 0.3), iron, bevel=0.06); box((-3.9, 4.9, 0.85), (1.3, 0.45, 0.26), iron, bevel=0.07); tube((-3.1, 4.9, 0.98), 0.17, 0.6, iron, top=0.02, rot=(0, 1.57, 0))
+model('kite_shield', (3.8, B - 0.55, 0.0), 0, 1.9, tilt=(-0.2, 0)); model('treasure_chest', (4.6, 4.6, 0), -0.3, 0.95)
+for x in (-6.9, 6.9, -3.8, 3.8):
+    for i in range(16):
+        ring((x, B - 0.7, 5.6 - i * 0.17), 0.1, 0.028, iron, rot=(math.pi / 2, 0, (i % 2) * math.pi / 2))
+lamp((0, -3, 9), 230, (1, 0.8, 0.7), 'steady', 8, 'AREA', to=(0, 0, 0))
+lamp((0, 1, 7.5), 120, (1, 0.7, 0.55), 'steady', 5, 'AREA', to=(0, 6, 1.5))
+save('lavahall', '/w/rooms')

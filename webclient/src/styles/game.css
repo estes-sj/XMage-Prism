@@ -1919,6 +1919,61 @@ button.chip.action:hover {
   position: absolute !important;
   inset: 0;
 }
+/* a room in motion, behind everything on the table */
+.table-wrap:has(> .live-arena) {
+  isolation: isolate;
+}
+.live-arena {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.live-arena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* a commander steps out of the smoke, over the whole table */
+.entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.entrance-name {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  z-index: 901;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: #fff4dc;
+  text-align: center;
+  text-shadow: 0 2px 14px #000, 0 0 3px #000;
+  pointer-events: none;
+}
+@media (orientation: portrait) {
+  .entrance-name {
+    bottom: 27%;
+  }
+}
+.entrance-name b {
+  font: 700 clamp(30px, 5.4vw, 74px) / 1.05 'Xm Display', serif;
+}
+.entrance-name span {
+  font: 600 clamp(15px, 1.9vw, 26px) 'Xm Display', serif;
+  color: #e8dcc4;
+}
+.entrance-name small {
+  font-size: 13px;
+  color: #d8cdb8;
+}
 /* the full effects, right over the table's own canvas */
 .table3d-full {
   position: absolute;

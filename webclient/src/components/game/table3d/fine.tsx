@@ -104,8 +104,18 @@ type Style = { felt: string; wood: [string, string]; lamp: string; sky: string; 
 const TAVERN: Style = { felt: '#1f4a38', wood: ['#5b351b', '#1f0f05'], lamp: '#ffe2ba', sky: '#fff0d8', room: 'coffee' }
 const ARCANE: Style = { felt: '#2b2350', wood: ['#2c2340', '#0b0716'], lamp: '#f0e8ff', sky: '#e6e0ff', room: 'nebula' }
 const KEEP: Style = { felt: '#3f444c', wood: ['#3a3632', '#12100e'], lamp: '#fff0d8', sky: '#e2ebf5', room: 'island' }
+/** each room has a table that belongs in it */
+const TABLES: Record<string, Style> = {
+  manor: { felt: '#4a1a20', wood: ['#4a2614', '#160904'], lamp: '#ffd2a0', sky: '#ffe2c4', room: 'manor' },
+  foundry: { felt: '#2c3540', wood: ['#7a3d1e', '#2a1208'], lamp: '#ffe0c0', sky: '#cfe0ff', room: 'foundry' },
+  grove: { felt: '#2c4430', wood: ['#4d3a22', '#1a1208'], lamp: '#e2ffd8', sky: '#d2f0dc', room: 'grove' },
+  icehall: { felt: '#29435c', wood: ['#5a6c80', '#1c2836'], lamp: '#dceeff', sky: '#c4dfff', room: 'icehall' },
+  lavahall: { felt: '#3a2622', wood: ['#33241e', '#100805'], lamp: '#ffc89a', sky: '#ffd0b4', room: 'lavahall' },
+  skytemple: { felt: '#4a3d5e', wood: ['#b9a48c', '#6d5a48'], lamp: '#ffdcb4', sky: '#e8d8ff', room: 'skytemple' },
+}
 /** The table follows the background chosen for the board; plain felt stands in a tavern. */
 export function tableStyle(arena: string): Style {
+  if (TABLES[arena]) return TABLES[arena]
   const style = ['nebula', 'galaxy', 'abstract'].includes(arena) ? ARCANE : ['felt', 'coffee', ''].includes(arena) ? TAVERN : KEEP
   return arena && arena !== 'felt' ? { ...style, room: arena } : style
 }

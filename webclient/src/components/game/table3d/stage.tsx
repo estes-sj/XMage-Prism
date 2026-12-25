@@ -1,0 +1,84 @@
+import { useThree } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import { BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, LinearFilter, PerspectiveCamera, ShaderMaterial, Texture, TextureLoader } from 'three'
+import { arenaUrl } from '../../../lib/looks'
+import { runRoom, useLive } from '../arena/LiveArena'
+import type { Bounds } from './seats'
+
+/** the camera the rooms were rendered with, and the floor the seats get in them (design/arenas/kit.py) */
+const CAM = { x: 0, y: 13.4, z: 13.2, look: [0, 0, -0.75] as const, lens: 31 }
+const CLEAR = { w: 15.4, h: 11, back: -4.3 }
+const [SIDE, BACK, FRONT, TALL] = [9.6, -6, 7.4, 5.6]
+
+/** what the seated camera shows of a room: some of its back wall too */
+export const inRoom = (b: Bounds): Bounds => ({ ...b, minZ: b.minZ - (b.maxZ - b.minZ) * 0.17 })
+
+/** floor, back wall and side walls, in the room's own measure */
+const quads = [
+  [[-SIDE, 0, BACK], [SIDE, 0, BACK], [SIDE, 0, FRONT], [-SIDE, 0, FRONT]],
+  [[-SIDE, TALL, BACK], [SIDE, TALL, BACK], [SIDE, 0, BACK], [-SIDE, 0, BACK]],
+  [[-SIDE, TALL, FRONT], [-SIDE, TALL, BACK], [-SIDE, 0, BACK], [-SIDE, 0, FRONT]],
+  [[SIDE, TALL, BACK], [SIDE, TALL, FRONT], [SIDE, 0, FRONT], [SIDE, 0, BACK]],
+]
+
+/**
+ * The room itself instead of a table: its picture is thrown from the camera it was rendered with onto a real floor and
+ * real walls, so it has depth when the camera turns, and the cards lie on its floor.
+ */
+export function Stage({ arena, bounds }: { arena: string; bounds: Bounds }) {
+  const invalidate = useThree((s) => s.invalidate)
+  const live = useLive()
+  const made = useMemo(() => {
+    const c = new PerspectiveCamera((2 * Math.atan((18 * 9) / 16 / CAM.lens) * 180) / Math.PI, 16 / 9, 0.1, 100)
+    c.position.set(CAM.x, CAM.y, CAM.z)
+    c.lookAt(...CAM.look)
+    c.updateMatrixWorld()
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute(quads.flatMap(([a, b, d, e]) => [a, e, b, b, e, d].flat()), 3))
+    const material = new ShaderMaterial({
+      side: DoubleSide,
+      uniforms: { map: { value: null }, from: { value: c.projectionMatrix.clone().multiply(c.matrixWorldInverse) }, k: { value: 1 } },
+      vertexShader: 'uniform mat4 from; varying vec4 q; void main() { q = from * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      // the picture is ready for the screen as it is; past its edges the room is dark
+      fragmentShader: 'uniform sampler2D map; uniform float k; varying vec4 q; void main() { vec2 u = q.xy / q.w * .5 + .5; vec2 e = min(u, 1. - u); float a = smoothstep(-.02, .05, min(e.x, e.y)); gl_FragColor = vec4(texture2D(map, clamp(u, .002, .998)).rgb * a * k, 1.); }',
+    })
+    return { geometry, material }
+  }, [])
+  useEffect(() => () => (made.geometry.dispose(), made.material.dispose()), [made])
+  useEffect(() => {
+    const show = (t: Texture, k: number) => {
+      t.minFilter = LinearFilter
+      t.generateMipmaps = false
+      made.material.uniforms.map.value?.dispose()
+      made.material.uniforms.map.value = t
+      made.material.uniforms.k.value = k
+      invalidate()
+    }
+    let gone = false
+    new TextureLoader().load(arenaUrl(arena), (t) => (gone || made.material.uniforms.map.value instanceof CanvasTexture ? t.dispose() : show(t, 0.8)))
+    let moving: CanvasTexture | null = null
+    // twenty a second: each one draws the whole table again
+    const stop = live ? runRoom(arena, 0.8, 48, (canvas, size) => (size(1600, 900), show((moving = new CanvasTexture(canvas)), 1)), () => {
+      moving!.needsUpdate = true
+      invalidate()
+    }) : null
+    return () => {
+      gone = true
+      stop?.()
+      made.material.uniforms.map.value?.dispose()
+      made.material.uniforms.map.value = null
+    }
+  }, [arena, live, made, invalidate])
+  const k = Math.max((bounds.maxX - bounds.minX) / CLEAR.w, (bounds.maxZ - bounds.minZ) / CLEAR.h)
+  const [cx, cz] = [(bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2]
+  return (
+    <>
+      <mesh name="stage" geometry={made.geometry} material={made.material} position={[cx, -0.02, bounds.minZ - CLEAR.back * k]} scale={k} raycast={() => null} />
+      <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
+        <planeGeometry args={[SIDE * 2 * k, 13 * k]} />
+        <shadowMaterial opacity={0.5} />
+      </mesh>
+      <group name="table:middle" position={[cx, 0, cz]} />
+    </>
+  )
+}

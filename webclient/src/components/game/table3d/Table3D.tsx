@@ -1,5 +1,5 @@
 import { light, useFoil } from '../../../lib/foil'
-import { arenaUrl } from '../../../lib/looks'
+import { arenaUrl, isRoom } from '../../../lib/looks'
 import { matLives, paintMat } from '../../../lib/liveMat'
 import { matsRest } from '../LiveMat'
 import { useFate } from '../../../lib/combatForecast'
@@ -24,6 +24,7 @@ import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import { FINE_STRIPS, FINE_W, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { Stage, inRoom } from './stage'
 import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
@@ -796,6 +797,7 @@ CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4
  */
 function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   const fine = useFine()
+  const stage = useSettings((s) => fine && isRoom(s.ui.arena))
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
@@ -927,7 +929,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
             : fight
               ? // low and near over the middle, with your side still in view
                 fitBox(scratch, { ...tableBounds(n, true), minX: -areaW * 0.4, maxX: areaW * 0.4, minZ: -4.6 }, 46, 0, true)
-              : fitBox(scratch, tableBounds(n, fine), fine ? 34 : 30, 0, fine)
+              : fitBox(scratch, stage ? inRoom(tableBounds(n, fine)) : tableBounds(n, fine), stage ? 41 : fine ? 34 : 30, 0, fine)
     const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 && !(fine && n <= 2) ? seatPose(seat, n) : null
     // the high-detail view fits closer around the table, so a small lean is all it has room for
     const lean = fine ? 0.08 : LEAN
@@ -951,7 +953,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     }
     invalidate()
     // nonce: choosing the same view again moves back to it
-  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine])
+  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine, stage])
 
   return null
 }
@@ -1185,7 +1187,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const me = seats[0]?.you ? seats[0] : null
   const style = tableStyle(arena)
   return (
-    <div className={`table3d ${fine ? 'fine' : ''}`} data-testid="table3d" style={fine ? { backgroundImage: `linear-gradient(#0009, #000b), url(${arenaUrl(style.room)})` } : undefined} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
+    <div className={`table3d ${fine ? 'fine' : ''}`} data-testid="table3d" style={fine ? { backgroundImage: isRoom(arena) ? 'none' : `linear-gradient(#0009, #000b), url(${arenaUrl(style.room)})` } : undefined} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {/* another canvas for the other look: shadows are set up once, when it is made */}
       <Canvas key={String(fine)} shadows={fine ? 'percentage' : false} frameloop="demand" dpr={[1, 2]} flat gl={{ preserveDrawingBuffer: true }} camera={{ fov: 40, near: 1, far: 800 }} onPointerMissed={() => useHover.getState().setHover(null)} onCreated={({ gl }) => watchLost(gl.domElement, () => setLost(true))}>
         {!fine && <color attach="background" args={['#0b1210']} />}
@@ -1200,7 +1202,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         )}
         <CameraRig n={n} fight={meets && n === 2} />
         <ScreenProbe />
-        {fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
+        {fine && isRoom(arena) ? <Stage arena={arena} bounds={bounds} /> : fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
         {fine && <BigMoment bounds={bounds} />}
         {fine && <FullLayer />}
         {fine && <FloatingStack stack={state.stack} x={bounds.maxX - 0.4} z={0} />}

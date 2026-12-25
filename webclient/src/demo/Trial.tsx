@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { stats } from '../components/game/fx/glow'
 import { signal } from '../lib/sounds'
+import { playEntrance } from '../components/game/fx/entrance'
+import { ARENAS, isRoom } from '../lib/looks'
 import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
-import type { Game } from '../protocol/messages'
+import type { Card, Game } from '../protocol/messages'
 import { useStore } from '../state/store'
 
 /**
@@ -19,6 +21,7 @@ const only = <T,>(x: Record<string, () => Promise<T>>) => Object.values(x)[0]()
 type Group = { title: string; list: { id: string; name: string }[] }
 /** shown in full over the 3D table; the flat board plays its usual ones */
 const FULL: Group = { title: 'Full effects (press 3D first)', list: [['hdVoid', 'Black hole'], ['hdFire', 'Wall of fire'], ['hdJudge', 'Judgment'], ['hdBolt', 'Lightning bolt'], ['hdCounter', 'Counterspell'], ['hdExile', 'Exile'], ['hdDragon', 'Dragon arrives'], ['hdAngel', 'Angel arrives'], ['ultimate', 'Ultimate'], ['storm', 'Storm'], ['steal', 'Take control'], ['dawn', 'Day breaks']].map(([id, name]) => ({ id, name })) }
+const COMMANDERS: [string, string][] = [['Edgar Markov', 'WBR'], ['Krenko, Mob Boss', 'R'], ["Atraxa, Praetors' Voice", 'WUBG'], ['The Ur-Dragon', 'WUBRG'], ['Meren of Clan Nel Toth', 'BG'], ["Yuriko, the Tiger's Shadow", 'UB'], ['Urza, Lord High Artificer', 'U'], ['Giada, Font of Hope', 'W'], ['Sheoldred, the Apocalypse', 'B'], ['Lathril, Blade of the Elves', 'BG'], ['Isshin, Two Heavens as One', 'WBR'], ['Miirym, Sentinel Wyrm', 'URG'], ['Kaalia of the Vast', 'WBR'], ['Niv-Mizzet, Parun', 'UR'], ['Omnath, Locus of Mana', 'G'], ['Karn, Silver Golem', '']]
 const STRESS = ['ultimate', 'beast', 'hitCreature', 'castR', 'castU', 'lifeUp', 'storm', 'castG', 'hitPlayer', 'castW', 'lifeDown', 'castB']
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -30,6 +33,7 @@ export function Trial() {
   const [error, setError] = useState('')
   const on = useSettings((s) => s.ui.highDetail)
   const setUi = useSettings((s) => s.setUi)
+  const arena = useSettings((s) => s.ui.arena)
   const run = useRef(0)
   const [again, setAgain] = useState<{ id: string; name: string } | null>(null)
   const clip = () => (window as unknown as { __clip: Clip }).__clip
@@ -106,6 +110,14 @@ export function Trial() {
       <p data-testid="fx-trial-results">{playing ? `Playing: ${playing}` : results.length ? results.map((r, i) => <span key={i}>{r}<br /></span>) : 'Press an effect. Then switch High detail off and press it again.'}</p>
       {open && (
         <div className="fx-trial-list">
+          <section>
+            <h4>Rooms</h4>
+            {ARENAS.filter((a) => isRoom(a.id)).map((a) => <button type="button" key={a.id} data-arena={a.id} aria-pressed={arena === a.id} onClick={() => setUi({ arena: a.id })}>{a.name}</button>)}
+          </section>
+          <section>
+            <h4>Commander entrances</h4>
+            {COMMANDERS.map(([name, colors]) => <button type="button" key={name} data-commander={name} onClick={() => { if (innerWidth < 700) setOpen(false); playEntrance({ name } as Card, colors, 0, 3800) }}>{name.split(',')[0]}</button>)}
+          </section>
           {groups.map((g) => (
             <section key={g.title}>
               <h4>{g.title}</h4>

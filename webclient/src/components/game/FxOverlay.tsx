@@ -29,6 +29,7 @@ import { fizzleBeat, resolveBeat, shatterBeat } from './fx/spell'
 import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, shuffleBeat, tagBeat } from './fx/zones'
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
+import { playEntrance } from './fx/entrance'
 import { entranceBeat, finalBlowBeat, pointBeat } from './fx/moments'
 import { FOUND_S, STEAL_FROM, STEAL_S, asleepBeat, lowLifeBeat, proliferateBeat, riffleAt, riffleBeat, ringBeat, scryBeat, stationBeat, stealBeat, stormBeat, ultimateBeat } from './fx/signs'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
@@ -672,7 +673,11 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (mighty) addBeat(chargeBeat(e.card.id, letters(e.card), e.card.manaValue, { x: big.cx, y: big.cy, w: big.w, h: big.h }, ms / k), k)
       else if (wears) addBeat(wears, k)
       // the name as the card leaves the middle for the stack
-      if (e.card.commander && !out.busy) addBeat({ ...entranceBeat(e.card.name, identity(e.card), !isEntrance(e)), delay: ms * 0.66 }, k)
+      if (e.card.commander && !out.busy) {
+        const beat = { ...entranceBeat(e.card.name, identity(e.card), !isEntrance(e)), delay: ms * 0.66 }
+        const shown = isEntrance(e) && playEntrance(e.card, identity(e.card), ms * 0.66, 3800 * k)
+        addBeat(shown ? { ...beat, draw: () => {} } : beat, k)
+      }
       return true
     }
     case 'enter': {

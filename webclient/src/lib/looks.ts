@@ -2,6 +2,12 @@
 const base = import.meta.env.BASE_URL
 
 export const ARENAS = [
+  { id: 'manor', name: 'Manor' },
+  { id: 'foundry', name: 'Foundry' },
+  { id: 'grove', name: 'Grove' },
+  { id: 'icehall', name: 'Ice hall' },
+  { id: 'lavahall', name: 'Lava forge' },
+  { id: 'skytemple', name: 'Sky temple' },
   { id: 'felt', name: 'Green felt' },
   { id: 'duel', name: 'Duel' },
   { id: 'coffee', name: 'Coffee' },
@@ -12,6 +18,10 @@ export const ARENAS = [
   { id: 'island', name: 'Island' },
   { id: 'pixel', name: '16-bit' },
 ] as const
+
+/** rooms of our own (design/arenas): High detail shows them in motion */
+const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple']
+export const isRoom = (id: string) => ROOMS.includes(id)
 
 export const THEMES = [
   { id: 'gold', name: 'Gold' },
