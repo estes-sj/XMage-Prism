@@ -1879,6 +1879,37 @@ button.chip.action:hover {
 .panels3d > :last-child {
   margin-top: auto;
 }
+/* the high-detail table has the whole width: a panel opens over it from its player's portrait */
+.table3d-wrap.folded {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.folded .panels3d {
+  position: absolute;
+  z-index: 3;
+  top: 44px;
+  left: 8px;
+  bottom: 8px;
+  width: var(--pp-w);
+  pointer-events: none;
+}
+.folded .panels3d > * {
+  display: none;
+  pointer-events: auto;
+  box-shadow: 0 8px 26px #000b;
+}
+.folded .panels3d > .open {
+  display: block;
+}
+/* its hand stands in front of the camera: the bar below opens only for the keyboard */
+.game.hand3d .dock .hand:not(:focus-within) {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.game.hand3d .hand:focus-within {
+  height: 150px;
+}
 .table3d {
   position: relative;
   min-width: 0;

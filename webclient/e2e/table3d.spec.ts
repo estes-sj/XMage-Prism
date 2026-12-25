@@ -64,7 +64,51 @@ test('aim Lightning Bolt at the opponent through their life plate', async ({ pag
   await expect(page.locator('.panels3d [data-testid=life]').first()).toHaveText('17')
 })
 
+test('high detail: a card dragged out of the hand fan is played, one let go in the hand is not', async ({ page }) => {
+  test.skip(!process.env.FINE, 'the hand fan belongs to the high-detail table')
+  await open(page)
+  const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
+  const from = await at(page, bolt)
+  const drag = async (dx: number, dy: number) => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 })
+    await page.mouse.up()
+  }
+  await drag(60, -10)
+  await page.waitForTimeout(1000)
+  await expect(page.getByTestId('prompt')).not.toContainText('Select target')
+  await drag(-60, -260)
+  await expect(page.getByTestId('prompt')).toContainText('Select target')
+})
+
+test('high detail: a portrait opens its player’s panel, and creatures meet in the middle once blocks are made', async ({ page }) => {
+  test.skip(!process.env.FINE, 'belongs to the high-detail table')
+  test.setTimeout(90_000)
+  await open(page)
+  const panel = page.locator('.panels3d [data-player-id]').first()
+  await expect(panel).toBeHidden()
+  const face = await at(page, (await panel.getAttribute('data-player-id'))!)
+  await page.mouse.click(face.x, face.y)
+  await expect(panel).toBeVisible()
+  type Store = { getState: () => any; setState: (s: object) => void }
+  const ids = await page.evaluate(() => {
+    const S = (globalThis as unknown as { __xmageStore: Store }).__xmageStore
+    const { game } = S.getState()
+    const [mine, his] = [true, false].map((you) => game.state.players.find((p: any) => p.you === you))
+    const a = mine.battlefield.filter((c: any) => c.types.includes('Creature')).at(-1).id
+    const b = his.battlefield.find((c: any) => c.types.includes('Creature')).id
+    S.setState({ game: { ...game, state: { ...game.state, step: 'DECLARE_BLOCKERS', combat: [{ defenderId: his.id, attackers: [a], blockers: [b] }] } } })
+    return [a, b] as string[]
+  })
+  await expect.poll(async () => {
+    const [a, b] = await Promise.all(ids.map((id) => screenOf(page, id)))
+    return Math.abs(a!.x - b!.x) < 30 && a!.y > b!.y
+  }, { timeout: 40_000 }).toBe(true)
+})
+
 test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
+  test.skip(!!process.env.FINE, 'the high-detail table holds the hand itself, there is no bar')
   await open(page)
   const bolt = page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first()
   await bolt.dragTo(page.getByTestId('table3d'), { targetPosition: { x: 400, y: 200 } })
@@ -78,6 +122,7 @@ test('toys: roll a die, count, and see them in the flat board too', async ({ pag
   await bar.getByRole('button', { name: 'Counter' }).click()
   await page.getByTestId('toy-text').fill('poison')
   await page.getByTestId('toy-save').click()
+  if (process.env.FINE) await page.getByTestId('panels-toggle').click()
   const chips = page.locator('.panels3d [data-testid=toy-chips]').last()
   await expect(chips.locator('button.die')).toHaveText(/^d20: \d+$/)
   const counter = chips.locator('button.counter')
@@ -87,6 +132,8 @@ test('toys: roll a die, count, and see them in the flat board too', async ({ pag
   await expect(counter).toHaveText('poison: 1')
   // clicking the die on the table rolls it, shift-click removes it
   const id = (await chips.locator('button.die').getAttribute('data-toy-id'))!
+  // the open panels lie over the near left corner, where new toys are put
+  if (process.env.FINE) await page.getByTestId('panels-toggle').click()
   const die = await at(page, `toy:${id}`)
   await page.keyboard.down('Shift')
   await page.mouse.click(die.x, die.y)
@@ -97,6 +144,7 @@ test('toys: roll a die, count, and see them in the flat board too', async ({ pag
 })
 
 test('the table draws nothing while nothing changes, and the camera presets move it', async ({ page }) => {
+  test.slow(!!process.env.FINE, 'the software renderer takes long to load the lit table')
   await open(page)
   const stats = () => page.evaluate(() => window.__table3d!.stats())
   // a card picture that arrives draws a frame, as it should: on a busy machine they come late, so first wait until the
@@ -106,12 +154,13 @@ test('the table draws nothing while nothing changes, and the camera presets move
       const before = (await stats()).frames
       await page.waitForTimeout(1000)
       return (await stats()).frames === before
-    }, { timeout: 30_000, intervals: [0] })
+    }, { timeout: process.env.FINE ? 70_000 : 30_000, intervals: [0] })
     .toBe(true)
   const a = await stats()
   await page.waitForTimeout(1500)
   expect((await stats()).frames).toBe(a.frames)
-  const land = (await page.locator('.hand .card-tile').first().getAttribute('data-card-id'))!
+  // a permanent: the high-detail hand moves with the camera
+  const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
   const before = await at(page, land)
   await page.keyboard.press('v')
   await expect.poll(async () => (await screenOf(page, land))?.y).not.toBe(before.y)
@@ -124,7 +173,8 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   const slow = { timeout: process.env.FINE ? 40_000 : 5_000 }
   test.setTimeout(120_000)
   await open(page)
-  const land = (await page.locator('.hand .card-tile').first().getAttribute('data-card-id'))!
+  // a permanent: the high-detail hand moves with the camera
+  const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
   const seated = await at(page, land)
   const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)

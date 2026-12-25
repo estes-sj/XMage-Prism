@@ -46,6 +46,7 @@ import { useGameKeys, useHoverTracking, useTouchZoom } from './useGameKeys'
 import { AutoWindows, BoardList, ZoneViewer } from './ZoneViewer'
 import { CardRolls, ToyEditor } from './ToysUi'
 import { seatOrder } from './table3d/seats'
+import { useFine } from './table3d/useFine'
 import { TurnStrip } from './TurnStrip'
 import { TableNews, TurnBanner } from './TurnBanner'
 import { CombatSummary } from './CombatSummary'
@@ -118,6 +119,8 @@ export function GameScreen() {
   const no3d = why3dUnavailable()
   const view = useSettings((s) => (s.ui.view === '3d' && !no3d ? '3d' : '2d'))
   const setUi = useSettings((s) => s.setUi)
+  const fine = useFine() && view === '3d'
+  const panel3d = useUi((s) => s.panel3d)
   // a phone gets its own table (PhoneTable), sideways or upright; the 3D table, where it runs, keeps the full screen
   const upright = useUprightPhone()
   const narrow = useNarrowScreen()
@@ -226,6 +229,10 @@ export function GameScreen() {
   const me = state.players.find((p) => p.you) ?? state.players[0]
   const opponents = state.players.filter((p) => p !== me)
   const active = state.players.find((p) => p.id === state.activePlayerId)
+  // the high-detail table holds your hand itself; the bar below shows it to the keyboard and to screen readers
+  const fan = fine && !narrow && !game.watching && !game.replay && !shownHand
+  // floating mana is paid from your panel, so it opens by itself while there is some
+  const floating = Object.values(me.mana).some((v) => typeof v === 'number' && v > 0)
 
   // the board layout: with one opponent, Focus and Arena are the same board
   const layout = opponents.length <= 1 && boardLayout === 'focus' ? 'arena' : boardLayout
@@ -252,6 +259,7 @@ export function GameScreen() {
   /** a name in the turn order strip: in Focus its board comes to the front, otherwise its panel is pointed out */
   const showSeat = (p: Player) => {
     if (layout === 'focus' && view === '2d' && !p.you) return pick(p.id)
+    if (fine) return useUi.setState({ panel3d: panel3d === p.id ? null : p.id })
     const panel = root.current?.querySelector<HTMLElement>(`.player-panel[data-player-id="${CSS.escape(p.id)}"]`)
     panel?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     panel?.animate([{ boxShadow: `inset 0 0 0 3px var(--acc-hi), 0 0 22px var(--acc-hi)` }, { boxShadow: 'inset 0 0 0 3px transparent, 0 0 0 transparent' }], { duration: 1100, easing: 'ease-in' })
@@ -272,7 +280,7 @@ export function GameScreen() {
   const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''}`} ref={root} data-testid="board" data-night={state.dayNight === 'night' || undefined}>
       <ForgeDefs />
       <Bubbles />
       {phone ? (
@@ -366,10 +374,12 @@ export function GameScreen() {
 
       <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         {view === '3d' ? (
-          <div className="table3d-wrap">
+          <div className={`table3d-wrap ${fine ? 'folded' : ''}`}>
             <div className="panels3d">
               {[...seatOrder(state.players).slice(1), seatOrder(state.players)[0]].map((p) => (
-                <PlayerPanel key={p.id} player={p} everyone={state.players} />
+                <div key={p.id} className={panel3d === 'all' || panel3d === p.id || (p.you && floating) ? 'open' : ''}>
+                  <PlayerPanel player={p} everyone={state.players} />
+                </div>
               ))}
             </div>
             <ErrorBoundary
@@ -383,7 +393,7 @@ export function GameScreen() {
               )}
             >
               <Suspense fallback={<Loading label="Setting up the 3D table" delay />}>
-                <Table3D />
+                <Table3D fan={fan} />
               </Suspense>
             </ErrorBoundary>
           </div>

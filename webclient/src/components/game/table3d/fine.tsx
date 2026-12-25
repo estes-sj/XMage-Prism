@@ -9,13 +9,13 @@ import type { Card, Game, Player } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSeatAvatar } from '../../../lib/seats'
-import { useSettings } from '../../../lib/useSettings'
+import { useFine } from './useFine'
 import { useTablesReady } from '../../CardImage'
 import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
 import type { Bounds } from './seats'
 import { acquireCardTexture, canvasTexture, cardTextureKey, releaseCardTexture } from './textures'
 
-export const useFine = () => useSettings((s) => s.ui.highDetail && s.ui.animations && !s.ui.calm)
+export { useFine }
 
 /** how thick a card is, in table units */
 export const THICK = 0.03
@@ -73,13 +73,13 @@ function spread(g: BufferGeometry, w: number, h: number, middle: boolean) {
 }
 
 // every card of one size shares its shapes; a table has only a few sizes at a time
-const shapes = new Map<string, { face: BufferGeometry; body: BufferGeometry }>()
+const shapes = new Map<string, { outline: Shape; face: BufferGeometry; body: BufferGeometry }>()
 export function cardShape(w: number, h: number) {
   const key = `${w.toFixed(3)}|${h.toFixed(3)}`
   let made = shapes.get(key)
   if (!made) {
     const s = outline(new Shape(), w / 2, h / 2, w * 0.05)
-    made = { face: spread(new ShapeGeometry(s, 5), w, h, true), body: new ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false, curveSegments: 5 }) }
+    made = { outline: s, face: spread(new ShapeGeometry(s, 5), w, h, true), body: new ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false, curveSegments: 5 }) }
     shapes.set(key, made)
   }
   return made
@@ -320,6 +320,8 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
   const texture = useMemo(() => canvasTexture(() => undefined, 512, 600), [])
   useEffect(() => () => texture.dispose(), [texture])
   const { name, life, left } = player
+  // poison, energy and the like, which the folded panel would show
+  const extra = player.counters.map((c) => `${c.count} ${c.name}`).join(' · ')
   useEffect(() => {
     let alive = true
     const img = new Image()
@@ -369,6 +371,12 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
       g.fillStyle = '#e8e6df'
       g.font = '600 62px "Xm Text", sans-serif'
       g.fillText(name, 256, 549, 440)
+      if (extra) {
+        box(0, 480, 76)
+        g.fillStyle = '#bfe58a'
+        g.font = '700 52px "Xm Text", sans-serif'
+        g.fillText(extra, 256, 41, 450)
+      }
       texture.needsUpdate = true
       invalidate()
     }
@@ -376,7 +384,7 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
     img.src = src
     paint()
     return () => void (alive = false)
-  }, [texture, src, name, life, left, border, invalidate])
+  }, [texture, src, name, life, left, extra, border, invalidate])
   return (
     <group position={[x, 0, z]}>
       <mesh position-y={0.09} castShadow raycast={() => null}>

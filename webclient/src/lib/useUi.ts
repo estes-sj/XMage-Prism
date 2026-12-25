@@ -73,6 +73,8 @@ interface UiStore {
   hoverStack: string | null
   /** the creature last clicked or dragged while declaring attackers, and the player it was dropped on */
   attackPick: { attacker: string; defender: string | null } | null
+  /** the high-detail 3D table keeps the player panels folded away: the one that is open, or all */
+  panel3d: string | null
   /** a shift-clicked pile: its other attackers, declared one per prompt, and the defender picked for the first */
   attackQueue: { ids: string[]; defender: string | null } | null
   /** creatures gathered with Ctrl and a click while declaring, to drag onto a player together */
@@ -140,6 +142,7 @@ export const useUi = create<UiStore>((set) => ({
   setupOpen: false,
   hoverStack: null,
   attackPick: null,
+  panel3d: null,
   attackQueue: null,
   attackGroup: [],
   setSetupOpen: (setupOpen) => set({ setupOpen }),

@@ -28,9 +28,10 @@ export const useCamera = create<CameraStore>((set) => ({
 /**
  * The nearest camera, at this tilt from straight down, that shows the whole box. It looks from the side `azimuth` points
  * to (0 is the bottom of the table, a seat's angle is behind that seat). The camera given is only used to measure: it is
- * moved, so pass a copy.
+ * moved, so pass a copy. `balance` moves it along the table until the box has the same room above and below, which lets it
+ * come closer: the far side of a tilted table looks smaller.
  */
-export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number, azimuth = 0): { position: Vector3; target: Vector3 } {
+export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number, azimuth = 0, balance = false): { position: Vector3; target: Vector3 } {
   const tilt = (tiltDegrees * Math.PI) / 180
   const target = new Vector3((box.minX + box.maxX) / 2, 0, (box.minZ + box.maxZ) / 2)
   const corners = [box.minX, box.maxX].flatMap((x) => [box.minZ, box.maxZ].map((z) => new Vector3(x, 0, z)))
@@ -46,14 +47,25 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
       return Math.abs(p.x) <= 0.98 && Math.abs(p.y) <= 0.97 && p.z < 1
     })
   }
-  let lo = 1
-  let hi = 400
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2
-    if (fits(mid)) hi = mid
-    else lo = mid
+  const nearest = () => {
+    let lo = 1
+    let hi = 400
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2
+      if (fits(mid)) hi = mid
+      else lo = mid
+    }
+    place(hi)
+    return hi
   }
-  place(hi)
+  let d = nearest()
+  for (let i = 0; balance && i < 8; i++) {
+    const ys = corners.map((c) => c.clone().project(camera).y)
+    const off = ((Math.max(...ys) + Math.min(...ys)) / 2) * d * Math.tan((camera.fov * Math.PI) / 360) / Math.cos(tilt)
+    target.x -= off * Math.sin(azimuth)
+    target.z -= off * Math.cos(azimuth)
+    d = nearest()
+  }
   return { position: camera.position.clone(), target }
 }
 

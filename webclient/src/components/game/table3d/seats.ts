@@ -74,12 +74,18 @@ export interface Bounds {
   maxZ: number
 }
 
+/** The strips of the high-detail table: the hand fan covers the end of yours, and the piles lie beside the cards. */
+export const FINE_STRIPS = { mine: 2.5, theirs: 1.1 }
+/** the width its cards are laid out in, between the portrait and the piles */
+export const FINE_W = AREA_W - 2 * 270
+
 /** The box around one seat's battlefield and strip. */
-export function seatBounds(i: number, n: number): Bounds {
+export function seatBounds(i: number, n: number, fine = false): Bounds {
+  const strip = !fine ? STRIP_D : i === 0 ? FINE_STRIPS.mine : FINE_STRIPS.theirs
   const b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
   const p = seatPose(i, n)
   for (const lx of [-areaW / 2, areaW / 2]) {
-    for (const lz of [-areaD / 2, areaD / 2 + STRIP_D]) {
+    for (const lz of [-areaD / 2, areaD / 2 + strip]) {
       const x = p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle)
       const z = p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle)
       b.minX = Math.min(b.minX, x)
@@ -92,8 +98,8 @@ export function seatBounds(i: number, n: number): Bounds {
 }
 
 /** The box around every seat's battlefield and strip, for fitting the camera. */
-export function tableBounds(n: number): Bounds {
-  const all = Array.from({ length: n }, (_, i) => seatBounds(i, n))
+export function tableBounds(n: number, fine = false): Bounds {
+  const all = Array.from({ length: n }, (_, i) => seatBounds(i, n, fine))
   return {
     minX: Math.min(...all.map((b) => b.minX)),
     maxX: Math.max(...all.map((b) => b.maxX)),
@@ -131,8 +137,8 @@ export interface CardPose {
   tapped: boolean
 }
 
-export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false, maxCardWidth = 230): Layout {
-  return layoutBattlefield(cards, { width: AREA_W, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth, shareRows, artifactsWithLands })
+export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false, maxCardWidth = 230, width = AREA_W): Layout {
+  return layoutBattlefield(cards, { width, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth, shareRows, artifactsWithLands })
 }
 
 /** The same rows, each moved to the middle of the battlefield. A row that fills it stays. */

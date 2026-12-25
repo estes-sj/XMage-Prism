@@ -47,7 +47,7 @@ export const COMPARE: Record<HandSort, ((a: Card, b: Card) => number) | null> = 
 }
 
 /** The hand in the chosen order, and which cards the filters keep bright. Shared by the row and the Show all window. */
-function useHandView(cards: Card[], interaction: Interaction) {
+export function useHandView(cards: Card[], interaction: Interaction) {
   const sort = useSettings((s) => s.ui.handSort)
   const filter = useUi((s) => s.handFilter)
   const sorted = useMemo(() => {
