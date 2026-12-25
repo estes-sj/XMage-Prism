@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { finishSetup } from '../../lib/accountSettings'
+import { finishSetup, setupDone } from '../../lib/accountSettings'
+import { useAdvice } from '../../lib/detailAdvice'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -57,6 +58,44 @@ function AvatarStep() {
   )
 }
 
+const DETAIL = [
+  { high: true, name: 'High detail', art: 'blackspire', points: ['3D rooms with moving fire, water and light', 'Glowing effects and commander entrances', 'Needs a good graphics card, and uses more battery'] },
+  { high: false, name: 'Regular', art: 'nebula', points: ['The same game, with simpler effects', 'Still pictures behind the table', 'Smooth on almost any device, and easy on the battery'] },
+]
+
+/** High detail or Regular: a short test of the device marks the one that suits it, and a first setup starts with it chosen. */
+function GraphicsStep() {
+  const high = useSettings((s) => s.ui.highDetail)
+  const setUi = useSettings((s) => s.setUi)
+  const advice = useAdvice()
+  const [picked, setPicked] = useState(false)
+  useEffect(() => {
+    if (advice && !detailChosen && !setupDone()) setUi({ highDetail: advice.high })
+    if (advice) detailChosen = true
+  }, [advice, setUi])
+  return (
+    <Panel title="High detail or Regular?" wide>
+      <p className="detail-advice" role="status" data-testid="detail-advice">
+        {advice ? <><b>We recommend {advice.high ? 'High detail' : 'Regular'}.</b> {advice.why}</> : 'Testing this device…'}
+      </p>
+      <div className="mode-tiles detail-tiles">
+        {DETAIL.map((d) => (
+          <button key={d.name} className={high === d.high ? 'on' : ''} aria-pressed={high === d.high} data-testid={d.high ? 'detail-high' : 'detail-regular'} onClick={() => { detailChosen = true; setPicked(true); setUi(d.high ? { highDetail: true, animations: true, calm: false } : { highDetail: false }) }}>
+            <span className="art" style={{ backgroundImage: `url(${arenaUrl(d.art)})` }} />
+            {advice?.high === d.high && <span className="best">Best for this device</span>}
+            <b>{d.name}</b>
+            <ul>{d.points.map((p) => <li key={p}>{p}</li>)}</ul>
+          </button>
+        ))}
+      </div>
+      {picked && advice && !advice.high && high && <p className="settings-note" role="status">You can still use it. If games stutter, switch back here or in Settings.</p>}
+      <p className="muted small-text">You can change this at any time in Settings, under Sound &amp; motion.</p>
+    </Panel>
+  )
+}
+/** the player chose, or got the recommendation once: going back to the step does not choose again */
+let detailChosen = false
+
 function LookStep() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
@@ -94,6 +133,7 @@ function LookStep() {
 
 const STEPS: { name: string; body: (name: string) => ReactNode; preview?: boolean }[] = [
   { name: 'You', body: (name) => <><p className="setup-hello">Welcome, <b>{name}</b>. Pick how your table looks and plays; every choice is in Settings later.</p><AvatarStep /></> },
+  { name: 'Graphics', body: () => <GraphicsStep /> },
   { name: 'Look', body: () => <LookStep />, preview: true },
   { name: 'Board', body: () => <Panel title="Board" wide><BoardSection /></Panel>, preview: true },
   { name: 'Sound & motion', body: () => <Panel title="Sound and motion" wide><MotionSoundSection /></Panel> },

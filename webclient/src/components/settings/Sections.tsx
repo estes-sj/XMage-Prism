@@ -1,3 +1,4 @@
+import { useAdvice } from '../../lib/detailAdvice'
 import { TablePreview } from './TablePreview'
 import { frameId, useFrames } from '../../lib/frames'
 import { askForTilt } from '../../lib/foil'
@@ -538,8 +539,9 @@ function MotionPick() {
   const { animations, calm, highDetail } = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   const reduced = useReducedMotion()
+  const advice = useAdvice()
   const on = !animations ? 'off' : calm ? 'calm' : highDetail ? 'high' : 'full'
-  const hints = { high: 'Everything moves, with real light and sparks. Needs a good graphics card.', full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
+  const hints = { high: 'Everything moves, with real light and smoke, in rooms that live. Needs a good graphics card.', full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
   return (
     <div className="pick-field">
       <span>Animations</span>
@@ -551,6 +553,7 @@ function MotionPick() {
         ))}
       </div>
       <p className="muted small-text">{hints[on]}</p>
+      {advice && <p className="small-text" data-testid="detail-advice"><b>Best for this device: {advice.high ? 'High detail' : 'Regular (Full)'}.</b> {advice.why}</p>}
     </div>
   )
 }

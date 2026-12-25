@@ -524,6 +524,7 @@ test.describe('first setup', () => {
     await page.keyboard.press('Tab')
     expect(await page.evaluate(() => !!document.activeElement?.closest('.scont'))).toBe(true)
     // a choice on Look survives Next and Back
+    await setup.getByRole('button', { name: 'Look', exact: true }).click()
     const island = setup.getByRole('button', { name: /Island/ }).first()
     await island.click()
     await page.getByTestId('setup-next').click()
@@ -548,7 +549,7 @@ test.describe('first setup', () => {
     await expect(setup.getByRole('button', { name: 'Save & exit' })).toHaveCount(0)
     await expect(page.getByTestId('setup-skip')).toHaveText('Finish now')
     await expect(setup.locator('#setup-skip-note')).toContainText('random portrait')
-    await page.getByTestId('setup-next').click()
+    await setup.getByRole('button', { name: 'Look', exact: true }).click()
     await setup.getByRole('button', { name: /Coffee/ }).first().click()
     await page.getByTestId('setup-skip').click()
     await expect(setup).toHaveCount(0)

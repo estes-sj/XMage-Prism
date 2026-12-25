@@ -4,7 +4,7 @@
  */
 export type NoThreeD = 'phone' | 'no-webgl' | 'software' | null
 
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i
+export const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i
 const FORCE = 'xmage.force3d'
 
 let cached: NoThreeD | undefined
