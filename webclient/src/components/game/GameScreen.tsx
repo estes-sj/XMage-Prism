@@ -288,8 +288,11 @@ export function GameScreen() {
   )
   const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
+  // a flat background fills the screen in the same way, on the flat board
+  const inFlat = highDetail && !inRoom && !phone && view !== '3d' && arena !== 'felt'
+
   return (
-    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : ''}`} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
+    <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={inFlat ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
       {inRoom && (view !== '3d' || phone) && <LiveArena dim={0.67} still={phone} />}
       <ForgeDefs />
       <Bubbles />
@@ -382,7 +385,7 @@ export function GameScreen() {
         </button>
       </header>
 
-      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' && !inRoom ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
+      <div className="table-wrap" data-season={season || undefined} style={arena !== 'felt' && !inRoom && !inFlat ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined}>
         {view === '3d' ? (
           <div className={`table3d-wrap ${fine ? 'folded' : ''}`}>
             <div className="panels3d">
