@@ -71,6 +71,8 @@ export const CHANGES: Version[] = [
       fix('A phone held sideways shows your deck and Play without scrolling, the sign-in beside its words, the game menu in two columns and all of the answers to a question'),
       fix('Each lobby page opens at its top, not where the last one was scrolled to'),
       fix('Card names on a phone have two lines at the top of the card, clear of the numbers and marks'),
+      fix('A hand folded to its title opens again when you tap your hand, or press Show all'),
+      fix('Floating mana is no longer cut off on a phone held sideways, and the picture in the stack’s strip shows no cut words'),
       fix('Replays on a phone: the buttons no longer cover the names'),
       fix('Sharing out damage on a phone has one set of buttons, a finger wide, and covers no cards'),
       fix('Attackers stand in a pile of their own, so a click on one takes it back, also when equal creatures stay home'),
