@@ -97,7 +97,7 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
               <ul id={`wc-${d.version}`} hidden={!!d.highlights && !more.includes(d.version)}>
                 {(more.includes(d.version) ? grouped(d.items) : grouped(d.items).slice(0, FIRST_GROUP)).map((c) => (
                   <li key={c.text} className={`wc-${c.kind}`}>
-                    <span className="wc-kind">{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
+                    <span className={`wc-kind ${c.kind}`}>{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
                   </li>
                 ))}
               </ul>
