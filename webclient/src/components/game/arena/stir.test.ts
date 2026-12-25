@@ -37,3 +37,12 @@ test('a great hit wakes what sleeps, a small one does not, and deaths together c
   stirred('death burn', 70000)
   expect(stirNow(70000).omen[2]).toBe(stirNow(62000).omen[2])
 })
+
+test('a spell lights the crystals of its colors only', () => {
+  stirred('cast UR', 80000)
+  const [w, u, , r] = stirNow(80400).spell
+  expect(w).toBe(0)
+  expect(u).toBeGreaterThan(0.8)
+  expect(r).toBe(u)
+  expect(stirNow(83000).spell).toEqual([0, 0, 0, 0, 0])
+})

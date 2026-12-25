@@ -52,7 +52,7 @@ for (x, y), n in zip(spots, order):
         a = i * 2.1 + x; tube((x + 0.75 * math.cos(a), y + 0.75 * math.sin(a), 1.7 + 0.3 * i), 0.04, 0.3, stone, top=0.1, n=6, group='live')
     ring((x, y, 2.0), 0.78 * k, 0.025, gold, rot=(0.5, 0.3 * (1 if x > 0 else -1), 0)); ring((x, y, 2.0), 0.92 * k, 0.02, gold, rot=(-0.6, 0.5, 0))
     lamp((x * 0.93, y - 0.9, 2.1), 165, c, 'live', 0.35)
-    mark('pulse', (x - 1.5, y, 0.6), (x + 1.5, y, 0.6), (x + 1.5, y, 3.8), (x - 1.5, y, 3.8), color=[0.5 * v for v in c], speed=0.4 + 0.07 * n)
+    mark('crystal', (x - 1.5, y, 0.6), (x + 1.5, y, 0.6), (x + 1.5, y, 3.8), (x - 1.5, y, 3.8), color=[0.5 * v for v in c], speed=n)
 # ---- pillars that stand free, broken arches between them
 for k in (-1, 1):
     for x, y, h in ((6.3, 4.6, 4.6), (9.0, 3.5, 3.4), (9.3, -3.4, 1.7)):

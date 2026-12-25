@@ -91,4 +91,5 @@ for i in range(24):  # frost flowers between the two rings
 model('treasure_chest', (-7.6, 3.2, 0), 0.9, 0.95, tint=(0.5, 0.65, 0.9)); model('brass_goblets', (-6.9, 2.9, 0), 0.3, width=0.7, tint=(0.6, 0.75, 1))
 lamp((0, -3, 9), 240, (0.6, 0.78, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((0, 2, 8), 120, (0.5, 0.75, 1), 'steady', 6, 'AREA', to=(0, 6, 1))
+mark('under', (-8.8, -6.4, 0.03), (8.8, -6.4, 0.03), (8.8, 4.8, 0.03), (-8.8, 4.8, 0.03), color=[0.3, 0.85, 1.0], speed=-1)
 save('icehall', '/w/rooms')

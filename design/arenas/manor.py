@@ -79,7 +79,8 @@ pipe([(W + 0.35, -0.2, 4.72), (W + 0.35, 4.2, 4.72)], 0.05, gold)
 # the moon falls through the bars onto the floor
 lamp((-17, 4.6, 9.5), 2600, (0.42, 0.6, 1), 'steady', 0.12, 'SPOT', to=(-6.4, 1.0, 0), spread=0.36)
 lamp((W + 0.5, 2, 2.7), 60, (0.35, 0.52, 1), 'steady', 2.2, 'AREA', to=(-4, 1, 0))
-mark('window', (W + 0.05, 0.75, 0.95), (W + 0.05, 3.25, 0.95), (W + 0.05, 3.25, 4.45), (W + 0.05, 0.75, 4.45))
+mark('storm', (W + 0.05, 0.75, 0.95), (W + 0.05, 3.25, 0.95), (W + 0.05, 3.25, 4.45), (W + 0.05, 0.75, 4.45), color=[0.35, 0.5, 0.95])
+mark('flash', (-8.2, 0.9, 0.06), (-3.6, -0.6, 0.06), (-3.6, 2.4, 0.06), (-8.2, 3.1, 0.06), color=[0.5, 0.62, 1.0])
 # ---- furniture along the walls: nothing stands where cards lie
 model('large_castle_door', (6.6, B - 0.12, 0), 0, 4.0)
 model('wooden_bookshelf_worn', (-6.9, B - 0.5, 0), 0, 3.3)

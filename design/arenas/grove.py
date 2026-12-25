@@ -136,4 +136,5 @@ def box_of(m):
 
 stones = [box_of(m) for m in live if m['kind'] in ('pulse', 'water')]  # a stone must not bend with the leaves in front of it
 live[:] = [m for m in live if m['kind'] != 'sway' or not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in [box_of(m)] for b in stones)]
+mark('stag', (-5.6, 5.0, 0), (5.6, 5.0, 0), (5.6, 5.0, 2.9), (-5.6, 5.0, 2.9), color=[0.35, 1.0, 0.7])
 save('grove', '/w/rooms')

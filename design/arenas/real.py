@@ -95,6 +95,13 @@ def seen(tris, co):
 
 
 def save(name, out, gain=1.0):
+    if os.environ.get('MARKS'):  # a room that is already good, with new marks
+        f = f'{OUT}/{name}.room'
+        data = open(f, 'rb').read()
+        end = data.index(b'\n')
+        head = json.dumps({**json.loads(data[:end]), 'marks': marks}).encode()
+        open(f, 'wb').write(head + b' ' * (-(len(head) + 1) % 4) + b'\n' + data[end + 1:])
+        return say(name, len(marks), 'marks')
     s = bpy.context.scene
     for o in bpy.data.objects:
         for x in o.modifiers:

@@ -18,14 +18,14 @@ for x in (-7.6, -2.6, 2.6, 7.6):
     box((x, B - 0.1, 0), (0.8, 0.5, 5.6), stone, bevel=0.06)
     box((x, B - 0.16, 0), (1.0, 0.7, 0.5), stone, bevel=0.06)
     box((x, B - 0.16, 4.2), (1.0, 0.7, 0.35), stone, bevel=0.06)
-# the emblem in the floor: a prism that splits a line of light
+# the emblem in the floor: the dial of a great pressure gauge
 tube((0, -0.6, 0), 3.15, 0.02, dark, n=96); ring((0, -0.6, 0.0), 3.15, 0.09, brass); ring((0, -0.6, 0.0), 2.75, 0.03, brass)
-P = [(-1.35, -1.55), (1.35, -1.55), (0, 0.85)]
-for a, b in zip(P, P[1:] + P[:1]):
-    pipe([(*a, 0.03), (*b, 0.03)], 0.07, brass)
-pipe([(-9.2, -0.6, 0.01), (-0.75, -0.6, 0.02)], 0.045, steel)
-for i, c in enumerate([(0.5, 0.05, 0.04), (0.5, 0.2, 0.03), (0.4, 0.36, 0.05), (0.05, 0.3, 0.1), (0.05, 0.14, 0.5), (0.2, 0.05, 0.4)]):
-    pipe([(0.72, -0.6, 0.02), (2.65, -1.05 + i * 0.2, 0.02)], 0.045, plain(c, 0.35, 0.6))
+_d = lambda q, a: (q * math.cos(a), q * math.sin(a) - 0.6, 0.03)
+for i in range(41):  # its scale runs from the lower left over the top to the lower right, the last part in red
+    a = math.radians(225 - i * 6.75); pipe([_d(2.6, a), _d(2.1 if i % 5 == 0 else 2.35, a)], 0.045 if i % 5 == 0 else 0.022, plain((0.45, 0.05, 0.03), 0.35, 0.6) if i > 32 else brass)
+pipe([_d(1.85, math.radians(225 - i * 6.75)) for i in range(41)], 0.025, copper)
+a = math.radians(62); pipe([_d(-0.75, a), _d(0.2, a + 0.5), _d(1.95, a), _d(0.2, a - 0.5), _d(-0.75, a)], 0.045, brass); tube((0, -0.6, 0), 0.3, 0.07, brass, bevel=0.02); ring((0, -0.6, 0.03), 0.55, 0.03, copper)
+pipe([(-9.2, -0.6, 0.01), (-3.2, -0.6, 0.01)], 0.045, steel)
 pipe([(3.2, -0.6, 0.01), (9.2, -0.6, 0.01)], 0.045, copper)
 
 
@@ -128,4 +128,6 @@ for y in (-6.4, -5.6, 3.6):  # cables from the coils
     pipe([(-9.3, y, 0.06), (-7.3, y + 0.4, 0.06), (-6.9, y + 1.6, 0.06), (-8.3, y + 2.2, 0.06)], 0.05, dark)
 lamp((0, -3, 9), 170, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
+for x, y, z, w in ((4.2, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
+    mark('steam', (x - 1.5, y, z), (x + 1.5, y, z), (x + 1.5, y, z + 3.2), (x - 1.5, y, z + 3.2), color=[0.75, 0.78, 0.85], speed=w)
 save('foundry', '/w/rooms')

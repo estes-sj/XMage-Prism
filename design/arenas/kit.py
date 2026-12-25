@@ -298,6 +298,21 @@ def mark(kind, *points, **more):
     live.append({'kind': kind, 'at': [screen(p) for p in points], **more})
 
 
+arms = []  # parts that turn by themselves: their things, where they are in the picture
+
+
+def swing(parts, at, x, z, raised):
+    """parts that turn around `at` in the plane of x and z: the 2D picture gets them as one of their own (<name>-c.webp)"""
+    s = bpy.context.scene
+    bpy.context.view_layer.update()
+    q = [world_to_camera_view(s, s.camera, o.matrix_world @ Vector(c)) for o in parts for c in o.bound_box]
+    m = 0.02
+    crop = [min(p.x for p in q) - m, 1 - max(p.y for p in q) - m, max(p.x for p in q) + m, 1 - min(p.y for p in q) + m]
+    crop = [round(min(1, max(0, c)), 4) for c in crop]
+    arms.append((parts, crop))
+    mark('swing', at, x, z, crop=crop, raised=raised)
+
+
 def candle(at, watts=14, size=0.16):
     lamp((at[0], at[1], at[2] + size * 0.6), watts, (1, 0.52, 0.2), 'live', 0.05)
     mark('flame', at, (at[0], at[1], at[2] + size))
@@ -557,7 +572,7 @@ def pile(x, y, z, n, r):
         box((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z + i * 0.1), (r.uniform(0.42, 0.56), 0.36, 0.095), plain(r.choice([(0.18, 0.03, 0.03), (0.03, 0.08, 0.05), (0.04, 0.06, 0.15), (0.18, 0.11, 0.05)]), 0.6), turn=r.uniform(0, 3), bevel=0.012)
 
 
-def _shoot(path, w, h, samples):
+def _shoot(path, w, h, samples, alpha=False):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     c = s.cycles
@@ -574,7 +589,7 @@ def _shoot(path, w, h, samples):
     a = np.empty(w * h * 4, np.float32)
     i.pixels.foreach_get(a)
     os.remove(path)
-    return a.reshape(h, w, 4)[::-1, :, :3]
+    return a.reshape(h, w, 4)[::-1, :, :4 if alpha else 3]
 
 
 def tone(x):  # the same curve as in the client (arena/live.ts)
@@ -591,6 +606,8 @@ def save(name, out, gain=1.0):
     s = bpy.context.scene
     bg = s.world.node_tree.nodes['Background'].inputs[1]
     keep = bg.default_value
+    for o in (o for parts, _ in arms for o in parts):
+        o.hide_render = True
     for o in lamps['live']:
         o.hide_render = True
     a = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
@@ -609,4 +626,16 @@ def save(name, out, gain=1.0):
     put((np.minimum(a, 4) / 4) ** (1 / 2.2), f'{out}/{name}-a.webp', 88)
     put((np.minimum(b, 4) / 4) ** (1 / 2.2), f'{out}/{name}-b.webp', 84)
     json.dump(live, open(f'{out}/{name}.json', 'w'))
+    for parts, (x0, y0, x1, y1) in arms:  # in all its light, on nothing
+        for o in lamps['steady']:
+            o.hide_render = False
+        for o in s.objects:
+            o.visible_camera = o in parts
+            o.hide_render = o.hide_render and o not in parts
+        r = s.render
+        r.film_transparent, r.use_border, r.use_crop_to_border = True, True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
+        c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
+        c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2)
+        put(c, f'{out}/{name}-c.webp', 90)
     print(name, 'saved', len(live), 'live')

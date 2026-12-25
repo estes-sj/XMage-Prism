@@ -1,6 +1,8 @@
 """A forge in the mountain: lava in channels on both sides, falling from the back wall."""
 import random
 from kit import *
+from mathutils import Matrix
+from smith import ANVIL, RAISED, SHOULDER, smith
 reset()
 world((0.05, 0.03, 0.03), 0.3)
 r = random.Random(11)
@@ -56,9 +58,16 @@ for i in range(3):  # three tongues of fire
     f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) - 0.7 + w * math.cos(a), 0.0)
     pipe([f(1.2, -0.7), f(1.9, -0.55), f(2.75, 0.1), f(2.1, 0.12), f(1.75, 0.6), f(1.2, 0.75)], 0.035, bronze)
 # braziers, an anvil, tools, chains
-for x, y in ((-5.6, 4.9), (5.6, 4.9), (-5.9, -5.4), (5.9, -5.4)):
+for x, y in ((5.6, 4.9), (-5.9, -5.4), (5.9, -5.4)):
     tube((x, y, 0), 0.4, 0.15, iron, bevel=0.03); tube((x, y, 0.15), 0.1, 0.98, iron); bowl((x, y, 1.43), 0.52, bronze, None, 85, 2.3, x)
-box((-3.9, 4.9, 0), (0.7, 0.6, 0.55), tex('dark_wood', 0.6, (0.6, 0.45, 0.35)), bevel=0.05); box((-3.9, 4.9, 0.55), (0.45, 0.35, 0.3), iron, bevel=0.06); box((-3.9, 4.9, 0.85), (1.3, 0.45, 0.26), iron, bevel=0.07); tube((-3.1, 4.9, 0.98), 0.17, 0.6, iron, top=0.02, rot=(0, 1.57, 0))
+# the smith at his anvil
+_at = Matrix.Translation((-5.75, 4.55, 0))
+with placed((-5.75, 4.55, 0)):
+    _arm = smith()
+_s = [_at @ (Vector(SHOULDER) + Vector(d)) for d in ((0, 0, 0), (1, 0, 0), (0, 0, 1))]
+lamp((-4.6, 2.4, 3.4), 150, (1, 0.55, 0.28), 'live', 0.5, 'SPOT', to=(-5.2, 4.4, 1.6), spread=1.1); lamp((-7.0, 5.2, 3.6), 60, (1, 0.4, 0.12), 'steady', 0.3)
+swing(_arm, *(tuple(q) for q in _s), RAISED)
+_a = _at @ Vector((ANVIL[0] - 0.1, ANVIL[1] - 0.15, 1.05)); mark('blow', *((_a[0] + dx, _a[1], _a[2] + dz) for dx, dz in ((-1.1, -0.9), (1.1, -0.9), (1.1, 1.1), (-1.1, 1.1))), color=[1.6, 0.62, 0.16])
 model('kite_shield', (3.8, B - 0.55, 0.0), 0, 1.9, tilt=(-0.2, 0)); model('treasure_chest', (4.6, 4.6, 0), -0.3, 0.95)
 for x in (-6.9, 6.9, -3.8, 3.8):
     for i in range(16):
@@ -68,13 +77,12 @@ wood = tex('dark_wood', 0.6, (0.6, 0.45, 0.35)); ember, seam = plain((0.05, 0.01
 box((-6.0, B - 0.35, 1.5), (1.5, 0.16, 0.14), wood); box((-6.0, B - 0.35, 0.35), (1.5, 0.16, 0.14), wood)
 for i, n in enumerate(('antique_estoc', 'wooden_axe', 'ornate_medieval_mace')):
     model(n, (-6.5 + i * 0.5, B - 0.55, 0.05), 0, 2.0 - 0.2 * i, tilt=(-0.1, 0))
-model('ornate_war_hammer', (-3.9, 4.85, 1.12), 0.6, width=0.9)
 for i in range(7):
     box((3.0 + 0.3 * (i % 4) + 0.15 * (i // 4), 4.55, 0.02 + 0.13 * (i // 4)), (0.25, 0.6, 0.12), ember if i in (1, 4, 6) else iron, group='live' if i in (1, 4, 6) else None, bevel=0.025)
 lamp((3.5, 4.1, 0.6), 24, RED, 'live', 0.2)
-box((-2.6, 4.75, 0), (0.95, 0.6, 0.5), wood, bevel=0.04); box((-2.6, 4.75, 0.47), (0.8, 0.46, 0.04), plain((0.01, 0.02, 0.03), 0.04))
+box((-2.5, 5.2, 0), (0.95, 0.6, 0.5), wood, bevel=0.04); box((-2.5, 5.2, 0.47), (0.8, 0.46, 0.04), plain((0.01, 0.02, 0.03), 0.04))
 model('wooden_barrels_01', (5.0, 5.3, 0), 0.4, width=1.3); model('wooden_crate_01', (-5.0, -5.9, 0), 0.4, 0.8)
-for x, y in ((4.9, -5.8), (-4.7, 5.3)):
+for x, y in ((4.9, -5.8), (-4.0, 5.35)):
     for i in range(26):
         ball((x + r.gauss(0, 0.3), y + r.gauss(0, 0.22), 0.05 + 0.2 * r.random()), r.uniform(0.07, 0.14), ember if i % 7 == 0 else plain((0.02, 0.018, 0.018), 0.9), 0.8)
 for i in range(16):
@@ -84,7 +92,7 @@ border(12.2, 11.4, -0.6, bronze, 0.62, 0.0)
 for k in (-1, 1):
     cloth((k * 3.35, B - 0.65, 4.2), (k * 4.3, B - 0.65, 4.2), 1.9, tex('quatrefoil_jacquard_fabric', 0.6, (0.28, 0.05, 0.02), rough=1), 3, 0.05, point=0.45)
     model('gothic_statue', (k * 6.3, 5.55 if k > 0 else 5.6, 0), -0.3 * k, 2.1, tint=(0.4, 0.34, 0.32)) if k > 0 else None
-for i, (k, y, w) in enumerate(((-1, 4.0, 1.0), (1, 0.9, 1.15), (-1, -1.6, 0.9), (1, -5.4, 1.0), (-1, -5.6, 1.2), (1, 4.3, 0.85))):  # where the lava spits
+for i, (k, y, w) in enumerate(((-1, 0.4, 1.0), (1, 0.9, 1.15), (-1, -1.6, 0.9), (1, -5.4, 1.0), (-1, -5.6, 1.2), (1, 4.3, 0.85))):  # where the lava spits
     mark('spout', (k * 8.1 - 1.3, y, -0.2), (k * 8.1 + 1.3, y, -0.2), (k * 8.1 + 1.3, y, 3.9), (k * 8.1 - 1.3, y, 3.9), speed=w)
 lamp((0, -3, 9), 230, (1, 0.8, 0.7), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((0, 1, 7.5), 120, (1, 0.7, 0.55), 'steady', 5, 'AREA', to=(0, 6, 1.5))

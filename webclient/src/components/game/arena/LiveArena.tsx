@@ -47,9 +47,10 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
     drawn?.()
   }
   const file = arenaUrl(arena).replace('.webp', '')
-  void Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(([a, b, marks]) => {
+  void Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) => {
+    const arm = marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined
     if (gone) return
-    room = makeRoom(canvas, a, b, marks)
+    room = makeRoom(canvas, a, b, marks, arm)
     if (!room) return
     canvas.addEventListener('webglcontextlost', stop)
     ready(canvas, room.size)

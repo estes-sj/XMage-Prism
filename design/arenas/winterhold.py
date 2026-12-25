@@ -36,7 +36,7 @@ for x in (-7.1, -3.75, 3.75, 7.1):  # tall windows, the night and the snow behin
     for z in (2.5, 3.3, 4.1):
         box((x, B - 0.06, z), (1.1, 0.06, 0.05), iron, bevel=0)
     box((x, B - 0.06, 1.7), (0.05, 0.06, 3.7), iron, bevel=0); lamp((x, B - 0.7, 3.2), 70, (0.5, 0.72, 1), 'steady', 1.2, 'AREA', to=(x * 0.7, 0, 0))
-    mark('window', (x - 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 5.4), (x - 0.55, B - 0.05, 5.4))
+    mark('snow', (x - 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 5.4), (x - 0.55, B - 0.05, 5.4), color=[0.5, 0.72, 1.0])
 # ---- the seat: raw stone, antlers of iron, furs over it, plain banners beside
 for i, (w, d) in enumerate(((5.0, 2.4), (4.0, 1.9), (3.0, 1.5))):
     box((0, 5.3 + 0.15 * i, 0.22 * i), (w, d, 0.22), stone, bevel=0.05)
