@@ -195,6 +195,16 @@ describe('diffGame', () => {
     expect(kinds(diffGame(onStack, back))).not.toContain('cmdDamage')
   })
 
+  it('a split card that goes by one half in the graveyard is still a discard', () => {
+    const start = structuredClone(base), after = structuredClone(base)
+    const held = start.hand[0]
+    held.name = 'Struggle // Survive'
+    after.hand = after.hand.filter((c) => c.id !== held.id)
+    const me = after.players.find((p) => p.you)!
+    me.graveyard.push({ ...held, id: 'half', name: 'Struggle' })
+    expect(diffGame(start, after)).toContainEqual(expect.objectContaining({ kind: 'discard', cards: [expect.objectContaining({ was: held.id })] }))
+  })
+
   it('tells milled cards from discarded ones, and from creatures that died', () => {
     const next = clone(base)
     const them = next.players.find((p) => !p.you)!

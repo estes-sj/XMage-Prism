@@ -602,7 +602,9 @@ function gone(before: Card[], after: Card[]): Map<string, string[]> {
 
 /** the id a card had in the zone it left, used up so two cards of the same name each find their own */
 function take(left: Map<string, string[]>, card: Card): string | null {
-  const ids = left.get(card.name)
+  // a split card can go by the name of one of its halves in the other zone
+  const half = (a: string, b: string) => a.includes(' // ') && a.split(' // ').includes(b)
+  const ids = left.get(card.name)?.length ? left.get(card.name) : [...left].find(([name, l]) => l.length && (half(name, card.name) || half(card.name, name)))?.[1]
   if (!ids?.length) return null
   const at = ids.indexOf(card.id)
   return ids.splice(at >= 0 ? at : 0, 1)[0]
