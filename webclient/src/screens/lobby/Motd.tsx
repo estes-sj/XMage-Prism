@@ -21,7 +21,7 @@ export function Motd({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null
   return (
     <div className="motd arrive" data-testid="motd">
-      <strong>Message of the day: </strong>
+      <strong>Message of the day</strong>
       <Rich html={messages[i % messages.length]} />
       {messages.length > 1 && (
         <button className="small" onClick={() => setI(i + 1)}>
