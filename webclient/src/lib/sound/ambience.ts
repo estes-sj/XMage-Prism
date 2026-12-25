@@ -5,24 +5,31 @@ import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
 /*
- * The quiet sound of a room, made in the browser: a few seconds of fire, wind, water or humming coils per layer, which
+ * The quiet sound of a room, made in the browser: a few seconds of fire, wind, water or a deep murmur per layer, which
  * are played over and over. The layers have different lengths, so together they do not repeat where one hears it.
  */
-type Layer = 'fire' | 'wind' | 'hum' | 'water' | 'leaves' | 'crickets' | 'deep' | 'clock' | 'lava'
+type Layer = 'fire' | 'wind' | 'water' | 'leaves' | 'deep' | 'lava'
 
 export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
-  manor: { fire: 1, wind: 0.25, clock: 0.35 },
-  foundry: { hum: 0.8, fire: 0.35, deep: 0.3 },
-  grove: { leaves: 0.7, water: 0.5, crickets: 0.25 },
-  icehall: { wind: 1, water: 0.12 },
-  lavahall: { lava: 1, fire: 0.4, deep: 0.4 },
-  skytemple: { wind: 0.7, water: 0.45, fire: 0.2 },
-  library: { fire: 0.25, clock: 0.6, wind: 0.2 },
-  sunken: { deep: 1, water: 0.5 },
-  graveyard: { wind: 0.7, crickets: 0.5, leaves: 0.3 },
-  desert: { wind: 0.8, fire: 0.6 },
+  manor: { fire: 0.7, wind: 0.25 },
+  foundry: { deep: 0.5, fire: 0.3 },
+  grove: { leaves: 0.6, water: 0.3 },
+  icehall: { wind: 0.8 },
+  lavahall: { lava: 0.7, deep: 0.4 },
+  skytemple: { wind: 0.6 },
+  library: { fire: 0.4, wind: 0.15 },
+  sunken: { deep: 0.8 },
+  graveyard: { wind: 0.6, leaves: 0.2 },
+  desert: { wind: 0.6 },
+  blackspire: { lava: 0.6, deep: 0.5, wind: 0.2 },
+  winterhold: { fire: 0.5, wind: 0.4 },
+  hoard: { deep: 0.7, fire: 0.25 },
+  tavern: { fire: 0.8 },
+  sanctum: { deep: 0.4, wind: 0.35 },
 }
-const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, hum: 6, water: 7, leaves: 11, crickets: 8, deep: 12, clock: 8, lava: 10 }
+/** full volume of the slider: barely there, as a room is background */
+const LOUDEST = 0.22
+const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
 export function layer(kind: Layer, rate: number, random = Math.random): Float32Array {
@@ -59,7 +66,7 @@ export function layer(kind: Layer, rate: number, random = Math.random): Float32A
   if (kind === 'fire' || kind === 'lava') {
     low(() => (kind === 'fire' ? 190 : 90), (t) => 2.6 * swell(3, 0.25)(t))
     if (kind === 'fire') drops(13, (at) => {
-      const g = 0.05 + 0.3 * random() ** 4
+      const g = 0.02 + 0.09 * random() ** 4
       const fall = 300 + random() * 900
       for (let i = 0; i < rate * 0.02 && at + i < d.length; i++) d[at + i] += noise() * g * Math.exp((-i / rate) * fall)
     })
@@ -69,16 +76,7 @@ export function layer(kind: Layer, rate: number, random = Math.random): Float32A
   else if (kind === 'water') {
     low(() => 900, () => 0.25)
     drops(9, (at) => ring(at, 500 + random() * 900, 22 + random() * 20, 0.05 * random(), 1200))
-  } else if (kind === 'deep') low((t) => 85 + 25 * Math.sin((TAU * 2 * t) / 12), (t) => 4 * swell(2, 0.3)(t))
-  else if (kind === 'hum') for (let i = 0; i < d.length; i++) {
-    const t = i / rate
-    d[i] = (0.13 * Math.sin(TAU * 50 * t) + 0.08 * Math.sin(TAU * 100 * t) + 0.03 * Math.sin(TAU * 200 * t)) * swell(2, 0.2)(t) + noise() * 0.004
-  } else if (kind === 'crickets') for (let i = 0; i < d.length; i++) {
-    const t = i / rate
-    // three chirps, then a rest
-    const beat = (t * 2) % 1
-    d[i] = Math.sin(TAU * 4300 * t) * Math.max(0, Math.sin(TAU * 13 * beat)) * (beat < 0.23 ? 0.05 : 0) * swell(1, 0.5)(t)
-  } else for (let s = 0; s < SECONDS.clock; s++) ring(s * rate, s % 2 ? 1900 : 2300, 130, 0.16)
+  } else low((t) => 85 + 25 * Math.sin((TAU * 2 * t) / 12), (t) => 4 * swell(2, 0.3)(t))
   for (let i = 0; i < over; i++) {
     const u = i / over
     d[i] = d[i] * Math.sqrt(u) + d[n + i] * Math.sqrt(1 - u)
@@ -111,7 +109,7 @@ function player() {
     const { ctx } = bus
     out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(1, ctx.currentTime, 1.2)
+    out.gain.setTargetAtTime(LOUDEST, ctx.currentTime, 2.5)
     out.connect(bus.out)
     for (const [kind, gain] of Object.entries(ROOM_SOUND[want] ?? {}) as [Layer, number][]) {
       let b = buffers.get(kind)

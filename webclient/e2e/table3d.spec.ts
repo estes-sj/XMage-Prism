@@ -124,7 +124,7 @@ test('high detail: a big moment plays in full over the table and then leaves it 
 test('high detail: a room stands around the table, and a commander steps out of the smoke once', async ({ page }) => {
   test.skip(!process.env.FINE, 'belongs to the high-detail table')
   test.setTimeout(90_000)
-  await page.route('**/cut?*', (r) => r.fulfill({ status: 204 })) // without the service the whole art is shown
+  await page.route('**/painting?*', (r) => r.fulfill({ status: 204 })) // without the service the whole art is shown
   await open(page, 'board', '&trial')
   const picture = page.waitForResponse(/arenas\/manor-b\.webp/)
   await page.locator('[data-arena=manor]').click()
@@ -153,6 +153,10 @@ test('high detail: a room fills the whole screen, and the pointer still meets th
   // a card in the hand, then a card on the table
   const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
   const from = await at(page, bolt)
+  // the card stands large where it is, so the preview beside it has only the text
+  await page.mouse.move(from.x, from.y, { steps: 3 })
+  await expect(page.getByTestId('inspector')).toContainText('Lightning Bolt', { timeout: 20_000 })
+  await expect(page.getByTestId('inspector').locator('.preview-tilt')).toHaveCount(0)
   await page.mouse.click(from.x, from.y)
   await expect(page.getByTestId('prompt')).toContainText('Select target', { timeout: 20_000 })
   const face = await at(page, (await page.locator('.panels3d [data-player-id]').first().getAttribute('data-player-id'))!)

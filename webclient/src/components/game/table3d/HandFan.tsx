@@ -62,8 +62,18 @@ function FanCard({ card, order, slot, hw, hh, hot, dim, color, uuid }: { card: C
   // a card that leaves the hand under the pointer sends no pointer-out
   useEffect(() => () => void (useHover.getState().cardId === card.id && useHover.getState().setHover(null)), [card.id])
   // the card pointed at stands whole on the bottom edge, larger
-  const big = 1.45
+  const big = Math.max(1.45, Math.min(1.9, (hh * 1.05) / h))
   const to = drag ? { ...drag, turn: 0, s: 1 } : hot ? { x: Math.max(-hw + (w * big) / 2, Math.min(hw - (w * big) / 2, x)), y: -hh + (h * big) / 2, turn: 0, s: big } : { x, y, turn, s: 1 }
+  const at = hot && !drag ? to : null
+  useEffect(() => {
+    if (!at) return
+    // the card is readable where it stands: the preview puts its text beside it
+    const r = viewRect(get().gl.domElement)
+    const k = r.width / (2 * hw)
+    const [cw, ch] = [w * big * k, h * big * k]
+    useHover.setState({ shown: new DOMRect(r.left + r.width / 2 + at.x * k - cw / 2, r.top + r.height - ch, cw, ch) })
+    return () => useHover.setState({ shown: null })
+  }, [get, at?.x, w, h, big, hw])
   const goal = useRef(to)
   goal.current = to
   useEffect(() => invalidate(), [invalidate, to.x, to.y, to.turn, to.s, dim, color])

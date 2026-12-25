@@ -82,5 +82,19 @@ export function LiveArena({ dim, still = false }: { dim: number; still?: boolean
       stop()
     }
   }, [arena, live, dim])
+  useEffect(() => {
+    if (!live) return
+    let frame = 0
+    const move = (e: PointerEvent) => {
+      if (frame || e.pointerType !== 'mouse') return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        ref.current?.style.setProperty('--px', ((e.clientX / innerWidth) * 2 - 1).toFixed(3))
+        ref.current?.style.setProperty('--py', ((e.clientY / innerHeight) * 2 - 1).toFixed(3))
+      })
+    }
+    addEventListener('pointermove', move, { passive: true })
+    return () => (removeEventListener('pointermove', move), cancelAnimationFrame(frame))
+  }, [live])
   return <div ref={ref} className="live-arena" style={{ backgroundImage: `linear-gradient(#0005, #0005), url(${arenaUrl(arena)})` }} aria-hidden="true" data-testid="live-arena" />
 }

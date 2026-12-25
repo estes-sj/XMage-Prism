@@ -22,6 +22,7 @@ export function CardPreview() {
   const cardId = useHover((s) => s.cardId)
   const zoom = useHover((s) => s.zoom)
   const fan = useHover((s) => s.fan)
+  const shown = useHover((s) => s.shown)
   const card = index.get(cardId ?? '')
   const ref = useRef<HTMLDivElement>(null)
   const pointer = useRef({ x: 0, y: 0 })
@@ -49,9 +50,9 @@ export function CardPreview() {
   useLayoutEffect(() => {
     if (!card) return setPos(null)
     const anchor = hoveredTile()
-    const r = fan ?? anchor?.getBoundingClientRect() ?? new DOMRect(pointer.current.x, pointer.current.y, 0, 0)
+    const r = shown ?? fan ?? anchor?.getBoundingClientRect() ?? new DOMRect(pointer.current.x, pointer.current.y, 0, 0)
     const height = (WIDTH * 7) / 5
-    const total = WIDTH + GAP + ASIDE
+    const total = shown ? ASIDE : WIDTH + GAP + ASIDE
     // beside the tile on the side with room, the keywords and text on the far side of the card
     const right = r.right + GAP + total <= window.innerWidth
     const left = right ? r.right + GAP : Math.max(8, r.left - GAP - total)
@@ -59,7 +60,7 @@ export function CardPreview() {
     const over = fan && !right && r.left - GAP - total < 8
     const top = over ? (r.top > window.innerHeight - r.bottom ? r.top - GAP - height : r.bottom + GAP) : Math.max(8, Math.min(r.top + r.height / 2 - height / 2, window.innerHeight - height - 8))
     setPos({ left, top, flip: !right })
-  }, [card, fan])
+  }, [card, fan, shown])
 
   // the text beside the card can be taller than the card: once drawn, move the whole preview up so it stays on screen
   useLayoutEffect(() => {
@@ -76,10 +77,10 @@ export function CardPreview() {
 
   return (
     <div ref={ref} className={`hover-preview ${pos.flip ? 'flip' : ''}`} style={{ left: pos.left, top: pos.top }} aria-hidden data-testid="inspector">
-      <div className="preview-tilt" style={{ width: WIDTH }}>
+      {!shown && <div className="preview-tilt" style={{ width: WIDTH }}>
         {hasImage ? <CardImage card={picture} size="normal" large /> : picture.faceDown ? <div className="card-back" /> : <CardFace card={card} large />}
         <span className="preview-glare" />
-      </div>
+      </div>}
       <aside className="preview-aside" style={{ width: ASIDE }}>
         <div className="preview-text">
           <CardDetails card={card} />

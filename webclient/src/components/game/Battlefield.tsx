@@ -171,9 +171,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   useEffect(() => {
     const box = fan && ref.current?.querySelector('.bf-canvas')?.getBoundingClientRect()
     if (!fan || !box || !layout) return
-    useHover.setState({ fan: new DOMRect(box.left + fan.left, box.top + fan.y, fan.right - fan.left, layout.cardHeight) })
+    useHover.setState({ fan: new DOMRect(box.left + fan.left * (box.width / size.w), box.top + fan.y * (box.height / Math.max(layout.contentHeight, size.h)), (fan.right - fan.left) * (box.width / size.w), layout.cardHeight) })
     return () => useHover.setState({ fan: null })
-  }, [fan, layout])
+  }, [fan, layout, size.w, size.h])
   // a pile spreading, or the board settling after a payment
   useEffect(() => cardsMove(450), [layout, fan])
   const resting = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -185,8 +185,9 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   const outside = (e: PointerEvent) => {
     const box = e.currentTarget.querySelector('.bf-canvas')?.getBoundingClientRect()
     if (!fan || !box || !layout) return true
-    const x = e.clientX - box.left
-    const y = e.clientY - box.top
+    // in a room the board lies a little tilted, so it is smaller on screen than its layout
+    const x = (e.clientX - box.left) * (size.w / box.width)
+    const y = (e.clientY - box.top) * (Math.max(layout.contentHeight, size.h) / box.height)
     // a tapped card lies on its side, wider than the others
     return x < fan.left - 8 || x > fan.right + layout.cardHeight - layout.cardWidth + 8 || y < fan.y - 8 || y > fan.y + layout.cardHeight + 8
   }

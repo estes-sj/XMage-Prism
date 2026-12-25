@@ -1,0 +1,47 @@
+import { expect, test } from './test'
+
+// The flat board in a room lies tilted on its floor (styles/room.css); offline, on the demo board. Without WebGL the room
+// is a still picture, which a machine with no graphics card draws fast enough.
+test.beforeEach(({ page }) =>
+  page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext as (kind: string, options?: unknown) => RenderingContext | null
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, options)
+    } as typeof HTMLCanvasElement.prototype.getContext
+  }),
+)
+
+for (const players of [2, 4])
+  test(`in a room every card of the tilted board answers where it is seen, with ${players} players`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '2d', mat: 'tide' }, engine: {} })))
+    await page.goto(`/#/demo/board?noprompt&players=${players}`)
+    await expect(page.locator('.in-room .seat.mine [data-card-id]').first()).toBeVisible({ timeout: 30_000 })
+    const missed = () =>
+      page.evaluate(() => {
+        const floor = document.querySelector('.dock')!.getBoundingClientRect().top
+        return [...document.querySelectorAll('.table .battlefield [data-card-id]')].filter((e) => {
+          const r = e.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return r.bottom > floor + 1 || !hit?.closest('[data-card-id]')
+        }).length
+      })
+    await expect.poll(missed, { timeout: 15_000 }).toBe(0)
+    const land = page.locator('.hand .card-tile.hl-playable[data-types~="Land"]').first()
+    const id = await land.getAttribute('data-card-id')
+    const to = (await page.locator('.seat.mine .battlefield').boundingBox())!
+    await land.hover()
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 })
+    await page.mouse.up()
+    await expect(page.locator(`.hand [data-card-id="${id}"]`)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+test('the settings show the rooms apart from the flat backgrounds', async ({ page }) => {
+  await page.goto('/#/demo/board?noprompt')
+  await page.getByTestId('settings-button').click()
+  await page.getByRole('button', { name: 'Look', exact: true }).click()
+  const groups = page.locator('.arena-group')
+  await expect(groups).toHaveCount(2)
+  await expect(groups.first()).toContainText('Black spire')
+  await expect(groups.last()).not.toContainText('Black spire')
+})
