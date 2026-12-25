@@ -100,7 +100,7 @@ test('a card that leaves the hand while it is held lets go of the camera', async
   await expect(page.locator(`.hand .card-tile[data-card-id="${bolt}"]`)).toHaveCount(0)
   await page.mouse.up()
   const before = await spot()
-  const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
+  const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.wheel(0, -600)
   await expect.poll(async () => Math.hypot((await spot()).x - before.x, (await spot()).y - before.y), { timeout: 30_000 }).toBeGreaterThan(5)
