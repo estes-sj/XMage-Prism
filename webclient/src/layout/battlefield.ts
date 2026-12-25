@@ -48,6 +48,8 @@ export interface LayoutOptions {
   artifactsWithLands?: boolean
   /** height over width of a card, default CARD_ASPECT; a compact landscape tile is turned only a little when tapped */
   aspect?: number
+  /** creatures that attack: never in one pile with those that do not, so a click on either reaches it */
+  attackers?: Set<string>
 }
 
 export interface Placed {
@@ -139,6 +141,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
   const rowType = (c: Card): RowType => (withLands(c) && !isCreature(c) ? 'land' : rowTypeOf(c))
 
   // ---- stacks ----
+  const attacks = (c: Card) => !!options.attackers?.has(c.id)
   function createStacks(type: RowType): Stack[] {
     const row: Stack[] = []
     for (const card of cards) {
@@ -152,7 +155,7 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
       for (let i = 0; i < row.length; i++) {
         const stack = row[i]
         const first = stack.cards[0]
-        if (canStack(first, card)) {
+        if (canStack(first, card) && attacks(first) === attacks(card)) {
           if (hasAttachments(first)) {
             insertAt = i // goes to the left of equal cards that carry attachments
             break
@@ -169,6 +172,11 @@ export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout
       }
       if (joined) continue
       const stack = newStack(card)
+      // attackers in a pile of their own, right beside the ones that stay home
+      if (insertAt === -1 && options.attackers?.size) {
+        const beside = row.findLastIndex((s) => canStack(s.cards[0], card))
+        if (beside !== -1) insertAt = attacks(card) ? beside + 1 : beside
+      }
       if (insertAt === -1) row.push(stack)
       else row.splice(insertAt, 0, stack)
     }

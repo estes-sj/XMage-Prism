@@ -81,6 +81,16 @@ describe('stacking', () => {
     expect(layoutBattlefield(tokens, wide).stacks).toHaveLength(4)
   })
 
+  it('keeps attackers in a pile of their own, right beside the ones that stay home', () => {
+    const all = [token(), token(), token(), creature('Bear')]
+    for (const at of [[0], [1], [0, 2], [1, 2]]) {
+      const attackers = new Set(at.map((i) => all[i].id))
+      const piles = [...layoutBattlefield(all, { ...wide, attackers }).stacks].sort((a, b) => a.x - b.x).map((s) => s.ids)
+      expect(piles.map((ids) => ids.filter((id) => attackers.has(id)).length)).toEqual([0, at.length, 0])
+      expect(piles[0]).toHaveLength(3 - at.length)
+    }
+  })
+
   it('separates creature tokens that differ in summoning sickness', () => {
     const sick = token('Zombie', { permanent: { ...token().permanent, summoningSick: true } })
     expect(layoutBattlefield([token(), sick], wide).stacks).toHaveLength(2)
