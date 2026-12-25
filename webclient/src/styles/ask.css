@@ -1021,10 +1021,6 @@
     max-height: 100dvh;
     padding: 0 14px 10px;
   }
-  .board > .ask-slot > .ask-panel:not(.folded):has(.ask-ctl) {
-    --cut: none;
-    top: 0;
-  }
   .board > .ask-slot .ask-grab {
     height: 18px;
     min-height: 18px;

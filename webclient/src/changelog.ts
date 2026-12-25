@@ -26,6 +26,11 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.4',
     date: '2026-12-24',
+    highlights: [
+      { title: 'Questions worth looking at', text: 'The card stands beside its answers, and you see what they do before you choose. In the colour of your theme.', image: 'windows.webp' },
+      { title: 'Made to fit your phone', text: 'Play in view when you hold it sideways, and questions that slide away to show the table.', image: 'phone.webp' },
+      { title: 'A new deck, your way', text: 'Paste a list, take a ready-made deck, or start from scratch.', image: 'start.webp' },
+    ],
     items: [
       feature('Questions open as a window over the table with the card large beside the answers, and the stack keeps its column. Drag it by its title, or press Look at the table. On a phone it is a sheet you can fold away'),
       feature('Yes or no, and sharing out damage, are asked in the action bar, with buttons that say what they do: Pay 2 life, Enter tapped'),
