@@ -504,7 +504,7 @@ export function GameScreen() {
       {(phone || narrow) && <PromptDialogs sheet />}
       <ZoneViewer />
       {view === '3d' && boardList && <BoardList onClose={() => setBoardList(false)} />}
-      {handWindow && !game.replay && <HandWindow cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
+      {handWindow > 0 && !game.replay && <HandWindow key={handWindow} cards={shownHand ? shownHand.cards : state.hand} interaction={shownHand || game.watching ? () => null : mineInteraction} />}
       <AutoWindows />
       <TableNews />
       <GameEndDialog />
