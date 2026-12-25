@@ -29,7 +29,7 @@ export const CHANGES: Version[] = [
     highlights: [
       { title: 'Questions worth looking at', text: 'The card stands beside its answers, and you see what they do before you choose. In the colour of your theme.', image: 'windows.webp' },
       { title: 'Made to fit your phone', text: 'Play in view when you hold it sideways, and questions that slide away to show the table.', image: 'phone.webp' },
-      { title: 'A new deck, your way', text: 'Paste a list, take a ready-made deck, or start from scratch.', image: 'start.webp' },
+      { title: 'Every moment has its picture', text: 'Storms, stolen creatures, a planeswalker’s ultimate: some fifty more moments can be seen and heard.', image: 'effects.webp' },
     ],
     items: [
       feature('New pictures and sounds at the table: taking control of a permanent, scry and surveil, searching your library for a card, the Ring, a planeswalker’s ultimate, falling to 5 life or less, proliferate, storm, and a spacecraft that is charged.'),

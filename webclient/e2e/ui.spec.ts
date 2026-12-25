@@ -315,7 +315,7 @@ test('zoom shows the picture the table already has until the larger one is in, n
   await page.addInitScript(() => location.protocol !== 'about:' && localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true } })))
   await page.route('**/img?*', async (route) => {
     if (decodeURIComponent(route.request().url()).includes('version=large')) await new Promise((r) => setTimeout(r, 400))
-    await route.fulfill({ path: 'public/news/start.webp', contentType: 'image/webp' })
+    await route.fulfill({ path: 'public/news/windows.webp', contentType: 'image/webp' })
   })
   await open(page, 'board')
   const tile = page.locator('.hand .card-tile:has(.card-img.loaded)').first()
