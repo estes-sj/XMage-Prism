@@ -34,6 +34,10 @@ export const CHANGES: Version[] = [
     items: [
       feature('New pictures and sounds at the table: taking control of a permanent, scry and surveil, searching your library for a card, the Ring, a planeswalker’s ultimate, falling to 5 life or less, proliferate, storm, and a spacecraft that is charged.'),
       feature('Beasts and dinosaurs, goblins, elves with druids and treefolk, spirits, wizards and warlocks arrive in character. Each creature type does so once a turn, and the arrivals of dragons, angels and the others are quieter than before.'),
+      feature('Many more moments can be seen and heard: phasing, goad, the city’s blessing, speed, Room doors, exploring, prevented damage, an extra combat, a skipped turn, going back a turn, stun and rad counters, levelling up, suspend, ninjutsu, cycling, convoke, a dungeon’s rooms, copies and Sagas.'),
+      feature('Cards show where they come from and go to: a spell cast from a graveyard, a card taken back from one or exiled out of it, a permanent put into its library. Discover plays like cascade, and a new Treasure glints.'),
+      feature('A signal when your turn begins, an attack would defeat you, a player asks you something, writes to you, or your next draft pack arrives. They follow the volume of the interface.'),
+      feature('What players write in a game pops up beside their portrait'),
       feature('An extra turn, daybreak and commander damage have a sound. A permanent that stays tapped now falls asleep under a moon instead of freezing over.'),
       feature('Questions open as a window over the table with the card large beside the answers, and the stack keeps its column. Drag it by its title, or press Look at the table. On a phone it is a sheet you can fold away'),
       feature('Yes or no, and sharing out damage, are asked in the action bar, with buttons that say what they do: Pay 2 life, Enter tapped'),
@@ -55,6 +59,7 @@ export const CHANGES: Version[] = [
       feature('The lobby chat folds to a slim edge while nobody has said anything, and stays open once you open it'),
       feature('What is new lists features first, then fixes'),
       feature('When you watch a game the boards get the room your hand would take'),
+      fix('A game you only watch, a replay and a draw no longer end with the sound of a defeat'),
       fix('Your opening hand is dealt into the window that asks whether you keep it. A mulligan goes back from there, and the hand you keep glides down'),
       fix('A phone held sideways shows your deck and Play without scrolling, the sign-in beside its words, the game menu in two columns and all of the answers to a question'),
       fix('Each lobby page opens at its top, not where the last one was scrolled to'),

@@ -1,6 +1,7 @@
 import type { DragEvent } from 'react'
 import { create } from 'zustand'
 import { useStore } from '../../state/store'
+import { playMade } from '../../lib/sounds'
 import { motionOn } from '../../lib/fx/useFx'
 import { DRAG_TYPE } from './table3d/seats'
 
@@ -27,6 +28,7 @@ export const drop = (e: DragEvent) => {
   if (!uuid) return
   e.preventDefault()
   landed = true
+  playMade('cardDown', 0, 0.7)
   void useStore.getState().answerUuid(uuid)
 }
 

@@ -52,7 +52,7 @@ export function Bubbles() {
   return createPortal(
     said.map((r) => {
       const p = players?.find((o) => o.name === r.name)
-      return p && <Bubble key={r.key} playerId={p.id} name={r.name} text={REACTIONS[r.code] ?? ''} />
+      return p && <Bubble key={r.key} playerId={p.id} name={r.name} text={r.text ?? REACTIONS[r.code] ?? ''} />
     }),
     document.body,
   )

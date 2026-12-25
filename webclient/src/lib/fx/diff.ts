@@ -1,3 +1,4 @@
+import { signEvents, type SignEvent } from './signs'
 import { begun } from '../matchStory'
 import type { Card, Game, Player } from '../../protocol/messages'
 import { combatSummary, hitsNow, type Summary } from './combat'
@@ -11,7 +12,7 @@ export type FxEvent =
    * a spell or ability went on the stack; `fromHand` when it was in this player's hand, else who cast it if known.
    * `was` is the id the card had where it came from: the engine gives a card a new id in each zone
    */
-  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null; turn: number; copyOf?: string }
+  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null; turn: number; copyOf?: string; grave?: string }
   /**
    * a permanent arrived; `from` is the zone it was seen in last, `was` its id there. `grave` is whose graveyard it came
    * back from, `copyOf` the permanent it copies
@@ -43,6 +44,7 @@ export type FxEvent =
   | { kind: 'mill'; playerId: string; cards: Card[]; surveil?: boolean }
   /** cards went from a player's hand to their graveyard; `was` the id it had in your hand */
   | { kind: 'discard'; playerId: string; cards: { card: Card; was: string | null }[] }
+  | SignEvent
   /** a player's library was shuffled (from the game log, not the table) */
   | { kind: 'shuffle'; playerId: string }
   /** it became day or night */
@@ -156,7 +158,7 @@ function styleOf(c: Card): Style | null {
   return hasKeyword(c, 'flying') ? 'flying' : null
 }
 
-export type LeaveTo = 'graveyard' | 'exile' | 'hand' | 'command' | 'other'
+export type LeaveTo = 'graveyard' | 'exile' | 'hand' | 'command' | 'library' | 'other'
 export interface Left {
   id: string
   card: Card
@@ -208,7 +210,9 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     // a copy of a spell: one by that name was there, and the card came from nowhere
     const twin = ability || fromHand ? undefined : prev.stack.find((c) => c.name === card.name && !c.ability)
     const copied = twin && !next.players.some((p) => handShrank(prev, p)) && !leftGraves.some((g) => g.cards.has(card.name))
-    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was, turn: next.turn, ...(copied && { copyOf: twin.id }) })
+    // cast out of a graveyard: whose it was
+    const grave = ability || fromHand || copied ? undefined : leftGraves.find((g) => take(g.cards, card) !== null)?.id
+    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was, turn: next.turn, ...(copied && { copyOf: twin.id }), ...(grave && { grave }) })
   }
 
   const nextStack = new Set(next.stack.map((c) => c.id))
@@ -287,7 +291,9 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
             : // an opponent's hand is only a count: a card gone while it grew went back to it (tokens just cease)
               !card.token && owner && !owner.you && owner.handCount > player.handCount
               ? 'hand'
-              : 'other'
+              : !card.token && owner && owner.libraryCount > player.libraryCount
+                ? 'library'
+                : 'other'
     const sacrificed = to === 'graveyard' && said(log, player.name, ` sacrificed ${card.name}`)
     const cause = to === 'graveyard' && !sacrificed ? causeOf(id, card, prev, next, prevField, carried ? [...out, carried] : out) : undefined
     out.push({ kind: 'leave', id, card, playerId: player.id, to, ...(sacrificed && { sacrificed }), ...(cause && { cause }) })
@@ -299,7 +305,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (p.life !== before.life && begun(prev)) out.push({ kind: 'life', playerId: p.id, delta: p.life - before.life, life: p.life, you: !!p.you, combat: DAMAGE_STEPS.has(next.step) })
     counterChanges(p.id, before.counters, p.counters, out)
     const fled = p.exile.filter((c) => !before.exile.some((o) => o.id === c.id) && !prevField.has(c.id))
-    if (fled.length && before.libraryCount - p.libraryCount >= fled.length && [...prev.stack, ...next.stack].some((c) => (c.ability || c.source) && /\bcascade\b/i.test([...c.rules, c.abilityRule ?? ''].join()))) out.push({ kind: 'cascade', playerId: p.id, cards: fled })
+    if (fled.length && before.libraryCount - p.libraryCount >= fled.length && [...prev.stack, ...next.stack].some((c) => (c.ability || c.source) && /\b(cascade|discover)/i.test([...c.rules, c.abilityRule ?? ''].join()))) out.push({ kind: 'cascade', playerId: p.id, cards: fled })
     // cards left the library and the hand grew (or a hidden hand did): a draw
     const taken = Math.max(0, before.libraryCount - p.libraryCount)
     // before the first turn (no one's turn yet) cards that leave your hand go back for a mulligan, and new ones are
@@ -371,6 +377,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (delta > 0 && to && wasOut.has(at)) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
   }
 
+  out.push(...signEvents(prev, next, out, leftGraves, stopped))
   manaEvents(prev, next, prevField, out)
   creatureEvents(prev, next, prevField, nextField, stopped, out)
 

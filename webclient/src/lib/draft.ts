@@ -1,3 +1,4 @@
+import { signal } from './sounds'
 import { create } from 'zustand'
 import type { Card, DeckEntry } from '../protocol/dto'
 
@@ -26,4 +27,9 @@ export interface DraftState {
 /** the draft you are in, sent by the server with every change, and when its clock runs out on this machine */
 export const useDraft = create<{ mine: DraftState | null; endsAt: number }>(() => ({ mine: null, endsAt: 0 }))
 
-export const setDraft = (mine: DraftState | undefined) => useDraft.setState({ mine: mine ?? null, endsAt: mine?.left ? Date.now() + mine.left : 0 })
+export const setDraft = (mine: DraftState | undefined) => {
+  const was = useDraft.getState().mine
+  // a new pack is in front of you, not the same one sent again
+  if (mine?.cards?.length && mine.cards[0].id !== was?.cards?.[0]?.id) signal('nextPack')
+  useDraft.setState({ mine: mine ?? null, endsAt: mine?.left ? Date.now() + mine.left : 0 })
+}

@@ -1,7 +1,7 @@
 import { useFlash } from '../../lib/useFlash'
 import { LifeRoll } from './LifeRoll'
 import { useFx } from '../../lib/fx/useFx'
-import { memo, useMemo, type CSSProperties } from 'react'
+import { useEffect, memo, useMemo, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -10,6 +10,7 @@ import { ManaSymbol } from '../../lib/richText'
 import { CardTile } from '../CardTile'
 import { CommandIcon, LandIcon, MonarchIcon, StarIcon, TicketIcon } from '../icons'
 import { incoming } from '../../lib/fx/combat'
+import { signal } from '../../lib/sounds'
 import { isForty, shieldLevel } from '../../lib/shield'
 import { LifeShield, Spark, Venom, ZoneCommand, ZoneExile, ZoneGrave, ZoneHand, ZoneLibrary } from './forge'
 import { cardInteraction, playerIsTargetable } from './interaction'
@@ -120,6 +121,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   const lifeFlash = useFlash(life)
   const forty = useStore((s) => !!s.game?.state && isForty(s.game.state))
   const coming = useStore((s) => (s.game?.state && !s.game.over ? incoming(s.game.state, player.id) : 0))
+  const deadly = player.you && coming > 0 && coming >= life
+  useEffect(() => {
+    if (deadly) signal('danger')
+  }, [deadly])
 
   const damage = useMemo(() => {
     const out: { commander: string; damage: number; card: Card }[] = []

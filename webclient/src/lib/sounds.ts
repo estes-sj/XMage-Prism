@@ -116,6 +116,16 @@ export function playMade(key: EffectSound, inMs = 0, peak = 0) {
   scheduleMade(bus.ctx, bus.out, key, bus.ctx.currentTime + inMs / 1000, peak)
 }
 
+/** A signal for the person rather than a sound of the table: your turn, a question. It follows the interface's volume. */
+export function signal(key: EffectSound) {
+  const ui = useSettings.getState().ui
+  const a = ui.sound && ui.soundPack === 'modern' ? awake() : null
+  const now = performance.now()
+  if (!a || now - (lastMade.get(key) ?? -1000) < 250) return
+  lastMade.set(key, now)
+  scheduleMade(a.ctx, a.gains.ui, key, a.ctx.currentTime)
+}
+
 /** The same on the audio clock and any channel, for a score: `peak` seconds of the sound are heard at `at`. */
 export function scheduleMade(ctx: BaseAudioContext, out: AudioNode, key: EffectSound, at: number, peak = 0) {
   whenMade(key, (buffer, late) => {

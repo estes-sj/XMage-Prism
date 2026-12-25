@@ -10,7 +10,7 @@ import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { panAt, playKey, warmEffects } from '../../lib/sounds'
 import { GAME_SOUNDS } from '../../lib/fx/effectSounds'
-import { fellLow, isHeavy } from '../../lib/fx/fxSounds'
+import { fellLow, isHeavy, isTreasure } from '../../lib/fx/fxSounds'
 import { isEntrance } from '../../lib/fx/entrance'
 import { identity } from '../../lib/record'
 import { BeatCanvas } from './fx/Beats'
@@ -32,6 +32,7 @@ import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
 import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
 import { hash } from './fx/paint'
+import { glintBeat, graveCastBeat, levelBeat, radBeat, roomBeat, signBeat, stunBeat, tuckBeat } from './fx/omens'
 import { castBeat, castLight, claspBeat, counterWords, deathBeat, drainBeat, force, hitBeat, letters, lifeBeat, settleBeat } from './fx/weight'
 import { manaOffered } from '../../lib/fx/diff'
 import { cardsMove } from './ArrowsOverlay'
@@ -434,10 +435,11 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         addBeat(graveBeat(e.id, e.playerId, wait + 700 * k), k)
         return true
       }
-      if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command') break
+      if (e.to !== 'exile' && e.to !== 'hand' && e.to !== 'command' && e.to !== 'library') break
       if (!fx.spot || out.busy) return true
       const you = useStore.getState().game?.state?.players.find((p) => p.you)?.id
-      if (e.to === 'exile') addBeat(exileBeat(e.id, fx.spot, fx.img ?? null, e.playerId), k)
+      if (e.to === 'library') addBeat(tuckBeat(fx.spot, fx.img ?? null, e.playerId), k)
+      else if (e.to === 'exile') addBeat(exileBeat(e.id, fx.spot, fx.img ?? null, e.playerId), k)
       else if (e.to === 'command') addBeat(commandBeat(fx.spot, fx.img ?? null, e.playerId), k)
       else {
         const yours = e.playerId === you
@@ -507,6 +509,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         addBeat(ringBeat(() => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), `The Ring tempts ${p && !p.you ? p.name : 'you'}`), k)
         return true
       }
+      if (e.what === 'dungeon' && e.room && !out.busy) {
+        addBeat(roomBeat(e.room, e.fresh), k)
+        return true
+      }
       const label = e.what === 'ring' ? 'The Ring tempts' : e.what === 'dungeon' ? (e.room ?? e.card.name) : e.card.name
       addBeat(tagBeat(e.what, () => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), label), k)
       return true
@@ -533,6 +539,14 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
     case 'cascade':
       if (!out.busy) addBeat(cascadeBeat(() => zoneAt(e.playerId, 'library'), e.cards, e.playerId), k)
       return true
+    case 'sign': {
+      // in a flood only what the whole table should know
+      if (out.busy && !['combat', 'skip', 'rewind', 'blessing', 'speed'].includes(e.what)) return true
+      const p = game?.players.find((o) => o.id === e.playerId)
+      const sign = signBeat(e, fx.img ?? null, () => (e.playerId ? lifeAt(e.playerId) : null), p?.name ?? 'The', !!p?.you)
+      if (sign) addBeat(sign, k)
+      return true
+    }
     case 'ultimate':
       addBeat(ultimateBeat(e.id, fx.spot ?? null, fx.img ?? null, 'Ultimate'), k)
       return true
@@ -566,7 +580,9 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!cards) break
       // wait for the new cards to be drawn, on the board or the table
       if (!cards.every((c) => cardAt(c.id)) && age < WAIT_MS) return false
-      addBeat(conjureBeat(cards, k), k)
+      const [coins, others] = [cards.filter((c) => isTreasure(c.card)), cards.filter((c) => !isTreasure(c.card))]
+      if (coins.length) addBeat(glintBeat(coins.map((c) => c.id)), k)
+      if (others.length) addBeat(conjureBeat(others, k), k)
       return true
     }
   }
@@ -603,8 +619,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       }
       // a card nobody has seen yet (an opponent's) waits a moment for its picture, then lifts with its text face if need be
       if (!imageReady(e.card) && age < 350) return false
-      const from = fx.from ? rectBox(fx.from) : e.by ? panelBox(e.by) : null
+      const grave = e.grave ? zoneAt(e.grave, 'graveyard') : null
+      const from = fx.from ? rectBox(fx.from) : grave ? { cx: grave.x, cy: grave.y, w: grave.w, h: grave.h, rot: 0 } : e.by ? panelBox(e.by) : null
       const big = centre()
+      if (e.grave && !out.busy) addBeat(graveCastBeat(() => zoneAt(e.grave!, 'graveyard'), { x: big.cx, y: big.cy, w: big.w, h: big.h }), k)
       const w = big.w
       const start = from ? at(from, w, 0.6) : { ...at(big, w, 0), transform: `${at(big, w).transform} scale(0.8)` }
       // a spell of six mana or more is held longer, while it charges
@@ -728,6 +746,9 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         addBeat(playerCounterBeat(kind, () => lifeAt(e.target), e.delta, e.count), k)
         return true
       }
+      if (!out.busy && !out.spread && e.delta > 0 && kind === 'rad' && game?.players.some((p) => p.id === e.target)) addBeat(radBeat(() => lifeAt(e.target), e.count), k)
+      if (!out.busy && e.delta > 0 && kind === 'stun') addBeat(stunBeat(e.target), k)
+      if (!out.busy && e.delta > 0 && kind === 'level') addBeat(levelBeat(e.target, e.count), k)
       const words = counterWords(e.name, e.delta)
       if (!out.busy && kind === 'lore' && e.delta > 0) addBeat(sagaBeat(e.target, e.count), k)
       // loyalty lost in a main phase was spent, elsewhere it was damage

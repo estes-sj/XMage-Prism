@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSeatAvatar } from '../../lib/seats'
 import { motionOn, useFx } from '../../lib/fx/useFx'
 import { news } from '../../lib/news'
+import { signal } from '../../lib/sounds'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 
@@ -15,11 +16,13 @@ export function TurnBanner() {
   const [turn, setTurn] = useState<number | null>(null)
   const last = useRef<string | null>(null)
   const active = state?.players.find((p) => p.id === state.activePlayerId)
+  const mine = useStore((s) => !s.game?.watching && !s.game?.replay) && !!active?.you
   const key = state && active ? `${state.turn}:${active.id}` : null
   useEffect(() => {
     const before = last.current
     last.current = key
     // not for the board a page opens on
+    if (key && before && before !== key && mine) signal('myTurn')
     if (!key || !before || before === key || !motionOn() || useFx.getState().queue.length > 6) return
     setTurn(Number(key.split(':')[0]))
     const timer = setTimeout(() => setTurn(null), SHOWN_MS / speed)
@@ -28,7 +31,7 @@ export function TurnBanner() {
       clearTimeout(timer)
       setTurn(null)
     }
-  }, [key, speed])
+  }, [key, speed, mine])
   if (turn === null || !active) return null
   return (
     <div className="turn-banner" aria-hidden="true" data-testid="turn-banner" style={{ animationDuration: `${SHOWN_MS / speed}ms` }}>

@@ -42,6 +42,35 @@ const TABLE: [string, EffectSound, number, number][] = [
   ['storm *', 'storm', 0, 0],
   ['station', 'station', 0, 0],
   ['asleep *', 'sleep', 0, 0],
+  ['phase out', 'phaseOut', 0, 0],
+  ['phase in', 'phaseIn', 0, 0],
+  ['goad', 'goad', 0, 0],
+  ['blessing', 'blessing', 0, 0],
+  ['speed', 'speed', 0, 0],
+  ['door', 'door', 0, 0],
+  ['copy', 'copied', 0, 0.1],
+  ['chapter *', 'chapter', 0.5, 0.52],
+  ['room', 'room', 0, 0.1],
+  ['grave cast', 'graveCast', 0, 0],
+  ['glint', 'glint', 0, 0],
+  ['explore', 'explore', 0, 0],
+  ['prevent', 'prevent', 0.2, 0.5],
+  ['stun', 'stun', 0, 0],
+  ['combat again', 'combatAgain', 0, 0],
+  ['skip turn', 'skipped', 0, 0],
+  ['level', 'level', 0, 0],
+  ['rad', 'rad', 0, 0],
+  ['suspend', 'suspend', 0.3, 0.35],
+  ['suspend last', 'suspendLast', 0.3, 0.35],
+  ['ninja', 'ninja', 0, 0.36],
+  ['cycle', 'cycle', 0, 0],
+  ['convoke', 'convoke', 0, 0],
+  ['rewind', 'rewind', 0, 0],
+  ['regrow', 'regrow', 0, 0.05],
+  ['grave exiled', 'graveExiled', 0, 0],
+  ['tuck', 'tuck', 0.9, 1.03],
+  ['target', 'aimed', 0.2, 0.2],
+  ['leave command', 'commandBack', 0, 0.2],
   ['attack flying', 'fly', 0.19, 0.95],
   ['attack haste', 'haste', 0.19, 0.52],
   ['attack double', 'double', 0.19, 0.42],
@@ -61,7 +90,9 @@ const TABLE: [string, EffectSound, number, number][] = [
 const SCORES = TABLE.map(([name, key, hit, peak]) => ({ match: new RegExp(`^${name.replace('*', '\\d+')}$`), score: { key, hit, peak } }))
 
 /** every sound a game may need: the effects' and the endings' */
-export const GAME_SOUNDS: EffectSound[] = [...TABLE.map(([, key]) => key), 'vicDrums', 'defCello']
+/** played for the person at the table, not by an effect */
+const SIGNALS: EffectSound[] = ['myTurn', 'danger', 'asked', 'chatLine', 'cardDown', 'nextPack']
+export const GAME_SOUNDS: EffectSound[] = [...TABLE.map(([, key]) => key), ...SIGNALS, 'vicDrums', 'defCello']
 
 /** The sound of an effect by the effect's name, or none. */
 export const scoreOf = (name: string): Score | undefined => SCORES.find(({ match }) => match.test(name))?.score

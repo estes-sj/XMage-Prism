@@ -192,6 +192,8 @@ function describe(e: FxEvent): string {
       return `proliferate ${e.ids.length}`
     case 'storm':
       return `storm ${e.copies}`
+    case 'sign':
+      return `sign ${e.what}`
     case 'station':
       return `station ${e.to}/${e.goal}`
   }
@@ -229,12 +231,13 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
     })
     return { cards }
   }
+  if (event.kind === 'sign') return { img: pictureFor(event.card ?? null) }
   if (event.kind === 'ultimate') return { spot: cardAt(event.id) ?? undefined, img: in3d() ? pictureFor(event.card) : pictureOf(cardEl(event.id)) }
   if (event.kind === 'storm') {
     const spell = useStore.getState().game?.state?.stack.find((c) => c.name === event.name && !c.ability)
     return { img: pictureFor(spell ?? null) }
   }
-  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || !!event.card.token || !!event.cause || !!event.sacrificed)) || event.kind === 'transform') {
+  if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || event.to === 'library' || !!event.card.token || !!event.cause || !!event.sacrificed)) || event.kind === 'transform') {
     const spot = cardAt(event.id)
     return spot ? { spot, img: in3d() ? pictureFor(event.kind === 'leave' || event.kind === 'transform' ? event.card : null) : pictureOf(cardEl(event.id)) } : {}
   }

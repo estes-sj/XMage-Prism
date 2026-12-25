@@ -5,12 +5,13 @@ import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
 import { diffGame, scryLine, stormLine } from '../lib/fx/diff'
+import { mergeSigns, signLine, type SignEvent } from '../lib/fx/signs'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
 import { useSettings } from '../lib/useSettings'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
-import { play, playKey } from '../lib/sounds'
+import { play, playKey, signal } from '../lib/sounds'
 import { tell, type Story } from '../lib/matchStory'
 import { formatName } from '../lib/plainWords'
 import { muteCommand, useMuted } from '../lib/reactions'
@@ -91,7 +92,7 @@ export interface GameSession {
   timeline?: ReplayTimeline
   replayAt?: number
   /** what players just said from their seats, gone after a few seconds */
-  reactions?: { key: number; name: string; code: number }[]
+  reactions?: { key: number; name: string; code: number; text?: string }[]
 }
 
 /** Somebody from the last table asks to play it again: `next` is the table they made. */
@@ -648,6 +649,13 @@ let reactionKey = 0
     setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.filter((t) => !ids.has(t.id)) } : {})), CARD_ROLL_MS)
   }
 
+  const signs: SignEvent[] = []
+  /** words from a player's portrait; new ones take the place of what they said before */
+  const bubble = (said: { name: string; code: number; text?: string }) => {
+    const key = ++reactionKey
+    updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, ...said }] }))
+    setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
+  }
   /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil, a storm */
   function gameLine(line: string) {
     showCardRoll(line)
@@ -657,6 +665,9 @@ let reactionKey = 0
     if (scry) useFx.getState().push([scry])
     const storm = stormLine(line)
     if (storm) useFx.getState().push([storm])
+    const sign = signLine(line, g.state.players)
+    // one line per creature tapped or attacker held off: they are one moment
+    if (sign && signs.push(sign) === 1) setTimeout(() => useFx.getState().push(mergeSigns(signs.splice(0))), 60)
     if (!/'s library is shuffled/.test(line)) return
     playKey('shuffle')
     const text = line.replace(/<[^>]*>/g, '')
@@ -749,6 +760,7 @@ let reactionKey = 0
         void get().refreshLobby()
         return
       case 'USER_REQUEST_DIALOG':
+        signal('asked')
         set((s) => ({ requests: [...s.requests, env.payload as UserRequest] }))
         return
       case 'SHOW_USERMESSAGE': {
@@ -788,10 +800,7 @@ let reactionKey = 0
       case 'reaction': {
         const said = env.payload as { gameId: string; name: string; code: number }
         if (get().game?.gameId !== said.gameId || useMuted.getState().names.includes(said.name)) return
-        const key = ++reactionKey
-        // a new one takes the place of what that player said before
-        updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, name: said.name, code: said.code }] }))
-        setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
+        bubble({ name: said.name, code: said.code })
         playKey('whisper')
         return
       }
@@ -821,12 +830,22 @@ let reactionKey = 0
           pace((g) => ({ log: [...g.log.slice(-299), message.message ?? ''], logAt: [...(g.logAt ?? []).slice(-299), at] }))
           gameLine(message.message ?? '')
         }
-        else set((s) => ({ chat: [...s.chat.slice(-199), message] }))
+        else {
+          set((s) => ({ chat: [...s.chat.slice(-199), message] }))
+          // somebody else at the table or watching it wrote a line
+          if (message.messageType === 'TALK' && get().game && message.username !== get().username && !useMuted.getState().names.includes(message.username)) {
+            signal('chatLine')
+            bubble({ name: message.username, code: -1, text: (message.message ?? '').replace(/<[^>]*>/g, '').slice(0, 90) })
+          }
+        }
         return
       }
       case 'END_GAME_INFO':
         // so has the end of the game, for a player
-        if (!scored() || get().game?.watching || get().game?.replay) play((env.payload as GameEnd).won ? 'OnPlayerWon' : 'OnPlayerLost')
+        const aside = !!get().game?.watching || !!get().game?.replay
+        const result = resultOf(env.payload as GameEnd)
+        // whoever only looks on did not lose, and nobody did in a draw
+        if ((!scored() || aside) && result !== 'draw') play(result === 'won' || aside ? 'OnPlayerWon' : 'OnPlayerLost')
         updateGame(() => ({ end: env.payload as GameEnd, over: true, prompt: null, answered: null }))
         void get().recordGame(resultOf(env.payload as GameEnd))
         return
@@ -1452,6 +1471,10 @@ let reactionKey = 0
       const g = get().game
       if (g?.prompt?.type === 'GAME_SELECT' && value && useUi.getState().holdPriority && !g.watching) await send('playerAction', { action: 'HOLD_PRIORITY', data: null }, false)
       if (value) noteTarget(g?.state, g?.prompt, value)
+      if (value && g?.prompt?.type === 'GAME_TARGET' && !g.watching) {
+        const who = g.state?.players.some((p) => p.id === value)
+        useFx.getState().push([{ kind: 'sign', what: 'target', ids: who ? [] : [value], ...(who && { playerId: value }) }])
+      }
       // the defender picked for the first creature of a shift-clicked pile is reused for the rest
       const q = useUi.getState().attackQueue
       if (q && !q.defender && value && g?.prompt?.type === 'GAME_TARGET') useUi.setState({ attackQueue: { ...q, defender: value } })

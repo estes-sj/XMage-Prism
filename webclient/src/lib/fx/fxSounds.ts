@@ -28,13 +28,13 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return e.ability ? (animated ? null : 'projectile_launch') : (castVoices(e.card)[0] ?? 'stack_cast')
     case 'enter':
       // a heavy creature sounds as it slams down, which the animation times
-      if (animated && isHeavy(e.card)) return null
+      if (animated && (isHeavy(e.card) || isTreasure(e.card))) return null
       return e.legendary ? 'impact_epic' : e.card.types.includes('Land') ? landSound(e.card) : e.grave ? 'risen' : 'card_land'
     case 'leave':
       if (e.card.token && /^(Treasure|Clue|Food)$/.test(e.card.name)) return e.card.name === 'Treasure' ? 'coins' : 'crack'
       return e.to === 'exile' ? 'exile' : e.to === 'graveyard' ? 'destroy' : e.to === 'hand' ? 'bounce' : null
     case 'counter':
-      if (animated && e.delta > 0 && /^(poison|energy)$/i.test(e.name)) return null
+      if (animated && e.delta > 0 && /^(poison|energy|stun|rad|lore|level)$/i.test(e.name)) return null
       return e.name.toLowerCase() !== 'loyalty' ? 'counter' : e.delta > 0 ? 'loyalty_up' : 'loyalty_down'
     case 'life':
       return e.delta > 0 ? 'life_gain' : e.delta <= -5 ? 'impact_heavy' : 'life_loss'
@@ -87,11 +87,12 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       if (animated && e.as) return null
       return e.cards.some((c) => c.to === 'exile') && !e.cards.some((c) => c.to === 'graveyard') ? 'exile' : 'destroy'
     case 'tokens':
-      return 'card_land'
+      return animated && e.cards.every((c) => isTreasure(c.card)) ? null : 'card_land'
     case 'hold':
       return 'indestructible'
     case 'size':
       return e.changes.some((c) => c.delta > 0) ? 'grow' : null
+    case 'sign':
     case 'ultimate':
     case 'proliferate':
     case 'storm':
@@ -121,6 +122,8 @@ export function laterSoundsFor(e: FxEvent, animated = false): [SoundKey, number]
   return out
 }
 
+/** a new one only glints, as they are made so often */
+export const isTreasure = (c: Card) => c.token && /^Treasure( Token)?$/.test(c.name)
 export const isHeavy = (c: Card) => c.types.includes('Creature') && Number(c.power) >= 7
 
 /** where on screen an event is, for its side of the stereo picture: its card, else its player's seat */

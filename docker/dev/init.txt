@@ -681,3 +681,20 @@ hand:Human:Grapeshot:1
 hand:Human:Llanowar Elves:1
 hand:Human:Kalonian Tusker:1
 battlefield:Computer:Grizzly Bears:2
+
+// Moments without a picture until 0.9.4: goad, phasing, a Treasure, a card cycled, suspended, taken back, tucked away (webclient/e2e/cheat-omens.spec.ts)
+[omens]
+battlefield:Human:Island:8
+battlefield:Human:Mountain:8
+battlefield:Human:Swamp:4
+battlefield:Human:Hill Giant:2
+graveyard:Human:Grizzly Bears:1
+hand:Human:Raise Dead:1
+hand:Human:Rift Bolt:1
+hand:Human:Lonely Sandbar:1
+hand:Human:Strike It Rich:1
+hand:Human:Stoke the Flames:1
+hand:Human:Slip Out the Back:1
+hand:Human:Time Ebb:1
+hand:Human:Disrupt Decorum:1
+battlefield:Computer:Grizzly Bears:2
