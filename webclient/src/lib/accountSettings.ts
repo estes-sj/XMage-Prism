@@ -84,7 +84,7 @@ const fitting = <T extends object>(values: Record<string, unknown> | undefined, 
 const here = () => toSaved(useSettings.getState().ui, useSettings.getState().engine)
 
 /** Puts the account's values in place in this browser. */
-function use(saved: Saved) {
+function putInPlace(saved: Saved) {
   const { ui, engine, setUi, setEngine } = useSettings.getState()
   const known = toSaved(DEFAULT_UI, DEFAULT_ENGINE)
   const patch = { ...fitting(saved.ui, known.ui!), ...fitting(saved[DEVICE], known[DEVICE]!) } as Partial<UiSettings>
@@ -173,7 +173,7 @@ export function openAccount(who: Account, saved: Saved | null) {
       // signed out meanwhile, or closed without an answer: asked again at the next sign-in
       if (account?.name !== name) return
       if (!answer) return void (account = null)
-      if (answer === 'account') use(saved)
+      if (answer === 'account') putInPlace(saved)
       keepSynced(name, saved)
       void saveNow()
     })
@@ -181,7 +181,7 @@ export function openAccount(who: Account, saved: Saved | null) {
   }
   // changes made here while there was no connection stay
   const unsaved = last?.name === name ? changed(mine, last.saved, true) : {}
-  use(over(saved, unsaved))
+  putInPlace(over(saved, unsaved))
   keepSynced(name, saved)
   finishSetup()
   void saveNow()
