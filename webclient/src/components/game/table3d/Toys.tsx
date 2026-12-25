@@ -8,7 +8,8 @@ import { isCardRoll } from '../../../lib/cardRolls'
 import { Die } from './Dice'
 import { shapeOf } from './diceShapes'
 import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
-import { areaD, areaW, toSeatFrame, type SeatPose } from './seats'
+import { useFine } from './useFine'
+import { areaD, seatWidth, toSeatFrame, type SeatPose } from './seats'
 
 /** What a toy needs to know about the table to be dropped somewhere else. */
 export const ToyTable = createContext<{ seats: Player[]; cardIds: Set<string> }>({ seats: [], cardIds: new Set() })
@@ -66,6 +67,7 @@ function Label3D({ toy, turn }: { toy: Toy; turn: number }) {
 export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = false }: { toy: Toy; x: number; z: number; seat: SeatPose; turn: number; small?: boolean }) {
   const { canEdit, click, secondary } = useToyActions()
   const { seats, cardIds } = useContext(ToyTable)
+  const fine = useFine()
   const get = useThree((s) => s.get)
   const cursor = useCursor()
   const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
@@ -110,7 +112,7 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
     if (hit) return void useStore.getState().toy('toyMove', { id: toy.id, on: hit.object.name, x: 0, z: 0 })
     const p = e.ray.intersectPlane(TABLE, new Vector3())
     if (!p) return
-    const spot = toSeatFrame(p.x, p.z, seats.length)
+    const spot = toSeatFrame(p.x, p.z, seats.length, fine)
     const owner = seats[spot.seat]
     if (owner) void useStore.getState().toy('toyMove', { id: toy.id, on: owner.id, x: spot.x, z: spot.z })
   }
@@ -142,11 +144,12 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
 })
 
 /** The buttons that put a new toy on your side of the table, for players only. */
-export function ToyBar({ me, count }: { me: Player; count: number }) {
+export function ToyBar({ me, count, seats }: { me: Player; count: number; seats: number }) {
+  const fine = useFine()
   const toy = useStore((s) => s.toy)
   const open = useToyEdit((s) => s.open)
   // new toys line up along the near-left of your battlefield
-  const spot = () => ({ on: me.id, x: -areaW / 2 + 1.2 + (count % 6) * 1.5, z: areaD / 2 - 0.6 - Math.floor(count / 6) * 1.0 })
+  const spot = () => ({ on: me.id, x: -seatWidth(seats, fine) / 2 + 1.2 + (count % 6) * 1.5, z: areaD / 2 - 0.6 - Math.floor(count / 6) * 1.0 })
   const add = (kind: Toy['kind'], extra: { sides?: number; value?: number; text?: string } = {}) => void toy('toyAdd', { kind, ...spot(), ...extra })
   return (
     <div className="toy-bar" role="toolbar" aria-label="Table toys" data-testid="toy-bar">

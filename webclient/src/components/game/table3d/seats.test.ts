@@ -68,20 +68,33 @@ describe('seats', () => {
     }
   })
 
-  it('keeps neighbouring battlefields apart', () => {
+  it('seats every number of players along two sides in high detail, no two in one place and in turn order', () => {
+    for (let n = 3; n <= 10; n++) {
+      const seats = Array.from({ length: n }, (_, i) => seatPose(i, n, true))
+      expect(new Set(seats.map((s) => `${s.x},${s.z}`)).size).toBe(n)
+      // clockwise from above: the turn goes left along your side and right along the other
+      const turned = seats.slice(1).filter((s, i) => s.z === seats[i].z && (s.z > 0 ? s.x < seats[i].x : s.x > seats[i].x)).length
+      expect(turned).toBeGreaterThanOrEqual(n - 3)
+    }
+    expect(seatPose(0, 6, true)).toMatchObject({ x: 0, angle: 0 })
+    expect(seatPose(1, 6, true).x).toBeLessThan(0)
+    expect(seatPose(5, 6, true).x).toBeGreaterThan(0)
+  })
+
+  it.each([false, true])('keeps neighbouring battlefields apart (high detail: %s)', (fine) => {
     for (const n of [2, 3, 4, 5, 6]) {
-      const a = seatPose(0, n)
-      const b = seatPose(1, n)
+      const a = seatPose(0, n, fine)
+      const b = seatPose(1, n, fine)
       // the near corners of two neighbouring battlefields must not cross
       const corner = (p: typeof a, side: number) => {
-        const lx = (side * areaW) / 2
+        const lx = (side * p.w) / 2
         const lz = -areaD / 2
         return { x: p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle), z: p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle) }
       }
       const ca = corner(a, -1)
       const cb = corner(b, 1)
       expect(Math.hypot(ca.x - cb.x, ca.z - cb.z)).toBeGreaterThan(0.1)
-      expect(seatRadius(n)).toBeGreaterThan(areaD / 2)
+      expect(seatRadius(n, a.w)).toBeGreaterThan(areaD / 2)
     }
   })
 })
@@ -96,14 +109,14 @@ describe('tableBounds', () => {
 })
 
 describe('toSeatFrame', () => {
-  it('turns a point back into the frame of the seat it lies on', () => {
+  it.each([false, true])('turns a point back into the frame of the seat it lies on (high detail: %s)', (fine) => {
     for (const n of [2, 3, 4]) {
       for (let i = 0; i < n; i++) {
-        const p = seatPose(i, n)
+        const p = seatPose(i, n, fine)
         // a point 1 to the owner's right and 2 towards the owner, in that seat's frame
         const x = p.x + 1 * Math.cos(p.angle) + 2 * Math.sin(p.angle)
         const z = p.z - 1 * Math.sin(p.angle) + 2 * Math.cos(p.angle)
-        const back = toSeatFrame(x, z, n)
+        const back = toSeatFrame(x, z, n, fine)
         expect(back.seat).toBe(i)
         expect(back.x).toBeCloseTo(1)
         expect(back.z).toBeCloseTo(2)

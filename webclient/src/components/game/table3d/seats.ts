@@ -21,6 +21,8 @@ const GAP = 0.5
 
 export const areaW = AREA_W * PX
 export const areaD = AREA_D * PX
+/** How wide each seat is. In high detail the rows stand in the middle, so with more players the seats are narrower and everything is nearer to the camera. */
+export const seatWidth = (n: number, fine = false) => (fine && n > 2 ? 18 : areaW)
 
 /** Players in seat order: the engine's turn order, starting with you (or, for a spectator, the first player). */
 export function seatOrder(players: Player[]): Player[] {
@@ -34,13 +36,15 @@ export interface SeatPose {
   z: number
   /** rotation about y that turns the seat's frame into the table's */
   angle: number
+  /** how wide the seat is */
+  w: number
 }
 
 /** The distance from the table centre to the middle of each battlefield, so neighbouring seats do not overlap. */
-export function seatRadius(n: number): number {
+export function seatRadius(n: number, w = areaW): number {
   const half = areaD / 2 + GAP
   if (n <= 2) return half
-  return areaW / 2 / Math.tan(Math.PI / n) + half
+  return w / 2 / Math.tan(Math.PI / n) + half
 }
 
 /**
@@ -51,20 +55,32 @@ export function seatRadius(n: number): number {
  * - 3 players: you at the bottom, the other two side by side across
  * - 4 players: you at the bottom right, the next player beside you at the bottom left, the other two across
  *
- * More players than that sit around a circle.
+ * More players than that sit around a circle. In high detail they too sit at a long table, half of them on your side and
+ * you in the middle of it, so every board reads the right way up.
  */
-export function seatPose(i: number, n: number): SeatPose {
+export function seatPose(i: number, n: number, fine = false): SeatPose {
+  const w = seatWidth(n, fine)
   const z = areaD / 2 + GAP
   // a clear gap between the two battlefields on one side
-  const x = areaW / 2 + GAP
-  const bottom = (px: number): SeatPose => ({ x: px, z, angle: 0 })
-  const top = (px: number): SeatPose => ({ x: px, z: -z, angle: Math.PI })
+  const x = w / 2 + GAP
+  const bottom = (px: number): SeatPose => ({ x: px, z, angle: 0, w })
+  const top = (px: number): SeatPose => ({ x: px, z: -z, angle: Math.PI, w })
   if (n <= 2) return i === 0 ? bottom(0) : top(0)
+  if (fine) {
+    const near = Math.floor(n / 2)
+    const far = n - near
+    const me = Math.floor(near / 2)
+    const at = (col: number, count: number) => (col - (count - 1) / 2) * 2 * x
+    // from you to the left end, back along the other side, and in from the right end
+    if (i <= me) return bottom(at(me - i, near))
+    const k = i - me - 1
+    return k < far ? top(at(k, far)) : bottom(at(near - 1 - (k - far), near))
+  }
   if (n === 3) return [bottom(0), top(-x), top(x)][i]
   if (n === 4) return [bottom(x), bottom(-x), top(-x), top(x)][i]
   const angle = (-i * 2 * Math.PI) / n
-  const r = seatRadius(n)
-  return { x: r * Math.sin(angle), z: r * Math.cos(angle), angle }
+  const r = seatRadius(n, w)
+  return { x: r * Math.sin(angle), z: r * Math.cos(angle), angle, w }
 }
 
 export interface Bounds {
@@ -76,15 +92,15 @@ export interface Bounds {
 
 /** The strips of the high-detail table: the hand fan covers the end of yours, and the piles lie beside the cards. */
 export const FINE_STRIPS = { mine: 2.5, theirs: 1.1 }
-/** the width its cards are laid out in, between the portrait and the piles */
-export const FINE_W = AREA_W - 2 * 270
+/** the width a seat's cards are laid out in, between the portrait and the piles */
+export const fineWidth = (w: number) => w / PX - 2 * 270
 
 /** The box around one seat's battlefield and strip. */
 export function seatBounds(i: number, n: number, fine = false): Bounds {
   const strip = !fine ? STRIP_D : i === 0 ? FINE_STRIPS.mine : FINE_STRIPS.theirs
   const b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
-  const p = seatPose(i, n)
-  for (const lx of [-areaW / 2, areaW / 2]) {
+  const p = seatPose(i, n, fine)
+  for (const lx of [-p.w / 2, p.w / 2]) {
     for (const lz of [-areaD / 2, areaD / 2 + strip]) {
       const x = p.x + lx * Math.cos(p.angle) + lz * Math.sin(p.angle)
       const z = p.z - lx * Math.sin(p.angle) + lz * Math.cos(p.angle)
@@ -109,16 +125,16 @@ export function tableBounds(n: number, fine = false): Bounds {
 }
 
 /** A point on the table in the frame of the nearest seat, for dropping a toy there. The inverse of the seat's turn. */
-export function toSeatFrame(x: number, z: number, n: number): { seat: number; x: number; z: number } {
+export function toSeatFrame(x: number, z: number, n: number, fine = false): { seat: number; x: number; z: number } {
   let best = { seat: 0, x: 0, z: 0, d: Infinity }
   for (let i = 0; i < n; i++) {
-    const p = seatPose(i, n)
+    const p = seatPose(i, n, fine)
     const dx = x - p.x
     const dz = z - p.z
     const lx = dx * Math.cos(p.angle) - dz * Math.sin(p.angle)
     const lz = dx * Math.sin(p.angle) + dz * Math.cos(p.angle)
     // distance to the seat's battlefield and strip, so a point over a battlefield always belongs to it
-    const ox = Math.max(0, Math.abs(lx) - areaW / 2)
+    const ox = Math.max(0, Math.abs(lx) - p.w / 2)
     const oz = Math.max(0, lz < 0 ? -lz - areaD / 2 : lz - areaD / 2 - STRIP_D)
     const d = Math.hypot(ox, oz) * 1000 + Math.hypot(dx, dz)
     if (d < best.d) best = { seat: i, x: lx, z: lz, d }

@@ -23,7 +23,7 @@ import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
-import { FINE_STRIPS, FINE_W, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { FINE_STRIPS, fineWidth, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { Stage, inRoom } from './stage'
 import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -246,7 +246,7 @@ interface CardMeshProps {
 }
 
 /** The frame of the seat whose turn it is: it fades in and out as the turn passes on. */
-function ActiveFrame({ on }: { on: boolean }) {
+function ActiveFrame({ on, w }: { on: boolean; w: number }) {
   const fine = useFine()
   const mat = useRef<MeshBasicMaterial>(null)
   const invalidate = useThree((s) => s.invalidate)
@@ -261,17 +261,17 @@ function ActiveFrame({ on }: { on: boolean }) {
   })
   return (
     <mesh rotation-x={FLAT} position-y={0.005} raycast={() => null}>
-      {fine ? <primitive object={frameShape(areaW + 0.3, areaD + 0.3)} attach="geometry" dispose={null} /> : <planeGeometry args={[areaW + 0.52, areaD + 0.52]} />}
+      {fine ? <primitive object={frameShape(w + 0.3, areaD + 0.3)} attach="geometry" dispose={null} /> : <planeGeometry args={[w + 0.52, areaD + 0.52]} />}
       <meshBasicMaterial ref={mat} color={ACTIVE_FRAME} toneMapped={false} transparent opacity={on ? 1 : 0} />
     </mesh>
   )
 }
 
 /** Each seat's place in a room: a double line of the room's metal let into the floor, which shines on the turn it is for. */
-function Inlay({ on }: { on: boolean }) {
+function Inlay({ on, w }: { on: boolean; w: number }) {
   const metal = useMetal()
-  const lines = useMemo(() => [frameShape(areaW + 0.3, areaD + 0.3, 0.045), frameShape(areaW + 0.02, areaD + 0.02, 0.02)], [])
-  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * (areaW / 2 + 0.07), z * (areaD / 2 + 0.07)] as const))
+  const lines = useMemo(() => [frameShape(w + 0.3, areaD + 0.3, 0.045), frameShape(w + 0.02, areaD + 0.02, 0.02)], [w])
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * (w / 2 + 0.07), z * (areaD / 2 + 0.07)] as const))
   const glow = on ? 0.95 : 0.12
   return (
     <group position-y={0.004}>
@@ -522,15 +522,15 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const layout = useMemo(() => {
     const cards = placedAs(player.battlefield, held)
     if (!fine) return layoutSeat(cards, shareRows, artifactsWithLands)
-    const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, FINE_W))
+    const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, fineWidth(pose.w)))
     return flip ? turnPiles(centered, cards) : centered
-  }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip])
+  }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip, pose.w])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
   const strip = areaD / 2 + (fine ? (mine ? FINE_STRIPS.mine : FINE_STRIPS.theirs) : STRIP_D) / 2
   const targetable = playerIsTargetable(prompt, player)
   // in high detail the piles lie two by two beside the cards: exile and graveyard at the edge, library and command inside
-  const pileX = (i: number) => (fine ? areaW / 2 - 0.65 - (i >> 1) * 1.25 : areaW / 2 - 0.6 - i * 1.2)
+  const pileX = (i: number) => (fine ? pose.w / 2 - 0.65 - (i >> 1) * 1.25 : pose.w / 2 - 0.6 - i * 1.2)
   // and each has its sign on the side nearer to you
   const near = Math.cos(face - pose.angle) < -0.99 ? -1 : 1
   const pileZ = (i: number) => (fine ? near * (i % 2 ? 1.5 : -0.9) : strip - 0.15)
@@ -557,8 +557,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
     return { x: dx * cos - dz * sin, y: 0.6, z: dx * sin + dz * cos }
   }
   // the hand fans out between the life plate and the piles
-  const handLeft = -areaW / 2 + 2.3
-  const handRight = fine ? areaW / 2 - 2.3 : pileX(3) - 1.0
+  const handLeft = -pose.w / 2 + 2.3
+  const handRight = fine ? pose.w / 2 - 2.3 : pileX(3) - 1.0
   const handCards = hand ?? []
   const handCount = hand ? hand.length : player.handCount
   const step_ = handCount > 1 ? Math.min(HAND_W * 1.08, (handRight - handLeft - HAND_W) / (handCount - 1)) : 0
@@ -575,19 +575,19 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   return (
     <group position={[pose.x, 0, pose.z]} rotation-y={pose.angle}>
       {/* the active seat's battlefield is framed */}
-      {room ? <Inlay on={player.active} /> : <ActiveFrame on={player.active} />}
+      {room ? <Inlay on={player.active} w={pose.w} /> : <ActiveFrame on={player.active} w={pose.w} />}
       {room && ['Exile', 'Graveyard', 'Library', ...(player.command.length ? ['Command'] : [])].map((zone, i) => <Stand key={zone} zone={zone} x={pileX(i)} z={pileZ(i)} turn={turn} />)}
       <mesh rotation-x={FLAT} position-y={0.01} receiveShadow={fine} onDoubleClick={fine ? () => flyTo(player.id) : undefined}>
-        <planeGeometry args={[areaW + 0.3, areaD + 0.3]} />
+        <planeGeometry args={[pose.w + 0.3, areaD + 0.3]} />
         {fine ? <meshStandardMaterial color="#000" transparent opacity={player.left ? 0.6 : dropHint ? 0.05 : player.active ? 0.14 : 0.24} roughness={1} /> : <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />}
       </mesh>
-      {look.mat && <Mat id={look.mat} w={areaW + 0.3} h={areaD + 0.3} />}
+      {look.mat && <Mat id={look.mat} w={pose.w + 0.3} h={areaD + 0.3} />}
       {player.battlefield.map((card) => {
         const at = cardPose(layout, card)
         if (!at) return null
         const spot = arranged[card.id]
         const lane = fight?.get(card.id)
-        if (spot) Object.assign(at, spot)
+        if (spot) Object.assign(at, clampSpot(spot, at.w, at.h, pose.w))
         // a fight is held in the middle, above the cards that lie there
         if (lane) Object.assign(at, lane, { y: 0.55 })
         // attackers step out towards the middle of the table, blockers half as far
@@ -608,9 +608,9 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
 
       {toys.map((toy, k) => {
         const card = placedAt.get(toy.on)
-        if (toy.on === player.id) return <ToyPiece key={toy.id} toy={toy} x={toy.x} z={toy.z} seat={pose} turn={turn} />
+        if (toy.on === player.id) return <ToyPiece key={toy.id} toy={toy} x={Math.max(-pose.w / 2, Math.min(pose.w / 2, toy.x))} z={toy.z} seat={pose} turn={turn} />
         // its card left the battlefield: it waits in a corner of its owner's battlefield until moved or removed
-        if (!card) return <ToyPiece key={toy.id} toy={toy} x={areaW / 2 - 1 - (k % 6) * 1.5} z={areaD / 2 - 0.6} seat={pose} turn={turn} />
+        if (!card) return <ToyPiece key={toy.id} toy={toy} x={pose.w / 2 - 1 - (k % 6) * 1.5} z={areaD / 2 - 0.6} seat={pose} turn={turn} />
         // toys sit along the top of the card, side by side, so the middle of the card is still there to click
         const n = onCard.get(toy.on) ?? 0
         onCard.set(toy.on, n + 1)
@@ -618,12 +618,12 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       })}
 
       {fine ? (
-        <Portrait player={player} dealt={dealt} x={-areaW / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
+        <Portrait player={player} dealt={dealt} x={-pose.w / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
       ) : <Label
         name={player.id}
         lines={[player.name, player.left ? 'Out' : `♥ ${player.life}`]}
         fg={player.left ? '#8a9198' : undefined}
-        x={-areaW / 2 + 0.95}
+        x={-pose.w / 2 + 0.95}
         z={strip}
         w={1.7}
         h={1.05}
@@ -804,7 +804,7 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid, fro
 /** One of your permanents: drag it anywhere on your battlefield (only you see where), click it as usual. */
 const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: CardMeshProps & { gameId: string; seat: SeatPose }) {
   const { drag, handlers } = useCardDrag(seat, true, (moved, at) => {
-    if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h))
+    if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h, seat.w))
     else if (!moved && uuid) {
       if (props.declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
       void useStore.getState().answerUuid(uuid)
@@ -994,7 +994,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
               ? // low and near over the middle, with your side still in view
                 fitBox(scratch, { ...tableBounds(n, true), minX: -areaW * 0.4, maxX: areaW * 0.4, minZ: -4.6 }, 46, 0, true)
               : fitBox(scratch, stage ? inRoom(tableBounds(n, fine)) : tableBounds(n, fine), stage ? 41 : fine ? 34 : 30, 0, fine)
-    const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 && !(fine && n <= 2) ? seatPose(seat, n) : null
+    const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 && !(fine && n <= 2) ? seatPose(seat, n, fine) : null
     // the high-detail view fits closer around the table, so a small lean is all it has room for
     const lean = fine ? 0.08 : LEAN
     const dx = to ? (to.x - fit.target.x) * lean : 0
@@ -1217,9 +1217,9 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const shareRows = useSettings((s) => s.ui.rowSharing)
   const combat = useMemo(() => (state ? combatSets(state) : { attackers: new Set<string>(), blockers: new Set<string>() }), [state])
   const n = state?.players.length ?? 0
-  // the same pose objects every render, so a seat whose player did not change is not redrawn
-  const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n)), [n])
   const fine = useFine()
+  // the same pose objects every render, so a seat whose player did not change is not redrawn
+  const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n, fine)), [n, fine])
   const bounds = useMemo(() => tableBounds(n, fine), [n, fine])
   const face = useCamera((s) => viewAngle(s.view, n))
   // creatures meet in the middle once the blocks are made. While you choose blockers they stay where you
@@ -1296,7 +1296,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         {fan && me && <HandFan cards={state.hand} prompt={prompt} step={state.step} colors={HL} />}
         <Arrows state={state} stackX={bounds.maxX - 0.4} />
       </Canvas>
-      {me && canAddToys && <ToyBar me={me} count={toys.filter((t) => t.on === me.id).length} />}
+      {me && canAddToys && <ToyBar me={me} seats={n} count={toys.filter((t) => t.on === me.id).length} />}
       <SlowNotice />
       <CameraBar opponents={seats.slice(1)} arranged={Object.keys(arranged).length > 0} fan={fan} />
     </div>

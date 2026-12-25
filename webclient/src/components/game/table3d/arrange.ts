@@ -38,8 +38,8 @@ function save(saved: Saved) {
 }
 
 /** Keeps a moved card inside your battlefield, whatever card size it has. */
-export function clampSpot(spot: Spot, w: number, h: number): Spot {
-  const hx = areaW / 2 - w / 2
+export function clampSpot(spot: Spot, w: number, h: number, seatW = areaW): Spot {
+  const hx = seatW / 2 - w / 2
   const hz = areaD / 2 - h / 2
   return { x: Math.max(-hx, Math.min(hx, spot.x)), z: Math.max(-hz, Math.min(hz, spot.z)) }
 }
