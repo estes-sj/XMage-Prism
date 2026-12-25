@@ -314,10 +314,8 @@ test('the 3D table shows every mat, moves it, holds still during a question, and
   const from = await frames()
   await expect.poll(frames, 'a living mat draws on').toBeGreaterThan(from + 3)
   await change(page, "g.prompt = { type: 'GAME_ASK', event: { message: 'Pay 2 life?', options: {} } }")
-  await page.waitForTimeout(1500)
-  const still = await frames()
-  await page.waitForTimeout(1000)
-  expect((await frames()) - still, 'frames drawn while a question is open').toBeLessThan(3)
+  // moves under way still end, slowly on a computer without a graphics card; a living mat would draw on in every second
+  await expect.poll(async () => { const f = await frames(); await page.waitForTimeout(1000); return (await frames()) - f }, { message: 'frames drawn while a question is open', timeout: 15_000, intervals: [0] }).toBe(0)
 
   // the same card without foil twice, then with it; no motion, and drawn until nothing changes any more
   const card = async (foils: string[]) => {
