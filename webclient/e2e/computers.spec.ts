@@ -70,9 +70,16 @@ for (const [format, size] of [['Australian Highlander', 60], ['Canadian Highland
       async ({ deckType, size }) => {
         const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
         const options = { colors: 'XX', format: 'all', size, singleton: true, artifacts: false, nonBasicLands: false, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
-        const { deck } = await s.rpc('deckGenerate', { options })
-        const deckText = deck.main.map((c: { count: number; name: string }) => `${c.count} ${c.name}`).join('\n')
-        await s.createTable({ name: 'hl', gameType: 'Two Player Duel', deckType, deckText, seats: ['COMPUTER_MAD'], aiRandom: true, skill: 1 })
+        // the generator does not know banned cards: another deck then
+        for (let tries = 1; ; tries++) {
+          const { deck } = await s.rpc('deckGenerate', { options })
+          const deckText = deck.main.map((c: { count: number; name: string }) => `${c.count} ${c.name}`).join('\n')
+          try {
+            return await s.createTable({ name: 'hl', gameType: 'Two Player Duel', deckType, deckText, seats: ['COMPUTER_MAD'], aiRandom: true, skill: 1 })
+          } catch (e) {
+            if (tries === 5 || !/Your deck is not valid/.test(String(e))) throw e
+          }
+        }
       },
       { deckType, size },
     )
