@@ -41,7 +41,8 @@ import { sinkAfter } from '../fx/table'
 import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
 import { TURN_S } from '../fx/transform'
 import { inDamage } from '../../../lib/fx/combat'
-import { BURN_MS, Beads, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
+import { momentNow, swell } from './moment'
+import { BURN_MS, Beads, BigMoment, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
 const ATTACK = '#ee6464'
@@ -860,6 +861,8 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
 
   const moving = useRef(false)
   const slowFrames = useRef(0)
+  const thrown = useRef(new Vector3())
+  const aim = useRef(new Vector3())
   useFrame((_, delta) => {
     // a frame in the middle of a camera move should take a sixtieth of a second; many slow ones in a row mean this
     // computer cannot draw the table smoothly
@@ -867,7 +870,19 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     if (slowFrames.current === 40) useSlow.setState({ slow: true })
     // keep drawing while a move eases in, then stop
     // the first frame after a rest counts the whole rest: without the cap a move would begin with a leap
+    // a big effect moves the camera only on top of where the controls have it, and is taken off again first
+    camera.position.sub(thrown.current)
     moving.current = controls.update(Math.min(delta, 1 / 15))
+    const big = fine && follow ? momentNow() : null
+    if (big) {
+      const s = swell(big.u)
+      const t = performance.now() / 1000
+      const { shake, push } = big.moment
+      thrown.current.copy(controls.getTarget(aim.current)).sub(camera.position).multiplyScalar(push * s)
+      thrown.current.x += Math.sin(t * 61) * shake * s * s
+      thrown.current.y += Math.sin(t * 47 + 1) * shake * s * s
+    } else thrown.current.set(0, 0, 0)
+    camera.position.add(thrown.current)
     if (moving.current) invalidate()
   })
 
@@ -1184,6 +1199,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         <CameraRig n={n} fight={meets && n === 2} />
         <ScreenProbe />
         {fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
+        {fine && <BigMoment bounds={bounds} />}
         {fine && <FloatingStack stack={state.stack} x={bounds.maxX - 0.4} z={0} />}
         <ToyTable.Provider value={table}>
         {seats.map((player, i) => (

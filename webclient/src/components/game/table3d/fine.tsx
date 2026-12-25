@@ -4,11 +4,13 @@
  */
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Points, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Points, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
 import type { Card, Game, Player } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSeatAvatar } from '../../../lib/seats'
+import { momentNow, momentOf, startMoment, swell } from './moment'
+import { running } from '../fx/runner'
 import { useFine } from './useFine'
 import { useTablesReady } from '../../CardImage'
 import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
@@ -195,8 +197,10 @@ export function Lamp({ bounds, style, fight }: { bounds: Bounds; style: Style; f
   useFrame((_, delta) => {
     if (!key.current || !sky.current || !glow.current) return
     const t = motionOn() ? 1 - Math.exp(-Math.min(delta, 0.05) * 5) : 1
-    const toKey = fight ? 1.0 : 2.1
-    const toSky = fight ? 0.6 : 1.25
+    const big = momentNow()
+    const dark = big && big.u > 0 && big.u < 0.7 ? 0.4 : 1
+    const toKey = (fight ? 1.0 : 2.1) * dark
+    const toSky = (fight ? 0.6 : 1.25) * dark
     key.current.intensity += (toKey - key.current.intensity) * t
     sky.current.intensity += (toSky - sky.current.intensity) * t
     if (Math.abs(toKey - key.current.intensity) > 0.01) invalidate()
@@ -212,6 +216,51 @@ export function Lamp({ bounds, style, fight }: { bounds: Bounds; style: Style; f
         <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 1, reach * 3.2]} />
       </directionalLight>
       <pointLight ref={glow} color="#ff7a2a" intensity={0} distance={8} decay={1.5} />
+    </>
+  )
+}
+
+/** A big effect lights the table in its color and sends a ring over the felt (moment.ts). */
+export function BigMoment({ bounds }: { bounds: Bounds }) {
+  const light = useRef<PointLight>(null)
+  const ring = useRef<Mesh>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  const cx = (bounds.minX + bounds.maxX) / 2
+  const cz = (bounds.minZ + bounds.maxZ) / 2
+  const reach = Math.hypot(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) / 2
+  useEffect(() => {
+    running.table = (beat, start, k) => {
+      const moment = momentOf(beat)
+      if (!moment || !motionOn()) return
+      startMoment(moment, start, k)
+      invalidate()
+    }
+    return () => void (running.table = null)
+  }, [invalidate])
+  useFrame(() => {
+    const at = momentNow()
+    const l = light.current
+    const r = ring.current
+    if (!l || !r) return
+    const s = at ? swell(at.u) : 0
+    l.intensity = s * 85
+    r.visible = !!at && at.u > 0
+    if (!at) return
+    l.color.set(at.moment.color)
+    const m = r.material as MeshBasicMaterial
+    m.color.set(at.moment.color)
+    m.opacity = s * 0.5
+    r.scale.setScalar(0.5 + reach * (1 - (1 - at.u) ** 2.2))
+    invalidate()
+  })
+  return (
+    <>
+      {/* always there, dark: a light that comes and goes would build every material again */}
+      <pointLight ref={light} position={[cx, 4.5, cz]} intensity={0} distance={reach * 2.2} decay={1.4} />
+      <mesh ref={ring} rotation-x={FLAT} position={[cx, 0.016, cz]} visible={false} raycast={() => null}>
+        <ringGeometry args={[0.965, 1, 96]} />
+        <meshBasicMaterial transparent opacity={0} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
     </>
   )
 }

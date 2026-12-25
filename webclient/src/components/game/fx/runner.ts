@@ -52,6 +52,7 @@ export function addBeat(beat: Beat, k = 1) {
   if (played.length > 30) played.shift()
   wake?.()
   running.glow?.()
+  running.table?.(beat.name, performance.now() + (beat.delay ?? 0), k)
 }
 
 /** stops every beat, for a hidden tab or the end of a game */
@@ -60,4 +61,4 @@ export function clearBeats() {
 }
 
 /** for the canvas: the beats running now, and a call to wake it (and the light layer, glow.ts) when one is added */
-export const running = { live, glow: null as (() => void) | null, set wake(f: (() => void) | null) { wake = f } }
+export const running = { live, glow: null as (() => void) | null, /** the high-detail 3D table, which answers the big ones */ table: null as ((beat: string, start: number, k: number) => void) | null, set wake(f: (() => void) | null) { wake = f } }
