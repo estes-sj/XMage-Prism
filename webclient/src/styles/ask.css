@@ -689,7 +689,9 @@
   width: min(720px, var(--room));
   max-height: calc(100% - 12px);
   padding: 20px 24px 18px;
-  filter: drop-shadow(0 16px 22px #000b);
+  /* not a drop-shadow filter: with one, Chrome gives presses on the buttons to the cards scrolled out of sight under them */
+  border-radius: 14px;
+  box-shadow: 0 16px 40px #000c;
 }
 .ask-win:has(.ask-pic) {
   padding-left: 200px;
@@ -907,7 +909,8 @@
   z-index: 155;
   max-height: min(74dvh, calc(100dvh - 130px));
   padding: 0 16px calc(14px + env(safe-area-inset-bottom));
-  filter: drop-shadow(0 -8px 16px #000a);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -8px 26px #000b;
   transition: transform 0.18s ease-out;
 }
 .board > .ask-slot > .ask-panel::after {

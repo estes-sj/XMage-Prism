@@ -669,7 +669,11 @@ function ChoiceDialog({ event }: { event: GameEvent }) {
     return (
       <li key={key} onPointerEnter={() => setNear(key)} onFocus={() => setNear(key)}>
         <button onClick={() => void answerString(key)}>
-          {colors && <ManaSymbol symbol={COLORS[plain(label)]} size={46} />}
+          {colors && (
+            <span aria-hidden>
+              <ManaSymbol symbol={COLORS[plain(label)]} size={46} />
+            </span>
+          )}
           <Rich html={label} />
         </button>
       </li>

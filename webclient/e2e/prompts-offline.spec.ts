@@ -295,4 +295,10 @@ test.describe('on a phone', () => {
     await grab.click()
     await expect(white).toBeHidden()
   })
+  test('the button under a long list takes the press, not a card scrolled out of sight', async ({ page }) => {
+    await open(page)
+    await prompt(page, 'GAME_TARGET', `event.cards = Array.from({ length: 30 }, (_, i) => ({ ...state.hand[0], id: 'pick-' + i, name: 'Card ' + i })); event.targets = event.cards.map((c) => c.id); event.message = 'Select a card'`)
+    await page.locator('.ask-ctl .card-tile').first().click()
+    await page.getByTestId('ask-go').click({ trial: true, timeout: 5_000 })
+  })
 })
