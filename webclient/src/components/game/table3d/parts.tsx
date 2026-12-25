@@ -60,7 +60,7 @@ export function Label({ lines, x, z, y = 0.03, w, h, bg = '#10161be6', fg = '#e5
 /**
  * The name and count under a pile. From far the words are a smear, so there it becomes a large count: G for the graveyard, E for exile.
  */
-export function ZoneLabel({ name, count, x, z, turn, onClick, plate }: { /** the colors of a brass sign (high detail), in place of a dark label */ plate?: { bg: string; fg: string; border: string }; name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+export function ZoneLabel({ name, count, x, z, turn, onClick  }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
   const [far, setFar] = useState(false)
   const at = useRef<Group>(null)
   const { camera, size } = useThree()
@@ -72,7 +72,42 @@ export function ZoneLabel({ name, count, x, z, turn, onClick, plate }: { /** the
   })
   return (
     <group ref={at} position={[x, 0, z]}>
-      {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} {...plate} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} {...plate} />}
+      {!far ? <Label lines={[count === undefined ? name : `${name} ${count}`]} x={0} z={0} w={1.05} h={0.26} turn={turn} onClick={onClick} /> : count !== undefined && <Label lines={[name === 'Library' ? `${count}` : `${name[0]}${count}`]} x={0} z={0.25} w={1.15} h={0.8} turn={turn} onClick={onClick} />}
     </group>
+  )
+}
+
+/** A brass sign at the foot of a pile (high detail): its count, large enough to read from your seat, under its name. */
+export function PileSign({ name, count, x, z, turn, onClick }: { name: string; count?: number; x: number; z: number; turn: number; onClick?: () => void }) {
+  const cursor = useCursor()
+  const h = count === undefined ? 0.4 : 0.86
+  const texture = useMemo(
+    () =>
+      canvasTexture((g, w, high) => {
+        g.fillStyle = '#f0d183'
+        g.beginPath()
+        g.roundRect(0, 0, w, high, 26)
+        g.fill()
+        g.fillStyle = '#c99b4a'
+        g.beginPath()
+        g.roundRect(6, 6, w - 12, high - 12, 21)
+        g.fill()
+        g.fillStyle = '#1c1002'
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.font = '700 60px "Xm Text", sans-serif'
+        g.fillText(name, w / 2, 42, w - 22)
+        if (count === undefined) return
+        g.font = '800 98px "Xm Text", sans-serif'
+        g.fillText(String(count), w / 2, 118, w - 22)
+      }, 244, Math.round(h * 200)),
+    [name, count, h],
+  )
+  useEffect(() => () => texture.dispose(), [texture])
+  return (
+    <mesh position={[x, 0.03, z]} rotation={[FLAT, 0, turn]} onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined} onPointerOver={onClick ? () => cursor(true) : undefined} onPointerOut={onClick ? () => cursor(false) : undefined}>
+      <planeGeometry args={[1.22, h]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
   )
 }

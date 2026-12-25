@@ -23,6 +23,7 @@ describe('a fight', () => {
   const combat = [{ defenderId: 'you', attackers: ['a'], blockers: ['x', 'y'] }, { defenderId: 'you', attackers: ['b'], blockers: [] }] as unknown as Game['combat']
   it('puts blockers across from their attacker, in lanes that do not touch', () => {
     const at = fightSpots(combat, (id) => pose['ab'.includes(id) ? 1 : 0])
+    expect(at.size).toBe(4)
     const [a, b] = ['a', 'b'].map((id) => world(1, at.get(id)!))
     const [x, y] = ['x', 'y'].map((id) => world(0, at.get(id)!))
     expect(a.z).toBeLessThan(0)
@@ -31,5 +32,18 @@ describe('a fight', () => {
     const w = at.get('a')!.w
     expect(y.x - x.x).toBeGreaterThan(w * 1.4)
     expect(b.x - a.x).toBeGreaterThan(w * 1.4)
+  })
+  it('is held between the two seats that fight, also at a table for four', () => {
+    const four = [0, 1, 2, 3].map((i) => seatPose(i, 4))
+    // seat 0 attacks the seat beside it and the one across from it
+    const seat: Record<string, number> = { a: 0, b: 0, x: 1, p1: 1, p3: 3 }
+    const at = fightSpots([{ defenderId: 'p1', attackers: ['a'], blockers: ['x'] }, { defenderId: 'p3', attackers: ['b'], blockers: [] }] as unknown as Game['combat'], (id) => four[seat[id]] ?? null, 9)
+    const w = (id: string) => ({ x: four[seat[id]].x + at.get(id)!.x, z: four[seat[id]].z + at.get(id)!.z })
+    expect(w('a').x).toBeGreaterThan(0)
+    expect(w('x').x).toBeLessThan(0)
+    expect(w('a').z).toBeCloseTo(w('x').z)
+    expect(w('a').z).toBeLessThan(four[0].z)
+    expect(w('b').x).toBeCloseTo(four[0].x)
+    expect(w('b').z).toBeGreaterThan(0)
   })
 })

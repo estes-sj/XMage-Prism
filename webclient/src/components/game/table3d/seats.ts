@@ -160,6 +160,35 @@ export function centerRows(layout: Layout): Layout {
   return { ...layout, placed }
 }
 
+/**
+ * The same places with every pile, and every card with what is attached to it, turned round in its own spot. A seat
+ * across the table has its cards turned to face you, so what peeks out of a pile must peek out at their other end.
+ */
+export function turnPiles(layout: Layout, cards: Card[]): Layout {
+  const byId = new Map(cards.map((c) => [c.id, c]))
+  const pile = new Map(layout.stacks.flatMap((s) => s.ids.map((id) => [id, s.ids[0]] as const)))
+  const root = (id: string) => {
+    let at = id
+    for (let i = 0, on = byId.get(at)?.permanent?.attachedTo; on && layout.placed.has(on) && i < 20; on = byId.get(at)?.permanent?.attachedTo, i++) at = on
+    return pile.get(at) ?? at
+  }
+  const box = new Map<string, { x0: number; x1: number; y0: number; y1: number }>()
+  for (const [id, p] of layout.placed) {
+    const b = box.get(root(id))
+    if (!b) box.set(root(id), { x0: p.x, x1: p.x, y0: p.y, y1: p.y })
+    else Object.assign(b, { x0: Math.min(b.x0, p.x), x1: Math.max(b.x1, p.x), y0: Math.min(b.y0, p.y), y1: Math.max(b.y1, p.y) })
+  }
+  return {
+    ...layout,
+    placed: new Map(
+      [...layout.placed].map(([id, p]) => {
+        const b = box.get(root(id))!
+        return [id, { ...p, x: b.x0 + b.x1 - p.x, y: b.y0 + b.y1 - p.y }]
+      }),
+    ),
+  }
+}
+
 /** The cards that lie under another of their pile, which shows the badges for all of them: from above theirs would show through it. */
 export const coveredCards = (layout: Layout) => new Set(layout.stacks.flatMap((s) => s.ids.slice(0, -1)))
 

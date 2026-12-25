@@ -23,16 +23,18 @@ import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
-import { FINE_STRIPS, FINE_W, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
-import { LEAN, fitBox, followSeat, useCamera, viewAngle, type View } from './camera'
+import { FINE_STRIPS, FINE_W, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
 import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { matTexture, canvasTexture, drawHourglass, textureKeys } from './textures'
-import { DRAGGED, FLAT, Label, ZoneLabel, useCursor } from './parts'
+import { DRAGGED, FLAT, Label, PileSign, ZoneLabel, useCursor } from './parts'
 import { HandFan } from './HandFan'
 import { fightSpots } from './fan'
+import { commanderDamage } from '../../../lib/fx/diff'
+import { AboveIcon, HandIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
 import { optionIds } from '../interaction'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
@@ -395,6 +397,8 @@ interface SeatProps {
   attackers: Set<string>
   blockers: Set<string>
   shareRows: boolean
+  /** the most combat damage one commander has dealt them */
+  dealt: number
   /** where the creatures of a fight stand, in their owner's seat */
   fight: ReturnType<typeof fightSpots> | null
   /** your hand is held in front of the camera, not laid on the table */
@@ -403,7 +407,6 @@ interface SeatProps {
 
 const ACTIVE_FRAME = '#c99b35'
 const LEAVING_MS = 700
-const BRASS = { bg: '#c99b4a', fg: '#241603', border: '#f0d183' }
 
 /**
  * The permanents that just left this battlefield for a graveyard or exile, shown sinking away for a moment. In a board
@@ -442,22 +445,31 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>, ms: 
 }
 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
-const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows, fight, fan }: SeatProps) {
+const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows, dealt, fight, fan }: SeatProps) {
   const held = usePaying((s) => s.held)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const fine = useFine()
+  // labels read the right way up from the side the camera looks from, whichever way this seat faces
+  const turn = face - pose.angle
+  // across the table the cards are turned to read the right way up; around a circle they would not fit their rows
+  const flip = fine && Math.cos(turn) < -0.99 ? Math.PI : 0
   const layout = useMemo(() => {
     const cards = placedAs(player.battlefield, held)
-    return fine ? centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, FINE_W)) : layoutSeat(cards, shareRows, artifactsWithLands)
-  }, [player.battlefield, held, shareRows, artifactsWithLands, fine])
+    if (!fine) return layoutSeat(cards, shareRows, artifactsWithLands)
+    const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, FINE_W))
+    return flip ? turnPiles(centered, cards) : centered
+  }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip])
   const openZone = useUi((s) => s.openZone)
   const mine = player.you
   const strip = areaD / 2 + (fine ? (mine ? FINE_STRIPS.mine : FINE_STRIPS.theirs) : STRIP_D) / 2
   const targetable = playerIsTargetable(prompt, player)
   // in high detail the piles lie two by two beside the cards: exile and graveyard at the edge, library and command inside
   const pileX = (i: number) => (fine ? areaW / 2 - 0.65 - (i >> 1) * 1.25 : areaW / 2 - 0.6 - i * 1.2)
-  const pileZ = (i: number) => (fine ? (i % 2 ? 1.5 : -0.9) : strip - 0.15)
-  const signZ = (i: number) => pileZ(i) + 1
+  // and each has its sign on the side nearer to you
+  const near = Math.cos(face - pose.angle) < -0.99 ? -1 : 1
+  const pileZ = (i: number) => (fine ? near * (i % 2 ? 1.5 : -0.9) : strip - 0.15)
+  const signZ = (i: number, d = 1.1) => pileZ(i) + near * d
+  const Sign = fine ? PileSign : ZoneLabel
   // a card that comes into the hand after the seat is first drawn flies there from the library
   const drawn = useRef(false)
   useEffect(() => void (drawn.current = true), [])
@@ -478,9 +490,6 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
     const dz = was.z - pose.z
     return { x: dx * cos - dz * sin, y: 0.6, z: dx * sin + dz * cos }
   }
-  // labels read the right way up from the side the camera looks from, whichever way this seat faces
-  const turn = face - pose.angle
-
   // the hand fans out between the life plate and the piles
   const handLeft = -areaW / 2 + 2.3
   const handRight = fine ? areaW / 2 - 2.3 : pileX(3) - 1.0
@@ -490,8 +499,6 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
   const gone = useDeparted(player, layout, fine ? BURN_MS : LEAVING_MS)
-  // across the table the cards are turned to read the right way up; around a circle they would not fit their rows
-  const flip = fine && Math.cos(turn) < -0.99 ? Math.PI : 0
   const covered = useMemo(() => coveredCards(layout), [layout])
   const look = useSeatLook()(player).look
 
@@ -544,7 +551,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       })}
 
       {fine ? (
-        <Portrait player={player} x={-areaW / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
+        <Portrait player={player} dealt={dealt} x={-areaW / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
       ) : <Label
         name={player.id}
         lines={[player.name, player.left ? 'Out' : `♥ ${player.life}`]}
@@ -574,7 +581,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         const it = cardInteraction(prompt, card, mine, step)
         return <CardMesh key={card.id} card={card} x={pileX(3) - i * 0.25} y={0.03 + i * 0.002} z={pileZ(3)} w={PILE_W} h={PILE_W * 1.4} highlight={it?.highlight ?? null} uuid={it?.uuid ?? null} badges={false} />
       })}
-      <ZoneLabel {...(fine && { plate: BRASS })} name="Command" x={pileX(3)} z={fine ? signZ(3) : strip + 0.85} turn={turn} />
+      {(!fine || player.command.length > 0) && <Sign name="Command" x={pileX(3)} z={fine ? signZ(3, 0.9) : strip + 0.85} turn={turn} />}
 
       {/* places the effects over the table aim at */}
       <group name={`zone:${player.id}:command`} position={[pileX(3), 0.05, pileZ(3)]} />
@@ -584,7 +591,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       <group name={`zone:${player.id}:hand`} position={[(handLeft + handRight) / 2, 0.05, strip]} />
       <group name={`seat:${player.id}`} position={[0, 0.05, 0]} />
       {player.libraryCount > 0 && <LibraryPile x={pileX(2)} z={pileZ(2)} count={player.libraryCount} sleeve={look.sleeve} />}
-      <ZoneLabel {...(fine && { plate: BRASS })} name="Library" count={player.libraryCount} x={pileX(2)} z={fine ? signZ(2) : strip + 0.85} turn={turn} />
+      <Sign name="Library" count={player.libraryCount} x={pileX(2)} z={fine ? signZ(2) : strip + 0.85} turn={turn} />
 
       {(['graveyard', 'exile'] as const).map((zone, n) => {
         const cards = player[zone]
@@ -593,7 +600,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         return (
           <group key={zone}>
             {cards.length > 0 && <PileTop card={top(cards)} count={cards.length} x={x} z={pileZ(1 - n)} onClick={open} />}
-            <ZoneLabel {...(fine && { plate: BRASS })} name={zone === 'graveyard' ? 'Graveyard' : 'Exile'} count={cards.length} x={x} z={fine ? signZ(1 - n) : strip + 0.85} turn={turn} onClick={open} />
+            <Sign name={zone === 'graveyard' ? 'Graveyard' : 'Exile'} count={cards.length} x={x} z={fine ? signZ(1 - n) : strip + 0.85} turn={turn} onClick={open} />
           </group>
         )
       })}
@@ -807,12 +814,24 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   }, [free])
   useEffect(() => {
     moved.current = false
-  }, [view, nonce])
+    // a picked view is where the next game starts again
+    if (nonce && fine) keepCamera(n, null)
+  }, [view, nonce, fine, n])
   useEffect(() => {
     const hold = () => (moved.current = true)
+    const keep = () => {
+      if (!fine || useCamera.getState().view.kind !== 'seat') return
+      const at = controls.getPosition(new Vector3())
+      const to = controls.getTarget(new Vector3())
+      keepCamera(n, [at.x, at.y, at.z, to.x, to.y, to.z])
+    }
     controls.addEventListener('controlstart', hold)
-    return () => controls.removeEventListener('controlstart', hold)
-  }, [controls])
+    controls.addEventListener('controlend', keep)
+    return () => {
+      controls.removeEventListener('controlstart', hold)
+      controls.removeEventListener('controlend', keep)
+    }
+  }, [controls, fine, n])
 
   useEffect(() => {
     const el = gl.domElement
@@ -893,14 +912,26 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
                 fitBox(scratch, { ...tableBounds(n, true), minX: -areaW * 0.4, maxX: areaW * 0.4, minZ: -4.6 }, 46, 0, true)
               : fitBox(scratch, tableBounds(n, fine), fine ? 34 : 30, 0, fine)
     const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 && !(fine && n <= 2) ? seatPose(seat, n) : null
-    const dx = to ? (to.x - fit.target.x) * LEAN : 0
-    const dz = to ? (to.z - fit.target.z) * LEAN : 0
+    // the high-detail view fits closer around the table, so a small lean is all it has room for
+    const lean = fine ? 0.08 : LEAN
+    const dx = to ? (to.x - fit.target.x) * lean : 0
+    const dz = to ? (to.z - fit.target.z) * lean : 0
     // the table opens from straight above, as the flat board shows it, and the camera leans down into its place
     if (opening) {
       const above = fitBox(scratch, tableBounds(n, fine), 0.5)
       void controls.setLookAt(above.position.x, above.position.y, above.position.z, above.target.x, above.target.y, above.target.z, false)
     }
     void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
+    const kept = opening && fine && view.kind === 'seat' ? keptCamera(n) : null
+    if (kept) {
+      // turned as you left it, which the limits of the seated camera would not allow
+      controls.minAzimuthAngle = -Infinity
+      controls.maxAzimuthAngle = Infinity
+      controls.maxPolarAngle = (85 * Math.PI) / 180
+      setLoose(true)
+      moved.current = true
+      void controls.setLookAt(...kept, true)
+    }
     invalidate()
     // nonce: choosing the same view again moves back to it
   }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine])
@@ -932,28 +963,28 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
   const on = (kind: View['kind']) => (view.kind === kind ? 'on' : '')
   return (
     <div className="camera-bar" role="toolbar" aria-label="Camera">
-      <button className={`small ${on('seat')}`} title="Your seat (H)" onClick={() => setView({ kind: 'seat' })}>
-        Seat
+      <button className={`small ${on('seat')}`} title="Your seat (H)" aria-label={fine ? 'Your seat' : undefined} onClick={() => setView({ kind: 'seat' })}>
+        {fine ? <SeatIcon /> : 'Seat'}
       </button>
-      <button className={`small ${on('overhead')}`} title="From above (V)" onClick={() => setView({ kind: 'overhead' })}>
-        Above
+      <button className={`small ${on('overhead')}`} title="From above (V)" aria-label={fine ? 'From above' : undefined} onClick={() => setView({ kind: 'overhead' })}>
+        {fine ? <AboveIcon /> : 'Above'}
       </button>
-      <button className={`small ${on('board')}`} title="Your battlefield (B)" onClick={() => setView({ kind: 'board' })}>
-        Mine
+      <button className={`small ${on('board')}`} title="Your battlefield (B)" aria-label={fine ? 'Your battlefield' : undefined} onClick={() => setView({ kind: 'board' })}>
+        {fine ? <LandIcon /> : 'Mine'}
       </button>
       {opponents.length > 0 && (
-        <button className={`small ${on('opponent')}`} title="The next opponent's battlefield (F)" onClick={() => setView({ kind: 'opponent', index: next })}>
-          {view.kind === 'opponent' ? opponents[view.index % opponents.length].name : 'Opponent'}
+        <button className={`small ${on('opponent')}`} title="The next opponent's battlefield (F)" aria-label={fine && view.kind !== 'opponent' ? 'Next opponent' : undefined} onClick={() => setView({ kind: 'opponent', index: next })}>
+          {view.kind === 'opponent' ? opponents[view.index % opponents.length].name : fine ? <SwordIcon /> : 'Opponent'}
         </button>
       )}
       {fine && (
-        <button className={`small ${panels ? 'on' : ''}`} aria-pressed={panels} title="Every player's details; click a portrait for one" onClick={() => useUi.setState({ panel3d: panels ? null : 'all' })} data-testid="panels-toggle">
-          Players
+        <button className={`small ${panels ? 'on' : ''}`} aria-pressed={panels} title="Every player's details; click a portrait for one" aria-label={fine ? 'Players' : undefined} onClick={() => useUi.setState({ panel3d: panels ? null : 'all' })} data-testid="panels-toggle">
+          <PlayersIcon />
         </button>
       )}
       {fan && (
-        <button className="small" title="Your whole hand in a window, to sort and filter" onClick={() => useUi.getState().setHandWindow(true)} data-testid="hand-toggle">
-          Hand
+        <button className="small" title="Your whole hand in a window, to sort and filter" aria-label={fine ? 'Hand' : undefined} onClick={() => useUi.getState().setHandWindow(true)} data-testid="hand-toggle">
+          <HandIcon />
         </button>
       )}
       {arranged && (
@@ -961,8 +992,8 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
           Reset layout
         </button>
       )}
-      <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" onClick={toggleOrbit} data-testid="orbit-toggle">
-        Orbit
+      <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" aria-label={fine ? 'Free orbit' : undefined} onClick={toggleOrbit} data-testid="orbit-toggle">
+        {fine ? <OrbitIcon /> : 'Orbit'}
       </button>
     </div>
   )
@@ -1108,19 +1139,25 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const fine = useFine()
   const bounds = useMemo(() => tableBounds(n, fine), [n, fine])
   const face = useCamera((s) => viewAngle(s.view, n))
-  // two players' creatures meet in the middle once the blocks are made. While you choose blockers they stay where you
+  // creatures meet in the middle once the blocks are made. While you choose blockers they stay where you
   // click them, and once they have met they stay together until the combat ends
   const met = useRef(false)
   const step = state?.step
-  const choosing = step === 'DECLARE_BLOCKERS' && state?.activePlayerId !== state?.myPlayerId && (prompt?.type !== 'GAME_SELECT' || optionIds(prompt, 'possibleBlockers').length > 0 || !!state?.players.some((p) => p.you && p.battlefield.some((c) => c.canBlock)))
-  const inFight = fine && n === 2 && !!state?.combat.length && (step === 'DECLARE_BLOCKERS' || step === 'END_COMBAT' || inDamage(step))
+  const attacked = !!state?.players.some((p) => p.you && state.combat.some((g) => g.defenderId === p.id || p.battlefield.some((c) => c.id === g.defenderId)))
+  const choosing = step === 'DECLARE_BLOCKERS' && attacked && (prompt?.type !== 'GAME_SELECT' || optionIds(prompt, 'possibleBlockers').length > 0 || !!state?.players.some((p) => p.you && p.battlefield.some((c) => c.canBlock)))
+  const inFight = fine && n <= 4 && !!state?.combat.length && (step === 'DECLARE_BLOCKERS' || step === 'END_COMBAT' || inDamage(step))
   met.current = inFight && (met.current || !choosing)
   const meets = met.current
   const fight = useMemo(() => {
     if (!meets || !state) return null
     const order = seatOrder(state.players)
-    return fightSpots(state.combat, (id) => poses[order.findIndex((p) => p.battlefield.some((c) => c.id === id))] ?? null)
-  }, [meets, state, poses])
+    return fightSpots(state.combat, (id) => poses[order.findIndex((p) => p.id === id || p.battlefield.some((c) => c.id === id))] ?? null, n === 2 ? 16 : 9)
+  }, [meets, state, poses, n])
+  const dealt = useMemo(() => {
+    const most: Record<string, number> = {}
+    if (fine && state) for (const { victim, total } of commanderDamage(state).values()) most[victim] = Math.max(most[victim] ?? 0, total)
+    return most
+  }, [fine, state])
   const arena = useSettings((s) => s.ui.arena)
   // the graphics card dropped the drawing and did not give it back: the error card around the table offers the flat board
   const [lost, setLost] = useState(false)
@@ -1144,7 +1181,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
             <directionalLight position={[6, 14, 9]} intensity={2.2} />
           </>
         )}
-        <CameraRig n={n} fight={meets} />
+        <CameraRig n={n} fight={meets && n === 2} />
         <ScreenProbe />
         {fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
         {fine && <FloatingStack stack={state.stack} x={bounds.maxX - 0.4} z={0} />}
@@ -1164,6 +1201,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
             attackers={combat.attackers}
             blockers={combat.blockers}
             shareRows={shareRows}
+            dealt={dealt[player.name] ?? 0}
             fight={fight}
             fan={fan}
           />

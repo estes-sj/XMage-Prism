@@ -611,7 +611,7 @@ function take(left: Map<string, string[]>, card: Card): string | null {
 }
 
 /** the commander damage each commander has dealt to each player (by name), keyed by its owner, name and victim */
-function commanderDamage(game: Game): Map<string, { card: Card; victim: string; total: number; at: string }> {
+export function commanderDamage(game: Pick<Game, 'players'>): Map<string, { card: Card; victim: string; total: number; at: string }> {
   const out = new Map<string, { card: Card; victim: string; total: number; at: string }>()
   for (const p of game.players)
     for (const card of [...p.command, ...p.battlefield, ...p.graveyard, ...p.exile])

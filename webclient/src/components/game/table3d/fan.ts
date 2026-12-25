@@ -21,30 +21,55 @@ export function fanSlot(i: number, n: number, hw: number, hh: number): FanSlot {
   return { x: off * step, y: -hh + w * 1.4 * (0.2 - 0.09 * arc * bend * bend), turn: -0.1 * arc * bend, w }
 }
 
+type Lane = { attacker: string; blockers: string[] }
+
 /**
- * Where the creatures of a two-player fight stand, in table coordinates turned into their owner's seat: one lane per
- * attacker, its blockers facing it across the middle.
+ * Where the creatures of a fight stand, turned into their owner's seat: halfway between the attacking seat and the one
+ * attacked, one lane per attacker with its blockers facing it. `seatOf` finds the seat of a player or a permanent.
  */
-export function fightSpots(combat: Game['combat'], seatOf: (id: string) => SeatPose | null): Map<string, { x: number; z: number; w: number; h: number }> {
+export function fightSpots(combat: Game['combat'], seatOf: (id: string) => SeatPose | null, reach = 16): Map<string, { x: number; z: number; w: number; h: number }> {
   const out = new Map<string, { x: number; z: number; w: number; h: number }>()
-  const lanes = combat.flatMap((g) => g.attackers.map((attacker, i) => ({ attacker, blockers: i ? [] : g.blockers })))
-  const wide = lanes.reduce((n, l) => n + Math.max(1, l.blockers.length), 0)
-  const room = Math.min(3.4, 16 / Math.max(1, wide))
-  const w = Math.min(2.1, room * 0.68)
-  const put = (id: string, x: number) => {
-    const p = seatOf(id)
-    if (!p) return
-    const z = Math.cos(p.angle) > 0 ? w * 0.78 : -w * 0.78
-    const dx = x - p.x
-    const dz = z - p.z
-    out.set(id, { x: dx * Math.cos(p.angle) - dz * Math.sin(p.angle), z: dx * Math.sin(p.angle) + dz * Math.cos(p.angle), w, h: w * 1.4 })
+  const sides = new Map<string, { from: SeatPose; to: SeatPose; lanes: Lane[] }>()
+  for (const g of combat) {
+    const to = seatOf(g.defenderId) ?? (g.blockers[0] ? seatOf(g.blockers[0]) : null)
+    g.attackers.forEach((attacker, i) => {
+      const from = seatOf(attacker)
+      if (!from || !to || from === to) return
+      const key = `${from.x},${from.z}|${to.x},${to.z}`
+      const side = sides.get(key) ?? { from, to, lanes: [] }
+      sides.set(key, side)
+      side.lanes.push({ attacker, blockers: i ? [] : g.blockers })
+    })
   }
-  let x = -(wide * room) / 2
-  for (const { attacker, blockers } of lanes) {
-    const slots = Math.max(1, blockers.length)
-    put(attacker, x + (slots * room) / 2)
-    blockers.forEach((b, i) => put(b, x + (i + 0.5) * room))
-    x += slots * room
+  for (const { from, to, lanes } of sides.values()) {
+    const far = Math.hypot(to.x - from.x, to.z - from.z)
+    // the way the attack goes, and the line the lanes stand along, always read from left to right or from far to near
+    const ax = (to.x - from.x) / far
+    const az = (to.z - from.z) / far
+    const flip = az > 0 || (az === 0 && ax < 0) ? -1 : 1
+    // two neighbors fight nearer the middle of the table, clear of a portrait and the piles; two in opposite corners on the
+    // side of the one attacked, clear of that
+    const beside = from.angle === to.angle
+    const across = !beside && from.x !== to.x
+    const mx = across && Math.abs(from.x + to.x) < 1 ? to.x * 0.45 : (from.x + to.x) / 2
+    const mz = ((from.z + to.z) / 2) * (beside ? 0.45 : 1)
+    const wide = lanes.reduce((n, l) => n + Math.max(1, l.blockers.length), 0)
+    const room = Math.min(3.4, reach / wide)
+    const w = Math.min(2.1, room * 0.68)
+    const put = (id: string, along: number, ahead: number) => {
+      const p = seatOf(id)
+      if (!p) return
+      const dx = mx - az * flip * along + ax * ahead - p.x
+      const dz = mz + ax * flip * along + az * ahead - p.z
+      out.set(id, { x: dx * Math.cos(p.angle) - dz * Math.sin(p.angle), z: dx * Math.sin(p.angle) + dz * Math.cos(p.angle), w, h: w * 1.4 })
+    }
+    let x = -(wide * room) / 2
+    for (const { attacker, blockers } of lanes) {
+      const slots = Math.max(1, blockers.length)
+      put(attacker, x + (slots * room) / 2, -w * 0.78)
+      blockers.forEach((b, i) => put(b, x + (i + 0.5) * room, w * 0.78))
+      x += slots * room
+    }
   }
   return out
 }

@@ -309,7 +309,7 @@ export function Beads({ counters, w, h }: { counters: Card['counters']; w: numbe
 }
 
 /** A player at the table: their picture in a ring of life, standing at the edge. It is also what you click to target them. */
-export function Portrait({ player, x, z, border, onClick }: { player: Player; x: number; z: number; border: string; onClick?: () => void }) {
+export function Portrait({ player, dealt, x, z, border, onClick }: { /** the most combat damage one commander has dealt them, of the 21 that kill */ dealt: number; player: Player; x: number; z: number; border: string; onClick?: () => void }) {
   const src = useSeatAvatar()(player)
   const invalidate = useThree((s) => s.invalidate)
   const cursor = useCursor()
@@ -321,7 +321,7 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
   useEffect(() => () => texture.dispose(), [texture])
   const { name, life, left } = player
   // poison, energy and the like, which the folded panel would show
-  const extra = player.counters.map((c) => `${c.count} ${c.name}`).join(' · ')
+  const extra = [...(dealt ? [`Cmdr ${dealt}/21`] : []), ...player.counters.map((c) => `${c.count} ${c.name}`)].join(' · ')
   useEffect(() => {
     let alive = true
     const img = new Image()
@@ -373,7 +373,7 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
       g.fillText(name, 256, 549, 440)
       if (extra) {
         box(0, 480, 76)
-        g.fillStyle = '#bfe58a'
+        g.fillStyle = dealt >= 18 ? '#ff8d8d' : dealt ? '#f3d68a' : '#bfe58a'
         g.font = '700 52px "Xm Text", sans-serif'
         g.fillText(extra, 256, 41, 450)
       }
@@ -384,7 +384,7 @@ export function Portrait({ player, x, z, border, onClick }: { player: Player; x:
     img.src = src
     paint()
     return () => void (alive = false)
-  }, [texture, src, name, life, left, extra, border, invalidate])
+  }, [texture, src, name, life, left, extra, dealt, border, invalidate])
   return (
     <group position={[x, 0, z]}>
       <mesh position-y={0.09} castShadow raycast={() => null}>

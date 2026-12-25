@@ -167,3 +167,28 @@ export const HourglassIcon = ({ size = 16 }: P) => (
     <path d="M6 5h12c0 2-3 4-6 6-3-2-6-4-6-6zM12 17c3 2 6 4 6 8H6c0-4 3-6 6-8z" fill="#ffffffb0" />
   </svg>
 )
+
+// ---- the camera of the 3D table ----
+export const SeatIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M7 4v9h10V4M5 13h14M7 13v7M17 13v7" />
+  </Icon>
+)
+export const AboveIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="4" y="13" width="16" height="7" rx="1.5" />
+    <path d="M12 3v7M9 7.500l3 3 3-3" />
+  </Icon>
+)
+export const PlayersIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="9" cy="8" r="3.500" />
+    <path d="M3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.800 3 5.500" />
+  </Icon>
+)
+export const OrbitIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M20 12a8 8 0 11-2.500-5.800M20 3v4h-4" />
+    <circle cx="12" cy="12" r="1.500" />
+  </Icon>
+)

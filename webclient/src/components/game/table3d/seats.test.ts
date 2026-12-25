@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame, turnPiles } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
@@ -132,5 +132,21 @@ describe('cardPose', () => {
 
   it('has no pose for a card the layout left out', () => {
     expect(cardPose(layoutSeat([], true), land('x'))).toBeNull()
+  })
+})
+
+describe('the piles of a seat across the table', () => {
+  it('peek out at the other end, and stay where they were', () => {
+    const cards = [...['a', 'b', 'c'].map((id) => ({ ...land(id), name: 'Forest' }) as Card), { ...land('host'), name: 'Mine' } as Card, { ...land('aura'), types: ['Enchantment'] } as Card]
+    cards[3].permanent!.attachments = ['aura']
+    cards[4].permanent!.attachedTo = 'host'
+    const before = layoutSeat(cards, false)
+    const after = turnPiles(before, cards)
+    const y = (l: typeof before, id: string) => l.placed.get(id)!.y
+    const pile = before.stacks.find((s) => s.ids.length === 3)!.ids
+    expect(y(before, pile[2])).toBeGreaterThan(y(before, pile[0]))
+    expect(y(after, pile[2])).toBe(y(before, pile[0]))
+    expect(y(after, pile[0])).toBe(y(before, pile[2]))
+    expect(Math.sign(y(after, 'aura') - y(after, 'host'))).toBe(-Math.sign(y(before, 'aura') - y(before, 'host')))
   })
 })

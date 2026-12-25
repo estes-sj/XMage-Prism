@@ -69,6 +69,29 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
   return { position: camera.position.clone(), target }
 }
 
+const KEPT = 'xmage.camera3d'
+/** where you left the camera, one place for each number of players: position, then target */
+export type Kept = [number, number, number, number, number, number]
+const all = (): Record<string, Kept> => {
+  try {
+    return JSON.parse(localStorage.getItem(KEPT) ?? '{}') ?? {}
+  } catch {
+    return {}
+  }
+}
+export function keptCamera(n: number): Kept | null {
+  const at = all()[n]
+  return Array.isArray(at) && at.length === 6 && at.every(Number.isFinite) ? at : null
+}
+export function keepCamera(n: number, at: Kept | null) {
+  const { [n]: _, ...rest } = all()
+  try {
+    localStorage.setItem(KEPT, JSON.stringify(at ? { ...rest, [n]: at.map((v) => Math.round(v * 100) / 100) } : rest))
+  } catch {
+    // a full or closed storage only means that the next game starts at your seat
+  }
+}
+
 /** Which side of the table a view looks from: an opponent's view from behind their seat, every other view from yours. */
 export function viewAngle(view: View, n: number): number {
   return view.kind === 'opponent' && n > 1 ? seatPose(1 + (view.index % (n - 1)), n).angle : 0
