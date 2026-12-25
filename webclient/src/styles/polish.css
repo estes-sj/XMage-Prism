@@ -2183,10 +2183,18 @@ kbd {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
+@media (max-width: 600px) {
+  .layout-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .layout-pick.arena-opt {
   width: auto;
   height: auto;
   display: grid;
+  align-content: start;
+  /* a long word does not make the picture wider than its button */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   padding: 6px;
   text-align: left;

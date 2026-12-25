@@ -1939,6 +1939,11 @@
   gap: 12px 20px;
   font-size: 15px;
 }
+@media (max-width: 600px) {
+  .acc-rows {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 .spanel .key-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
