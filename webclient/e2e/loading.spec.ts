@@ -195,3 +195,23 @@ test('a tip stays long enough to read, no key reaches the hidden table, and a bu
   await expect(page.locator('.seat.mine')).toBeVisible({ timeout: 2000 })
   await expect(page.getByTestId('shortcuts')).toHaveCount(0)
 })
+
+for (const size of [{ width: 1360, height: 860 }, { width: 674, height: 512 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test(`the deck's art waits above the words of the tip, not over them, at ${size.width} by ${size.height}`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true } })))
+    await login(page, uniqueName('lift'))
+    await page.getByRole('button', { name: /Load: Mono red/ }).click()
+    await newDuel(page)
+    await expect(page.locator('.ps-deck .ps-art')).toBeAttached({ timeout: 30_000 })
+    await page.setViewportSize(size)
+    await page.getByTestId('create-table').click()
+    await expect(page.getByTestId('load-tip')).toBeVisible({ timeout: 60_000 })
+    const art = page.locator('.deck-lift')
+    const gap = async () => (await page.locator('.loading-label').boundingBox())!.y - (await art.boundingBox().then((b) => b!.y + b!.height))
+    await expect.poll(gap, { timeout: 3000 }).toBeGreaterThanOrEqual(0)
+    await expect(page.locator('.deal-shuffle')).toBeHidden()
+    // and it still flies on once the table opens
+    await page.getByTestId('load-go').click()
+    await expect(art).toHaveCount(0, { timeout: 15_000 })
+  })
+}
