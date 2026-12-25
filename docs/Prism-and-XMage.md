@@ -17,7 +17,7 @@ These parts come from XMage, by the magefree community, under the MIT license:
 - The computer players Mad and Monte Carlo.
 - Tables, matches and accounts.
 - The deck formats and the legality checks.
-- The original sounds, avatars and backgrounds. The ten rooms are Prism's own, with models and textures from
+- The original sounds, avatars and backgrounds. The fifteen rooms are Prism's own, with models and textures from
   [Poly Haven](https://polyhaven.com) (CC0).
 
 The `mage/` folder is upstream XMage, a git submodule pinned to one commit. Its code is unchanged in git. The Swing

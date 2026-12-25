@@ -3,7 +3,7 @@ import { finishSetup } from '../../lib/accountSettings'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
+import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { TablePreview } from '../settings/TablePreview'
 import { BoardSection, GameSection, MotionSoundSection, StepsSection } from '../settings/Sections'
 import { Pill, viewSwap } from '../../lib/viewSwap'
@@ -75,13 +75,18 @@ function LookStep() {
           </div>
         </Panel>
         <Panel title="Battlefield" wide>
-          <div className="setup-arenas">
-            {ARENAS.map((a) => (
-              <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
-                <span>{a.name}</span>
-              </button>
-            ))}
-          </div>
+          {ARENA_GROUPS.map((group) => (
+            <div key={group.name} className="arena-group" role="group" aria-label={group.name}>
+              <h4>{group.name}</h4>
+              <div className="setup-arenas">
+                {group.list.map((a) => (
+                  <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                    <span>{a.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </Panel>
     </div>
   )

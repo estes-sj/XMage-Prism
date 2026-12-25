@@ -10,7 +10,7 @@ import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
-import { ARENAS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
+import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { canNotify, canVibrate } from '../../lib/alerts'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 
@@ -411,13 +411,18 @@ export function LookSection() {
           </div>
           <div className="pick-field">
             <span>Arena</span>
-            <div className="arena-grid">
-              {ARENAS.map((a) => (
-                <button key={a.id} className={`arena-opt ${ui.arena === a.id ? 'on' : ''}`} title={a.name} aria-label={a.name} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
-                  <small>{a.name}</small>
-                </button>
-              ))}
-            </div>
+            {ARENA_GROUPS.map((group) => (
+              <div key={group.name} className="arena-group" role="group" aria-label={group.name}>
+                <h4>{group.name}{group.note && <small>{group.note}</small>}</h4>
+                <div className="arena-grid">
+                  {group.list.map((a) => (
+                    <button key={a.id} className={`arena-opt ${ui.arena === a.id ? 'on' : ''}`} title={a.name} aria-label={a.name} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                      <small>{a.name}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
           <div className="pick-field">
             <span>Your avatar</span>

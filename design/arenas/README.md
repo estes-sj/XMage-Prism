@@ -1,8 +1,7 @@
 # Arenas
 
-Ten rooms built and lit in Blender by script: `manor`, `foundry`, `grove`, `icehall`, `lavahall`, `skytemple`, `library`, `sunken`,
-`graveyard`, `desert`. `kit.py`
-has the walls, materials, lights and the saving; each room is one file. The models and textures are from Poly Haven (CC0).
+Fifteen rooms built and lit in Blender by script: `manor`, `foundry`, `grove`, `icehall`, `lavahall`, `skytemple`, `library`, `sunken`,
+`graveyard`, `desert`, `blackspire`, `winterhold`, `hoard`, `tavern`, `sanctum`. `kit.py` has the walls, materials, lights and the saving; each room is one file. The models and textures are from Poly Haven (CC0).
 
 A room is saved in `webclient/public/arenas/` as
 
