@@ -19,7 +19,8 @@ export interface HandFilter {
 
 interface UiStore {
   handFilter: HandFilter
-  handWindow: boolean
+  /** 0 closed; each opening counts up, so opening it again brings a folded window back */
+  handWindow: number
   /** the Peek and open hand view: the whole hand is up, and how far it and the action bar rose (px) */
   handOpen: boolean
   handLift: number
@@ -104,11 +105,11 @@ export const useUi = create<UiStore>((set) => ({
   repeatStopped: null,
   stopChain: () => set({ resolveUntil: null, repeatTarget: null, repeatStopped: null }),
   handFilter: { playable: false, types: [], text: '' },
-  handWindow: false,
+  handWindow: 0,
   handOpen: false,
   handLift: 0,
   setHandFilter: (patch) => set((s) => ({ handFilter: { ...s.handFilter, ...patch } })),
-  setHandWindow: (handWindow) => set({ handWindow }),
+  setHandWindow: (open) => set((s) => ({ handWindow: open ? s.handWindow + 1 : 0 })),
   zone: null,
   settingsOpen: false,
   deckEditorOpen: false,

@@ -170,3 +170,17 @@ test('the replay bar on a phone: every button in the window with nothing over it
     expect.soft(covered, `${width}x${height}`).toEqual([])
   }
 })
+
+test('a hand folded into the top line opens again with a tap on the hand', async ({ page }) => {
+  await page.goto('/#/demo/board')
+  const fold = page.getByRole('button', { name: 'Fold to the title' })
+  await page.getByTestId('ph-fan').tap()
+  for (let i = 0; i < 2; i++) {
+    await fold.tap()
+    await expect(fold).toHaveCount(0)
+    await page.getByTestId('ph-fan').tap()
+    await expect(fold).toBeVisible()
+  }
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap()
+  await expect(page.getByTestId('hand-window')).toHaveCount(0)
+})
