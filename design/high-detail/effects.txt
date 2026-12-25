@@ -1,0 +1,130 @@
+# id | name | tone | size (L large, S small)
+== Combat
+attack | Attack | metal | S
+block | Block | metal | S
+hitCreature | A creature is hit | metal | L
+hitPlayer | A player is hit | metal | L
+hitFlying | A flying attack | holy | L
+hitDeadly | First strike and deathtouch | wild | L
+combat | An extra combat | metal | L
+danger | Deadly attack warning | fire | S
+goad | Goaded | fire | S
+ninja | A ninja slips in | dark | S
+prevent | Damage prevented | holy | S
+hold | Indestructible holds | metal | S
+regen | Regenerate | wild | S
+sacrifice | Sacrifice | dark | S
+== Spells
+castW | Casting white | holy | S
+castU | Casting blue | ice | S
+castB | Casting black | dark | S
+castR | Casting red | fire | S
+castG | Casting green | wild | S
+burn | Fire damage | fire | L
+ice | Ice damage | ice | L
+thorns | Thorn damage | wild | L
+shadow | Shadow damage | dark | L
+light | Light damage | holy | L
+destroy | Destroy | dark | L
+pump | Pump | wild | S
+fight | Fight | metal | L
+fizzle | A spell fizzles | calm | S
+drawSpell | Card draw spell | ice | S
+wheel | Wheel | magic | L
+cascade | Cascade | magic | L
+wave | Board wipe: flood | ice | L
+graveCast | Cast from the graveyard | dark | S
+portal | Cast from exile | magic | S
+suspend | Suspend | magic | S
+convoke | Convoke | wild | S
+target | Targeted | magic | S
+copy | Copy | magic | S
+== Arrivals
+beast | A beast arrives | wild | L
+elf | An elf arrives | wild | L
+goblin | A goblin arrives | fire | L
+wizard | A wizard arrives | magic | L
+spirit | A spirit arrives | ice | L
+undead | The undead arrive | dark | L
+sea | A sea creature arrives | ice | L
+machine | A machine arrives | metal | L
+eldrazi | An Eldrazi arrives | dark | L
+walker | A planeswalker arrives | magic | L
+auraChain | A binding aura | magic | L
+auraWild | A strengthening aura | wild | L
+auraWings | A flying aura | holy | L
+tokens | Tokens | magic | S
+glint | Treasure | holy | S
+cloak | A face-down card | dark | S
+== Permanents
+counters | +1/+1 counters | wild | S
+weaken | -1/-1 counters | dark | S
+loyalty | Loyalty | magic | S
+grow | Grows | wild | S
+shrink | Shrinks | dark | S
+wake | Ready to attack | holy | S
+asleep | Stays tapped | ice | S
+stun | Stunned | ice | S
+equip | Equip | metal | S
+falloff | Equipment falls off | metal | S
+crew | Crew | metal | S
+station | Station | magic | S
+turnOver | Transform | magic | S
+animate | A land comes alive | wild | S
+become | Becomes another card | magic | S
+blink | Blink | holy | S
+phaseOut | Phases out | ice | S
+phaseIn | Phases in | ice | S
+level | Level up | holy | S
+saga | Saga chapter | holy | S
+door | A room opens | magic | S
+explore | Explore | wild | S
+mark | Suspected | dark | S
+chosen | A choice is made | magic | S
+prolif | Proliferate | wild | L
+== Cards and zones
+mana | Mana | magic | S
+untap | Untap | calm | S
+draw | Draw | calm | S
+discard | Discard | dark | S
+mill | Mill | dark | S
+shuffle | Shuffle | calm | S
+scry | Scry | ice | S
+dig | Look at the top cards | ice | S
+tutor | Search the library | magic | S
+reveal | Reveal | holy | S
+impulse | Exile and may play | fire | S
+cycle | Cycling | magic | S
+bounce | Return to hand | ice | S
+tuck | Into the library | ice | S
+regrow | Back from the graveyard | wild | S
+graveExiled | Graveyard exiled | dark | S
+graveLibrary | Graveyard shuffled in | calm | S
+handLibrary | Hand into the library | calm | S
+handExile | Card exiled from hand | magic | S
+thin | Library running low | dark | S
+home | Commander returns | holy | S
+== Players and turns
+lifeUp | Gain life | holy | S
+lifeDown | Lose life | fire | S
+drain | Drain | dark | S
+low | Low life | fire | L
+cmd | Commander damage | fire | L
+rad | Rad counters | wild | S
+monarch | The monarch | holy | L
+initiative | The initiative | metal | L
+ring | The Ring tempts you | fire | L
+room | Dungeon room | magic | S
+emblem | Emblem | holy | L
+blessing | City's blessing | holy | L
+speed | Max speed | fire | S
+night | Night falls | ice | L
+extra | Extra turn | magic | L
+skip | Turn skipped | calm | S
+rewind | Rewind | magic | S
+myTurn | Your turn | holy | S
+vote | Vote | holy | S
+solved | Case solved | holy | S
+out | A player is out | dark | L
+poison | Lost to poison | wild | L
+decked | Lost to an empty library | dark | L

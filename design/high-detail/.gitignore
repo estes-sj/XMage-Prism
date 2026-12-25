@@ -1,0 +1,11 @@
+cards/
+clips/out/
+clips/orig/
+clips/tmp-*/
+clips/cards.json
+meta/
+poster/
+shots/
+still/
+v/
+high-detail.*

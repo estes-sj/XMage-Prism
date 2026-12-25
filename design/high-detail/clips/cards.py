@@ -1,0 +1,11 @@
+import json,urllib.request,time
+N="""Goblin Guide|Llanowar Elves|Thragtusk|Snapcaster Mage|Mausoleum Wanderer|Colossal Dreadmaw|Grizzly Bears|Serra Angel|Hill Giant|Demonic Tutor|Opt|Consider|Chandra, Torch of Defiance|Liliana of the Veil|The Eldest Reborn|Treasure Map|Bottomless Pool // Locker Room|Lightning Bolt|Reckless Impulse|Faithless Looting|Raise Dead|Time Walk|Rift Bolt|Ancestral Vision|Ingenious Infiltrator|Lonely Sandbar|Stoke the Flames|Clone|Mishra's Factory|Drudge Skeletons|Bonesplitter|Cloudshift|Brainstorm|Force of Will|Goblin Ringleader|Glorybringer|Repeat Offender|Island|Mountain|Plains|Swamp|Forest|Krenko, Mob Boss|Merfolk Branchwalker|Frost Titan|Student of Warfare|Slip Out the Back|Thespian's Stage|Tragic Slip|Grapeshot|Dawnsire, Sunstar Dreadnought|Atraxa, Praetors' Voice|Nimble Obstructionist|Sol Ring|Counterspell|Wrath of God|Inferno Titan|Zombie Master|Wall of Omens|Shivan Dragon|Kraken Hatchling|Steel Overseer|Emrakul, the Promised End|Pacifism|Rancor|Spectral Flight|Fireball|Giant Growth|Lava Axe|Raise the Alarm|Mind Rot|Vampire Nighthawk|Smuggler's Copter|Bloodbraid Elf|Platinum Angel|Frost Breath|Doom Blade|Rampant Growth""".split('|')
+out={}
+for i in range(0,len(N),70):
+    r=urllib.request.Request('https://api.scryfall.com/cards/collection',json.dumps({'identifiers':[{'name':n.split(' // ')[0]} for n in N[i:i+70]]}).encode(),{'Content-Type':'application/json','User-Agent':'clip-tool/1.0','Accept':'application/json'})
+    d=json.load(urllib.request.urlopen(r,timeout=20)); print('missing',d['not_found'])
+    for c in d['data']:
+        f=c.get('card_faces',[c])[0]; t=c['type_line'].split(' // ')[0].split(' — ')
+        sup=[x for x in t[0].split() if x in('Basic','Legendary','Snow')]
+        out[c['name'].split(' // ')[0]]=dict(name=c['name'].split(' // ')[0],setCode=c['set'].upper(),number=c['collector_number'],types=[x for x in t[0].split() if x not in sup],supertypes=sup,subtypes=t[1].split() if len(t)>1 else [],colors=c.get('colors',f.get('colors',[])),power=f.get('power',''),toughness=f.get('toughness',''),manaCost=f.get('mana_cost',''),rules=f.get('oracle_text','').split('\n'))
+json.dump(out,open('cards.json','w')); print(len(out))
