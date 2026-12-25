@@ -456,7 +456,8 @@ export function Portrait({ player, dealt, x, z, border, onClick }: { /** the mos
 }
 
 function StackCard({ card, i, n }: { card: Card; i: number; n: number }) {
-  const texture = useCardTexture(card)
+  // an ability shows the card it comes from
+  const texture = useCardTexture(card.source ?? card)
   const W = 1.9
   const over = (on: boolean) => useHover.getState().setHover(on ? card.id : null)
   // the entry that resolves next hangs in front
