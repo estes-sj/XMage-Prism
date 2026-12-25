@@ -24,6 +24,8 @@ describe('soundFor', () => {
     expect(laterSoundsFor(life(-1, 4, true, true))).toEqual([])
     expect(laterSoundsFor(life(-3, 5, false, true))).toEqual([])
     expect(laterSoundsFor(life(3, 8, true))).toEqual([])
+    // the red glow brings its own
+    expect(laterSoundsFor(life(-3, 5, true, true), true)).toEqual([])
   })
 
   it('leaves combat hits to the animation, which sounds them at each impact', () => {

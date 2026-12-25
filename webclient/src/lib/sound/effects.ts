@@ -177,6 +177,25 @@ const SOUNDS = {
     const l = lp()
     put(0.5, 0.7, 0, (u) => Math.sin(TAU * (120 * Math.exp(-u * 12) + 70) * u) * Math.exp(-u * 14) * 1.5 + l(nz(), 700) * Math.exp(-u * 60) * 1.4)
   }],
+  // moments and creature types chosen by ear from a list, see fx/signs.ts and fx/arrivals.ts
+  ring: [2.8,() => {air(0,0.7,300,(k) => 700+1500*k,rise,0.6);bar(0.72,196,0.5,1.3,1);bar(0.73,294,0.25,1.6,1,0.3);bar(1.02,196,0.16,3,1,-0.3);choir(0.75,1.9,[N.D3,N.Eb3],{form:OO,v:0.16,att:0.5,bend:-0.06});air(0.9,1.6,900,2600,arch,0.35);grains(1,1.2,30,500,1700,120,0.18)}],
+  scry: [2.2,() => {air(0,1.1,300,(k) => 500+900*k,arch,0.35);bar(0.12,1046.5,0.16,2.4,0,-0.3);bar(0.34,N.G5*2,0.12,2.6,0,0.3);swell(0.15,1.6,[N.C4,N.G4],{hz:800,att:0.6,rel:0.8,v:0.1});air(1.25,0.22,500,2600,fall(2),0.8,0.4);air(1.5,0.25,300,1700,fall(2),0.8,0.4)}],
+  steal: [2.2,() => {swell(0,1.15,[N.C3,N.Eb3],{hz:900,att:0.8,rel:0.08,v:0.3,bend:0.35});for(let i=0;i<6;i++)pluck(0.1+i*0.09,[N.C3,N.Eb3,N.G3,N.Ab3,N.C4,N.D4][i],0.3,0.7,0.3,0.8-i*0.25);drum(1.15,72,1,0.6);bar(1.15,155,0.35,2.5,1);brass(1.17,0.6,[N.C3,N.G3],{rel:0.45,v:0.18})}],
+  ultimate: [3.2,() => {air(0,0.95,150,(k) => 400+3000*k*k,rise,1.5);swell(0,1,[N.D2,N.A2,N.D3],{hz:900,att:0.9,rel:0.06,v:0.35,bend:0.06});sub(0.95,120,26,1.6,1.1);drum(0.95,56,1,1.1);brass(0.97,1.3,[N.D3,N.A3,N.D4],{rel:0.8,v:0.24});choir(0.95,2.1,[N.D4,N.A4,N.D5],{att:0.12,v:0.13});grains(1,1.4,40,600,2300,80,0.12)}],
+  low: [2.6,() => {for (const a of [0.2, 1.25]){sub(a,62,34,0.3,0.9);sub(a+0.24,54,32,0.28,0.6)}swell(0.1,2.4,[N.C2,69.3],{hz:260,att:0.8,rel:1.2,v:0.28})}],
+  extra: [2.6,() => {for(let i=0;i<9;i++)bar(0.08+i*0.12*(1-i*0.045),1200-i*40,0.12,26,0,i%2?0.4:-0.4);air(0.1,0.95,300,(k) => 2600-2000*k,arch,0.6);bar(1.15,N.G3,0.5,1.1,1);bar(1.17,N.D4,0.28,1.3,1,0.3);bar(1.55,N.G4,0.2,1.6,1,-0.3)}],
+  dawn: [2.6,() => {swell(0,2.3,[N.F3,N.C4,N.F3*2.5],{hz:1300,att:1.1,rel:1,v:0.13});[N.F3*2,N.A4,N.C4*2,N.F3*4].forEach((f, i) => pluck(0.5+i*0.17,f,0.2,1.5,0.85,i/2-0.8));for(let i=0;i<3;i++){let q=0;put(1.35+i*0.16,0.1,0.5, (u) => {q+=(1900+500*Math.sin(u*70)+i*150)/SR;return Math.sin(TAU*q)*Math.sin(Math.PI*u/0.1)*0.05})}}],
+  cmd: [1.5,() => {air(0,0.35,300,(k) => 700+2300*k,rise,0.9,-0.3);bar(0.35,415,0.4,3.2,1);bar(0.36,622,0.2,4,1,0.3);drum(0.35,82,0.8,0.45);brass(0.4,0.6,[N.D3,N.Ab3],{rel:0.45,v:0.13})}],
+  prolif: [2,() => {[N.D4,N.E4,N.A4,N.D5].forEach((f, i) => {pluck(0.1+i*0.24,f,0.42,1.1,0.7,i/1.8-0.8);bar(0.1+i*0.24,f*2,0.09,7,0,i/1.8-0.8);air(0.08+i*0.24,0.3,300,1500,arch,0.3,i/1.8-0.8)});swell(0.1,1.6,[N.D3,N.A3],{hz:700,att:0.9,rel:0.6,v:0.13})}],
+  storm: [3,() => {air(0,2.7,60,(k) => 400+500*k,arch,1.2);sub(0.1,48,30,1.2,0.6);for(let i=0;i<5;i++){const a=0.6+i*0.3;air(a-0.03,0.05,1200,4000,fall(1),2,i/2.5-0.8);air(a,0.35,300,2600,fall(3),0.8,i/2.5-0.8);bar(a,[N.D3,N.F3,N.G3,N.A3,N.D4][i],0.3,5,1,i/2.5-0.8);drum(a,70+i*9,0.4+i*0.12,0.35)}sub(1.82,90,28,1.1,0.9)}],
+  station: [3,() => {let ph=0;put(0,2.9,0, (u) => {const f=38+62*Math.min(1,u/1.5)**2;ph+=f/SR;return Math.tanh((Math.sin(TAU*ph)+0.5*Math.sin(TAU*ph*2)+0.25*Math.sin(TAU*ph*3))*1.3)*0.32*Math.min(1,u*3)*Math.min(1,(2.9-u)*1.4)});for(let i=0;i<6;i++)bar(0.15+i*0.22,[N.D4,N.E4,N.G4,N.A4,N.B4,N.D5][i],0.14,7,0,i/3-0.8);drum(1.55,62,0.9,0.8);swell(1.5,1.4,[N.G3,N.D4,N.G4],{hz:1500,att:0.1,rel:1,v:0.16});air(1.5,1.2,120,900,fall(1.2),0.9)}],
+  beast: [2.4,() => {[0.1,0.42,0.74].forEach((a, i) => {drum(a,60-i*4,0.55+i*0.2,0.35,0.7-i*0.35);air(a,0.18,80,600,fall(2),0.8)});sub(1,95,26,0.9,1.1);drum(1,50,1,0.7);growl(1.02,1.1,88,0.85,[460,980,2100],-0.35);grains(1,0.7,34,150,800,70,0.3)}],
+  goblin: [2,() => {air(0.05,0.85,1500,4200,() => 0.5+0.5*Math.random(),0.45,-0.2);for(let i=0;i<4;i++){let q=0;put(0.12+i*0.17,0.09,i/3-0.6, (u) => {q+=(420+i*60+1500*u)/SR;return Math.tanh(Math.sin(TAU*q)*2)*Math.sin(Math.PI*u/0.09)*0.13})}sub(0.95,150,38,0.5,1.1);air(0.95,0.6,150,(k) => 3200*(1-k)+300,fall(2.4),1.6);grains(1,0.7,26,400,1900,110,0.3)}],
+  elf: [2.2,() => {air(0.05,1.5,500,(k) => 1300+1200*Math.sin(Math.PI*k),arch,0.5);[N.G3,N.B3,N.D4,N.G4,N.B4].forEach((f, i) => bar(0.15+i*0.15,f,0.38,5,0,i/2.5-0.8));grains(0.1,1,34,140,520,60,0.2,() => 1);swell(0.7,1.3,[N.G3,N.D4],{hz:900,att:0.3,rel:0.8,v:0.12});drum(0.95,120,0.35,0.2)}],
+  wizard: [2.3,() => {air(0,0.95,400,(k) => 700+2300*k,rise,0.6);for(let i=0;i<10;i++)pluck(0.06+i*0.085,[N.A3,N.C4,N.E4,N.G4,N.A4,N.C4*2,N.E5,N.G5,N.E5*1.334,N.A4*2.5][i],0.2,1.3,0.75,Math.sin(i*1.3)*0.8);bar(0.95,N.A3,0.4,1.6,1);bar(0.96,N.E4,0.25,1.8,1,0.4);choir(0.95,1.2,[N.A3,N.E4],{att:0.08,v:0.08})}],
+  spirit: [2.6,() => {choir(0,2.4,[N.A3,N.E4],{form:OO,v:0.15,att:0.9,rel:1.1,bend:0.05});choir(0.5,1.9,[N.C4],{form:OO,v:0.1,att:0.6,rel:1,vib:0.012});air(0.1,2,500,(k) => 900+800*Math.sin(Math.PI*k),arch,0.5);bar(1.1,N.E5,0.1,1.8,0,0.4)}],
+  riffle: [1.9,() => {for(let i=0,a=0.1;i<16;i++){air(a,0.045,700,2900-i*60,fall(2),0.8-i*0.02,0.3);a+=0.03+0.09*(i/16)**2.4}drum(1.02,170,0.35,0.12);bar(1.05,N.D5,0.2,2.6,0);air(1.3,0.35,300,1900,arch,0.6,-0.2)}],
+  sleep: [1.6,() => {swell(0,1.5,[N.G2,N.D3],{hz:420,att:0.35,rel:0.9,v:0.3,bend:-0.12});drum(0.42,72,0.4,0.4)}],
   vicDrums: [5, () => { const b = 0.23; [0, 1, 1.5, 2, 3, 3.5, 4, 5, 5.5, 6, 6.5, 7, 7.25, 7.5, 7.75].forEach((a, i) => drum(a * b * 1.2, i % 3 ? 86 : 58, 0.55 + i * 0.025, 0.7, i % 2 ? 0.45 : -0.45)); const e = 8 * b * 1.2; for (let i = 0; i < 3; i++) drum(e, 48 + i * 11, 0.85, 1.6, i * 0.5 - 0.5); swell(0.9, e - 0.9, [N.D3, N.A3], { hz: 1000, att: 1.2, rel: 0.05, v: 0.3 }); brass(e, 2, [N.D2, N.D3, N.A3, N.D4, 370], { rel: 1.3, v: 0.22 }); brass(e + 0.02, 0.5, [N.D5], { v: 0.15 }); choir(e, 2.1, [N.D4, 370, N.A4], { att: 0.06, rel: 1.4, v: 0.14 }); air(e, 1.6, 200, 3000, fall(2), 0.8) }],
   defCello: [5.8, () => { [[0, 1.05, N.G3], [0.95, 0.75, N.F3], [1.6, 0.75, N.Eb3], [2.25, 1.1, N.D3], [3.2, 2.5, N.C3]].forEach(([a, l, f]) => swell(a, l, [f], { hz: 1050, att: 0.16, rel: 0.4, v: 0.42, vib: 0.006 })); swell(1.5, 4, [N.C2, N.G2], { hz: 420, att: 1.4, rel: 2, v: 0.3 }); swell(3.2, 2.5, [N.Eb3, N.G3], { hz: 700, att: 0.7, rel: 1.6, v: 0.14 }); drum(3.2, 52, 0.5, 1.6); air(3.4, 2.2, 300, 1300, arch, 0.22) }],
   start: [3.6, () => { drum(0, 60, 0.7, 1.1, -0.3); drum(0.45, 60, 0.75, 1.1, 0.3); drum(0.9, 66, 0.85, 1.1); for (let i = 0; i < 10; i++) drum(1.05 + i * 0.03, 78, 0.12 + i * 0.04, 0.2, i / 5 - 1); drum(1.4, 52, 1, 1.5); brass(1.4, 0.5, [N.D3, N.A3]); brass(1.85, 1.4, [N.D3, N.A3, N.D4], { rel: 0.9 }); swell(0.3, 3, [N.D2, N.A2], { hz: 520, att: 1, rel: 1.2, v: 0.3 }) }],
@@ -187,8 +206,11 @@ export const EFFECT_SOUNDS = Object.keys(SOUNDS) as EffectSound[]
 
 /** the loudness of the loudest 60 ms, like the table's sounds */
 const LOUD = 0.17
-/** abilities trigger often, so theirs is quieter */
-const LOUDNESS: Partial<Record<EffectSound, number>> = { trigger: 0.14 }
+/** what comes often is quieter: abilities that trigger, creatures arriving in character, cards that stay tapped */
+const LOUDNESS: Partial<Record<EffectSound, number>> = {
+  trigger: 0.14, scry: 0.09, dawn: 0.11, prolif: 0.13, low: 0.15, extra: 0.13, riffle: 0.1, sleep: 0.08,
+  dragon: 0.1, angel: 0.1, undead: 0.1, sea: 0.1, golem: 0.1, eldrazi: 0.1, beast: 0.1, goblin: 0.095, elf: 0.07, wizard: 0.075, spirit: 0.055,
+}
 
 export function renderEffect(key: EffectSound): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const [seconds, make] = SOUNDS[key]

@@ -10,6 +10,7 @@ import { planWipe, type WipePlan } from '../../components/game/fx/table'
 import { cardAt, cardEl, in3d, openedAt, pictureOf, playerAt, spotOf, stackAt, type Spot } from '../../components/game/fx/where'
 import { played } from '../../components/game/fx/runner'
 import { imageCandidates } from '../../images/resolver'
+import { useStore } from '../../state/store'
 
 /** an event with where its card was on screen before the update was drawn, for flights that start there */
 export interface Fx {
@@ -185,6 +186,14 @@ function describe(e: FxEvent): string {
       return `cascade ${e.cards.length}`
     case 'lost':
       return `lost ${e.how}`
+    case 'ultimate':
+      return `ultimate ${e.card.name}`
+    case 'proliferate':
+      return `proliferate ${e.ids.length}`
+    case 'storm':
+      return `storm ${e.copies}`
+    case 'station':
+      return `station ${e.to}/${e.goal}`
   }
 }
 
@@ -219,6 +228,11 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
       return el ? [{ spot: spotOf(el.getBoundingClientRect()), img: pictureOf(el) }] : []
     })
     return { cards }
+  }
+  if (event.kind === 'ultimate') return { spot: cardAt(event.id) ?? undefined, img: in3d() ? pictureFor(event.card) : pictureOf(cardEl(event.id)) }
+  if (event.kind === 'storm') {
+    const spell = useStore.getState().game?.state?.stack.find((c) => c.name === event.name && !c.ability)
+    return { img: pictureFor(spell ?? null) }
   }
   if ((event.kind === 'leave' && (event.to === 'exile' || event.to === 'hand' || event.to === 'command' || !!event.card.token || !!event.cause || !!event.sacrificed)) || event.kind === 'transform') {
     const spot = cardAt(event.id)

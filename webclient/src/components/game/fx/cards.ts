@@ -362,40 +362,6 @@ export const gleamBeat = (id: string, delay: number): Beat => ({
   },
 })
 
-/** frost creeps in from the edges of permanents that stayed tapped; the card keeps a rim of it until it untaps */
-export function frostBeat(ids: string[]): Beat {
-  const shown = ids.slice(0, 12)
-  return {
-    name: `frost ${ids.length}`,
-    dur: 1.3,
-    draw(g, t) {
-      for (const id of shown) {
-        const b = cardAt(id)
-        if (!b) continue
-        const u = pr(t, 0, 1)
-        const rnd = seeded(hash(id))
-        inside(g, b, () => {
-          g.strokeStyle = '#d9f1ff'
-          g.lineWidth = 1.2
-          g.globalAlpha = Math.min(1, u * 4) * fadeOut(t, 0.9, 1.3)
-          for (let i = 0; i < 26; i++) {
-            const side = i % 4
-            const s = rnd() - 0.5
-            const x = b.x + (side < 2 ? s * b.w : (side - 2.5) * b.w)
-            const y = b.y + (side < 2 ? (side - 0.5) * b.h : s * b.h)
-            const a = Math.atan2(b.y - y, b.x - x) + (rnd() - 0.5) * 0.9
-            const l = b.w * (0.12 + 0.2 * rnd()) * eOut(u)
-            g.beginPath()
-            g.moveTo(x, y)
-            g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l)
-            g.stroke()
-          }
-        })
-      }
-    },
-  }
-}
-
 /** another turn for the same player: an hourglass turns over in the middle of the table */
 export function extraTurnBeat(label: string): Beat {
   return {

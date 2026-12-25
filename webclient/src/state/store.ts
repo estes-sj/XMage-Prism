@@ -4,7 +4,7 @@ import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
-import { diffGame, scryLine } from '../lib/fx/diff'
+import { diffGame, scryLine, stormLine } from '../lib/fx/diff'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
 import { useSettings } from '../lib/useSettings'
@@ -648,13 +648,15 @@ let reactionKey = 0
     setTimeout(() => updateGame((g) => (mine(g) ? { cardRolls: g.cardRolls?.filter((t) => !ids.has(t.id)) } : {})), CARD_ROLL_MS)
   }
 
-  /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil */
+  /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil, a storm */
   function gameLine(line: string) {
     showCardRoll(line)
     const g = get().game
     if (!g?.state || g.replay) return
     const scry = scryLine(line, g.state.players)
     if (scry) useFx.getState().push([scry])
+    const storm = stormLine(line)
+    if (storm) useFx.getState().push([storm])
     if (!/'s library is shuffled/.test(line)) return
     playKey('shuffle')
     const text = line.replace(/<[^>]*>/g, '')

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import block from '../../fixtures/block.json'
 import type { Card, Game } from '../../protocol/messages'
-import { counteredHow, diffGame, elementOf, resolveLook, scryLine, wasCountered, type FxEvent } from './diff'
+import { counteredHow, diffGame, elementOf, resolveLook, scryLine, stormLine, wasCountered, type FxEvent } from './diff'
 
 const base = board.game as unknown as Game
 const clone = (g: Game): Game => structuredClone(g)
@@ -540,5 +540,46 @@ describe('effects with a character', () => {
   it('knows a fight and a wheel by their words', () => {
     expect(resolveLook(card({ types: ['Sorcery'], rules: ['Target creature you control fights target creature you do not control.'] }))).toMatchObject({ look: 'fight' })
     expect(resolveLook(card({ types: ['Sorcery'], rules: ['Each player discards their hand, then draws seven cards.'] }))).toMatchObject({ look: 'wheel' })
+  })
+})
+
+describe('ultimates, proliferate, storm and spacecraft', () => {
+  const thing = (over: Partial<Card>): Card => ({ ...base.hand[0], id: 'x', types: ['Artifact'], subtypes: [], rules: [], counters: [], zone: 'BATTLEFIELD', ...over }) as Card
+  const board = (mine: Card[], stack: Card[] = []): Game => {
+    const g = clone(base)
+    g.players.find((p) => p.you)!.battlefield = mine
+    g.stack = stack
+    return g
+  }
+  const find = (events: FxEvent[], kind: FxEvent['kind']) => events.find((e) => e.kind === kind)
+  const loyal = (count: number) => thing({ id: 'pw', types: ['Planeswalker'], counters: [{ name: 'loyalty', count }] })
+  const ability = (over: Partial<Card>) => thing({ id: 'a', ability: true, zone: 'STACK', ...over })
+
+  it('sees an ultimate, also when it takes the planeswalker with it, but not a small cost or damage', () => {
+    const using = [ability({ source: loyal(0) })]
+    expect(find(diffGame(board([loyal(8)]), board([loyal(1)], using)), 'ultimate')).toMatchObject({ id: 'pw' })
+    expect(find(diffGame(board([loyal(8)]), board([], using)), 'ultimate')).toMatchObject({ id: 'pw' })
+    expect(find(diffGame(board([loyal(8)]), board([loyal(5)], using)), 'ultimate')).toBeUndefined()
+    expect(find(diffGame(board([loyal(8)]), board([loyal(1)])), 'ultimate')).toBeUndefined()
+  })
+
+  it('sees the counters a proliferate adds, not those of another spell', () => {
+    const with1 = (count: number) => thing({ counters: [{ name: '+1/+1', count }] })
+    const from = (rule: string) => find(diffGame(board([with1(1)], [ability({ abilityRule: rule })]), board([with1(2)])), 'proliferate')
+    expect(from('{4}, {T}: Proliferate.')).toEqual({ kind: 'proliferate', ids: ['x'] })
+    expect(from('Put a +1/+1 counter on it.')).toBeUndefined()
+  })
+
+  it('counts a spacecraft up to its next level', () => {
+    const ship = (count: number) => thing({ subtypes: ['Spacecraft'], rules: ['Station', 'STATION 3+<br>Flying', 'STATION 8+<br>5/5'], counters: [{ name: 'charge', count }] })
+    const step = (a: number, b: number) => find(diffGame(board([ship(a)]), board([ship(b)])), 'station')
+    expect(step(0, 2)).toMatchObject({ from: 0, to: 2, goal: 3, ready: false })
+    expect(step(4, 9)).toMatchObject({ goal: 8, ready: true })
+    expect(step(9, 11)).toBeUndefined()
+  })
+
+  it('reads how often a storm spell copies itself', () => {
+    expect(stormLine('Storm: <font color="red">Grapeshot</font> [a1b] will be copied 3 times')).toEqual({ kind: 'storm', name: 'Grapeshot', copies: 3 })
+    expect(stormLine('Ann casts Grapeshot')).toBeNull()
   })
 })

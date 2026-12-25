@@ -128,7 +128,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
         </span>
       )}
       {rest.map((k) => k !== 'flying' && <span key={k} className={`rest-mark ${k}`} />)}
-      {frozen && <span className="frost-rim" title="Did not untap" />}
+      {frozen && <span className="asleep-rim" title="Did not untap" />}
       {showPt && (
         <span className={`pt-box ${perm && perm.damage > 0 ? 'damaged' : ''} ${ptShift(card)} ${ptFlash ? `bump ${ptFlash}` : ''}`} title="Power / toughness">
           {card.power}/{card.toughness}

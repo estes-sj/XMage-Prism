@@ -666,3 +666,18 @@ battlefield:Computer:Child of Night:1
 battlefield:Human:Ancient Ziggurat:1
 battlefield:Human:Mountain:3
 hand:Human:Lightning Strike:1
+
+// Effects with a picture of their own: proliferate, an ultimate, storm, a spacecraft and creature types (webclient/e2e/cheat-signs.spec.ts)
+[signs]
+battlefield:Human:Island:4
+battlefield:Human:Mountain:6
+battlefield:Human:Forest:5
+battlefield:Human:Contagion Clasp:1
+battlefield:Human:Nissa, Vital Force:1
+battlefield:Human:Galvanizing Sawship:1
+battlefield:Human:Hill Giant:1
+hand:Human:Opt:1
+hand:Human:Grapeshot:1
+hand:Human:Llanowar Elves:1
+hand:Human:Kalonian Tusker:1
+battlefield:Computer:Grizzly Bears:2

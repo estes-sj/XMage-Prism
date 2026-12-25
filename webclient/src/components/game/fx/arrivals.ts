@@ -1,9 +1,10 @@
 import type { Card } from '../../../protocol/messages'
 import { TAU, clamp, eBack, eIn, eIO, eOut, lerp, pr } from '../intro/kit'
-import type { Beat } from './runner'
+import { sparks, type Beat } from './runner'
 import { hash, ring } from './paint'
 import { burst, cracks, feather, fire, gear, hump, limb, many, puff, shaft, streak, wash, type P2 } from './pen'
 import { cardAt, squash, type Spot } from './where'
+import { calmOn } from '../../../lib/fx/useFx'
 
 /** Spells and permanents that announce themselves: a big spell charging, creatures arriving in character. */
 
@@ -47,7 +48,7 @@ export function chargeBeat(id: string, colors: string[], mana: number, at: Spot,
 }
 
 
-export type Character = 'dragon' | 'angel' | 'undead' | 'sea' | 'machine' | 'eldrazi' | 'portal' | 'aura-chain' | 'aura-wild' | 'aura-wings'
+export type Character = 'dragon' | 'angel' | 'undead' | 'sea' | 'machine' | 'eldrazi' | 'beast' | 'goblin' | 'elf' | 'spirit' | 'wizard' | 'portal' | 'aura-chain' | 'aura-wild' | 'aura-wings'
 
 const KINDS: [Character, RegExp][] = [
   ['eldrazi', /^Eldrazi$/],
@@ -56,6 +57,12 @@ const KINDS: [Character, RegExp][] = [
   ['undead', /^(Zombie|Skeleton|Vampire|Specter|Wraith|Lich|Shade|Horror|Demon)$/],
   ['sea', /^(Merfolk|Kraken|Leviathan|Serpent|Octopus|Fish|Whale|Turtle|Crab|Squid|Shark)$/],
   ['machine', /^(Golem|Construct|Myr|Robot|Thopter|Scarecrow|Juggernaut|Gnome|Assembly-Worker)$/],
+  ['beast', /^(Beast|Dinosaur)$/],
+  ['goblin', /^Goblin$/],
+  ['elf', /^(Elf|Druid|Treefolk)$/],
+  ['spirit', /^Spirit$/],
+  // last: many of the others are wizards too
+  ['wizard', /^(Wizard|Warlock)$/],
 ]
 
 /** how a permanent announces itself: by its creature type, a planeswalker through a portal, an aura by what it does */
@@ -309,6 +316,147 @@ const SCENES: Record<Character, Scene> = {
       g.restore()
     }
     burst(g, seed, on - 0.5, b.x, b.y, 36, ['#fff0b8', '#e9b84a'], { v: 430 * s, z: 5, life: 0.7 })
+  },
+  beast(g, t, L, b, s, seed, w) {
+    // footprints cross the table to where it lands, then claws rake the felt
+    const side = b.x > w / 2 ? 1 : -1
+    ;[0.1, 0.42, 0.74].forEach((a, i) => {
+      const u = t - a * L
+      if (u < 0) return
+      const x = b.x + side * lerp(300, 95, i / 2) * s
+      const y = b.y + (i % 2 ? 40 : -28) * s
+      g.save()
+      g.translate(x, y)
+      g.rotate(-side * 1.35)
+      g.globalAlpha = 0.7 * (1 - pr(t, L + 0.7, L + 1.3))
+      g.fillStyle = '#07130d'
+      g.beginPath()
+      g.ellipse(0, 14 * s, 26 * s, 20 * s, 0, 0, TAU)
+      for (const [px, py] of [[-32, -8], [-13, -27], [13, -27], [32, -8]]) {
+        g.moveTo((px + 11) * s, py * s)
+        g.arc(px * s, py * s, 11 * s, 0, TAU)
+      }
+      g.fill()
+      g.restore()
+      burst(g, seed + i, u, x, y, sparks(14), ['#8d7a55', '#c9b68a'], { v: 260 * s, z: 14 * s, dark: true })
+    })
+    burst(g, seed + 5, t - L, b.x, b.y + b.h * 0.4, sparks(40), ['#8d7a55', '#d6c79a', '#5c7a42'], { v: 560 * s, z: 16 * s, dark: true, w: b.w, dir: -1.57, arc: 3.6, grav: 140 * s })
+    for (let i = 0; i < 3; i++) {
+      const u = pr(t, L + 0.18 + i * 0.03, L + 0.4 + i * 0.03)
+      const o = (i - 1) * b.w * 0.28
+      if (u > 0) streak(g, [[b.x + b.w * 0.75 + o, b.y - b.h * 0.7], [lerp(b.x + b.w * 0.75, b.x + b.w * 0.09, u) + o, lerp(b.y - b.h * 0.7, b.y, u)], [lerp(b.x + b.w * 0.75, b.x - b.w * 0.7, u) + o, lerp(b.y - b.h * 0.7, b.y + b.h * 0.7, u)]], 9 * s, '#f4ffd2', 1 - pr(t, L + 0.45, L + 0.9))
+    }
+  },
+  goblin(g, t, L, b, s, seed, w) {
+    // a burning fuse hops in, and goes off as the card lands
+    if (t < L) {
+      const side = b.x > w / 2 ? 1 : -1
+      const k = pr(t, 0.05, L)
+      const x = lerp(b.x + side * 420 * s, b.x, k)
+      const y = b.y - b.h * 0.3 - 100 * s * Math.abs(Math.sin(k * Math.PI * 4)) * (1 - k * 0.5)
+      puff(g, x, y, (48 + 14 * Math.sin(t * 90)) * s, '#ffb347')
+      many(((t * 30) | 0) + 3, sparks(9), (r) => {
+        const a = r() * TAU
+        const d = (12 + r() * 46) * s
+        streak(g, [[x, y], [x + Math.cos(a) * d, y + Math.sin(a) * d]], 1.6, '#fff0b0', 0.9)
+      })
+      return
+    }
+    const u = t - L
+    burst(g, seed, u, b.x, b.y, sparks(30), ['#4b423a', '#6b5f52'], { v: 430 * s, z: 48 * s, life: 1.05, dark: true })
+    puff(g, b.x, b.y, 290 * s * eOut(pr(u, 0, 0.2)), '#ff9a3d', 0.8 * (1 - pr(u, 0, 0.4)))
+    burst(g, seed + 1, u, b.x, b.y, sparks(40), ['#ffe08a', '#ff7a1e'], { v: 800 * s, z: 9 * s, grav: 340 * s })
+    ring(g, b.x, b.y, 240 * s * eOut(pr(u, 0, 0.4)), 5, '#ffd08a', 1 - pr(u, 0, 0.4), squash())
+  },
+  elf(g, t, L, b, s, seed) {
+    // vines grow up round the card and let go in a drift of leaves
+    puff(g, b.x, b.y, 210 * s, '#7fd069', 0.4 * hump(pr(t, 0.1, L + 0.95)))
+    const k = eOut(pr(t, 0.05, L))
+    g.save()
+    g.globalAlpha = 1 - pr(t, L + 0.6, L + 1.15)
+    for (const side of [-1, 1])
+      for (const [x, y, a, bend, len] of [[0.68, 0.68, -1.39, -0.75, 320], [0.45, 0.71, -2.24, 1.9, 240], [0.84, 0.4, -1.74, -1.7, 270]])
+        limb(g, b.x + side * b.w * x, b.y + b.h * y, side > 0 ? a : -Math.PI - a, len * s, 11 * s, k, side * bend, '#4f8f3e', '#17330f')
+    g.restore()
+    many(seed, sparks(24), (r, i) => {
+      const u = t - L * 0.55 - r() * 0.7
+      const a = r() * TAU
+      if (u < 0 || u > 1.1) return
+      g.save()
+      g.translate(b.x + (Math.cos(a) * (70 + 170 * u) + Math.sin(u * 6 + i) * 16) * s, b.y + (Math.sin(a) * 85 - 28 + 100 * u) * s)
+      g.rotate(u * 5 + i)
+      g.globalAlpha = 1 - u / 1.1
+      g.fillStyle = i % 3 ? '#8ccf63' : '#e6d36a'
+      g.beginPath()
+      g.ellipse(0, 0, 11 * s, 5 * s, 0, 0, TAU)
+      g.fill()
+      g.restore()
+    })
+  },
+  spirit(g, t, L, b, s, seed) {
+    // pale doubles drift together out of the mist
+    const end = L + 1.5
+    many(seed, 20, (r, i) => {
+      const a = r() * TAU + t * 0.7 * (i % 2 ? 1 : -1)
+      const R = (65 + r() * 120) * s
+      puff(g, b.x + Math.cos(a) * R, b.y + 30 * s + Math.sin(a) * R * 0.62, (68 + r() * 50) * s, i % 3 ? '#5f8fa8' : '#9fd0dc', 0.28 * hump(pr(t, r() * 0.4, end)))
+    })
+    const k = eOut(pr(t, 0.2, L + 0.6))
+    const seen = hump(pr(t, 0.15, L + 0.7))
+    for (const d of [-0.3, 0.3, -0.14, 0.14]) {
+      g.save()
+      g.globalAlpha = (Math.abs(d) > 0.2 ? 0.25 : 0.4) * seen
+      g.fillStyle = '#d9f6ff'
+      g.beginPath()
+      g.roundRect(b.x + d * b.w * 2 * (1 - k) + Math.sin(t * 3 + d * 40) * 5 * s - b.w / 2, b.y - 14 * s * (1 - k) - b.h / 2, b.w, b.h, 6)
+      g.fill()
+      g.restore()
+    }
+    many(seed + 2, sparks(7), (r, i) => {
+      const u = pr(t, 0.2 + i * 0.12, L + 0.8 + i * 0.12)
+      if (u > 0 && u < 1) puff(g, b.x + ((r() - 0.5) * 240 + Math.sin(u * 7 + i) * 22) * s, b.y + (100 - 270 * u) * s, 12 * s, '#e4fbff', 0.9 * hump(u))
+    })
+  },
+  wizard(g, t, L, b, s, seed, w, h) {
+    // a circle of signs draws itself, and the card stands in it
+    const k = eOut(pr(t, 0, L * 0.85))
+    const off = 1 - pr(t, L + 0.45, L + 1.05)
+    if (!calmOn()) wash(g, w, h, 0.2 * k * off)
+    puff(g, b.x, b.y, 240 * s, '#4d9bff', 0.5 * k * off)
+    g.strokeStyle = '#bfe0ff'
+    for (const [size, corners, way, wide] of [[158, 6, 1, 2.6], [118, 3, -1.6, 2], [180, 0, 1, 1.4]]) {
+      const R = size * s
+      g.save()
+      g.translate(b.x, b.y)
+      g.scale(1, squash())
+      g.rotate(t * 0.9 * way)
+      g.globalAlpha = off
+      g.lineWidth = wide
+      g.beginPath()
+      g.arc(0, 0, R, 0, TAU * k)
+      g.stroke()
+      g.beginPath()
+      // six corners are two triangles
+      for (let c = 0; c < corners / 3; c++)
+        for (let i = 0; i <= 3 * k; i++) {
+          const a = ((c + (i * corners) / 3) / corners) * TAU
+          g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R)
+        }
+      g.stroke()
+      if (!corners)
+        for (let i = 0; i < 18 * k; i++) {
+          g.save()
+          g.rotate((i * TAU) / 18)
+          g.translate(R + 13 * s, 0)
+          g.beginPath()
+          many(i + 3, 3, (r) => g.lineTo((r() - 0.5) * 16 * s, (r() - 0.5) * 16 * s))
+          g.stroke()
+          g.restore()
+        }
+      g.restore()
+    }
+    ring(g, b.x, b.y, 300 * s * eOut(pr(t, L, L + 0.55)), 4, '#dcefff', t > L ? 1 - pr(t, L, L + 0.55) : 0, squash())
+    burst(g, seed, t - L, b.x, b.y, sparks(30), ['#dcefff', '#5aa6ff'], { v: 500 * s, z: 6 })
   },
   'aura-wild'(g, t, L, b, s, seed) {
     const on = t - L * 0.55

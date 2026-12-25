@@ -54,6 +54,7 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
     case 'crown':
       return 'impact_epic'
     case 'daynight':
+      // the sunrise brings its own
       return e.to === 'night' ? 'night' : null
     case 'cmdDamage':
     case 'shuffle':
@@ -65,11 +66,11 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
     case 'wake':
       return 'untap'
     case 'scry':
-      return 'scry'
+      return animated ? null : 'scry'
     case 'command':
       return null
     case 'control':
-      return 'card_land'
+      return animated ? null : 'card_land'
     case 'mill':
     case 'discard':
       return 'discard'
@@ -91,6 +92,10 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
       return 'indestructible'
     case 'size':
       return e.changes.some((c) => c.delta > 0) ? 'grow' : null
+    case 'ultimate':
+    case 'proliferate':
+    case 'storm':
+    case 'station':
     case 'crew':
     case 'cascade':
     case 'lost':
@@ -102,14 +107,17 @@ export function soundFor(e: FxEvent, animated: boolean): SoundKey | null {
   }
 }
 
+/** your life dropped to 5 or less; again only after it went back above 5 */
+export const fellLow = (e: FxEvent) => e.kind === 'life' && e.you && e.life <= 5 && e.life - e.delta > 5
+
 /** Sounds that follow an event a moment later, with their delay in ms: a hit landing, your heart racing. */
-export function laterSoundsFor(e: FxEvent): [SoundKey, number][] {
+export function laterSoundsFor(e: FxEvent, animated = false): [SoundKey, number][] {
   if (e.kind !== 'life' || e.delta >= 0) return []
   const out: [SoundKey, number][] = []
   // combat has its own hit sound, at each strike
   if (!e.combat) out.push(['projectile_impact', 120])
-  // once as your life drops to 5 or less; again only after it went back above 5
-  if (e.you && e.life <= 5 && e.life - e.delta > 5) out.push(['heartbeat', 350])
+  // the red glow brings its own heartbeat
+  if (!animated && fellLow(e)) out.push(['heartbeat', 350])
   return out
 }
 
@@ -128,6 +136,8 @@ export function playFx(events: FxEvent[], animated: boolean) {
   const keys = new Map<SoundKey, { ms: number; pan: number; level?: number }>()
   // loyalty lost to damage was not spent
   const fought = events.some((e) => e.kind === 'strike')
+  // these effects sound the counters themselves
+  const own = animated && { loyalty_down: events.some((e) => e.kind === 'ultimate'), counter: events.some((e) => e.kind === 'proliferate' || (e.kind === 'station' && e.ready)) }
   for (const e of events) {
     // a commander's first cast has its own theme in place of the voice
     if (e.kind === 'cast' && isEntrance(e)) {
@@ -135,13 +145,14 @@ export function playFx(events: FxEvent[], animated: boolean) {
       continue
     }
     const key = soundFor(e, animated)
+    if (own && own[key as keyof typeof own]) continue
     if (key && !(fought && key === 'loyalty_down')) keys.set(key, { ms: 0, pan: panOf(e) })
     const second = e.kind === 'cast' && !e.ability ? castVoices(e.card)[1] : undefined
     if (key && second) {
       keys.set(key, { ms: 0, pan: panOf(e), level: 0.8 })
       keys.set(second, { ms: 120, pan: panOf(e), level: 0.55 })
     }
-    for (const [later, ms] of laterSoundsFor(e)) if (!keys.has(later)) keys.set(later, { ms, pan: panOf(e) })
+    for (const [later, ms] of laterSoundsFor(e, animated)) if (!keys.has(later)) keys.set(later, { ms, pan: panOf(e) })
   }
   for (const [key, { ms, pan, level }] of keys) playKey(key, ms, pan, level)
 }

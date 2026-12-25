@@ -88,6 +88,14 @@ export type FxEvent =
   /** many permanents left at once (a board wipe): one event, so a full board still plays */
   /** a vehicle became a creature, crewed by those that tapped for it in this update */
   | { kind: 'crew'; id: string; by: string[] }
+  /** a planeswalker spent six loyalty or more on an ability: its ultimate. It may be gone with it */
+  | { kind: 'ultimate'; id: string; card: Card }
+  /** these permanents and players got more of their counters from a proliferate */
+  | { kind: 'proliferate'; ids: string[] }
+  /** a storm spell copies itself this many times (from the game log) */
+  | { kind: 'storm'; name: string; copies: number }
+  /** a card was stationed: its charge went `from` to `to` on the way to `goal`; `ready` when that reached it */
+  | { kind: 'station'; id: string; by: string[]; from: number; to: number; goal: number; ready: boolean }
   /** cards exiled off a library by cascade, in order: the last one is the spell found */
   | { kind: 'cascade'; playerId: string; cards: Card[] }
   /** a player lost by something other than life, as the log tells it */
@@ -161,6 +169,9 @@ export const WIPE_AT = 4
 /** in a combat damage step the dead fall one by one after the strikes, unless there are this many */
 const COMBAT_WIPE_AT = 12
 
+/** loyalty spent at once that makes an ability an ultimate */
+const ULTIMATE_AT = 6
+
 const DAMAGE_STEPS = new Set(['FIRST_COMBAT_DAMAGE', 'COMBAT_DAMAGE'])
 const EARLY_STEPS = new Set(['UNTAP', 'UPKEEP', 'DRAW'])
 
@@ -229,7 +240,18 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const face = (c: Card) => `${!!c.permanent?.transformed}${!!c.permanent?.flipped}`
     if (card.subtypes.includes('Vehicle') && card.types.includes('Creature') && !before.card.types.includes('Creature'))
       out.push({ kind: 'crew', id, by: player.battlefield.filter((c) => c.id !== id && c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped === false).map((c) => c.id) })
+    const charge = [countOf(before.card, 'charge'), countOf(card, 'charge')]
+    const goals = charge[1] > charge[0] ? card.rules.flatMap((r) => [...r.matchAll(/\bSTATION (\d+)\+/g)].map((m) => Number(m[1]))).sort((a, b) => a - b) : []
+    const goal = goals.find((n) => n > charge[0])
+    // charged past its last level there is nothing left to show
+    if (goal) out.push({ kind: 'station', id, by: player.battlefield.filter((c) => c.id !== id && c.permanent?.tapped && prevField.get(c.id)?.card.permanent?.tapped === false).map((c) => c.id), from: charge[0], to: charge[1], goal, ready: charge[1] >= goal })
     if (face(card) !== face(before.card) || (before.card.faceDown && !card.faceDown)) out.push({ kind: 'transform', id, card, playerId: player.id })
+  }
+
+  for (const [id, { card }] of prevField) {
+    if (!card.types.includes('Planeswalker')) continue
+    const spent = countOf(card, 'loyalty') - countOf(nextField.get(id)?.card, 'loyalty')
+    if (spent >= ULTIMATE_AT && next.stack.some((c) => c.source?.id === id)) out.push({ kind: 'ultimate', id, card })
   }
 
   // what is left of the stack's leavers did not become a permanent: it resolved (unless taken back by Undo, to the hand)
@@ -332,6 +354,12 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const now = next.players.find((p) => p[what])?.id ?? null
     if (now && now !== was) out.push({ kind: 'crown', what, from: was, to: now })
   }
+  // something that proliferates left the stack as these counters went up
+  if (prev.stack.some((c) => !nextStack.has(c.id) && !stopped.has(c.id) && /\bproliferate\b/i.test([...c.rules, c.abilityRule ?? ''].join(' ')))) {
+    const ids = [...new Set(out.flatMap((e) => (e.kind === 'counter' && e.delta > 0 ? [e.target] : [])))]
+    if (ids.length) out.push({ kind: 'proliferate', ids })
+  }
+
   if (next.dayNight && next.dayNight !== prev.dayNight) out.push({ kind: 'daynight', to: next.dayNight })
   // only a commander that was already out: one cast again comes back from the stack (or a hand) with all it has dealt
   const before = commanderDamage(prev)
@@ -497,6 +525,12 @@ export function scryLine(line: string, players: Pick<Player, 'id' | 'name'>[]): 
   return m && p ? { kind: 'scry', playerId: p.id, count: Number(m[2]), surveil: m[1] === 'surveils' } : null
 }
 
+/** a log line where a storm spell is copied, else null */
+export function stormLine(line: string): Extract<FxEvent, { kind: 'storm' }> | null {
+  const m = /^Storm: (.+?)(?: \[\w+\])? will be copied (\d+) time/.exec(line.replace(/<[^>]*>/g, ''))
+  return m && { kind: 'storm', name: m[1], copies: Number(m[2]) }
+}
+
 /** one of the last lines of the log says this spell was countered or fizzled */
 export const wasCountered = (name: string, log: string[]) => counteredHow(name, log) !== null
 
@@ -573,6 +607,8 @@ function handShrank(prev: Game, p: Player): boolean {
   const before = prev.players.find((o) => o.id === p.id)
   return !p.you && !!before && p.handCount < before.handCount
 }
+
+const countOf = (card: Card | undefined, name: string) => card?.counters.find((c) => c.name.toLowerCase() === name)?.count ?? 0
 
 function counterChanges(target: string, before: Card['counters'], after: Card['counters'], out: FxEvent[]) {
   if (before === after) return

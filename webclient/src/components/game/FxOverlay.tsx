@@ -10,7 +10,7 @@ import { useStore } from '../../state/store'
 import { CardImage, imageReady } from '../CardImage'
 import { panAt, playKey, warmEffects } from '../../lib/sounds'
 import { GAME_SOUNDS } from '../../lib/fx/effectSounds'
-import { isHeavy } from '../../lib/fx/fxSounds'
+import { fellLow, isHeavy } from '../../lib/fx/fxSounds'
 import { isEntrance } from '../../lib/fx/entrance'
 import { identity } from '../../lib/record'
 import { BeatCanvas } from './fx/Beats'
@@ -25,11 +25,12 @@ import { bounceBeat, commandBeat, discardBeat, graveBeat, exileBeat, millBeat, s
 import { attackBeat, blockBeat } from './fx/combat'
 import { transformBeat } from './fx/transform'
 import { entranceBeat, finalBlowBeat, pointBeat } from './fx/moments'
+import { FOUND_S, STEAL_FROM, STEAL_S, asleepBeat, lowLifeBeat, proliferateBeat, riffleAt, riffleBeat, ringBeat, scryBeat, stationBeat, stealBeat, stormBeat, ultimateBeat } from './fx/signs'
 import { cmdDamageBeat, crownBeat, dayNightBeat, outBeat } from './fx/players'
 import { dealBeat, keepBeat, mulliganBeat, untapBeat } from './fx/opening'
 import { introDealt, introDeals } from './GameIntro'
 import { manaPips } from './fx/mana'
-import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, frostBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
+import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
 import { hash } from './fx/paint'
 import { castBeat, castLight, claspBeat, counterWords, deathBeat, drainBeat, force, hitBeat, letters, lifeBeat, settleBeat } from './fx/weight'
 import { manaOffered } from '../../lib/fx/diff'
@@ -102,7 +103,18 @@ const FLOOD = 18
 const ALSO_3D = new Set(['cast', 'draw', 'life', 'counter', 'strike', 'enter'])
 
 // events that stand for many cards play even in a flood: they are one beat however big the board
-const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap', 'extraTurn', 'wake'])
+const BIG = new Set(['wipe', 'tokens', 'out', 'crown', 'daynight', 'untap', 'extraTurn', 'wake', 'ultimate', 'storm'])
+
+// a creature type arrives in character once a turn, then plainly; portals and auras always do
+const arrived = new Map<string, Fx>()
+let arrivedTurn = -1
+function firstOf(how: ReturnType<typeof characterOf>, turn: number, fx: Fx) {
+  if (!how || how === 'portal' || how.startsWith('aura')) return how
+  if (turn !== arrivedTurn) (arrived.clear(), (arrivedTurn = turn))
+  // an event that waits for its card asks again
+  if (!arrived.has(how)) arrived.set(how, fx)
+  return arrived.get(how) === fx ? how : null
+}
 
 // what is on screen or waiting to play, for fxIdle
 let shown = 0
@@ -158,7 +170,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const game = useStore.getState().game?.state ?? null
       // cards that die to combat damage stay until the strikes are over
       const strike = pending.find((p) => p.fx.event.kind === 'strike')?.fx.event
-      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {}, pulsed: new Set(), wiped: pending.some((p) => p.fx.event.kind === 'wipe'), wheel: !busy && pending.some((p) => p.fx.event.kind === 'resolve' && p.fx.event.look === 'wheel') }
+      const play: Played = { flat: flatRef.current, busy, flights: [], floats: [], sparks: [], dim: 0, strikeMs: strike?.kind === 'strike' ? strikeLength(strike.hits.length, k) : 0, lunged: {}, pulsed: new Set(), wiped: pending.some((p) => p.fx.event.kind === 'wipe'), spread: pending.some((p) => p.fx.event.kind === 'proliferate'), wheel: !busy && pending.some((p) => p.fx.event.kind === 'resolve' && p.fx.event.look === 'wheel') }
       // the hit that ends the game takes its time: the table leans in, and the shield bursts as it lands
       const last = game && !finished.has(game) && game.players.filter((p) => !p.left && p.life > 0).length <= 1 ? pending.find((p) => p.fx.event.kind === 'life' && p.fx.event.life <= 0)?.fx.event : undefined
       if (last?.kind === 'life' && !busy) {
@@ -288,6 +300,8 @@ interface Played {
   pulsed: Set<string>
   /** a wipe plays in this batch: it is the spell's effect, so no ring for it */
   wiped: boolean
+  /** a proliferate plays: it shows the counters players get */
+  spread: boolean
   /** a wheel plays: it carries the discarded and the drawn cards */
   wheel: boolean
 }
@@ -397,7 +411,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       }
       return true
     case 'frost':
-      if (!out.busy) addBeat(frostBeat(e.ids), k)
+      if (!out.busy) addBeat(asleepBeat(e.ids), k)
       return true
     case 'extraTurn': {
       const p = game?.players.find((o) => o.id === e.playerId)
@@ -485,9 +499,14 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!out.busy) addBeat(millBeat(e.playerId, e.cards, e.surveil), k)
       return true
     case 'scry':
-      if (!out.busy) addBeat(tagBeat('scry', () => zoneAt(e.playerId, 'library'), `${e.surveil ? 'Surveil' : 'Scry'} ${e.count}`), k)
+      if (!out.busy) addBeat(scryBeat(e.playerId, () => zoneAt(e.playerId, 'library'), e.count, `${e.surveil ? 'Surveil' : 'Scry'} ${e.count}`), k)
       return true
     case 'command': {
+      if (e.what === 'ring' && !out.busy) {
+        const p = game?.players.find((o) => o.id === e.playerId)
+        addBeat(ringBeat(() => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), `The Ring tempts ${p && !p.you ? p.name : 'you'}`), k)
+        return true
+      }
       const label = e.what === 'ring' ? 'The Ring tempts' : e.what === 'dungeon' ? (e.room ?? e.card.name) : e.card.name
       addBeat(tagBeat(e.what, () => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), label), k)
       return true
@@ -496,13 +515,13 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // wait for the card on its new side of the table
       if (!cardAt(e.id) && age < WAIT_MS) return false
       const p = game?.players.find((o) => o.id === e.to)
-      addBeat(tagBeat('control', () => cardAt(e.id), p?.you ? 'You take control' : `${p?.name ?? 'They'} takes control`, 300 * k), k)
+      addBeat(stealBeat(e.id, out.flat && fx.from && !out.busy ? spotOf(fx.from) : null, () => lifeAt(e.to), p?.you ? 'You take control' : `${p?.name ?? 'They'} takes control`), k)
       // the 3D table glides its own card across; the flat board draws it on the other board at once, so fly it there
       const el = out.flat && fx.from && !out.busy ? boardEl(e.id) : null
       if (!el || !fx.from) return true
       const from = rectBox(fx.from)
       const to = boxOf(el)
-      out.flights.push({ ...flight(key(), e.card, to.w, to.h, [at(from, to.w), at(to, to.w)], 650 * k, 'cubic-bezier(.4,0,.2,1)', el), track: { from: 1, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
+      out.flights.push({ ...flight(key(), e.card, to.w, to.h, [at(from, to.w), { ...at({ ...from, rot: from.rot + 3 }, to.w), offset: STEAL_FROM * 0.35 }, { ...at({ ...from, rot: from.rot - 3 }, to.w), offset: STEAL_FROM * 0.7 }, { ...at(from, to.w), offset: STEAL_FROM, easing: 'cubic-bezier(.65,0,.35,1)' }, at(to, to.w)], STEAL_S * 1000 * k, 'ease-in-out', el), track: { from: 4, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
       return true
     }
     case 'discard':
@@ -514,6 +533,22 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
     case 'cascade':
       if (!out.busy) addBeat(cascadeBeat(() => zoneAt(e.playerId, 'library'), e.cards, e.playerId), k)
       return true
+    case 'ultimate':
+      addBeat(ultimateBeat(e.id, fx.spot ?? null, fx.img ?? null, 'Ultimate'), k)
+      return true
+    case 'proliferate':
+      if (!out.busy) addBeat(proliferateBeat(e.ids, (id) => cardAt(id) ?? lifeAt(id)), k)
+      return true
+    case 'storm':
+      addBeat(stormBeat(e.copies, fx.img ?? null), k)
+      return true
+    case 'station':
+      if (!out.busy) addBeat(stationBeat(e.id, e.by, e.from, e.to, e.goal, e.ready), k)
+      return true
+    case 'life':
+      // before the return for a loss a strike still holds back: its glow comes with the hit
+      if (fellLow(e) && e.life > 0) addBeat({ ...lowLifeBeat(() => lifeAt(e.playerId)), delay: e.combat ? out.strikeMs : 0 }, k)
+      break
     case 'lost':
       ending(e.how, e.playerId, 0, k)
       return true
@@ -591,7 +626,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
     case 'enter': {
       const heavy = isHeavy(e.card)
       const twin = e.copyOf
-      const character = out.busy || e.card.token || e.card.faceDown ? null : characterOf(e.card)
+      const character = out.busy || e.card.token || e.card.faceDown ? null : firstOf(characterOf(e.card), game?.turn ?? 0, fx)
       const accent = (lands: number) => {
         if (heavy) playKey(out.busy ? 'card_land' : 'heavy', out.busy ? 0 : SLAM_S * 1000 * k, panAt(cardAt(e.id)?.x ?? innerWidth / 2))
         if (out.busy) return
@@ -600,6 +635,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         if (twin) addBeat(copyBeat(() => cardAt(twin), () => cardAt(e.id)), k)
         if (e.card.commander) addBeat(gleamBeat(e.id, lands), k)
         if (e.card.types.includes('Land') && !e.card.token) addBeat(settleBeat(e.id, manaOffered(e.card) ?? BASICS[e.card.subtypes[0]] ?? null, lands * 0.72), k)
+        if (character === 'beast' || character === 'goblin') shake('small', lands, k, false)
         if (character) addBeat(characterBeat(e.id, character, lands / k, character.startsWith('aura') ? e.card.permanent?.attachedTo : null), k)
         const c = character || e.card.types.includes('Land') || e.card.token ? null : colourBeat(e.id, e.card.colors[0] ?? '', lands)
         if (c) addBeat(c, k)
@@ -688,7 +724,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!el && !spot) return true
       const r = el ? el.getBoundingClientRect() : new DOMRect(spot!.x - spot!.w / 2, spot!.y - spot!.h / 2, spot!.w, spot!.h)
       const kind = e.name.toLowerCase()
-      if (!out.busy && e.delta > 0 && (kind === 'poison' || kind === 'energy') && game?.players.some((p) => p.id === e.target)) {
+      if (!out.busy && !out.spread && e.delta > 0 && (kind === 'poison' || kind === 'energy') && game?.players.some((p) => p.id === e.target)) {
         addBeat(playerCounterBeat(kind, () => lifeAt(e.target), e.delta, e.count), k)
         return true
       }
@@ -697,8 +733,6 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // loyalty lost in a main phase was spent, elsewhere it was damage
       if (!out.busy && kind === 'loyalty' && (e.delta > 0 || /MAIN/.test(game?.step ?? ''))) {
         addBeat(loyaltyBeat(e.target, e.delta), k)
-        // an ultimate: the table dims for a moment
-        if (e.delta <= -6) out.dim = Math.max(out.dim, 1100 * k)
       }
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top + 6, text: words, tone: words.startsWith('+') ? 'gain' : 'loss', ms: 1300 * k, delay: 0 })
       return true
@@ -739,7 +773,8 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // on the 3D table the cards leave the pile on the table
       const pile = out.flat ? null : zoneAt(e.playerId, 'library')
       // a searched card: the word once, on a path that does not wait for the hand
-      const searched = () => e.tutor && addBeat(tagBeat('tutor', () => zoneAt(e.playerId, 'library'), 'Searched'), k)
+      const searched = () => e.tutor && addBeat(riffleBeat(e.playerId, () => zoneAt(e.playerId, 'library')), k)
+      const found = e.tutor ? FOUND_S * 1000 * k : 0
       const cards = e.ids.slice(0, 7).map((id) => ({ id, el: document.querySelector<HTMLElement>(`.hand [data-card-id="${CSS.escape(id)}"]`), card: useStore.getState().game?.state?.hand.find((c) => c.id === id) }))
       const missing = cards.some((c) => !c.el)
       // several cards that the hand does not show (a raised or folded hand) are not waited for to the end
@@ -751,20 +786,27 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         if (hand) {
           const from = rectBox(library.getBoundingClientRect())
           const to = rectBox(hand.getBoundingClientRect())
-          out.floats.push(...floatOn(key(), hand, `+${e.ids.length || e.count}`, k))
+          out.floats.push(...floatOn(key(), hand, `+${e.ids.length || e.count}`, k).map((f) => ({ ...f, delay: found })))
           // a back for each card, up to five
           const backs = out.busy ? 1 : Math.min(5, e.ids.length || e.count)
           for (let i = 0; i < backs; i++)
-            out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), { ...at({ ...from, cy: from.cy - 26, w: 34, rot: -6 }, 30), offset: 0.4 }, at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 440 * k, 'ease-in-out', null), delay: i * 130 * k, late: i > 0, land: hand, sleeve: sleeveUrl(lookOfId(e.playerId).sleeve) })
+            out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), { ...at({ ...from, cy: from.cy - 26, w: 34, rot: -6 }, 30), offset: 0.4 }, at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 440 * k, 'ease-in-out', null), delay: found + i * 130 * k, late: found + i > 0, land: hand, sleeve: sleeveUrl(lookOfId(e.playerId).sleeve) })
         }
         return true
       }
       searched()
       const from = pile ? ({ cx: pile.x, cy: pile.y, w: pile.w, h: pile.h, rot: 0 } as Box) : rectBox(library.getBoundingClientRect())
+      if (e.tutor) {
+        // it comes out of the pile where that is held, and shows its face a moment
+        const held = riffleAt(pile ?? spotOf(library.getBoundingClientRect()))
+        Object.assign(from, { cx: held.x, cy: held.y, w: held.w, h: held.h })
+        // not in the hand before it is found (it can be clicked all the same)
+        for (const { el } of cards) el?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: found })
+      }
       cards.forEach(({ el, card }, i) => {
         if (!el || !card) return
         const to = boxOf(el)
-        out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), { ...at({ ...from, cy: from.cy - Math.max(24, to.h * 0.3), w: to.w * 0.9, rot: -5 }, to.w), offset: 0.4 }, at(to, to.w)], 480 * k, 'cubic-bezier(.4,0,.2,1)', el), delay: i * 130 * k, late: true, track: { from: 2, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
+        out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), { ...at({ ...from, cy: from.cy - Math.max(24, to.h * 0.3), w: to.w * 0.9, rot: -5 }, to.w), offset: 0.4 }, at(to, to.w)], (e.tutor ? 730 : 480) * k, 'cubic-bezier(.4,0,.2,1)', el), delay: found + i * 130 * k, late: true, track: { from: 2, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
       })
       return true
     }

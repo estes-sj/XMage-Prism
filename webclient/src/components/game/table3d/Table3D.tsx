@@ -141,17 +141,17 @@ function Hourglass({ size }: { size: number }) {
   )
 }
 
-const overlays = new Map<number | 'frost', Texture>()
-/** the cracks of a wounded creature by how deep they are, or a rim of frost: one texture for every card that shows it */
-function overlay(of: number | 'frost'): Texture {
+const overlays = new Map<number | 'asleep', Texture>()
+/** the cracks of a wounded creature by how deep they are, or a dark rim for one asleep: one texture for every card that shows it */
+function overlay(of: number | 'asleep'): Texture {
   let t = overlays.get(of)
   if (!t) {
     t = canvasTexture((ctx, w, h) => {
-      if (of === 'frost') {
+      if (of === 'asleep') {
         for (const [x0, y0, x1, y1] of [[0, 0, w * 0.22, 0], [w, 0, w * 0.78, 0], [0, 0, 0, w * 0.22], [0, h, 0, h - w * 0.22]]) {
           const l = ctx.createLinearGradient(x0, y0, x1, y1)
-          l.addColorStop(0, 'rgba(214,240,255,.85)')
-          l.addColorStop(1, 'rgba(214,240,255,0)')
+          l.addColorStop(0, 'rgba(10,16,48,.9)')
+          l.addColorStop(1, 'rgba(10,16,48,0)')
           ctx.fillStyle = l
           ctx.fillRect(0, 0, w, h)
         }
@@ -201,7 +201,7 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
       {foil && <Sheen w={w} h={h} />}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
-      {frozen && <Overlay texture={overlay('frost')} w={w} h={h} />}
+      {frozen && <Overlay texture={overlay('asleep')} w={w} h={h} />}
       {fate && <Label lines={[fate === 'dies' ? '✕' : '✓']} x={0} z={0} y={0.006} w={lh * 1.5} h={lh * 1.5} bg="#0d0b08e8" fg={fate === 'dies' ? '#ff9587' : '#a7e3a0'} border={fate === 'dies' ? '#ee6464' : '#7be08f'} turn={turn} follow={follow} />}
       {showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
       {card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
