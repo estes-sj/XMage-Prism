@@ -72,3 +72,27 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------
+Libraries the server runs with, as published by their authors, unchanged
+
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  Apache Commons (BeanUtils, Codec, Collections, Compress, IO, Lang), Apache Shiro, Guava, Gson, Error Prone and
+  J2ObjC annotations, JSpecify, Jackson, Javalin, Kotlin, JBoss Common Core, PrettyTime, reload4j, SQLite JDBC, Unbescape
+Eclipse Public License 2.0 or Apache License 2.0 (https://www.eclipse.org/legal/epl-2.0/)
+  Eclipse Jetty
+Eclipse Distribution License 1.0 (https://www.eclipse.org/org/documents/edl-v10.php)
+  Jakarta Activation, Jakarta XML Binding, JAXB Core, TXW2, istack commons
+Mozilla Public License 2.0 or Eclipse Public License 1.0 (https://www.h2database.com/html/license.html)
+  H2 Database
+CDDL 1.0 or 1.1, some also GPL 2 with the Classpath Exception (https://javaee.github.io/glassfish/LICENSE)
+  JavaBeans Activation, JavaMail, JAXB API and implementation, Jersey, JSR 311 API, MIME Pull
+GNU Lesser General Public License 2.1 (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)
+  JBoss Remoting, JBoss Serialization, JBoss Logging, Trove
+MIT License: jsoup, SLF4J
+BSD 3-Clause License: Protocol Buffers, Java Simple Plugin Framework
+ISC License: ORMLite
+Public domain: util.concurrent by Doug Lea
+
+Each library's own license file is inside its .jar file in /opt/xmage/lib of the server image where its authors put
+one. The image also has a Java runtime, Eclipse Temurin (GNU GPL 2 with the Classpath Exception).
