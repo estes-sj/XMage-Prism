@@ -11,7 +11,7 @@ import { cardInteraction } from '../interaction'
 import type { Highlight } from '../../CardTile'
 import { cardShape, useCardTexture } from './fine'
 import { fanSlot, type FanSlot } from './fan'
-import { DRAGGED, useCursor } from './parts'
+import { DRAGGED, useCursor, useHeldCamera } from './parts'
 
 const DEPTH = 2
 /** a card let go above this height of the view (-1 to 1) is played */
@@ -89,10 +89,10 @@ function FanCard({ card, order, slot, hw, hh, hot, dim, color, uuid }: { card: C
     g.scale.setScalar(g.scale.x + ds * t)
     invalidate()
   })
-  const camera = (on: boolean) => {
-    const controls = get().controls as unknown as { enabled: boolean } | null
-    if (controls) controls.enabled = on
-  }
+  const camera = useHeldCamera(() => {
+    start.current = null
+    setDrag(null)
+  })
   const view = (e: PointerEvent) => {
     const r = get().gl.domElement.getBoundingClientRect()
     return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }
@@ -138,7 +138,6 @@ function FanCard({ card, order, slot, hw, hh, hot, dim, color, uuid }: { card: C
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
-        onPointerCancel={release}
         onClick={(e) => e.stopPropagation()}
         onPointerOver={(e) => (e.stopPropagation(), useHover.getState().setHover(card.id), cursor(!!uuid))}
         onPointerOut={() => (useHover.getState().cardId === card.id && useHover.getState().setHover(null), cursor(false))}

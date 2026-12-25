@@ -7,7 +7,7 @@ import { useToyActions, useToyEdit } from '../ToysUi'
 import { isCardRoll } from '../../../lib/cardRolls'
 import { Die } from './Dice'
 import { shapeOf } from './diceShapes'
-import { DRAGGED, FLAT, useCursor, useLabel } from './parts'
+import { DRAGGED, FLAT, useCursor, useHeldCamera, useLabel } from './parts'
 import { areaD, areaW, toSeatFrame, type SeatPose } from './seats'
 
 /** What a toy needs to know about the table to be dropped somewhere else. */
@@ -78,10 +78,10 @@ export const ToyPiece = memo(function ToyPiece({ toy, x, z, seat, turn, small = 
     const dz = p.z - seat.z
     return { x: dx * Math.cos(seat.angle) - dz * Math.sin(seat.angle), z: dx * Math.sin(seat.angle) + dz * Math.cos(seat.angle) }
   }
-  const camera = (on: boolean) => {
-    const controls = get().controls as unknown as { enabled: boolean } | null
-    if (controls) controls.enabled = on
-  }
+  const camera = useHeldCamera(() => {
+    start.current = null
+    setDrag(null)
+  })
 
   const down = (e: ThreeEvent<PointerEvent>) => {
     if (!canEdit || isCardRoll(toy) || e.button !== 0) return
