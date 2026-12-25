@@ -82,6 +82,30 @@ test('high detail: a card dragged out of the hand fan is played, one let go in t
   await expect(page.getByTestId('prompt')).toContainText('Select target')
 })
 
+test('a card that leaves the hand while it is held lets go of the camera', async ({ page }) => {
+  test.setTimeout(90_000)
+  await open(page)
+  const spot = () => page.evaluate(() => window.__table3d!.screenOf((globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id)!)
+  const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
+  const from = await at(page, bolt)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 30, from.y - 60, { steps: 4 })
+  // a discard takes it away
+  await page.evaluate((id) => {
+    const S = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const { game } = S.getState()
+    S.setState({ game: { ...game, state: { ...game.state, hand: game.state.hand.filter((c: any) => c.id !== id) } } })
+  }, bolt)
+  await expect(page.locator(`.hand .card-tile[data-card-id="${bolt}"]`)).toHaveCount(0)
+  await page.mouse.up()
+  const before = await spot()
+  const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+  await page.mouse.wheel(0, -600)
+  await expect.poll(async () => Math.hypot((await spot()).x - before.x, (await spot()).y - before.y), { timeout: 30_000 }).toBeGreaterThan(5)
+})
+
 test('high detail: a portrait opens its player’s panel, and creatures meet in the middle once blocks are made', async ({ page }) => {
   test.skip(!process.env.FINE, 'belongs to the high-detail table')
   test.setTimeout(90_000)
@@ -311,4 +335,20 @@ test('dice: the face on top after every roll is the number rolled, for the d6, t
   }
   // 20 rolls of each show more than one face, so the check could tell a stuck die
   for (const sides of [6, 20, 2]) expect([...seen].filter((s) => s.startsWith(`${sides}:`)).length, `faces seen on the ${sides}-sided die`).toBeGreaterThan(1)
+})
+
+test('high detail: a graphics card that cannot build the light layer still plays', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true, calm: false, highDetail: true } }))
+    const real = WebGL2RenderingContext.prototype.getProgramParameter
+    WebGL2RenderingContext.prototype.getProgramParameter = function (p, what) {
+      return what === this.LINK_STATUS ? false : real.call(this, p, what)
+    }
+  })
+  await page.goto('/#/demo/board?noprompt')
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.locator('div.fx-canvas')).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await expect(page.getByTestId('board')).toBeVisible()
 })
