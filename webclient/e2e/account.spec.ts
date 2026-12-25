@@ -154,6 +154,8 @@ test('decks made as a guest come along when the name is registered, and follow i
   await expect(page.getByTestId('deck-store')).toContainText('1/50 saved on the server')
   await expect(page.getByTestId('decks-offer')).toHaveCount(0)
 
+  const mine = await page.evaluate(() => JSON.parse(localStorage.getItem('xmage.decks.v2')!)[0].name as string)
+
   // a second account made in this browser gets them too
   await signOut(page)
   await register(page, uniqueName('sec'), 'goblin-king-1')
@@ -171,7 +173,18 @@ test('decks made as a guest come along when the name is registered, and follow i
     await pw.fill('goblin-king-1')
     await p.getByRole('button', { name: 'Enter the lobby' }).click()
   }
+  await p.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Left here', text: '4 Lightning Bolt\n56 Mountain', cards: 60, updated: 1 }]))
+    // as players have it: a deck chosen, and the list to paste into closed (the other tests start with it open)
+    localStorage.setItem('xmage.deckText', '60 Mountain')
+    localStorage.setItem('xmage.editList', '0')
+  })
+  const chip = (deck: string) => p.locator(`.deck-chip[title="${deck}"]`)
   await signIn(name)
+  // on the page that opens, not only after a look at the Decks page: the account's decks, none that lie in this browser
+  await expect(chip(mine)).toBeVisible()
+  await expect(chip('Left here')).toHaveCount(0)
   await decksPage(p)
   await expect(p.getByTestId('deck-store')).toContainText('1/50 saved on the server')
   await signOut(p)
@@ -179,6 +192,8 @@ test('decks made as a guest come along when the name is registered, and follow i
   // a password for a name nobody registered lets you in as a guest, and says so
   await signIn(uniqueName('nob'))
   await expect(p.getByText(/Nobody has registered/)).toBeVisible()
+  await expect(chip('Left here')).toBeVisible()
+  await expect(chip(mine)).toHaveCount(0)
   await other.close()
 })
 

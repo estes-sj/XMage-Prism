@@ -35,6 +35,7 @@ export const CHANGES: Version[] = [
       feature('Each computer opponent can get a random deck with the colors and size you pick, in its own row of the computer settings'),
       fix('A random deck for the computer follows the Highlander formats: 100 different cards, or 60 in the Australian one. Before, the game could not start'),
       fix('A 100-card Highlander deck with a legendary creature is accepted: one card was taken for a commander and the deck was called too small'),
+      fix('Sign in and your account’s decks are on the Play page at once. Before, it showed the decks of that browser until you opened the Decks page'),
       feature('Your settings are kept in your account: sign in on any browser and your table looks and plays as you left it, without the first-time setup. Card sizes, the board layout and the sound are kept apart for touch screens and computers. What this browser has moves into your account the first time you sign in'),
       feature('A tip while a game loads: keys, playmats, decks and more, picked for your device and for a guest or an account. It stays five seconds, or press Go to the table. Settings, Comfort turns the tips off'),
       feature('New pictures and sounds at the table: taking control of a permanent, scry and surveil, searching your library for a card, the Ring, a planeswalker’s ultimate, falling to 5 life or less, proliferate, storm, and a spacecraft that is charged.'),

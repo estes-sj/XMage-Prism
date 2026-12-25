@@ -1250,6 +1250,9 @@ export function Lobby() {
   useEffect(() => {
     if (page === 'replays' && newReplays) useUi.setState({ newReplays: 0 })
   }, [page, newReplays])
+  // every page offers the saved decks, so they are the account's as soon as it is signed in
+  const registered = useStore((s) => s.registered)
+  useEffect(() => void useDecks.getState().refresh().catch(() => undefined), [registered, username])
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 3000)
     return () => clearInterval(timer)
