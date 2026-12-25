@@ -7,7 +7,7 @@ import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type BoardLayout } from '../../lib/useSettings'
 import { arenaUrl, isRoom } from '../../lib/looks'
 import { LiveArena } from './arena/LiveArena'
-import { figureOf } from './fx/entrance'
+import { paintingOf } from './fx/entrance'
 import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
 import { useDocsUrl } from '../../lib/useDocs'
@@ -168,10 +168,10 @@ export function GameScreen() {
   useBoardGlide(root)
 
   const state = game?.state ?? null
-  // the commanders' figures are fetched before anybody casts one
+  // the commanders' paintings are fetched before anybody casts one
   const highDetail = useSettings((s) => s.ui.highDetail)
   useEffect(() => {
-    if (highDetail) for (const p of state?.players ?? []) for (const c of p.command) if (c.commander) void figureOf(c)
+    if (highDetail) for (const p of state?.players ?? []) for (const c of p.command) if (c.commander) void paintingOf(c)
   }, [highDetail, state?.players])
   const prompt = game?.prompt ?? null
   const step = state?.step ?? null
