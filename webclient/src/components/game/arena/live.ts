@@ -202,7 +202,9 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
     const seed = (i * 0.618) % 1
     if (m.kind === 'sway' || m.kind === 'rumble') {
       const [a, b, , d] = m.at
-      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.max(0.01, a[1] - d[1]) * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : 2, seed, m.speed ?? 1])
+      // a cloth hangs: its foot is at the top and it moves below
+      const rise = a[1] - d[1], tall = (rise < 0 ? -1 : 1) * Math.max(0.01, Math.abs(rise))
+      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, tall * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : 2, seed, m.speed ?? 1])
       if (m.kind === 'sway') return
     }
     const { q, wide, fire } = quadOf(m, ratio)

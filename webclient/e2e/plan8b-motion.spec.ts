@@ -111,6 +111,7 @@ for (const [why, ui, reduce] of [['the switch is off', { animations: false }, fa
       await page.waitForTimeout(200)
     }
     expect(await page.evaluate(() => (window as any).__flew)).toBe(0)
-    expect((await mismatch(page)).bad).toEqual([])
+    // less motion still fades a new card in, and on a busy machine the last one is not through yet
+    await expect.poll(async () => (await mismatch(page)).bad, { timeout: 5000 }).toEqual([])
   })
 }
