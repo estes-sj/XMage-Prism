@@ -1,6 +1,6 @@
 import { type Page, type WebSocketRoute } from '@playwright/test'
 import { expect, test } from './test'
-import { login, newDuel, uniqueName } from './helpers'
+import { concede, login, newDuel, uniqueName } from './helpers'
 
 /**
  * Sits between the page and the server: requests of the held types wait until let go, and while `refuse` is on a new
@@ -164,4 +164,34 @@ test('Enter the lobby pressed before the human check is ready waits for it and s
   await page.getByRole('button', { name: 'Enter the lobby' }).click()
   await expect(page.getByRole('button', { name: /Checking…/ })).toBeVisible()
   await expect(page.getByText(`Signed in as ${name}`)).toBeAttached({ timeout: 30_000 })
+})
+
+test('a tip stays long enough to read, no key reaches the hidden table, and a button goes on at once', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: false } })))
+  await login(page, uniqueName('tip'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  const start = async () => {
+    await newDuel(page)
+    await page.getByTestId('create-table').click()
+    await expect(page.getByTestId('load-tip')).toBeVisible({ timeout: 60_000 })
+  }
+  await start()
+  const shown = Date.now()
+  const first = await page.getByTestId('load-tip').textContent()
+  expect(first).not.toMatch(/[{}]/)
+  await expect(page.locator('.seat.mine')).toBeVisible({ timeout: 60_000 })
+  // the poll that saw the tip may have been a moment late
+  expect(Date.now() - shown).toBeGreaterThan(4000)
+  await expect(page.getByTestId('load-tip')).toHaveCount(0)
+
+  await concede(page, true)
+  await page.getByTestId('back-to-lobby').click()
+  await start()
+  expect(await page.getByTestId('load-tip').textContent()).not.toBe(first)
+  const go = page.getByTestId('load-go')
+  await go.blur()
+  await page.keyboard.press('?')
+  await go.click()
+  await expect(page.locator('.seat.mine')).toBeVisible({ timeout: 2000 })
+  await expect(page.getByTestId('shortcuts')).toHaveCount(0)
 })

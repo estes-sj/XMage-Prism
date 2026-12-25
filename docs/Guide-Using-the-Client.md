@@ -16,6 +16,12 @@ with their life and zones, the hand along the bottom, and the card, stack and lo
 Pictures are fetched through the server and cached, see [running with Docker](Guide-Running-with-Docker#card-images). While a
 picture is on its way, or when none exists, the card is drawn as text with its mana cost, type and rules.
 
+## Tips while a game loads
+
+A game that starts shows a tip that fits your device and whether you have an account. It stays for five seconds, also when
+the table is ready sooner; press **Go to the table** to go on at once. *Settings → Comfort → Tips while a game loads* turns
+the tips off.
+
 ## Reading cards
 
 | Do | Result |

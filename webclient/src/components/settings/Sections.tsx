@@ -554,7 +554,7 @@ function MotionPick() {
 export function ComfortSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
-  const row = (key: 'contrast' | 'cleanChat' | 'choiceMarks' | 'screenShake', name: string, hint: string, disabled = false) => (
+  const row = (key: 'contrast' | 'cleanChat' | 'choiceMarks' | 'screenShake' | 'tips', name: string, hint: string, disabled = false) => (
     <label className="check-row">
       <input type="checkbox" checked={ui[key]} disabled={disabled} onChange={() => setUi({ [key]: !ui[key] })} data-testid={`comfort-${key}`} />
       <span>
@@ -569,6 +569,7 @@ export function ComfortSection() {
       {row('contrast', 'Stronger contrast', 'Brighter text and lines on darker panels, in the lobby and at the table.')}
       {row('cleanChat', 'Hide swear words in the chat', 'They show as asterisks, in the lobby and in games. English only.')}
       {row('choiceMarks', 'Mark choices with a shape', 'A small sign in the corner of a card you can use, pay with or target, beside its colour.')}
+      {row('tips', 'Tips while a game loads', 'Each game starts with a tip and up to five seconds to read it. Off opens the table at once.')}
       <MotionPick />
       {row('screenShake', 'Screen shake', 'The table shakes on a board wipe and a big hit to you.', !ui.animations || ui.calm)}
       <div className="pick-field">

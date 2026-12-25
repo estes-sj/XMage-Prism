@@ -57,9 +57,9 @@ export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean;
           localStorage.setItem('xmage.pwOpen', '1')
           // no deck, where a first visit now starts with a ready one
           if (localStorage.getItem('xmage.deckText') === null) localStorage.setItem('xmage.deckText', '')
-          // the board changes at once, as the specs expect; the animation specs turn it back on
+          // the board changes at once and no tip holds it back, as the specs expect; the specs for those turn them back on
           const settings = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
-          localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false } }))
+          localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...settings, ui: { ...settings.ui, animations: false, tips: false } }))
         } catch {
           // storage blocked, the page asks
         }

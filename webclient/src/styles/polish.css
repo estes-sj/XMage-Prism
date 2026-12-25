@@ -2745,6 +2745,20 @@ button .rune-mark.small {
   }
 }
 
+.load-tip {
+  max-width: 460px;
+  margin: 10px 16px 4px;
+  /* two lines kept free, so the buttons stay put whatever the tip */
+  min-height: 48px;
+  font-size: 16px;
+  line-height: 24px;
+  text-wrap: balance;
+}
+.load-tip b {
+  margin-right: 4px;
+  color: #f0d79a;
+}
+
 .settings-note {
   margin: 0;
   padding: 8px 10px;
