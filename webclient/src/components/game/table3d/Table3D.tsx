@@ -30,7 +30,7 @@ import { Arrows } from './Arrows'
 import { shapeOf } from './diceShapes'
 import { ToyBar, ToyPiece, ToyTable } from './Toys'
 import { matTexture, acquireCardTexture, canvasTexture, cardTextureKey, drawHourglass, releaseCardTexture, textureKeys } from './textures'
-import { DRAGGED, FLAT, Label, ZoneLabel, useCursor } from './parts'
+import { DRAGGED, FLAT, Label, ZoneLabel, useCursor, useHeldCamera } from './parts'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
 import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
@@ -583,12 +583,11 @@ function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolea
   const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
-  const get = useThree((s) => s.get)
   // the camera must not pan while a card is dragged
-  const camera = (on: boolean) => {
-    const controls = get().controls as unknown as { enabled: boolean } | null
-    if (controls) controls.enabled = on
-  }
+  const camera = useHeldCamera(() => {
+    start.current = null
+    setDrag(null)
+  })
   const local = (e: ThreeEvent<PointerEvent>) => {
     const p = e.ray.intersectPlane(DROP_PLANE, new Vector3())
     return p ? { x: p.x - seat.x, z: p.z - seat.z } : null

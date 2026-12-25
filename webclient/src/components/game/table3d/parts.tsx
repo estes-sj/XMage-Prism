@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Vector3, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import { canvasTexture, drawLabel } from './textures'
 
@@ -20,6 +20,38 @@ export function useLabel(lines: string[], bg: string, fg: string, border: string
 export function useCursor() {
   const get = useThree((s) => s.get)
   return (on: boolean) => void (get().gl.domElement.style.cursor = on ? 'pointer' : '')
+}
+
+/**
+ * Stops the camera while a piece is held. A piece that leaves the table, or a touch the browser takes back, sends no
+ * pointer-up: the camera is let go here then, and `drop` puts the piece back.
+ */
+export function useHeldCamera(drop: () => void) {
+  const get = useThree((s) => s.get)
+  const held = useRef(false)
+  const last = useRef(drop)
+  last.current = drop
+  const camera = useCallback(
+    (on: boolean) => {
+      held.current = !on
+      const controls = get().controls as unknown as { enabled: boolean } | null
+      if (controls) controls.enabled = on
+    },
+    [get],
+  )
+  useEffect(() => {
+    const cancel = () => {
+      if (!held.current) return
+      camera(true)
+      last.current()
+    }
+    window.addEventListener('pointercancel', cancel)
+    return () => {
+      window.removeEventListener('pointercancel', cancel)
+      if (held.current) camera(true)
+    }
+  }, [camera])
+  return camera
 }
 
 /** the height a line of a label should have on screen, in pixels */

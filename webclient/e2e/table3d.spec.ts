@@ -56,6 +56,30 @@ test('aim Lightning Bolt at the opponent through their life plate', async ({ pag
   await expect(page.locator('.panels3d [data-testid=life]').first()).toHaveText('17')
 })
 
+test('a card that leaves the hand while it is held lets go of the camera', async ({ page }) => {
+  test.setTimeout(90_000)
+  await open(page)
+  const spot = () => page.evaluate(() => window.__table3d!.screenOf((globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id)!)
+  const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
+  const from = await at(page, bolt)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 30, from.y - 60, { steps: 4 })
+  // a discard takes it away
+  await page.evaluate((id) => {
+    const S = (globalThis as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const { game } = S.getState()
+    S.setState({ game: { ...game, state: { ...game.state, hand: game.state.hand.filter((c: any) => c.id !== id) } } })
+  }, bolt)
+  await expect(page.locator(`.hand .card-tile[data-card-id="${bolt}"]`)).toHaveCount(0)
+  await page.mouse.up()
+  const before = await spot()
+  const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+  await page.mouse.wheel(0, -600)
+  await expect.poll(async () => Math.hypot((await spot()).x - before.x, (await spot()).y - before.y), { timeout: 30_000 }).toBeGreaterThan(5)
+})
+
 test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
   await open(page)
   const bolt = page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first()
