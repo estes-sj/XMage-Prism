@@ -1,7 +1,7 @@
 """Cuts the figure out of a commander's art: GET /cut?set=c17&number=36 (or ?name=Edgar Markov) gives its mask.
 
 X-Print says which printing it fits, X-Artist who painted it. Each picture is worked on once (about eight seconds on two
-cores) and kept in /cache. The model is BiRefNet (MIT), run by rembg. It listens on this machine only.
+cores) and kept in /cache. The model is IS-Net (Apache 2.0), run by rembg; BiRefNet cuts finer but needs over 5 GB. It listens on this machine only.
 """
 import io, json, os, re, threading, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -24,7 +24,17 @@ def get(url, most):
 def make(url, path):
     global session
     from rembg import new_session, remove  # half a minute, so only when there is a new picture
-    session = session or new_session('birefnet-general-lite')
+    if not session:
+        import onnxruntime as ort
+        start = ort.InferenceSession
+
+        def lean(*args, sess_options=None, **more):
+            # its pool never gives memory back and grew to 8 GB with a larger model
+            o = sess_options or ort.SessionOptions()
+            o.enable_cpu_mem_arena = o.enable_mem_pattern = False
+            return start(*args, sess_options=o, **more)
+        ort.InferenceSession = lean
+    session = session or new_session('isnet-general-use')
     card = json.loads(get(url, 400_000))
     face = card if 'image_uris' in card else card['card_faces'][0]
     art = Image.open(io.BytesIO(get(face['image_uris']['art_crop'], 6_000_000))).convert('RGB')
