@@ -7,7 +7,7 @@ a line of JSON {verts, tris, lo, size, marks}, then positions (3 x uint16), text
 import json, math, os, random, runpy, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy, numpy as np
+import bpy, bmesh, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import kit
@@ -61,6 +61,12 @@ def thin(all_):
     for n, have, want in all_:
         want = want if n.name.startswith('coins') else max(min(have, 28), want * share)
         if have > want * 1.2:
+            # a model that comes in loose triangles has nothing to collapse until its points are joined
+            b = bmesh.new()
+            b.from_mesh(n.data)
+            bmesh.ops.remove_doubles(b, verts=b.verts[:], dist=1e-4)
+            b.to_mesh(n.data)
+            b.free()
             d = n.modifiers.new('d', 'DECIMATE')
             d.ratio = want / have
             d.use_collapse_triangulate = True
@@ -138,7 +144,6 @@ def save(name, out, gain=1.0):
     m = one.data
     m.calc_loop_triangles()
     say('joined', len(m.loop_triangles))
-    import bmesh
     b = bmesh.new()
     b.from_mesh(m)
     # a wall in small pieces: only what is really hidden behind something is left out
