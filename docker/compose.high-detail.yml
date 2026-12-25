@@ -1,0 +1,8 @@
+# Laid over the dev stack while it runs the high-detail builds: the service that enlarges commander paintings
+# (design/paintings) and the rooms, which can be exchanged without a restart.
+services:
+  server:
+    environment:
+      PAINTING_URL: "http://hd-paintings:19098"
+    volumes:
+      - "${ARENAS:?the folder with the room pictures}:/opt/xmage/web/arenas:ro"

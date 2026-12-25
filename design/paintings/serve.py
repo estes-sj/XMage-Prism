@@ -2,7 +2,7 @@
 
 X-Artist says who painted it. The art is only 626 pixels wide, too soft for a whole screen. Each one is worked on once
 (about 17 seconds on one core) and kept in /cache. The model is Real-ESRGAN's small general one (BSD). It listens on this
-machine only.
+machine only, unless BIND says otherwise (0.0.0.0 inside a private Docker network).
 """
 import io, json, os, re, threading, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -81,4 +81,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 print('ready', flush=True)
-ThreadingHTTPServer(('127.0.0.1', 19098), Handler).serve_forever()
+ThreadingHTTPServer((os.environ.get('BIND', '127.0.0.1'), 19098), Handler).serve_forever()
