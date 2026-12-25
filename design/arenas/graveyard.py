@@ -1,0 +1,95 @@
+"""An old graveyard under the moon: a crypt with a cold fire, leaning stones, bare trees, lanterns."""
+import random
+from kit import *
+reset()
+world((0.05, 0.08, 0.16), 0.5)
+r = random.Random(3)
+earth, path = tex('forest_leaves_02', 0.22, (0.16, 0.19, 0.17)), tex('mossy_cobblestone', 0.2, (0.25, 0.29, 0.3))
+stone, brick = tex('rock_wall_10', 0.4, (0.36, 0.4, 0.42), bump=1.4), tex('castle_brick_07', 0.3, (0.3, 0.34, 0.37))
+iron, bark = plain((0.03, 0.03, 0.035), 0.5, 0.8), tex('bark_brown_02', 0.4, (0.2, 0.19, 0.2), bump=2)
+COLD = (0.3, 1, 0.62)
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=200, y_subdivisions=190, size=1, location=(0, 0, -0.05))
+g = bpy.context.object
+g.scale = (46, 44, 1)
+bpy.ops.object.transform_apply(scale=True)
+from mathutils import noise
+for v in g.data.vertices:
+    x, y = v.co.x, v.co.y
+    far = max(0, max(abs(x) / 7.4, abs(y) / 5) - 1)
+    v.co.z = noise.noise((x * 0.6, y * 0.6, 0)) * 0.08 + min(1.2, far * 1.1 * (0.7 + noise.noise((x * 0.5, y * 0.5, 4))))
+g.data.materials.append(earth); bpy.ops.object.shade_smooth()
+box((0, -0.5, -0.32), (12.6, 9.0, 0.36), path, bevel=0.12)
+for y in (-5.0, 4.0):
+    box((0, y, -0.1), (12.9, 0.35, 0.24), stone, bevel=0.07)
+for x in (-6.35, 6.35):
+    box((x, -0.5, -0.1), (0.35, 9.2, 0.24), stone, bevel=0.07)
+# ---- the crypt
+box((0, 6.4, 0), (4.6, 1.6, 3.5), brick, bevel=0.06); box((0, 5.75, 0), (5.2, 0.5, 0.3), stone, bevel=0.05); box((0, 5.6, 3.4), (5.2, 0.6, 0.35), stone, bevel=0.06)
+bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=3.0, radius2=3.0, depth=1.9, location=(0, 6.1, 4.15), rotation=(math.pi / 2, 0, 0)); bpy.context.object.scale = (1, 0.55, 1); _ = bpy.context.object.data.materials.append(stone)
+bpy.context.object.rotation_euler = (math.pi / 2, 0, 0)
+for x in (-1.9, 1.9):
+    tube((x, 5.5, 0.3), 0.26, 3.1, stone); box((x, 5.5, 0.15), (0.75, 0.6, 0.25), stone, bevel=0.03)
+box((0, 5.58, 0.2), (1.7, 0.06, 2.6), plain((0, 0.02, 0.012), 0.9, glow=(0.05, 0.6, 0.32), k=0.5), group='live', bevel=0)
+for i in range(7):
+    pipe([(-0.75 + i * 0.25, 5.5, 0.2), (-0.75 + i * 0.25, 5.5, 2.8)], 0.028, iron)
+for z in (0.6, 1.6, 2.5):
+    pipe([(-0.85, 5.5, z), (0.85, 5.5, z)], 0.028, iron)
+mark('pulse', (-1.7, 5.4, 0), (1.7, 5.4, 0), (1.7, 5.4, 3.0), (-1.7, 5.4, 3.0), color=[0.08, 0.5, 0.28], speed=0.5)
+lamp((0, 4.9, 1.3), 190, COLD, 'live', 0.5)
+for x in (-2.9, 2.9):  # bowls with the cold fire
+    tube((x, 5.1, 0), 0.34, 1.2, stone, top=0.26); tube((x, 5.1, 1.2), 0.24, 0.3, iron, top=0.5)
+    lamp((x, 4.9, 2.1), 120, COLD, 'live', 0.25); mark('flame', (x, 5.1, 1.45), (x, 5.1, 2.6), color=[0.4, 1.6, 0.9])
+# ---- the graves
+def grave(x, y, t, kind):
+    k = r.uniform(0.85, 1.15); a = r.uniform(-0.1, 0.1)
+    if kind == 0:
+        box((x, y, -0.1), (0.8 * k, 0.2, 0.95 * k), stone, turn=t, bevel=0.04, tilt=(a, a)); tube((x, y, 0.84 * k), 0.4 * k, 0.2, stone, rot=(math.pi / 2, 0, t), n=40)
+    elif kind == 1:
+        box((x, y, -0.1), (0.24, 0.22, 1.65 * k), stone, turn=t, bevel=0.04, tilt=(a, a)); box((x, y, 1.0 * k), (0.95, 0.22, 0.24), stone, turn=t, bevel=0.04, tilt=(a, a)); box((x, y, -0.1), (0.8, 0.5, 0.3), stone, turn=t, bevel=0.04)
+    else:
+        box((x, y, -0.1), (0.85, 0.85, 0.5), stone, turn=t, bevel=0.05); tube((x, y, 0.4), 0.3, 1.7 * k, stone, top=0.17, n=4)
+    c, s = math.cos(t), math.sin(t)
+    box((x + s * 0.95, y - c * 0.95, -0.08), (0.95, 1.6, 0.18), earth, turn=t, bevel=0.08)
+for i, (x, y, t) in enumerate(((-7.4, 4.4, 0.2), (-5.3, 5.6, 0.1), (-8.9, 2.4, 0.5), (-7.7, -0.2, 0.9), (-8.6, -3.4, 0.9), (5.1, 5.7, -0.1), (7.2, 4.6, -0.3), (8.8, 2.2, -0.6), (7.8, -0.9, -0.9), (8.7, -4.0, -0.9), (-9.6, 5.4, 0.2), (9.5, 5.2, -0.3))):
+    grave(x, y, t, i % 3)
+model('gothic_statue', (-7.6, 6.4, 0.2), 0.4, 2.9); model('gothic_statue', (7.7, 6.4, 0.2), -0.4, 2.9)
+# ---- the fence and what stands behind it
+for x0, x1 in ((-10.5, -2.7), (2.7, 10.5)):
+    for z in (0.5, 1.75):
+        pipe([(x0, 7.4, z), (x1, 7.4, z)], 0.035, iron)
+    for i in range(int((x1 - x0) / 0.32)):
+        x = x0 + i * 0.32
+        pipe([(x, 7.4, 0), (x, 7.4, 2.05)], 0.024, iron); tube((x, 7.4, 2.03), 0.055, 0.2, iron, top=0.002, n=8)
+
+
+def tree(x, y, h, w):
+    def grow(p, d, l, k, n):
+        pts = [p]
+        for _ in range(3):
+            d = Vector((d[0] + r.uniform(-0.28, 0.28), d[1] + r.uniform(-0.2, 0.2), d[2] + r.uniform(-0.1, 0.16))).normalized()
+            pts.append(tuple(Vector(pts[-1]) + d * l / 3))
+        pipe(pts, k, bark)
+        for _ in range(3 if n > 2 else 2 if n else 0):
+            grow(pts[-1 - (r.random() < 0.3)], (d[0] + r.uniform(-0.9, 0.9), d[1] + r.uniform(-0.6, 0.6), d[2] * 0.8 + 0.2), l * 0.68, k * 0.62, n - 1)
+    grow((x, y, -0.2), (0, 0, 1), h, w, 4)
+    for i in range(5):
+        a = i * 1.257
+        pipe([(x + 0.7 * w * math.cos(a), y + 0.7 * w * math.sin(a), 0.5), (x + 3.4 * w * math.cos(a), y + 3.4 * w * math.sin(a), -0.05)], w * 0.4, bark)
+
+
+tree(-9.4, 4.0, 2.7, 0.34); tree(9.3, 3.6, 2.6, 0.32); tree(-3.9, 8.0, 2.5, 0.28); tree(4.4, 8.2, 2.6, 0.28); tree(9.6, -2.2, 2.2, 0.28)
+for i in range(18):
+    x, y = r.uniform(-9.6, 9.6), r.uniform(-6.4, 7)
+    if (abs(x) > 7 or y > 4.9) and abs(x) > 2.6:
+        model('fern_02', (x, y, 0.05), r.random() * 6, width=r.uniform(0.9, 1.5), tint=(0.35, 0.42, 0.4))
+for x, y in ((-6.7, 3.6), (6.7, 3.5), (-6.8, -4.9), (6.9, -4.8), (-7.9, 1.2)):  # lanterns
+    box((x, y, 0), (0.34, 0.34, 0.08), iron, bevel=0.01); box((x, y, 0.62), (0.38, 0.38, 0.07), iron, bevel=0.01); tube((x, y, 0.69), 0.18, 0.18, iron, top=0.03, n=4)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            pipe([(x + a * 0.14, y + b * 0.14, 0.05), (x + a * 0.14, y + b * 0.14, 0.64)], 0.014, iron)
+    tube((x, y, 0.08), 0.07, 0.2, plain((0.8, 0.7, 0.52), 0.6), n=16); mark('flame', (x, y - 0.1, 0.28), (x, y - 0.1, 0.5)); lamp((x, y - 0.3, 0.7), 34, (1, 0.52, 0.2), 'live', 0.12)
+lamp((-9, 9, 15), 2.3, (0.5, 0.68, 1), 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -3, 9), 210, (0.6, 0.76, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
+# mist that comes and goes between the graves
+for x, y, s in ((-7.6, 2.2, 0.35), (7.6, 1.6, 0.28), (-7.8, -4.0, 0.3), (7.9, -4.2, 0.4)):
+    mark('pulse', (x - 3.2, y, -0.3), (x + 3.2, y, -0.3), (x + 3.2, y, 1.7), (x - 3.2, y, 1.7), color=[0.05, 0.075, 0.1], speed=s)
+save('graveyard', '/w/rooms')

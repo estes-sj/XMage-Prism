@@ -1,6 +1,7 @@
 # Arenas
 
-Six rooms built and lit in Blender by script: `manor`, `foundry`, `grove`, `icehall`, `lavahall`, `skytemple`. `kit.py`
+Ten rooms built and lit in Blender by script: `manor`, `foundry`, `grove`, `icehall`, `lavahall`, `skytemple`, `library`, `sunken`,
+`graveyard`, `desert`. `kit.py`
 has the walls, materials, lights and the saving; each room is one file. The models and textures are from Poly Haven (CC0).
 
 A room is saved in `webclient/public/arenas/` as
@@ -16,4 +17,6 @@ with onto a real floor and walls (`table3d/stage.tsx`), so change the camera in 
     python3 -I fetch.py <folder>         # the models and textures
     ASSETS=<folder> CORES=2 SIZE=1920,1080,24 PYTHONPATH=. python manor.py   # saves to /w/rooms
 
-A new room also needs a line in `ARENAS` and `ROOMS` (`lib/looks.ts`) and its lamp colors in `TABLES` (`table3d/fine.tsx`).
+A new room also needs a line in `ARENAS` and `ROOMS` (`lib/looks.ts`), its lamp colors in `TABLES` (`table3d/fine.tsx`), the
+light on the cards in `GLOW` (`table3d/stage.tsx`), the material of its panels in `styles/room.css` and its sound in
+`ROOM_SOUND` (`lib/sound/ambience.ts`).
