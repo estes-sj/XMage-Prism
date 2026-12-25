@@ -158,8 +158,9 @@ export function signEvents(prev: Game, next: Game, out: FxEvent[], graves: { id:
     if (buried > 0) signs.push({ kind: 'sign', what: 'graveLibrary', ids: [], playerId: p.id, n: buried })
     grown -= Math.max(0, buried)
     const put = Math.min(grown, before.handCount - p.handCount)
-    // a mulligan puts cards back too, told apart by a line that names no source
-    const kept = next.turn <= 1 && log.slice(-12).some((l) => / from hand to the bottom of their library$/.test(l.replace(/<[^>]*>/g, '')))
+    // a mulligan puts cards back too: this player's last such line then names no source
+    const putBack = log.slice(-12).map((l) => l.replace(/<[^>]*>/g, '')).findLast((l) => l.startsWith(`${p.name} puts `) && / from hand to the \w+ of their library/.test(l))
+    const kept = next.turn <= 1 && !!putBack && !putBack.includes('(source:')
     if (put > 0 && !kept) signs.push({ kind: 'sign', what: 'handLibrary', ids: [], playerId: p.id, n: put, ...(p.you && lost[0] && { card: lost[0] }) })
   }
   const me = next.players.find((p) => p.you)
