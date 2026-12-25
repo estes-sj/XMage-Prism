@@ -51,6 +51,7 @@ export function addBeat(beat: Beat, k = 1) {
   played.push(`${beat.name}${in3d() ? ' 3d' : ''}`)
   if (played.length > 30) played.shift()
   wake?.()
+  running.glow?.()
 }
 
 /** stops every beat, for a hidden tab or the end of a game */
@@ -58,5 +59,5 @@ export function clearBeats() {
   live.length = 0
 }
 
-/** for the canvas: the beats running now, and a call to wake it when one is added */
-export const running = { live, set wake(f: (() => void) | null) { wake = f } }
+/** for the canvas: the beats running now, and a call to wake it (and the light layer, glow.ts) when one is added */
+export const running = { live, glow: null as (() => void) | null, set wake(f: (() => void) | null) { wake = f } }

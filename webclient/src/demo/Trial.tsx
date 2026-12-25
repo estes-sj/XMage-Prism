@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react'
+import { stats } from '../components/game/fx/glow'
+import { signal } from '../lib/sounds'
+import { useFx } from '../lib/fx/useFx'
+import { useSettings } from '../lib/useSettings'
+import type { Game } from '../protocol/messages'
+import { useStore } from '../state/store'
+
+/**
+ * Tries out the high-detail light layer: `/#/demo/board?noprompt&trial`. A button for each effect, a stress test, and how
+ * smooth it was with the layer on and off. The scenes are the ones the clips were recorded from (design/high-detail).
+ */
+interface Clip { base(): void; scenes: Record<string, [((g: Game) => void) | null, () => void]> }
+const files = import.meta.glob('../../../design/high-detail/clips/scenes.js')
+const texts = import.meta.glob<string>('../../../design/high-detail/effects.txt', { query: '?raw', import: 'default' })
+const cards = import.meta.glob<object>('../../../design/high-detail/clips/cards.json', { import: 'default' })
+const only = <T,>(x: Record<string, () => Promise<T>>) => Object.values(x)[0]()
+
+type Group = { title: string; list: { id: string; name: string }[] }
+const STRESS = ['ultimate', 'beast', 'hitCreature', 'castR', 'castU', 'lifeUp', 'storm', 'castG', 'hitPlayer', 'castW', 'lifeDown', 'castB']
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export function Trial() {
+  const [groups, setGroups] = useState<Group[]>([])
+  const [open, setOpen] = useState(true)
+  const [playing, setPlaying] = useState('')
+  const [results, setResults] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const on = useSettings((s) => s.ui.highDetail)
+  const setUi = useSettings((s) => s.setUi)
+  const run = useRef(0)
+  const [again, setAgain] = useState<{ id: string; name: string } | null>(null)
+  const clip = () => (window as unknown as { __clip: Clip }).__clip
+
+  useEffect(() => {
+    setUi({ highDetail: true, animations: true, calm: false })
+    void (async () => {
+      const [text, all] = await Promise.all([only(texts), only(cards)])
+      Object.assign(window, { __cards: all, __useFx: useFx, __signal: signal })
+      await only(files)
+      const out: Group[] = []
+      for (const line of text.split('\n')) {
+        if (line.startsWith('== ')) out.push({ title: line.slice(3), list: [] })
+        const [id, name] = line.split(' | ')
+        if (name && clip().scenes[id]) out.at(-1)?.list.push({ id, name })
+      }
+      setGroups(out)
+    })().catch((e: unknown) => setError(String(e)))
+  }, [setUi])
+
+  const play = async (ids: string[], name: string) => {
+    const mine = ++run.current
+    // on a phone the list hides the board
+    if (innerWidth < 700) setOpen(false)
+    setPlaying(name)
+    clip().base()
+    const before = ids.length === 1 && clip().scenes[ids[0]][0]
+    if (before) {
+      const s = useStore.getState()
+      const g = structuredClone(s.game!.state)
+      if (g) before(g)
+      useStore.setState({ game: { ...s.game!, state: g } })
+    }
+    await wait(900)
+    if (mine !== run.current) return
+    // the frames of the page itself, so that on and off can be compared
+    const times: number[] = []
+    let last = performance.now()
+    let counting = true
+    const count = (now: number) => {
+      times.push(now - last)
+      last = now
+      if (counting) requestAnimationFrame(count)
+    }
+    requestAnimationFrame(count)
+    for (const id of ids) {
+      if (mine !== run.current) break
+      try {
+        clip().scenes[id][1]()
+      } catch {
+        // in the stress test the card it needs may be gone already
+      }
+      if (ids.length > 1) await wait(300)
+    }
+    await wait(3000)
+    counting = false
+    if (mine !== run.current) return
+    const took = times.slice(1)
+    const mean = took.reduce((a, b) => a + b, 0) / took.length
+    const layer = useSettings.getState().ui.highDetail
+    setResults((r) => [`${name}, ${layer ? 'on' : 'off'}: ${Math.round(1000 / mean)} a second, slowest ${Math.round(Math.max(...took))} ms${layer && stats.gpu ? `, layer ${stats.gpu.toFixed(1)} ms` : ''}`, ...r].slice(0, 6))
+    setPlaying('')
+  }
+
+  return (
+    <aside className="fx-trial" data-testid="fx-trial">
+      <div className="fx-trial-row">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Hide effects' : 'Effects'}</button>
+        <button type="button" aria-pressed={on} data-testid="fx-trial-on" onClick={() => setUi({ highDetail: !on })}>High detail: {on ? 'on' : 'off'}</button>
+        <button type="button" data-testid="fx-trial-stress" disabled={!groups.length} onClick={() => void play(STRESS.filter((id) => clip().scenes[id]), 'Many at once')}>Many at once</button>
+        {again && <button type="button" data-testid="fx-trial-again" onClick={() => void play([again.id], again.name)}>Again: {again.name}</button>}
+      </div>
+      {error && <p className="bad">{error}</p>}
+      <p data-testid="fx-trial-results">{playing ? `Playing: ${playing}` : results.length ? results.map((r, i) => <span key={i}>{r}<br /></span>) : 'Press an effect. Then switch High detail off and press it again.'}</p>
+      {open && (
+        <div className="fx-trial-list">
+          {groups.map((g) => (
+            <section key={g.title}>
+              <h4>{g.title}</h4>
+              {g.list.map((e) => <button type="button" key={e.id} data-effect={e.id} onClick={() => { setAgain(e); void play([e.id], e.name) }}>{e.name}</button>)}
+            </section>
+          ))}
+        </div>
+      )}
+    </aside>
+  )
+}

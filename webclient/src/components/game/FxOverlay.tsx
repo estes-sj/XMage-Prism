@@ -14,6 +14,8 @@ import { fellLow, isHeavy, isTreasure } from '../../lib/fx/fxSounds'
 import { isEntrance } from '../../lib/fx/entrance'
 import { identity } from '../../lib/record'
 import { BeatCanvas } from './fx/Beats'
+import { GlowCanvas } from './fx/GlowCanvas'
+import { lightAt } from './fx/glow'
 import { addBeat, clearBeats, played, running } from './fx/runner'
 import { shakeFor } from '../../lib/fx/shake'
 import { conjureBeat, wipeAsBeat, wipeBeat } from './fx/table'
@@ -270,6 +272,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
   return (
     <div className="fx-layer" aria-hidden data-testid="fx-layer">
       <BeatCanvas />
+      <GlowCanvas />
       {dim && <Dim key={dim.key} ms={dim.ms} onDone={() => setDim(null)} />}
       {flights.map((f) => (
         <FlightView key={f.key} flight={f} onDone={() => drop(setFlights, f.key)} />
@@ -768,6 +771,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         addBeat(loyaltyBeat(e.target, e.delta), k)
       }
       out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top + 6, text: words, tone: words.startsWith('+') ? 'gain' : 'loss', ms: 1300 * k, delay: 0 })
+      if (!out.busy) lightAt(r.left + r.width / 2, r.top + r.height / 2, words.startsWith('+') ? [0.4, 1, 0.35] : [1, 0.15, 0.4])
       return true
     }
     case 'life': {
@@ -839,6 +843,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       cards.forEach(({ el, card }, i) => {
         if (!el || !card) return
         const to = boxOf(el)
+        lightAt(to.cx, to.cy, [0.55, 0.75, 1], (420 + i * 90) * k)
         out.flights.push({ ...flight(key(), card, to.w, to.h, [at({ ...from, rot: 0 }, to.w, 0.6), { ...at({ ...from, cy: from.cy - Math.max(24, to.h * 0.3), w: to.w * 0.9, rot: -5 }, to.w), offset: 0.4 }, at(to, to.w)], (e.tutor ? 730 : 480) * k, 'cubic-bezier(.4,0,.2,1)', el), delay: found + i * 130 * k, late: true, track: { from: 2, at: () => (el.isConnected ? transformOf(at(boxOf(el), to.w)) : null) } })
       })
       return true

@@ -22,3 +22,14 @@ Run everything from this folder. Recordings and card pictures are not in the rep
 - The setting, the fall back on slow devices, "reduce motion" and Calm are not built.
 - Sounds are today's; the longer full effects may need longer ones.
 - Missing: opening hand, mulligan, energy and poison counters, haste and double strike attacks, intro and ending.
+
+## Trying it in the client
+
+The light layer runs in the web client on this branch (`webclient/src/components/game/fx/glow.ts`), over the flat board.
+It is off until High detail is chosen under Settings, Animations. The trial board switches it on, has a button for each
+effect, a stress test, and shows how smooth each one was with the layer on and off:
+
+    cd webclient && npx vite build && GATEWAY=localhost:18081 npx vite preview --host 0.0.0.0 --port 18096
+    http://<server>:18096/#/demo/board?noprompt&trial
+
+Not live yet: the thirteen full effects, and the 3D table. The performance meter is for this branch only.

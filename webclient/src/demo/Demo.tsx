@@ -11,6 +11,7 @@ interface Fixture {
 
 // proposed screens drawn over the board, see demo/mock/Mock.tsx
 const Mock = lazy(() => import('./mock/Mock').then((m) => ({ default: m.Mock })))
+const Trial = lazy(() => import('./Trial').then((m) => ({ default: m.Trial })))
 const dressGame = () => import('./mock/cards').then((m) => m.dressGame)
 const stageMotion = () => import('./mock/motion/stage').then((m) => m.stageMotion)
 
@@ -24,6 +25,7 @@ export function fixtureNames(): string[] {
  * The game screen on a saved game from a real server, no connection needed:  /#/demo/swarm
  * `?noprompt` hides the pending prompt, `?hand=n` keeps only n cards in hand, `?players=3` to `6` copies the opponent into
  * more seats, to see how a bigger table is laid out (the copies take no turns). `?mock=<name>` draws a proposed screen over it.
+ * `?trial` tries out the high-detail effects, see Trial.tsx.
  */
 export function Demo({ name }: { name: string }) {
   const loadFixture = useStore((s) => s.loadFixture)
@@ -51,10 +53,12 @@ export function Demo({ name }: { name: string }) {
   }, [name, loadFixture])
 
   if (error) return <div className="center bad">{error}</div>
-  const mock = new URLSearchParams(location.hash.split('?')[1] ?? '').get('mock')
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '')
+  const mock = params.get('mock')
   return (
     <>
       <GameScreen />
+      {params.has('trial') && <Suspense fallback={null}><Trial /></Suspense>}
       {mock && (
         <Suspense fallback={null}>
           <Mock name={mock} />

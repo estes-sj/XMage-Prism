@@ -3,8 +3,11 @@ import type { FxEvent } from '../../../lib/fx/diff'
 import { useStore } from '../../../state/store'
 import { useFx } from '../../../lib/fx/useFx'
 import { cardAt, stackAt } from './where'
+import { lightAt } from './glow'
 
 const GLOW: Record<string, string> = { W: '#fff2c4', U: '#5aa6ff', B: '#b58bd6', R: '#ff6a3d', G: '#5fd17a', C: '#cfc8b8' }
+
+const LIGHT: Record<string, [number, number, number]> = { W: [1, 0.9, 0.55], U: [0.2, 0.5, 1], B: [0.6, 0.25, 0.9], R: [1, 0.3, 0.12], G: [0.25, 0.9, 0.3], C: [0.7, 0.7, 0.65] }
 
 /** where a pip of this colour lands: its slot in the player's mana pool, once the pool shows it */
 const slotOf = (playerId: string, sym: string) => document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(playerId)}"] .pool-btn[data-sym="${sym}"]`)
@@ -21,6 +24,7 @@ export function manaPips(e: Extract<FxEvent, { kind: 'mana' }>, you: boolean, k:
   e.pips.forEach((p, i) => {
     const from = cardAt(p.id)
     if (!from) return
+    lightAt(from.x, from.y, LIGHT[p.sym] ?? LIGHT.C, i * 110 * k)
     const slot = p.pooled ? slotOf(e.playerId, p.sym) : null
     const pip = Object.assign(document.createElement('img'), { src: viaGateway(`https://svgs.scryfall.io/card-symbols/${p.sym}.svg`), className: 'mana-pip', alt: '' })
     pip.style.cssText = `left:${from.x - size / 2}px;top:${from.y - size / 2}px;width:${size}px;height:${size}px;--g:${GLOW[p.sym] ?? GLOW.C}`

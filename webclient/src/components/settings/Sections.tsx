@@ -530,18 +530,18 @@ function FramePicker() {
 
 /** How much moves on the table: all of it, only what explains the game, or nothing. */
 function MotionPick() {
-  const { animations, calm } = useSettings((s) => s.ui)
+  const { animations, calm, highDetail } = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   const reduced = useReducedMotion()
-  const on = !animations ? 'off' : calm ? 'calm' : 'full'
-  const hints = { full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
+  const on = !animations ? 'off' : calm ? 'calm' : highDetail ? 'high' : 'full'
+  const hints = { high: 'Everything moves, with real light and sparks. Needs a good graphics card.', full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
   return (
     <div className="pick-field">
       <span>Animations</span>
       <div className="row wrap" role="group" aria-label="Animations" aria-describedby={reduced ? 'motion-override' : undefined}>
-        {(['full', 'calm', 'off'] as const).map((m) => (
-          <button key={m} className={`small ${on === m ? 'on' : ''}`} aria-pressed={on === m} onClick={() => setUi({ animations: m !== 'off', calm: m === 'calm' })} data-testid={`motion-${m}`}>
-            {m[0].toUpperCase() + m.slice(1)}
+        {(['high', 'full', 'calm', 'off'] as const).map((m) => (
+          <button key={m} className={`small ${on === m ? 'on' : ''}`} aria-pressed={on === m} onClick={() => setUi({ animations: m !== 'off', calm: m === 'calm', highDetail: m === 'high' })} data-testid={`motion-${m}`}>
+            {m === 'high' ? 'High detail' : m[0].toUpperCase() + m.slice(1)}
           </button>
         ))}
       </div>
