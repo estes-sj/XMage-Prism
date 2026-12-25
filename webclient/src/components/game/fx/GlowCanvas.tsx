@@ -15,7 +15,14 @@ function Layer() {
     if (!host.current || !src) return
     const out = Object.assign(document.createElement('canvas'), { className: 'fx-canvas' })
     host.current.append(out)
-    const stop = startGlow(out, src)
+    let stop: (() => void) | null = null
+    try {
+      stop = startGlow(out, src)
+    } catch (e) {
+      // a card that cannot build it plays on without the light
+      stats.state = 'not supported'
+      console.warn(e)
+    }
     return () => {
       stop?.()
       out.remove()

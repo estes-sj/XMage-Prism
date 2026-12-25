@@ -273,3 +273,19 @@ test('dice: the face on top after every roll is the number rolled, for the d6, t
   // 20 rolls of each show more than one face, so the check could tell a stuck die
   for (const sides of [6, 20, 2]) expect([...seen].filter((s) => s.startsWith(`${sides}:`)).length, `faces seen on the ${sides}-sided die`).toBeGreaterThan(1)
 })
+
+test('high detail: a graphics card that cannot build the light layer still plays', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { animations: true, calm: false, highDetail: true } }))
+    const real = WebGL2RenderingContext.prototype.getProgramParameter
+    WebGL2RenderingContext.prototype.getProgramParameter = function (p, what) {
+      return what === this.LINK_STATUS ? false : real.call(this, p, what)
+    }
+  })
+  await page.goto('/#/demo/board?noprompt')
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.locator('div.fx-canvas')).toHaveCount(1)
+  await page.waitForTimeout(500)
+  await expect(page.getByTestId('board')).toBeVisible()
+})
