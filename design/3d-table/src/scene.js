@@ -150,22 +150,85 @@ export function start(canvas, IMG, flags, onFps) {
   const VIEWS = { seat: [[0, 13.2, 15.2], [0, 0, 1.15]], above: [[0, 22, 0.9], [0, 0, 0.5]], mine: [[0, 7.6, 11.6], [0, 0, 3.0]], low: [[-6.5, 3.4, 8.4], [0, 0.4, 0]] }
   let fly = null, hit = 0, view = 'seat'
   const wide = () => Math.max(1, 1.62 / cam.aspect)
-  function look(v, ms = 900) { view = v; const [p, t] = VIEWS[v], k = v === 'low' ? 1 : wide(); const to = new THREE.Vector3(...p), tt = new THREE.Vector3(...t); to.sub(tt).multiplyScalar(k).add(tt); if (calm || !ms) { cam.position.copy(to); ctl.target.copy(tt); return } fly = { a: cam.position.clone(), b: to, c: ctl.target.clone(), d: tt, t: 0, ms } }
+  function look(v, ms = 900) { view = v; near = false; const [p, t] = VIEWS[v], k = v === 'low' ? 1 : wide(); const to = new THREE.Vector3(...p), tt = new THREE.Vector3(...t); to.sub(tt).multiplyScalar(k).add(tt); if (calm || !ms) { cam.position.copy(to); ctl.target.copy(tt); return } fly = { a: cam.position.clone(), b: to, c: ctl.target.clone(), d: tt, t: 0, ms } }
   ctl.addEventListener('start', () => { fly = null })
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let busy = false
   async function attack() {
     if (busy) return; busy = true; const back = view === 'low' ? 'seat' : view
     fight = 1; place(); if (flags.cine) look('low', 1300); await wait(1500)
     const [a, t] = sides[0].creatures, b = sides[1].creatures[0]
-    const strike = async (c, at) => { const p = c.pos.clone(); c.pos.lerp(at, 0.78); c.pos.y = 0.6; c.fast = true; await wait(200); burst = 0; smat.opacity = 1; for (let i = 0; i < SP; i++) { spos.set([at.x, 0.6, at.z], i * 3); svel[i].set(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).multiplyScalar(7) } flash.position.set(at.x, 1.2, at.z); flash.intensity = 120; hit = flags.cine && !calm ? 1 : 0; await wait(230); c.pos.copy(p); await wait(450); c.fast = false }
+    const strike = async (c, at) => { const p = c.pos.clone(); c.pos.lerp(at, 0.78); c.pos.y = 0.6; c.fast = true; await wait(200); burst = 0; smat.color.set('#ffb35c'); smat.opacity = 1; for (let i = 0; i < SP; i++) { spos.set([at.x, 0.6, at.z], i * 3); svel[i].set(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).multiplyScalar(7) } flash.position.set(at.x, 1.2, at.z); flash.intensity = 120; hit = flags.cine && !calm ? 1 : 0; await wait(230); c.pos.copy(p); await wait(450); c.fast = false }
     await strike(t, b.pos.clone()); await wait(250)
     await strike(a, avatars[1].position.clone().setY(0.5)); const u = avatars[1].userData; u.life = Math.max(1, u.life - 4); u.paint(u.life)
     await wait(900); fight = 0; place(); if (flags.cine) look(back, 1100); await wait(1200); u.life = 13; u.paint(13); busy = false
+  }
+  // ---- a creature dies: today it is gone, with the effects it burns and lights the cards beside it ----
+  const burnAt = { value: 0 }, embers = new THREE.PointLight('#ff7a2a', 0, 9, 1.5); S.add(embers); let burning = null
+  function burnMat(k) {
+    const m = faceMat(k).clone(); m.side = THREE.DoubleSide
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.burn = burnAt
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = uv;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vB; uniform float burn;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+float e = .55*vB.y + .3*n2(vB*7.) + .15*n2(vB*26.) - burn*1.15 + .08; if (e < 0.) discard;
+diffuseColor.rgb *= smoothstep(.0,.2,e);`)
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+if (burn > 0.) gl_FragColor.rgb += vec3(3.4,1.05,.18)*(1.-smoothstep(.0,.07,e));`)
+    }
+    return m
+  }
+  async function burn() {
+    if (busy) return; busy = true; const c = sides[1].creatures[2]
+    if (flags.fxh) {
+      place(); c.f.material = burnMat(c.k); c.body.visible = c.b.visible = false; if (c.badge) c.badge.material.opacity = 0
+      c.pos.y = 0.45; burnAt.value = 0; burning = c; await wait(calm ? 700 : 2600); burning = null; c.f.material.dispose()
+    }
+    c.hidden = true; await wait(1100); c.b.visible = true; burnAt.value = 0; if (c.badge) c.badge.material.opacity = 1; place(); busy = false
+  }
+  function smolder(dt, now) {
+    embers.intensity += ((burning ? 34 + Math.sin(now / 47) * 7 + Math.sin(now / 131) * 9 : 0) - embers.intensity) * Math.min(1, dt * 6)
+    if (!burning) return
+    burnAt.value = Math.min(1, burnAt.value + dt / (calm ? 0.6 : 2.3)); const p = burning.g.position, s = burning.g.scale.x
+    embers.position.set(p.x, p.y + 0.9, p.z)
+    // new embers leave from the burning edge, a few each frame
+    if (burst > 0.1 || smat.opacity === 0) { burst = 0.1; smat.color.set('#ff8a35') }
+    for (let k = 0; k < 4; k++) { const i = (Math.random() * SP) | 0; spos.set([p.x + (Math.random() - 0.5) * s, p.y + 0.05, p.z + (0.7 - burnAt.value * 1.4) * s], i * 3); svel[i].set((Math.random() - 0.5) * 0.9, 1.6 + Math.random() * 2.2, (Math.random() - 0.5) * 0.9) }
   }
   // ---- pointer ----
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(9, 9); let hot = null
   canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1) })
   canvas.addEventListener('pointerleave', () => mouse.set(9, 9))
+  // double-click flies to a card or a portrait, and back
+  let near = false
+  canvas.addEventListener('dblclick', () => {
+    if (!flags.cam || busy) return
+    if (near) { near = false; look(view); return }
+    ray.setFromCamera(mouse, cam); const hitAt = ray.intersectObjects([...cards.filter((c) => !c.hidden).map((c) => c.f), ...avatars.map((a) => a.userData.coin)].filter((o) => o.parent.visible), false)[0]
+    if (!hitAt) return
+    near = true; const c = hitAt.object.userData.card, d = (c ? c.pos : hitAt.object.parent.position).clone(), b = d.clone().add(new THREE.Vector3(0, c ? 4.2 : 2.6, c ? 3 : 4.6))
+    if (calm) { cam.position.copy(b); ctl.target.copy(d) } else fly = { a: cam.position.clone(), b, c: ctl.target.clone(), d, t: 0, ms: 800 }
+  })
+  // your own cards on the table can be dragged and tapped; "touch" gives them weight
+  const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), spot = new THREE.Vector3(), vel = new THREE.Vector3(), tilt = new THREE.Quaternion(), tiltE = new THREE.Euler(); let held = null, moved = 0
+  canvas.parentElement.addEventListener('pointerdown', (e) => {
+    if (e.target !== canvas || e.button || busy) return
+    const r = canvas.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, cam)
+    const c = ray.intersectObjects(cards.filter((x) => !x.hidden).map((x) => x.f), false)[0]?.object.userData.card
+    if (!c || c.side < 0 || !['creature', 'land', 'other'].includes(c.role)) return
+    held = c; moved = 0; c.home = c.pos.clone(); ctl.enabled = false; canvas.setPointerCapture(e.pointerId)
+  }, true)
+  canvas.addEventListener('pointermove', (e) => { if (held) moved += Math.abs(e.movementX) + Math.abs(e.movementY) })
+  const letGo = () => {
+    if (!held) return; const c = held; held = null; ctl.enabled = true
+    if (moved < 6) { c.pos.copy(c.home); c.tapped = !c.tapped; c.rot.y += c.tapped ? -Math.PI / 2 : Math.PI / 2; c.turnAt = performance.now(); return }
+    c.pos.y = c.home.y; c.dropAt = performance.now()
+    if (flags.touch && !calm) { smat.color.set('#cdbb98'); burst = 0.45; for (let i = 0; i < SP; i++) { const a = Math.random() * 7; spos.set([c.pos.x + Math.cos(a) * 0.6 * c.s, 0.05, c.pos.z + Math.sin(a) * 0.8 * c.s], i * 3); svel[i].set(Math.cos(a), 0.7 + Math.random(), Math.sin(a)).multiplyScalar(i < 70 ? 0.9 + Math.random() : 0) } }
+  }
+  canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo)
   const tmp = new THREE.Vector3(), q = new THREE.Quaternion(), qe = new THREE.Quaternion(), m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0), lieDown = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
   function size() { const w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.round(w * R.getPixelRatio()) || canvas.height !== Math.round(h * R.getPixelRatio())) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cover(); if (!fly) look(view, 0) } }
   let last = performance.now(), n = 0, since = last, snap = true
@@ -179,7 +242,14 @@ export function start(canvas, IMG, flags, onFps) {
     ray.setFromCamera(mouse, cam); const at = busy ? null : ray.intersectObjects(cards.filter((c) => !c.hidden).map((c) => c.f), false)[0]; hot = at?.object.userData.card ?? null; if (hot?.k === 'back') hot = null; canvas.style.cursor = hot ? 'pointer' : 'grab'
     for (const c of cards) {
       c.g.visible = !c.hidden; const k = snap || calm ? 1 : 1 - Math.exp(-dt * (c.fast ? 22 : 9)); tmp.copy(c.pos); let s = c.s; q.setFromEuler(new THREE.Euler(c.rot.x, c.rot.y, 0, 'YXZ'))
-      if (c === hot) { if (flags.read) { tmp.lerp(cam.position, 0.3); tmp.y = Math.max(tmp.y, 1.4); s = Math.max(c.s, 1) * 1.75; m4.lookAt(cam.position, tmp, up); qe.setFromRotationMatrix(m4).multiply(lieDown); q.copy(qe) } else tmp.y += 0.18 }
+      if (c === hot && !held && !near) { if (flags.read) { tmp.lerp(cam.position, 0.3); tmp.y = Math.max(tmp.y, 1.4); s = Math.max(c.s, 1) * 1.75; m4.lookAt(cam.position, tmp, up); qe.setFromRotationMatrix(m4).multiply(lieDown); q.copy(qe) } else tmp.y += 0.18 }
+      if (c === held && moved >= 6) { ray.setFromCamera(mouse, cam); if (ray.ray.intersectPlane(floor, spot)) { c.pos.set(THREE.MathUtils.clamp(spot.x, -FW / 2, FW / 2), 0.5, THREE.MathUtils.clamp(spot.z, 0.7, ZT)); tmp.copy(c.pos) } }
+      if (flags.touch && !calm) {
+        // leans against the way it moves, bounces when it lands, and swings a little past its turn
+        if (c === held && moved >= 6) { vel.copy(tmp).sub(c.g.position); tiltE.set(THREE.MathUtils.clamp(vel.z * 0.9, -0.6, 0.6), 0, THREE.MathUtils.clamp(-vel.x * 0.9, -0.6, 0.6)); q.premultiply(tilt.setFromEuler(tiltE)) }
+        const da = (now - (c.dropAt ?? -9e9)) / 1000; if (da < 0.6) tmp.y += Math.abs(Math.sin(da * 11)) * 0.32 * Math.exp(-da * 6)
+        const ta = (now - (c.turnAt ?? -9e9)) / 1000; if (ta < 0.8) { tmp.y += Math.sin(Math.min(1, ta / 0.35) * Math.PI) * 0.3; q.multiply(tilt.setFromEuler(tiltE.set(0, Math.sin(ta * 15) * 0.22 * Math.exp(-ta * 5), 0))) }
+      }
       c.g.position.lerp(tmp, k); c.g.quaternion.slerp(q, k); c.g.scale.setScalar(THREE.MathUtils.lerp(c.g.scale.x, s, k)); c.f.renderOrder = 0
       if (c.badge) { c.badge.visible = flags.badges && c !== hot; c.badge.position.set(0.3, 0.12, 0.56).multiplyScalar(c.g.scale.x); if (c.tapped) c.badge.position.x += 0.1; c.badge.position.add(c.g.position) ; const d = cam.position.distanceTo(c.badge.position) / 15; c.badge.scale.set(0.62 * d, 0.31 * d, 1) }
       if (c.pop) { c.pop.visible = flags.popup && c !== hot && !c.tapped; const w = c.g.scale.x; c.pop.scale.setScalar(w); c.pop.position.copy(c.g.position); c.pop.position.y += 0.42 * w; c.pop.position.z -= 0.28 * w; c.pop.rotation.set(-0.32, 0, 0) }
@@ -187,10 +257,10 @@ export function start(canvas, IMG, flags, onFps) {
     // only the light on the table can dim, so the cards in a fight stand out
     amb.intensity += ((flags.light ? (fight && flags.lanes ? 0.55 : 1.35) : 3.1) - amb.intensity) * Math.min(1, dt * 5); key.angle += ((fight && flags.lanes && flags.light ? 0.3 : 0.75) - key.angle) * Math.min(1, dt * 5)
     for (const a of avatars) a.userData.coin.quaternion.copy(cam.quaternion)
-    beam.material.opacity = 0.45 + Math.sin(now / 600) * 0.2; flash.intensity *= Math.exp(-dt * 7)
+    beam.material.opacity = 0.45 + Math.sin(now / 600) * 0.2; flash.intensity *= Math.exp(-dt * 7); smolder(dt, now)
     if (burst < 1.2) { burst += dt; for (let i = 0; i < SP; i++) { svel[i].y -= 9 * dt; spos[i * 3] += svel[i].x * dt; spos[i * 3 + 1] = Math.max(0.03, spos[i * 3 + 1] + svel[i].y * dt); spos[i * 3 + 2] += svel[i].z * dt } sgeo.attributes.position.needsUpdate = true; smat.opacity = Math.max(0, 1 - burst / 1.1) } else smat.opacity = 0
     snap = false; R.render(S, cam)
   }
   place(); size(); look('seat', 0); requestAnimationFrame(frame)
-  return { place, look, attack, theme: (id) => { flags.theme = id; place() }, point: (x, y) => mouse.set(x, y), stats: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles }) }
+  return { place, look, attack, burn, theme: (id) => { flags.theme = id; place() }, point: (x, y) => mouse.set(x, y), stats: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles }) }
 }
