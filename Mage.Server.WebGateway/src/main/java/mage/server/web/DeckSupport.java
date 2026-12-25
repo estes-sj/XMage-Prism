@@ -729,8 +729,18 @@ final class DeckSupport {
     /**
      * The deck as the engine wants it for this deck type. The page keeps a leader first in the sideboard, as it does a
      * commander; Tiny Leaders reads it from the deck's name instead, the field of the original client's deck editor.
+     * The Highlander formats of 100 cards have no commander and no sideboard: the card splitCommander took goes back.
      */
     static DeckCardLists forType(DeckCardLists lists, String deckType) {
+        if (deckType != null && deckType.contains("Highlander") && !deckType.contains("Australian") && lists.getSideboard().size() == 1
+                && lists.getCards().stream().mapToInt(c -> Math.max(1, c.getAmount())).sum() == 99) {
+            DeckCardLists whole = new DeckCardLists();
+            whole.setAuthor(lists.getAuthor());
+            whole.setName(lists.getName());
+            whole.setCards(new ArrayList<>(lists.getCards()));
+            whole.getCards().addAll(lists.getSideboard());
+            return whole;
+        }
         if (deckType == null || !deckType.contains("Tiny Leaders") || lists.getSideboard().isEmpty()
                 || lists.getName() != null && !lists.getName().isEmpty()) {
             return lists;

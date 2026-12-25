@@ -2100,9 +2100,15 @@ final class WebSession {
         return BotDecks.make(deckType, "random", TableBrackets.forComputer(allowed, 0), "").lists();
     }
 
-    private static DeckCardLists randomDeck(String deckType) {
+    /** Commander and the Highlander formats are singleton and 100 cards, except the Australian one with 60. */
+    static Dto.GenOptions randomOptions(String deckType) {
         boolean commander = isCommanderType(deckType);
-        Dto.GenOptions options = new Dto.GenOptions("XX", "all", commander ? 100 : 60, commander, false, false, false, commander, false, 38, 21, 41, "default");
+        boolean singleton = commander || deckType.contains("Highlander");
+        return new Dto.GenOptions("XX", "all", singleton && !deckType.contains("Australian") ? 100 : 60, singleton, false, false, false, commander, false, 38, 21, 41, "default");
+    }
+
+    static DeckCardLists randomDeck(String deckType) {
+        Dto.GenOptions options = randomOptions(deckType);
         for (int attempt = 0; attempt < 5; attempt++) {
             Dto.GeneratedDeck made = RandomDeck.generate(options);
             DeckCardLists lists = DeckSupport.fromEntries(made.main(), made.sideboard());

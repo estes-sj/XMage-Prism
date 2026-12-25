@@ -232,7 +232,7 @@ function DeckBox({ deckType, onChecked }: { deckType: string; onChecked?: (key: 
                 {[...colors].map((c) => (
                   <i key={c} style={{ background: PIP_COLORS[c] }} aria-hidden="true" />
                 ))}
-                <span className="sr-only">{colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : 'Colourless'}</span>
+                <span className="sr-only">{colors ? [...colors].map((c) => COLOR_NAMES[c]).join(', ') : 'Colorless'}</span>
               </span>
             </div>
             {preview && (
@@ -407,7 +407,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   /** the computer's deck as entries, kept to view and export it */
   const [aiShown, setAiShown] = useKept<Deck | null>('lobby.aiShown', null)
   const [exporting, setExporting] = useState(false)
-  const [generating, setGenerating] = useState(false)
+  // who the deck generator is open for: every computer, or one row of them
+  const [generating, setGenerating] = useState<'all' | number | null>(null)
   const [sets, setSets] = useState<SetInfo[]>([])
   const saved = useDecks((s) => s.decks)
   const type = serverState?.gameTypes.find((g) => g.name === gameType)
@@ -464,10 +465,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const timeLimit = TIME_LIMITS.includes(options.timeLimit) ? options.timeLimit : 'MIN_120'
   const setOpt = <K extends keyof typeof DEFAULT_OPTIONS>(key: K, value: (typeof DEFAULT_OPTIONS)[K]) => setOptions((o) => ({ ...o, [key]: value }))
   const takeGenerated = (deck: GeneratedDeck) => {
-    setAiText(toText({ name: '', main: deck.main, side: deck.sideboard }))
+    const text = toText({ name: '', main: deck.main, side: deck.sideboard })
+    const summary = `${count(deck.main)} cards${deck.sideboard.length ? ' with a commander' : ''}${deck.notes[0] ? `. ${deck.notes[0]}` : ''}`
+    setGenerating(null)
+    if (typeof generating === 'number') return setEach(each && each.map((b, i) => (i === generating ? { ...b, text, summary } : b)))
+    setAiText(text)
     setAiShown({ name: 'computer-deck', main: deck.main, side: deck.sideboard })
-    setAiSummary(`${count(deck.main)} cards${deck.sideboard.length ? ' with a commander' : ''}${deck.notes[0] ? `. ${deck.notes[0]}` : ''}`)
-    setGenerating(false)
+    setAiSummary(summary)
   }
   /** Makes the random deck now, with the options the server uses for a computer seat, so it can be looked at and exported. */
   const previewRandom = async () => {
@@ -483,7 +487,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       }
       return
     }
-    const options = { colors: 'XX', format: 'all', size: commander ? 100 : 60, singleton: commander, artifacts: false, nonBasicLands: false, colorless: false, commander, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
+    // the sizes the server gives a computer's own random deck (WebSession.randomOptions)
+    const singleton = deckType.includes('Highlander')
+    const options = { colors: 'XX', format: 'all', size: singleton && !deckType.includes('Australian') ? 100 : 60, singleton, artifacts: false, nonBasicLands: false, colorless: false, commander, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
     try {
       takeGenerated((await rpc<{ deck: GeneratedDeck }>('deckGenerate', { options })).deck)
     } catch (e) {
@@ -500,9 +506,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
       (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)),
     )
   }
-  const openGenerator = () => {
+  const openGenerator = (who: 'all' | number) => {
     if (!sets.length) void rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets))
-    setGenerating(true)
+    setGenerating(who)
   }
   /** A game type with a different size gets the seats it needs: the rest of the table is filled with computers. */
   const chooseType = (name: string) => {
@@ -550,7 +556,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask, serverState])
-  const presetNow = (): PresetData => ({ gameType, deckType, computers, aiKind, skill: options.skill, aiDeck, bracket, each: each?.map((b) => ({ ...b, text: b.deck === 'saved' ? b.text : '', summary: b.deck === 'saved' ? b.summary : '' })) ?? null })
+  const presetNow = (): PresetData => ({ gameType, deckType, computers, aiKind, skill: options.skill, aiDeck, bracket, each: each?.map((b) => ({ ...b, deck: b.deck === 'generated' ? 'random' : b.deck, text: b.deck === 'saved' ? b.text : '', summary: b.deck === 'saved' ? b.summary : '' })) ?? null })
   const applyPreset = (d: PresetData) => {
     setGameType(d.gameType)
     setDeckType(d.deckType)
@@ -571,7 +577,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
     setEach(
       Array.from({ length: computers }, () => ({
         ...newBot(aiKind, Math.max(options.skill, minSkill)),
-        deck: aiDeck === 'same' ? 'same' : aiDeck === 'saved' ? 'saved' : aiDeck === 'precon' && isCommander(gameType) ? 'precon' : 'random',
+        deck: aiDeck === 'same' ? 'same' : aiDeck === 'saved' || aiDeck === 'generated' ? aiDeck : aiDeck === 'precon' && isCommander(gameType) ? 'precon' : 'random',
         bracket,
         text: aiText,
         summary: aiSummary,
@@ -645,8 +651,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const summary = vsAi
     ? `${modeName} vs ${computers} computer${computers > 1 ? 's' : ''}${humans ? ` and ${humans} open seat${humans > 1 ? 's' : ''}` : ''}`
     : `${modeName}, ${humans} open seat${humans === 1 ? '' : 's'}`
+  const deckless = vsAi && (each ? each.some((b) => b.deck === 'generated' && !b.text) : (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)
   // what Play waits for, shown on it in place of the summary
-  const missing = !deckText.trim() ? 'Load or paste a deck first' : vsAi && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText && !each ? 'Pick the computer’s deck first' : undefined
+  const missing = !deckText.trim() ? 'Load or paste a deck first' : deckless ? 'Pick the computer’s deck first' : undefined
 
   return (
     <section className="play-strip" data-testid="new-game">
@@ -749,7 +756,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               {isCommander(gameType) && <option value="precon">A precon</option>}
               <option value="random">A random deck</option>
               <option value="same">The same deck as mine</option>
-              <option value="generated">A random deck, I pick the colours</option>
+              <option value="generated">A random deck, I pick the colors</option>
               {saved.length > 0 && <option value="saved">One of my saved decks</option>}
             </select>
           </label>
@@ -780,6 +787,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 saved={saved}
                 minSkill={minSkillOf}
                 onProblem={setProblem}
+                onGenerate={openGenerator}
               />
             )}
             {vsAi && !each && (
@@ -792,10 +800,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 )}
                 {aiDeck === 'generated' && (
                   <div className="row wrap">
-                    <button className="small" onClick={openGenerator}>
-                      {aiText ? 'Generate another…' : 'Choose colours and options…'}
+                    <button className="small" onClick={() => openGenerator('all')}>
+                      {aiText ? 'Generate another…' : 'Choose colors and options…'}
                     </button>
-                    <span className="muted small-text">{aiText ? aiSummary : 'Pick colours first'}</span>
+                    <span className="muted small-text">{aiText ? aiSummary : 'Pick colors first'}</span>
                   </div>
                 )}
                 {aiShown && aiText && <button className="small" onClick={() => setExporting(true)}>View or export the deck</button>}
@@ -1011,7 +1019,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         )}
         <button
           className="play"
-          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || (vsAi && !each && (aiDeck === 'generated' || aiDeck === 'saved') && !aiText)}
+          disabled={!deckText.trim() || !sizeOk || kindMismatch || creating || deckless}
           title={missing}
           onClick={() => create()}
           data-testid="create-table"
@@ -1042,7 +1050,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
           </div>
         )}
         {exporting && aiShown && <ExportDialog deck={aiShown} onClose={() => setExporting(false)} />}
-        {generating && <GenerateDialog sets={sets} title="A deck for the computer" submit="Use this deck" onClose={() => setGenerating(false)} onResult={takeGenerated} />}
+        {generating !== null && <GenerateDialog sets={sets} title="A deck for the computer" submit="Use this deck" onClose={() => setGenerating(null)} onResult={takeGenerated} />}
       </div>
       {deckDialog}
     </section>

@@ -25,7 +25,7 @@ test('two computers with their own brackets', async ({ page }) => {
   await expect(rows).toHaveCount(2)
   await page.getByLabel('Computer 1 bracket').selectOption('2')
   await page.getByLabel('Computer 2 bracket').selectOption('4')
-  await page.getByLabel('Computer 2 colours, none for any').getByRole('button', { name: 'Blue' }).click()
+  await page.getByLabel('Computer 2 colors, none for any').getByRole('button', { name: 'Blue' }).click()
   await rows.nth(0).getByRole('button', { name: 'Look' }).click()
   await expect(rows.nth(0)).toContainText('bracket 1–2', { timeout: 60_000 })
   await page.getByRole('button', { name: 'Close' }).click()
@@ -36,6 +36,49 @@ test('two computers with their own brackets', async ({ page }) => {
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
   await expect(page.locator('.seat.theirs')).toHaveCount(2)
 })
+
+test('a computer gets a deck of the colors and size picked in its own row', async ({ page }) => {
+  await login(page, uniqueName('row'))
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  await page.getByRole('button', { name: 'Duel', exact: true }).click()
+  await page.getByTestId('each-computer').click()
+  await page.getByLabel('Computer 1 deck').selectOption({ label: 'I pick the colors and size' })
+  await expect(page.getByTestId('create-table')).toBeDisabled()
+  await page.getByLabel('Computer 1 colors and options').click()
+  const dialog = page.getByTestId('generate-dialog')
+  await dialog.getByTitle('Green', { exact: true }).click()
+  await dialog.getByLabel('Deck size').selectOption('100')
+  await dialog.getByLabel('Singleton').check()
+  await dialog.getByRole('button', { name: 'Use this deck' }).click()
+  await expect(page.getByTestId('bot-row')).toContainText('100 cards', { timeout: 60_000 })
+  await page.getByTestId('create-table').click()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+})
+
+for (const [format, size] of [['Australian Highlander', 60], ['Canadian Highlander', 100], ['European Highlander', 100]] as const) {
+  test(`a random deck for the computer is legal in ${format}`, async ({ page }) => {
+    await login(page, uniqueName('hl'))
+    await page.getByRole('button', { name: /Load: Mono red/ }).click()
+    await page.getByRole('button', { name: 'Duel', exact: true }).click()
+    const deckType = `Constructed - ${format}`
+    await page.getByLabel('Deck rules').selectOption(deckType)
+    await page.getByLabel('The computer plays').selectOption('random')
+    await page.getByRole('button', { name: 'Look at the deck first' }).click()
+    await expect(page.getByTestId('ai-deck')).toContainText(`${size} cards`, { timeout: 60_000 })
+    // my deck is basic lands and different cards from the generator; the server makes the computer's when the table opens
+    await page.evaluate(
+      async ({ deckType, size }) => {
+        const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
+        const options = { colors: 'XX', format: 'all', size, singleton: true, artifacts: false, nonBasicLands: false, colorless: false, commander: false, customDistribution: false, creaturePercent: 38, nonCreaturePercent: 21, landPercent: 41, curve: 'default' }
+        const { deck } = await s.rpc('deckGenerate', { options })
+        const deckText = deck.main.map((c: { count: number; name: string }) => `${c.count} ${c.name}`).join('\n')
+        await s.createTable({ name: 'hl', gameType: 'Two Player Duel', deckType, deckText, seats: ['COMPUTER_MAD'], aiRandom: true, skill: 1 })
+      },
+      { deckType, size },
+    )
+    await expect(page.getByTestId('board')).toBeVisible({ timeout: 90_000 })
+  })
+}
 
 test('a built-in preset fills the form, and a saved one comes back after a reload', async ({ page }) => {
   const name = uniqueName('pre')

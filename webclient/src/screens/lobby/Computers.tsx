@@ -74,10 +74,12 @@ interface RowsProps {
   saved: SavedDeck[]
   minSkill: (kind: string) => number
   onProblem: (text: string) => void
+  /** opens the deck generator for one computer */
+  onGenerate: (row: number) => void
 }
 
 /** One line per computer: its kind, skill, deck, bracket and colours, and a look at the deck it gets. */
-export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved, minSkill, onProblem }: RowsProps) {
+export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved, minSkill, onProblem, onGenerate }: RowsProps) {
   const [viewing, setViewing] = useState<Deck | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const change = (i: number, patch: Partial<BotSetup>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
@@ -123,6 +125,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
             {commander && <option value="precon">A precon</option>}
             <option value="random">A random deck</option>
             <option value="same">The same deck as mine</option>
+            <option value="generated">I pick the colors and size</option>
             {saved.length > 0 && <option value="saved">A saved deck</option>}
           </select>
           {r.deck === 'saved' && (
@@ -132,6 +135,11 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
               ))}
             </select>
           )}
+          {r.deck === 'generated' && (
+            <button className="small" aria-label={`Computer ${i + 1} colors and options`} onClick={() => onGenerate(i)}>
+              {r.text ? 'Generate another…' : 'Choose colors and options…'}
+            </button>
+          )}
           {commander && (r.deck === 'precon' || r.deck === 'random') && (
             <>
               <select aria-label={`Computer ${i + 1} bracket`} value={r.bracket} onChange={(e) => rule(i, { bracket: Number(e.target.value) })}>
@@ -139,7 +147,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
                   <option key={b.value} value={b.value}>{b.label}</option>
                 ))}
               </select>
-              <span className="bot-colors" role="group" aria-label={`Computer ${i + 1} colours, none for any`}>
+              <span className="bot-colors" role="group" aria-label={`Computer ${i + 1} colors, none for any`}>
                 {COLORS.map((c) => (
                   <button
                     key={c.c}

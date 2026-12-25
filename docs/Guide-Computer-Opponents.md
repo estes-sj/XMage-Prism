@@ -8,7 +8,7 @@ nav_order: 7
 The **Play** page plays against the computer unless you open the table to other players. **Edit** next to the game summary
 opens the game settings, where **Opponents** sets how many computers, **Computer skill** goes from 1 to 10, and **The computer plays**
 picks its deck. **Set each computer…** (or **More computer settings…** with one computer) gives every
-computer its own kind, skill, deck, bracket and colours. On a table waiting for players, a computer can also be added to
+computer its own kind, skill, deck, bracket and colors. On a table waiting for players, a computer can also be added to
 an open seat.
 
 There are two kinds of computer player, Mad and Monte Carlo, both from upstream XMage. A server can also let an outside
@@ -20,15 +20,15 @@ what the skill changes.
 | Choice | What the computer plays |
 |---|---|
 | A precon | One of upstream XMage's Commander precons, tuned to the bracket (Commander games only) |
-| A random deck | A deck made from the card pool, also tuned to the bracket in Commander |
-| A random deck, I pick the colours | The deck generator, see [Decks](Guide-Decks#the-generator) |
+| A random deck | A deck made from the card pool, also tuned to the bracket in Commander. In the Highlander formats it is singleton, with 100 cards (60 in the Australian one) |
+| A random deck, I pick the colors | The deck generator: colors, 40, 60 or 100 cards, singleton and more. In a computer's own row it is called **I pick the colors and size**, see [Decks](Guide-Decks#the-generator) |
 | The same deck as mine | A copy of your deck |
 | One of my saved decks | Any of your saved decks |
 
 The **bracket** is the Commander bracket from 1 (Exhibition) to 5 (cEDH), or **Match my deck**, which reads the bracket of
 the deck you play. Tuning takes out what the bracket does not allow (Game Changers over its count, mass land denial,
 extra turns, and for bracket 1 tutors and fast mana) and, for brackets 3 to 5, swaps Game Changers in from the deck's
-colours. A list only tells brackets 1-2, 3 and 4-5 apart, so the lobby shows a deck's bracket that way. **Look at the
+colors. A list only tells brackets 1-2, 3 and 4-5 apart, so the lobby shows a deck's bracket that way. **Look at the
 deck first** makes the deck before the game, to look at or export.
 
 **Preset** saves the whole setup (game, computers, skills, decks) under a name, and has built-in ones such as *Casual pod
