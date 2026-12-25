@@ -1,11 +1,10 @@
 import { seeded } from '../../components/game/intro/kit'
 
 /*
- * The music of the rooms, recorded with a small band (design/music makes it), with a rest after each song. So far the
- * tavern has some: its bard plays them. What is heard follows from the clock alone, so the bard's hands, his head and the
- * sound keep the same time.
+ * The music of the rooms, recorded with a small band (design/music makes it), with a rest after each song. In the tavern
+ * the bard plays it. What is heard follows from the clock alone, so his hands, his head and the sound keep the same time.
  */
-type Tune = { file: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar, an even number */ size: number; /** eighths between two nods */ nod: number }
+type Tune = { file: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar, an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
 
 /** The songs of each room. The numbers are those of design/music. */
 export const SONGS: Record<string, Tune[]> = {
@@ -15,6 +14,18 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/bard-ferry.mp3', eighth: 0.205, bars: 112, size: 6, nod: 6 },
     { file: '/music/bard-goat.mp3', eighth: 0.158, bars: 112, size: 8, nod: 4 },
     { file: '/music/bard-chair.mp3', eighth: 0.4, bars: 52, size: 8, nod: 4 },
+  ],
+  graveyard: [
+    { file: '/music/graveyard-1.mp3', eighth: 0.335, bars: 80, size: 6 },
+    { file: '/music/graveyard-2.mp3', eighth: 0.41, bars: 42, size: 8 },
+  ],
+  lavahall: [
+    { file: '/music/lavahall-1.mp3', eighth: 0.275, bars: 80, size: 8 },
+    { file: '/music/lavahall-2.mp3', eighth: 0.42, bars: 42, size: 8 },
+  ],
+  hoard: [
+    { file: '/music/hoard-1.mp3', eighth: 0.285, bars: 72, size: 8 },
+    { file: '/music/hoard-2.mp3', eighth: 0.43, bars: 56, size: 6 },
   ],
 }
 const REST = 45
@@ -69,5 +80,5 @@ export function playingNow(seconds = performance.now() / 1000, seed = SEED): [nu
   // his left hand moves after every six, his right one goes up and down in two: a longer bar plays its last beat again
   let beat = eighths - bar * t.size
   while (beat >= 6) beat -= 2
-  return [Math.max(0, soft), eighths / t.nod, bar * 6 + beat]
+  return [Math.max(0, soft), eighths / (t.nod ?? t.size), bar * 6 + beat]
 }

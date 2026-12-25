@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { isRoom } from '../looks'
 import { lasts, playingNow, songAt, SONGS } from './bard'
 
 const TUNES = SONGS.tavern
@@ -45,7 +46,7 @@ test('the picture and the sound are at the same place in the same song', () => {
   for (let s = 0; s < ROUND * 2; s += 7.3) {
     const now = songAt(s)
     const [soft, nods] = playingNow(s)
-    if (now) expect(nods).toBeCloseTo(now.at / now.tune.eighth / now.tune.nod)
+    if (now) expect(nods).toBeCloseTo(now.at / now.tune.eighth / now.tune.nod!)
     else expect(soft).toBe(0)
   }
 })
@@ -65,11 +66,25 @@ test('his left hand moves at each bar and his right one keeps the eighths, in an
 
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
 
-test('his hands stop with the recording', () => {
-  for (const t of TUNES) {
-    // 128 kbit a second; a song rings a few seconds after its last bar, and before his next one
-    const seconds = readFileSync(`public${t.file}`).length / 16000
-    expect(seconds).toBeGreaterThan(lasts(t) + 2)
-    expect(seconds).toBeLessThan(lasts(t) + 8)
+test('two songs of a room take turns', () => {
+  const [a, b] = SONGS.hoard
+  const first = songAt(1, 'hoard', 3)!.tune
+  const other = first === a ? b : a
+  const round = lasts(a) + lasts(b) + 90
+  for (let r = 0; r < 4; r++) {
+    expect(songAt(r * round + 1, 'hoard', 3)?.tune).toBe(first)
+    expect(songAt(r * round + lasts(first) + 46, 'hoard', 3)?.tune).toBe(other)
+  }
+})
+
+test('every song of a room is as long as its recording', () => {
+  for (const [room, songs] of Object.entries(SONGS)) {
+    expect(isRoom(room), room).toBe(true)
+    for (const t of songs) {
+      // the tavern's have 128 kbit a second, the others 96; a song rings a few seconds after its last bar
+      const seconds = readFileSync(`public${t.file}`).length / (room === 'tavern' ? 16000 : 12000)
+      expect(seconds, t.file).toBeGreaterThan(lasts(t) + 2)
+      expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
+    }
   }
 })
