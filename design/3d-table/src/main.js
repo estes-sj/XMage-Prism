@@ -43,4 +43,14 @@ function toolbar() { $('#tool').className = flags.bar ? 'quiet' : 'loud' }
 toolbar()
 mode('new')
 try { api = start($('#c'), window.IMG, flags, (n) => { $('#fps').textContent = `${n} pictures a second` }) } catch (e) { $('#fail').hidden = false; console.warn(e) }
+// the whole card: Z held, a right click, or a long press; anything else closes it
+const zoom = $('#big'), closeZoom = () => { zoom.hidden = true }
+function openZoom() { const c = flags.zoom && api?.over(); if (!c) return; zoom.querySelector('img').src = window.IMG[c.k]; zoom.querySelector('p').textContent = c.text; zoom.hidden = false }
+addEventListener('keydown', (e) => { if (e.target.matches?.('input:not([type=checkbox]),textarea')) return; if (e.key.toLowerCase() === 'z' && !e.repeat && !e.ctrlKey && !e.metaKey) openZoom(); if (e.key === 'Escape') closeZoom() })
+addEventListener('keyup', (e) => { if (e.key.toLowerCase() === 'z') closeZoom() }); addEventListener('blur', closeZoom)
+let downAt = null, press = 0
+$('#c').addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; clearTimeout(press); if (e.pointerType === 'touch') press = setTimeout(() => { api?.release(); openZoom() }, 450) })
+$('#c').addEventListener('pointermove', (e) => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) { clearTimeout(press); downAt = null } })
+$('#c').addEventListener('pointerup', (e) => { clearTimeout(press); if (e.button === 2 && downAt) openZoom(); downAt = null })
+zoom.addEventListener('pointerdown', closeZoom); zoom.addEventListener('contextmenu', (e) => e.preventDefault())
 window.__v3d = { api, flags }

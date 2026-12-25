@@ -6,7 +6,7 @@ def uri(p,w,q=82,blur=0):
     if im.width>w: im=im.resize((w,round(im.height*w/im.width)),Image.LANCZOS)
     if blur: im=im.filter(ImageFilter.GaussianBlur(blur))
     b=io.BytesIO(); im.save(b,'WEBP',quality=q); return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
-img={os.path.basename(f)[:-4]:uri(f,488) for f in sorted(glob.glob(d+'c/*.jpg'))}
+img={os.path.basename(f)[:-4]:uri(f,672,80) for f in sorted(glob.glob(d+'c/*.jpg'))}
 for k in ('coffee','nebula','island'): img['bg'+k]=uri(pub+f'arenas/{k}.webp',1400,70,7)
 img['av1']=uri(pub+'avatars/13.jpg',300); img['av2']=uri(pub+'avatars/17.jpg',300)
 js=open(d+'dist/main.js').read().replace('</script','<\\/script')
