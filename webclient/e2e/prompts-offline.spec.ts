@@ -51,8 +51,11 @@ test('a card list lights only the cards the engine allows', async ({ page }) => 
      event.message = 'Select basic land cards'`,
   )
   const list = page.getByTestId('card-list-dialog')
-  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(4)
+  // what may be picked stands alone, the rest is one press away
+  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(2)
   await expect(list.locator('.ask-ctl .card-tile.hl-target')).toHaveCount(2)
+  await list.getByTestId('ask-rest').click()
+  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(4)
 })
 
 test('a target in the graveyard opens the graveyard and lights its counter', async ({ page }) => {
@@ -228,4 +231,68 @@ test('a question opens over the table, keeps the place it is dragged to and fold
   await expect(bar.getByTestId('ask-left')).toHaveText('Pay 2 life')
   await expect(bar.getByTestId('ask-right')).toHaveText('Enter tapped')
   await expect(page.locator('.ask-win')).toHaveCount(0)
+})
+
+test('triggers are pressed in the order they happen, and the first goes on the stack last', async ({ page }) => {
+  await open(page)
+  await prompt(
+    page,
+    'GAME_TARGET',
+    `event.cards = ['One', 'Two', 'Three'].map((name, i) => ({ ...structuredClone(me.battlefield[0]), id: '00000000-0000-4000-8000-00000000000' + i, name, permanent: null, setCode: '', ability: true, abilityRule: name, rules: ['You gain ' + i + ' life.'] }))
+     event.flag = true
+     event.message = 'Choose triggered ability to put on the stack'`,
+  )
+  await page.evaluate(() => {
+    const store = (globalThis as unknown as { __xmageStore: { setState: (s: object) => void; getState: () => any }; sent: string[] })
+    store.sent = []
+    store.__xmageStore.setState({
+      answerUuid: async (id: string) => {
+        store.sent.push(id.slice(-1))
+        const { game } = store.__xmageStore.getState()
+        store.__xmageStore.setState({ game: { ...game, prompt: { ...game.prompt } } })
+      },
+    })
+  })
+  const go = page.getByTestId('ask-go')
+  await expect(go).toBeDisabled()
+  await page.getByTestId('order-first').getByRole('button', { name: /^Two/ }).click()
+  await page.keyboard.press('3')
+  // the one that is left places itself
+  await expect(page.getByTestId('order-first').locator('i')).toHaveText(['3', '1', '2'])
+  await go.click()
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { sent: string[] }).sent.join(''))).toBe('021')
+})
+
+test('a window takes the colour of the theme', async ({ page }) => {
+  await open(page)
+  await prompt(page, 'GAME_CHOOSE_CHOICE', `event.choice = { message: 'Choose a color', required: true, options: { W: 'White', U: 'Blue' } }; event.message = ''`)
+  const frame = () => page.getByTestId('choice-dialog').evaluate((e) => getComputedStyle(e, '::before').backgroundImage)
+  await expect(page.locator('.ask-colors button')).toHaveCount(2)
+  const gold = await frame()
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'island'))
+  expect(await frame()).not.toBe(gold)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true })
+  test('the line at the top of a sheet slides it down and up again, and a press does too', async ({ page }) => {
+    await open(page)
+    await prompt(page, 'GAME_CHOOSE_CHOICE', `event.choice = { message: 'Choose a color', required: true, options: { W: 'White', U: 'Blue' } }; event.message = ''`)
+    const grab = page.getByTestId('ask-fold')
+    const white = page.getByRole('button', { name: 'White' })
+    await expect(white).toBeVisible()
+    const slide = async (by: number) => {
+      const r = (await grab.boundingBox())!
+      await page.mouse.move(r.x + r.width / 2, r.y + 15)
+      await page.mouse.down()
+      await page.mouse.move(r.x + r.width / 2, r.y + 15 + by, { steps: 4 })
+      await page.mouse.up()
+    }
+    await slide(90)
+    await expect(white).toBeHidden()
+    await slide(-60)
+    await expect(white).toBeVisible()
+    await grab.click()
+    await expect(white).toBeHidden()
+  })
 })

@@ -51,6 +51,7 @@ function readView(page: Page): Promise<View> {
       kind: document.querySelector('.prompt[data-prompt]')?.getAttribute('data-prompt') ?? null,
       selfTarget: has('.seat.mine .player-panel.hl-target'),
       cardTarget: has('.card-tile.hl-target'),
+      order: has('[data-testid=order-first]'),
       listCard: has('[data-testid=card-list-dialog] .ask-ctl .card-tile'),
       commander: has('.seat.mine .command-zone .card-tile.hl-playable'),
       land: has('.hand .card-tile.hl-playable[data-types~="Land"]'),
@@ -81,6 +82,7 @@ export async function playStep(page: Page, options: PlayOptions = {}): Promise<v
       return
     case 'GAME_TARGET':
       if (view.selfTarget) await mine.locator('.player-panel.hl-target .pp-head').click(CLICK)
+      else if (view.order) await orderAll(page)
       else if (view.listCard) await takeCard(page.locator('[data-testid=card-list-dialog] .ask-ctl .card-tile').first()) // e.g. which trigger goes first
       else if (view.cardTarget) await page.locator('.card-tile.hl-target').first().click(CLICK) // e.g. discard down to seven
       else await page.getByTestId('done').click(CLICK)
@@ -192,6 +194,13 @@ export async function takeCard(card: Locator): Promise<void> {
   await card.click(CLICK)
   const take = page.getByTestId('card-list-dialog').getByRole('button', { name: /^(Take|Choose) (?!none)/ })
   if (await take.count()) await take.click(CLICK)
+}
+
+/** Puts triggers that ask for their order on the stack, as they are listed. */
+export async function orderAll(page: Page): Promise<void> {
+  const rows = page.getByTestId('order-first').locator('button[aria-pressed=false]')
+  while (await rows.count()) await rows.first().click(CLICK)
+  await page.getByTestId('card-list-dialog').getByTestId('ask-go').click(CLICK)
 }
 
 /** Ends a question's list without another pick: Done, Choose none or Take none. */

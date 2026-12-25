@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { takeCard, endList } from './helpers'
+import { takeCard, endList, orderAll } from './helpers'
 import { cheatsEnabled, count, myCard, names, passUntil, payAndResolve, permanent, prompt, seed, snapshot, storeCall, theirCard } from './cheats'
 
 // Real cards with special rules, one prompt shape each, seeded from the groups in docker/dev/init.txt and played
@@ -119,7 +119,8 @@ test('piles: Fact or Fiction shows both piles to the player who chooses', async 
   const total = await piles.locator('.ask-ctl .card-tile').count()
   expect(total).toBe(5)
   const hand = (await names(page, true, 'hand')).length
-  const first = await piles.locator('section').first().locator('.card-tile').count()
+  const first = await piles.locator('.ask-piles > button').first().locator('.card-tile').count()
+  await piles.locator('.ask-piles > button').first().click()
   await piles.getByRole('button', { name: 'Take pile 1' }).click()
   await expect.poll(async () => (await names(page, true, 'hand')).length).toBe(hand + first)
 })
@@ -177,6 +178,8 @@ test('a library search sorts by card type, with the cards that may be picked on 
   await myCard(page, 'hand', 'Cultivate').click()
   await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await list.isVisible()))
   await expect(page.getByTestId('card-list-sort')).toHaveValue('type')
+  expect((await types()).every((t) => t.includes('Land')), 'only what may be taken').toBe(true)
+  await page.getByTestId('ask-rest').click()
   const next = await types()
   expect(next[0]).toContain('Land')
   expect(next.at(-1)).not.toContain('Land')
@@ -194,8 +197,8 @@ test('two triggers at once ask for their order when automatic ordering is off', 
   const before = await life()
   await payAndResolve(page, async () => (await snapshot(page)).type === 'GAME_TARGET' && (await page.getByTestId('card-list-dialog').isVisible()))
   const list = page.getByTestId('card-list-dialog')
-  await expect(list.locator('.ask-ctl .card-tile')).toHaveCount(2)
-  await takeCard(list.locator('.ask-ctl .card-tile').first())
+  await expect(list.getByTestId('order-first').getByRole('button')).toHaveCount(2)
+  await orderAll(page)
   await payAndResolve(page, async () => (await life()) === before + 2)
 })
 
@@ -270,9 +273,10 @@ test('two triggers with long rules show their whole text when choosing which goe
   await seed(page, 'long-triggers')
   await myCard(page, 'hand', 'Opt').click()
   const dialog = page.getByTestId('card-list-dialog')
-  await payAndResolve(page, async () => (await dialog.isVisible()) && /triggered ability/i.test((await dialog.textContent()) ?? ''))
+  await payAndResolve(page, async () => (await dialog.isVisible()) && /happens first/i.test((await dialog.textContent()) ?? ''))
   await expect(dialog).toContainText('Hraesvelgr of the First Brood')
   await expect(dialog).toContainText('Eris, Roar of the Storm')
+  await page.getByTestId('order-steps').click()
   await page.waitForTimeout(500)
   const cut = await dialog.locator('.ability-text').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length)
   expect(cut).toBe(0)
@@ -289,6 +293,7 @@ test('a creature made unblockable by another card says so on its tile and in its
     if (/triggered ability/i.test(s.message)) {
       // Eris first, so both have happened once she is unblockable
       await page.getByTestId('order-first').getByRole('button', { name: /^Eris/ }).click()
+      await page.getByTestId('card-list-dialog').getByTestId('ask-go').click()
       return true
     }
     const eris = page.locator('.seat.mine .battlefield .card-tile.hl-target[data-name="Eris, Roar of the Storm"]')

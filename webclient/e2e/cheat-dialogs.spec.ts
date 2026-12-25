@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
-import { endList, takeCard } from './helpers'
+import { endList, orderAll, takeCard } from './helpers'
 import { cheat, cheatsEnabled, newCheatGame, snapshot, startCheatGame } from './cheats'
 
 // The engine's own testable dialogs (SHOW TEST DIALOGS in the cheat menu) put every kind of prompt to the player:
@@ -26,6 +26,10 @@ async function answer(page: Page): Promise<string | null> {
         // the engine sends no selectable set for a card list, so every card looks like a choice even when none is
         // (an impossible filter): when a click changed nothing, finish with Done instead
         const card = list.locator('.ask-ctl .card-tile.hl-target').first()
+        if (await page.getByTestId('order-first').isVisible()) {
+          await orderAll(page)
+          return s.type
+        }
         const repeated = s.message === lastMessage.get(page)
         lastMessage.set(page, s.message)
         if (repeated && (await list.locator('.ask-acts button:enabled').count())) await endList(page)
@@ -53,6 +57,7 @@ async function answer(page: Page): Promise<string | null> {
       await page.getByTestId('multi-amount-dialog').getByTestId('ask-go').click()
       break
     case 'GAME_CHOOSE_PILE':
+      await page.getByTestId('pile-dialog').locator('.ask-piles > button').first().click()
       await page.getByTestId('pile-dialog').getByRole('button', { name: 'Take pile 1' }).click()
       break
     case 'GAME_ASK':
