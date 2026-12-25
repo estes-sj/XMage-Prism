@@ -424,7 +424,7 @@ const SCENES: Record<Character, Scene> = {
     if (!calmOn()) wash(g, w, h, 0.2 * k * off)
     puff(g, b.x, b.y, 240 * s, '#4d9bff', 0.5 * k * off)
     g.strokeStyle = '#bfe0ff'
-    for (const [size, corners, way, wide] of [[158, 6, 1, 2.6], [118, 3, -1.6, 2], [180, 0, 1, 1.4]]) {
+    for (const [size, corners, way, wide] of [[158, 8, 1, 2.6], [118, 4, -1.6, 2], [180, 0, 1, 1.4]]) {
       const R = size * s
       g.save()
       g.translate(b.x, b.y)
@@ -436,10 +436,10 @@ const SCENES: Record<Character, Scene> = {
       g.arc(0, 0, R, 0, TAU * k)
       g.stroke()
       g.beginPath()
-      // six corners are two triangles
-      for (let c = 0; c < corners / 3; c++)
-        for (let i = 0; i <= 3 * k; i++) {
-          const a = ((c + (i * corners) / 3) / corners) * TAU
+      // eight corners are two squares
+      for (let c = 0; c < corners / 4; c++)
+        for (let i = 0; i <= 4 * k; i++) {
+          const a = ((c + (i * corners) / 4) / corners) * TAU
           g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R)
         }
       g.stroke()

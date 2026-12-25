@@ -1,4 +1,4 @@
-"""A mage's sanctum above the clouds: five crystals in five colors around a star in the floor, rings that turn, stars behind."""
+"""A mage's sanctum above the clouds: five crystals in five colors around the paths of five moons in the floor, rings that turn, stars behind."""
 import random
 from kit import *
 reset()
@@ -71,12 +71,17 @@ for x, y, z, t in ((-5.9, 3.6, 2.2, 0.3), (-6.7, 0.2, 2.5, 1.0), (6.5, 3.2, 2.5,
     c = r.choice([(0.3, 0.04, 0.07), (0.05, 0.09, 0.3), (0.05, 0.2, 0.12)])
     for k in (-1, 1):
         box((x + k * 0.2 * math.cos(t), y + k * 0.2 * math.sin(t), z), (0.42, 0.56, 0.05), plain(c, 0.6), turn=t, tilt=(0.25, k * -0.3), bevel=0.01); box((x + k * 0.19 * math.cos(t), y + k * 0.19 * math.sin(t), z + 0.05), (0.38, 0.5, 0.05), plain((0.75, 0.68, 0.52), 0.8), turn=t, tilt=(0.25, k * -0.3), bevel=0.01)
-# ---- the star in the floor: five lines between five colored points
-ring((0, -0.6, 0.0), 3.6, 0.05, gold); ring((0, -0.6, 0.0), 3.3, 0.018, gold)
-p = [(3.3 * math.cos(math.pi / 2 + i * 2 * math.pi / 5), 3.3 * math.sin(math.pi / 2 + i * 2 * math.pi / 5) - 0.6, 0.0) for i in range(5)]
-for i in range(5):
-    pipe([p[i], p[(i + 2) % 5]], 0.022, gold); c = COL[[0, 4, 3, 2, 1][i]][1]
-    tube((p[i][0], p[i][1], -0.02), 0.3, 0.035, plain(tuple(v * 0.3 for v in c), 0.3, glow=c, k=0.7), group='live'); ring(p[i], 0.33, 0.035, gold)
+# ---- the paths of five colored moons in the floor, around a crescent
+Y = -0.6
+for q in (3.6, 2.95, 2.3, 1.65):
+    ring((0, Y, 0.0), q, 0.05 if q > 3.5 else 0.022, gold)
+for q, a, n in ((3.6, 2.55, 0), (2.95, 0.5, 1), (2.3, 3.75, 2), (2.95, 5.05, 3), (3.6, 5.85, 4)):
+    x, y, c = q * math.cos(a), q * math.sin(a) + Y, COL[n][1]
+    tube((x, y, -0.02), 0.27, 0.035, plain(tuple(v * 0.3 for v in c), 0.3, glow=c, k=0.7), group='live'); ring((x, y, 0), 0.3, 0.035, gold); ring((x, y, 0), 0.42, 0.014, gold)
+arc = lambda q, ox, a0, a1: [(ox + q * math.cos(a), q * math.sin(a) + Y, 0.0) for a in np.linspace(a0, a1, 40)]
+pipe(arc(1.0, 0.0, 0.72, 2 * math.pi - 0.72), 0.04, gold); pipe(arc(0.76, 0.27, 1.06, 2 * math.pi - 1.06), 0.04, gold)
+for i in range(48):
+    a = i * math.pi / 24; f = lambda u: (u * math.cos(a), u * math.sin(a) + Y, 0.0); pipe([f(3.32), f(3.52 if i % 4 else 3.2)], 0.014, gold)
 for i in range(60):
     a = i * math.pi / 30; f = lambda u: (u * math.cos(a), u * math.sin(a) - 0.4, 0.0); pipe([f(8.5), f(8.95 if i % 5 else 8.2)], 0.018, gold)
 for x, y in ((-5.9, -5.9), (5.9, -5.9)):
