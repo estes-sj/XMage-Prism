@@ -12,7 +12,7 @@ export type FxEvent =
    * a spell or ability went on the stack; `fromHand` when it was in this player's hand, else who cast it if known.
    * `was` is the id the card had where it came from: the engine gives a card a new id in each zone
    */
-  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null; turn: number; copyOf?: string; grave?: string }
+  | { kind: 'cast'; id: string; card: Card; fromHand: boolean; by: string | null; ability: boolean; was: string | null; turn: number; copyOf?: string; grave?: string; exile?: string }
   /**
    * a permanent arrived; `from` is the zone it was seen in last, `was` its id there. `grave` is whose graveyard it came
    * back from, `copyOf` the permanent it copies
@@ -23,7 +23,7 @@ export type FxEvent =
   /** a permanent went to another player's battlefield (control changed), keeping its id */
   | { kind: 'control'; id: string; card: Card; from: string; to: string }
   /** a player scried or surveilled (from the game log: a scry changes nothing the table shows) */
-  | { kind: 'scry'; playerId: string; count: number; surveil: boolean }
+  | { kind: 'scry'; playerId: string; count: number; surveil: boolean; /** looked at the top cards by other words than scry */ dig?: boolean }
   /** an emblem, the Ring or a dungeon showed up in a player's command zone (`fresh`), or changed (a tempt, a new room) */
   | { kind: 'command'; playerId: string; card: Card; what: 'ring' | 'dungeon' | 'emblem'; fresh: boolean; room: string | null }
   /** a counter on a permanent (loyalty included) or a player went up or down */
@@ -212,7 +212,9 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     const copied = twin && !next.players.some((p) => handShrank(prev, p)) && !leftGraves.some((g) => g.cards.has(card.name))
     // cast out of a graveyard: whose it was
     const grave = ability || fromHand || copied ? undefined : leftGraves.find((g) => take(g.cards, card) !== null)?.id
-    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was, turn: next.turn, ...(copied && { copyOf: twin.id }), ...(grave && { grave }) })
+    // or out of exile, by the card's own number, which it keeps
+    const exile = ability || fromHand || copied || grave ? undefined : prev.players.find((p) => p.exile.some((c) => (c.id === card.id || c.name === card.name) && !next.players.some((o) => o.exile.some((x) => x.id === c.id))))?.id
+    out.push({ kind: 'cast', id: card.id, card, fromHand, by, ability, was, turn: next.turn, ...(copied && { copyOf: twin.id }), ...(grave && { grave }), ...(exile && { exile }) })
   }
 
   const nextStack = new Set(next.stack.map((c) => c.id))
@@ -377,7 +379,7 @@ export function diffGame(prev: Game | null, next: Game | null, log: string[] = [
     if (delta > 0 && to && wasOut.has(at)) out.push({ kind: 'cmdDamage', id: card.id, name: card.name, to: to.id, delta, total })
   }
 
-  out.push(...signEvents(prev, next, out, leftGraves, stopped))
+  out.push(...signEvents(prev, next, out, leftGraves, stopped, log))
   manaEvents(prev, next, prevField, out)
   creatureEvents(prev, next, prevField, nextField, stopped, out)
 
@@ -530,6 +532,17 @@ export function scryLine(line: string, players: Pick<Player, 'id' | 'name'>[]): 
   const m = /(scries|surveils) (\d+)/.exec(line.replace(/<[^>]*>/g, ''))
   const p = m && players.find((o) => line.replace(/<[^>]*>/g, '').startsWith(`${o.name} ${m[1]}`))
   return m && p ? { kind: 'scry', playerId: p.id, count: Number(m[2]), surveil: m[1] === 'surveils' } : null
+}
+
+/**
+ * A log line that puts a looked-at card back on or under its library, else null. A scry writes such lines too, so
+ * `scried` is the source of the last one ("(source: ...)" of its line).
+ */
+export function digLine(line: string, players: Pick<Player, 'id' | 'name'>[], scried: string | null): Extract<FxEvent, { kind: 'scry' }> | null {
+  const text = line.replace(/<[^>]*>/g, '')
+  const m = / puts .+ from library to the (?:top|bottom) of their library( \(source: .+\))?$/.exec(text)
+  const p = m && m[1] && m[1].trim() !== scried && players.find((o) => text.startsWith(`${o.name} puts `))
+  return p ? { kind: 'scry', playerId: p.id, count: 3, surveil: false, dig: true } : null
 }
 
 /** a log line where a storm spell is copied, else null */

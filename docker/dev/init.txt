@@ -698,3 +698,27 @@ hand:Human:Slip Out the Back:1
 hand:Human:Time Ebb:1
 hand:Human:Disrupt Decorum:1
 battlefield:Computer:Grizzly Bears:2
+
+// Cards that change places and permanents that change (webclient/e2e/cheat-omens.spec.ts)
+[moves]
+battlefield:Human:Mountain:9
+battlefield:Human:Island:4
+battlefield:Human:Swamp:6
+battlefield:Human:Plains:2
+battlefield:Human:Forest:2
+battlefield:Human:Mishra's Factory:1
+battlefield:Human:Thespian's Stage:1
+battlefield:Human:Drudge Skeletons:1
+battlefield:Human:Grizzly Bears:1
+battlefield:Human:Repeat Offender:1
+battlefield:Human:Bonesplitter:1
+graveyard:Human:Hill Giant:1
+library:Human:Lightning Bolt:2
+hand:Human:Reckless Impulse:1
+hand:Human:Brainstorm:1
+hand:Human:Simian Spirit Guide:1
+hand:Human:Reclaim:1
+hand:Human:Cloudshift:1
+hand:Human:Battering Craghorn:1
+hand:Human:Goblin Ringleader:1
+hand:Human:Pyroclasm:1

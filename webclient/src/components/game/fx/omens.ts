@@ -9,22 +9,22 @@ import { cardAt, handAt, middle, stackAt, zoneAt, type Spot } from './where'
 /** The pictures of lib/fx/signs.ts, and of a few moments the table shows without a word: a Treasure, a dungeon room, a stun. */
 
 type G = CanvasRenderingContext2D
-type At = () => Spot | null
-type Img = HTMLImageElement | null
-const dim = (g: G, w: number, h: number, a: number) => calmOn() || wash(g, w, h, a)
-const off = (t: number, a: number, b: number) => 1 - pr(t, a, b)
+export type At = () => Spot | null
+export type Img = HTMLImageElement | null
+export const dim = (g: G, w: number, h: number, a: number) => calmOn() || wash(g, w, h, a)
+export const off = (t: number, a: number, b: number) => 1 - pr(t, a, b)
 /** a permanent's size against the one these were drawn for */
 const unit = (b: Spot) => Math.min(b.w, b.h) / 90
-const beat = (name: string, dur: number, draw: Beat['draw']): Beat => ({ name, dur, draw })
+export const beat = (name: string, dur: number, draw: Beat['draw']): Beat => ({ name, dur, draw })
 /** a card to draw large in the middle */
-const shown = (scale = 1) => {
+export const shown = (scale = 1) => {
   const w = clamp(innerWidth / 11, 54, 110) * scale
   return { w, h: w * 1.4 }
 }
 /** a ring that opens and fades between two moments */
-const wave = (g: G, t: number, a: number, b: number, x: number, y: number, r: number, color: string, flat = 1) => t > a && ring(g, x, y, r * eOut(pr(t, a, b)), 3, color, off(t, a, b), flat)
+export const wave = (g: G, t: number, a: number, b: number, x: number, y: number, r: number, color: string, flat = 1) => t > a && ring(g, x, y, r * eOut(pr(t, a, b)), 3, color, off(t, a, b), flat)
 /** each of these permanents that is still on the table */
-const each = (ids: string[], f: (b: Spot, u: number, id: string) => void) => {
+export const each = (ids: string[], f: (b: Spot, u: number, id: string) => void) => {
   for (const id of ids.slice(0, 8)) {
     const b = cardAt(id)
     if (b) f(b, unit(b), id)
@@ -92,7 +92,7 @@ const star = (g: G, x: number, y: number, r: number, color: string, a: number) =
 }
 
 /** cards leave a pile for another place, one after the other, in an arc */
-const arc = (a: { x: number; y: number }, b: { x: number; y: number }, k: number, lift: number) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - lift * hump(k) })
+export const arc = (a: { x: number; y: number }, b: { x: number; y: number }, k: number, lift: number) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - lift * hump(k) })
 
 /** The picture of a sign. `life` is its player's shield, `name` their name ("You" for you), `yours` when it is you. */
 export function signBeat(e: SignEvent, img: Img, life: At, name: string, yours: boolean): Beat | null {
@@ -303,7 +303,7 @@ export function signBeat(e: SignEvent, img: Img, life: At, name: string, yours: 
         for (let i = 0; i < 3; i++) ring(g, b.x, b.y, R + i * 8 + push * (8 + i * 9), 4 - i, '#fff0c0', a * (1 - i * 0.28))
         burst(g, 3, t - 0.2, b.x, b.y - R, sparks(20), ['#fff0c0', '#ffd27a'], { v: 230, z: 4 })
         const above = b.y - R > 40
-        glowText(g, e.n ? `Prevented ${e.n}` : 'Prevented', clamp(b.x, 80, innerWidth - 80), b.y + (above ? -R - 18 : R + 20), 22, '#fff0c8', pr(t, 0.25, 0.4) * off(t, 1.35, 1.7))
+        glowText(g, `${e.text ?? 'Prevented'}${e.n ? ` ${e.n}` : ''}`, clamp(b.x, 80, innerWidth - 80), b.y + (above ? -R - 18 : R + 20), 22, '#fff0c8', pr(t, 0.25, 0.4) * off(t, 1.35, 1.7))
       })
     case 'combat':
       return beat('combat again', 2.2, (g, t, w, h) => {
@@ -342,7 +342,7 @@ export function signBeat(e: SignEvent, img: Img, life: At, name: string, yours: 
           g.fillStyle = '#d9a441'
           g.fillRect(-half * 0.75, -40, half * 1.5, 2)
           g.fillRect(-half * 0.75, 38, half * 1.5, 2)
-          glowText(g, yours ? 'Your turn' : `${name}’s turn`, 0, 0, 30, '#ffe9bd', a * off(t, 1, 1.5))
+          glowText(g, e.text ?? (yours ? 'Your turn' : `${name}’s turn`), 0, 0, 30, '#ffe9bd', a * off(t, 1, 1.5))
           g.restore()
         }
         streak(g, EDGE.map(([x, y]) => [m.x + x, m.y + y] as const), 3, '#fff2d0', hump(pr(t, 0.55, 0.95)))
@@ -493,6 +493,7 @@ export function signBeat(e: SignEvent, img: Img, life: At, name: string, yours: 
         }
       })
   }
+  return null
 }
 
 /** a Class, or a creature that levels up, climbs one step */

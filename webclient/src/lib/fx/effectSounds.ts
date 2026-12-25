@@ -70,6 +70,24 @@ const TABLE: [string, EffectSound, number, number][] = [
   ['grave exiled', 'graveExiled', 0, 0],
   ['tuck', 'tuck', 0.9, 1.03],
   ['target', 'aimed', 0.2, 0.2],
+  ['impulse', 'impulse', 0, 0],
+  ['portal', 'nightTear', 0, 0],
+  ['hand to library', 'handLibrary', 0, 0],
+  ['hand to exile', 'handExile', 0, 0],
+  ['grave to library', 'graveLibrary', 0, 0],
+  ['blink', 'blink', 0, 0],
+  ['animate', 'animate', 0, 0],
+  ['become', 'become', 0, 0],
+  ['cloak', 'cloak', 0, 0],
+  ['falls off', 'fallsOff', 0, 0],
+  ['regenerate', 'regenerate', 0, 0],
+  ['mark', 'mark', 0.35, 0.35],
+  ['reveal', 'reveal', 0, 0],
+  ['emblem', 'emblem', 0, 0],
+  ['vote', 'vote', 0, 0],
+  ['thin library', 'thin', 0, 0],
+  ['solved', 'solved', 0, 0],
+  ['turn control', 'steal', 0, 0],
   ['leave command', 'commandBack', 0, 0.2],
   ['attack flying', 'fly', 0.19, 0.95],
   ['attack haste', 'haste', 0.19, 0.52],
@@ -91,8 +109,8 @@ const SCORES = TABLE.map(([name, key, hit, peak]) => ({ match: new RegExp(`^${na
 
 /** every sound a game may need: the effects' and the endings' */
 /** played for the person at the table, not by an effect */
-const SIGNALS: EffectSound[] = ['myTurn', 'danger', 'asked', 'chatLine', 'cardDown', 'nextPack']
-export const GAME_SOUNDS: EffectSound[] = [...TABLE.map(([, key]) => key), ...SIGNALS, 'vicDrums', 'defCello']
+const SIGNALS: EffectSound[] = ['myTurn', 'danger', 'asked', 'chatLine', 'cardDown', 'nextPack', 'doorbell', 'nope', 'seat', 'away', 'backAgain']
+export const GAME_SOUNDS: EffectSound[] = [...new Set<EffectSound>([...TABLE.map(([, key]) => key), ...SIGNALS, 'vicDrums', 'defCello'])]
 
 /** The sound of an effect by the effect's name, or none. */
 export const scoreOf = (name: string): Score | undefined => SCORES.find(({ match }) => match.test(name))?.score

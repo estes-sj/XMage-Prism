@@ -6,6 +6,7 @@ import type { Table } from '../../protocol/messages'
 import { avatarFor, avatarUrl } from '../../lib/looks'
 import { confirmBox } from '../../lib/ask'
 import { inviteLink } from '../../lib/invite'
+import { signal } from '../../lib/sounds'
 import { useBusy } from '../../lib/useBusy'
 import { AddAi } from './AddAi'
 import { bracketName } from './Computers'
@@ -28,6 +29,11 @@ export function WaitingCard({ table }: { table: Table }) {
   const ready = table.state === 'READY_TO_START'
   const seated = table.seats.filter((s) => s.name).length
   const full = seated >= table.seats.length
+  const before = useRef(seated)
+  useEffect(() => {
+    if (seated > before.current) signal('seat')
+    before.current = seated
+  }, [seated])
   // said beside the link; a refused clipboard leaves the link selected to copy by hand
   const copy = async () => {
     if (await shareSheet({ title: 'XMage Prism', text: `Join my table “${table.name}”`, url: inviteLink(table.id) })) return

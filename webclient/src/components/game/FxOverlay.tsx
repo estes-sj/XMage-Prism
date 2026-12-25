@@ -33,6 +33,7 @@ import { manaPips } from './fx/mana'
 import { SLAM_S, colourBeat, copyBeat, crackBeat, cracks, emberBeat, extraTurnBeat, gleamBeat, holdBeat, keywordBeat, loyaltyBeat, risenBeat, sagaBeat, shieldBeat, sizeBeat, slamBeat, wakeBeat } from './fx/cards'
 import { hash } from './fx/paint'
 import { glintBeat, graveCastBeat, levelBeat, radBeat, roomBeat, signBeat, stunBeat, tuckBeat } from './fx/omens'
+import { emblemBeat, moveBeat, portalBeat } from './fx/moves'
 import { castBeat, castLight, claspBeat, counterWords, deathBeat, drainBeat, force, hitBeat, letters, lifeBeat, settleBeat } from './fx/weight'
 import { manaOffered } from '../../lib/fx/diff'
 import { cardsMove } from './ArrowsOverlay'
@@ -501,7 +502,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!out.busy) addBeat(millBeat(e.playerId, e.cards, e.surveil), k)
       return true
     case 'scry':
-      if (!out.busy) addBeat(scryBeat(e.playerId, () => zoneAt(e.playerId, 'library'), e.count, `${e.surveil ? 'Surveil' : 'Scry'} ${e.count}`), k)
+      if (!out.busy) addBeat(scryBeat(e.playerId, () => zoneAt(e.playerId, 'library'), e.count, e.dig ? 'Top cards' : `${e.surveil ? 'Surveil' : 'Scry'} ${e.count}`), k)
       return true
     case 'command': {
       if (e.what === 'ring' && !out.busy) {
@@ -511,6 +512,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       }
       if (e.what === 'dungeon' && e.room && !out.busy) {
         addBeat(roomBeat(e.room, e.fresh), k)
+        return true
+      }
+      if (e.what === 'emblem' && !out.busy) {
+        addBeat(emblemBeat(() => zoneAt(e.playerId, 'command') ?? playerAt(e.playerId), e.card.name.startsWith('Emblem') ? e.card.name : 'Emblem'), k)
         return true
       }
       const label = e.what === 'ring' ? 'The Ring tempts' : e.what === 'dungeon' ? (e.room ?? e.card.name) : e.card.name
@@ -541,9 +546,12 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     case 'sign': {
       // in a flood only what the whole table should know
-      if (out.busy && !['combat', 'skip', 'rewind', 'blessing', 'speed'].includes(e.what)) return true
+      if (out.busy && !['combat', 'skip', 'rewind', 'blessing', 'speed', 'vote', 'away', 'solved'].includes(e.what)) return true
       const p = game?.players.find((o) => o.id === e.playerId)
-      const sign = signBeat(e, fx.img ?? null, () => (e.playerId ? lifeAt(e.playerId) : null), p?.name ?? 'The', !!p?.you)
+      const life = () => (e.playerId ? lifeAt(e.playerId) : null)
+      // a permanent that has just come is not drawn yet
+      if (e.ids.length && !e.ids.some((id) => cardAt(id)) && age < WAIT_MS) return false
+      const sign = signBeat(e, fx.img ?? null, life, p?.name ?? 'The', !!p?.you) ?? moveBeat(e, fx.img ?? null, life, !!p?.you)
       if (sign) addBeat(sign, k)
       return true
     }
@@ -570,6 +578,8 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (out.busy) return true
       if (e.total >= 21) ending('commander', e.to, out.strikeMs, k)
       addBeat(cmdDamageBeat(e.id, e.name, e.to, e.delta, e.total, k), k)
+      // five from the end, like a life total of five
+      if (e.total >= 16 && e.total < 21 && e.total - e.delta < 16) addBeat(lowLifeBeat(() => lifeAt(e.to)), k)
       return true
     case 'wipe':
       if (fx.wipe) addBeat(e.as ? wipeAsBeat(e.cards, fx.wipe, e.as) : wipeBeat(e.cards, fx.wipe), k)
@@ -619,9 +629,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       }
       // a card nobody has seen yet (an opponent's) waits a moment for its picture, then lifts with its text face if need be
       if (!imageReady(e.card) && age < 350) return false
-      const grave = e.grave ? zoneAt(e.grave, 'graveyard') : null
+      const grave = e.grave ? zoneAt(e.grave, 'graveyard') : e.exile ? zoneAt(e.exile, 'exile') : null
       const from = fx.from ? rectBox(fx.from) : grave ? { cx: grave.x, cy: grave.y, w: grave.w, h: grave.h, rot: 0 } : e.by ? panelBox(e.by) : null
       const big = centre()
+      if (e.exile && !out.busy) addBeat(portalBeat(() => zoneAt(e.exile!, 'exile')), k)
       if (e.grave && !out.busy) addBeat(graveCastBeat(() => zoneAt(e.grave!, 'graveyard'), { x: big.cx, y: big.cy, w: big.w, h: big.h }), k)
       const w = big.w
       const start = from ? at(from, w, 0.6) : { ...at(big, w, 0), transform: `${at(big, w).transform} scale(0.8)` }
@@ -747,6 +758,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         return true
       }
       if (!out.busy && !out.spread && e.delta > 0 && kind === 'rad' && game?.players.some((p) => p.id === e.target)) addBeat(radBeat(() => lifeAt(e.target), e.count), k)
+      if (!out.spread && kind === 'poison' && e.count >= 8 && e.count < 10 && e.count - e.delta < 8 && game?.players.some((p) => p.id === e.target)) addBeat(lowLifeBeat(() => lifeAt(e.target)), k)
       if (!out.busy && e.delta > 0 && kind === 'stun') addBeat(stunBeat(e.target), k)
       if (!out.busy && e.delta > 0 && kind === 'level') addBeat(levelBeat(e.target, e.count), k)
       const words = counterWords(e.name, e.delta)

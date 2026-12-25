@@ -4,7 +4,7 @@ import type { Friends } from '../protocol/dto'
 import { faceOf } from '../lib/deckModel'
 import { create } from 'zustand'
 import { GatewayClient, type ConnectionStatus } from '../net/gateway'
-import { diffGame, scryLine, stormLine } from '../lib/fx/diff'
+import { diffGame, digLine, scryLine, stormLine } from '../lib/fx/diff'
 import { mergeSigns, signLine, type SignEvent } from '../lib/fx/signs'
 import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
@@ -656,6 +656,8 @@ let reactionKey = 0
     updateGame((g) => ({ reactions: [...(g.reactions ?? []).filter((o) => o.name !== said.name), { key, ...said }] }))
     setTimeout(() => updateGame((g) => ({ reactions: g.reactions?.filter((o) => o.key !== key) })), 4200)
   }
+  /** the source of the last look at a library, by a scry or otherwise */
+  let looked: string | null = null
   /** what a game log line plays besides the log: a card's die or coin, a library shuffled, a scry or surveil, a storm */
   function gameLine(line: string) {
     showCardRoll(line)
@@ -663,9 +665,14 @@ let reactionKey = 0
     if (!g?.state || g.replay) return
     const scry = scryLine(line, g.state.players)
     if (scry) useFx.getState().push([scry])
+    // a dig writes a line for each card it puts back: one look, by the source both name
+    const source = /\(source: .+\)$/.exec(line.replace(/<[^>]*>/g, ''))?.[0] ?? null
+    const dig = scry ? null : digLine(line, g.state.players, looked)
+    if (dig) useFx.getState().push([dig])
+    if (scry || dig) looked = source
     const storm = stormLine(line)
     if (storm) useFx.getState().push([storm])
-    const sign = signLine(line, g.state.players)
+    const sign = signLine(line, g.state.players, g.state.turn)
     // one line per creature tapped or attacker held off: they are one moment
     if (sign && signs.push(sign) === 1) setTimeout(() => useFx.getState().push(mergeSigns(signs.splice(0))), 60)
     if (!/'s library is shuffled/.test(line)) return
@@ -770,6 +777,7 @@ let reactionKey = 0
       }
       case 'SIDEBOARD':
       case 'CONSTRUCT':
+        signal('asked')
         set({ deckRequest: env.payload as DeckRequest })
         return
       case 'boardLoaded': {
@@ -815,9 +823,13 @@ let reactionKey = 0
         set({ friends: (env.payload as { friends: Friends }).friends })
         return
       case 'friendInvite':
-        if (!useMuted.getState().names.includes((env.payload as FriendInvite).name)) set({ friendInvite: env.payload as FriendInvite })
+        if (!useMuted.getState().names.includes((env.payload as FriendInvite).name)) {
+          signal('doorbell')
+          set({ friendInvite: env.payload as FriendInvite })
+        }
         return
       case 'rematch':
+        signal('asked')
         set({ rematchOffer: env.payload as RematchOffer })
         return
       case 'CHATMESSAGE':
@@ -832,6 +844,14 @@ let reactionKey = 0
         }
         else {
           set((s) => ({ chat: [...s.chat.slice(-199), message] }))
+          // somebody at the table lost the connection, or is back
+          const door = /^(\S+) has (lost connection|reconnected)$/.exec((message.message ?? '').replace(/<[^>]*>/g, '').trim())
+          const gone = door && door[1] !== get().username && get().game?.state?.players.find((p) => p.name === door[1])
+          if (door && gone) {
+            const back = door[2] === 'reconnected'
+            signal(back ? 'backAgain' : 'away')
+            useFx.getState().push([{ kind: 'sign', what: back ? 'back' : 'away', ids: [], playerId: gone.id, text: back ? `${gone.name} is back` : `${gone.name} lost the connection` }])
+          }
           // somebody else at the table or watching it wrote a line
           if (message.messageType === 'TALK' && get().game && message.username !== get().username && !useMuted.getState().names.includes(message.username)) {
             signal('chatLine')
@@ -1205,7 +1225,10 @@ let reactionKey = 0
       try {
         const { reason } = await client.call<{ reason: string | null }>('whyNot', { gameId: game.gameId, cardId })
         // the answer belongs to the question it was asked at
-        if (get().game?.prompt === game.prompt && reason) updateGame(() => ({ hint: reason }))
+        if (get().game?.prompt !== game.prompt || !reason) return
+        updateGame(() => ({ hint: reason }))
+        signal('nope')
+        if (motionOn()) document.querySelector(`.hand [data-card-id="${CSS.escape(cardId)}"], .fan [data-card-id="${CSS.escape(cardId)}"]`)?.animate([0, -7, 6, -4, 3, 0].map((x) => ({ translate: `${x}px 0` })), 340)
       } catch {
         // too many questions at once: the card just stays where it is
       }

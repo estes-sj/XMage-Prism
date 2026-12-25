@@ -1,7 +1,7 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import board from '../../fixtures/board.json'
 import type { Card, Game } from '../../protocol/messages'
-import { diffGame, type FxEvent } from './diff'
+import { diffGame, digLine, type FxEvent } from './diff'
 import { mergeSigns, signLine, type SignEvent } from './signs'
 
 const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`
@@ -24,10 +24,20 @@ it.each([
   [`${card(1, 'Fog')}: Prevented 3 damage from ${card(2, 'Bear')} to ${who('Ann Bee')}`, { what: 'prevent', ids: [], n: 3, playerId: 'b' }],
   [`${card(1, 'Fog')}: Prevented 2 damage from ${card(2, 'Bear')} to ${card(3, 'Wall')}`, { what: 'prevent', ids: [id(3)], n: 2 }],
   [`2 damage from ${card(2, 'Bear')} to ${who('Ann')} were prevented because of protection`, { what: 'prevent', n: 2, playerId: 'a' }],
+  [`${who('Ann')} puts ${card(1, 'Bear')} from exile zone onto the Battlefield (source: ${card(2, 'Cloudshift')})`, { what: 'blink', ids: [id(1)] }],
+  [`${card(1, 'Troll')} regenerates`, { what: 'regen', ids: [id(1)] }],
+  [`${card(1, 'Knight')} is now renowned`, { what: 'mark', ids: [id(1)], text: 'Renowned' }],
+  [`${who('Ann')} exerted ${card(1, 'Glorybringer')}`, { what: 'mark', ids: [id(1)], text: 'Exerted' }],
+  [`${who('Ann')} soulbonds ${card(1, 'Wolf')} with ${card(2, 'Bear')}`, { what: 'mark', ids: [id(1), id(2)], text: 'Paired' }],
+  ['Vote results:<br> -lose- Doom: 1<br> -win- Grace: 2<br> -lose- Peace: 0', { what: 'vote', text: '*Grace: 2\nDoom: 1' }],
+  [`${who('Ann')} taken turn control of ${who('Ann Bee')}`, { what: 'puppet', playerId: 'b', text: 'Played by Ann' }],
+  [`${who('Ann')} redirects 3 damage to ${card(1, 'Wall')}`, { what: 'prevent', n: 3, text: 'Redirected' }],
+  [`${who('Ann')} skips Draw step`, { what: 'skip', text: 'Draw step' }],
+  ['The current turn ends', { what: 'skip', text: 'The turn ends' }],
 ])('reads %s', (line, want) => expect(read(line)).toMatchObject(want))
 
 it('leaves other lines alone', () => {
-  for (const line of [`${who('Ann')} skips Draw step`, `${who('Ann')} casts ${card(1, 'Bear')}`, `${card(1, 'Bear')} deals 3 damage to ${who('Ann')}`]) expect(read(line)).toBeNull()
+  for (const line of [`${who('Ann')} casts ${card(1, 'Bear')}`, `${card(1, 'Bear')} deals 3 damage to ${who('Ann')}`]) expect(read(line)).toBeNull()
 })
 
 it('joins the creatures tapped for one spell, and adds up what was prevented', () => {
@@ -89,4 +99,85 @@ it('sees a card cycled once the ability resolves, and a whole board goaded', () 
   const goad = ability({ rules: ["Goad all creatures you don't control."] })
   const theirs = foe(base).battlefield.filter((c) => c.types.includes('Creature')).map((c) => c.id)
   expect(signs(diffGame(goad, change((g) => (g.stack = []), goad)))).toMatchObject([{ what: 'goad', ids: theirs }])
+})
+
+describe('cards that change places, one move at a time', () => {
+  const a = some({ id: 'a', name: 'Alpha', types: ['Sorcery'] })
+  const there = change((g) => ((g.turn = 5), me(g).exile.push(a)))
+  const held = change((g) => ((g.turn = 5), g.hand.push(a), me(g).handCount++))
+  const buried = change((g) => ((g.turn = 5), (me(g).graveyard = [a])))
+  const none = change((g) => (g.turn = 5))
+  it.each([
+    ['off the library into exile', none, change((g) => (me(g).exile.push(a), me(g).libraryCount--), none), ['impulse']],
+    ['from the hand into exile', held, change((g) => (g.hand.pop(), me(g).handCount--, me(g).exile.push(a)), held), ['handExile']],
+    ['from the hand into the library', held, change((g) => (g.hand.pop(), me(g).handCount--, me(g).libraryCount++), held), ['handLibrary']],
+    ['from the graveyard into the library', buried, change((g) => ((me(g).graveyard = []), me(g).libraryCount++), buried), ['graveLibrary']],
+    ['from the graveyard into the library, by a spell that goes there itself', buried, change((g) => ((me(g).graveyard = [some({ id: 'rc', name: 'Reclaim' })]), me(g).libraryCount++), buried), ['graveLibrary']],
+    ['a draw', none, change((g) => (g.hand.push(a), me(g).handCount++, me(g).libraryCount--), none), []],
+  ])('%s', (_, from, to, want) => expect(seen(from, to)).toEqual(want))
+  it('a cast out of exile comes from there', () => {
+    const cast = change((g) => ((me(g).exile = me(g).exile.filter((c) => c.id !== 'a')), g.stack.push({ ...a, id: 'cast' })), there)
+    expect(diffGame(there, cast)).toContainEqual(expect.objectContaining({ kind: 'cast', id: 'cast', exile: me(base).id }))
+  })
+  it('a mulligan told late, in the first turn, is none either, but a spell then is', () => {
+    const start = change((g) => (g.turn = 1), held)
+    const to = change((g) => (g.hand.pop(), me(g).handCount--, me(g).libraryCount++), start)
+    const line = 'Ann puts a card from hand to the bottom of their library'
+    expect(signs(diffGame(start, to, [line, 'Ann keeps hand']))).toEqual([])
+    expect(signs(diffGame(start, to, ['Ann keeps hand', `${line} (source: Brainstorm)`]))).toMatchObject([{ what: 'handLibrary' }])
+  })
+  it('a mulligan is not a card put back', () => {
+    const start = change((g) => (g.turn = 0), held)
+    expect(seen(start, change((g) => (g.hand.pop(), me(g).handCount--, me(g).libraryCount++), start))).toEqual([])
+  })
+})
+
+it('sees a permanent come alive, turn into another, lose its bearer, and arrive face down', () => {
+  const land = me(base).battlefield.findIndex((c) => c.types.includes('Land'))
+  expect(seen(base, change((g) => me(g).battlefield[land].types.push('Creature')))).toEqual(['animate'])
+  expect(signs(diffGame(base, change((g) => (me(g).battlefield[land].name = 'Copycat'))))).toMatchObject([{ what: 'become', card: { name: me(base).battlefield[land].name } }])
+  const worn = change((g) => (me(g).battlefield[land].permanent!.attachedTo = 'someone'))
+  expect(seen(worn, change((g) => (me(g).battlefield[land].permanent!.attachedTo = ''), worn))).toEqual(['falloff'])
+  expect(seen(base, change((g) => me(g).battlefield.push(some({ id: 'fd', name: '', faceDown: true, permanent: structuredClone(me(g).battlefield[0].permanent) }))))).toEqual(['cloak'])
+})
+
+it('sees cards revealed once, and a library run low once', () => {
+  const shown = change((g) => (g.revealed = [{ name: 'Ann', cards: [some({ id: 'r', name: 'Shown' })] }]))
+  expect(seen(base, shown)).toEqual(['reveal'])
+  expect(seen(shown, shown)).toEqual([])
+  const left = (n: number) => change((g) => (me(g).libraryCount = n))
+  expect(seen(left(6), left(5))).toEqual(['thin'])
+  expect(seen(left(5), left(4))).toEqual([])
+})
+
+it('the log tells an exiled card of the hand from one of the library, and one that shares a name with the board', () => {
+  const land = me(base).battlefield.find((c) => c.types.includes('Land'))!
+  const them = (g: Game) => g.players.find((p) => !p.you)!
+  const c = { ...structuredClone(land), id: '0000-aaaa', permanent: null as never }
+  const line = (from: string) => `<font>Bob</font> moves <font object_id='0000-aaaa'>${land.name}</font> from ${from} to the exile zone (source: X)`
+  // seven new cards in hand and one exiled out of it
+  const to = change((g) => (them(g).exile.push(c), (them(g).libraryCount -= 7), (them(g).handCount += 6)))
+  expect(signs(diffGame(base, to, [line('hand')])).map((e) => e.what)).toEqual(['handExile'])
+  expect(signs(diffGame(base, to, [line('library')])).map((e) => e.what)).toEqual(['impulse'])
+  expect(signs(diffGame(base, to, [line('battlefield')]))).toEqual([])
+})
+
+it('the first draw step nobody gets is no news', () => {
+  const line = `${who('Ann')} skips Draw step`
+  expect(signLine(line, PLAYERS, 1)).toBeNull()
+  expect(signLine(line, PLAYERS, 4)).toMatchObject({ what: 'skip' })
+})
+
+it('sees what was chosen for a permanent, once, and who guards a battle', () => {
+  const chosen = change((g) => me(g).battlefield[0].rules.push("<font color = 'blue'>Chosen color: Red</font>"))
+  expect(signs(diffGame(base, chosen))).toMatchObject([{ what: 'mark', ids: [me(base).battlefield[0].id], text: 'Red' }])
+  expect(seen(chosen, structuredClone(chosen))).toEqual([])
+  expect(signLine(`${who('Ann')} has been chosen to protect ${card(1, 'Invasion')}`, PLAYERS)).toMatchObject({ what: 'mark', text: 'Guarded by Ann' })
+})
+
+it('a look at the top cards that is no scry', () => {
+  const line = `${who('Ann')} puts a card from library to the bottom of their library (source: ${card(1, 'Impulse')})`
+  expect(digLine(line, PLAYERS, null)).toMatchObject({ kind: 'scry', dig: true })
+  expect(digLine(line, PLAYERS, line.replace(/<[^>]*>/g, '').match(/\(source.*/)![0])).toBeNull()
+  expect(digLine(`${who('Ann')} puts a card from hand to the bottom of their library`, PLAYERS, null)).toBeNull()
 })

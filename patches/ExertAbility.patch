@@ -1,0 +1,13 @@
+diff --git a/Mage/src/main/java/mage/abilities/keyword/ExertAbility.java b/Mage/src/main/java/mage/abilities/keyword/ExertAbility.java
+index 798c4d73ab..ba3121ffd6 100644
+--- a/Mage/src/main/java/mage/abilities/keyword/ExertAbility.java
++++ b/Mage/src/main/java/mage/abilities/keyword/ExertAbility.java
+@@ -113,7 +113,7 @@ class ExertReplacementEffect extends ReplacementEffectImpl {
+             if (controller.chooseUse(outcome, "Exert " + creature.getLogName() + '?',
+                     "An exerted creature won't untap during your next untap step.", "Yes", "No", source, game)) {
+                 if (!game.isSimulation()) {
+-                    game.informPlayers(controller.getLogName() + " exerted " + creature.getName());
++                    game.informPlayers(controller.getLogName() + " exerted " + creature.getLogName());
+                 }
+                 game.fireEvent(GameEvent.getEvent(GameEvent.EventType.BECOMES_EXERTED, creature.getId(), source, source.getControllerId()));
+                 ContinuousEffect effect = new DontUntapInControllersNextUntapStepTargetEffect("", creature.getControllerId());

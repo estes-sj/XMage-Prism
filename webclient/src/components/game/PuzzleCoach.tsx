@@ -1,3 +1,4 @@
+import { useFx } from '../../lib/fx/useFx'
 import { useEffect, useState } from 'react'
 import { judge, noteSolved, setNow, usePuzzle, type Puzzle } from '../../lib/puzzle'
 import { leavePuzzle, playPuzzle } from '../../lib/playPuzzle'
@@ -18,7 +19,10 @@ export function PuzzleCoach() {
     if (now?.at !== 'playing') return
     const next = judge({ over, won, myTurn })
     if (next === 'playing') return
-    if (next === 'solved') noteSolved(now.puzzle.id)
+    if (next === 'solved') {
+      noteSolved(now.puzzle.id)
+      useFx.getState().push([{ kind: 'sign', what: 'solved', ids: [] }])
+    }
     setNow({ ...now, at: next })
   }, [at, over, won, myTurn])
   // the table is left some other way, such as by the game menu

@@ -1,8 +1,8 @@
 diff --git a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
-index c96456d764..3478a168f3 100644
+index 046c9f9da7..d1bb4cf116 100644
 --- a/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
 +++ b/Mage/src/main/java/mage/game/permanent/PermanentImpl.java
-@@ -1416,7 +1416,7 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+@@ -1424,7 +1424,7 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
  
      private int checkProtectionAbilities(GameEvent event, UUID attackerId, Ability source, Game game) {
          MageObject attacker = game.getObject(attackerId);
@@ -11,7 +11,26 @@ index c96456d764..3478a168f3 100644
              GameEvent preventEvent = new PreventDamageEvent(this.getId(), attackerId, source, this.getControllerId(), event.getAmount(), ((DamageEvent) event).isCombatDamage());
              if (!game.replaceEvent(preventEvent)) {
                  int preventedDamage = event.getAmount();
-@@ -2237,6 +2237,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+@@ -1633,6 +1633,8 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+ 
+             // remove one regen shield
+             RegenerateSourceEffect.decRegenerationShieldsAmount(game, this.getId());
++            // fork: the page shows it, and nothing else tells it from a tap
++            game.informPlayers(getLogName() + " regenerates");
+ 
+             game.fireEvent(GameEvent.getEvent(GameEvent.EventType.REGENERATED, objectId, source, controllerId));
+             return true;
+@@ -1979,6 +1981,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
+                 EventType.BECOME_SUSPECTED, getId(),
+                 source, source.getControllerId()
+         ))) {
++            if (value && !this.suspected) {
++                game.informPlayers(getLogName() + " is now suspected");
++            }
+             this.suspected = value;
+         }
+         if (this.suspected) {
+@@ -2251,6 +2256,9 @@ public abstract class PermanentImpl extends CardImpl implements Permanent {
          if (name.isEmpty()) {
              if (faceDown) {
                  return GameLog.getNeutralColoredText("face down creature");
