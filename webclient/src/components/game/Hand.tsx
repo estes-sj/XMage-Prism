@@ -107,7 +107,7 @@ const FINE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').
 /** on your own hand, while the game waits for you to play something */
 const canAskWhy = (s: ReturnType<typeof useStore.getState>) => s.game?.prompt?.type === 'GAME_SELECT' && !s.demo && !s.remote && !s.game.watching && !s.game.replay
 
-const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: { card: Card; width: number; left: number; z: number; dim: boolean; highlight: Highlight; uuid: string | null }) {
+const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid, lean }: { card: Card; width: number; left: number; z: number; /** degrees it leans in a fanned hand */ lean: number; dim: boolean; highlight: Highlight; uuid: string | null }) {
   const draggable = useSettings((s) => FINE || s.ui.view === '3d') && !!uuid
   // a card that cannot be played now says why when pressed
   const asks = useStore((s) => !uuid && canAskWhy(s))
@@ -118,7 +118,8 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid }: 
       highlight={highlight}
       className={dim ? 'hand-card hand-dim' : 'hand-card'}
       // translate, not left: the spread around the pointer then runs on the compositor
-      style={{ translate: `${left}px 0`, zIndex: z }}
+      // the outer cards of a fan lean away and lie a little lower
+      style={{ translate: `${left}px ${((lean * lean * width) / 420).toFixed(1)}px`, rotate: lean ? `${lean}deg` : undefined, zIndex: z }}
       onClick={uuid ? () => void useStore.getState().answerUuid(uuid) : asks ? () => void useStore.getState().whyNot(card.id) : undefined}
       // a card you can play can also be dragged onto your battlefield
       drag={draggable && uuid ? { type: DRAG_TYPE, value: uuid, start: startHandDrag } : null}
@@ -280,6 +281,11 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
   }, [keyFocus, keyIndex, sorted])
   const raised = focus !== null && focus < n ? focus : keyIndex >= 0 ? keyIndex : null
   const lefts = handLayout(n, w, row, raised)
+  // High detail: the hand is held in the middle, below your board, as a slight fan
+  const fanned = useSettings((s) => s.ui.highDetail) && peek
+  const lean = (i: number) => (fanned && i !== raised ? Math.round((i - (n - 1) / 2) * Math.min(1.3, 9 / n) * 100) / 100 : 0)
+  // measured at rest, so that the row does not shift while it spreads
+  const free = fanned && n > 0 ? Math.max(0, Math.round((row - (handLayout(n, w, row, null)[n - 1] + w)) / 2)) : 0
   const overlapping = n > 1 && n * width + (n - 1) * 8 > row
 
   return (
@@ -294,6 +300,7 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
       {tools && !peek && <SortButton count={n} showAll={overlapping} />}
       <div
         className="hand-row"
+        style={free ? { marginLeft: free } : undefined}
         onPointerEnter={opens ? () => useUi.setState({ handOpen: true }) : undefined}
         onFocus={(e) => {
           if (opens) useUi.setState({ handOpen: true })
@@ -315,7 +322,7 @@ export const Hand = memo(function Hand({ cards, interaction, owner }: Props & { 
           sorted.map((card, index) => {
             const i = interaction(card)
             const z = index === raised ? n + 1 : index + 1
-            return <Slot key={card.id} card={card} width={w} left={lefts[index]} z={z} dim={!matches(card)} highlight={i?.highlight ?? null} uuid={i?.uuid ?? null} />
+            return <Slot key={card.id} card={card} width={w} left={lefts[index]} z={z} lean={lean(index)} dim={!matches(card)} highlight={i?.highlight ?? null} uuid={i?.uuid ?? null} />
           })}
         {n === 0 && <span className="muted hand-empty">Your hand is empty.</span>}
       </div>

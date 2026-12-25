@@ -710,6 +710,10 @@
 .ask-win:has(.ask-cards) {
   width: min(800px, var(--room));
 }
+/* two abilities to order: a window as wide as both */
+.ask-win:has(.ask-cards[data-few]) {
+  width: min(560px, var(--room));
+}
 .ask-win:has(.ask-colors) {
   width: min(560px, var(--room));
 }

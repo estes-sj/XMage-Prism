@@ -52,6 +52,9 @@ const bodyPlace = (body: HTMLElement | null) => useDock.setState({ body })
 const QUICK_REPLIES = ['Good game!', 'gg', 'One moment', 'Thinking…', 'Nice play', 'Good luck, have fun']
 
 /** The game log, chat, commander damage and a rules glossary, in tabs; the log as icons and card links, or as text. */
+/** how many lines a folded log keeps: one in its box; in a room the others fade out above it (room.css) */
+const LAST = 4
+
 export function LogPanel({ dock }: { /** the side column's own: windows open here as tabs */ dock?: boolean }) {
   const docked = useDock((s) => (dock ? s.shown : null))
   const others = useDock((s) => (dock ? s.open.length : 0))
@@ -176,7 +179,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
     body = <p className="log-empty">No actions yet</p>
   else if (shown === 'log') {
     const all = story ?? log.map((_, at): StoryLine => ({ at }))
-    body = (folded ? all.slice(-1) : all).map((l) => line(log[l.at], l.at, l.turn))
+    body = (folded ? all.slice(-LAST) : all).map((l) => line(log[l.at], l.at, l.turn))
   }
   else if (shown === 'chat')
     body = (folded ? chat.slice(-1) : chat).map((m, i) => (

@@ -4,7 +4,7 @@
  */
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
 import type { Card, Game, Player } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
@@ -476,35 +476,71 @@ export function Portrait({ player, dealt, x, z, border, onClick }: { /** the mos
   )
 }
 
-function StackCard({ card, i, n }: { card: Card; i: number; n: number }) {
+/** how far each waiting card stands behind the one before it: up by its title, so every name can be read */
+const STEP = { x: -0.3, y: 0.43, z: -0.14 }
+
+function StackCard({ card, k, up }: { card: Card; /** 0 resolves next */ k: number; up: boolean }) {
   const texture = useCardTexture(card)
-  const W = 1.9
+  const [W, H] = [2.6, 2.6 * 1.4]
   const over = (on: boolean) => useHover.getState().setHover(on ? card.id : null)
-  // the entry that resolves next hangs in front
   return (
-    <mesh position={[(i - (n - 1)) * 0.75, (i - (n - 1)) * 0.28, (i - n) * 0.12]} geometry={cardShape(W, W * 1.4).face} renderOrder={i} onPointerOver={(e) => (e.stopPropagation(), over(true))} onPointerOut={() => over(false)}>
-      <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={i === n - 1 ? '#fff' : '#a8a8a8'} toneMapped={false} />
-    </mesh>
+    <group position={[STEP.x * k, STEP.y * k, STEP.z * k + (up && k ? 0.1 : 0)]}>
+      <mesh position-z={-0.006} geometry={frameShape(W, H, k ? 0.035 : 0.075)} raycast={() => null}>
+        <meshBasicMaterial color={k ? (up ? '#e9c566' : '#1b1712') : '#ffd877'} toneMapped={false} />
+      </mesh>
+      <mesh geometry={cardShape(W, H).face} onPointerOver={(e) => (e.stopPropagation(), over(true))} onPointerOut={() => over(false)}>
+        <meshBasicMaterial key={texture?.uuid ?? 'none'} map={texture} color={k && !up ? ['#fff', '#c9c5bd', '#aaa69f', '#8d8a84', '#77746f'][k] : '#fff'} toneMapped={false} />
+      </mesh>
+    </group>
   )
 }
 
-/** The spells and abilities that wait, hanging over a lit ring at the side of the table. */
+/** soft pictures the stack needs: a dark cloud behind it, a glow, and light that thins out upward */
+const soft = new Map<string, CanvasTexture>()
+function softPicture(kind: 'cloud' | 'beam') {
+  let made = soft.get(kind)
+  if (!made) {
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 })
+    const g = c.getContext('2d')!
+    const fill = kind === 'cloud' ? g.createRadialGradient(64, 64, 8, 64, 64, 64) : g.createLinearGradient(0, 128, 0, 0)
+    for (const [at, a] of kind === 'cloud' ? [[0, 0.95], [0.55, 0.62], [1, 0]] : [[0, 0.75], [0.3, 0.28], [1, 0]]) fill.addColorStop(at, `rgba(255,255,255,${a})`)
+    g.fillStyle = fill
+    g.fillRect(0, 0, 128, 128)
+    soft.set(kind, (made = new CanvasTexture(c)))
+  }
+  return made
+}
+
+/** The spells and abilities that wait: the next to resolve in front in a gold frame, the rest behind it with their names in sight, over a lit ring. */
 export function FloatingStack({ stack, x, z }: { stack: Game['stack']; x: number; z: number }) {
   const ref = useFacing()
+  const hover = useHover((s) => s.cardId)
   // the state lists the entry that resolves next first
-  const shown = stack.slice(0, 5).reverse()
+  const shown = stack.slice(0, 5)
   if (!shown.length) return null
+  const more = stack.length - shown.length
   return (
     <group position={[x, 0, z]}>
-      <mesh rotation-x={FLAT} position-y={0.03} raycast={() => null}>
-        <torusGeometry args={[1.35, 0.025, 8, 60]} />
-        <meshBasicMaterial color="#e9c566" transparent opacity={0.75} toneMapped={false} />
+      {[1.45, 1.2].map((r, i) => (
+        <mesh key={r} rotation-x={FLAT} position-y={0.03} raycast={() => null}>
+          <torusGeometry args={[r, i ? 0.012 : 0.03, 8, 72]} />
+          <meshBasicMaterial color="#e9c566" transparent opacity={i ? 0.5 : 0.9} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh position-y={0.75} raycast={() => null}>
+        <cylinderGeometry args={[1.6, 1.42, 1.5, 48, 1, true]} />
+        <meshBasicMaterial map={softPicture('beam')} color="#ffcf6b" transparent opacity={0.55} depthWrite={false} side={DoubleSide} blending={AdditiveBlending} toneMapped={false} />
       </mesh>
-      <group ref={ref} position-y={1.9}>
-        {shown.map((card, i) => (
-          <StackCard key={card.id} card={card} i={i} n={shown.length} />
+      <group ref={ref} position-y={2.35}>
+        <mesh position={[(STEP.x * (shown.length - 1)) / 2, (STEP.y * (shown.length - 1)) / 2, STEP.z * shown.length - 0.1]} raycast={() => null}>
+          <planeGeometry args={[5.4, 6.2 + STEP.y * shown.length]} />
+          <meshBasicMaterial map={softPicture('cloud')} color="#0a0705" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
+        </mesh>
+        {shown.map((card, k) => (
+          <StackCard key={card.id} card={card} k={k} up={hover === card.id} />
         ))}
       </group>
+      {stack.length > 1 && <Chip text={more ? `${stack.length} waiting, 5 shown` : `${stack.length} on the stack`} x={0} z={1.5} h={0.42} />}
     </group>
   )
 }

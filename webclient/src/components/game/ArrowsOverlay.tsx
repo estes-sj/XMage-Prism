@@ -111,7 +111,9 @@ export function ArrowsOverlay({ root }: { root: RefObject<HTMLElement | null> })
         for (const blocker of group.blockers) for (const attacker of group.attackers) add(`b-${blocker}-${attacker}`, 'block', blocker, attacker)
       }
       for (const item of game.stack) {
-        const source = host.querySelector(`[data-stack-id="${CSS.escape(item.id)}"]`)
+        const row = host.querySelector(`[data-stack-id="${CSS.escape(item.id)}"]`)
+        // from a waiting entry's number at its left, so that the line does not cross its picture and name
+        const source = row?.querySelector('.stack-pos') ?? row
         if (!source) continue
         // a modal spell can name the same target once per mode
         const tint = color(stackOwner(game, item, seen)?.id)

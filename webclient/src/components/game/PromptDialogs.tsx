@@ -193,7 +193,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
   const press = (id: string) => (single ? setPicked(id === picked ? null : id) : void answerUuid(id))
   const grid = useRef<HTMLDivElement>(null)
   const size = useElementSize(grid)
-  const columns = Math.min(Math.max(abilities ? 1 : 3, Math.floor((size.w + 8) / (abilities ? 190 : 108))), abilities ? Infinity : Math.max(3, shown.length))
+  const columns = Math.min(Math.max(abilities ? 1 : 3, Math.floor((size.w + 8) / (abilities ? 190 : 108))), abilities ? Math.max(1, shown.length) : Math.max(3, shown.length))
   const tile = Math.min(abilities ? 230 : 150, Math.max(60, Math.floor((size.w - (columns - 1) * 8) / columns) - 1))
 
   // the menu takes the focus when it opens; a press outside closes it, its own keys move through it
@@ -307,7 +307,7 @@ function CardListDialog({ event }: { event: GameEvent }) {
           )}
         </div>
       )}
-      <div className="ask-cards" ref={grid} style={{ '--n': columns } as CSSProperties} data-count={cards.length}>
+      <div className="ask-cards" ref={grid} style={{ '--n': columns } as CSSProperties} data-count={cards.length} data-few={(abilities && shown.length < 3) || undefined}>
         {text && shown.length === 0 && <span className="muted">No card matches “{find}”.</span>}
         {shown.map(({ card, count, ids }) => {
           const ok = !selectable || selectable.has(card.id)

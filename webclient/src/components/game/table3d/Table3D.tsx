@@ -1222,6 +1222,8 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   // the same pose objects every render, so a seat whose player did not change is not redrawn
   const poses = useMemo(() => Array.from({ length: n }, (_, i) => seatPose(i, n, fine)), [n, fine])
   const bounds = useMemo(() => tableBounds(n, fine), [n, fine])
+  // the stack hangs beside the table, clear of the portrait at its corner
+  const stackX = bounds.maxX + 0.7
   const face = useCamera((s) => viewAngle(s.view, n))
   // creatures meet in the middle once the blocks are made. While you choose blockers they stay where you
   // click them, and once they have met they stay together until the combat ends
@@ -1271,7 +1273,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         {fine && isRoom(arena) ? <Stage arena={arena} bounds={bounds} /> : fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
         {fine && <BigMoment bounds={bounds} />}
         {fine && <FullLayer />}
-        {fine && <FloatingStack stack={state.stack} x={bounds.maxX - 0.4} z={0} />}
+        {fine && <FloatingStack stack={state.stack} x={stackX} z={0.5} />}
         <ToyTable.Provider value={table}>
         {seats.map((player, i) => (
           <Seat
@@ -1295,7 +1297,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         ))}
         </ToyTable.Provider>
         {fan && me && <HandFan cards={state.hand} prompt={prompt} step={state.step} colors={HL} />}
-        <Arrows state={state} stackX={bounds.maxX - 0.4} />
+        <Arrows state={state} stackX={fine ? stackX : bounds.maxX - 0.4} />
       </Canvas>
       {me && canAddToys && <ToyBar me={me} seats={n} count={toys.filter((t) => t.on === me.id).length} />}
       <SlowNotice />

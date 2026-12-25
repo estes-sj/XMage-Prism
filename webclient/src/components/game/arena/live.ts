@@ -6,9 +6,12 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft'; at: [number, number][]; color?: [number, number, number]; speed?: number }
+export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway'; at: [number, number][]; color?: [number, number, number]; speed?: number }
 
-const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft']
+const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble']
+
+/** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
+const ZONES = 32
 
 const LIB = `#version 300 es
 precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim, flare, zap, low; uniform vec3 wash;
@@ -24,12 +27,21 @@ float strike(float seed) { float k = t * .55 + seed * 7.; float f = fract(k); re
 float arc(float seed) { return max(strike(seed), zap * (.6 + .4 * h1(vec2(floor(t * 30.), seed)))); }
 // how bright the fires burn: more after a big hit, less once players are out
 #define LIVE ((1. + 1.1 * flare) * low)
+// the ground shakes for two seconds, now and then; the picture and the clods of earth ask the same clock
+float quake(float seed) { float k = t * .1 + seed * 7., f = fract(k); return step(.3, h1(vec2(floor(k), seed))) * ss(0., .03, f) * ss(.24, .1, f); }
 float flick(vec2 p) { return .8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3)); }
 `
 const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
-void main() { float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : flick(uv) * LIVE; vec3 a = lin(texture(A, uv).rgb), b = lin(texture(B, uv).rgb) * k; float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones;
+// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes; seed; speed
+void main() { vec2 p = uv; float near = 0.;
+  for (int i = 0; i < zones; i++) { vec2 d = (uv - Z[i].xy) / Z[i].zw; float up = -d.y, r = K[i].y; if (abs(d.x) > 3. || up < -1.5 || up > 3.) continue;
+    if (K[i].x < .5) { near += exp(-dot(d * vec2(.9, .8), d * vec2(.9, .8))) * (ns(vec2(t * 6.5, r * 40.)) + .5 * ns(vec2(t * 15., r * 9.)) - .75); float w = exp(-d.x * d.x * 2.) * ss(.5, 1., up) * ss(3., 1.3, up); p.x += (ns(vec2(uv.x * 90., uv.y * 70. + t * 2.6)) - .5) * .0036 * w; }
+    else if (K[i].x < 1.5) { float w = ss(1.1, .6, abs(d.x)) * ss(0., .1, up) * ss(1.25, .95, up); p.x -= sin(t * K[i].z + up * 2.2 + r * 6.3 + uv.x * 30.) * up * up * Z[i].z * .22 * w; }
+    else { float w = ss(1.15, .5, length(d * vec2(1., 1.) + vec2(0, .5))) * quake(r); p += (vec2(h1(vec2(floor(t * 28.), r)), h1(vec2(r, floor(t * 28.)))) - .5) * vec2(.004, .006) * w; p.y += Z[i].w * .1 * w * (.6 + .4 * sin(t * 9.)); } }
+  float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : (flick(uv) + .55 * near) * LIVE; vec3 a = lin(texture(A, p).rgb), b = lin(texture(B, p).rgb) * max(.2, k); float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1); }`
 const MARK_V = `#version 300 es
 layout(location = 0) in vec3 p; layout(location = 1) in vec3 q; layout(location = 2) in vec4 a; layout(location = 3) in vec3 c;
@@ -44,7 +56,11 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
     c *= ss(0., .25, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
   } else if (k == 1) { // a wood fire, or the fire in a bowl
     // drawn on a wider and taller quad than its place, which leaves room for its light
-    vec2 p = vec2((u.x - .5) * 2. * 1.5, (1. - u.y) * 1.45 - .12); float f = heat(p, s.z / 1.5 * 1.45, r); c = blazing(f, col.r == 1. ? vec3(-1) : col); al = .8 * ss(.05, .5, f); c += hot * vec3(.3, .2, .12) * .3 * exp(-dot(p * vec2(1.1, 1.7) - vec2(0, .5), p * vec2(1.1, 1.7) - vec2(0, .5)) * 1.8) * (.8 + .4 * ns(vec2(t * 3., r)));
+    vec2 p = vec2((u.x - .5) * 2. * 1.5, (1. - u.y) * 1.45 - .12); float wd = s.z / 1.5 * 1.45, f = heat(p, wd, r);
+    vec2 q = vec2(p.x * wd * 3.2, p.y * 2.1 - t * 2.1) + r * 31.; float n = 1. - abs(2. * fbm(q + .8 * vec2(fbm(q * .8 + 3.), 0)) - 1.); f *= .42 + .8 * pow(n, 1.7);
+    float foot = ss(-.02, .3, p.y); c = blazing(f, col.r == 1. ? vec3(-1) : col) * (.35 + .65 * foot); al = .72 * ss(.05, .5, f) * foot;
+    float beat = .75 + .5 * ns(vec2(t * 6.5, r * 40.)); c += hot * vec3(.3, .2, .12) * .3 * exp(-dot(p * vec2(1.1, 1.7) - vec2(0, .5), p * vec2(1.1, 1.7) - vec2(0, .5)) * 1.8) * beat;
+    c += hot * vec3(.34, .17, .08) * .5 * exp(-dot(p * vec2(1.25, 7.), p * vec2(1.25, 7.))) * beat; // the glow in its bed
     c *= ss(0., .2, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y + .12)));
   } else if (k == 2) { // a fan behind its grille: curved blades that catch the light
     vec2 p = u * 2. - 1.; float d = length(p), a = atan(p.y, p.x) + t * s.w + d * .9; if (d > 1.) discard; float b = fract(a / 6.28318 * 14.); float lit = .25 + .75 * pow(b, 1.6); vec3 m = mix(vec3(.015), col, lit * ss(.16, .3, d)) ;
@@ -56,14 +72,61 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
     float n = fbm(vec2(u.x * 2.2 - t * .035, u.y * 2.6) + r * 9.); vec2 m = (u - vec2(.62, .27)) * vec2(1., 1.45); float moon = ss(.115, .1, length(m)); c = col * (moon * 2.4 * (1. - .75 * ss(.45, .7, n)) + .55 * exp(-length(m) * 4.) + .35 * ss(.4, .75, n) * exp(-length(m) * 2.5));
   } else if (k == 5) { // something that glows and breathes
     vec2 p = u * 2. - 1.; float b = .55 + .45 * sin(t * s.w + r * 6.28); c = col * exp(-dot(p, p) * 3.2) * b * ss(1., .7, max(abs(p.x), abs(p.y)));
-  } else if (k == 6) { // lava: dark crust that drifts on the glow
-    vec2 q = vec2(u.x * s.z, u.y) * 5.; q.x -= t * s.w; float n = fbm(q + 1.5 * vec2(fbm(q * .7 + t * .05), fbm(q * .7 + 5.))); float g = pow(1. - abs(n * 2. - 1.), 5.); c = vec3(2.8, .62, .06) * g * (.8 + .4 * ns(q * .5 + t * .4)); float e = ss(0., .16, min(u.y, 1. - u.y)) * ss(0., .05, min(u.x, 1. - u.x)); c *= e;
+  } else if (k == 6) { // lava. A fall: streaks that run down. A pool: plates of dark crust that drift, with the glow in the seams between them
+    float e = ss(0., .05, min(u.y, 1. - u.y)) * ss(0., .05, min(u.x, 1. - u.x)), hot;
+    if (abs(s.w) > .3) { vec2 q = vec2(u.x * 2.2 * s.z, u.y * 7.); q.x -= t * s.w; float n = fbm(q + 1.2 * vec2(fbm(q * .7 + t * .05), fbm(q * .7 + 5.))); hot = pow(1. - abs(n * 2. - 1.), 3.) * .95; }
+    else { vec2 q = u * vec2(s.z, 1.) * 4.6 / min(s.z, 1.); q.y -= t * s.w * 2.; q += .55 * vec2(fbm(q * 1.3 + t * .03), fbm(q * 1.3 + 7.));
+      vec2 g = floor(q), f = fract(q); float a = 9., b = 9.;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 n = vec2(x, y), v = n + .5 + .4 * sin(t * .22 + 6.28 * vec2(h1(g + n), h1(g + n + 31.))) - f; float d = dot(v, v); if (d < a) { b = a; a = d; } else b = min(b, d); }
+      float seam = sqrt(b) - sqrt(a), warm = ns(q * .45 + vec2(t * .07, 3.)), skin = fbm(q * 5.);
+      hot = exp(-seam * mix(15., 5., warm)) * (.55 + .7 * warm) + .2 * ss(.45, .75, skin * (.6 + warm * .7)) * ss(.5, .1, seam); }
+    c = mix(vec3(1.1, .1, .004), vec3(3.4, 1.25, .2), ss(.35, 1.1, hot)) * hot * e;
   } else if (k == 7) { // light on moving water
     vec2 q = vec2(u.x * s.z, u.y * 1.6) * 3.2; float a = ns(q + vec2(t * .3, t * .17)), b = ns(q * 1.6 - vec2(t * .24, -t * .2) + 5.); float g = pow(1. - abs(a + b - 1.), 5.); c = col * g * .4; c *= ss(0., .2, min(u.y, 1. - u.y)) * ss(0., .12, min(u.x, 1. - u.x));
+  } else if (k == 9) { // lava that swells, throws up a pillar and falls back in heavy drops
+    float w = t * .15 * s.w + r * 7., f = fract(w), e = f / .42; if (e > 1.) discard; float a = floor(w) + r * 13.; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float F = 0.;
+    // the body: a pillar that is thrown up, necks and tears, and a dome that it leaves
+    float high = (.52 + .32 * h1(vec2(a, 2.))) * ss(.1, .34, e) * ss(.8, .5, e), lean = (h1(vec2(a, 5.)) - .5) * .3;
+    float v = clamp((p.y - .05) / max(high, .001), 0., 1.), mid = lean * v * v * high + (ns(vec2(p.y * 7. - t * 2.6, a)) - .5) * .09 * v, thick = mix(.062, .016, pow(v, .6)) * (.55 + .9 * ns(vec2(p.y * 17. - t * 5., a + 3.))) * ss(0., .12, high);
+    F = high > .01 ? ss(thick * 1.5 + .004, thick * .55, abs(p.x - mid)) * ss(high + .07, high + .03, p.y) : 0.;
+    for (float i = 0.; i < 14.; i++) { float T = (e - .24 - .022 * i) * 1.9; if (T < 0.) continue; float b = h1(vec2(a, i)); vec2 V = vec2((h1(vec2(i, a)) - .5) * .8, 1. + .62 * b), q = vec2(V.x * T, .12 + V.y * T - 1.75 * T * T), g = normalize(vec2(V.x, V.y - 3.5 * T)), d = p - q; if (q.y < .04) continue; d = vec2(dot(d, vec2(-g.y, g.x)), dot(d, g)); float R = .008 + .017 * b * b; F = max(F, ss(R * 1.3, R * .5, length(d * vec2(1.25, .5)))); }
+    vec2 b = (p - vec2(0, .05)) / vec2(.17, .055 + .06 * ss(0., .2, e) * ss(.9, .4, e)); F = max(F, ss(1.05, .7, length(b) + .25 * (fbm(p * 22. + a) - .5)) * ss(0., .1, e) * ss(1., .8, e));
+    float skin = 1. - abs(2. * fbm(vec2(p.x * 26., p.y * 9. - t * 1.9) + a) - 1.); c = mix(vec3(.55, .05, .006), vec3(3.2, 1.05, .13), pow(skin, 2.2) * .9 + .25 * F * F) * F; float halo = exp(-abs(p.x - mid) * 13.) * ss(high + .3, high * .4, p.y) * ss(0., .1, high); c += vec3(1., .22, .03) * .26 * halo * (1. - F); al = F;
+    float rim = ss(0., .05, p.y) * ss(0., .12, min(u.x, 1. - u.x)); c *= rim; al *= rim;
+  } else if (k == 10) { // bubbles that wobble up in a string
+    vec2 p = vec2((u.x - .5) * s.z, 1. - u.y);
+    for (float i = 0.; i < 18.; i++) { float a = h1(vec2(i, r * 50.)), b = h1(vec2(r * 70., i)), y = fract(t * (.045 + .05 * a) * s.w + b), R = (.006 + .017 * a * a) * (.7 + .5 * y); vec2 q = vec2(((b - .5) * .5 + .16 * sin(t * (1.1 + a) + i * 2.4) * y) * s.z, y), d = (p - q) * vec2(1. + .12 * sin(t * 5. + i), 1.); float l = length(d) / R;
+      float in_ = ss(0., .06, y) * ss(1., .86, y); c += (col * (.5 * ss(1.12, .95, l) * ss(.55, 1., l) + .1 * ss(1., .9, l)) + vec3(1.3) * ss(.3, .1, length(d / R - vec2(-.35, .4)))) * in_; }
+  } else if (k == 11) { // a jellyfish: its bell closes, it climbs, it sinks a little
+    float w = t * 1.15 + r * 20., beat = pow(.5 + .5 * sin(w), 2.); vec2 p = vec2((u.x - .5) * s.z, .5 - u.y); vec2 at = vec2(sin(t * .061 * s.w + r * 9.) * .34 * s.z, .2 * sin(t * .083 * s.w + r * 5.) + .035 * sin(w - 1.1) + .09); float tilt = .3 * cos(t * .061 * s.w + r * 9.); p -= at; p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * p; float S = .115; p /= S;
+    float wide = 1.12 - .26 * beat, high = .82 + .2 * beat; vec2 b = vec2(p.x / wide, p.y / high); float d = length(b), rim = -.12 - .06 * cos(b.x * 16.) * (1. - .4 * beat); float bell = ss(1.02, .95, d) * ss(rim - .05, rim + .05, b.y);
+    float rib = .5 + .5 * cos(asin(clamp(b.x / max(.2, sqrt(max(.01, 1. - b.y * b.y))), -1., 1.)) * 9.); c = col * bell * (.16 + .75 * pow(d, 5.) + .16 * rib * ss(.1, 1., d)) + col * bell * .8 * exp(-dot(b - vec2(0, .3), b - vec2(0, .3)) * 9.) + vec3(.5) * bell * ss(.22, .0, length(b - vec2(-.4, .55)));
+    float dn = -p.y - .05; if (dn > 0.) { for (float i = 0.; i < 9.; i++) { float x = (i - 4.) * .23 * wide * (1. - .1 * dn) + .16 * sin(dn * 2.3 - t * 2.1 + i * 1.7) * min(1., dn), L = 2.5 + 1.1 * h1(vec2(i, r * 9.)); c += col * .5 * ss(.05, .0, abs(p.x - x)) * ss(L, L * .3, dn); }
+      for (float i = 0.; i < 3.; i++) { float x = (i - 1.) * .2 + .2 * sin(dn * 3. - t * 1.7 + i * 2.) * dn * .5, g = .13 * ss(1.9, .2, dn) * (.7 + .3 * sin(dn * 14. + i - t * 2.)); c += col * .42 * ss(g + .04, g - .04, abs(p.x - x)) * ss(1.9, 1.2, dn); } }
+    c += col * .16 * exp(-dot(p, p) * .28); al = .3 * bell; c *= ss(0., .06, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
+  } else if (k == 12) { // a wraith climbs out of its grave: a hood with nothing in it, cloth that frays into mist
+    float w = t * .055 * s.w + r * 7., f = fract(w), a = floor(w) + r * 11.; if (f > .62) discard; float e = f / .62, side = h1(vec2(a, 3.)) < .5 ? -1. : 1.; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); p -= vec2(side * .16 * e * s.z + .02 * sin(t * .8 + a), .3 + .28 * ss(0., .8, e) + .012 * sin(t * 1.3)); p /= .23; p.x *= side;
+    float y = p.y, low_ = ss(.4, -1.3, y); p.x += .22 * low_ * sin(y * 2.6 + t * 1.2 + a) + (ns(vec2(y * 3. + t * .9, a)) - .5) * .3 * low_ + .1 * (y - .4) * (y - .4) * ss(.3, 1.2, y);
+    float hood = .27 * sqrt(max(0., 1. - pow((y - .84) / .4, 2.))), cloak = (.37 - .1 * ss(.35, -.2, y)) * ss(.72, .42, y) * (1. - .75 * ss(-.1, -1.35, y)); float W = max(hood, cloak);
+    float fray = (fbm(vec2(p.x * 7. + a, y * 1.6 + t * .3)) - .45) * .5 * ss(.3, -.9, y); float body = ss(W + .03, W - .05, abs(p.x) + fray) * ss(-1.3, -.35, y + .5 * fray) * ss(.0, .06, W);
+    vec2 A = vec2(.24, .38), B = vec2(.66, .3 + .07 * sin(t * .9 + a)); float h = clamp(dot(p - A, B - A) / dot(B - A, B - A), 0., 1.); vec2 z = p - mix(A, B, h); float sleeve = ss(.05 + .05 * h, .0, abs(z.x) * .6 + max(z.y, -z.y * mix(.5, .22, h))) ; body = max(body, sleeve * ss(1.02, .9, h + .1 * fray));
+    float edge = ss(.0, .16, W - abs(p.x)), folds = pow(1. - abs(2. * fbm(vec2(p.x * 7. + .7 * sin(y * 1.7 + a), y * .8 - t * .22 + a)) - 1.), 1.6); float b = body * (.2 + .75 * folds + .45 * (1. - edge));
+    float hollow = ss(1., .72, length((p - vec2(.05, .82)) / vec2(.165, .25))); b *= 1. - .93 * hollow; vec2 E = vec2(abs(p.x - .055) - .062, y - .86); float eyes = exp(-dot(E, E) * 1500.) * hollow;
+    float show = ss(0., .22, e) * ss(1., .62, e); c = (col * (b * 1.05 + .1 * exp(-dot(p - vec2(0, .1), p - vec2(0, .1)) * 1.1)) + vec3(1.2, 1.6, 1.4) * eyes) * show; al = (.32 * body + .5 * hollow * body) * show; float rim = ss(0., .12, min(u.x, 1. - u.x)) * ss(0., .1, 1. - u.y); c *= rim; al *= rim;
+  } else if (k == 13) { // bats cross in a loose flight
+    vec2 p = vec2(u.x * s.z, 1. - u.y); float w = t * .05 * s.w, f = fract(w), way = h1(vec2(floor(w), 1.)) < .5 ? -1. : 1.;
+    for (float i = 0.; i < 7.; i++) { float a = h1(vec2(i, floor(w))), b = h1(vec2(floor(w) + 9., i)), x = (f * 2.6 - .25 - .55 * a) * s.z; if (way < 0.) x = s.z - x; vec2 q = vec2(x, .2 + .6 * b + .13 * sin(t * (1.6 + a) + i * 2.) + .05 * sin(t * 4.3 + i)), d = (p - q) / (.07 + .05 * a); if (dot(d, d) > 4.) continue;
+      float fl = sin(t * (17. + 6. * b) + i * 3.), X = abs(d.x), top = .16 + fl * .75 * X * (1.35 - X * .55) - .1 * X, low_ = top - .5 * sqrt(max(0., 1. - X * .72)) + .13 * abs(sin(X * 6.8)); float wing = ss(1.4, 1.32, X) * ss(top + .05, top - .03, d.y) * ss(low_ - .05, low_ + .03, d.y); float bd = ss(.2, .13, length(d * vec2(1.25, .62) + vec2(0, .02))), ear = ss(.05, .0, abs(X - .09)) * step(.1, d.y) * ss(.42, .3, d.y); float m = max(wing, max(bd, ear)); c = mix(c, col * (.35 + .9 * ss(top - .16, top, d.y)), m); al = max(al, .95 * m); }
+  } else if (k == 14) { // the earth of a grave jumps, dust and a cold light come out of it
+    float q = quake(r), f = fract(t * .1 + r * 7.) / .24; if (q <= 0.) discard; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y);
+    float dust = fbm(vec2(p.x * 5. + r * 9., p.y * 4. - t * .5)) * exp(-p.x * p.x * 6. / (s.z * s.z * .3)) * ss(.75, .05, p.y) * ss(0., .12, p.y); c = vec3(.3, .29, .26) * dust * dust * 1.5 * q; al = .5 * dust * q;
+    float crack = abs(p.y - .1 - .07 * (fbm(vec2(p.x * 7., r * 20.)) - .5) - .05 * sin(p.x * 5.)); c += col * (.012 / (crack + .012) * exp(-p.x * p.x * 12. / (s.z * s.z)) + .35 * exp(-p.y * 5.) * exp(-p.x * p.x * 9. / (s.z * s.z))) * q * (.6 + .4 * h1(vec2(floor(t * 14.), r)));
+    for (float i = 0.; i < 10.; i++) { float a = h1(vec2(i, r * 30.)), T = fract(f * 3.2 + a) * .9; vec2 z = vec2((h1(vec2(r * 40., i)) - .5) * .8 * s.z + (a - .5) * .3 * T, .08 + (.75 + .4 * a) * T - 1.15 * T * T), d = p - z; float R = .012 + .018 * a, m = ss(R, R * .7, length(d + .3 * R * (ns(p * 90.) - .5))) * q; c = mix(c, vec3(.075, .06, .045), m); al = max(al, m); }
+    float rim = ss(0., .15, min(u.x, 1. - u.x)) * ss(0., .08, 1. - u.y); c *= rim; al *= rim;
   } else { // shafts of light that slowly turn
     float n = ns(vec2(u.x * 7. + t * .05, t * .04 + r * 9.)) * ns(vec2(u.x * 17. - t * .04, 4. + r)); c = col * pow(n * 1.8, 2.) * ss(1., .1, u.y) * ss(0., .22, min(u.x, 1. - u.x));
   }
-  if (k < 2 || k == 5) c *= LIVE;
+  if (k < 2 || k == 5 || k == 9) c *= LIVE;
   o = vec4((1. - exp(-c)) * dim, al); }`
 
 /** how tall a candle's flame can be, in parts of the picture */
@@ -134,11 +197,19 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   })
   const ratio = steady.naturalWidth / steady.naturalHeight
   const out: number[] = []
+  const zones: number[][] = []
   marks.forEach((m, i) => {
+    const seed = (i * 0.618) % 1
+    if (m.kind === 'sway' || m.kind === 'rumble') {
+      const [a, b, , d] = m.at
+      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.max(0.01, a[1] - d[1]) * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : 2, seed, m.speed ?? 1])
+      if (m.kind === 'sway') return
+    }
     const { q, wide, fire } = quadOf(m, ratio)
+    if (fire) zones.push([(q[2][0] + q[3][0]) / 2, q[2][1], ((q[2][0] - q[3][0]) / 2) * 1.2, q[2][1] - q[0][1], 0, seed, 1])
     const near = nearness(q)
     const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
-    for (const j of [0, 1, 2, 0, 2, 3]) out.push(q[j][0], q[j][1], 0, uv[j][0] * near[j], uv[j][1] * near[j], near[j], KINDS.indexOf(fire ? 'fire' : m.kind), (i * 0.618) % 1, wide, m.speed ?? 1, ...(m.color ?? [1, 1, 1]))
+    for (const j of [0, 1, 2, 0, 2, 3]) out.push(q[j][0], q[j][1], 0, uv[j][0] * near[j], uv[j][1] * near[j], near[j], KINDS.indexOf(fire ? 'fire' : m.kind), seed, wide, m.speed ?? 1, ...(m.color ?? [1, 1, 1]))
   })
   const vao = g.createVertexArray()
   g.bindVertexArray(vao)
@@ -147,6 +218,13 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   for (const [i, n, at] of [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 3, 10]]) {
     g.enableVertexAttribArray(i)
     g.vertexAttribPointer(i, n, g.FLOAT, false, 52, at * 4)
+  }
+  zones.length = Math.min(zones.length, ZONES)
+  g.useProgram(room)
+  g.uniform1i(g.getUniformLocation(room, 'zones'), zones.length)
+  if (zones.length) {
+    g.uniform4fv(g.getUniformLocation(room, 'Z'), zones.flatMap((z) => z.slice(0, 4)))
+    g.uniform3fv(g.getUniformLocation(room, 'K'), zones.flatMap((z) => z.slice(4)))
   }
   const none = g.createVertexArray()
   const arcs = marks.some((m) => m.kind === 'arc') ? 1 : 0

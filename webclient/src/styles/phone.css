@@ -1183,7 +1183,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 2px;
   max-width: none;
   padding: 0 4px;
   overflow: hidden;
@@ -1196,11 +1196,13 @@
 }
 .phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .ph-opp .player-panel {
   position: relative;
-  padding: 1px 8px 13px 4px;
+  /* two lines, portrait and life over the name: the tab is as tall as both */
+  min-height: 42px;
+  padding: 1px 8px 15px 4px;
 }
 /* so that the whole tab, its name included, stands inside the bar */
 .game.board.phone:has(.ph-opp + .ph-opp + .ph-opp) {
-  --ph-bar: 40px;
+  --ph-bar: 46px;
 }
 .phone .ph-opps:has(.ph-opp + .ph-opp + .ph-opp) .pp-medal {
   width: 26px;
