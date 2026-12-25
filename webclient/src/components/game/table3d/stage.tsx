@@ -6,7 +6,7 @@ import { arenaUrl } from '../../../lib/looks'
 import { runRoom, useLive } from '../arena/LiveArena'
 import { stirNow } from '../arena/stir'
 import type { Bounds } from './seats'
-import { SolidRoom, useSolid, type SolidData } from './solid'
+import { fitRoom, SolidRoom, standing, useSolid, type SolidData } from './solid'
 
 /** the camera the rooms were rendered with, and the floor the seats get in them (design/arenas/kit.py) */
 const CAM = { x: 0, y: 13.4, z: 13.2, look: [0, 0, -0.75] as const, lens: 31 }
@@ -98,12 +98,15 @@ function Painted({ arena, bounds }: { arena: string; bounds: Bounds }) {
 
 /** A room with real walls and furniture (design/arenas/real.py), which holds from every side. */
 function Solid({ room, arena, bounds }: { room: SolidData; arena: string; bounds: Bounds }) {
-  const k = Math.max((bounds.maxX - bounds.minX) / CLEAR.w, (bounds.maxZ - bounds.minZ) / CLEAR.h)
+  const [wide, deep] = [bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ]
+  // the room grows until no bench or barrel stands on a seat
+  const spots = useMemo(() => standing(room.mesh.getAttribute('position').array, room.head), [room])
+  const { k, back } = useMemo(() => fitRoom(spots, wide, deep, CLEAR), [spots, wide, deep])
   const [cx, cz] = [(bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2]
   return (
     <>
       {/* a rug and the metal let into the floor are a little higher than the floor: all of it lies below the cards */}
-      <SolidRoom room={room} position={[cx, -0.02 - 0.075 * k, bounds.minZ - CLEAR.back * k]} scale={k} />
+      <SolidRoom room={room} position={[cx, -0.02 - 0.075 * k, bounds.minZ - back * k]} scale={k} />
       <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
         <planeGeometry args={[CLEAR.w * k, 13 * k]} />
         <shadowMaterial opacity={0.5} />

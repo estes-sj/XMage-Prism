@@ -7,15 +7,15 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard'; at: [number, number][]; color?: [number, number, number]; speed?: number }
+export type Mark = { kind: 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand'; at: [number, number][]; color?: [number, number, number]; speed?: number }
 
-export const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble']
+export const KINDS: Mark['kind'][] = ['flame', 'fire', 'fan', 'arc', 'window', 'pulse', 'lava', 'water', 'shaft', 'spout', 'bubbles', 'jelly', 'ghost', 'bats', 'rumble', 'smoke', 'hand']
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
 
 export const LIB = `#version 300 es
-precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim, flare, zap, low; uniform vec3 wash;
+precision highp float; uniform float t; uniform sampler2D A, B; uniform float dim, flare, zap, low; uniform vec3 wash, omen;
 float ss(float a, float b, float x) { return smoothstep(a, b, x); }
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
@@ -29,28 +29,49 @@ float arc(float seed) { return max(strike(seed), zap * (.6 + .4 * h1(vec2(floor(
 // how bright the fires burn: more after a big hit, less once players are out
 #define LIVE ((1. + 1.1 * flare) * low)
 // the ground shakes for two seconds, now and then; the picture and the clods of earth ask the same clock
+// omen: how far awake, seconds since the last death, deaths so far. Two of the five hands answer a death, in turn
+bool called(float place) { float n = mod(omen.z, 5.); return (place == n || place == mod(n + 2., 5.)) && omen.y > 0. && omen.y < 6.; }
 float quake(float seed) { float k = t * .1 + seed * 7., f = fract(k); return step(.3, h1(vec2(floor(k), seed))) * ss(0., .03, f) * ss(.24, .1, f); }
+// what sleeps breathes slowly, and lifts its head when it wakes
+float breath() { return .5 + .5 * sin(t * .9); }
+// its lids: nearly shut asleep, a slow blink, wide open awake
+float lids() { float b = fract(t * .11); return mix(.3 + .08 * breath(), 1., omen.x) * (1. - .95 * ss(.0, .012, b) * ss(.045, .02, b)); }
 float flick(vec2 p) { return .8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3)); }
 `
 const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
 uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones; uniform vec3 song;
-// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand; seed; speed
-void main() { vec2 p = uv; float near = 0.;
+// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand, 5 a sleeper's head, 6 its eye; seed; speed
+void main() { vec2 p = uv; float near = 0., shut = 0., eye = 0.;
   for (int i = 0; i < zones; i++) { vec2 d = (uv - Z[i].xy) / Z[i].zw; float up = -d.y, r = K[i].y; if (abs(d.x) > 3. || up < -1.5 || up > 3.) continue;
     if (K[i].x < .5) { near += exp(-dot(d * vec2(.9, .8), d * vec2(.9, .8))) * (ns(vec2(t * 6.5, r * 40.)) + .5 * ns(vec2(t * 15., r * 9.)) - .75); float w = exp(-d.x * d.x * 2.) * ss(.5, 1., up) * ss(3., 1.3, up); p.x += (ns(vec2(uv.x * 90., uv.y * 70. + t * 2.6)) - .5) * .0036 * w; }
     else if (K[i].x < 1.5) { float w = ss(1.1, .6, abs(d.x)) * ss(0., .1, up) * ss(1.25, .95, up); p.x -= sin(t * K[i].z + up * 2.2 + r * 6.3 + uv.x * 30.) * up * up * Z[i].z * .22 * w; }
+    else if (K[i].x > 5.5) { if (length(d) < 1.) { eye = 1.; shut = ss(-.12, .12, up - 2. * lids() + 1.); } }
+    else if (K[i].x > 4.5) { float w = ss(1.5, .7, abs(d.x)) * ss(-.25, .2, up) * ss(1.5, .8, up); p.y += Z[i].w * w * (.022 * breath() + .05 * omen.x); p.x -= d.x * Z[i].z * .012 * w * breath(); }
     else if (K[i].x > 3.5) p.y -= cos(song.z * 3.14159) * Z[i].w * .42 * exp(-dot(d, d) * 1.4) * song.x;
     else if (K[i].x > 2.5) { float w = ss(1.2, .7, abs(d.x)) * ss(0., .12, up) * ss(1.4, 1.1, up) * song.x, b = song.y * 3.14159; p.x -= sin(b) * up * up * Z[i].z * .1 * w; p.y += abs(sin(b)) * up * Z[i].w * .022 * w; }
     else { float w = ss(1.15, .5, length(d * vec2(1., 1.) + vec2(0, .5))) * quake(r); p += (vec2(h1(vec2(floor(t * 28.), r)), h1(vec2(r, floor(t * 28.)))) - .5) * vec2(.004, .006) * w; p.y += Z[i].w * .1 * w * (.6 + .4 * sin(t * 9.)); } }
-  float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : (flick(uv) + .55 * near) * LIVE; vec3 a = lin(texture(A, p).rgb), b = lin(texture(B, p).rgb) * max(.2, k); float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+  float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : (flick(uv) + .55 * near) * LIVE; vec3 a = lin(texture(A, p).rgb), b = lin(texture(B, p).rgb) * max(.2, k); b = mix(b * (1. + 1.2 * omen.x * eye), vec3(.1, .011, .008), shut * ss(.12, .4, b.r - 1.6 * b.b)); float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1); }`
 const MARK_V = `#version 300 es
 layout(location = 0) in vec3 p; layout(location = 1) in vec3 q; layout(location = 2) in vec4 a; layout(location = 3) in vec3 c;
 uniform vec4 fit; out vec3 w; flat out vec4 s; flat out vec3 col; void main() { w = q; s = a; col = c; vec2 v = (p.xy - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 // s: kind, seed, width over height, speed
 export const MARK_F = `${LIB} in vec3 w; flat in vec4 s; flat in vec3 col; out vec4 o;
+// one bone, thicker at its ends: keeps the nearest of all in z, with the way it faces
+void bone(vec2 p, vec2 a, vec2 b, float ra, float rb, float lift, inout float z, inout vec3 n, inout float knob) { vec2 q = b - a; float h = clamp(dot(p - a, q) / dot(q, q), 0., 1.), e = abs(h - .5) * 2., R = mix(ra, rb, h) * (.72 + .42 * e * e * e); vec2 d = (p - a - q * h) / R; float l = dot(d, d); if (l > 1.) return; float y = lift + R * sqrt(1. - l); if (y > z) { z = y; n = vec3(d, sqrt(1. - l)); knob = e; } }
+// a hand of bones digs itself out of a grave, gropes about and is drawn back down
+vec4 hand(vec2 p, float r, float T) { float up = ss(0., .9, T) * ss(5.2, 4., T), side = r < .5 ? -1. : 1.; if (up <= 0.) return vec4(0); p.x *= side; p.x -= .012 * sin(T * 13.) * ss(1.2, .2, T);
+  float lean = .14 * sin(T * 1.5) * up + .1, z = -1., knob = 0.; vec3 n = vec3(0); vec2 el = vec2(-.03, -.52 + .56 * up), wr = el + .38 * vec2(sin(lean), cos(lean)); float turn = lean + .3 * sin(T * 1.5 + .9) - .05;
+  bone(p, el + vec2(-.042, 0.), wr + vec2(-.03, 0.), .042, .034, .0, z, n, knob); bone(p, el + vec2(.045, 0.), wr + vec2(.032, 0.), .036, .032, .01, z, n, knob);
+  mat2 M = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)); // the hand's own axes, up along it
+  bone(p, wr + M * vec2(-.045, .012), wr + M * vec2(.045, .012), .034, .034, .015, z, n, knob); // the wrist
+  for (float i = 0.; i < 5.; i++) { bool th = i > 3.5; float a = th ? 1. : (i - 1.5) * .17, L = th ? .095 : .118 - .013 * abs(i - 1.2), grab = .5 + .5 * sin(T * 3.1 - i * .55), curl = (th ? .4 : .12 + .55 * grab) * ss(.6, 1.5, T) + (th ? 0. : .9 * ss(3.6, 4.4, T));
+    vec2 j0 = wr + M * vec2((i - 1.5) * .024, .025), j = j0 + M * (vec2(sin(a), cos(a)) * (th ? .09 : .15)); bone(p, j0, j, .026, .026, .02, z, n, knob);
+    float b = a; for (float k = 0.; k < 3.; k++) { if (th && k > 1.5) break; float len = L * (1. - .2 * k) * (1. - .45 * curl * (th ? 0. : 1.)); b += th ? -.3 * curl : (i - 1.5) * .06 - curl * .16; vec2 e = j + M * (vec2(sin(b), cos(b)) * len); bone(p, j, e, .0255 - .003 * k, .0225 - .005 * k, .03 + .03 * k * curl, z, n, knob); j = e; } }
+  if (z < -.5) return vec4(0); float old = fbm(p * 21. + r * 9.); vec3 N = normalize(n + vec3(old - .5, ns(p * 40.) - .5, 0.) * .35); float lit = max(0., dot(N, normalize(vec3(-.55 * side, .6, .6)))), back = pow(1. - N.z, 2.);
+  vec3 c = mix(vec3(.34, .29, .19), vec3(.95, .88, .68), ss(.25, .7, old)) * (.16 + .95 * lit * lit) * (.62 + .38 * ss(.0, .6, knob)) + col * back * .5; c = mix(vec3(.05, .036, .025), c, ss(.03, .26, p.y + .16 * (old - .5))); float a = ss(.02, .06, p.y); return vec4(c * a, a); }
 void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c = vec3(0); float al = 0.;
   vec3 hot = col.r == 1. ? vec3(3.2, 1.9, .7) : col * 1.3; // a flame's own color
   if (k == 0) { // a candle flame: a teardrop that leans, blue at its foot, in a soft halo
@@ -135,6 +156,19 @@ void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c 
     float crack = abs(p.y - .1 - .07 * (fbm(vec2(p.x * 7., r * 20.)) - .5) - .05 * sin(p.x * 5.)); c += col * (.012 / (crack + .012) * exp(-p.x * p.x * 12. / (s.z * s.z)) + .35 * exp(-p.y * 5.) * exp(-p.x * p.x * 9. / (s.z * s.z))) * q * (.6 + .4 * h1(vec2(floor(t * 14.), r)));
     for (float i = 0.; i < 10.; i++) { float a = h1(vec2(i, r * 30.)), T = fract(f * 3.2 + a) * .9; vec2 z = vec2((h1(vec2(r * 40., i)) - .5) * .8 * s.z + (a - .5) * .3 * T, .08 + (.75 + .4 * a) * T - 1.15 * T * T), d = p - z; float R = .012 + .018 * a, m = ss(R, R * .7, length(d + .3 * R * (ns(p * 90.) - .5))) * q; c = mix(c, vec3(.075, .06, .045), m); al = max(al, m); }
     float rim = ss(0., .15, min(u.x, 1. - u.x)) * ss(0., .08, 1. - u.y); c *= rim; al *= rim;
+  } else if (k == 15) { // breath of a sleeper: thin smoke that curls out of a nostril, thick and glowing when it is awake
+    vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float a = fract(t * .143), out_ = mix(ss(.0, .25, a) * ss(.75, .3, a), 1., omen.x); p.x += (fbm(vec2(p.y * 2.4 - t * .5, r * 9.)) - .5) * .5 * p.y + (r < .5 ? .16 : -.16) * p.y * p.y;
+    float w = .035 + .2 * p.y, n = fbm(vec2(p.x * 7. / (.5 + p.y), p.y * 4. - t * 1.1) + 1.4 * fbm(vec2(p.x * 5., p.y * 3. - t * .7) + r * 9.)); float m = exp(-p.x * p.x / (w * w)) * ss(0., .05, p.y) * ss(1., .25, p.y) * ss(.3, .75, n) * out_;
+    c = mix(vec3(.2, .17, .16), vec3(1.4, .42, .06), omen.x * ss(.45, .0, p.y)) * m; al = m * mix(.35, .55, omen.x);
+  } else if (k == 16) { // the ground breaks open, and what lies in it reaches out; speed says which hand it is
+    if (!called(s.w)) discard; float T = omen.y - .3 - .5 * r, on = ss(-.3, .1, T) * ss(5.7, 5., T); vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); vec2 g = (p - vec2(0., .075)) / vec2(.25, .062); float hole = length(g) + .5 * (fbm(p * 14. + r * 9.) - .5);
+    c = mix(col * .3 * exp(-abs(hole - .75) * 5.) * step(hole, 1.6), vec3(.004, .003, .003), ss(.8, .6, hole)) * on; al = ss(1., .7, hole) * on;
+    vec4 h = hand(p - vec2(0., .06), r, T); c = c * (1. - h.a) + h.rgb; al = max(al, h.a);
+    for (float i = 0.; i < 26.; i++) { float a = h1(vec2(i, r * 30.)), b = h1(vec2(r * 17., i)), an = 6.283 * (i / 26.), back_ = sin(an); if (back_ > .25) continue; float fly = clamp(T * 1.6 - .25 * a, 0., 1.); // clods thrown up that come to rest around the hole, before the arm
+      vec2 q = vec2(cos(an) * (.24 + .1 * a), .075 + back_ * (.06 + .03 * b)) * vec2(mix(.3, 1., fly), 1.) + vec2(0., (.3 + .35 * b) * 4. * fly * (1. - fly)), d = p - q; float R = (.02 + .026 * a) * on, e = length(d * vec2(1., 1.25)) + .45 * R * (ns(p * 60. + i) - .5); float m = ss(R, R * .8, e);
+      c = mix(c, vec3(.1, .075, .05) * (.35 + .9 * ss(-R, R, d.y - d.x * .5)) * (.7 + .6 * ns(p * 80.)), m); al = max(al, m); }
+    float dust = fbm(vec2(p.x * 5. + r * 9., p.y * 4. - T * .8)) * exp(-p.x * p.x * 9.) * ss(.6, .05, p.y) * ss(0., .1, p.y) * ss(0., .25, T) * ss(2., .5, T); c += vec3(.2, .19, .16) * dust * dust; al = max(al, .4 * dust);
+    float rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .04, 1. - u.y); c *= rim; al *= rim;
   } else { // shafts of light that slowly turn
     float n = ns(vec2(u.x * 7. + t * .05, t * .04 + r * 9.)) * ns(vec2(u.x * 17. - t * .04, 4. + r)); c = col * pow(n * 1.8, 2.) * ss(1., .1, u.y) * ss(0., .22, min(u.x, 1. - u.x));
   }
@@ -219,6 +253,13 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
       zones.push([seat[0], seat[1], (tall * 0.75) / ratio, tall, 3, seed, 1], [hand[0], hand[1], (tall * 0.16) / ratio, tall * 0.16, 4, seed, 1])
       return
     }
+    if (m.kind === 'dragon') {
+      // the foot and the top of its head, a cheek, both eyes and how big one is
+      const [foot, top, cheek, left, right, lid] = m.at
+      const half = Math.abs(lid[1] - left[1])
+      zones.push([foot[0], foot[1], Math.abs(cheek[0] - foot[0]), foot[1] - top[1], 5, seed, 1], ...[left, right].map((e) => [e[0], e[1], half / ratio, half, 6, seed, 1]))
+      return
+    }
     if (m.kind === 'sway' || m.kind === 'rumble') {
       const [a, b, , d] = m.at
       // a cloth hangs: its foot is at the top and it moves below
@@ -265,7 +306,7 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
     },
     draw(seconds, dim, low = 1) {
       last = [seconds, dim, low]
-      const { flare, zap, wash } = stirNow()
+      const { flare, zap, wash, omen } = stirNow()
       for (const p of [room, mark]) {
         g.useProgram(p)
         g.uniform1f(g.getUniformLocation(p, 't'), seconds)
@@ -275,6 +316,7 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
         g.uniform1f(g.getUniformLocation(p, 'zap'), zap)
         g.uniform1f(g.getUniformLocation(p, 'low'), low)
         g.uniform3fv(g.getUniformLocation(p, 'wash'), wash)
+        g.uniform3fv(g.getUniformLocation(p, 'omen'), omen)
         g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow(seconds))
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)
