@@ -24,6 +24,7 @@ import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
 import { FINE_STRIPS, fineWidth, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import { useTableArena } from '../../../lib/tableArena'
 import { Stage, inRoom } from './stage'
 import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
 import { clampSpot, useArrange, type Spot } from './arrange'
@@ -514,7 +515,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const held = usePaying((s) => s.held)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const fine = useFine()
-  const room = useSettings((s) => fine && isRoom(s.ui.arena))
+  const room = isRoom(useTableArena()) && fine
   // labels read the right way up from the side the camera looks from, whichever way this seat faces
   const turn = face - pose.angle
   // across the table the cards are turned to read the right way up; around a circle they would not fit their rows
@@ -860,7 +861,7 @@ CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4
  */
 function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   const fine = useFine()
-  const stage = useSettings((s) => fine && isRoom(s.ui.arena))
+  const stage = isRoom(useTableArena()) && fine
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const gl = useThree((s) => s.gl)
   const size = useView()
@@ -1241,7 +1242,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
     if (fine && state) for (const { victim, total } of commanderDamage(state).values()) most[victim] = Math.max(most[victim] ?? 0, total)
     return most
   }, [fine, state])
-  const arena = useSettings((s) => s.ui.arena)
+  const arena = useTableArena()
   // the graphics card dropped the drawing and did not give it back: the error card around the table offers the flat board
   const [lost, setLost] = useState(false)
   if (lost) throw new Error('The graphics card stopped drawing the 3D table (WebGL context lost)')

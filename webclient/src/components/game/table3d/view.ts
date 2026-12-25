@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { PerspectiveCamera } from 'three'
 import { isRoom } from '../../../lib/looks'
-import { useSettings } from '../../../lib/useSettings'
+import { useTableArena } from '../../../lib/tableArena'
 
 interface Box { left: number; top: number; width: number; height: number }
 
@@ -61,7 +61,7 @@ const BRASS = { hi: '#f0d183', lo: '#c99b4a' }
 /** the metal or wood of the room's panels (styles/room.css), for the same things on the table */
 export function useMetal(): { hi: string; lo: string } {
   const canvas = useThree((s) => s.gl.domElement)
-  const arena = useSettings((s) => s.ui.arena)
+  const arena = useTableArena()
   return useMemo(() => {
     const board = isRoom(arena) && canvas.closest('.in-room')
     if (!board) return BRASS

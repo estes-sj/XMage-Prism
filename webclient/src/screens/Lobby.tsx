@@ -46,7 +46,7 @@ import { Pill, isBack, viewSwap } from '../lib/viewSwap'
 import { LOBBY_PAGE_KEY, NAV, PAGES, type LobbyPage } from '../lib/lobbyNav'
 import { SettingsPage } from './lobby/SettingsPage'
 import { GearIcon, StarIcon } from '../components/icons'
-import { avatarFor, avatarUrl } from '../lib/looks'
+import { ARENA_GROUPS, avatarFor, avatarUrl } from '../lib/looks'
 import { useSettings } from '../lib/useSettings'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
@@ -377,6 +377,8 @@ const DEFAULT_OPTIONS = {
   skill: 2,
   /** the brackets a commander table allows, as the classifier tells them (2 for 1-2, 3, 4 for 4-5); none is any */
   brackets: [] as number[],
+  /** the room for everyone at the table: 'random', 'own' or one of the rooms */
+  arena: 'random',
 }
 
 function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t: string) => void }) {
@@ -855,6 +857,18 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                   </span>
                 </div>
               )}
+              <label className="row-field" title="With High detail everyone at the table plays in the same room.">
+                <span>Room</span>
+                <select value={options.arena} onChange={(e) => setOpt('arena', e.target.value)} data-testid="table-arena">
+                  <option value="random">Random, the same for everyone</option>
+                  {ARENA_GROUPS[0].list.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                  <option value="own">Each player’s own</option>
+                </select>
+              </label>
               <label className="row-field">
                 <span>Password</span>
                 <input value={options.password} onChange={(e) => setOpt('password', e.target.value)} autoComplete="off" />

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTableArena } from '../../../lib/tableArena'
 import { arenaUrl, isRoom } from '../../../lib/looks'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSettings } from '../../../lib/useSettings'
@@ -59,7 +60,7 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
 
 /** The chosen room in motion behind the whole screen, over its still picture; on a phone only the picture. */
 export function LiveArena({ dim, still = false }: { dim: number; still?: boolean }) {
-  const arena = useSettings((s) => s.ui.arena)
+  const arena = useTableArena()
   const live = useLive() && !still
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {

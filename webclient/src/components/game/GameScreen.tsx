@@ -6,6 +6,7 @@ import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type BoardLayout } from '../../lib/useSettings'
 import { arenaUrl, isRoom } from '../../lib/looks'
+import { useTableArena } from '../../lib/tableArena'
 import { LiveArena } from './arena/LiveArena'
 import { paintingOf } from './fx/entrance'
 import { useStore } from '../../state/store'
@@ -116,7 +117,7 @@ export function GameScreen() {
   const focusPick = useUi((s) => s.focusPick)
   const focusLast = useUi((s) => s.focusLast)
   const setFocusPick = useUi((s) => s.setFocusPick)
-  const arena = useSettings((s) => s.ui.arena)
+  const arena = useTableArena()
   // the room is behind the whole screen, and the panels are glass in it
   const inRoom = isRoom(arena)
   // the 3D table only where it can run well, the flat board otherwise

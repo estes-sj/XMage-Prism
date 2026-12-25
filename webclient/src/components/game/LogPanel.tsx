@@ -1,3 +1,4 @@
+import { useTableArena } from '../../lib/tableArena'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useSeatColor } from '../../lib/seats'
 import { plain, Rich, RulesLine } from '../../lib/richText'
@@ -68,7 +69,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
   const setExpanded = useUi((s) => s.setLogExpanded)
   const style = useSettings((s) => s.ui.logStyle)
   // in a room the log keeps out of its way until it is opened there
-  const fold = useSettings((s) => (isRoom(s.ui.arena) ? 'roomLogFolded' : 'logFolded'))
+  const fold = isRoom(useTableArena()) ? 'roomLogFolded' : 'logFolded'
   const folded = useSettings((s) => s.ui[fold]) && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()

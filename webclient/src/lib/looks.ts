@@ -29,11 +29,11 @@ export const ARENAS = [
 ] as const
 
 /** rooms of our own (design/arenas): High detail shows them in motion */
-const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple', 'library', 'sunken', 'graveyard', 'desert', 'blackspire', 'winterhold', 'hoard', 'tavern', 'sanctum']
+export const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple', 'library', 'sunken', 'graveyard', 'desert', 'blackspire', 'winterhold', 'hoard', 'tavern', 'sanctum']
 export const isRoom = (id: string) => ROOMS.includes(id)
 /** as the pickers show them: places to play in, and flat pictures */
 export const ARENA_GROUPS = [
-  { name: 'Rooms', note: 'With High detail they move, and the 3D table stands in them.', list: ARENAS.filter((a) => isRoom(a.id)) },
+  { name: 'Rooms', note: 'With High detail they move, and the 3D table stands in them. A game’s room is set by who makes the table; yours is for tables set to each player’s own.', list: ARENAS.filter((a) => isRoom(a.id)) },
   { name: 'Flat backgrounds', note: '', list: ARENAS.filter((a) => !isRoom(a.id)) },
 ]
 

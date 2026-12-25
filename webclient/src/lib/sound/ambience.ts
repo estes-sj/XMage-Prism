@@ -1,3 +1,4 @@
+import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
@@ -137,7 +138,8 @@ export function useAmbience() {
   useEffect(() => {
     const look = () => {
       const { ui } = useSettings.getState()
-      play(ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(ui.arena) && !document.hidden && useStore.getState().game?.state ? ui.arena : null)
+      const room = tableArenaNow()
+      play(ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null)
     }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)

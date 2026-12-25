@@ -86,6 +86,8 @@ export interface GameSession {
   toys?: Toy[]
   /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
   cardRolls?: Toy[]
+  /** the room its creator chose for the table, see lib/tableArena; an older server does not say */
+  arena?: string
   /** the sleeves and mats the players at this table chose, by name */
   looks?: Record<string, SeatLook>
   /** a card, spell or player somebody points at right now */
@@ -151,6 +153,8 @@ export interface CreateTableOptions {
   edhPowerLevel?: number
   /** the brackets a commander table allows: 2 for 1-2, 3, 4 for 4-5 */
   brackets?: number[]
+  /** the room everyone at the table plays in with High detail: 'random', 'own' for each player's own, or a room */
+  arena?: string
   /** a gauntlet game: the life you kept from the last one, only at a table of computers */
   life?: number
 }
@@ -798,6 +802,11 @@ let reactionKey = 0
       case 'toys': {
         const t = env.payload as Toys
         updateGame((g) => (g.gameId === t.gameId ? { toys: t.toys } : {}))
+        return
+      }
+      case 'arena': {
+        const a = env.payload as { gameId: string; arena: string }
+        updateGame((g) => (g.gameId === a.gameId ? { arena: a.arena } : {}))
         return
       }
       case 'looks': {

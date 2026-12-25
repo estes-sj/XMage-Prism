@@ -1751,6 +1751,7 @@ final class WebSession {
             throw new IllegalStateException("The server refused to create the table. Your session may have expired, reload the page and sign in again.");
         }
         TableBrackets.set(table.getTableId(), allowed);
+        TableArenas.set(table.getTableId(), TableArenas.read(payload));
         if (remote == null) Rematches.made(table.getTableId(), ((ObjectNode) payload).deepCopy(), userName);
         boolean joined = server.roomJoinTable(sessionId, room, table.getTableId(), userName, PlayerType.HUMAN, 1, DeckSupport.forType(deck, deckType), options.getPassword());
         // which seat the server refused, for the message
@@ -1856,6 +1857,9 @@ final class WebSession {
         toyPlayer = player;
         sendToys(TableToys.of(gameId));
         broadcastLooks(gameId);
+        mage.server.game.GameController game = managers.gameManager().getGameController().get(gameId);
+        String arena = remote != null || game == null ? TableArenas.RANDOM : TableArenas.of(game.getTableId());
+        send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena));
     }
 
     private void leaveToys() {
