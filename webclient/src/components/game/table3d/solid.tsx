@@ -119,7 +119,7 @@ export function markQuads(marks: SolidMark[]) {
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || !m.at.length) return
+    if (m.kind === 'sway' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -158,7 +158,9 @@ void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ 
 // the smith's arm, held up in the model, turns around his shoulder: the shoulder, a step to the side, one up
 void swing() { vec3 X = bard[1] - bard[0], Z = bard[2] - bard[0], d = at - bard[0]; float s = dot(X, X); vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
   if (length(p) > .385 && (along < 0. || along > 2.3 || abs(off) > .5 || abs(p.z) > .5)) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
-void main() { at = was = lo + position * size; if (beast > 1.5) swing(); else if (beast > .5) sleep(); else play(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
+// a sleeper's flank swells as it breathes: foot, top, one end
+void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
+void main() { at = was = lo + position * size; if (beast > 2.5) nap(); else if (beast > 1.5) swing(); else if (beast > .5) sleep(); else play(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
 void main() { ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
@@ -182,9 +184,9 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
   const live = useLive()
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
-    const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing')
+    const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap')
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'swing' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: bard?.raised ?? 0 }, bard: { value: Array.from({ length: 6 }, (_, i) => new Vector3(...(bard?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y)) },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'swing' ? 2 : bard?.kind === 'nap' ? 3 : 0 }, smith: { value: new Vector2() }, held: { value: bard?.raised ?? 0 }, bard: { value: Array.from({ length: 6 }, (_, i) => new Vector3(...(bard?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y)) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })

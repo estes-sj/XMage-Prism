@@ -1,6 +1,7 @@
 """A lord's hall in the far north: long fires in the floor, a stone seat under the beams, snow behind the windows."""
 import random
 from kit import *
+from wolf import wolf
 reset()
 world((0.2, 0.3, 0.45), 0.35)
 r = random.Random(8)
@@ -50,6 +51,11 @@ for k in (-1, 1):
     bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.87, radius2=0.87, depth=0.07, location=(k * 5.42, B - 0.12, 1.62), rotation=(math.pi / 2, math.pi, 0)); bpy.context.object.data.materials.append(grey)
     candles((k * 2.9, 5.0, 0), 1.5, 6, 0.36)
 box((0, 5.45, 1.24), (1.35, 1.0, 0.12), fur, bevel=0.05); box((0, 5.0, 0.95), (1.3, 0.14, 0.45), fur, bevel=0.05)
+# ---- the lord's wolf, asleep by the end of the fire
+box((-4.75, 4.3, 0), (2.5, 1.7, 0.05), fur, turn=0.12, bevel=0.02)
+with placed((-4.75, 4.35, 0.04), (0, 0, 0.12), 1.15):
+    wolf()
+mark('nap', (-4.75, 4.35, 0.04), (-4.75, 4.35, 0.92), (-3.6, 4.35, 0.04)); lamp((-5.6, 3.0, 1.9), 30, (1, 0.7, 0.42), 'live', 0.4)
 # ---- the floor: a runner of wool with a border of iron, a star of eight points let into the stone
 box((0, -0.6, 0.0), (11.4, 7.6, 0.03), grey, bevel=0.01)
 for w, h in ((11.1, 7.3), (10.8, 7.0)):

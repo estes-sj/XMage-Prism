@@ -152,8 +152,8 @@ const LOOKS = {
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y - .45) * 2.; float e = 1. - smith.y, l = length(p * vec2(1., 1.5)); c = col * (.12 + 1.5 * smith.y) * exp(-dot(p, p * vec2(1., 2.4)) * 5.) + col * .5 * smith.y * smith.y * exp(-abs(l - e * .8) * 22.); c *= ss(0., .15, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
 `,
   crystal: `// a stone that glows, and blazes when a spell of its color is cast; speed says which color
-    vec2 p = u * 2. - 1.; float S = spell[int(s.w + .5)], b = .5 + .3 * sin(t * .45 + r * 6.28); c = col * exp(-dot(p, p) * 3.2) * (b + 1.8 * S);
-    c += col * S * 1.6 * exp(-pow(abs(p.x) * (7. - 3. * S), 2.)) * ss(1., -.6, p.y) * (.7 + .5 * fbm(vec2(p.x * 6., p.y * 2. + t * 1.6))); float ring = abs(length(p * vec2(1., 1.6)) - (1.05 - S) * 1.1); c += col * S * .9 * exp(-ring * 20.);
+    vec2 p = u * 2. - 1.; float S = spell[int(s.w + .5)], b = .5 + .3 * sin(t * .45 + r * 6.28); c = col * exp(-dot(p, p) * 3.2) * (b + 2.8 * S);
+    c += col * S * 2.6 * exp(-pow(abs(p.x) * (7. - 3. * S), 2.)) * ss(1., -.6, p.y) * (.7 + .5 * fbm(vec2(p.x * 6., p.y * 2. + t * 1.6))); float ring = abs(length(p * vec2(1., 1.6)) - (1.05 - S) * 1.1); c += col * S * .9 * exp(-ring * 20.);
     c *= ss(0., .2, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
 `,
   under: `// something huge passes below the floor: a whale's shadow, or (at negative speed) a serpent with a light in its eyes
@@ -168,7 +168,7 @@ const LOOKS = {
 `,
   beast: `// the shadow of a dragon that circles overhead
     float w = t * .042 * s.w + r, f = fract(w), a = floor(w), an = (h1(vec2(a, 3.)) - .5) * .9 + (h1(vec2(a, 7.)) < .5 ? 0. : 3.14159); if (f > .5) discard; vec2 p = vec2((u.x - .5) * s.z, .5 - u.y), d = vec2(cos(an), sin(an)); p = vec2(dot(p, d), dot(p, vec2(-d.y, d.x))); p.x -= mix(-1.5, 1.5, f * 2.); p.y -= .1 * sin(p.x * 1.5 + a); p /= .62;
-    float beat = sin(t * 2.6), v = abs(p.y) / (.92 + .14 * beat), lead = .2 + .16 * sin(min(v, 1.) * 2.2) - .34 * v * v, rib = abs(sin(v * 9.6)), trail = -.24 + .2 * v + .085 * rib * ss(.1, .3, v); float blur = .035;
+    float beat = sin(t * 2.6), v = abs(p.y) / (.92 + .14 * beat), lead = .2 + .16 * sin(min(v, 1.) * 2.2) - .34 * v * v, rib = abs(sin(v * 9.6)), trail = -.3 + .2 * v + .2 * rib * ss(.1, .3, v); float blur = .035;
     float m = ss(lead + blur, lead - blur, p.x) * ss(trail - blur, trail + blur, p.x) * ss(1.02, .96, v); float bx = p.x, side = .06 * sin(bx * 5. + t * 1.3) * ss(-.2, -.8, bx);
     float W = bx > .2 ? mix(.055, .03, (bx - .2) / .4) + .032 * ss(.07, .0, abs(bx - .6)) : bx > -.25 ? .085 : .06 * ss(-1.05, -.25, bx) + .06 * ss(.07, 0., abs(bx + 1.)); m = max(m, ss(W + blur, W - blur, abs(p.y - side)) * ss(.72, .66, bx) * ss(-1.12, -1.05, bx));
     al = .56 * m * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .1, min(u.y, 1. - u.y));
@@ -200,7 +200,7 @@ const LOOKS = {
   ship: `// an airship that drifts through the clouds
     float f = fract(t * .0085 * s.w + r); vec2 p = vec2((u.x - .5) * s.z, .5 - u.y) - vec2(mix(-.5, .5, f) * (s.z + 1.6), .05 * sin(t * .3)); p /= .42; float tilt = .03 * sin(t * .23); p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * p;
     vec2 e = (p - vec2(0., .32)) / vec2(1.02, .36); float l = length(e), hull = ss(1.02, .98, l), z = sqrt(max(0., 1. - l * l)), rib = .5 + .5 * cos(asin(clamp(e.y / max(.05, sqrt(max(.0, 1. - e.x * e.x))), -1., 1.)) * 9.), hoop = ss(.02, .0, abs(fract(p.x * 3.) - .5) - .47);
-    vec3 b = vec3(.95, .5, .42) * (.4 + .9 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
+    vec3 b = vec3(1.15, .66, .5) * (.62 + 1.0 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
     vec2 v = vec2(-p.x - .86, abs(p.y - .32)); float fin = ss(.0, .03, v.x) * ss(.36, .33, v.x) * ss(.12 + v.x * .85, .09 + v.x * .85, v.y) * (1. - hull); c += vec3(.62, .2, .18) * fin; al = max(al, fin);
     vec2 g = p - vec2(.05, -.27); float keel = ss(.46, .44, abs(g.x) + .5 * max(0., -g.y)) * ss(.1, .085, abs(g.y)); c = mix(c, vec3(.26, .13, .08) * (1. + ss(-.02, .09, g.y)), keel); al = max(al, keel); float win = ss(.035, .025, abs(fract(g.x * 7.) - .5) * .14) * ss(.03, .02, abs(g.y - .02)) * keel * step(abs(g.x), .38); c += vec3(2.2, 1.2, .4) * win;
     float rope = ss(.012, .0, abs(abs(p.x - .05) - (.36 + .18 * (p.y + .17) / .2))) * step(-.18, p.y) * step(p.y, .06); c = mix(c, vec3(.06, .04, .04), rope * (1. - hull)); al = max(al, rope * .8); vec2 h = p - vec2(-.52, -.27); float prop = ss(.17, .15, abs(h.y)) * ss(.03, .01, abs(h.x)) * (.35 + .3 * sin(t * 31.)); c = mix(c, vec3(.3, .2, .12), prop); al = max(al, prop);

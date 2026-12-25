@@ -35,3 +35,7 @@ test('a room grows until its bench stands beside the seats, and a rug or a lamp 
   expect(15.4 / k).toBeLessThan(6.5)
   expect(15.4 / k).toBeGreaterThan(6)
 })
+
+test('a sleeper is part of the room, not a picture before it', () => {
+  expect(markQuads([{ kind: 'nap', at: [[0, 0, 0], [0, 0, 1], [1, 0, 0]] }]).getAttribute('position')?.count ?? 0).toBe(0)
+})
