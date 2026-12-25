@@ -1,7 +1,8 @@
 import { useFlash } from '../../lib/useFlash'
+import { useGrow } from '../../lib/useGrow'
 import { LifeRoll } from './LifeRoll'
 import { useFx } from '../../lib/fx/useFx'
-import { useEffect, memo, useMemo, type CSSProperties } from 'react'
+import { useEffect, memo, useMemo, useRef, type CSSProperties } from 'react'
 import type { Card, Counter, Player } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
@@ -146,10 +147,18 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
   /** cards in a zone that the pending prompt asks to pick, such as a creature card to return from a graveyard */
   const picks = (cards: Card[]) => cards.filter((c) => prompt?.type === 'GAME_TARGET' && prompt.event.targets?.includes(c.id)).length
 
+  // mana, counters and the lines under them change the size of the box
+  const panel = useRef<HTMLDivElement>(null)
+  const pills = useRef<HTMLDivElement>(null)
+  const colours = pool.map(([, symbol]) => symbol).join('')
+  useGrow(panel, [colours, player.counters.map((c) => c.name).join(), player.mana.restricted?.length ?? 0, damage.length, player.command.length, creatures > 0, tokens > 0, mana.lands + mana.any > 0].join('|'))
+  useGrow(pills, colours)
+
   return (
     // the frame paints the forged plate and does not scroll, the panel inside it does
     <div className="pp-frame" style={{ '--seat': color(player.id) } as CSSProperties}>
     <div
+      ref={panel}
       className={`player-panel ${player.you ? 'mine' : 'theirs'} ${player.active ? 'active' : ''} ${player.hasPriority ? 'priority' : ''} ${targetable ? 'hl-target clickable' : ''}`}
       data-player-id={player.id}
       data-testid="player-panel"
@@ -297,7 +306,7 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
       )}
 
       {pool.length > 0 && (
-      <div className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
+      <div ref={pills} className={`pp-pool ${paying ? 'paying' : ''}`} title="Mana pool, click a colour to pay with it">
         {pool.map(([key, symbol, type]) => {
           const restricted = (player.mana.restricted ?? []).filter((r) => r[key] > 0)
           const only = restricted.reduce((n, r) => n + r[key], 0)

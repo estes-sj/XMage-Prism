@@ -315,8 +315,13 @@
   margin-top: 5px;
   font-size: 18px;
 }
-.phone .ph-me .pp-pool {
+/* the counts stay under your life however wide the mana makes the box */
+.phone .ph-me :is(.pp-head, .pp-pool) {
   flex-basis: 100%;
+}
+.phone .ph-me .pp-pool {
+  flex-wrap: nowrap;
+  max-width: none;
 }
 /* the commander: a small card in each opponent's tab and beside your box, held to zoom, yours tapped to cast */
 .phone .player-panel .command-zone {
@@ -338,6 +343,10 @@
 }
 .phone .ph-opp .cmdr-tax {
   display: none;
+}
+/* nothing in the tab is squeezed while it grows for a new counter */
+.phone .ph-opp .player-panel > * {
+  flex-shrink: 0;
 }
 .phone .ph-me .player-panel:has(.command-zone) {
   display: grid;
