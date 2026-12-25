@@ -283,8 +283,9 @@
   box-shadow: 0 -1px 0 #c9a35a40;
   z-index: 3;
 }
+/* it grows up over the table with mana or counters in it, never off the bottom */
 .phone .ph-me {
-  align-self: center;
+  align-self: end;
 }
 /* as wide as its row of counts, which stays one line with two-digit numbers */
 .phone .ph-me .player-panel {
@@ -1131,6 +1132,15 @@
   scale: 1.25;
   translate: 0 -1px;
   pointer-events: none;
+}
+/* the picture alone: the name stands beside it, and a power box would be cut */
+.phone .ph-strip .stack-art .pt-box,
+.phone .ph-strip .ability-face > :not(.ability-art) {
+  display: none;
+}
+.phone .ph-strip .ability-art {
+  flex: 1;
+  height: 100%;
 }
 .phone .ph-strip b {
   overflow: hidden;

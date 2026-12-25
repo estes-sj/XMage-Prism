@@ -184,3 +184,26 @@ test('a hand folded into the top line opens again with a tap on the hand', async
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap()
   await expect(page.getByTestId('hand-window')).toHaveCount(0)
 })
+
+test('held sideways, floating mana is whole and the stack strip shows a picture without words', async ({ page }) => {
+  await page.setViewportSize({ width: 734, height: 329 })
+  await page.goto('/#/demo/board')
+  await expect(page.getByTestId('ph-fan')).toBeVisible()
+  await page.evaluate(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const store = (globalThis as any).__xmageStore
+    const s = store.getState()
+    const g = structuredClone(s.game.state)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const me = g.players.find((p: any) => p.you)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const bear = me.battlefield.find((c: any) => c.types.includes('Creature'))
+    me.mana.red = 1
+    g.stack = [{ ...bear, id: 'trigger', permanent: null, ability: true, source: bear, rules: ['When this enters, draw a card.'] }]
+    store.setState({ game: { ...s.game, state: g } })
+  })
+  await expect(page.locator('.ph-me .pp-pool')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByTestId('ph-strip').locator('.ability-art')).toBeVisible()
+  await expect(page.getByTestId('ph-strip').locator('.ability-head')).toBeHidden()
+  await expect(page.getByTestId('ph-strip').locator('.pt-box')).toBeHidden()
+})
