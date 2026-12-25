@@ -2,19 +2,19 @@ import { running } from './runner'
 
 /**
  * The high-detail light layer: a second canvas over the effects canvas, drawn by the graphics card. It reads whatever
- * light the effects draw and makes it glow, leave trails and throw sparks. It knows no effect by itself, so new ones
+ * light the effects draw and makes it glow, leave trails and, for fire and metal, throw a few sparks. It knows no effect by itself, so new ones
  * get it for free. It only ever adds light: the page under it cannot be read or bent.
  */
 
-type Tone = { g: number; turb: number; v: number; life: [number, number]; trail: number; rise: number }
+type Tone = { g: number; turb: number; v: number; life: [number, number]; trail: number; rise: number; /** how readily its light throws sparks: only fire and struck metal really do */ sparks: number }
 const TONES = {
-  fire: { g: -150, turb: 60, v: 90, life: [0.4, 1.3], trail: 0.3, rise: 46 },
-  magic: { g: -22, turb: 46, v: 46, life: [0.6, 1.7], trail: 0.34, rise: 12 },
-  holy: { g: -70, turb: 20, v: 34, life: [0.7, 1.9], trail: 0.4, rise: 26 },
-  ice: { g: 70, turb: 24, v: 56, life: [0.6, 1.6], trail: 0.26, rise: -10 },
-  dark: { g: -36, turb: 80, v: 30, life: [0.7, 1.8], trail: 0.5, rise: 20 },
-  metal: { g: 520, turb: 6, v: 260, life: [0.3, 0.9], trail: 0.14, rise: 0 },
-  wild: { g: 34, turb: 70, v: 60, life: [0.7, 1.8], trail: 0.3, rise: 6 },
+  fire: { g: -150, turb: 60, v: 90, life: [0.4, 1.3], trail: 0.45, rise: 46, sparks: 0.3 },
+  magic: { g: -22, turb: 46, v: 46, life: [0.6, 1.7], trail: 0.75, rise: 12, sparks: 0.03 },
+  holy: { g: -70, turb: 20, v: 34, life: [0.7, 1.9], trail: 0.75, rise: 26, sparks: 0.04 },
+  ice: { g: 70, turb: 24, v: 56, life: [0.6, 1.6], trail: 0.65, rise: -10, sparks: 0.04 },
+  dark: { g: -36, turb: 80, v: 30, life: [0.7, 1.8], trail: 0.9, rise: 20, sparks: 0.03 },
+  metal: { g: 520, turb: 6, v: 260, life: [0.3, 0.9], trail: 0.18, rise: 0, sparks: 0.4 },
+  wild: { g: 34, turb: 70, v: 60, life: [0.7, 1.8], trail: 0.65, rise: 6, sparks: 0.04 },
 } satisfies Record<string, Tone>
 
 // by the name of the beat; what is not listed is magic
@@ -61,23 +61,24 @@ vec3 em(vec2 u) { vec4 s = textureLod(A, u, 0.); vec4 m = textureLod(A, u, lod);
   vec2 p = vec2(u.x, 1. - u.y) * WH; for (int i = 0; i < 6; i++) if (K[i].z > 0.) { float d = length(p - K[i].xy), x = (d - K[i].w) / 3.; e += KC[i].rgb * K[i].z * (exp(-x * x) + .8 * exp(-d * d / 200.)); } return e; }
 `
 const TRAIL = `${HEAD}${LIGHT} in vec2 v; out vec4 o; uniform sampler2D C; uniform float tau, rise, turb;
-void main() { vec2 p = vec2(v.x, 1. - v.y) * WH; vec2 w = vec2(ns(p * .021 + vec2(0, t * .9)) - .5, ns(p * .021 + vec2(7, t * .8)) - .5) * turb * 1.6; vec2 q = (p - (w + vec2(0, -rise)) * dt) / WH; vec3 old = texture(C, vec2(q.x, 1. - q.y)).rgb * exp(-dt / tau); o = vec4(max(old, em(v)), 1); }`
+void main() { vec2 p = vec2(v.x, 1. - v.y) * WH; vec2 w = vec2(ns(p * .021 + vec2(0, t * .9)) - .5, ns(p * .021 + vec2(7, t * .8)) - .5) * turb * 1.6; w += (vec2(ns(p * .06 + vec2(3, t * 1.3)), ns(p * .06 + vec2(11, t * 1.2))) - .5) * turb * .9; vec2 q = (p - (w + vec2(0, -rise)) * dt) / WH; vec3 old = texture(C, vec2(q.x, 1. - q.y)).rgb * exp(-dt / tau); o = vec4(max(old, em(v)), 1); }`
 const SIM = `${HEAD}${LIGHT} in vec2 v; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o2; uniform sampler2D SP, SQ; uniform float rate, turb, gv, sp, l0, l1;
 void main() { ivec2 i = ivec2(gl_FragCoord.xy); vec4 p = texelFetch(SP, i, 0), q = texelFetch(SQ, i, 0);
   if (q.a <= 0.) { o = vec4(0); o2 = vec4(0); if (rate <= 0.) return; vec2 at = vec2(0); float best = 0.; vec3 c = vec3(0);
     for (int k = 0; k < 10; k++) { vec2 z = h2(vec2(i) * 1.37 + float(k) * 17.3 + fract(t * 7.77) * 91.); vec3 e = em(z); float l = lum(e); if (l > best) { best = l; at = z; c = e; } }
     vec2 r = h2(vec2(i) + fract(t * 3.1) * 57.), r2 = h2(vec2(i.yx) + fract(t * 5.3) * 33.);
-    if (best > .05 && r.x < rate * dt * 60. * sqrt(best)) { c /= best; float a = r.y * 6.2832; o = vec4(at.x, 1. - at.y, vec2(cos(a), sin(a)) * sp * (.25 + r2.x * r2.x * 1.6)); o2 = vec4(mix(c * c, c, .35) * (3. + 6. * r2.x), mix(l0, l1, r2.y)); } return; }
+    if (best > .05 && r.x < rate * dt * 60. * sqrt(best)) { c /= best; float a = r.y * 6.2832; o = vec4(at.x, 1. - at.y, vec2(cos(a), sin(a)) * sp * (.25 + r2.x * r2.x * 1.6)); o2 = vec4(mix(c * c, c, .35) * (2. + 3. * r2.x), mix(l0, l1, r2.y)); } return; }
   vec2 x = p.xy * WH; vec2 w = vec2(ns(x * .017 + vec2(t * .7, 3.)) - .5, ns(x * .017 + vec2(9., t * .7)) - .5) * turb * 14.; vec2 u = (p.zw + (w + vec2(0, gv)) * dt) * exp(-dt * 1.3); o = vec4((x + u * dt) / WH, u); o2 = vec4(q.rgb, q.a - dt); }`
-const GN = 72
+const GN = 32
+const GM = 20
 const VSPARK = `${HEAD} uniform sampler2D SP, SQ; out vec2 v; out vec3 col;
 void main() { ivec2 i = ivec2(gl_InstanceID % ${GN}, gl_InstanceID / ${GN}); vec4 p = texelFetch(SP, i, 0), q = texelFetch(SQ, i, 0); vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; v = k; if (q.a <= 0.) { gl_Position = vec4(3, 3, 0, 1); col = vec3(0); return; }
-  vec2 r = h2(vec2(i)); float sz = mix(.9, 2.7, r.x * r.x), len = length(p.zw); vec2 u = len > 1. ? p.zw / len : vec2(1, 0), s = p.xy * WH + (u * k.x * (1. + len * .03 / sz) + vec2(-u.y, u.x) * k.y) * sz;
+  vec2 r = h2(vec2(i)); float sz = mix(.7, 1.7, r.x * r.x), len = length(p.zw); vec2 u = len > 1. ? p.zw / len : vec2(1, 0), s = p.xy * WH + (u * k.x * (1. + len * .03 / sz) + vec2(-u.y, u.x) * k.y) * sz;
   gl_Position = vec4(s.x / WH.x * 2. - 1., 1. - s.y / WH.y * 2., 0, 1); col = q.rgb * ss(0., .35, q.a) * (.6 + .4 * sin(q.a * 40. * r.y)); }`
 const FSPARK = `${HEAD} in vec2 v; in vec3 col; out vec4 o; void main() { float r = length(v); o = vec4(col * exp(-r * r * 5.) * ss(1., .7, r), 0); }`
 const SCENE = `${HEAD}${LIGHT} in vec2 v; out vec4 o; uniform sampler2D C; uniform float boost;
 void main() { vec3 e = em(v), tr = texture(C, v).rgb; float l = lum(e); vec3 pure = e / max(l, .001); pure = mix(pure * pure, pure, .4); float n = ns(v * WH * .022 + vec2(0, t * .8)); vec3 left = max(tr - e, 0.);
-  o = vec4(pure * (.5 * l + 6. * l * l) * boost + left * (.25 + 1.5 * n * n) * 1.4 * boost, 1); }`
+  o = vec4(pure * (.6 * l + 3.4 * l * l) * boost + left * (.35 + 1.7 * n * n) * 1.6 * boost, 1); }`
 const DOWN = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D A; uniform vec2 d; void main() { vec3 c = vec3(0); for (int i = 0; i < 4; i++) c += min(texture(A, v + (vec2(i & 1, i >> 1) - .5) * d * 2.).rgb, 24.); o = vec4(c * .25, 1); }`
 const UP = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D A, C; uniform vec2 d; void main() { vec3 c = vec3(0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) c += texture(A, v + vec2(i, j) * d).rgb * float((2 - abs(i)) * (2 - abs(j))); o = vec4(c / 16. * .9 + texture(C, v).rgb, 1); }`
 // light is added to the page: colour with next to no alpha
@@ -170,7 +171,7 @@ export function startGlow(out: HTMLCanvasElement, src: HTMLCanvasElement): (() =
   program(VSPARK, FSPARK)
   const source = texture(g.LINEAR)
   const vao = g.createVertexArray()
-  let sim = [target(GN, 48, true, 2), target(GN, 48, true, 2)]
+  let sim = [target(GN, GM, true, 2), target(GN, GM, true, 2)]
   let made: { copy: Target; trail: Target[]; scene: Target; down: Target[]; up: Target[] } | null = null
   const drop = () => {
     if (made) for (const x of [made.copy, ...made.trail, made.scene, ...made.down, ...made.up]) (x.t.forEach((t) => g.deleteTexture(t)), g.deleteFramebuffer(x.f))
@@ -272,13 +273,13 @@ export function startGlow(out: HTMLCanvasElement, src: HTMLCanvasElement): (() =
     pass(TRAIL, t1, { ...base, C: t0.t[0], tau: tone.trail, rise: tone.rise, turb: tone.turb })
     made.trail = [t1, t0]
     const [s0, s1] = sim
-    pass(SIM, s1, { ...base, SP: s0.t[0], SQ: s0.t[1], rate: on || lights.length ? (large ? 0.7 : 0.42) * stats.quality : 0, turb: tone.turb, gv: tone.g, sp: tone.v, l0: tone.life[0], l1: tone.life[1] })
+    pass(SIM, s1, { ...base, SP: s0.t[0], SQ: s0.t[1], rate: on || lights.length ? tone.sparks * (large ? 1.5 : 1) * stats.quality : 0, turb: tone.turb, gv: tone.g, sp: tone.v, l0: tone.life[0], l1: tone.life[1] })
     sim = [s1, s0]
     pass(SCENE, made.scene, { ...base, C: t1.t[0], boost: large ? 1.15 : 0.9 })
     bind(VSPARK, FSPARK, { ...base, SP: s1.t[0], SQ: s1.t[1] })
     g.enable(g.BLEND)
     g.blendFunc(g.ONE, g.ONE)
-    g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, GN * 48)
+    g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, 4, GN * GM)
     g.disable(g.BLEND)
     let from = made.scene
     for (const d of made.down) (pass(DOWN, d, { ...base, A: from.t[0], d: [0.5 / d.w, 0.5 / d.h] }), (from = d))

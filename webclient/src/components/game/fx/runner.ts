@@ -36,8 +36,8 @@ export const played: string[] = []
 /** a device that fell behind draws the effects with fewer sparks and a coarser canvas, for the rest of the visit (Beats.tsx) */
 export const power = { light: false }
 
-/** how many sparks a beat draws: none in Calm, a third on a device that fell behind */
-export const sparks = (count: number) => (calmOn() ? 0 : power.light ? Math.ceil(count / 3) : count)
+/** how many sparks a beat draws: none in Calm, a third on a device that fell behind or under the light layer, where each one shines */
+export const sparks = (count: number) => (calmOn() ? 0 : power.light || running.glow ? Math.ceil(count / 3) : count)
 
 // beats that decorate and tell nothing
 const SHOW = new Set(['ember', 'gleam', 'final blow'])
