@@ -4,7 +4,7 @@
  */
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Points, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, Color, DoubleSide, ExtrudeGeometry, Object3D, Path, Quaternion, RepeatWrapping, ShapeGeometry, Shape, Vector3, type BufferGeometry, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Texture, type WebGLProgramParametersWithUniforms } from 'three'
 import type { Card, Game, Player } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
 import { motionOn } from '../../../lib/fx/useFx'
@@ -88,6 +88,8 @@ export function cardShape(w: number, h: number) {
 }
 
 /** The card's edge, under its face. */
+/** marks the face of a card, whose corners say where it is on screen (full/layer.tsx) */
+export const FACE = { face: true }
 export function CardBody({ w, h }: { w: number; h: number }) {
   return (
     <mesh geometry={cardShape(w, h).body} position-z={-THICK - 0.002} castShadow receiveShadow raycast={() => null}>
@@ -527,50 +529,30 @@ diffuseColor.rgb *= smoothstep(.0,.2,be);`,
   }
 }
 
-const EMBERS = 60
-/** The face of a dying card, which burns away and throws embers; into exile it burns with a cold light. */
+/** The face of a dying card, which burns away; into exile it burns with a cold light. */
 export function BurningFace({ texture, w, h, cold }: { texture: Texture | null; w: number; h: number; cold: boolean }) {
   const start = useRef(performance.now())
   const invalidate = useThree((s) => s.invalidate)
   const burn = useMemo(() => ({ value: 0 }), [])
   const compile = useMemo(() => burning(burn, cold), [burn, cold])
   const mat = useRef<MeshStandardMaterial>(null)
-  const points = useRef<Points>(null)
-  const parts = useMemo(() => ({ at: new Float32Array(EMBERS * 3).fill(-50), v: Array.from({ length: EMBERS }, () => ({ x: 0, y: 0, z: 0, from: Math.random() })) }), [])
-  useFrame((_, delta) => {
+  const at = useRef<Mesh>(null)
+  useFrame(() => {
     const u = Math.min(1, (performance.now() - start.current) / BURN_MS)
     burn.value = u
-    const p = points.current
+    const p = at.current
     if (!p) return
     p.getWorldPosition(fire.at)
     fire.at.y += 0.9
     if (!cold) fire.until = performance.now() + (u < 0.95 ? 80 : 0)
-    parts.v.forEach((v, i) => {
-      if (u > v.from * 0.85 && !v.y) {
-        // each ember leaves the burning edge once
-        parts.at.set([(Math.random() - 0.5) * w, (u * 1.1 - 0.5) * h, 0.03], i * 3)
-        Object.assign(v, { x: (Math.random() - 0.5) * 0.9, y: (Math.random() - 0.3) * 0.9, z: 1.4 + Math.random() * 2 })
-      }
-      parts.at[i * 3] += v.x * delta
-      parts.at[i * 3 + 1] += v.y * delta
-      parts.at[i * 3 + 2] += v.z * delta
-    })
-    p.geometry.attributes.position.needsUpdate = true
-    ;(p.material as unknown as { opacity: number }).opacity = u < 0.7 ? 1 : (1 - u) / 0.3
     if (u < 1) invalidate()
   })
   useEffect(() => invalidate(), [invalidate])
   return (
     <>
-      <mesh geometry={cardShape(w, h).face} raycast={() => null}>
+      <mesh ref={at} userData={FACE} geometry={cardShape(w, h).face} raycast={() => null}>
         <meshStandardMaterial ref={mat} key={texture?.uuid ?? 'none'} map={texture} roughness={0.7} side={DoubleSide} onBeforeCompile={compile} customProgramCacheKey={() => 'burning'} />
       </mesh>
-      <points ref={points} frustumCulled={false} raycast={() => null}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[parts.at, 3]} />
-        </bufferGeometry>
-        <pointsMaterial color={cold ? '#9cc4ff' : '#ff9a3c'} size={0.08} transparent blending={AdditiveBlending} depthWrite={false} />
-      </points>
     </>
   )
 }

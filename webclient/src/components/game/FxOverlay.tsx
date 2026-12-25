@@ -17,6 +17,9 @@ import { BeatCanvas } from './fx/Beats'
 import { GlowCanvas } from './fx/GlowCanvas'
 import { lightAt } from './fx/glow'
 import { addBeat, clearBeats, played, running } from './fx/runner'
+import { full } from './fx/full'
+import { imageCandidates } from '../../images/resolver'
+import { loadedPictures } from '../../lib/fx/pictures'
 import { shakeFor } from '../../lib/fx/shake'
 import { conjureBeat, wipeAsBeat, wipeBeat } from './fx/table'
 import { CLASHES, cascadeBeat, crewBeat, endingBeat, fightBeat, playerCounterBeat, sigilBeat, styleBeat, wheelBeat, type Ending } from './fx/deeds'
@@ -37,7 +40,7 @@ import { hash } from './fx/paint'
 import { glintBeat, graveCastBeat, levelBeat, radBeat, roomBeat, signBeat, stunBeat, tuckBeat } from './fx/omens'
 import { emblemBeat, moveBeat, portalBeat } from './fx/moves'
 import { castBeat, castLight, claspBeat, counterWords, deathBeat, drainBeat, force, hitBeat, letters, lifeBeat, settleBeat } from './fx/weight'
-import { manaOffered } from '../../lib/fx/diff'
+import { elementOf, manaOffered } from '../../lib/fx/diff'
 import { cardsMove } from './ArrowsOverlay'
 import { seatColors } from '../../lib/seats'
 import { isForty, shieldLevel } from '../../lib/shield'
@@ -365,6 +368,12 @@ function leanIn(playerId: string, ms: number) {
 /** how long an ability's sign takes to the stack, in seconds */
 const SIGIL_S = 0.5
 
+/** the picture the 3D table shows a card with */
+function tablePicture(id: string): HTMLImageElement | null {
+  const card = useStore.getState().game?.state?.players.flatMap((p) => [...p.battlefield, ...p.graveyard, ...p.exile]).find((c) => c.id === id)
+  return card ? (imageCandidates(card).map((u) => loadedPictures.get(u)).find((img) => img) ?? null) : null
+}
+
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
@@ -377,7 +386,11 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
   switch (e.kind) {
     case 'resolve': {
       const caster = useFx.getState().owners[e.id] ?? e.owner
-      addBeat(resolveBeat({ id: e.id, card: e.card, look: e.look, mass: e.mass && !out.wiped, from: fx.from ? spotOf(fx.from) : null, img: fx.img ?? null, targets: fx.targets ?? {}, caster, to: e.to, owner: e.owner }), k)
+      const resolves = resolveBeat({ id: e.id, card: e.card, look: e.look, mass: e.mass && !out.wiped, from: fx.from ? spotOf(fx.from) : null, img: fx.img ?? null, targets: fx.targets ?? {}, caster, to: e.to, owner: e.owner })
+      // one creature struck by lightning; a player or several targets get the usual bolts
+      const struck = Object.entries(fx.targets ?? {})
+      const alone = e.look === 'damage' && !out.busy && struck.length === 1 && elementOf(e.card) === 'bolt' && !game?.players.some((p) => p.id === struck[0][0]) ? struck[0] : null
+      addBeat(alone ? full(resolves, { id: 'bolt', cards: [{ id: alone[0], spot: alone[1] }], img: tablePicture(alone[0]), dies: !cardAt(alone[0]) }, k) : resolves, k)
       if (out.wheel && e.look === 'wheel' && game) {
         const at = (id: string, you: boolean) => () => (you ? handAt() : null) ?? zoneAt(id, 'hand') ?? playerAt(id)
         const on = game.players.filter((p) => !p.left)
@@ -443,7 +456,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!fx.spot || out.busy) return true
       const you = useStore.getState().game?.state?.players.find((p) => p.you)?.id
       if (e.to === 'library') addBeat(tuckBeat(fx.spot, fx.img ?? null, e.playerId), k)
-      else if (e.to === 'exile') addBeat(exileBeat(e.id, fx.spot, fx.img ?? null, e.playerId), k)
+      else if (e.to === 'exile') addBeat(full(exileBeat(e.id, fx.spot, fx.img ?? null, e.playerId), { id: 'exile', cards: [{ id: e.id, spot: fx.spot }], img: fx.img }, k), k)
       else if (e.to === 'command') addBeat(commandBeat(fx.spot, fx.img ?? null, e.playerId), k)
       else {
         const yours = e.playerId === you
@@ -456,7 +469,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (!fx.from) return true
       const owner = useFx.getState().owners[e.id] ?? null
       const from = { ...spotOf(fx.from), rot: false }
-      addBeat(e.how === 'fizzled' ? fizzleBeat(e.id, from, fx.img ?? null, owner) : shatterBeat(e.id, from, fx.img ?? null, fx.by ? spotOf(fx.by) : null, owner), k)
+      addBeat(e.how === 'fizzled' ? fizzleBeat(e.id, from, fx.img ?? null, owner) : full(shatterBeat(e.id, from, fx.img ?? null, fx.by ? spotOf(fx.by) : null, owner), { id: 'counter', cards: [], img: fx.img }, k), k)
       return true
     }
     case 'transform': {
@@ -475,7 +488,7 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     }
     case 'daynight':
-      addBeat(dayNightBeat(e.to), k)
+      addBeat(full(dayNightBeat(e.to), { id: 'dawn', cards: [], night: e.to === 'night', words: e.to === 'night' ? 'Night falls' : 'Day breaks' }, k), k)
       return true
     case 'shuffle':
       if (!out.busy) addBeat(shuffleBeat(e.playerId), k)
@@ -529,7 +542,10 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // wait for the card on its new side of the table
       if (!cardAt(e.id) && age < WAIT_MS) return false
       const p = game?.players.find((o) => o.id === e.to)
-      addBeat(stealBeat(e.id, out.flat && fx.from && !out.busy ? spotOf(fx.from) : null, () => lifeAt(e.to), p?.you ? 'You take control' : `${p?.name ?? 'They'} takes control`), k)
+      const words = p?.you ? 'You take control' : `${p?.name ?? 'They'} takes control`
+      const steal = stealBeat(e.id, out.flat && fx.from && !out.busy ? spotOf(fx.from) : null, () => lifeAt(e.to), words)
+      const now = cardAt(e.id)
+      addBeat(fx.spot && now && !out.busy ? full(steal, { id: 'steal', cards: [{ spot: fx.spot }, { id: e.id, spot: now }], img: fx.img, from: lifeAt(e.to), words }, k) : steal, k)
       // the 3D table glides its own card across; the flat board draws it on the other board at once, so fly it there
       const el = out.flat && fx.from && !out.busy ? boardEl(e.id) : null
       if (!el || !fx.from) return true
@@ -559,13 +575,13 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     }
     case 'ultimate':
-      addBeat(ultimateBeat(e.id, fx.spot ?? null, fx.img ?? null, 'Ultimate'), k)
+      addBeat(full(ultimateBeat(e.id, fx.spot ?? null, fx.img ?? null, 'Ultimate'), { id: 'ultimate', cards: fx.spot ? [{ id: e.id, spot: fx.spot }] : [], img: fx.img, words: 'Ultimate' }, k), k)
       return true
     case 'proliferate':
       if (!out.busy) addBeat(proliferateBeat(e.ids, (id) => cardAt(id) ?? lifeAt(id)), k)
       return true
     case 'storm':
-      addBeat(stormBeat(e.copies, fx.img ?? null), k)
+      addBeat(full(stormBeat(e.copies, fx.img ?? null), { id: 'storm', cards: [], img: fx.img, copies: e.copies, words: `Storm ${e.copies}` }, k), k)
       return true
     case 'station':
       if (!out.busy) addBeat(stationBeat(e.id, e.by, e.from, e.to, e.goal, e.ready), k)
@@ -585,7 +601,11 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       if (e.total >= 16 && e.total < 21 && e.total - e.delta < 16) addBeat(lowLifeBeat(() => lifeAt(e.to)), k)
       return true
     case 'wipe':
-      if (fx.wipe) addBeat(e.as ? wipeAsBeat(e.cards, fx.wipe, e.as) : wipeBeat(e.cards, fx.wipe), k)
+      if (fx.wipe) {
+        const wipe = e.as ? wipeAsBeat(e.cards, fx.wipe, e.as) : wipeBeat(e.cards, fx.wipe)
+        const id = e.as === 'light' ? 'judge' : e.as === 'void' ? 'void' : e.as === 'fire' ? 'fire' : null
+        addBeat(id ? full(wipe, { id, cards: fx.wipe.victims.slice(0, 12) }, k) : wipe, k)
+      }
       return true
     case 'tokens':
     case 'enter': {
@@ -668,7 +688,11 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         if (e.card.commander) addBeat(gleamBeat(e.id, lands), k)
         if (e.card.types.includes('Land') && !e.card.token) addBeat(settleBeat(e.id, manaOffered(e.card) ?? BASICS[e.card.subtypes[0]] ?? null, lands * 0.72), k)
         if (character === 'beast' || character === 'goblin') shake('small', lands, k, false)
-        if (character) addBeat(characterBeat(e.id, character, lands / k, character.startsWith('aura') ? e.card.permanent?.attachedTo : null), k)
+        if (character) {
+          const comes = characterBeat(e.id, character, lands / k, character.startsWith('aura') ? e.card.permanent?.attachedTo : null)
+          const spot = cardAt(e.id)
+          addBeat(spot && (character === 'dragon' || character === 'angel') ? full(comes, { id: character, cards: [{ id: e.id, spot }], img: tablePicture(e.id) }, k) : comes, k)
+        }
         const c = character || e.card.types.includes('Land') || e.card.token ? null : colourBeat(e.id, e.card.colors[0] ?? '', lands)
         if (c) addBeat(c, k)
       }

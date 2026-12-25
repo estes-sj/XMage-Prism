@@ -1,4 +1,5 @@
 import { TAU, clamp, lerp, seeded } from '../intro/kit'
+import { running } from './runner'
 
 /** Light, smoke, fire, frost and roots for the larger effects. Every function draws one frame, from the time alone. */
 
@@ -59,6 +60,12 @@ export interface Burst {
 /** bits thrown from a point, `t` seconds after they start */
 export function burst(g: G, seed: number, t: number, x: number, y: number, n: number, colors: string[], o: Burst = {}) {
   if (t < 0 || t > (o.life ?? 0.9) + (o.spread ?? 0)) return
+  if (running.glow) {
+    // High detail: one soft breath of light, no bits
+    const u = clamp(t / (o.life ?? 0.9))
+    if (!o.dark) puff(g, x, y, Math.max(o.w ?? 0, (o.v ?? 260) * 0.45) * (0.35 + 0.65 * (1 - (1 - u) ** 3)), colors[0], 0.4 * (o.a ?? 1) * (1 - u) ** 2)
+    return
+  }
   many(seed, n, (r, i) => {
     const a = (o.dir ?? 0) + (r() - 0.5) * (o.arc ?? TAU)
     const v = (o.v ?? 260) * (0.3 + r() * 0.7)
@@ -71,6 +78,16 @@ export function burst(g: G, seed: number, t: number, x: number, y: number, n: nu
     const d = (1 - Math.exp(-u * 3.2)) / 3.2
     puff(g, x + ox + Math.cos(a) * v * d, y + oy + Math.sin(a) * v * d + (o.grav ?? 0) * u * u, z * (o.grow ? 0.6 + u * o.grow : 1 - (0.5 * u) / life), colors[i % colors.length], (o.a ?? 1) * (1 - u / life), o.dark)
   })
+}
+
+/** a head of light at `u` of a path with a long tail that thins out behind it */
+export function comet(g: G, path: (u: number) => P2, u: number, r: number, color: string, a = 1, tail = 0.3) {
+  if (u <= 0 || u >= 1) return
+  for (let i = 0; i < 26; i++) {
+    const k = i / 25
+    const v = u - k * tail
+    if (v > 0) puff(g, ...path(v), r * (1 - 0.8 * k), color, a * 0.5 * (1 - k))
+  }
 }
 
 /** a line of light with a wide faint one under it; `solid` for wood and stone */

@@ -42,7 +42,8 @@ import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
 import { TURN_S } from '../fx/transform'
 import { inDamage } from '../../../lib/fx/combat'
 import { momentNow, swell } from './moment'
-import { BURN_MS, Beads, BigMoment, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
+import { FullLayer } from './full/layer'
+import { BURN_MS, FACE, Beads, BigMoment, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
 
 const HL: Record<NonNullable<Highlight>, string> = { playable: '#4fc07f', target: '#ee6464', pay: '#e8b04a', select: '#4f97e8', weak: '#8a8f96' }
 const ATTACK = '#ee6464'
@@ -315,7 +316,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
     onHot?.(false)
   }
   return (
-    <group ref={nudge}>
+    <group ref={nudge} name={tilt === 0 ? `card:${card.id}` : undefined}>
     <group ref={place} rotation-x={tilt}>
     <group ref={feel}>
       {tilt === 0 && !fine && (
@@ -342,6 +343,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
             {fine && leaving ? <BurningFace texture={face} w={w} h={h} cold={cold} /> :
             <mesh
               name={leaving ? undefined : card.id}
+              userData={FACE}
               castShadow={fine}
               receiveShadow={fine}
               onClick={uuid ? (e) => (e.stopPropagation(), e.delta < DRAGGED && void useStore.getState().answerUuid(uuid)) : undefined}
@@ -1200,6 +1202,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         <ScreenProbe />
         {fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
         {fine && <BigMoment bounds={bounds} />}
+        {fine && <FullLayer />}
         {fine && <FloatingStack stack={state.stack} x={bounds.maxX - 0.4} z={0} />}
         <ToyTable.Provider value={table}>
         {seats.map((player, i) => (

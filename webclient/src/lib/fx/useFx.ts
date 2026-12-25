@@ -233,6 +233,7 @@ function spellSnap(event: FxEvent): Pick<Fx, 'img' | 'targets' | 'spot' | 'cards
   }
   if (event.kind === 'sign') return { img: pictureFor(event.card ?? null) }
   if (event.kind === 'ultimate') return { spot: cardAt(event.id) ?? undefined, img: in3d() ? pictureFor(event.card) : pictureOf(cardEl(event.id)) }
+  if (event.kind === 'control' && in3d()) return { spot: cardAt(event.id) ?? undefined, img: pictureFor(event.card) }
   if (event.kind === 'storm') {
     const spell = useStore.getState().game?.state?.stack.find((c) => c.name === event.name && !c.ability)
     return { img: pictureFor(spell ?? null) }

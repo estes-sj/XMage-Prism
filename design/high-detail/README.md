@@ -32,4 +32,9 @@ effect, a stress test, and shows how smooth each one was with the layer on and o
     cd webclient && npx vite build && GATEWAY=localhost:18081 npx vite preview --host 0.0.0.0 --port 18096
     http://<server>:18096/#/demo/board?noprompt&trial
 
-Not live yet: the thirteen full effects, and the 3D table. The performance meter is for this branch only.
+On the high-detail 3D table twelve of the full effects play over a live picture of the table
+(`webclient/src/components/game/table3d/full`: `engine.ts` and `scenes.ts` are ported from this folder, `layer.tsx` feeds
+them). Creature death burns on the table itself. The flat board cannot be read by the graphics card, so it keeps its
+usual effects under the light layer. High detail throws no sparks: light, trails and smoke only.
+
+The performance meter is for this branch only.

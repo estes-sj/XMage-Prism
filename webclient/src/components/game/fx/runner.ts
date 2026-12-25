@@ -1,6 +1,7 @@
 import { scoreOf } from '../../../lib/fx/effectSounds'
 import { calmOn } from '../../../lib/fx/useFx'
 import { playMade } from '../../../lib/sounds'
+import type { FullPlan } from './full'
 import { in3d } from './where'
 
 /**
@@ -19,6 +20,8 @@ export interface Beat {
   delay?: number
   /** drawn before the others: a dying card, so what kills it closes in front */
   under?: boolean
+  /** the 3D table shows it in full by itself, so its lamp and camera stay still (table3d/full) */
+  full?: boolean
 }
 
 interface Live {
@@ -36,8 +39,10 @@ export const played: string[] = []
 /** a device that fell behind draws the effects with fewer sparks and a coarser canvas, for the rest of the visit (Beats.tsx) */
 export const power = { light: false }
 
-/** how many sparks a beat draws: none in Calm, a third on a device that fell behind or under the light layer, where each one shines */
-export const sparks = (count: number) => (calmOn() ? 0 : power.light || running.glow ? Math.ceil(count / 3) : count)
+/** how many sparks a beat draws: none in Calm or in High detail, which shows light and smoke instead, a third on a device that fell behind */
+export const sparks = (count: number) => (calmOn() || running.glow ? 0 : power.light ? Math.ceil(count / 3) : count)
+/** the same for the small dots of the larger effects */
+export const dots = (count: number) => (running.glow ? 0 : count)
 
 // beats that decorate and tell nothing
 const SHOW = new Set(['ember', 'gleam', 'final blow'])
@@ -52,7 +57,7 @@ export function addBeat(beat: Beat, k = 1) {
   if (played.length > 30) played.shift()
   wake?.()
   running.glow?.()
-  running.table?.(beat.name, performance.now() + (beat.delay ?? 0), k)
+  if (!beat.full) running.table?.(beat.name, performance.now() + (beat.delay ?? 0), k)
 }
 
 /** stops every beat, for a hidden tab or the end of a game */
@@ -61,4 +66,4 @@ export function clearBeats() {
 }
 
 /** for the canvas: the beats running now, and a call to wake it (and the light layer, glow.ts) when one is added */
-export const running = { live, glow: null as (() => void) | null, /** the high-detail 3D table, which answers the big ones */ table: null as ((beat: string, start: number, k: number) => void) | null, set wake(f: (() => void) | null) { wake = f } }
+export const running = { live, glow: null as (() => void) | null, /** the high-detail 3D table, which answers the big ones */ table: null as ((beat: string, start: number, k: number) => void) | null, /** the 3D table's own full effects; false when it leaves one to the canvas */ full: null as ((plan: FullPlan, k: number) => boolean) | null, set wake(f: (() => void) | null) { wake = f } }

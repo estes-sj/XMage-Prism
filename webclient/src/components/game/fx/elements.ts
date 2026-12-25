@@ -1,6 +1,7 @@
 import type { Element } from '../../../lib/fx/diff'
 import { TAU, clamp, eBack, eIn, eIO, eOut, lerp, pr } from '../intro/kit'
 import { ring } from './paint'
+import { dots } from './runner'
 import { burst, cracks, frost, hump, icicle, limb, lob, many, puff, shaft, streak, wash, type P2 } from './pen'
 import { squash, type Spot } from './where'
 
@@ -194,7 +195,7 @@ export function wipeSky(g: G, element: Element | 'void', t: number, w: number, h
       g.fill()
       g.restore()
     }
-    many(seed, 180, (r) => {
+    many(seed, dots(180), (r) => {
       const y = r() * h
       const u = (t * 1.5 + r()) % 1
       puff(g, x + edge(y) + u * 60 - 20, y - 40 * hump(u), 13 * (1 - u) + 3, r() < 0.5 ? '#ffffff' : '#a5e2ff', 0.6 * (1 - u))
@@ -206,7 +207,7 @@ export function wipeSky(g: G, element: Element | 'void', t: number, w: number, h
     const shut = pr(t, 1.75, 1.95)
     const R = (74 * open * (1 - shut) + 14 * hump(pr(t, 0.5, 1.75))) * s
     const far = Math.min(w, h * 1.4) * 0.5
-    many(seed, 200, (r) => {
+    many(seed, dots(200), (r) => {
       const u = (t * 0.6 * (0.6 + r()) + r()) % 1
       const a = r() * TAU + 6 * Math.sqrt(1 - u) + t * 2.2
       const d = R * 0.5 + far * (1 - u)

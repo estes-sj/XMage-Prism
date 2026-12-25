@@ -1,6 +1,6 @@
 import type { Card } from '../../../protocol/messages'
 import { TAU, clamp, eBack, eIn, eIO, eOut, lerp, pr } from '../intro/kit'
-import { sparks, type Beat } from './runner'
+import { dots, sparks, type Beat } from './runner'
 import { hash, ring } from './paint'
 import { burst, cracks, feather, fire, gear, hump, limb, many, puff, shaft, streak, wash, type P2 } from './pen'
 import { cardAt, squash, type Spot } from './where'
@@ -255,7 +255,7 @@ const SCENES: Record<Character, Scene> = {
         return [Math.cos(a) * R * u, Math.sin(a) * R * u]
       }), 2.5, '#a5dcff', 0.6 * (1 - shut))
       g.restore()
-      many(seed, 70, (r) => {
+      many(seed, dots(70), (r) => {
         const a = r() * TAU + t * (2.4 + r())
         const d = R * (0.98 + r() * 0.14)
         puff(g, b.x + Math.cos(a) * d * 0.9, b.y + Math.sin(a) * d * 1.08, (5 + r() * 8) * Math.max(0.6, s), r() < 0.5 ? '#8fd0ff' : '#f0fbff', 0.7)

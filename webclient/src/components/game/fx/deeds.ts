@@ -1,7 +1,7 @@
 import type { Card } from '../../../protocol/messages'
 import type { Style } from '../../../lib/fx/diff'
 import { TAU, clamp, eBack, eIn, eIO, eOut, lerp, pr, seeded } from '../intro/kit'
-import type { Beat } from './runner'
+import { dots, type Beat } from './runner'
 import { cardBack, cardPicture, glowText, hash, ring } from './paint'
 import { burst, feather, fire, gear, hump, many, puff, streak, wash, type P2 } from './pen'
 import { cardAt, middle, squash, type Spot } from './where'
@@ -440,7 +440,7 @@ export function endingBeat(how: Ending, at: Finder): Beat {
           const u = pr(t, from, from + 0.6)
           if (u > 0 && u < 1) drop(g, (r() - 0.5) * s * 1.5, lerp(0.5, 1.8, eIn(u)) * s, 5 + r() * 6, '#7cba3a', 1 - pr(u, 0.8, 1))
         })
-        many(8, 40, (r) => {
+        many(8, dots(40), (r) => {
           const u = (t * 0.55 + r()) % 1
           puff(g, (r() - 0.5) * s * 2.2, s * 1.2 - s * 2.3 * u, (6 + 16 * r()) * (s / 90), r() < 0.5 ? '#9be04a' : '#3f7a24', 0.4 * hump(u) * k * out)
         })
@@ -463,7 +463,7 @@ export function endingBeat(how: Ending, at: Finder): Beat {
         g.roundRect(-s * 0.58, -s * 0.8, s * 1.15, s * 1.6, 7)
         g.stroke()
         g.globalAlpha = 1
-        many(6, 90, (r) => {
+        many(6, dots(90), (r) => {
           const from = 0.6 + r() * 0.7
           const u = pr(t, from, from + 1)
           if (u > 0 && u < 1) puff(g, (r() - 0.5) * s * 1.2 + s * 1.6 * u * (r() + 0.2) + 10 * Math.sin(u * 9), (r() - 0.5) * s * 1.6 - s * u * r(), 6 * (1 - u) + 1, r() < 0.5 ? '#bcd4ff' : '#6a86c8', 0.85 * hump(u))

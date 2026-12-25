@@ -17,7 +17,7 @@ async function open(page: Page, fixture = 'board', query = '') {
   await page.goto(`/#/demo/${fixture}?noprompt${query}`)
   await expect(page.getByTestId('board')).toBeVisible()
   await page.getByTestId('view-toggle').click()
-  await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
+  await expect(page.getByTestId('table3d').locator('canvas').first()).toBeVisible({ timeout: 30_000 })
   if (process.env.FINE) await expect(page.locator('.table3d.fine')).toBeVisible()
   // the scene mounts a moment after its canvas
   await page.waitForFunction(() => !!window.__table3d)
@@ -107,6 +107,18 @@ test('high detail: a portrait opens its player’s panel, and creatures meet in 
   }, { timeout: 40_000 }).toBe(true)
 })
 
+test('high detail: a big moment plays in full over the table and then leaves it as it is', async ({ page }) => {
+  test.skip(!process.env.FINE, 'belongs to the high-detail table')
+  test.setTimeout(90_000)
+  await open(page, 'board', '&trial')
+  await page.waitForFunction(() => '__clip' in window)
+  const full = page.locator('.table3d-full')
+  await expect(full).toBeHidden()
+  await page.evaluate(() => (window as unknown as { __clip: { scenes: Record<string, [unknown, () => void]> } }).__clip.scenes.hdExile[1]())
+  await expect(full).toBeVisible({ timeout: 20_000 })
+  await expect(full).toBeHidden({ timeout: 40_000 })
+})
+
 test('drag a card from the hand bar onto the table to play it', async ({ page }) => {
   test.skip(!!process.env.FINE, 'the high-detail table holds the hand itself, there is no bar')
   await open(page)
@@ -176,7 +188,7 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   // a permanent: the high-detail hand moves with the camera
   const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
   const seated = await at(page, land)
-  const box = (await page.getByTestId('table3d').locator('canvas').boundingBox())!
+  const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down({ button: 'middle' })
   await page.mouse.move(box.x + box.width / 2 + 300, box.y + box.height / 3, { steps: 10 })

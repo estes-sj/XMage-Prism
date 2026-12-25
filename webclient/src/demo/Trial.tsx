@@ -17,6 +17,8 @@ const cards = import.meta.glob<object>('../../../design/high-detail/clips/cards.
 const only = <T,>(x: Record<string, () => Promise<T>>) => Object.values(x)[0]()
 
 type Group = { title: string; list: { id: string; name: string }[] }
+/** shown in full over the 3D table; the flat board plays its usual ones */
+const FULL: Group = { title: 'Full effects (press 3D first)', list: [['hdVoid', 'Black hole'], ['hdFire', 'Wall of fire'], ['hdJudge', 'Judgment'], ['hdBolt', 'Lightning bolt'], ['hdCounter', 'Counterspell'], ['hdExile', 'Exile'], ['hdDragon', 'Dragon arrives'], ['hdAngel', 'Angel arrives'], ['ultimate', 'Ultimate'], ['storm', 'Storm'], ['steal', 'Take control'], ['dawn', 'Day breaks']].map(([id, name]) => ({ id, name })) }
 const STRESS = ['ultimate', 'beast', 'hitCreature', 'castR', 'castU', 'lifeUp', 'storm', 'castG', 'hitPlayer', 'castW', 'lifeDown', 'castB']
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -44,7 +46,7 @@ export function Trial() {
         const [id, name] = line.split(' | ')
         if (name && clip().scenes[id]) out.at(-1)?.list.push({ id, name })
       }
-      setGroups(out)
+      setGroups([FULL, ...out])
     })().catch((e: unknown) => setError(String(e)))
   }, [setUi])
 

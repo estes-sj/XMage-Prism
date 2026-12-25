@@ -2,7 +2,8 @@ import { MANA, TAU, clamp, eIO, eIn, eOut, lerp, pr, seeded } from '../intro/kit
 import type { Card } from '../../../protocol/messages'
 import { elementOf, type Look } from '../../../lib/fx/diff'
 import { strikeWith } from './elements'
-import type { Beat } from './runner'
+import { running, type Beat } from './runner'
+import { comet } from './pen'
 import { MOTES, cardPicture, embers, glow, glowText, hash, pilePulse, ring, runeCircle } from './paint'
 import { cardAt, middle, playerAt, squash, zoneAt, type Spot } from './where'
 
@@ -167,6 +168,11 @@ function chevrons(g: CanvasRenderingContext2D, p: Spot, k: number, colors: [stri
 /** motes flowing from one place to another, as life or cards are gained */
 function stream(g: CanvasRenderingContext2D, a: Pt, b: Pt, k: number, color: string, seed: number, count = 14) {
   const rnd = seeded(seed)
+  if (running.glow) {
+    // High detail: three ribbons of light instead of motes
+    for (const [i, side] of [-46, 0, 46].entries()) comet(g, (u) => [lerp(a.x, b.x, eIO(u)) + Math.sin(Math.PI * u) * side, lerp(a.y, b.y, eIO(u)) - Math.sin(Math.PI * u) * (60 + i * 12)], clamp((k - i * 0.08) / 0.8), 11, color)
+    return
+  }
   for (let i = 0; i < count; i++) {
     const delay = rnd() * 0.4
     const u = eIO(clamp((k - delay) / 0.6))

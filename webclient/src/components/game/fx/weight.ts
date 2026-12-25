@@ -1,9 +1,9 @@
 import type { Killer } from '../../../lib/fx/diff'
 import type { Card } from '../../../protocol/messages'
-import { eIn, eOut, pr, seeded, TAU } from '../intro/kit'
-import type { Beat } from './runner'
+import { eIn, eOut, lerp, pr, seeded, TAU } from '../intro/kit'
+import { running, type Beat } from './runner'
 import { cardPicture, embers, glow, hash, ring } from './paint'
-import { frost, many } from './pen'
+import { comet, frost, many, streak } from './pen'
 import { cardAt, in3d, squash, type Spot } from './where'
 
 /** The beats that give the everyday moves their weight: hits, deaths, casts, life, lands and equipment, on both tables. */
@@ -13,7 +13,7 @@ export const force = (power: string | null | undefined) => Math.min(1, Math.max(
 
 /** specks thrown from a point, falling; `dir` with `spread` aims them */
 function specks(g: CanvasRenderingContext2D, x: number, y: number, seed: number, t: number, o: { n: number; r: number; z: number; colors: string[]; life?: number; dir?: number; spread?: number; fall?: number }) {
-  if (t <= 0) return
+  if (t <= 0 || running.glow) return
   const rnd = seeded(seed)
   const life = o.life ?? 0.55
   for (let i = 0; i < o.n; i++) {
@@ -204,6 +204,19 @@ export function castBeat(card: Pick<Card, 'id' | 'colors'>, at: Spot, ms: number
             g.lineTo(at.x + Math.cos(a + wide) * far, at.y + Math.sin(a + wide) * far)
             g.fill()
           }
+        // High detail: veils of light that sway up both sides of the card, no bits
+        if (running.glow && c !== 'B') {
+          for (let i = 0; i < 6; i++) {
+            const side = i % 2 ? 1 : -1
+            const p = Array.from({ length: 14 }, (_, j): [number, number] => {
+              const v = j / 13
+              return [at.x + side * at.w * (0.52 + 0.05 * i * v) + Math.sin(v * 5 + t * 3.2 + i * 2 + k) * at.w * 0.07 * (0.3 + v), at.y + at.h * (0.52 - v * (0.8 + 0.12 * Math.sin(t * 2 + i)))]
+            })
+            // one line each: pieces would show as beads where they meet
+            streak(g, p, 2.6 - i * 0.3, i < 3 ? deep : light, 0.4 * on)
+          }
+          return
+        }
         for (let i = 0; i < 34 / own.length; i++) {
           const born = from + rnd() * (to - from)
           const life = 0.45 + rnd() * 0.4
@@ -266,6 +279,11 @@ export function drainBeat(from: () => Spot | null, to: () => Spot | null, amount
       const b = to()
       if (!a || !b) return
       const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      if (running.glow) {
+        for (const [i, side] of [-30, 0, 30].entries())
+          comet(g, (u) => [lerp(a.x, b.x, u) - ((b.y - a.y) / len) * Math.sin(Math.PI * u) * side, lerp(a.y, b.y, u) + ((b.x - a.x) / len) * Math.sin(Math.PI * u) * side], pr(t, i * 0.07, 0.8 + i * 0.07), 12, t < 0.5 ? '#e0452c' : '#ffd08a')
+        return
+      }
       for (let i = 0; i < n; i++) {
         const u = pr(t, i * 0.018, 0.6 + i * 0.018)
         if (u <= 0 || u >= 1) continue
