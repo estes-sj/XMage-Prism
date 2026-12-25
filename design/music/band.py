@@ -1,0 +1,247 @@
+"""The band: plays notes on recorded instruments, sets them on a stage in a wooden hall, and evens the level.
+
+Needs /m/raw (fetch.py) and /m/index.json (index.py)."""
+import collections, json, os
+import numpy as np
+from index import load
+
+SR = 44100
+rng = np.random.default_rng(7)
+INDEX = json.load(open('/m/index.json'))
+_cache = {}
+
+
+def _sound(path):
+    if path not in _cache:
+        a, sr = load('/m/raw/' + path)
+        x = a.mean(1)
+        r = INDEX[path]
+        _cache[path] = (x[max(0, int((r['on'] - .004) * sr)):], sr)
+    return _cache[path]
+
+
+class Voice:
+    """One instrument. `skip` starts inside the recording, past a slow bow or breath; `level` evens its notes."""
+
+    def __init__(self, folder, soft=(), loud=(), skip=0., attack=.003, release=.12, pick=''):
+        self.skip, self.attack, self.release = skip, attack, release
+        self.notes = {0: collections.defaultdict(list), 1: collections.defaultdict(list)}
+        for p, r in INDEX.items():
+            name = os.path.basename(p)
+            # a recording that was heard as another octave or badly off pitch is left out
+            if os.path.dirname(p) != folder or 'midi' not in r or abs(r['cents']) > 40 or pick not in name:
+                continue
+            for k, marks in ((0, soft), (1, loud)):
+                if not marks or any(m in name for m in marks):
+                    self.notes[k][r['midi']].append(p)
+        shifts = collections.Counter(INDEX[p]['midi'] - INDEX[p]['name'] for l in self.notes.values() for q in l.values() for p in q)
+        usual = shifts.most_common(1)[0][0]
+        for l in self.notes.values():
+            for m in list(l):
+                l[m] = [p for p in l[m] if INDEX[p]['midi'] - INDEX[p]['name'] == usual]
+                if not l[m]:
+                    del l[m]
+        self.turn = collections.Counter()
+
+    def play(self, midi, seconds, vel, skip=None, attack=None, release=None):
+        layer = self.notes[int(vel > .62)] or self.notes[0]
+        near = min(layer, key=lambda m: (abs(m - midi), m))
+        self.turn[near] += 1
+        path = layer[near][self.turn[near] % len(layer[near])]
+        x, sr = _sound(path)
+        skip = self.skip if skip is None else skip
+        attack = self.attack if attack is None else attack
+        release = self.release if release is None else release
+        step = 2 ** ((midi - near - INDEX[path]['cents'] / 100) / 12) * sr / SR
+        n = min(int((seconds + release) * SR), int((len(x) - skip * sr - 4) / step))
+        at = skip * sr + np.arange(n) * step
+        i = at.astype(int)
+        f = (at - i).astype(np.float32)
+        a, b, c, d = x[np.maximum(i - 1, 0)], x[i], x[i + 1], x[i + 2]
+        y = b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+        # every recording is brought to one loudness, measured where the note stands
+        body = x[int(skip * sr):int(skip * sr) + int(.6 * sr)]
+        y = y * (.08 / (np.sqrt((body ** 2).mean()) + 1e-6))
+        env = np.ones(n, np.float32)
+        k = max(1, min(n, int(attack * SR)))
+        env[:k] = np.sin(np.linspace(0, np.pi / 2, k)) ** 2
+        k = max(1, min(n, int(release * SR)))
+        env[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+        return y * env * vel
+
+
+class Hit(Voice):
+    """A drum: one of several recordings, all at one loudness."""
+
+    def __init__(self, folder, *names):
+        self.paths = [p for p in sorted(INDEX) if os.path.dirname(p) == folder and any(n in os.path.basename(p) for n in names)]
+        assert self.paths, names
+        self.n = 0
+
+    def play(self, _, seconds, vel, **__):
+        self.n += 1
+        path = self.paths[self.n % len(self.paths)]
+        x, sr = _sound(path)
+        step = sr / SR * rng.uniform(.985, 1.015)
+        at = np.arange(int((len(x) - 2) / step)) * step
+        y = np.interp(at, np.arange(len(x)), x).astype(np.float32)
+        return y * vel * .5 / (np.abs(x).max() + 1e-6)
+
+
+V, S = 'VCSL/', 'VSCO-2-CE/Strings/'
+CH, MB, ID = V + 'Chordophones/', V + 'Membranophones/Struck Membranophones/', V + 'Idiophones/Struck Idiophones/'
+RE = V + 'Aerophones/Edge-blown Aerophones/'
+
+
+def band():
+    return dict(
+        lute=Voice(CH + 'Composite Chordophones/Strumstick/Finger', ('_vl1_', '_vl2_'), ('_vl3_', '_vl2_'), release=.25),
+        lead=Voice(CH + 'Composite Chordophones/Strumstick/Finger', ('_vl2_',), ('_vl3_', '_vl2_'), release=.25),
+        gut=Voice(CH + 'Zithers/Harpsichord, English/Sustains/Lute', release=.2),
+        harp=Voice(CH + 'Composite Chordophones/Folk Harp', ('_v2_',), ('_v3_',), release=.45),
+        fiddle=Voice(S + 'Solo Violin/Arco Vib', ('_p.',), ('_f.',), skip=.16, attack=.03, release=.09),
+        bow=Voice(S + 'Solo Violin/spic', ('_v1_',), ('_v2_',), release=.1),
+        recorder=Voice(RE + 'Baroque Alto Recorder/SusVib', skip=.02, attack=.018, release=.07),
+        tenor=Voice(RE + 'Baroque Tenor Recorder/SusVib', skip=.02, attack=.03, release=.12),
+        flute=Voice('VSCO-2-CE/Woodwinds/Flute/susvib', skip=.05, attack=.04, release=.12),
+        cello=Voice(S + 'Cello Section/susvib', ('_v1_',), ('_v3_', 'A2_v1'), skip=.12, attack=.09, release=.25),
+        viola=Voice(S + 'Viola Section/susvib', ('_v1_',), ('_v2_',), skip=.12, attack=.12, release=.3),
+        bass=Voice(S + 'Solo Contrabass/Pizz', ('_v1_',), ('_v3_', '_v1_'), release=.2),
+        deep=Voice(S + 'Solo Contrabass/SusVib', ('_v1_',), ('_v3_', '_v1_'), skip=.05, attack=.12, release=.35),
+        frame=Hit(MB + 'Frame Drum', 'HDrumL_Hit_v3'),
+        tap=Hit(MB + 'Frame Drum', 'HDrumS_HitMuted_v3', 'HDrumL_HitMuted_v3'),
+        rim=Hit(MB + 'Darbuka', 'Darbuka_3_hit_vl1', 'Darbuka_4_hit_vl1'),
+        drum=Hit(MB + 'Bass Drum 1', 'v3', 'v5'),
+        tamb=Hit(ID + 'Tambourine 1', 'Hit_v2', 'Shake'),
+        clap=Hit(ID + 'Claps', 'Clap_rr'),
+    )
+
+
+# where each one sits: left to right, how loud, how much of the hall
+STAGE = dict(
+    lead=(-.08, 1.15, .24), lute=(-.38, .56, .24), gut=(.4, .5, .24), harp=(.34, .8, .34), fiddle=(-.22, 1.22, .34), bow=(-.34, .62, .3),
+    recorder=(.24, .96, .36), tenor=(.16, .95, .4), flute=(.42, .72, .42), cello=(.22, .8, .42),
+    viola=(-.34, .46, .48), bass=(.04, .82, .16), deep=(.06, .6, .3), frame=(-.06, 1.5, .28), tap=(-.24, .85, .28),
+    rim=(.3, .42, .3), drum=(0, 1.3, .34), tamb=(.5, .4, .34), clap=(-.5, .5, .5),
+)
+
+
+def quick(n):
+    """The next length that a Fourier transform is fast at."""
+    return min(m << k for m in (1, 3, 5, 9, 15) for k in range(28) if m << k >= n)
+
+
+def shape(x, gain):
+    """Weighs the spectrum with `gain(hz)`, in decibels."""
+    n = quick(len(x))
+    g = 10 ** (gain(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)) / 20)
+    one = lambda y: np.fft.irfft(np.fft.rfft(y, n) * g, n)[:len(x)].astype(np.float32)
+    return one(x) if x.ndim == 1 else np.stack([one(y) for y in x.T], 1)
+
+
+def bell(hz, at, db, octaves):
+    return db * np.exp(-(np.log2(hz / at) / octaves) ** 2)
+
+
+def under(hz, at, db=24):
+    """Takes away below `at`."""
+    return -np.maximum(0, np.log2(at / hz)) * db / 2
+
+
+EQ = dict(
+    lead=lambda f: under(f, 90) + bell(f, 260, -2, .7) + bell(f, 3000, 2, 1),
+    lute=lambda f: under(f, 90) + bell(f, 260, -3, .7) + bell(f, 1800, -2, .8),
+    gut=lambda f: under(f, 90) + bell(f, 5000, -5, 1.2),
+    harp=lambda f: under(f, 70) + bell(f, 300, -2, .8),
+    fiddle=lambda f: under(f, 180) + bell(f, 3000, -3.5, .8) + bell(f, 9000, -4, 1),
+    bow=lambda f: under(f, 180) + bell(f, 3000, -3, .8),
+    recorder=lambda f: under(f, 280) + bell(f, 2600, -2, .8),
+    tenor=lambda f: under(f, 200),
+    viola=lambda f: under(f, 120) + bell(f, 400, -2, .8),
+    cello=lambda f: under(f, 60) + bell(f, 250, -2, .7),
+    bass=lambda f: under(f, 38) + bell(f, 90, 1.5, .6) + bell(f, 900, 2, .8),
+    frame=lambda f: under(f, 45) + bell(f, 85, 2, .6) + bell(f, 350, -3, .7),
+    drum=lambda f: under(f, 35) + bell(f, 300, -4, .8),
+)
+
+
+def hall(length, bright):
+    """A wooden hall: some early walls, then a tail that loses its highs first. Left and right are not alike."""
+    n = int(length * 1.5 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros((n, 2), np.float32)
+    for side in (0, 1):
+        F = np.fft.rfft(rng.standard_normal(n))
+        hz = np.fft.rfftfreq(n, 1 / SR)
+        tail = np.zeros(n)
+        for low, high, last in ((120, 400, 1.05), (400, 1200, 1), (1200, 3500, .8 * bright), (3500, 9000, .45 * bright)):
+            band_ = np.fft.irfft(F * ((hz >= low) & (hz < high)), n)
+            tail += band_ * np.exp(-6.9 * t / (length * last))
+        tail *= np.minimum(1, t / .025)
+        out[:, side] = tail / np.sqrt((tail ** 2).sum()) * .9
+        for k in range(9):
+            at = .007 + .009 * k + rng.uniform(0, .006)
+            out[int(at * SR), side] += .34 * .8 ** k * rng.choice((-1, 1))
+    return out
+
+
+def spread(x, room):
+    n = quick(len(x) + len(room))
+    return np.stack([np.fft.irfft(np.fft.rfft(a, n) * np.fft.rfft(b, n), n)[:len(x)] for a, b in zip(x.T, room.T)], 1).astype(np.float32)
+
+
+def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2.):
+    """parts: {instrument: [(at, midi, seconds, vel, extra)]}. Gives stereo, `loud` LUFS or close to it."""
+    players = band()
+    n = int(seconds * SR)
+    dry, wet, stems = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32), {}
+    for name, notes in parts.items():
+        x = np.zeros(n + SR * 12, np.float32)
+        for at, midi, long, vel, extra in notes:
+            y = players[name].play(midi, long, vel, **extra)
+            i = max(0, int(at * SR))
+            y = y[:len(x) - i]
+            x[i:i + len(y)] += y
+        x = x[:n]
+        if name in EQ:
+            x = shape(x, EQ[name])
+        pan, gain, send = STAGE[name]
+        angle = (pan + 1) * np.pi / 4
+        two = np.stack([x * np.cos(angle), x * np.sin(angle)], 1) * gain * 1.41
+        stems[name] = two
+        dry += two
+        wet += two * send
+    out = dry + spread(wet, hall(*room))
+    out = shape(out, lambda f: under(f, 32) + bell(f, 280, -1.2, .8) + bell(f, 9000, air, 1.3))
+    # the desk: leans on the loud places slowly, then a ceiling
+    level = np.sqrt(np.maximum(0, smooth((out ** 2).mean(1), 4096))) + 1e-6
+    level = 20 * np.log10(level / np.percentile(level, 90))
+    cut = np.maximum(0, level + 5) * -.33
+    cut = smooth(smooth(cut, 2600), 2600)
+    out *= 10 ** (cut[:, None] / 20)
+    out *= 10 ** ((loud - loudness(out)) / 20)
+    # looks 5 ms ahead, in blocks, so that no peak goes over
+    k = 220
+    top = np.abs(out).max(1)
+    peaks = np.pad(top, (0, -len(top) % k)).reshape(-1, k).max(1)
+    need = np.minimum(1, .84 / np.maximum(peaks, 1e-6))
+    need = np.minimum(np.minimum(need, np.roll(need, 1)), np.roll(need, -1))
+    out *= np.interp(np.arange(n), (np.arange(len(need)) + .5) * k, need)[:, None]
+    fade = int(1.5 * SR)
+    out[-fade:] *= np.linspace(1, 0, fade)[:, None] ** 2
+    return out, stems
+
+
+def smooth(x, n):
+    """A running mean over n samples."""
+    c = np.cumsum(np.pad(x.astype(np.float64), (n // 2 + 1, n - n // 2 - 1), mode='edge'))
+    return (c[n:] - c[:-n]) / n
+
+
+def loudness(x):
+    """Near enough to LUFS: weighted like the ear, silence left out."""
+    y = shape(x, lambda f: 4 / (1 + (1500 / f) ** 4) - 10 * np.log10(1 + (60 / f) ** 4))
+    p = np.array([(y[i:i + 17640] ** 2).mean(0).sum() for i in range(0, len(y) - 17640, 4410)])
+    db = -.7 + 10 * np.log10(p + 1e-12)
+    db = db[db > -70]
+    return float(-.7 + 10 * np.log10((10 ** ((db[db > db.mean() - 10] + .7) / 10)).mean()))

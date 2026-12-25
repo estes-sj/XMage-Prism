@@ -2,7 +2,7 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
-import { lute, songAt, TUNES } from './bard'
+import { songAt, TUNES } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
@@ -32,7 +32,7 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22
 /** a tune is meant to be heard, but from the corner of the room */
-const BARD = 0.3
+const BARD = 0.21
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
@@ -138,7 +138,8 @@ const play = player()
 
 /** The bard's tune, over the fire of his tavern. It starts wherever his hands are by now. */
 function minstrel() {
-  const tunes = new Map<number, AudioBuffer>()
+  // only the tune he is at: decoded, one takes some 60 MB
+  let had: { tune: number; sound: AudioBuffer | null } | null = null
   let on: { tune: number; source: AudioBufferSourceNode; out: GainNode } | null = null
   return (here: boolean) => {
     const song = here ? songAt(performance.now() / 1000) : null
@@ -154,21 +155,24 @@ function minstrel() {
     const bus = song && !on && roomBus()
     if (!song || !bus) return
     const { ctx } = bus
-    let b = tunes.get(song.tune)
-    if (!b) {
-      const sound = lute(TUNES[song.tune], 22050) as Float32Array<ArrayBuffer>
-      b = ctx.createBuffer(1, sound.length, 22050)
-      b.copyToChannel(sound, 0)
-      tunes.set(song.tune, b)
+    if (had?.tune !== song.tune) {
+      const now = (had = { tune: song.tune, sound: null as AudioBuffer | null })
+      fetch(TUNES[song.tune].file)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => ctx.decodeAudioData(b))
+        .then((b) => void (now.sound = b))
+        // without his tune the room still has its fire
+        .catch(() => {})
+      return
     }
+    if (!had.sound) return
     const source = ctx.createBufferSource()
-    source.buffer = b
+    source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
     out.gain.setTargetAtTime(BARD, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
-    // making it took a moment
-    source.start(0, songAt(performance.now() / 1000)?.at ?? song.at)
+    source.start(0, song.at)
     on = { tune: song.tune, source, out }
   }
 }

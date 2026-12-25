@@ -1,0 +1,18 @@
+# The bard's music
+
+Two tunes composed for XMage Prism: "The Last Barrel" (a jig) and "Snow on the Old Road" (a ballad). They are rendered
+from notes in `tunes.py` on recorded instruments, all CC0 1.0:
+
+- [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
+- [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
+
+| File | What it does |
+|---|---|
+| `fetch.py` | Downloads the needed recordings (640 MB) into `raw/`, from the file lists of both repositories in `lists/` |
+| `index.py` | Measures the pitch, start and loudness of each recording into `index.json` |
+| `band.py` | The players, their places on the stage, the hall and the final level |
+| `tunes.py` | The two tunes and their arrangements; prints balance, clashing notes and tone for each |
+
+The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
+`ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a tune changes its tempo or
+length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.

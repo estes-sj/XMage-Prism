@@ -52,7 +52,7 @@ function Terms() {
       <p>If these terms change, the new ones appear here with a new date. If you go on playing after that, they apply to you.</p>
       <h2>The software</h2>
       <p>
-        The code has its own license, MIT, which these terms do not limit. See the <a href="/info/licenses.txt">licenses of XMage Prism and XMage</a>, of the <a href="/info/web-licenses.txt">libraries in this page</a> and of the{' '}
+        The code has its own license, MIT, which these terms do not limit. See the <a href="/info/licenses.txt">licenses of XMage Prism, XMage, the rooms and the music</a>, of the <a href="/info/web-licenses.txt">libraries in this page</a> and of the{' '}
         <a href="/info/fonts-license.txt">fonts</a>.
       </p>
       <h2>Contact</h2>
