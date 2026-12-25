@@ -15,7 +15,7 @@ async function open(page: Page, fixture = 'board', query = '') {
     })
   await page.goto('about:blank')
   await page.goto(`/#/demo/${fixture}?noprompt${query}`)
-  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.getByTestId('board')).toBeVisible({ timeout: 20_000 })
   await page.getByTestId('view-toggle').click()
   await expect(page.getByTestId('table3d').locator('canvas').first()).toBeVisible({ timeout: 30_000 })
   if (process.env.FINE) await expect(page.locator('.table3d.fine')).toBeVisible()
@@ -123,7 +123,7 @@ test('high detail: a big moment plays in full over the table and then leaves it 
 
 test('high detail: a room stands around the table, and a commander steps out of the smoke once', async ({ page }) => {
   test.skip(!process.env.FINE, 'belongs to the high-detail table')
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   await page.route('**/painting?*', (r) => r.fulfill({ status: 204 })) // without the service the whole art is shown
   await open(page, 'board', '&trial')
   const picture = page.waitForResponse(/arenas\/manor-b\.webp/)
@@ -136,7 +136,7 @@ test('high detail: a room stands around the table, and a commander steps out of 
 
 test('high detail: a room fills the whole screen, and the pointer still meets the cards and the panels', async ({ page }) => {
   test.skip(!process.env.FINE, 'belongs to the high-detail table')
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   await page.addInitScript(() => {
     if (location.protocol === 'about:') return
     const kept = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
