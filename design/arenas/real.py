@@ -48,12 +48,23 @@ def flat(o, dg):
     pts = [v.co for v in m.vertices]
     diag = math.dist([min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)])
     m.calc_loop_triangles()
-    have, want = len(m.loop_triangles), 240000 if o.name.startswith('coins') else min(9000, max(90, 520 * diag))
-    if have > want * 1.2:
-        d = n.modifiers.new('d', 'DECIMATE')
-        d.ratio = want / have
-        d.use_collapse_triangulate = True
-    return n
+    have = len(m.loop_triangles)
+    return n, have, min(have, 240000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
+
+
+BUDGET = 230000  # triangles a room may have beside its coins and fur
+
+
+def thin(all_):
+    """every object to what its size deserves; in a crowded room all of them give a share"""
+    share = min(1, BUDGET / sum(want for n, _, want in all_ if not n.name.startswith('coins')))
+    for n, have, want in all_:
+        want = want if n.name.startswith('coins') else max(min(have, 28), want * share)
+        if have > want * 1.2:
+            d = n.modifiers.new('d', 'DECIMATE')
+            d.ratio = want / have
+            d.use_collapse_triangulate = True
+    return [n for n, _, _ in all_]
 
 
 def seen(tris, co):
@@ -111,7 +122,7 @@ def save(name, out, gain=1.0):
     dg = bpy.context.evaluated_depsgraph_get()
     glow = {o.name for o in kit.lamps['live'] if o.type != 'LIGHT'}
     old = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
-    new = [n for n in (flat(o, dg) for o in old) if n]
+    new = thin([n for n in (flat(o, dg) for o in old) if n])
     say(len(old), 'objects')
     for o in old:
         o.hide_render = o.hide_viewport = True
@@ -235,4 +246,5 @@ def clean(a):
 
 
 kit.save, kit.mark = save, mark
+os.environ['REAL'] = '1'
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[1] + '.py'))

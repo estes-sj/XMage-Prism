@@ -1,4 +1,5 @@
 """A great northern wolf asleep, curled up with its nose under its tail. `python wolf.py out.png` makes a portrait of it."""
+import os
 import random
 import sys
 from kit import *
@@ -7,6 +8,8 @@ from kit import _shoot
 
 def fur(o, n, long, mats, r, lean=0.1, along=None, pale=lambda p: 0):
     """tufts all over a body that lie the way it runs: `along` gives that way at a point"""
+    few = 4 if os.environ.get('REAL') else 1  # a room to walk in gets fewer and wider tufts
+    n //= few
     m = o.data; o.data.calc_loop_triangles()
     tri = [(m.vertices[t.vertices[0]].co, m.vertices[t.vertices[1]].co, m.vertices[t.vertices[2]].co, m.vertices[t.vertices[0]].normal, t.area) for t in m.loop_triangles]
     v, f, k = [], [], []
@@ -15,7 +18,7 @@ def fur(o, n, long, mats, r, lean=0.1, along=None, pale=lambda p: 0):
         if nn.dot(p - along[1](p)) < 0:
             nn = -nn
         d = along[0](p); d = (d - nn * d.dot(nn)).normalized() + Vector((r.gauss(0, 0.16), r.gauss(0, 0.16), r.gauss(0, 0.1)))
-        s = d.cross(nn).normalized() * long * r.uniform(0.04, 0.07); l = long * r.uniform(0.7, 1.25)
+        s = d.cross(nn).normalized() * long * r.uniform(0.04, 0.07) * few ** 0.6; l = long * r.uniform(0.7, 1.25)
         q = [p - nn * 0.012 + s, p - nn * 0.012 - s, p + d * l * 0.55 + nn * lean * l * 0.55 - s * 0.75, p + d * l * 0.55 + nn * lean * l * 0.55 + s * 0.75, p + d * l + nn * lean * l * 0.6]
         i = len(v); v += [tuple(x) for x in q]; f += [(i, i + 1, i + 2, i + 3), (i + 3, i + 2, i + 4)]
         # dark on the back, pale toward the belly and the feet
