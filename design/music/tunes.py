@@ -1,6 +1,7 @@
-"""tunes.py [jig|ballad] <outdir>: the bard's two tunes, composed for XMage Prism and arranged for a small tavern band.
+"""tunes.py [jig|ballad] <outdir>: the bard's first two tunes, composed for XMage Prism and arranged for a small tavern
+band, and the score that all his songs (songs.py) are written with.
 
-Every bar has six eighths. The client moves the bard's hands from the same numbers (webclient/src/lib/sound/bard.ts)."""
+These two have six eighths in every bar, other songs say how many. The client moves the bard's hands from the same numbers (webclient/src/lib/sound/bard.ts)."""
 import sys, wave
 import numpy as np
 import band
@@ -15,16 +16,17 @@ def pitch(name):
     return 12 * (int(name[-1]) + 1) + STEP[name[0]] + sharp
 
 
-def tune(text):
-    """'d4:2 f4 | …' gives a list of bars of (eighth in the bar, midi or None, eighths)."""
+def tune(text, size=6):
+    """'d4:2 f4 | …' gives a list of bars of `size` eighths: (eighth in the bar, midi or None, eighths)."""
     out = []
     for bar in text.replace('\n', ' ').split('|'):
         at, row = 0, []
         for word in bar.split():
             name, _, long = word.partition(':')
-            row.append((at, None if name == '-' else pitch(name), int(long or 1)))
-            at += int(long or 1)
-        assert at == 6, (bar, at)
+            long = float(long) if '.' in long else int(long or 1)
+            row.append((at, None if name == '-' else pitch(name), long))
+            at += long
+        assert at == size, (bar, at)
         out.append(row)
     return out
 
@@ -34,19 +36,32 @@ def chord(name):
     return root, [(root + s) % 12 for s in CHORD[name[2 if name[1:2] in ('#', 'b') else 1:]]]
 
 
-def chords(text):
-    """One name a bar, or two joined by '/' for its halves."""
-    return [[chord(c) for c in (b.split('/') * 2)[:2]] for b in text.split()]
+def chords(text, parts=2):
+    """One name a bar, or several joined by '/' for its halves, or thirds: 'G/D' in three parts is G G D."""
+    rows = [b.split('/') for b in text.split()]
+    return [[chord(c) for c in (r * parts if len(r) == 1 else [r[0]] * (parts - len(r)) + r)[:parts]] for r in rows]
+
+
+def lifted(harmony, by):
+    """The same chords in another key."""
+    return [[((root + by) % 12, [(n + by) % 12 for n in notes]) for root, notes in row] for row in harmony]
 
 
 class Score:
-    def __init__(self, eighth, lilt=(0, 0, 0)):
+    def __init__(self, eighth, lilt=(0, 0, 0), size=6, beat=3, sway=0., slow=None):
+        """`size` eighths a bar, `beat` eighths a beat. `sway`: seconds a phrase leans back in its middle.
+        `slow`: (first bar, seconds) of the last bars' slowing down."""
         self.eighth, self.lilt, self.parts = eighth, lilt, {}
+        self.size, self.beat, self.sway, self.slow = size, beat, sway, slow
         self.last = {}
 
     def time(self, at):
         whole = int(np.floor(at))
-        return (at + self.lilt[whole % 3] * (1 - (at - whole))) * self.eighth
+        t = (at + self.lilt[whole % len(self.lilt)] * (1 - (at - whole))) * self.eighth
+        t += self.sway * np.sin(np.pi * (at / (4 * self.size) % 1)) ** 2
+        if self.slow and at > self.slow[0] * self.size:
+            t += self.slow[1] * ((at / self.size - self.slow[0]) / 4) ** 2
+        return t
 
     def add(self, who, at, midi, long, vel, loose=.007, **extra):
         t = self.time(at) + float(np.clip(rng.normal(0, loose), -2 * loose, 2 * loose)) + .03
@@ -54,22 +69,23 @@ class Score:
 
     def melody(self, who, bar, bars, vel=.7, up=0, ornaments=0., legato=.97, swell=0.):
         """Plays the line with the weight of the bar, breath between phrases, cuts and rolls."""
-        flat = [(b * 6 + at, m, long) for b, row in enumerate(bars) for at, m, long in row]
+        size, beat = self.size, self.beat
+        flat = [(b * size + at, m, long) for b, row in enumerate(bars) for at, m, long in row]
         before = None
         for k, (at, m, long) in enumerate(flat):
             if m is None:
                 before = None
                 continue
             m += up
-            here = bar * 6 + at
-            strong = {0: 1.08, 3: 1.0}.get(at % 6, .86 if at % 3 == 1 else .92)
-            phrase = 1 + .07 * np.sin(np.pi * ((at % 24) / 24)) + swell * at / (len(bars) * 6)
+            here = bar * size + at
+            strong = 1.08 if at % size == 0 else 1.0 if at % beat == 0 else .86 if at % beat == 1 else .92
+            phrase = 1 + .07 * np.sin(np.pi * ((at % (4 * size)) / (4 * size))) + swell * at / (len(bars) * size)
             v = vel * strong * phrase
             bowed = who in ('fiddle', 'cello', 'viola', 'tenor', 'recorder', 'flute')
-            end = at % 24 + long >= 24
+            end = at % (4 * size) + long >= 4 * size
             hold = long * (.86 if end and long < 6 else legato)
             extra = {}
-            if bowed and before is not None and at % 3:
+            if bowed and before is not None and at % beat:
                 # slurred: starts inside the tone
                 extra = dict(attack=.02, skip={'fiddle': .3, 'cello': .3, 'viola': .3}.get(who, .07))
             above = m + (2 if (m + 2) % 12 in self.scale else 1)
@@ -84,7 +100,7 @@ class Score:
                 self.add(who, here + .16, m, hold - .16, v, loose=.002, **(dict(attack=.01) if bowed else {}))
             else:
                 self.add(who, here, m, hold, v, **extra)
-            if who == 'fiddle' and self.lilt[1] and (at % 3 == 0 or long == 1):
+            if who == 'fiddle' and self.lilt[1] and (at % beat == 0 or long == 1):
                 # the bite of the bow in a dance
                 self.add('bow', here, m, .8, v * .5, loose=.002)
             before = m
@@ -98,8 +114,8 @@ class Score:
                 if m is None:
                     new.append((at, None, long))
                     continue
-                notes = harmony[b][at // 3][1]
-                pool = notes if at % 3 == 0 or long > 1 else self.scale
+                notes = harmony[b][int(at * len(harmony[b]) // self.size)][1]
+                pool = notes if at % self.beat == 0 or long > 1 else self.scale
                 p = m - gap
                 while p % 12 not in pool:
                     p -= 1
@@ -130,7 +146,9 @@ class Score:
     def pad(self, bar, harmony, vel, who=('viola', 'cello'), rise=0.):
         """Long notes that only move when they must."""
         span = dict(viola=(57, 72), cello=(46, 60), deep=(33, 45))
-        flat = [(b * 6 + h * 3, *harmony[b][h]) for b in range(len(harmony)) for h in (0, 1)]
+        size = self.size
+        part = size // len(harmony[0])
+        flat = [(b * size + h * part, *harmony[b][h]) for b in range(len(harmony)) for h in range(len(harmony[0]))]
         for w in who:
             for voice in range(2 if w == 'viola' else 1):
                 k = 0
@@ -141,11 +159,11 @@ class Score:
                     else:
                         lo, hi = span[w]
                         m = self.near((w, voice), notes if voice == 0 else notes[1:] or notes, lo + 4 * voice, hi - 3 + 3 * voice)
-                    long = 3
-                    while k + 1 < len(flat) and long < 12 and m % 12 in flat[k + 1][2] and (w != 'deep' or flat[k + 1][1] == root):
+                    long = part
+                    while k + 1 < len(flat) and long < 2 * size and m % 12 in flat[k + 1][2] and (w != 'deep' or flat[k + 1][1] == root):
                         k += 1
-                        long += 3
-                    self.add(w, bar * 6 + at, m, long, vel * (1 + rise * at / (len(harmony) * 6)), loose=.015)
+                        long += part
+                    self.add(w, bar * size + at, m, long, vel * (1 + rise * at / (len(harmony) * size)), loose=.015)
                     k += 1
 
     def finish(self, name, seconds, out, **desk):
@@ -420,9 +438,9 @@ def ballad(out):
     return s, b, s.finish('ballad', b * 6 * s.eighth + 5, out, room=(1.9, .95), loud=-18., air=3.5)
 
 
-if __name__ == '__main__':
-    which, out = sys.argv[1:3]
-    s, bars, (sound, stems) = dict(jig=jig, ballad=ballad)[which](out)
+def report(which, s, bars, sound, stems):
+    """What can be measured: length, level, clashes, tone, and who stands out where."""
+    size = s.size
     print(which, 'bars', bars, 'eighth', s.eighth, 'seconds', round(len(sound) / SR, 1), 'LUFS', round(band.loudness(sound), 1), 'peak', round(float(np.abs(sound).max()), 2))
     other = [n for n in s.parts if n not in ('frame', 'tap', 'rim', 'drum', 'tamb', 'clap')]
     held = [(t, t + min(d, 1.5), m, n) for n in other for t, m, d, v, _ in s.parts[n] if d > 1.4 * s.eighth]
@@ -430,17 +448,22 @@ if __name__ == '__main__':
     for k, (a, b, m, n) in enumerate(held):
         for c, d, q, o in held[k + 1:]:
             if abs(m - q) in (1, 13) and n != o and min(b, d) - max(a, c) > .3:
-                key = (int(max(a, c) / s.eighth / 6), n, o, m, q)
+                key = (int(max(a, c) / s.eighth / size), n, o, m, q)
                 bad[key] = bad.get(key, 0) + 1
     print('half steps held together:', len(bad), sorted(bad)[:14])
     F = np.abs(np.fft.rfft(sound.mean(1))) ** 2
     hz = np.fft.rfftfreq(len(sound), 1 / SR)
     print('tone ', *(f'{c}:{10 * np.log10(F[(hz >= c / 1.41) & (hz < c * 1.41)].sum() / F.sum()):.0f}' for c in (63, 125, 250, 500, 1000, 2000, 4000, 8000)))
     # what stands out where: every eight bars, each instrument against the whole band
-    span = int(8 * 6 * s.eighth * SR)
     print('bars ', *(f'{int(b * 8 + 4):5d}' for b in range(-1, (bars - 4) // 8 + 1)))
-    edges = [0] + [int((4 + 8 * k) * 6 * s.eighth * SR) for k in range((bars - 4) // 8 + 1)] + [len(sound)]
+    edges = [0] + [int((4 + 8 * k) * size * s.eighth * SR) for k in range((bars - 4) // 8 + 1)] + [len(sound)]
     rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-6)
     print('all  ', *(f'{rms(sound[a:b]):5.0f}' for a, b in zip(edges, edges[1:]) if b > a))
     for name, x in stems.items():
         print(f'{name:8s}', *(f'{rms(x[a:b]):5.0f}' if rms(x[a:b]) > -75 else '    .' for a, b in zip(edges, edges[1:]) if b > a))
+
+
+if __name__ == '__main__':
+    name, folder = sys.argv[1:3]
+    score, length, made = dict(jig=jig, ballad=ballad)[name](folder)
+    report(name, score, length, *made)

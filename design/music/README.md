@@ -11,7 +11,8 @@ from notes in `tunes.py` on recorded instruments, all CC0 1.0:
 | `fetch.py` | Downloads the needed recordings (640 MB) into `raw/`, from the file lists of both repositories in `lists/` |
 | `index.py` | Measures the pitch, start and loudness of each recording into `index.json` |
 | `band.py` | The players, their places on the stage, the hall and the final level |
-| `tunes.py` | The two tunes and their arrangements; prints balance, clashing notes and tone for each |
+| `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
+| `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
 
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
 `ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a tune changes its tempo or
