@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { DeckEntry, PlayedGame } from '../protocol/dto'
+import type { CardResult, DeckEntry, PlayedGame } from '../protocol/dto'
 import { useStore, type CreateTableOptions } from '../state/store'
 import { resultOf } from './record'
 
@@ -25,6 +25,8 @@ export interface Run {
   /** how many of each pool card are in the deck, by entry key, and the basic lands by colour */
   picked?: Record<string, number>
   lands?: Record<string, number>
+  /** the printings you chose: for a pool card by its entry key, for a basic land by its colour */
+  art?: Record<string, CardResult>
   /** the decks of the draft's computers, one for each game */
   rivals?: string[]
   /** the deck the server would build, as picks and lands */

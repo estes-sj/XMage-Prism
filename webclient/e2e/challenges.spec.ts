@@ -10,8 +10,33 @@ test('sealed opens six packs, builds forty cards and plays a computer that did t
   await expect(page.getByTestId('sealed-play')).toBeDisabled()
   await page.getByTestId('sealed-build').click()
   await expect(page.getByTestId('sealed-total')).toHaveText('40/40')
+
+  // another printing for a card of the deck and for its first basic land: both sit down at the table
+  const pick = async () => {
+    const print = page.getByTestId('print-picker').locator('.print:not(.current)').first()
+    const chosen = (await print.getAttribute('data-print'))!
+    await print.click()
+    return chosen
+  }
+  const card = page.locator('.sealed-spot:has(.sealed-card.in):has(.prints-chip)').first()
+  await card.hover()
+  await card.locator('.prints-chip').click()
+  const one = await pick()
+  await expect(page.getByTestId('sealed-total')).toHaveText('40/40')
+  const land = page.locator('.sealed-lands > span').filter({ has: page.locator('b:not(:text-is("0"))') }).first()
+  await land.locator('.sealed-land-art').click()
+  const two = await pick()
+  if (process.env.SHOTS) await page.waitForTimeout(1500).then(() => page.screenshot({ path: `${process.env.SHOTS}/sealed.png` }))
+
   await page.getByTestId('sealed-play').click()
   await expect(page.locator('.game')).toBeVisible({ timeout: 30_000 })
+  const deck = () =>
+    page.evaluate(async () => {
+      const s = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
+      const { main } = await s.rpc('myDeck', { gameId: s.game?.gameId })
+      return main.map((c: { setCode: string; number: string }) => `${c.setCode}:${c.number}`)
+    })
+  await expect.poll(() => deck().catch(() => []), { timeout: 15_000 }).toEqual(expect.arrayContaining([one, two]))
 })
 
 test('a gauntlet game starts with the life kept from the last one, and a loss ends the run', async ({ page }) => {

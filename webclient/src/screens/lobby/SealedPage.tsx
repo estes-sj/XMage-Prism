@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { DeckEntry, SetInfo } from '../../protocol/dto'
+import type { CardResult, DeckEntry, SetInfo } from '../../protocol/dto'
+import { CardImage } from '../../components/CardImage'
 import { CardTile } from '../../components/CardTile'
 import { Loading } from '../../components/Loading'
 import { CardZoom, useZoom } from '../../components/CardZoom'
 import { BASIC_LANDS, count, entryKey, isLand, statsOf, suggestLands, toCard } from '../../lib/deckModel'
+import { artByName } from '../../images/resolver'
 import { confirmBox } from '../../lib/ask'
 import { ManaSymbol } from '../../lib/richText'
 import { GAMES, isOver, nextGame, playNext, setRun, useRuns, type Run } from '../../lib/runs'
 import { useStore } from '../../state/store'
 import { motionOn } from '../../lib/fx/useFx'
+import { PrintPicker, PrintsChip } from '../deck/PrintPicker'
 import { RunMarks, verdict } from './Challenges'
 import { PackOpening } from './PackOpening'
 
@@ -18,11 +21,14 @@ const groupOf = (e: DeckEntry) => (isLand(e) ? 'L' : (e.card?.colors.length ?? 0
 const NONE: Record<string, number> = { W: 0, U: 0, B: 0, R: 0, G: 0 }
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-/** The deck as .dck text: the picked cards with their printings, and basic lands by name. */
-export const sealedText = (pool: DeckEntry[], picked: Record<string, number>, lands: Record<string, number>) =>
+/** The deck as .dck text: the picked cards with the printing you chose or else opened, and basic lands by name unless you chose one. */
+export const sealedText = (pool: DeckEntry[], picked: Record<string, number>, lands: Record<string, number>, art: Record<string, CardResult> = {}) =>
   [
-    ...pool.filter((e) => picked[entryKey(e)]).map((e) => `${picked[entryKey(e)]} [${e.setCode}:${e.number}] ${e.name}`),
-    ...Object.entries(lands).filter(([, n]) => n > 0).map(([c, n]) => `${n} ${BASIC_LANDS[c]}`),
+    ...pool.filter((e) => picked[entryKey(e)]).map((e) => {
+      const p = art[entryKey(e)] ?? e
+      return `${picked[entryKey(e)]} [${p.setCode}:${p.number}] ${e.name}`
+    }),
+    ...Object.entries(lands).filter(([, n]) => n > 0).map(([c, n]) => `${n} ${art[c] ? `[${art[c].setCode}:${art[c].number}] ` : ''}${BASIC_LANDS[c]}`),
   ].join('\n')
 
 /** A set to open packs of, for sealed and for a draft. */
@@ -94,8 +100,16 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
   const [problem, setProblem] = useState('')
   const [opening, setOpening] = useState(false)
   const endOpening = useCallback(() => setOpening(false), [])
-  const [over, setOver] = useState<DeckEntry | null>(null)
-  const zoomed = useZoom(over?.card ? toCard(over.card) : null)
+  const [over, setOver] = useState<CardResult | null>(null)
+  const zoomed = useZoom(over ? toCard(over) : null)
+  // the card or basic land whose printing is being chosen: its key in `art`, and the printing it has now
+  const [choosing, setChoosing] = useState<{ key: string; card: CardResult } | null>(null)
+  const [sets, setSets] = useState<SetInfo[]>([])
+  const choose = (key: string, card: CardResult) => {
+    setChoosing({ key, card })
+    // only names and dates for the picker, which works without them
+    if (!sets.length) rpc<{ sets: SetInfo[] }>('cardSets').then((r) => setSets(r.sets), () => undefined)
+  }
   const pool = run?.pool
   const picked = useMemo(() => run?.picked ?? {}, [run?.picked])
   const lands = run?.lands ?? NONE
@@ -122,6 +136,8 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
         </ChooseSet>
       </div>
     )
+  const art = run.art ?? {}
+  const shown = (e: DeckEntry) => art[entryKey(e)] ?? e.card
   const change = (part: Partial<Run>) => setRun(kind, { ...run, ...part })
   const put = (e: DeckEntry, by: number) => {
     const key = entryKey(e)
@@ -134,7 +150,7 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
   const play = async () => {
     setBusy(true)
     setProblem('')
-    await playNext(run, sealedText(pool, picked, lands)).catch((e: unknown) => setProblem(errorText(e)))
+    await playNext(run, sealedText(pool, picked, lands, art)).catch((e: unknown) => setProblem(errorText(e)))
     setBusy(false)
   }
   const anew = kind === 'draft' ? 'New draft' : 'Open new packs'
@@ -168,10 +184,13 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
                   {cards.map((e) => {
                     const n = picked[entryKey(e)] ?? 0
                     return (
-                      <button key={entryKey(e)} className={`sealed-card ${n ? 'in' : ''}`} aria-pressed={n > 0} aria-label={`${e.name}, ${n} of ${e.count} in the deck`} onClick={() => put(e, n < e.count ? 1 : -e.count)} onMouseEnter={() => setOver(e)} onMouseLeave={() => setOver(null)}>
-                        {e.card ? <CardTile card={toCard(e.card)} width={104} /> : e.name}
-                        {e.count > 1 ? <b>{n}/{e.count}</b> : n > 0 && <b>✓</b>}
-                      </button>
+                      <div key={entryKey(e)} className="sealed-spot">
+                        <button className={`sealed-card ${n ? 'in' : ''}`} aria-pressed={n > 0} aria-label={`${e.name}, ${n} of ${e.count} in the deck`} onClick={() => put(e, n < e.count ? 1 : -e.count)} onMouseEnter={() => setOver(shown(e))} onMouseLeave={() => setOver(null)}>
+                          {e.card ? <CardTile card={toCard(shown(e))} width={104} /> : e.name}
+                          {e.count > 1 ? <b>{n}/{e.count}</b> : n > 0 && <b>✓</b>}
+                        </button>
+                        {e.card && <PrintsChip plain card={e.card} onOpen={() => choose(entryKey(e), shown(e))} />}
+                      </div>
                     )
                   })}
                 </div>
@@ -208,7 +227,11 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
           <div className="sealed-lands">
             {Object.keys(BASIC_LANDS).map((c) => (
               <span key={c}>
-                <ManaSymbol symbol={c} size={16} />
+                <button className="sealed-land-art" title={`Choose the art of your ${BASIC_LANDS[c]}s`} aria-label={`Choose the art of ${BASIC_LANDS[c]}`} onClick={() => choose(c, art[c] ?? ({ name: BASIC_LANDS[c] } as CardResult))} onMouseEnter={() => setOver(art[c] ?? null)} onMouseLeave={() => setOver(null)}>
+                  {art[c] ? <CardImage card={toCard(art[c])} size="art_crop" /> : <img src={artByName(BASIC_LANDS[c])} alt="" loading="lazy" />}
+                  <ManaSymbol symbol={c} size={14} />
+                </button>
+                <span>{BASIC_LANDS[c]}</span>
                 <button className="small" aria-label={`One ${BASIC_LANDS[c]} fewer`} disabled={!lands[c]} onClick={() => change({ lands: { ...lands, [c]: lands[c] - 1 } })}>
                   −
                 </button>
@@ -222,7 +245,7 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
           <ul className="sealed-list">
             {[...deck].sort((a, b) => (a.card?.manaValue ?? 0) - (b.card?.manaValue ?? 0)).map((e) => (
               <li key={entryKey(e)}>
-                <button className="link" title="Take one out" onClick={() => put(e, -1)} onMouseEnter={() => setOver(e)} onMouseLeave={() => setOver(null)}>
+                <button className="link" title="Take one out" onClick={() => put(e, -1)} onMouseEnter={() => setOver(shown(e))} onMouseLeave={() => setOver(null)}>
                   {e.count} {e.name}
                 </button>
                 <span className="muted">{isLand(e) ? '' : e.card?.manaValue}</span>
@@ -243,6 +266,20 @@ export function SealedPage({ kind = 'sealed', onBack }: { kind?: 'sealed' | 'dra
         </aside>
       </div>
       {zoomed && <CardZoom card={zoomed} />}
+      {choosing && (
+        <PrintPicker
+          card={choosing.card}
+          sets={sets}
+          action="use it in this deck"
+          onPreview={setOver}
+          onClose={() => (setChoosing(null), setOver(null))}
+          onPick={(p) => {
+            change({ art: { ...art, [choosing.key]: p } })
+            setChoosing(null)
+            setOver(null)
+          }}
+        />
+      )}
       {opening && <PackOpening pool={pool} onDone={endOpening} />}
     </div>
   )
