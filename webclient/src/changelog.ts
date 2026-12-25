@@ -31,6 +31,7 @@ export const CHANGES: Version[] = [
       feature('Download my data, in the same place, gives you all of it as a file'),
       feature('Terms of use and a Privacy page, linked on the sign-in screen and in About: what is kept, why and for how long'),
       feature('The licenses of the fonts, of XMage and of every library in the page can be read from the Terms'),
+      fix('On a laptop screen “Select attackers” is written out, and on a phone a card without its picture yet shows its name once'),
     ],
   },
   {

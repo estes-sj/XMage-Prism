@@ -544,6 +544,12 @@ body:has(.phone):has(.coach) .phone .ph-stack {
     display: none;
   }
 }
+/* the tip about piles gives its room to the question itself */
+@media (max-width: 1500px) {
+  .dock .pile-hint {
+    display: none;
+  }
+}
 
 /* a pressed small button looks pressed on the lobby's pages too, as it does in the windows */
 .lobby button.small.on {

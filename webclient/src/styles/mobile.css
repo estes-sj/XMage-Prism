@@ -45,6 +45,10 @@
 .game.phone .card-tile.compact:is(.hl-playable, .hl-target) .tile-name {
   padding-right: 24cqw;
 }
+/* so the stand-in for its picture does not name the card again under them */
+.game.phone .card-tile.compact .face-name {
+  visibility: hidden;
+}
 .game.phone .card-tile.compact .stack-count {
   top: auto;
   bottom: 3px;
