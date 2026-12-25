@@ -1,8 +1,8 @@
 """An adventurers' tavern at night: a great hearth, tables pushed to the walls, casks and a bar."""
 import random
-from mathutils import Euler, Matrix
 from bard import bard
 from kit import *
+from mathutils import Euler, Matrix
 reset()
 world((0.05, 0.05, 0.08), 0.4)
 r = random.Random(21)

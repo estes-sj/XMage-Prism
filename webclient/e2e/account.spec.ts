@@ -100,7 +100,7 @@ test('the terms and the privacy page open without signing in', async ({ page }) 
   await page.goto('/')
   await page.getByTestId('agree').getByRole('link', { name: 'Terms' }).click()
   await expect(page.getByRole('heading', { name: 'Terms of use' })).toBeVisible()
-  for (const link of ['licenses of XMage Prism and XMage', 'libraries in this page', 'fonts']) {
+  for (const link of ['licenses of XMage Prism, XMage', 'libraries in this page', 'fonts']) {
     const file = await page.request.get((await page.getByRole('link', { name: link }).getAttribute('href'))!)
     expect(await file.text()).toContain('Copyright')
   }
