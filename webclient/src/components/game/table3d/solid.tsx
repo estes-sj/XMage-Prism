@@ -189,12 +189,15 @@ export function markQuads(marks: SolidMark[]) {
   const w: number[] = []
   const s: number[] = []
   const col: number[] = []
+  const middle: number[] = []
   const add = (m: SolidMark, i: number, kind: Mark['kind'], wide: number, corners: [P3, number, number][]) => {
     if (corners.every(([p]) => p[2] > CUT)) return
     const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
+    const center = mid(corners[0][0], corners[2][0])
     for (const j of [0, 1, 2, 0, 2, 3]) {
       base.push(corners[j][0][0], corners[j][0][1], Math.min(CUT, corners[j][0][2]))
       off.push(corners[j][1], corners[j][2])
+      middle.push(...center)
       w.push(uv[j][0], uv[j][1], 1)
       s.push(KINDS.indexOf(kind), (i * 0.618) % 1, wide, m.speed ?? 1)
       col.push(...(m.color ?? [1, 1, 1]))
@@ -217,6 +220,7 @@ export function markQuads(marks: SolidMark[]) {
   })
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(base), 3))
+  g.setAttribute('middle', new BufferAttribute(new Float32Array(middle), 3))
   g.setAttribute('off', new BufferAttribute(new Float32Array(off), 2))
   g.setAttribute('q', new BufferAttribute(new Float32Array(w), 3))
   g.setAttribute('a', new BufferAttribute(new Float32Array(s), 4))
@@ -270,10 +274,10 @@ void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec3 c = a + b; float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1.); }`
 const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach;
-in vec3 position; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
+in vec3 position, middle; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
 void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
-  // no flame without its candle, see CLEAR_VIEW
-  if (-(viewMatrix * p).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  // no flame without its candle, see CLEAR_VIEW; by its middle, or a sheet with one corner near would be drawn askew
+  if (-(viewMatrix * modelMatrix * vec4(middle, 1.)).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // upright from the side, and leaning back a little toward a camera above it
   vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55));
   p.xyz += (side * off.x + up * off.y) * unit; gl_Position = projectionMatrix * viewMatrix * p; gl_Position.z -= .0006 * gl_Position.w; }`

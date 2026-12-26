@@ -25,6 +25,11 @@ test('a flame stands on its foot, and a swaying cloth needs no picture of its ow
   expect([...g.getAttribute('position').array.slice(0, 3)]).toEqual([1, 3, -2])
 })
 
+test('all corners of a flat light share one middle, so near the camera it goes whole and is never drawn askew', () => {
+  const m = markQuads([{ kind: 'pulse', at: [[0, 2, 0], [4, 2, 0], [4, 2, 2], [0, 2, 2]] }]).getAttribute('middle').array
+  expect(Array.from({ length: 6 }, (_, i) => [...m.slice(i * 3, i * 3 + 3)])).toEqual(Array(6).fill([2, 1, -2]))
+})
+
 test('a room grows until its bench stands beside the seats, and a rug or a lamp is not in the way', () => {
   const room = { lo: [-10, 0, -8] as [number, number, number], size: [20, 5, 16] as [number, number, number] }
   const at = (x: number, y: number, z: number) => [(x + 10) / 20, y / 5, (z + 8) / 16].map((v) => Math.round(v * 65535))
