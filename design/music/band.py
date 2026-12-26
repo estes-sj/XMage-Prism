@@ -215,7 +215,7 @@ STAGE = dict(
     pipes=(.1, .5, .55), pedal=(0, .6, .5), concert=(.34, .8, .4), french=(.24, .6, .35), psaltery=(-.3, .6, .5), shiver=(-.2, .5, .5), wail=(-.2, .7, .4),
     kalimba=(-.24, .5, .35), mbira=(-.24, .58, .4), balafon=(.3, .55, .4), xylo=(.36, .58, .5), kettle=(-.1, .8, .5), drone=(0, .7, .35),
     conga=(-.2, .8, .3), tumba=(-.1, .95, .3), quinto=(-.3, .6, .3), cajon=(0, 1.1, .28), slap=(.06, 1., .3), slit=(.2, .9, .35), slot=(.3, .75, .35), shake=(.42, .62, .25), shack=(.42, .75, .3), cabasa=(-.42, .9, .3), block=(-.3, .95, .4),
-    sticks=(-.1, 1.1, .4), rope=(-.14, .7, .4), sleigh=(.45, .3, .5), triangle=(-.5, .24, .7), cymbal=(-.3, .3, .7), sea=(.2, .4, .5), wind=(-.4, .3, .9),
+    sticks=(-.1, 1.1, .4), rope=(-.14, .7, .4), sleigh=(.45, .65, .5), triangle=(-.5, .7, .7), cymbal=(-.3, .3, .7), sea=(.2, .4, .5), wind=(-.4, .3, .9),
     rim=(.3, .42, .3), drum=(0, 1.3, .34), tamb=(.5, .4, .34), clap=(-.5, .5, .5),
 )
 
@@ -228,7 +228,7 @@ def quick(n):
 def shape(x, gain):
     """Weighs the spectrum with `gain(hz)`, in decibels."""
     n = quick(len(x))
-    g = 10 ** (gain(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)) / 20)
+    g = (10 ** (gain(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)) / 20)).astype(np.float32)
     one = lambda y: np.fft.irfft(np.fft.rfft(y, n) * g, n)[:len(x)].astype(np.float32)
     return one(x) if x.ndim == 1 else np.stack([one(y) for y in x.T], 1)
 
@@ -301,19 +301,23 @@ def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2., stage={}):
             players[name] = GUESTS[name]()
         x = np.zeros(n + SR * 12, np.float32)
         for at, midi, long, vel, extra in notes:
-            y = players[name].play(midi, long, vel, **extra)
+            y = players[name].play(midi, long, vel, **{k: v for k, v in extra.items() if k != 'gain'}) * extra.get('gain', 1.)
             i = max(0, int(at * SR))
             y = y[:len(x) - i]
             x[i:i + len(y)] += y
         x = x[:n]
+        # only the stretch where it plays, with a little room for what the filter rings
+        first, last = (int(min(o[0] for o in notes) * SR), int(max(o[0] + o[2] for o in notes) * SR) + 13 * SR) if notes else (0, 1)
+        first, last = max(0, first - SR // 2), min(n, last)
+        x = x[first:last]
         if name in EQ:
             x = shape(x, EQ[name])
         pan, gain, send = {**STAGE, **stage}[name]
         angle = (pan + 1) * np.pi / 4
         two = np.stack([x * np.cos(angle), x * np.sin(angle)], 1) * gain * 1.41
-        stems[name] = two
-        dry += two
-        wet += two * send
+        stems[name] = (first, two)
+        dry[first:last] += two
+        wet[first:last] += two * send
     out = dry + spread(wet, hall(*room))
     out = shape(out, lambda f: under(f, 32) + bell(f, 280, -1.2, .8) + bell(f, 9000, air, 1.3))
     # the desk: leans on the loud places slowly, then a ceiling

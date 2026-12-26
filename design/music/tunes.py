@@ -459,7 +459,8 @@ def report(which, s, bars, sound, stems):
     edges = [0] + [int((4 + 8 * k) * size * s.eighth * SR) for k in range((bars - 4) // 8 + 1)] + [len(sound)]
     rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-6)
     print('all  ', *(f'{rms(sound[a:b]):5.0f}' for a, b in zip(edges, edges[1:]) if b > a))
-    for name, x in stems.items():
+    for name, (first, x) in stems.items():
+        x = np.pad(x, ((first, len(sound) - first - len(x)), (0, 0)))
         print(f'{name:8s}', *(f'{rms(x[a:b]):5.0f}' if rms(x[a:b]) > -75 else '    .' for a, b in zip(edges, edges[1:]) if b > a))
 
 

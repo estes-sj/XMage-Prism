@@ -220,13 +220,22 @@ function Wounds({ level }: { level: number }) {
   )
 }
 
+/** Counters in the least room: "+6" for six +1/+1, "−2" for two -1/-1, only the number for any other kind. */
+export function shortCounter(name: string, count: number): string {
+  return name === '+1/+1' ? `+${count}` : name === '-1/-1' ? `−${count}` : `${count}`
+}
+
 /** a counter on a card, which pulses for a moment when its number changes */
 function CounterChip({ name, count }: { name: string; count: number }) {
   const flash = useFlash(count, 700)
   return (
     <span className={`counter-chip ${flash ? `pulse ${flash}` : ''}`} title={`${count} ${name} counter${count === 1 ? '' : 's'}`}>
-      {count}
+      <span className="counter-n">{count}</span>
       <small>{name.length > 7 ? name.slice(0, 6) + '…' : name}</small>
+      {/* on a phone's small tile, beside the power and toughness: "+6" for six +1/+1 counters */}
+      <span className="counter-short" aria-hidden="true">
+        {shortCounter(name, count)}
+      </span>
     </span>
   )
 }
