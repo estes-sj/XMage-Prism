@@ -162,7 +162,7 @@ test('the first-time setup can be walked through with the keyboard only', async 
   await login(page, uniqueName('kset'))
   const dialog = page.getByTestId('first-setup')
   await expect(dialog).toBeVisible()
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 9; i++) {
     await tabTo(page, '[data-testid=setup-next]', 'the Next button')
     await focusShows(page, 'the Next button')
     await page.keyboard.press('Enter')

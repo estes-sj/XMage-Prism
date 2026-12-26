@@ -38,15 +38,22 @@ public final class WebGateway {
     // cloudflareinsights: the Web Analytics beacon Cloudflare injects into the page at its edge;
     // MUSIC_URL: the songs of the rooms, fetched in a game and played by the music page
     static final String MUSIC_URL = java.util.Objects.requireNonNullElse(System.getenv("MUSIC_URL"), "").strip().replaceAll("/+$", "");
-    static final String CSP = csp(MUSIC_URL);
+    // TRAILER_URL: the video the sign-in page offers, an MP4; empty for no button
+    static final String TRAILER_URL = java.util.Objects.requireNonNullElse(System.getenv("TRAILER_URL"), "").strip();
+    static final String CSP = csp(MUSIC_URL, TRAILER_URL);
 
-    static String csp(String musicUrl) {
-        // only the site of the address: with a path the browser would allow that one file alone. On this server itself: 'self' is enough
-        java.util.regex.Matcher site = java.util.regex.Pattern.compile("^https?://[\\w.:-]+(?=/|$)").matcher(musicUrl);
-        String music = site.find() ? " " + site.group() : "";
+    /** " https://site" of an address. Only the site: with a path the browser would allow that one file alone. On this server itself: 'self' is enough */
+    private static String site(String url) {
+        java.util.regex.Matcher site = java.util.regex.Pattern.compile("^https?://[\\w.:-]+(?=/|$)").matcher(url);
+        return site.find() ? " " + site.group() : "";
+    }
+
+    static String csp(String musicUrl, String trailerUrl) {
+        String music = site(musicUrl);
+        String trailer = site(trailerUrl);
         return "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
             + "frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            + "connect-src 'self' https://cloudflareinsights.com" + music + "; media-src 'self'" + music + "; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            + "connect-src 'self' https://cloudflareinsights.com" + music + "; media-src 'self'" + music + (trailer.equals(music) ? "" : trailer) + "; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     }
 
     private static Javalin app;
@@ -119,6 +126,7 @@ public final class WebGateway {
                 "remoteCustom", RemoteServers.customAllowed(),
                 "contact", java.util.Objects.requireNonNullElse(System.getenv("SERVER_CONTACT"), ""),
                 "musicUrl", MUSIC_URL,
+                "trailerUrl", TRAILER_URL,
                 "turnstileSiteKey", Turnstile.siteKey())));
         // an invite link: its preview in a chat names the table, a browser goes on to the lobby
         app.get("/join/{id}", ctx -> ctx.html(InvitePage.html(managers, ctx.pathParam("id"), "https://" + ctx.host())));

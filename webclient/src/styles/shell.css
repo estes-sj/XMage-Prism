@@ -1023,111 +1023,120 @@
   }
 }
 
-/* ---------- first-time setup: one framed window, the steps down the side, the box fits each step ---------- */
+/* ---------- the setup: a panel in the place of the side column, the sample table beside it ---------- */
+.setup-live {
+  --setup-w: clamp(340px, 27vw, 440px);
+}
+.setup-live .game.board {
+  /* also with the log folded in a room, which makes the column narrower */
+  --sidebar-w: var(--setup-w) !important;
+}
+/* the panel is over the side column: nothing below it takes the keyboard */
+.setup-live .game > .sidebar {
+  visibility: hidden;
+}
+.setup-live .game .table-wrap {
+  grid-column: 1 !important;
+}
 .lobby.setup {
-  display: grid;
-  place-items: center;
-  padding: 30px;
-  background:
-    radial-gradient(90% 60% at 50% 0%, #241d0e66, #0d0a06ee 80%),
-    var(--lobby-bg) center / cover;
-}
-.setup .sbox {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  width: min(1240px, 100%);
-  min-height: min(520px, 92vh);
-  max-height: calc(100vh - 60px);
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--acc-hi) 24%, transparent);
-  border-radius: 12px;
-  background: #110e09f2;
-  box-shadow: 0 30px 80px #000c;
-  view-transition-name: vt-box;
-}
-.setup .ssteps {
-  grid-row: 1 / -1;
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 130;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 24px 20px;
-  border-right: 1px solid #ffffff12;
-  background: #0b0907aa;
+  width: var(--setup-w);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-left: 1px solid color-mix(in srgb, var(--acc-hi) 30%, transparent);
+  background: #110e09f7;
+  box-shadow: -18px 0 50px #0009;
+  outline: none;
 }
-.setup .ssteps .brand {
-  font: 700 18px var(--display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--acc-hi);
+.setup-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 8px;
 }
-.setup .ssteps .brand span {
-  font-weight: 400;
-  color: var(--text);
+.setup-head > b {
+  flex: 1;
+  white-space: nowrap;
+  color: #efe3c6;
+  font: 700 17px var(--display);
 }
-.setup .ssteps > .small-text {
-  margin: 4px 0 16px;
+.setup-head > b .muted {
+  font: 13px var(--ui);
+}
+.lobby.setup .setup-head .link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #c8bca2;
+  text-decoration: underline;
+}
+.setup-head > button {
+  flex: none;
+  white-space: nowrap;
+}
+.setup-fold {
+  display: none;
+}
+.setup .ssteps {
+  padding: 4px 18px 12px;
+  border-bottom: 1px solid #ffffff12;
 }
 .setup .ssteps ol {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.setup .ssteps li {
+  flex: 1;
+}
 .setup button.sst,
 .setup button.sst.on {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-  font: 500 15px var(--ui);
-  text-align: left;
-}
-.setup button.sst.on {
-  color: var(--text);
-}
-.setup .sst .n {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid #ffffff33;
-  border-radius: 50%;
-  font-size: 12px;
-  transition: background 0.3s, color 0.3s;
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ffffff26;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: #b9ad95;
+  font: 600 13px var(--ui);
 }
-.setup .sst.on .n {
-  border: 0;
-  background: var(--acc-hi);
-  color: #1d1406;
-  font-weight: 700;
-}
-.setup .sst.done .n {
-  border-color: #5fae6f;
+.setup button.sst.done {
+  border-color: #5fae6f88;
   color: #8fd49c;
 }
-.setup .prog {
-  height: 4px;
-  margin: 14px 6px 0;
-  border-radius: 2px;
-  background: #ffffff14;
+.setup button.sst.on {
+  border-color: var(--acc-hi);
+  background: var(--acc-hi);
+  color: #1d1406;
 }
-.setup .prog i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--acc-lo), var(--acc-hi));
-  transition: width 0.5s var(--ease-out);
+.setup-try {
+  display: grid;
+  gap: 8px;
+  padding: 10px 18px;
+  border-top: 1px solid #ffffff12;
+}
+.setup-try .row {
+  gap: 6px;
+}
+.setup-try .row > span {
+  min-width: 58px;
+}
+.setup-skip-note {
+  margin: 0;
+  font-size: 12px;
 }
 /* setup steps: a heading over the content, the way the lobby writes "Your deck", not a legend on a box */
 .lobby.setup .card-panel.setup-wide {
@@ -1186,141 +1195,112 @@
     transform: translateY(-2px) scale(1.12);
   }
 }
-/* how the table will show you, so the first step is not half empty */
-.seat-preview {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: max-content;
-  max-width: 100%;
-  margin-top: 8px;
-  padding: 18px 22px;
-  border: 1px solid #ffffff12;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffffff08, #ffffff03);
-}
-.seat-preview .face {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: #1b1710 center / cover;
-  box-shadow: 0 0 0 2px var(--acc-hi), 0 8px 24px #000a;
-  color: #efe3c6;
-  font: 600 30px var(--display);
-}
-.seat-preview b {
-  display: block;
-  color: #efe3c6;
-  font: 600 24px var(--display);
-}
-.seat-preview small {
-  color: #8f8470;
-  font: 13px var(--ui);
-}
-.seat-preview .life {
-  margin-left: 28px;
-  color: #efe3c6;
-  font: 600 40px/1 var(--display);
-  text-align: center;
-}
-.seat-preview .life small {
-  display: block;
-}
-.setup .ssteps .spacer {
-  flex: 1;
-}
-.setup .ssteps .link {
-  align-self: flex-start;
-  margin-top: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: #a39780;
-  text-decoration: underline;
-}
 .lobby.setup .setup-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 22px;
+  flex: 1;
+  display: block;
   width: auto;
   min-height: 0;
   margin: 0;
-  padding: 24px 28px;
-  overflow: auto;
+  padding: 18px;
+  overflow: hidden auto;
 }
 .setup .scont {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   min-width: 0;
-  view-transition-name: vt-slide;
-}
-.setup .sprev {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 300px;
-  view-transition-name: setup-preview;
 }
 .lobby.setup .setup-foot {
-  grid-column: 2;
   width: auto;
   margin: 0;
-  padding: 14px 28px;
+  padding: 12px 18px;
   border-top: 1px solid #ffffff12;
 }
-@media (max-width: 900px) {
+/* no side column to stand in: a sheet over the lower half, which folds down to its title */
+@media (max-width: 1000px) {
   .lobby.setup {
-    padding: 0;
+    inset: auto 0 0;
+    width: auto;
+    height: min(62dvh, 640px);
+    border-top: 1px solid color-mix(in srgb, var(--acc-hi) 40%, transparent);
+    border-left: 0;
+    border-radius: 14px 14px 0 0;
   }
-  .setup .sbox {
-    grid-template-columns: minmax(0, 1fr);
-    /* steps and footer keep their height, only the body scrolls */
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    max-height: 100dvh;
-    border-radius: 0;
+  .lobby.setup.folded {
+    height: auto;
   }
-  .setup .ssteps {
-    grid-row: auto;
-    padding: 14px 16px;
-    border-right: 0;
-    border-bottom: 1px solid #ffffff12;
-  }
-  .setup .ssteps ol {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-  .setup .ssteps > .small-text,
-  .setup .ssteps .spacer {
+  .lobby.setup.folded > :not(.setup-head) {
     display: none;
   }
-  .setup button.sst {
-    width: auto;
-    white-space: nowrap;
+  .lobby.setup .setup-fold {
+    display: block;
   }
-  .lobby.setup .setup-body {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 18px 16px;
+  .setup-try .row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
-  .setup .sprev {
-    position: static;
-    width: auto;
+  .setup-try .row > * {
+    flex: none;
   }
-  .lobby.setup .setup-foot {
-    grid-column: 1;
-    padding: 12px 16px;
+}
+@media (max-width: 600px) {
+  .setup-head > b .muted {
+    display: none;
+  }
+}
+/* a phone on its side: the panel stands at the edge again, over a third of the table */
+@media (orientation: landscape) and (max-height: 500px) {
+  .setup-head > b .muted {
+    display: none;
+  }
+  .lobby.setup:not(.folded) {
+    inset: 0 0 0 auto;
+    width: min(380px, 52vw);
+    height: auto;
+    border-radius: 0;
+  }
+  .lobby.setup .setup-head,
+  .lobby.setup .ssteps,
+  .lobby.setup .setup-foot,
+  .setup-try {
+    padding-block: 5px;
+  }
+  .setup-try .row:first-child {
+    display: none;
   }
 }
 
-/* under the first-time setup the lobby keeps still: its named parts would be drawn over the setup while it moves */
-:root:has(.lobby.setup) .lobby:not(.setup) :is(.topnav, .lobby-main, .social, .spanel, .pill-hl) {
-  view-transition-name: none !important;
+/* the sign-in page's trailer */
+.trailer-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 9px;
+  padding: 9px 18px 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--acc-hi) 60%, transparent);
+  border-radius: 999px;
+  background: #15120dcc;
+  color: #f1dfae;
+  font: 600 14px var(--ui);
+}
+.trailer-btn:hover {
+  background: #2a2213;
+}
+.trailer-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: var(--acc-hi);
+}
+.trailer .modal.wide {
+  width: min(1180px, 96vw, calc((100dvh - 110px) * 16 / 9));
+  max-width: none;
+}
+.trailer video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: #000;
 }
 
 /* ---------- round 2: the star's count, the players strip, the waiting table, the game settings drawer, the deck shelf ---------- */
@@ -2936,12 +2916,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 .social .chat-log > .chat-line {
   flex: none;
 }
-.seat-preview .life {
-  line-height: 1;
-}
-.seat-preview .life small {
-  margin-top: 6px;
-}
 /* no hollow panel under a short list of tables */
 .page-tables .lp-tables > .card-panel {
   min-height: 0;
@@ -2964,16 +2938,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   .setup .ssteps ol {
     justify-content: space-between;
     overflow: visible;
-  }
-  .setup button.sst {
-    flex: none;
-  }
-  .setup button.sst:not(.on) {
-    font-size: 0;
-    gap: 0;
-  }
-  .setup button.sst.on {
-    padding-right: 12px;
   }
   .setup .avatar-grid {
     grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));

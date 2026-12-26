@@ -158,6 +158,21 @@ function TapLandsCheck() {
   )
 }
 
+/** An opponent's turn that runs by itself. */
+export function AutoPassCheck() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+        <label className="check-row">
+          <input type="checkbox" checked={ui.autoPass} onChange={() => setUi({ autoPass: !ui.autoPass })} data-testid="basics-auto-pass" />
+          <span>
+            Auto-pass their turn
+            <small>Answers Done for you on an opponent’s turn, except where a choice is needed.</small>
+          </span>
+        </label>
+  )
+}
+
 /** The eight settings that change the most, beside a small table that shows them. */
 export function BasicsSection() {
   const ui = useSettings((s) => s.ui)
@@ -180,13 +195,7 @@ export function BasicsSection() {
           <output>{Math.round((ui.sound ? ui.volume : 0) * 100)}%</output>
         </label>
         <TapLandsCheck />
-        <label className="check-row">
-          <input type="checkbox" checked={ui.autoPass} onChange={() => setUi({ autoPass: !ui.autoPass })} data-testid="basics-auto-pass" />
-          <span>
-            Auto-pass their turn
-            <small>Answers Done for you on an opponent’s turn, except where a choice is needed.</small>
-          </span>
-        </label>
+        <AutoPassCheck />
       </div>
       <TablePreview hand />
     </div>
@@ -395,7 +404,87 @@ export function BoardSection() {
   )
 }
 
-/** The colours, the picture behind the table, your avatar and the hand's size. */
+/** Your playmat and your sleeves, and how the cards on them look. */
+export function SeatArtPicks() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <>
+          <div className="pick-field">
+            <span>Playmat</span>
+            <div className="art-grid mats">
+              <button className={`art-opt none ${ui.mat === '' ? 'on' : ''}`} aria-pressed={ui.mat === ''} onClick={() => setUi({ mat: '' })}>
+                none
+              </button>
+              {SEAT_ART.map((a) => (
+                <button key={a.id} className={`art-opt ${ui.mat === a.id ? 'on' : ''}`} aria-pressed={ui.mat === a.id} aria-label={`${a.name} playmat`} title={a.name} onClick={() => setUi({ mat: a.id })} data-testid={`mat-${a.id}`}>
+                  <img src={matUrl(a.id)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="pick-field">
+            <span>Card sleeves</span>
+            <div className="art-grid sleeves">
+              <button className={`art-opt ${ui.sleeve === '' ? 'on' : ''}`} aria-pressed={ui.sleeve === ''} aria-label="The usual card back" title="The usual card back" onClick={() => setUi({ sleeve: '' })}>
+                <span className="card-back" />
+              </button>
+              {SEAT_ART.map((a) => (
+                <button key={a.id} className={`art-opt ${ui.sleeve === a.id ? 'on' : ''}`} aria-pressed={ui.sleeve === a.id} aria-label={`${a.name} sleeves`} title={a.name} onClick={() => setUi({ sleeve: a.id })} data-testid={`sleeve-${a.id}`}>
+                  <img src={sleeveUrl(a.id)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.livingMats} disabled={!ui.animations} onChange={() => setUi({ livingMats: !ui.livingMats })} data-testid="living-mats" />
+            <span>
+              Living playmats
+              <small>Embers rise, light ripples and leaves drift on the mats, slowly, and hold still while a question is open.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.foilCommander} onChange={() => (askForTilt(), setUi({ foilCommander: !ui.foilCommander }))} data-testid="foil-commander" />
+            <span>
+              Your commanders are foil
+              <small>Light runs over them as you move the pointer or tilt the phone. Any other card can be made foil where you pick its printing.{ui.foils.length > 0 && ` Foil now: ${ui.foils.join(', ')}.`}</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.blackBorders} onChange={() => setUi({ blackBorders: !ui.blackBorders })} data-testid="black-borders" />
+            <span>
+              Black borders on old cards
+              <small>White-bordered printings glare on a dark table. Off shows them as they were printed.</small>
+            </span>
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.seasonal} onChange={() => setUi({ seasonal: !ui.seasonal })} data-testid="seasonal" />
+            <span>
+              Seasonal tables
+              <small>Snow on the table’s edge in December, lanterns in October.</small>
+            </span>
+          </label>
+    </>
+  )
+}
+
+/** How your hand sits at the bottom of the table, and how large its cards are. */
+export function HandPicks() {
+  const ui = useSettings((s) => s.ui)
+  const setUi = useSettings((s) => s.setUi)
+  return (
+    <>
+          <HandViewPick />
+          <label className="slider">
+            <span>Hand card size</span>
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
+            <output>{Math.round(ui.handScale * 100)}%</output>
+          </label>
+    </>
+  )
+}
+
+/** The colors, the picture behind the table, your avatar and the hand's size. */
 export function LookSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
@@ -439,74 +528,16 @@ export function LookSection() {
               ))}
             </div>
           </div>
-          <div className="pick-field">
-            <span>Card sleeves</span>
-            <div className="art-grid sleeves">
-              <button className={`art-opt ${ui.sleeve === '' ? 'on' : ''}`} aria-pressed={ui.sleeve === ''} aria-label="The usual card back" title="The usual card back" onClick={() => setUi({ sleeve: '' })}>
-                <span className="card-back" />
-              </button>
-              {SEAT_ART.map((a) => (
-                <button key={a.id} className={`art-opt ${ui.sleeve === a.id ? 'on' : ''}`} aria-pressed={ui.sleeve === a.id} aria-label={`${a.name} sleeves`} title={a.name} onClick={() => setUi({ sleeve: a.id })} data-testid={`sleeve-${a.id}`}>
-                  <img src={sleeveUrl(a.id)} alt="" draggable={false} />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="pick-field">
-            <span>Playmat</span>
-            <div className="art-grid mats">
-              <button className={`art-opt none ${ui.mat === '' ? 'on' : ''}`} aria-pressed={ui.mat === ''} onClick={() => setUi({ mat: '' })}>
-                none
-              </button>
-              {SEAT_ART.map((a) => (
-                <button key={a.id} className={`art-opt ${ui.mat === a.id ? 'on' : ''}`} aria-pressed={ui.mat === a.id} aria-label={`${a.name} playmat`} title={a.name} onClick={() => setUi({ mat: a.id })} data-testid={`mat-${a.id}`}>
-                  <img src={matUrl(a.id)} alt="" draggable={false} />
-                </button>
-              ))}
-            </div>
-          </div>
+          <SeatArtPicks />
           <FramePicker />
           <p className="settings-note">Everyone at the table sees your sleeves, your playmat and your frame, on the flat board and the 3D table.</p>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.livingMats} disabled={!ui.animations} onChange={() => setUi({ livingMats: !ui.livingMats })} data-testid="living-mats" />
-            <span>
-              Living playmats
-              <small>Embers rise, light ripples and leaves drift on the mats, slowly, and hold still while a question is open.</small>
-            </span>
-          </label>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.foilCommander} onChange={() => (askForTilt(), setUi({ foilCommander: !ui.foilCommander }))} data-testid="foil-commander" />
-            <span>
-              Your commanders are foil
-              <small>Light runs over them as you move the pointer or tilt the phone. Any other card can be made foil where you pick its printing.{ui.foils.length > 0 && ` Foil now: ${ui.foils.join(', ')}.`}</small>
-            </span>
-          </label>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.blackBorders} onChange={() => setUi({ blackBorders: !ui.blackBorders })} data-testid="black-borders" />
-            <span>
-              Black borders on old cards
-              <small>White-bordered printings glare on a dark table. Off shows them as they were printed.</small>
-            </span>
-          </label>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.seasonal} onChange={() => setUi({ seasonal: !ui.seasonal })} data-testid="seasonal" />
-            <span>
-              Seasonal tables
-              <small>Snow on the table’s edge in December, lanterns in October.</small>
-            </span>
-          </label>
-          <HandViewPick />
-          <label className="slider">
-            <span>Hand card size</span>
-            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
-            <output>{Math.round(ui.handScale * 100)}%</output>
-          </label>
+          <HandPicks />
     </div>
   )
 }
 
 /** The rings round your portrait: one for each milestone, the ones still closed say how to open them. */
-function FramePicker() {
+export function FramePicker() {
   const chosen = useSettings((s) => s.ui.frame)
   const setUi = useSettings((s) => s.setUi)
   const avatar = useSettings((s) => s.ui.avatar)

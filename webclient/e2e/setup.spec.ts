@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './test'
 import { login, uniqueName } from './helpers'
 
-// The first-time setup opens after sign-in until it is skipped or finished, and Settings can open it again.
+// The setup, a panel beside a sample game: it opens after sign-in until it is skipped or finished, and Settings can open it again.
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem('xmage.setupDone'))
@@ -28,7 +28,7 @@ test('Finish now starts with the graphics that suit the device, here Regular', a
 test('the steps can be walked through to the end', async ({ page }) => {
   await login(page, uniqueName('setup'))
   const dialog = page.getByTestId('first-setup')
-  for (let i = 0; i < 6; i++) await page.getByTestId('setup-next').click()
+  for (let i = 0; i < 8; i++) await page.getByTestId('setup-next').click()
   await expect(dialog.getByText('That is all.')).toBeVisible()
   await page.getByTestId('setup-next').click()
   await expect(dialog).toHaveCount(0)
@@ -41,20 +41,74 @@ test('the setup passes the accessibility checks', async ({ page }) => {
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
 })
 
-test('the Board step turns the choice marks on cards off and on, and its example table shows them', async ({ page }) => {
+test('the Board step turns the choice marks on cards off and on, and the sample table shows it at once', async ({ page }) => {
   await login(page, uniqueName('setup'))
   const dialog = page.getByTestId('first-setup')
-  for (let i = 0; i < 3; i++) await page.getByTestId('setup-next').click()
+  await dialog.getByRole('button', { name: 'Board', exact: true }).click()
   const marks = dialog.getByTestId('choice-marks')
   await expect(marks).toBeChecked()
-  await expect(dialog.getByTestId('setup-mark')).toHaveCount(2)
+  await expect(page.locator('.hl-mark').first()).toBeVisible()
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
   await marks.uncheck()
-  await expect(dialog.getByTestId('setup-mark')).toHaveCount(0)
-  // off holds in a game: lit cards keep their frame and spoken verb, without the corner mark
-  await page.goto('/#/demo/board?noprompt')
-  await expect(page.locator('.hand .card-tile.hl-playable, [data-testid=ph-fan] .hl-playable').first()).toBeVisible()
   await expect(page.locator('.hl-mark')).toHaveCount(0)
+  // off holds in a game: lit cards keep their frame and spoken verb, without the corner mark
+  await expect(page.locator('.hand .card-tile.hl-playable').first()).toBeVisible()
+})
+
+test('the sample table follows the choices: playmat, players and what it shows', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  const dialog = page.getByTestId('first-setup')
+  await dialog.getByRole('button', { name: 'Your seat', exact: true }).click()
+  await dialog.getByTestId('mat-tide').click()
+  await expect(page.locator('.seat.mine[data-mat=tide]')).toBeVisible()
+  await dialog.getByRole('button', { name: '4 players' }).click()
+  await expect(page.locator('.player-panel')).toHaveCount(4)
+  await dialog.getByRole('button', { name: 'Board wipe' }).click()
+  await expect(page.locator('.seat.mine .card-tile', { hasText: 'Baneslayer Angel' }).or(page.locator('.seat.mine [aria-label*="Baneslayer Angel"]'))).toHaveCount(0, { timeout: 8000 })
+  // the table is put back
+  await expect(dialog.getByRole('button', { name: 'Board wipe' })).toBeEnabled({ timeout: 10_000 })
+  await expect(page.locator('.seat.mine[data-mat=tide]')).toBeVisible()
+  await page.getByTestId('setup-skip').click()
+  await expect(page.getByTestId('nav-replays')).toBeVisible()
+  await expect(page.getByTestId('board')).toHaveCount(0)
+})
+
+test('a helper changed in the setup reaches the server when it ends', async ({ page }) => {
+  await login(page, uniqueName('setup'))
+  await page.getByTestId('first-setup').getByRole('button', { name: 'Helpers', exact: true }).click()
+  await page.getByLabel(/Ask before passing with mana/).uncheck()
+  const sent = page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState(): { applyEngineSettings(s: unknown): Promise<void> }; setState(s: unknown): void } }).__xmageStore
+    return new Promise((done) => store.setState({ applyEngineSettings: async (s: unknown) => done(s) }))
+  })
+  await page.getByTestId('setup-skip').click()
+  expect(await sent).toMatchObject({ confirmEmptyManaPool: false })
+})
+
+test('Settings opens the setup again, and the browser’s Back leaves it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.setupDone', '1'))
+  await login(page, uniqueName('setup'))
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('review-setup').click()
+  await expect(page.getByTestId('first-setup')).toBeVisible()
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByTestId('first-setup')).toHaveCount(0)
+  await expect(page.getByTestId('settings-button')).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  test('the panel folds down to show the table, and comes back', async ({ page }) => {
+    await page.goto('/#/setup')
+    await expect(page.getByTestId('setup-next')).toBeInViewport()
+    await page.getByTestId('setup-fold').click()
+    await expect(page.getByTestId('setup-next')).toBeHidden()
+    await expect(page.locator('.game.phone')).toBeVisible()
+    await page.getByTestId('setup-fold').click()
+    await expect(page.getByTestId('setup-next')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
 })
 
 test('the Graphics step says which look suits the device, and the choice is kept', async ({ page }) => {

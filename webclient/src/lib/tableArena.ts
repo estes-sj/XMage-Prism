@@ -12,9 +12,9 @@ export function tableRoom(gameId: string, chosen = 'random'): string | null {
 }
 
 const pick = (highDetail: boolean, own: string, demo: boolean, game: { gameId: string; arena?: string; replay: boolean } | null) =>
-  (highDetail && game && !demo && !game.replay && tableRoom(game.gameId, game.arena)) || own
+  (highDetail && game && (!demo || game.arena) && !game.replay && tableRoom(game.gameId, game.arena)) || own
 
-/** Where this game is played: with High detail in the table's room, else, and in a replay or the demo, where you like. */
+/** Where this game is played: with High detail in the table's room, else, and in a replay or a demo that names no room, where you like. */
 export function useTableArena(): string {
   const own = useSettings((s) => s.ui.arena)
   const highDetail = useSettings((s) => s.ui.highDetail)
