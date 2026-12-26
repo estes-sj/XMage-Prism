@@ -4,7 +4,7 @@ from kit import *
 reset()
 world((0.015, 0.09, 0.17), 0.75)
 r = random.Random(11)
-stone, floor = tex('marble_01', 0.3, (0.62, 0.64, 0.58), rough=0.6), tex('mossy_cobblestone', 0.16, (0.42, 0.5, 0.5), rough=0.5)
+stone, floor = tex('marble_01', 0.3, (0.48, 0.62, 0.64), rough=0.6), tex('mossy_cobblestone', 0.16, (0.3, 0.47, 0.54), rough=0.5)
 sand, rock = tex('coast_sand_01', 0.2, (0.2, 0.42, 0.46), rough=0.9), tex('rock_wall_10', 0.3, (0.42, 0.46, 0.46), bump=1.6)
 gold = plain((0.6, 0.45, 0.17), 0.35, 1)
 SEA = (0.25, 0.9, 1)
