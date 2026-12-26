@@ -62,7 +62,7 @@ export const TIPS: [text: string, when?: When][] = [
   ['The 3D table has toys: dice, a coin, a counter and notes that everyone in the game can see.', (r) => table3d(r) && r.ui.view === '3d'],
 
   // the table with a finger
-  ['Hold a finger on any card to see it large.', touch],
+  ['Hold a finger on any card to see it large. It stays open so you can scroll its text; tap to close it.', touch],
   ['Hold a card in your hand, slide along to read the others, and push one up to play it.', phone],
   ['Swipe left or right on an opponent’s board to see the next opponent.', phone],
   ['With three or more players, pinch the table to see every board at once.', phone],

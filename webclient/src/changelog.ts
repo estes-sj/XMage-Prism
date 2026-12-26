@@ -35,6 +35,8 @@ export const CHANGES: Version[] = [
       feature('The bard in the tavern knows fifteen songs, and plays them in a new order at every visit'),
       feature('Every room has quiet music of its own, three pieces each; The room under Settings, Sound and motion, has its volume'),
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
+      feature('On a phone, a held card stays open: scroll its text to the end, and tap to close it. Its power, toughness and counters now stand on top'),
+      fix('On a phone, counters, the number of a pile and the hourglass no longer cover power and toughness or the name of a card'),
     ],
   },
   {
