@@ -76,7 +76,7 @@ SOFTWARE.
 ----------------------------------------
 The rooms and the bard's music
 
-The sixteen rooms and the songs in the tavern ("The Last Barrel", "Snow on the Old Road", "Lanterns on the Ferry",
+The eighteen rooms and the songs in the tavern ("The Last Barrel", "Snow on the Old Road", "Lanterns on the Ferry",
 "The Goat at the Gate" and "The Empty Chair at Supper") and the music of the other rooms were made for XMage Prism and
 are under its MIT license above. They are built from these works, which their authors gave to the public
 domain with CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). CC0 asks for no credit; we give it

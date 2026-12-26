@@ -537,7 +537,7 @@ function FramePicker() {
 
 /** How much moves on the table: all of it, only what explains the game, or nothing. */
 function MotionPick() {
-  const { animations, calm, highDetail } = useSettings((s) => s.ui)
+  const { animations, calm, highDetail, showFps } = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   const reduced = useReducedMotion()
   const advice = useAdvice()
@@ -555,6 +555,15 @@ function MotionPick() {
       </div>
       <p className="muted small-text">{hints[on]}</p>
       {advice && <p className="small-text" data-testid="detail-advice"><b>Best for this device: {advice.high ? 'High detail' : 'Regular (Full)'}.</b> {advice.why}</p>}
+      {on === 'high' && (
+        <label className="check-row">
+          <input type="checkbox" checked={showFps} onChange={() => setUi({ showFps: !showFps })} data-testid="show-fps" />
+          <span>
+            Show the speed in games
+            <small>Pictures per second and your graphics card, over the board. Above 50 is smooth.</small>
+          </span>
+        </label>
+      )}
     </div>
   )
 }

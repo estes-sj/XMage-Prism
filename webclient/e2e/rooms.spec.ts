@@ -2,6 +2,7 @@ import { expect, test } from './test'
 
 // The flat board in a room lies tilted on its floor (styles/room.css); offline, on the demo board. Without WebGL the room
 // is a still picture, which a machine with no graphics card draws fast enough.
+test.skip(({ isMobile }) => isMobile, 'a phone has its own table, see phones.spec.ts')
 test.beforeEach(({ page }) =>
   page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.getContext as (kind: string, options?: unknown) => RenderingContext | null

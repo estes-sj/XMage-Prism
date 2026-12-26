@@ -78,9 +78,10 @@ mark('pulse', (-1.7, 6.1, -0.2), (1.7, 6.1, -0.2), (1.7, 6.1, 3.4), (-1.7, 6.1, 
 lamp((0, 5.3, 1.4), 170, (0.3, 1, 0.6), 'live', 0.6)
 # ---- the spring
 bpy.ops.mesh.primitive_plane_add(size=1, location=(-7.3, 2.6, -0.16)); bpy.context.object.scale = (4.4, 3.8, 1)
-bpy.context.object.data.materials.append(plain((0.01, 0.05, 0.05), 0.03, glow=(0.005, 0.05, 0.05), k=0.25))
+bpy.context.object.data.materials.append(plain((0.004, 0.022, 0.024), 0.1, glow=(0.004, 0.04, 0.045), k=0.1))
+mark('koi', (-9.1, 1.2, -0.12), (-5.6, 1.2, -0.12), (-5.6, 3.9, -0.12), (-9.1, 3.9, -0.12), speed=0.8)
 mark('water', (-9.0, 1.4, -0.1), (-5.7, 1.4, -0.1), (-5.8, 3.9, -0.1), (-8.9, 3.9, -0.1), color=[0.16, 0.5, 0.42])
-lamp((-7.3, 2.6, 0.5), 30, (0.2, 0.9, 0.8), 'steady', 0.8)
+lamp((-7.3, 4.6, 1.2), 24, (0.2, 0.9, 0.8), 'steady', 0.8)
 # ---- what grows and lies about
 def spot():
     while True:
@@ -136,5 +137,7 @@ def box_of(m):
 
 stones = [box_of(m) for m in live if m['kind'] in ('pulse', 'water')]  # a stone must not bend with the leaves in front of it
 live[:] = [m for m in live if m['kind'] != 'sway' or not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in [box_of(m)] for b in stones)]
+for q in (((4.7, -5.6), (8.6, -5.6), (8.6, 1.6), (4.7, 1.6)), ((-8.6, -5.0), (-4.7, -5.0), (-4.7, 0.6), (-8.6, 0.6))):  # buds that open when life is gained
+    mark('bloom', *((x, y, 0.13) for x, y in q), color=[1.05, 0.55, 0.85])
 mark('stag', (-5.6, 5.0, 0), (5.6, 5.0, 0), (5.6, 5.0, 2.9), (-5.6, 5.0, 2.9), color=[0.35, 1.0, 0.7])
 save('grove', '/w/rooms')

@@ -68,7 +68,7 @@ for x in (-1.75, 1.75):
 W = -S
 glass = night(0.9, 4.5)
 box((W - 0.05, 2.0, 0.9), (0.1, 2.5, 3.6), glass, bevel=0).visible_shadow = False
-_n = __import__('random').Random(4); stars(30, lambda: (W + 0.005, _n.uniform(0.8, 3.2), _n.uniform(1.6, 4.4)), _n); moon((W + 0.005, 2.3, 3.4), 0.3, True)
+_n = __import__('random').Random(4); stars(30, lambda: (W + 0.005, _n.uniform(0.8, 3.2), _n.uniform(1.6, 4.4)), _n, 0.006); moon((W + 0.005, 2.3, 3.4), 0.3, True)
 for y in (0.7, 1.35, 2.0, 2.65, 3.3):
     box((W + 0.02, y, 0.9), (0.12, 0.07, 3.6), iron)
 for z in (0.9, 1.8, 2.7, 3.6, 4.4):
@@ -94,7 +94,7 @@ model('ArmChair_01', (-7.7, -2.6, 0), 1.35, 2.0, tint=(0.3, 0.05, 0.06))
 model('ArmChair_01', (7.9, -3.7, 0), -1.9, 2.0)
 model('gothic_statue', (-8.4, 5.0, 0), 0.7, 2.7)
 model('treasure_chest', (-8.2, -4.4, 0), 1.2, 1.1)
-model('fancy_picture_frame_01', (S - 0.2, -3.2, 2.5), -1.57, 1.7)
+model('fancy_picture_frame_01', (S - 0.32, -3.2, 2.5), -1.57, 1.7)
 candles((S - 0.6, -1.0, 1.42), 0.45, 3, 0.2, gold, 9, 0.24)
 tube((-7.9, 0.2, 0), 0.4, 1.1, oak, top=0.34)
 candles((-7.9, 0.2, 1.1), 0.5, 3, 0.22, gold, 9, 0.24)

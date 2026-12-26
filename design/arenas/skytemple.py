@@ -4,26 +4,51 @@ from kit import *
 reset()
 world((0.18, 0.16, 0.3), 0.55)
 r = random.Random(5)
-white, floor = tex('marble_01', 0.3, (0.75, 0.7, 0.68), rough=0.35), tex('marble_tiles', 0.2, (0.42, 0.38, 0.42), rough=0.24)
+white, floor = tex('marble_01', 0.3, (0.75, 0.7, 0.68), rough=0.35), tex('marble_01', 0.22, (0.5, 0.45, 0.5), rough=0.2, bump=0.4)
 gold, blue = plain((0.8, 0.53, 0.2), 0.26, 1), plain((0.05, 0.08, 0.2), 0.3)
 SUN = (1, 0.62, 0.32)
 B = 5.6
 box((0, -0.8, -0.6), (19.6, 14, 0.6), floor, bevel=0.08)
 for i in range(3):  # steps down into the clouds, at the back
     box((0, B + 0.75 + i * 0.6, -0.75 - i * 0.22), (20 + i, 0.7, 0.6), white, bevel=0.04)
-# the sky: a wall of light far behind, dusk from gold to violet
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 30, 2), rotation=(math.pi / 2 - 0.5, 0, 0)); sky = bpy.context.object; sky.scale = (110, 60, 1)
-m = bpy.data.materials.new('sky'); m.use_nodes = True; t = m.node_tree; t.nodes.clear()
-co, ra, em, out = (t.nodes.new(x) for x in ('ShaderNodeTexCoord', 'ShaderNodeValToRGB', 'ShaderNodeEmission', 'ShaderNodeOutputMaterial'))
-sep, nz, ad = t.nodes.new('ShaderNodeSeparateXYZ'), t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeMath')
-mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (9, 22, 1); nz.inputs['Detail'].default_value = 9; nz.inputs['Scale'].default_value = 1.6
-ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.5
-t.links.new(co.outputs['UV'], sep.inputs[0]); t.links.new(co.outputs['UV'], mp.inputs[0]); t.links.new(mp.outputs[0], nz.inputs[0]); t.links.new(nz.outputs[0], ad.inputs[0]); t.links.new(sep.outputs[1], ad.inputs[2]); t.links.new(ad.outputs[0], ra.inputs[0]); t.links.new(ra.outputs[0], em.inputs[0]); t.links.new(em.outputs[0], out.inputs[0])
-e = ra.color_ramp.elements; e[0].position, e[0].color = 0.42, (0.09, 0.06, 0.16, 1); e[1].position, e[1].color = 1.1, (0.06, 0.06, 0.2, 1)
-for p, c in ((0.55, (0.3, 0.13, 0.2, 1)), (0.64, (0.75, 0.36, 0.2, 1)), (0.72, (0.5, 0.22, 0.24, 1)), (0.86, (0.16, 0.1, 0.26, 1))):
-    x = e.new(p); x.color = c
-em.inputs[1].default_value = 0.42
-sky.data.materials.append(m); sky.visible_shadow = False
+# a sea of clouds: folds of round heaps, gold where the last sun meets them, violet between
+from mathutils import noise
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=440, y_subdivisions=330, size=1, location=(0, 12, 0)); deep = bpy.context.object; deep.scale = (74, 56, 1); bpy.ops.object.transform_apply(location=True, scale=True)
+def heap(x, y):  # round heads on larger round heads, like cauliflower; between them it falls into soft creases
+    q = noise.noise_vector((x * 0.3, y * 0.3, 4)); x += 1.3 * q[0]; y += 1.3 * q[1]
+    h = 1.7 * noise.noise((x * 0.09, y * 0.13, 7))
+    for k, (f, a) in enumerate(((0.17, 2.0), (0.42, 0.85), (0.95, 0.36), (2.1, 0.13))):
+        d = noise.voronoi((x * f + 9 * k, y * f * 1.15, 3.1 * k))[0]; h += a * (math.sqrt(max(0, 1 - 0.8 * d[0] ** 2)) - 0.6)
+    return h
+for v in deep.data.vertices:
+    v.co.z = -4.4 + heap(v.co.x, v.co.y) * 1.05 + max(0, v.co.y - 16) * 0.05
+puff = plain((0.86, 0.8, 0.8), 1, glow=(0.34, 0.2, 0.36), k=0.14); deep.data.materials.append(puff); bpy.ops.object.shade_smooth()
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 42, 2), rotation=(math.pi / 2 - 0.5, 0, 0)); far = bpy.context.object; far.scale = (120, 60, 1); far.visible_shadow = False
+far.data.materials.append(sky([(0.36, (0.1, 0.06, 0.22)), (0.5, (0.42, 0.16, 0.24)), (0.66, (0.8, 0.38, 0.2))], 0.16, 0.8, (1, 1, 3)))
+
+
+def island(x, y, z, k, house):
+    """a rock that floats, grass on its head, a small temple or a tree, and water that falls off its edge"""
+    turf = plain((0.12, 0.24, 0.06), 0.95)
+    for i in range(6):
+        a, d = i * 1.05 + x, 0.0 if i == 0 else 0.5 * k
+        tube((x + d * math.cos(a), y + d * math.sin(a), z), 0.1 * k, (1.5 if i == 0 else 0.9) * k, cliff, top=(0.85 if i == 0 else 0.55) * k, n=9)
+        for p in bpy.context.object.data.polygons:
+            p.use_smooth = False
+        ball((x + d * math.cos(a), y + d * math.sin(a), z + (1.5 if i == 0 else 0.9) * k - 0.02), (0.84 if i == 0 else 0.54) * k, turf, 0.22)
+    top = z + 1.62 * k
+    if house:
+        tube((x, y, top), 0.56 * k, 0.08 * k, white, n=24)
+        for i in range(8):
+            a = i * math.pi / 4 + 0.2; tube((x + 0.45 * k * math.cos(a), y + 0.45 * k * math.sin(a), top + 0.07 * k), 0.055 * k, 0.75 * k, white, n=10)
+        tube((x, y, top + 0.8 * k), 0.56 * k, 0.1 * k, white, n=24); ball((x, y, top + 0.88 * k), 0.47 * k, gold, 0.75)
+    else:
+        model('quiver_tree_01', (x, y, top - 0.05), x, height=1.3 * k, tint=(0.9, 0.8, 0.7))
+    pipe([(x + 0.72 * k, y - 0.42 * k, z + 1.42 * k), (x + 0.86 * k, y - 0.5 * k, z + 1.2 * k), (x + 0.9 * k, y - 0.52 * k, z - 1.4 * k)], 0.045 * k, plain((0.75, 0.82, 0.95), 0.2, glow=(0.6, 0.6, 0.9), k=0.25))
+
+
+cliff = tex('rock_wall_10', 0.4, (0.62, 0.5, 0.5), bump=1.5)
+island(-2.9, 10.6, -2.9, 1.15, True); island(3.3, 12.6, -3.2, 1.0, False); island(-11.6, 9.8, -3.0, 1.1, False); island(11.8, 5.2, -3.4, 1.05, True); island(-12.6, 0.4, -3.6, 0.9, True)
 
 
 def column(x, y, h=5.2, broken=None):

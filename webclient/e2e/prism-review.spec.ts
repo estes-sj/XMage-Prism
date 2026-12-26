@@ -209,7 +209,7 @@ test('E1: Esc while the circle waits for the commanders skips it at once, answer
   expect(await goneNextFrame(page)).toBe(true)
   await expect(page.getByTestId('board')).toBeVisible()
   // the opening question (who starts, or the mulligan when the computer chose) is still asked: Esc did not answer it
-  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep', exact: true })).first()).toBeVisible({ timeout: 30_000 })
   await openingQuestions(page)
   await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
   await page.waitForTimeout(1500)
@@ -224,7 +224,7 @@ test('E1: a click while the circle plays skips it at once and deals once; the ci
   await page.mouse.click(400, 400)
   expect(await goneNextFrame(page)).toBe(true)
   // the click answered nothing underneath: who starts, or the mulligan when the computer won the toss, is still asked
-  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.player-panel.hl-target').or(page.getByRole('button', { name: 'Keep', exact: true })).first()).toBeVisible({ timeout: 30_000 })
   await openingQuestions(page)
   await expect.poll(() => deals(page), { timeout: 15_000 }).toBe(1)
   await page.waitForTimeout(2000)
@@ -249,7 +249,7 @@ test('E2: a player you can choose is one named button beside the zone buttons, w
   await page.getByTestId('create-table').click()
   // the computer may choose who starts; play games until the question is ours
   const mine = page.locator('.player-panel.mine.hl-target')
-  await expect(mine.or(page.getByRole('button', { name: 'Keep' })).first()).toBeVisible({ timeout: 90_000 })
+  await expect(mine.or(page.getByRole('button', { name: 'Keep', exact: true })).first()).toBeVisible({ timeout: 90_000 })
   test.skip(!(await mine.count()), 'the computer chose who starts this time')
   const { default: AxeBuilder } = await import('@axe-core/playwright')
   const axe = await new AxeBuilder({ page }).include('.player-panel').withRules(['nested-interactive']).analyze()
@@ -263,7 +263,7 @@ test('E2: a player you can choose is one named button beside the zone buttons, w
   await expect(mine).toHaveClass(/hl-target/)
   // choosing the player sends one answer: the question moves on to the mulligan
   await mine.getByRole('button', { name: 'Choose yourself' }).press('Enter')
-  await expect(page.getByRole('button', { name: 'Keep' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Keep', exact: true })).toBeVisible({ timeout: 30_000 })
 })
 
 test('E3: the hand card the keyboard is on rises above its neighbours and shows its name, pointer or not', async ({ page }) => {
@@ -297,7 +297,7 @@ test('E3: the hand card the keyboard is on rises above its neighbours and shows 
 test('E3: on a phone the hand is one stop for the keyboard, and Enter opens it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#/demo/board')
-  await page.getByTestId('ph-fan').focus()
+  await page.getByRole('button', { name: /^Show your hand/ }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('hand-window')).toBeVisible()
 })

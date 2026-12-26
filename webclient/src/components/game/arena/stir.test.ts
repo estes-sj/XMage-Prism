@@ -46,3 +46,12 @@ test('a spell lights the crystals of its colors only', () => {
   expect(r).toBe(u)
   expect(stirNow(83000).spell).toEqual([0, 0, 0, 0, 0])
 })
+
+test('life gained warms the room for a moment, but not over the color of a commander', () => {
+  stirred('life up', 90000)
+  expect(stirNow(91000).wash[0]).toBeGreaterThan(0.3)
+  expect(stirNow(92000).wash).toEqual([0, 0, 0])
+  washed([0, 0, 1], 95000, 4000)
+  stirred('life up', 96000)
+  expect(stirNow(97000).wash).toEqual([0, 0, 1])
+})

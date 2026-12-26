@@ -82,6 +82,16 @@
   --edge: #744c28;
   --edge-hi: #eab062;
 }
+.in-room[data-room='colosseum'] {
+  --glass: #160e08b8;
+  --edge: #86582c;
+  --edge-hi: #f6c274;
+}
+.in-room[data-room='shrine'] {
+  --glass: #100a12b8;
+  --edge: #7a2f28;
+  --edge-hi: #f3a08c;
+}
 .in-room[data-room='galleon'] {
   --glass: #080d14b8;
   --edge: #6e5030;
@@ -104,7 +114,9 @@
 }
 :is(.in-room, .in-flat) .dock {
   border: 0;
-  background: linear-gradient(#0000, var(--glass) 45%);
+  /* drawn on past the side column to the edge of the window, so the strip has no end in the middle of the floor */
+  background: none;
+  border-image: linear-gradient(#0000, var(--glass) 45%) 0 fill / 0 / 0 100vw 0 0;
 }
 :is(.in-room, .in-flat) .sidebar {
   border: 0;
@@ -135,6 +147,10 @@
 }
 :is(.in-room, .in-flat) .sidebar .log-panel.folded {
   margin-top: auto;
+}
+/* over the strip of the hand, which runs on below it */
+:is(.in-room, .in-flat):not(.phone) .sidebar:has(.log-panel.folded) {
+  z-index: 1;
 }
 /* with the log folded the column is only for the stack: more of the width goes to the board */
 :is(.in-room, .in-flat):has(.log-panel.folded) {
@@ -470,7 +486,7 @@ html:has(.in-room) :is(body, #root) {
   display: none;
 }
 :is(.in-room, .in-flat) .zone-piles .pile {
-  width: 64px;
+  width: 70px;
 }
 :is(.in-room, .in-flat) .zone-piles .pile-name {
   width: 100%;
@@ -479,7 +495,7 @@ html:has(.in-room) :is(body, #root) {
   border-radius: 6px;
   background: linear-gradient(#2a2420, #120f0d);
   color: color-mix(in srgb, var(--edge-hi) 45%, #fff);
-  font: 700 10.5px/1.15 'Xm Display', serif;
+  font: 700 9.5px/1.25 'Xm Display', serif;
 }
 :is(.in-room, .in-flat) .zone-piles .pile-name b {
   color: #fff;
@@ -523,6 +539,7 @@ html:has(.in-room) :is(body, #root) {
   display: none;
 }
 :is(.in-room, .in-flat):not(.phone) .log-panel.folded {
+  display: flex;
   flex-direction: column-reverse;
   border-color: #0000;
   background: none;
@@ -624,6 +641,6 @@ html:has(.in-room) :is(body, #root) {
   background: #0a0b0dd0;
   mask-image: none;
 }
-.in-room.hand3d .log-panel.folded .log-lines:not(:has(.log-line, .chat-line)) {
+:is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-lines:not(:has(.log-line, .chat-line)) {
   display: none;
 }

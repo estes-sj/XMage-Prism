@@ -12,6 +12,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import kit
 
+kit.WHOLE = True
 OUT, SIZE, SAMPLES = os.environ.get('OUT', '/w/real'), int(os.environ.get('ATLAS', '3072')), int(os.environ.get('SAMPLES', '16'))
 FRONT, REACH = -7.4, 13.5  # the room ends here toward the seat, and the client sets its mirror image behind it
 t0 = time.time()
@@ -49,7 +50,7 @@ def flat(o, dg):
     diag = math.dist([min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)])
     m.calc_loop_triangles()
     have = len(m.loop_triangles)
-    return n, have, min(have, 240000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
+    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
 
 
 BUDGET = 230000  # triangles a room may have beside its coins and fur
@@ -127,6 +128,7 @@ def save(name, out, gain=1.0):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     glow = {o.name for o in kit.lamps['live'] if o.type != 'LIGHT'}
+    steady = [o for o in kit.lamps['steady'] if o.type == 'LIGHT']  # a glowing thing is joined with the rest below
     old = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
     new = thin([n for n in (flat(o, dg) for o in old) if n])
     say(len(old), 'objects')
@@ -174,6 +176,11 @@ def save(name, out, gain=1.0):
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
+    share(m)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.0004)
+    bpy.ops.object.mode_set(mode='OBJECT')
     say('unwrapped')
     c = s.cycles
     s.render.engine = 'CYCLES'
@@ -189,10 +196,10 @@ def save(name, out, gain=1.0):
         p = next((q for q in x.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None) if x and x.node_tree else None
         if p:
             glowing[x.name] = p.inputs['Emission Strength'].default_value
-    lit = {'steady': [o for o in kit.lamps['steady'] if o.name in bpy.data.objects], 'live': []}
+    lit = {'steady': steady, 'live': []}
     lit['live'] = [o for o in bpy.data.objects if o.type == 'LIGHT' and o not in lit['steady']]
 
-    def bake(group):
+    def bake(group, color=False):
         i = bpy.data.images.new(group, SIZE, SIZE, float_buffer=True)
         for x in m.materials:
             t = x.node_tree.nodes.new('ShaderNodeTexImage')
@@ -201,19 +208,26 @@ def save(name, out, gain=1.0):
                 q.select = False
             t.select = True
             x.node_tree.nodes.active = t
-        for k, os_ in lit.items():
-            for o in os_:
-                o.hide_render = k != group
-        bg.default_value = light if group == 'steady' else 0
-        bpy.ops.object.bake(type='COMBINED', use_clear=True)
+        if color:
+            c.samples = 4
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_clear=True)
+            c.samples = SAMPLES
+        else:
+            for k, os_ in lit.items():
+                for o in os_:
+                    o.hide_render = k != group
+            bg.default_value = light if group == 'steady' else 0
+            bpy.ops.object.bake(type='COMBINED', use_clear=True)
         a = np.empty(SIZE * SIZE * 4, np.float32)
         i.pixels.foreach_get(a)
-        return a.reshape(SIZE, SIZE, 4)[::-1, :, :3] * gain
+        bpy.data.images.remove(i)
+        return a.reshape(SIZE, SIZE, 4)[::-1, :, :3] * (1 if color else gain)
 
     from PIL import Image
     os.makedirs(out_dir := OUT, exist_ok=True)
+    paint = bake('color', True) + 0.03
     for f, group in (('3a', 'steady'), ('3b', 'live')):
-        a = clean(bake(group))
+        a = clean(bake(group) / paint) * paint  # only the light has grain; the stone keeps its detail
         Image.fromarray((np.clip((np.clip(a, 0, 4) / 4) ** (1 / 2.2), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out_dir}/{name}-{f}.webp', quality=82, method=5)
         say('baked', group)
     m.calc_loop_triangles()
@@ -236,6 +250,21 @@ def save(name, out, gain=1.0):
         q = np.round((co - lo) / size * 65535).astype('<u2'); f.write(q.tobytes()); f.write(b'\0' * (-q.nbytes % 4))
         f.write(np.array(at, '<u2').tobytes()); f.write(np.array(idx, '<u4').tobytes())
     say(name, 'saved', len(co), 'corners', len(idx) // 3, 'faces')
+
+
+def share(m):
+    """more of the picture for the floor the cards lie on, less for what is far off or behind the seat"""
+    from bpy_extras.mesh_utils import mesh_linked_uv_islands
+    uv = m.uv_layers['bake'].data
+    for island in mesh_linked_uv_islands(m):
+        faces = [m.polygons[i] for i in island]
+        all_ = sum(f.area for f in faces) or 1
+        x, y, z = (sum(f.center[k] * f.area for f in faces) / all_ for k in range(3))
+        up = sum(f.normal.z * f.area for f in faces) / all_
+        k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.7 if y < -8 or y > 9 or z > 7 else 1
+        for f in faces:
+            for l in f.loop_indices:
+                uv[l].uv = uv[l].uv * k
 
 
 def clean(a):

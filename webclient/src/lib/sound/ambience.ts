@@ -2,6 +2,8 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
+import { onWake } from '../../components/game/arena/stir'
+import { playAnswer } from './answers'
 import { songAt, songTitle, songUrl } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
@@ -29,6 +31,8 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
   tavern: { fire: 0.8 },
   sanctum: { deep: 0.4, wind: 0.35 },
   galleon: { water: 0.6, wind: 0.4 },
+  shrine: { water: 0.35, wind: 0.25 },
+  colosseum: { wind: 0.3 },
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22
@@ -207,7 +211,12 @@ export function useAmbience() {
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
     document.addEventListener('visibilitychange', look)
+    const deaf = onWake(() => {
+      const room = document.hidden ? null : heardRoom()
+      if (room) playAnswer(room)
+    })
     return () => {
+      deaf()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
       play(null)

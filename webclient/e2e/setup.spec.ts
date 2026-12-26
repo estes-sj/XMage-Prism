@@ -53,7 +53,7 @@ test('the Board step turns the choice marks on cards off and on, and its example
   await expect(dialog.getByTestId('setup-mark')).toHaveCount(0)
   // off holds in a game: lit cards keep their frame and spoken verb, without the corner mark
   await page.goto('/#/demo/board?noprompt')
-  await expect(page.locator('.hand .card-tile.hl-playable').first()).toBeVisible()
+  await expect(page.locator('.hand .card-tile.hl-playable, [data-testid=ph-fan] .hl-playable').first()).toBeVisible()
   await expect(page.locator('.hl-mark')).toHaveCount(0)
 })
 

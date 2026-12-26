@@ -166,6 +166,27 @@ const LOOKS = {
     float fade = ss(0., .12, min(u.x, 1. - u.x)) * ss(0., .1, min(u.y, 1. - u.y)); m *= fade; al = m * (worm ? .74 : .5);
     if (worm) { vec2 e = vec2(x - .065, abs(y) - .032) * vec2(L, 1.); c = col * (exp(-dot(e, e) * 9000.) * 3. + .3 * exp(-dot(e, e) * 500.)) * (1. + omen.x) * fade; float dots = ss(.4, .5, fract(x * 26.)) * exp(-pow((abs(y) - W * .6) * 160., 2.)) * ss(.1, .2, x) * ss(1., .8, x); c += col * dots * (.3 + .5 * omen.x) * fade; c += col * .1 * exp(-abs(abs(y) - W) * 60.) * ss(-.03, .05, x) * ss(1.05, .8, x) * fade; }
 `,
+  bloom: `// buds of light in the grass; they open when life is gained or a green spell is cast
+    vec2 p = vec2(u.x * s.z, u.y) * 6.5, i = floor(p); float open = clamp(ss(.05, .22, wash.r - wash.b) + spell[4], 0., 1.), edge = ss(1., .75, length(u - .5) * 2.);
+    for (float a = -1.; a < 2.; a++) for (float b = -1.; b < 2.; b++) { vec2 n = i + vec2(a, b); float h = h1(n + r * 57.), g = h1(n + 9. + r * 31.); if (h < .52) continue;
+      vec2 q = p - n - .5 - (vec2(g, h1(n + 23.)) - .5) * .8; float R = (.1 + .13 * g) * (.42 + .1 * sin(t * .8 + h * 40.) + (.75 + .5 * g) * ss(g * .4, .6 + g * .4, open)), l = length(q) / R; if (l > 3.) continue;
+      float w = abs(cos((atan(q.y, q.x) + g * 6. + .15 * sin(t * .5 + g * 9.)) * 2.5)), petal = ss(.5 + .5 * w + .07, .5 + .5 * w - .07, l), heart = ss(.3, .2, l); vec3 k = mix(vec3(.75, .85, 1.1), col, h1(n + 5.));
+      vec3 o1 = mix(k * (.35 + .5 * l), vec3(1.3, .95, .35), heart) * (.4 + .75 * open); c = mix(c, o1 * edge, petal); al = max(al, .92 * petal * edge); c += k * .1 * exp(-l * 1.6) * edge * (.3 + 1.2 * open); }
+`,
+  koi: `// carp that glide under the water, white with red and black, each on its own round
+    float x = (u.x - .5) * s.z, y = .5 - u.y; float edge = ss(1., .8, length(vec2(u.x - .5, u.y - .5) * 2.)); if (edge <= 0.) discard;
+    for (float i = 0.; i < 4.; i++) { float a = h1(vec2(i, 3. + r)), b = h1(vec2(i, 11. + r)), way = a < .5 ? -1. : 1., q = way * (t * (.1 + .07 * b) * s.w + omen.x * .4) + i * 1.57, ra = .16 + .17 * b; vec2 R = vec2(ra * s.z, ra * .95), m = vec2(cos(q) * R.x, sin(q) * R.y) + vec2(.06 * sin(q * 2. + i), .05 * cos(q * 3.));
+      vec2 d = normalize(vec2(-sin(q) * R.x, cos(q) * R.y) * way), e = vec2(x, y) - m; float L = .16 + .06 * a; e = vec2(dot(e, d), dot(e, vec2(-d.y, d.x))) / L; if (abs(e.x) > 1.5 || abs(e.y) > .8) continue;
+      float v = .5 - e.x * .5, wag = .16 * sin(v * 4.6 - t * (4. + 2. * a) + i) * v * v; e.y -= wag; float W = .23 * pow(max(0., sin(3.14159 * pow(clamp(v, 0., 1.), .72))), .8) + .012, body = ss(W + .05, W - .03, abs(e.y)) * step(-1.02, e.x) * step(e.x, 1.);
+      float tl = clamp((v - .92) / .32, 0., 1.), tail = step(.92, v) * ss(1., .85, tl) * ss(.03 + .3 * tl + .05, .03 + .3 * tl - .02, abs(e.y)) * (.35 + .65 * ss(.02, .2, abs(e.y))), f = v - .36 - .7 * (abs(e.y) - W), fin = ss(.11, .05, abs(f)) * ss(W + .26, W + .1, abs(e.y)) * step(W - .03, abs(e.y));
+      float n = ns(e * vec2(2.3, 3.4) + i * 9.); vec3 k = mix(vec3(.9, .84, .76), vec3(.95, .2, .03), ss(.46, .54, n)); k = mix(k, vec3(.03, .03, .05), ss(.68, .74, ns(e * 3.6 + i * 5.)) * step(.4, b)); if (i > 2.5) k = vec3(1., .5, .08); k *= .62 + .5 * ss(W, 0., abs(e.y));
+      float g = max(body, .55 * max(tail, fin)) * edge; c = mix(c, k * .62, g); al = max(al, g * .86); }
+`,
+  petals: `// a few cherry petals that sail down; the wind takes more of them after a great hit
+    for (float i = 0.; i < 3.; i++) { float z = 3.4 + 1.5 * i, gust = .35 + 1.5 * omen.x; vec2 q = vec2(u.x * s.z * z + t * gust * (.5 + .2 * i) + .5 * sin(t * .6 + u.y * 3. + i * 2.), u.y * z - t * (.3 + .07 * i) * s.w), g = floor(q); float a = h1(g + 17. * i); if (a < .8 - .3 * omen.x) continue;
+      vec2 f = fract(q) - vec2(.3 + .4 * h1(g + 3.), .3 + .4 * h1(g + 8.)); float w = t * (1. + a) + a * 40.; f = mat2(cos(w), sin(w), -sin(w), cos(w)) * f; f.y /= .35 + .5 * abs(sin(w * 1.3)); vec2 e = f / .12; float v = clamp(e.x * .5 + .5, 0., 1.), wide = 1.25 * pow(v, .7) * sqrt(1. - v), m = ss(wide, wide - .14, abs(e.y)) * ss(.96 - .2 * ss(.2, .0, abs(e.y)), .9 - .2 * ss(.2, .0, abs(e.y)), v) * step(.01, v) * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .08, u.y) * ss(1., .85, u.y);
+      c = mix(c, mix(vec3(.85, .3, .45), vec3(1., .66, .74), v) * (.4 + .35 * abs(sin(w * 1.3))), m); al = max(al, m * .9); }
+`,
   beast: `// the shadow of a dragon that circles overhead
     float w = t * .042 * s.w + r, f = fract(w), a = floor(w), an = (h1(vec2(a, 3.)) - .5) * .9 + (h1(vec2(a, 7.)) < .5 ? 0. : 3.14159); if (f > .5) discard; vec2 p = vec2((u.x - .5) * s.z, .5 - u.y), d = vec2(cos(an), sin(an)); p = vec2(dot(p, d), dot(p, vec2(-d.y, d.x))); p.x -= mix(-1.5, 1.5, f * 2.); p.y -= .1 * sin(p.x * 1.5 + a); p /= .62;
     float beat = sin(t * 2.6), v = abs(p.y) / (.92 + .14 * beat), lead = .2 + .16 * sin(min(v, 1.) * 2.2) - .34 * v * v, rib = abs(sin(v * 9.6)), trail = -.3 + .2 * v + .2 * rib * ss(.1, .3, v); float blur = .035;
@@ -199,12 +220,12 @@ const LOOKS = {
 `,
   ship: `// an airship that drifts through the clouds
     float f = fract(t * .0085 * s.w + r); vec2 p = vec2((u.x - .5) * s.z, .5 - u.y) - vec2(mix(-.5, .5, f) * (s.z + 1.6), .05 * sin(t * .3)); p /= .42; float tilt = .03 * sin(t * .23); p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * p;
-    vec2 e = (p - vec2(0., .32)) / vec2(1.02, .36); float l = length(e), hull = ss(1.02, .98, l), z = sqrt(max(0., 1. - l * l)), rib = .5 + .5 * cos(asin(clamp(e.y / max(.05, sqrt(max(.0, 1. - e.x * e.x))), -1., 1.)) * 9.), hoop = ss(.02, .0, abs(fract(p.x * 3.) - .5) - .47);
-    vec3 b = vec3(1.15, .66, .5) * (.62 + 1.0 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
+    vec2 e = (p - vec2(0., .32)) / vec2(1.02, .36); float l = length(e), hull = ss(1.02, .98, l), z = sqrt(max(0., 1. - l * l)), rib = .5 + .5 * cos(asin(clamp(e.y / max(.05, sqrt(max(.0, 1. - e.x * e.x))), -1., 1.)) * 9.), hoop = ss(.45, .48, abs(fract(p.x * 3.) - .5));
+    vec3 b = vec3(.8, .4, .32) * (.6 + 1.0 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
     vec2 v = vec2(-p.x - .86, abs(p.y - .32)); float fin = ss(.0, .03, v.x) * ss(.36, .33, v.x) * ss(.12 + v.x * .85, .09 + v.x * .85, v.y) * (1. - hull); c += vec3(.62, .2, .18) * fin; al = max(al, fin);
     vec2 g = p - vec2(.05, -.27); float keel = ss(.46, .44, abs(g.x) + .5 * max(0., -g.y)) * ss(.1, .085, abs(g.y)); c = mix(c, vec3(.26, .13, .08) * (1. + ss(-.02, .09, g.y)), keel); al = max(al, keel); float win = ss(.035, .025, abs(fract(g.x * 7.) - .5) * .14) * ss(.03, .02, abs(g.y - .02)) * keel * step(abs(g.x), .38); c += vec3(2.2, 1.2, .4) * win;
     float rope = ss(.012, .0, abs(abs(p.x - .05) - (.36 + .18 * (p.y + .17) / .2))) * step(-.18, p.y) * step(p.y, .06); c = mix(c, vec3(.06, .04, .04), rope * (1. - hull)); al = max(al, rope * .8); vec2 h = p - vec2(-.52, -.27); float prop = ss(.17, .15, abs(h.y)) * ss(.03, .01, abs(h.x)) * (.35 + .3 * sin(t * 31.)); c = mix(c, vec3(.3, .2, .12), prop); al = max(al, prop);
-    float mist = ss(.42, .75, fbm(vec2(u.x * s.z * 1.3 - t * .02, u.y * 3.) + 4.)), rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .06, min(u.y, 1. - u.y)); c *= (1. - .85 * mist) * rim; al *= (1. - .85 * mist) * rim;
+    float mist = ss(.42, .75, fbm(vec2(u.x * s.z * 1.3 - t * .02, u.y * 3.) + 4.)), rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .06, min(u.y, 1. - u.y)); c *= (1. - .5 * mist) * rim; al *= (1. - .5 * mist) * rim;
 `,
   steam: `// a valve lets go: steam shoots up and rolls away; all of them after a great hit
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float w = t * .11 * s.w + r * 7., f = fract(w) / .34, k = max(step(f, 1.) * step(.35, h1(vec2(floor(w), r))) * ss(0., .08, f) * ss(1., .55, f), omen.x), head = max(min(1.2, f * 2.6), omen.x * 1.2);

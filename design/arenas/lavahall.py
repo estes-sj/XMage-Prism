@@ -27,11 +27,11 @@ for k in (-1, 1):
     for i in range(16):
         y = -7 + i * 0.85
         box((k * 6.55, y, -0.6), (0.5, 0.8, 0.74 + 0.05 * r.random()), brick, turn=r.uniform(-0.03, 0.03), bevel=0.05)
-    for i in range(40):
-        y = r.uniform(-7.5, 6)
-        x = k * r.uniform(9.3, 11.5)
-        o = ball((x, y, -0.4 + (abs(x) - 9.3) * 1.1), r.uniform(0.5, 1.15), rock, r.uniform(0.6, 1.1))
-        d = o.modifiers.new('n', 'DISPLACE'); t = bpy.data.textures.new('t', 'CLOUDS'); t.noise_scale = 0.6; d.texture, d.strength, d.texture_coords = t, 0.7, 'GLOBAL'
+    # the mountain itself behind the lava, split and sharp
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=70, y_subdivisions=200, size=1, location=(k * 11.4, -0.8, 0)); g = bpy.context.object; g.scale = (5, 15, 1); bpy.ops.object.transform_apply(scale=True)
+    for v in g.data.vertices:
+        d = abs(v.co.x) - 9.0 + 0.35 * math.sin(v.co.y * 1.3 + k); v.co.z = -1.3 + min(1, max(0, d) * 3) * (1.15 + 1.05 * max(0, d) + 0.75 * crag(v.co.x, v.co.y + 40)) - 0.4 * (d < 0)
+    g.data.materials.append(rock)
     # bridges of iron over the channel
     for y in (2.9, -4.2):
         box((k * 7.9, y, -0.02), (3.1, 1.0, 0.08), iron); [pipe([(k * 7.9 - 1.5, y + d, 0.45), (k * 7.9 + 1.5, y + d, 0.45)], 0.04, bronze) for d in (-0.5, 0.5)]

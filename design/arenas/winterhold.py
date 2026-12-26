@@ -61,8 +61,8 @@ box((-4.75, 4.3, 0), (2.9, 1.9, 0.05), plain((0.085, 0.014, 0.014), 0.95), turn=
 with placed((-4.75, 4.35, 0.04), (0, 0, 0.12), 1.35):
     wolf()
 mark('nap', (-4.75, 4.35, 0.04), (-4.75, 4.35, 1.05), (-3.7, 4.35, 0.04)); lamp((-5.6, 3.0, 1.9), 30, (1, 0.7, 0.42), 'live', 0.4)
-# ---- the floor: a runner of wool with a border of iron, a star of eight points let into the stone
-box((0, -0.6, 0.0), (11.4, 7.6, 0.03), grey, bevel=0.01)
+# ---- the floor: a runner of wool with a border of iron, a star of eight points in its middle
+box((0, -0.6, 0.0), (11.4, 7.6, 0.03), tex('quatrefoil_jacquard_fabric', 0.4, (0.11, 0.19, 0.4), rough=1), bevel=0.01)
 for w, h in ((11.1, 7.3), (10.8, 7.0)):
     pipe([(-w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 - h / 2, 0.035)], 0.02, plain((0.55, 0.58, 0.64), 0.35, 1))
 silver = plain((0.55, 0.58, 0.64), 0.35, 1)
@@ -77,16 +77,26 @@ for e in (-1, 1):
     for i in range(76):
         y = -4.35 + i * 0.1
         pipe([(e * 5.68, y, 0.02), (e * r.uniform(5.86, 5.95), y + r.uniform(-0.03, 0.03), 0.012)], 0.014, wool[0])
-ring((0, -0.6, 0.035), 2.9, 0.035, silver); ring((0, -0.6, 0.035), 1.0, 0.03, silver)
-for i in range(8):
-    a, n = i * math.pi / 4, 2.75 if i % 2 == 0 else 2.0
-    f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) - 0.6 + w * math.cos(a), 0.035)
-    pipe([f(1.05, 0.28), f(n, 0), f(1.05, -0.28)], 0.022, silver)
+# the star of the house, woven in: every ray has a light and a dark side, long rays over short ones, in a band of lozenges
+light, dim, deep, amber = (plain(c, 1) for c in ((0.46, 0.43, 0.38), (0.17, 0.17, 0.2), (0.035, 0.05, 0.1), (0.5, 0.27, 0.08)))
+def patch(points, mat, z):  # a flat piece of wool
+    g = bpy.data.meshes.new('wool'); g.from_pydata([(x, y - 0.6, z) for x, y in points], [], [tuple(range(len(points)))]); g.materials.append(mat)
+    o = bpy.data.objects.new('wool', g); bpy.context.scene.collection.objects.link(o)
+polar = lambda q, a: (q * math.cos(a), q * math.sin(a))
+patch([polar(3.05, i * math.pi / 48) for i in range(96)], deep, 0.032)
+for long, wide, turn, z, m in ((1.75, 0.5, math.pi / 8, 0.0335, (amber, dim)), (2.0, 0.55, math.pi / 4, 0.035, (light, dim)), (2.72, 0.66, 0, 0.0365, (light, dim))):
+    for i in range(4 if turn != math.pi / 8 else 8):
+        a = turn + i * (math.pi / 2 if turn != math.pi / 8 else math.pi / 4); h = math.pi / (4 if turn != math.pi / 8 else 8)
+        for k in (-1, 1):
+            patch([(0, 0), polar(long, a), polar(wide, a + k * h)][::k], m[k > 0], z)
+for i in range(32):
+    a = i * math.pi / 16; patch([polar(2.78, a), polar(2.9, a - 0.05), polar(3.02, a), polar(2.9, a + 0.05)], amber if i % 2 else light, 0.034)
+ring((0, -0.6, 0.032), 3.08, 0.02, plain((0.46, 0.43, 0.38), 1)); ring((0, -0.6, 0.032), 2.74, 0.012, plain((0.46, 0.43, 0.38), 1))
 for x, y, t in ((-8.4, 5.3, 0.4), (8.5, 5.2, -0.4)):
     model('wine_barrel_01', (x, y, 0), t, 1.4, tint=(0.6, 0.5, 0.45)); model('wine_barrel_01', (x * 1.12, y - 1.0, 0), t + 1, 1.3, tint=(0.6, 0.5, 0.45))
 model('wooden_axe', (6.4, -6.0, 0.08), 0.6, 1.4, tilt=(math.pi / 2, 0)); model('antique_estoc', (0, 4.95, 1.0), 0, 1.9, tilt=(-0.35, 0))
 for i in range(9):  # snow blown in by the walls
-    k = r.choice((-1, 1)); o = ball((k * r.uniform(9.6, 10.1), r.uniform(-7, 5), 0), r.uniform(0.4, 0.8), snow, 0.22)
+    k = r.choice((-1, 1)); drift((k * r.uniform(9.6, 10.1), r.uniform(-7, 5), 0), r.uniform(0.6, 1.2), r.uniform(0.4, 0.7), r.uniform(0.15, 0.3), snow, k * 1.5)
 # ---- coats of arms of houses that never were
 arms((-5.42, B - 0.2, 1.75), 0, 1.75, 'blue', 'white', 'pine', 'white', crossed=True); arms((5.42, B - 0.2, 1.75), 0, 1.75, 'red', 'black', 'tower', 'gold', crossed=True)
 arms((-2.05, B - 0.1, 1.95), 0, 1.35, 'green', 'black', 'peaks', 'white', 'pale'); arms((2.05, B - 0.1, 1.95), 0, 1.35, 'black', 'violet', 'axes', 'gold', 'pale')

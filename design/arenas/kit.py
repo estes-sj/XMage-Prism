@@ -189,8 +189,15 @@ def cut(c, k=1.0):
         at, dot = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath')
         dot.operation, dot.inputs[1].default_value = 'DOT_PRODUCT', (-0.62, -0.55, 0.56)
         l.new(at.outputs['True Normal'], dot.inputs[0])
-        l.new(_span(n, l, dot.outputs['Value'], -0.5, 1.0, 0.035 * k, 0.62 * k), e.inputs['Strength'])
-        e.inputs[0].default_value = (*c, 1)
+        # veins and clouds inside the stone, and a pale core where they are thick
+        _, q = _noise(n, l, 2.6, 7, 1.6, (1, 1, 0.4))
+        vein, mul, tone = _span(n, l, q.outputs[0], 0.36, 0.7, 0.35, 1.5, True), n.new('ShaderNodeMath'), _ramp(n, ((0.0, tuple(v * v for v in c)), (0.55, c), (1.0, tuple(0.5 * v + 0.42 for v in c))))
+        mul.operation = 'MULTIPLY'
+        l.new(_span(n, l, dot.outputs['Value'], -0.5, 1.0, 0.03 * k, 0.6 * k), mul.inputs[0])
+        l.new(vein, mul.inputs[1])
+        l.new(mul.outputs[0], e.inputs['Strength'])
+        l.new(_span(n, l, q.outputs[0], 0.34, 0.74), tone.inputs[0])
+        l.new(tone.outputs[0], e.inputs[0])
     return shine('cut', wire)
 
 
@@ -202,7 +209,7 @@ def gem(at, w, low, high, stone, edge, tilt=(0, 0, 0), group=None):
                 for p in o.data.polygons:
                     p.use_smooth = False
                 if m is edge:
-                    o.modifiers.new('w', 'WIREFRAME').thickness = 0.008 + 0.014 * w
+                    o.modifiers.new('w', 'WIREFRAME').thickness = 0.004 + 0.008 * w
 
 
 def lava():
@@ -279,6 +286,34 @@ def ball(at, r, mat, squash=1.0, group=None):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=at, segments=48, ring_count=24)
     bpy.context.object.scale = (1, 1, squash)
     return _done(mat, group, smooth=True)
+
+
+def drift(at, w, d, h, mat, turn=0.0):
+    """a heap of blown snow: a ragged foot that runs out thin, a steep side and a long one, small ripples from the wind"""
+    from mathutils import noise
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=60, size=2, location=(0, 0, 0))
+    o = bpy.context.object
+    for v in o.data.vertices:
+        x, y = v.co.x, v.co.y
+        a, q = math.atan2(y, x), math.hypot(x, y)
+        q /= 0.72 + 0.26 * noise.noise((math.cos(a) * 1.4 + at[0], math.sin(a) * 1.4 + at[1], 1))
+        k = max(0, 1 - q)
+        z = k ** (1.3 if y > 0 else 0.75) * (1 + 0.35 * noise.noise((x * 2 + at[0], y * 2 + at[1], 2))) + 0.03 * math.sin(9 * y + 4 * noise.noise((x * 1.5, y * 1.5, at[0]))) * min(1, k * 4)
+        v.co = (x * w, y * d, z * h - 0.03 - 0.1 * (q > 1))
+    o.location, o.rotation_euler = at, (0, 0, turn)
+    return _done(mat, None, smooth=True)
+
+
+def crag(x, y):
+    """split rock: slabs at different heights with cracks between them, sharp ridges over it"""
+    from mathutils import noise
+    q = noise.noise_vector((x * 0.7, y * 0.7, 3)); x += 0.5 * q[0]; y += 0.5 * q[1]; h = 0
+    for f, a in ((0.55, 0.9), (1.25, 0.42), (2.7, 0.17)):
+        d, at = noise.voronoi((x * f, y * f * 0.8, 1)); h += a * (0.5 * noise.cell(at[0] * 7) + min(0.5, (d[1] - d[0]) * 2.4) + 0.45 * (1 - 2 * abs(noise.noise((x * f, y * f, 5)))))
+    return h
+
+
+WHOLE = False  # true while a room is built to be walked around: then it also needs what the picture never shows
 
 
 def ring(at, r, thick, mat, rot=(0, 0, 0), group=None):

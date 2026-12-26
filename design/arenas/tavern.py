@@ -175,7 +175,7 @@ mark('bard', *(tuple(q) for q in (_he @ Vector((0, 0.05, 0.66)), _he @ Vector((0
 model('wine_barrel_01', (9.7, 5.6, 0), 0.4, 1.4); model('wooden_barrels_01', (-9.4, 5.2, 0), 0.4, 1.6); model('wooden_crate_01', (9.5, -0.9, 0), 0.3, width=0.9); model('antique_estoc', (6.6, -1.2, 0.08), 0.5, 1.8, tilt=(math.pi / 2, 0)); model('wooden_bucket_01', (-6.7, 3.9, 0), 0, 0.5)
 for x in (-8.4, 8.4):  # windows with the blue of the night
     box((x, B - 0.0, 2.4), (1.5, 0.14, 2.0), night(2.2, 4.4), bevel=0); lamp((x, B - 0.5, 3.4), 7, (0.45, 0.6, 1), 'steady', 0.4)
-    stars(18, lambda: (x + r.uniform(-0.7, 0.7), B - 0.075, r.uniform(2.6, 4.3)), r)
+    stars(18, lambda: (x + r.uniform(-0.7, 0.7), B - 0.075, r.uniform(2.6, 4.3)), r, 0.007)
     for d in (-0.38, 0, 0.38):
         box((x + d, B - 0.08, 2.4), (0.05, 0.06, 2.0), wood, bevel=0)
     for d in (0.65, 1.3):
@@ -188,13 +188,11 @@ for w, h in ((11.4, 7.4), (11.0, 7.0)):
     pipe([(-w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 - h / 2, 0.035)], 0.018, trim)
 ring((0, -0.6, 0.035), 2.9, 0.025, trim)
 p = lambda q, t: (q * math.cos(t), q * math.sin(t) - 0.6, 0.035)
-for i in range(6):  # a die of twenty sides, seen from above: a hexagon around a triangle
-    pipe([p(2.6, math.pi / 2 + i * math.pi / 3), p(2.6, math.pi / 2 + (i + 1) * math.pi / 3)], 0.022, trim)
-for i in range(3):
-    a = math.pi / 2 + i * 2 * math.pi / 3
-    pipe([p(1.65, a), p(1.65, a + 2 * math.pi / 3)], 0.022, trim)
-    for d in (-math.pi / 3, 0, math.pi / 3):
-        pipe([p(1.65, a), p(2.6, a + d)], 0.022, trim)
+ring((0, -0.6, 0.035), 2.75, 0.012, trim)
+for i in range(8):  # a rosette of eight linked rings, as woven on inn rugs
+    a = (i + 0.5) * math.pi / 4
+    ring(p(1.45, a), 1.12, 0.02, trim)
+ring((0, -0.6, 0.035), 0.42, 0.02, trim)
 for x, y in ((-9.0, -5.9), (6.2, -6.6)):
     candles((x, y, 0), 1.3, 5, 0.32)
 lamp((0, -2, 9), 520, (1, 0.82, 0.62), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, 0.8, 6), 190, (1, 0.6, 0.3), 'live', 1.0)

@@ -51,6 +51,26 @@ test('switch to the 3D table, play a land from the scene hand, read a card, swit
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 })
 
+test('while paying, the untapped land of a pile lies on top of the tapped ones, also when the pointer comes over those', async ({ page }) => {
+  await open(page)
+  type Store = { getState: () => any; setState: (s: object) => void }
+  const [free, spent] = await page.evaluate(() => {
+    const S = (globalThis as unknown as { __xmageStore: Store }).__xmageStore
+    const { game } = S.getState()
+    const forests = game.state.players.find((p: any) => p.you).battlefield.filter((c: any) => c.name === 'Forest')
+    const [first, ...rest] = forests.map((c: any) => c.id) as string[]
+    const players = game.state.players.map((p: any) => (!p.you ? p : { ...p, battlefield: p.battlefield.map((c: any) => (c.name === 'Forest' ? { ...c, playable: c.id === first, permanent: { ...c.permanent, tapped: c.id !== first } } : { ...c, playable: false })) }))
+    S.setState({ game: { ...game, state: { ...game.state, players }, prompt: { type: 'GAME_PLAY_MANA', event: { message: 'Pay {G}' } } } })
+    return [first, rest.at(-1)!]
+  })
+  await page.waitForTimeout(1500)
+  const [a, b] = [await at(page, spent), await at(page, free)]
+  await page.mouse.move(a.x + (a.x - b.x), a.y + (a.y - b.y))
+  await page.mouse.move(b.x, b.y, { steps: 6 })
+  await expect(page.getByTestId('inspector')).toContainText('Forest')
+  await expect(page.getByTestId('inspector')).not.toContainText('Tapped')
+})
+
 test('aim Lightning Bolt at the opponent through their life plate', async ({ page }) => {
   await open(page)
   const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
@@ -256,13 +276,15 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   await open(page)
   // a permanent: the high-detail hand moves with the camera
   const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
-  // once the camera has come to rest
+  // once the room is there and the camera has come to rest
+  await page.waitForLoadState('networkidle')
   let seated = await at(page, land)
+  let still = 0 // a page that is busy with the room can stand still for a second as well
   await expect.poll(async () => {
     const was = seated
     seated = await at(page, land)
-    return Math.hypot(seated.x - was.x, seated.y - was.y)
-  }, { ...slow, intervals: [1000] }).toBeLessThan(0.05)
+    return (still = Math.hypot(seated.x - was.x, seated.y - was.y) < 0.05 ? still + 1 : 0)
+  }, { ...slow, timeout: slow.timeout + 5000, intervals: [1000] }).toBeGreaterThan(2)
   const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down({ button: 'middle' })

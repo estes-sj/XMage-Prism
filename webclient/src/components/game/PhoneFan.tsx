@@ -43,7 +43,7 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (!hand.length || !e.isPrimary) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = { x: e.clientX, y: e.clientY, at: performance.now() }
+    start.current = { x: e.clientX, y: e.clientY, at: e.timeStamp }
     useHover.getState().setHover(null) // the pressed card is shown large by the fan
     pressed.current = false
     setHeld({ index: cardAt(e.clientX), up: 0, x: e.clientX, moved: false })
@@ -66,12 +66,12 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
     // once it is on its way up the card stays the one in hand
     setHeld({ index: up > 34 ? held.index : cardAt(e.clientX), up: Math.max(0, up), x: e.clientX, moved })
   }
-  const end = (play: boolean) => {
+  const end = (e: PointerEvent, play: boolean) => {
     clearTimeout(timer.current)
     const from = start.current
     start.current = null
     if (from && held) {
-      pressed.current = held.moved || performance.now() - from.at > TAP_MS
+      pressed.current = held.moved || e.timeStamp - from.at > TAP_MS // the touch's own times: a busy phone hears of both late
       const card = hand[held.index]
       if (play && card && held.up > PLAY_PX) {
         const i = interaction(card)
@@ -92,25 +92,24 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
         ref={ref}
         className="ph-fan"
         style={{ '--n': Math.max(1, hand.length - 1) } as CSSProperties}
-        role="button"
-        tabIndex={0}
-        aria-label={`Show your hand, ${hand.length} cards`}
         onClick={() => (pressed.current ? (pressed.current = false) : raise())}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), raise())}
         onPointerDown={down}
         onPointerMove={move}
-        onPointerUp={() => end(true)}
-        onPointerCancel={() => end(false)}
+        onPointerUp={(e) => end(e, true)}
+        onPointerCancel={(e) => end(e, false)}
         onPointerLeave={() => useHover.setState({ fan: null })}
         onContextMenu={(e) => e.preventDefault()}
         data-testid="ph-fan"
       >
+        {/* beside the cards, not around them: a button's name must hold the words inside it, and a card without its picture shows its name */}
+        <span className="ph-fan-button" role="button" tabIndex={0} aria-label={`Show your hand, ${hand.length} cards`} />
         {hand.map((c, i) => (
-          <span key={c.id} className={`ph-fan-card ${card && held?.index === i ? 'held' : ''}`} style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
+          <span key={c.id} aria-hidden="true" className={`ph-fan-card ${card && held?.index === i ? 'held' : ''}`} style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
             <CardTile card={c} width={64} highlight={interaction(c)?.highlight ?? null} />
           </span>
         ))}
-        {hand.length === 0 && <span className="muted ph-empty">No cards in hand</span>}
+        {hand.length === 0 && <span className="muted ph-empty" aria-hidden="true">No cards in hand</span>}
       </div>
       {card && held && createPortal(
         <div className={`ph-read ${ready ? 'ready' : ''}`} style={{ '--x': `${held.x}px`, '--up': `${held.up}px` } as CSSProperties} data-testid="ph-read">

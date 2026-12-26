@@ -9,6 +9,7 @@ export function GlowCanvas() {
 }
 
 function Layer() {
+  const metered = useSettings((s) => s.ui.showFps) || location.hash.includes('trial')
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const src = host.current?.parentElement?.querySelector<HTMLCanvasElement>('.fx-canvas')
@@ -31,12 +32,12 @@ function Layer() {
   return (
     <>
       <div ref={host} className="fx-canvas" />
-      <Meter />
+      {metered && <Meter />}
     </>
   )
 }
 
-/** The performance meter, for trying the layer out: this branch only. */
+/** The performance meter: a choice in the settings, and always on the page for trying effects. */
 function Meter() {
   const [, tick] = useState(0)
   useEffect(() => {

@@ -28,9 +28,9 @@ export function useStackedLobby(): boolean {
   return useQuery('(max-width: 1100px)')
 }
 
-/** True while the side column is at its narrowest. */
+/** True while the side column is narrower than four tabs and three buttons (in a room it is 18% of the window). */
 export function useTightColumn(): boolean {
-  return useQuery('(min-width: 1001px) and (max-width: 1240px)')
+  return useQuery('(min-width: 1001px) and (max-width: 1800px)')
 }
 
 /** True while the screen is a phone held sideways; follows a turn of the phone. */

@@ -7,16 +7,16 @@ r = random.Random(33)
 floor, pale = tex('marble_tiles', 0.22, (0.17, 0.16, 0.24), 0.22), tex('marble_01', 0.4, (0.5, 0.48, 0.6), 0.35)
 dark, wood = tex('rock_wall_10', 0.35, (0.2, 0.18, 0.28), bump=1.5), tex('dark_wood', 0.5, (0.3, 0.2, 0.2))
 gold = plain((0.85, 0.6, 0.25), 0.24, 1)
-HAZE = (0.026, 0.017, 0.07)  # where the clouds end and the sky begins
+HAZE = (0.0078, 0.0051, 0.0210)  # where the clouds end and the sky begins
 box((0, 24, -14), (90, 0.2, 60), sky([(0.42, (0.002, 0.002, 0.012)), (0.56, (0.02, 0.015, 0.09)), (0.66, (0.09, 0.03, 0.2)), (0.78, (0.3, 0.12, 0.42))], 0.085, 1.2, (1, 1, 1.5), ('Z', -2.5, -8.5, HAZE)), bevel=0)
 for i in range(420):
-    k = r.random() ** 3; ball((r.uniform(-26, 26), 23.5, r.uniform(-9, 22)), 0.035 + 0.07 * k, plain((0, 0, 0), 1, glow=(0.75, 0.82, 1), k=round(2 + 6 * k)))
+    k = r.random() ** 3; ball((r.uniform(-26, 26), 23.5, r.uniform(-9, 22)), 0.018 + 0.04 * k, plain((0, 0, 0), 1, glow=(0.75, 0.82, 1), k=round(2 + 6 * k)))
 # a banded planet with its ring, half in shadow
 ball((-11.5, 22, 0.4), 2.7, sky([(0.36, (0.012, 0.006, 0.03)), (0.5, (0.09, 0.035, 0.1)), (0.6, (0.3, 0.13, 0.16)), (0.72, (0.55, 0.32, 0.22))], 0.5, 0.5, (0.35, 0.35, 2.6), ('X', -10.5, -14.2, (0.004, 0.003, 0.012))))
 for q, k in ((3.6, 0.32), (3.85, 0.2), (4.15, 0.4), (4.4, 0.16)):
     ring((-11.5, 22, 0.4), q, 0.05, plain((0, 0, 0), 1, glow=(0.8, 0.55, 0.45), k=k), rot=(1.25, 0.35, 0))
 # a sea of clouds far below, its tops in the moonlight
-box((0, 8, -9), (90, 34, 0.2), sky([(0.38, (0.004, 0.004, 0.02)), (0.52, (0.018, 0.016, 0.065)), (0.64, (0.06, 0.055, 0.15)), (0.8, (0.17, 0.16, 0.3))], 0.13, 0.4, (1, 1.7, 1), ('Y', 7, 23.5, HAZE)), bevel=0)
+box((0, 8, -9), (90, 34, 0.2), sky([(0.4, (0.001, 0.001, 0.007)), (0.53, (0.007, 0.004, 0.032)), (0.63, (0.05, 0.014, 0.09)), (0.72, (0.05, 0.09, 0.2)), (0.84, (0.3, 0.2, 0.36))], 0.12, 1.3, (1, 1.7, 1), ('Y', 7, 23.5, HAZE)), bevel=0)
 tube((0, -0.4, -0.5), 9.4, 0.5, floor, n=96, bevel=0.08); tube((0, -0.4, -1.4), 7.5, 0.95, dark, top=9.2, n=24); tube((0, -0.4, -6), 1.2, 4.7, dark, top=7.6, n=14)
 ring((0, -0.4, 0.0), 9.2, 0.07, gold)
 COL = [('white', (1, 0.86, 0.55)), ('blue', (0.12, 0.42, 1)), ('black', (0.5, 0.16, 0.9)), ('red', (1, 0.2, 0.06)), ('green', (0.16, 0.85, 0.25))]
@@ -25,7 +25,7 @@ order = [0, 1, 2, 4, 3]
 for (x, y), n in zip(spots, order):
     c = COL[n][1]; k = 1.25 if x == 0 else 1.0
     tube((x, y, 0), 0.85, 0.22, pale, n=8, bevel=0.03); tube((x, y, 0.22), 0.55, 0.75, pale, n=8, top=0.4, bevel=0.03); ring((x, y, 0.98), 0.42, 0.05, gold)
-    stone, edge = cut(c), plain((0, 0, 0), 1, glow=tuple(0.25 + 0.75 * v for v in c), k=0.42)
+    stone, edge = cut(c), plain((0, 0, 0), 1, glow=tuple(0.2 + 0.7 * v for v in c), k=0.26)
     gem((x, y, 1.2), 0.42 * k, 0.75 * k, 1.35 * k, stone, edge, group='live')
     for i in range(5):  # smaller ones that grew at its foot
         a = i * 1.26 + x; gem((x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), 0.95), 0.1 + 0.03 * (i % 2), 0.12, 0.4 + 0.16 * (i % 3), stone, edge, (-0.6 * math.sin(a), 0.6 * math.cos(a), 0), 'live')
