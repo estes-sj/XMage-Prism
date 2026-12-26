@@ -94,7 +94,7 @@ piece('graveyard-8', 'All the Clocks That Stopped', 'each at its own hour; at mi
   A : ~oboe / t1 t2 hp cs k2 / bass pad=soft
   B : ~violins+warm / hp t1 t3 cs k2 / bass pad=wide ans=mute:51-63
   i : - / t1 t2 k / dyn=.55
-  i : - / bl t3 / dyn=.45''', end='chime', roll=.2)
+  i : - / bl t1 t3 / dyn=.45''', end='chime', roll=.2)
 
 piece('graveyard-9', 'Two Crows, One Joke', 'they have been telling it since the war',
   speed=.21, size=7, beat=2, key='E harm', lilt=(0, .08), hall=(1.4, .9), orn=.3,

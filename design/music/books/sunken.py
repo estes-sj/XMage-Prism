@@ -37,7 +37,7 @@ piece('sunken-6', 'Whale Road', 'a shape above, wider than the roof; the lamps l
   A : ~low_rec / vb kl / pad=glass sea dyn=.75
   B : ~violins+mute-1 / hp vb k2 / pad=wide bass
   A : ~viola / hp kl / sea dyn=.7 pad=dark
-  i : - / low gl / sea dyn=.45''', end='concert', roll=.2)
+  i : - / low hp / sea dyn=.45''', end='concert', roll=.2)
 
 piece('sunken-7', 'The Tide Clock', 'two hands: one for in, one for out; between them the fish keep an hour of their own',
   speed=.2, size=12, beat=3, key='D dorian', cut=2, lilt=(0, .03, .02), hall=(2., .95), orn=.15,

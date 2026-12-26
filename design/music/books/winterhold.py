@@ -277,3 +277,63 @@ piece('winterhold-17', 'Nine Men Push the Sledge', 'eight push; one tells them h
   B+2 : fiddle+tin / l hp dr k2 / bass=bass:0,3,6 pad=low ans=horn:53-65
   A+2 : violins+trumpet-1+horn-1 / l dr ho k2 / bass=bass:0,3,6 pad=low
   A : tenor / dr k / dyn=.7''', end='lute', roll=.04)
+
+piece('winterhold-18', 'The Beard Contest', 'the winner has not been seen since; the beard has',
+  speed=.18, size=8, beat=2, key='A minor', lilt=(0, .16), hall=(1.3, 1.), orn=.3,
+  A='a4 b4 c5 a4 e5:2 c5:2 | d5 e5 f5 d5 b4:4 | c5 d5 e5 c5 g5:2 e5:2 | f5 e5 d5 c5 b4:4 | a4 b4 c5 a4 e5:2 a5:2 | g5 f5 e5 d5 c5:4 | b4 d5 c5 b4 a4 g#4 b4 g#4 | a4:4 a4:4',
+  B='e5:2 a5 g5 e5:2 c5:2 | d5:2 g5 f5 d5:2 b4:2 | c5:2 f5 e5 c5:2 a4:2 | b4 c5 d5 b4 g#4:4 | a5:2 a5 g5 e5:2 g5:2 | f5:2 f5 e5 d5:2 f5:2 | e5 d5 c5 b4 a4 c5 b4 g#4 | a4:4 a4:4',
+  a='Am Dm/G C Dm/E Am C E Am', b='Am G F E Am Dm Am/E Am', i='Am Dm E Am',
+  l='hand lute | 0b 2s 4f 6s', bs='arp bstac 40-57 r1 | 0:0 4:1 | 0:0 4:1 6:2', gs='arp gstac 45-62 r1 | 2:1 6:2 | 2:2 5:1 6:2', ps='arp psaltery 64-86 r2 | - | 4:1 5:2 6:3 7:4 | - | 4:4 5:3 6:2 7:1',
+  k='kit frame 0:.6 4:.5 ; stick 2:.25 6:.3', k2='kit frame 0:.75 3:.25 4:.6 7:.25 ; stick 2:.35 6:.4 ; clap 2:.25 6:.35 ; sleigh 0:.2 2:.15 4:.2 6:.25', f='kit stick 0:.45 1:.4 2:.5 3:.5 4:.6 5:.6 6:.8 ; frame 0:.7 2:.6 4:.7 6:.9 ; clap 6:.4',
+  form='''
+  i : - / bs k / dyn=.7
+  A : bassoon-1 / bs k / 
+  A : fiddle / l bs k / fill=f
+  B : tin / l gs k2 / bass=bass:0,4
+  A : pipes / bs k / drone=cello:a2,e3
+  B : fiddle+viola-1 / l ps k2 / bass=bass:0,4 fill=f
+  A : tuba-1+pluck / gs k / orn=.05
+  B : recorder / l gs k2 / walk
+  A : fiddle+clarinet-1 / l bs ps k2 / bass=bass:0,4 fill=f
+  B+2 : fiddle+tin / l gs bs k2 / walk pad=soft
+  A+2 : violins+trumpet-1 / l bs ps k2 / bass=bass:0,4 pad=low ans=horn:52-64 fill=f
+  A+2 : fiddle+tin+recorder / l gs bs k2 / walk pad=low
+  A : bassoon-1 / bs k / dyn=.75''', end='lute', roll=.02)
+
+piece('winterhold-19', 'Letters Tied to a Goose', 'south in October; answers, if any, in April',
+  speed=.33, size=8, beat=2, key='G major', hall=(2.2, .95), sway=.08, orn=.2, slow=1.5, air=1.,
+  A='d4:2 g4:2 b4:3 a4 | g4:4 e4:4 | c5:2 b4:2 a4:3 g4 | d5:8 | e5:3 d5 b4:4 | c5:3 b4 g4:4 | a4:2 b4:2 a4:2 f#4:2 | g4:8',
+  B='g5:3 f#5 e5:4 | d5:3 e5 b4:4 | c5:2 e5:2 g5:3 e5 | d5:8 | e5:3 f#5 g5:4 | b4:3 d5 g4:4 | c5:2 b4:2 a4:2 c5:2 | b4:8',
+  a='G Em Am G/D C C/Em D G', b='Em G C G Em G Am/D G', i='G Em C D',
+  gt='arp gut 43-67 r3 | 0:0 1:1 2:2 3:3 4:2 6:1 | 0:0 2:2 3:3 5:2 6:1', hp='arp harp 43-79 r5 | 0:0 2:2 4:4 6:5 | 0:0 1:1 2:3 4:5', ps='arp psaltery 67-86 r4 | - | 4:1 6:2 | - | 2:3 5:2',
+  k='kit frame 0:.25 4:.13 | -', k2='kit frame 0:.4 3:.15 4:.28 ; sleigh 2:.1 6:.13 ; tap 6:.13',
+  form='''
+  i : - / gt / wind dyn=.55
+  A : ~tenor / gt / 
+  A : ~recorder-1+viola / gt ps k / bass
+  B : ~tin-1 / hp gt k / bass pad=soft
+  A : ~cello / gt ps k / bass pad=high with=B@~low_rec
+  B : ~violins / hp gt k2 / bass pad=low ans=horn:52-64
+  A : ~fiddle+viola / hp ps k2 / bass pad=soft 2nd=clarinet
+  A : ~tenor / gt / dyn=.65 wind'''.replace(' with=B@~low_rec', ''), end='gut', roll=.15)
+
+piece('winterhold-20', 'The Shield Wall Hums', 'to keep warm; to keep time; to keep from thinking',
+  speed=.225, size=8, beat=4, key='D minor', hall=(2., .9), orn=.0,
+  A='d4:4 a4:4 | g4:2 f4:2 e4:4 | f4:4 c5:4 | a4:8 | d5:4 c5:2 a4:2 | bb4:2 a4:2 g4:4 | f4:2 e4:2 g4:2 c4:2 | d4:8',
+  B='a4:4 d5:4 | c5:2 bb4:2 a4:4 | g4:4 bb4:4 | a4:8 | f5:4 e5:2 c5:2 | d5:2 c5:2 bb4:4 | a4:2 g4:2 e4:2 c#4:2 | d4:8',
+  a='Dm C F F Dm Gm C Dm', b='Dm F Gm Dm F Bb A Dm', i='Dm C Bb A',
+  hm='arp cello 38-50 r3.6 | 0:0 4:1', o='arp cspic 45-60 r1 | 0:0 2:0 3:0 4:1 6:0 7:0 | 0:0 2:0 3:1 4:2 6:1', br='stab bone:46-58 horn:53-65 | 0:.7 | 4:.5 6:.5', hp='arp concert 38-74 r4 | 0:0 1:1 2:2 3:3 4:4 6:3',
+  k='kit giant 0:.6 3:.3 4:.45', k2='kit giant 0:.75 3:.4 4:.55 6:.3 ; rim 2:.25 6:.35 7:.2 ; frame 0:.5 4:.4', k3='kit giant 0:.9 3:.5 4:.7 6:.45 ; rope 0:.45 2:.35 3:.3 4:.45 6:.45 7:.35 ; clap 4:.35 ; tamb 2:.2 6:.3',
+  form='''
+  i : - / k hm / dyn=.65
+  A : ~tenor / hm k / 
+  A : ~tenor+low_rec / hm k / drone=cello:d2,a2
+  B : ~horn / hm o k2 / 
+  A : ~bassoon+viola / o k2 / bass=bass:0,4
+  B : ~cello / hp k / pad=high bass dyn=.8
+  A : ~horn+bone / o br k3 / bass=bass:0,4
+  B : ~violins+horn / o hp k3 / bass=bass:0,4 pad=low
+  A : ~tenor+clarinet / hm hp k / with=B@~viola dyn=.85
+  B+2 : ~violins+trumpet-1 / o br hp k3 / bass=bass:0,4 pad=wide
+  A+2 : ~horn+trumpet-1+violins / o br k3 / bass=bass:0,4 pad=brass
+  A : ~tenor / hm k / dyn=.65'''.replace(' with=B@~viola dyn=.85', ' dyn=.85'), end='concert', roll=.1)

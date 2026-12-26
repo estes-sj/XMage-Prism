@@ -272,3 +272,63 @@ piece('manor-17', 'The Portrait’s Eyes Need Glasses', 'it squints at every gue
   A+2 : ~violins+bassoon / tk hs k2 / bass pad=trem
   B+2 : ~violins+clarinet / cl hs og k2 / bass pad=low ans=bone:47-59
   A : bassoon / tk gl k / dyn=.6''', end='harpsi', roll=.09)
+
+piece('manor-18', 'The Wallpaper Is Blooming Again', 'somebody will have to go in there with shears',
+  speed=.205, size=6, beat=2, key='G minor', lilt=(.02, -.02), hall=(1.7, .95), orn=.35,
+  A='d5:3 c5 bb4:2 | a4:2 bb4:2 g4:2 | eb5:3 d5 c5:2 | d5:6 | f5:3 eb5 d5:2 | c5:2 d5:2 bb4:2 | a4:2 c5 bb4 a4:2 | g4:6',
+  B='bb4:2 d5:2 g5:2 | f5:3 eb5 d5:2 | c5:2 f5:2 a5:2 | bb5:6 | g5:3 f5 eb5:2 | d5:3 c5 bb4:2 | a4:2 d5 c5 a4:2 | bb4:6',
+  C='b4:2 d5:2 g5:2 | f#5:3 g5 a5:2 | g5:2 e5:2 c5:2 | d5:6 | e5:2 g5:2 c6:2 | b5:3 a5 g5:2 | a5:2 f#5:2 d5:2 | g5:6',
+  a='Gm D/D/Gm Cm Gm Bb F/F/Bb D Gm', b='Gm Bb F Bb Cm Gm D Gm', c='G D C G C G D G', i='Gm Cm D Gm',
+  hs='arp harpsi 43-74 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:0 1:2 2:3 3:4 4:3 5:2', hv='arp harpsi 43-74 r1.2 | 0:0 2:2 4:3', gt='arp gut 43-62 r2 | 0:0 2:1 4:2', vp='arp vpizz 62-81 r1 | - | - | - | 1:1 2:2 3:3 4:2', fl='arp glock 84-99 r3 | 4:1 | - | - | 2:2',
+  k='kit tap 0:.25 2:.15 4:.2', k2='kit tap 0:.35 2:.2 3:.12 4:.3 ; tamb 2:.15 4:.2 ; frame 0:.45',
+  form='''
+  i : - / hv / dyn=.6
+  A : flute / hv k / 
+  A : ~viola+pizz / hv gt k / 
+  B : ~violins / hs k2 / bass pad=soft
+  A : harpsi / gt k / orn=.45
+  C : oboe / hs fl k / bass
+  C : ~clarinet+cello / hs gt k2 / bass pad=soft
+  B : fiddle / hv gt vp k / bass dyn=.9
+  A : bassoon>recorder>pizz>flute / hv k / orn=.2
+  C : ~violins+oboe / hs vp k2 / bass pad=low ans=horn:53-65
+  B : ~violins+fiddle / hs gt k2 / bass pad=low
+  A : ~viola+flute-1 / hv fl k / dyn=.7''', end='harpsi', roll=.06)
+
+piece('manor-19', 'Something Is Playing Billiards', 'click; a long pause; click; a very small sigh',
+  speed=.24, size=8, beat=2, key='F# minor', lilt=(0, .28), hall=(1.6, .9), orn=.1,
+  A='c#5 -:2 a4 f#4:2 -:2 | e5 -:2 c#5 a4:2 -:2 | d5 c#5 b4 a4 g#4:2 b4:2 | c#5:4 -:4 | f#5 -:2 e5 c#5:2 -:2 | a4 -:2 b4 c#5:2 -:2 | d5 b4 g#4 f4 b4:2 g#4:2 | f#4:4 -:4',
+  B='a4:3 b4 c#5:2 e5:2 | d5:3 c#5 b4:4 | g#4:3 a4 b4:2 d5:2 | c#5:3 b4 a4:4 | f#4:3 g#4 a4:2 c#5:2 | b4:3 a4 d5:4 | c#5:2 b4:2 g#4:2 f4:2 | f#4:6 -:2',
+  a='F#m A Bm/E C# F#m F#m Bm/C# F#m', b='A Bm E A F#m Bm C# F#m', i='F#m D Bm C#',
+  wb='arp pizz 30-47 r1 | 0:0 4:1 | 0:0 4:1 6:2', vb='arp vibes 57-78 r2 | 2:1 6:2 | 2:3 5:2', pn='arp piano 54-73 r1 | 2:1 6:1 | 2:2 5:1 6:3', hs='arp harpsi 62-83 r1 | - | - | - | 4:3 5:2 6:1',
+  k='kit stick 0:.13 2:.18 3:.1 4:.13 6:.2 7:.1 ; block 3:.18', k2='kit stick 0:.18 2:.24 3:.12 4:.18 6:.26 7:.14 ; frame 0:.4 4:.28 ; tap 2:.2 6:.25 ; block 3:.15',
+  form='''
+  i : - / wb k / dyn=.6
+  A : mute-1 / wb k / 
+  A : clarinet-1 / wb pn k / 
+  B : ~viola / wb vb k2 / pad=soft
+  A : vibes / wb k / orn=0
+  B : ~flute-1 / wb vb pn k / 
+  A : bassoon / wb hs pn k2 / with=B@~cello-1
+  B : piano / wb k / dyn=.9
+  A : ~oboe>pizz>clarinet>mute / wb vb k / 
+  A+2 : ~viola+clarinet / wb vb hs k2 / pad=low
+  B+2 : ~violins+clarinet / wb vb pn k2 / pad=low ans=horn:51-63
+  A : mute-1 / wb k / dyn=.65'''.replace('A : bassoon / wb hs pn k2 / with=B@~cello-1', 'A : bassoon / wb hs pn k2 / '), end='vibes', roll=.05)
+
+piece('manor-20', 'Winter Garden, Broken Pane', 'the oranges do not mind; the snow comes in and sits with them',
+  speed=.4, size=6, beat=2, key='D minor', hall=(2.5, .9), sway=.1, orn=.1, slow=1.6, air=1.,
+  A='f5:4 e5:2 | d5:3 e5 a4:2 | bb4:4 d5:2 | c5:6 | a4:4 f5:2 | e5:3 d5 bb4:2 | g4:2 a4:2 c#5:2 | d5:6',
+  B='a5:4 f5:2 | g5:3 f5 d5:2 | e5:4 c5:2 | f5:6 | d5:4 bb4:2 | c5:3 d5 a4:2 | bb4:2 g4:2 e4:2 | a4:6',
+  a='Dm Dm Gm/Bb/Bb F Dm Gm A Dm', b='Dm Gm C F Bb F Gm A', i='Dm Bb F A',
+  pn='arp piano 38-70 r5 | 0:0 1:1 2:2 3:3 | 0:0 2:2 3:3 4:4', hs='arp psaltery 65-86 r4 | - | 3:1 4:2 | - | 1:3 2:2', hp='arp harp 38-77 r6 | 0:0 1:2 2:3 3:4 4:6 | 0:0 2:3 4:5', gl='arp glass 72-86 r7 | 0:1 | - | - | -',
+  k='kit triangle 0:.07 | - | - | -', k2='kit mallet 0:.25 ; sleigh 4:.06',
+  form='''
+  i : - / pn / dyn=.5
+  A : ~cello / pn / 
+  A : ~flute-1 / pn hs k / bass
+  B : ~viola / hp k / bass pad=high
+  A : ~clarinet / pn gl hs / bass pad=soft
+  B : ~violins / hp pn k2 / bass pad=low ans=bassoon:46-58
+  A : ~oboe+cello / hp hs k2 / bass pad=soft
+  A : ~cello / pn gl / dyn=.6''', end='piano', roll=.2)

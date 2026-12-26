@@ -275,3 +275,60 @@ piece('blackspire-17', 'A Lamp in the Deserted Wing', 'nobody lights it; everybo
   B : ~violins / hp ps k2 / pad=low bass ans=bassoon:46-58 swell
   A : ~horn-1+cello / hp pn gl k2 / pad=trem bass
   A : ~viola / pn / dyn=.6''', end='piano', roll=.2)
+
+piece('blackspire-18', 'Inventory of the Dungeon Orchestra', 'one viola, no strings; one drum, one skin; eleven tubas, nobody knows why',
+  speed=.21, size=8, beat=2, key='G minor', lilt=(0, .12), hall=(1.7, .95), orn=.1,
+  A='g3:2 bb3 d4 g4:2 f#4:2 | eb4 d4 c4 a3 d4:4 | g3:2 bb3 d4 a4:2 g4:2 | f#4 g4 a4 f#4 d4:4 | bb4:2 a4 g4 eb4:2 g4:2 | f4 eb4 d4 c4 bb3:4 | a3 c4 eb4 c4 f#3 a3 d4 a3 | g3:4 -:4',
+  B='d4:3 eb4 f4:2 bb4:2 | a4:3 g4 f4:4 | c4:3 d4 eb4:2 ab4:2 | g4:3 f4 eb4:4 | f4:3 g4 ab4:2 c5:2 | b4:3 a4 g4:4 | eb4 g4 c5 eb5 d5 c5 a4 f#4 | g4:4 g3:4',
+  a='Gm Cm/D Gm D Gm/Cm Bb D Gm', b='Bb F Cm/Ab Eb Fm G Cm/D Gm', i='Gm Eb Cm D',
+  bs='arp bspic 31-46 r1 | 0:0 4:1 6:0', hs='arp harpsi 55-79 r1 | 2:1 3:2 6:3 | 2:2 5:3 6:1', st='stab vspic:62-74 aspic:55-67 | 2:.6 6:.6 | 2:.6 5:.4 6:.6', og='arp organ 62-79 r1.5 | - | - | - | 4:1 5:2 6:3 7:1', hp='arp concert 43-79 r3 | 0:0 1:1 2:2 3:3 4:4 6:5',
+  k='kit tap 2:.2 6:.25 7:.12 ; mallet 0:.3', k2='kit giant 0:.5 4:.35 ; rope 0:.25 2:.3 3:.18 4:.25 6:.35 7:.2 ; tamb 2:.2 6:.25', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.75 7:.75 ; giant 0:.6 4:.6',
+  form='''
+  i : - / bs k / dyn=.6
+  A : tuba / bs k / 
+  A : bassoon+tuba / bs hs k / fill=f
+  B : ~cello / hp k2 / bass pad=high
+  A : horn / bs st k2 / bass=bass:0,4
+  B : ~clarinet+bassoon / hs hp k / bass pad=soft
+  A : pizz+1 / bs og k / orn=0 fill=f
+  A+12 : ~viola+oboe / bs st hs k2 / bass=bass:0,4
+  B+12 : ~violins / hp st k2 / bass=bass:0,4 pad=low ans=bone:46-58
+  A+12 : violins+trumpet-1 / bs st og k2 / bass=bass:0,4 pad=low fill=f
+  A : tuba / bs k / dyn=.7'''.replace('pizz+1 ', 'pizz '), end='harpsi', roll=.05)
+
+piece('blackspire-19', 'Beacon to Beacon', 'nobody remembers the message; the fires go on asking',
+  speed=.185, size=12, beat=3, key='E minor', cut=2, hall=(2.3, .9), orn=0.,
+  A='e4:6 b4:6 | a4:3 g4:3 f#4:6 | g4:6 d5:6 | b4:12 | e5:6 d5:3 b4:3 | c5:3 b4:3 a4:6 | g4:3 a4:3 f#4:3 d#4:3 | e4:12',
+  B='b4:3 e5:3 g5:6 | f#5:3 e5:3 d5:6 | c5:3 e5:3 a5:6 | f#5:12 | g5:3 f#5:3 e5:6 | d5:3 c5:3 b4:6 | a4:3 c5:3 b4:3 f#4:3 | b4:12',
+  a='Em Am/D G Em/B Em Am C/B Em', b='Em D Am B Em G Am/B Em', i='Em C D B',
+  gl='arp cspic 40-57 r1 | 0:0 1:0 3:1 4:0 6:0 7:0 9:2 10:1', vs='arp aspic 55-72 r1 | 2:1 5:2 8:1 11:3', bp='arp bspic 28-42 r1 | 0:0 6:0 9:1', br='stab horn:54-66 bone:46-58 | 0:.7 | - | 0:.7 9:.4 | -', hp='arp harp 40-79 r4 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 8:5 9:4',
+  k='kit giant 0:.55 6:.35 ; rim 3:.2 9:.25', k2='kit giant 0:.75 3:.3 6:.5 9:.35 ; rope 0:.4 1:.18 2:.22 3:.35 4:.18 5:.22 6:.4 7:.18 8:.22 9:.38 10:.22 11:.3', k3='kit giant 0:.9 3:.4 6:.65 9:.45 ; rope 0:.5 1:.25 2:.3 3:.45 4:.25 5:.3 6:.5 7:.25 8:.3 9:.5 10:.3 11:.4 ; tamb 3:.25 9:.35 ; anvil 6:.1',
+  form='''
+  i : - / gl k / dyn=.6 wind
+  A : ~horn-1 / gl k / 
+  A : ~cello / gl bp k / pad=soft
+  B : ~viola / gl hp k2 / bass=bass:0,6
+  A : ~bone / gl vs bp k2 / bass=bass:0,6
+  B : ~clarinet / hp k / pad=dark bass=bass:0,6 dyn=.8
+  A : ~horn+viola / gl br vs k3 / bass=bass:0,6 pad=low
+  B : ~violins+horn / gl vs hp k3 / bass=bass:0,6 pad=low
+  A : ~trumpet-1+horn / gl br bp k3 / bass=bass:0,6 pad=brass with=B@~violins swell
+  A : ~horn-1 / gl k / dyn=.6 wind'''.replace('with=B@~violins ', ''), end='concert', roll=.1)
+
+piece('blackspire-20', 'The Little Prince of the North Tower', 'he has a wooden horse, a view of three wars, and nobody his own age',
+  speed=.31, size=6, beat=2, key='Eb major', hall=(2.4, .9), sway=.08, orn=.15, slow=1.5, air=1.,
+  A='bb4:2 eb5:2 d5:2 | c5:3 bb4 g4:2 | ab4:2 c5:2 bb4:2 | f4:6 | g4:2 c5:2 eb5:2 | d5:3 c5 ab4:2 | g4:2 bb4:2 f4:2 | eb4:6',
+  B='g5:4 f5:2 | eb5:3 d5 c5:2 | cb5:4 g4:2 | ab4:6 | c5:4 eb5:2 | d5:3 eb5 f5:2 | ab4:2 c5:2 d5:2 | eb5:6'.replace('cb5', 'b4'),
+  a='Eb Cm Ab Bb Cm Fm/Fm/Bb Eb/Eb/Bb Eb', b='Eb Cm E Abm Ab Bb Bb Eb'.replace('E Abm', 'G Ab'), i='Eb Ab Cm Bb',
+  mb='arp glock 75-94 r3 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:1 1:2 2:3 3:4 4:3 5:2', hp='arp harp 39-75 r4 | 0:0 2:2 4:3 | 0:0 1:1 2:2 4:4', pn='arp piano 51-75 r3 | 1:1 2:2 3:3 5:2', cb='arp psaltery 67-87 r4 | - | 2:1 4:2 | - | 1:2 3:3',
+  k='kit triangle 0:.07 | -', k2='kit mallet 0:.25 ; tap 2:.1 4:.12 ; triangle 0:.08',
+  form='''
+  i : - / mb / dyn=.5
+  A : ~flute-1 / hp / 
+  A : ~clarinet / hp cb k / bass
+  B : ~cello / pn hp k / bass pad=high
+  A : ~mute-1 / mb hp / bass dyn=.8
+  B : ~violins / hp pn k2 / bass pad=low ans=bassoon:49-61
+  A : ~oboe+viola / hp mb cb k2 / bass pad=soft
+  B : ~horn-1+cello-1 / hp pn k2 / bass pad=trem dyn=.85
+  A : ~flute-1 / mb / dyn=.55'''.replace('/ mb / dyn=.55', '/ mb hp / dyn=.55'), end='harp', roll=.16)
