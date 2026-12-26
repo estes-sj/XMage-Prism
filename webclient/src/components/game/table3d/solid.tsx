@@ -206,8 +206,8 @@ void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; f
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
 // the people on the tiers of the arena (design/arenas/colosseum.py: the oval, the rows and their steps) never sit still, and all jump up after a great hit
 void cheer() { vec2 p = vec2(at.x, -at.z + .6); if (at.y < 1.44) return; float q = 3., a = 0.; for (int i = 0; i < 3; i++) { a = atan(p.y / (7.7 + q), p.x / (9.4 + q)); vec2 d = vec2(cos(a), sin(a)); q = dot(p, d) - 9.4 * d.x * d.x - 7.7 * d.y * d.y; }
-  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (row < 0. || row > 7. || abs(q - .98 - row * .72) > .34 || h < .04 || h > 1.6) return;
-  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += h * (.03 * jump * step(.55, w) + .5 * omen.x * jump * (.5 + w)); }
+  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
+  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .3 * omen.x * (.35 + w)); }
 void main() { at = was = lo + position * size; if (crowd > .5) cheer();
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); } // cloth, weeds, what comes over a rail if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
   // a kerb, a rug or a wave in the ground under the seats is pressed flat, or it would cover the cards: half the table's width and its back;
