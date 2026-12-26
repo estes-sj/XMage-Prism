@@ -389,7 +389,7 @@ piece('sunken-25', 'The Bell of the Drowned Village', 'it still rings for weddin
   bl='arp chime 55-70 r9 | 0:0 | -', hp='arp concert 36-72 r7 | 0:0 2:2 4:4 | 0:0 3:3 4:4 6:5', gl='arp glass 72-86 r8 | - | 4:1 | - | 2:2', vb='arp vibes 58-79 r6 | 2:1 6:2 | - | 4:3 | -',
   k='kit mallet 0:.2 | -', k2='kit mallet 0:.35 4:.18 ; shack 6:.07',
   form='''
-  i : - / bl / sea dyn=.5
+  i : - / bl hp / sea dyn=.45
   A : ~viola / hp bl k / sea
   A : ~low_rec+cello / hp vb k / 
   B : ~clarinet / hp gl k / pad=dark

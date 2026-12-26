@@ -114,6 +114,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/hoard-23.mp3', title: 'Spoons of Eleven Kingdoms', eighth: 0.158, bars: 102, size: 9 },
     { file: '/music/hoard-24.mp3', title: 'The Tapestry Moves When You Are Not Looking', eighth: 0.26, bars: 78, size: 8 },
     { file: '/music/hoard-25.mp3', title: 'Asleep on Everything She Owns', eighth: 0.43, bars: 62, size: 8 },
+    { file: '/music/hoard-15.mp3', title: 'Do Not Wake', eighth: 0.27, bars: 70, size: 8 },
   ],
   manor: [
     { file: '/music/manor-1.mp3', title: 'The Clock Upstairs', eighth: 0.29, bars: 72, size: 8 },
@@ -302,6 +303,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/sunken-22.mp3', title: 'Chandelier, Now a Reef', eighth: 0.36, bars: 62, size: 9 },
     { file: '/music/sunken-23.mp3', title: 'Crab Tango, Sideways of Course', eighth: 0.23, bars: 78, size: 8 },
     { file: '/music/sunken-24.mp3', title: 'A Message in the Wrong Bottle', eighth: 0.2, bars: 94, size: 8 },
+    { file: '/music/sunken-25.mp3', title: 'The Bell of the Drowned Village', eighth: 0.41, bars: 62, size: 8 },
   ],
   desert: [
     { file: '/music/desert-1.mp3', title: 'The Well at Noon', eighth: 0.25, bars: 94, size: 7 },

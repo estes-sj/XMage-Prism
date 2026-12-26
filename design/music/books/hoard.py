@@ -236,8 +236,8 @@ piece('hoard-15', 'Do Not Wake', 'the thief counts his own heartbeats, and there
   B : ~cello-1 / wd ht k2 / pad=trem
   A : ~mute-1 / tk ht k2 / bass pad=dark dyn=.85
   B : ~viola / hp wd k2 / bass pad=low ans=tuba:35-47
-  A : zither-1 / ht cn / dyn=.7
-  A : ~horn+cello / hp tk ht k2 / bass pad=trem with=B@~violins swell
+  A : zither-1 / ht hp cn / dyn=.75
+  A : ~horn+cello / hp tk ht k2 / bass pad=trem with=B@~violins dyn=.8
   A : pizz / ht k / dyn=.55''', end='concert', roll=.12)
 
 piece('hoard-16', 'Seven Crowns, One Head', 'she tries them all, and each time a different kingdom bows',
