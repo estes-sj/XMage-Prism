@@ -437,3 +437,27 @@ piece('winterhold-25', 'The Hearth Goes Down to One Red Eye', 'it watches until 
   B : ~violins / hp gt k2 / bass pad=low ans=horn:48-60
   A : ~oboe+cello-1 / gt hp vl k / bass
   A : ~cello / gt / dyn=.6''', end='gut', roll=.17)
+
+piece('winterhold-26', 'The Sword on the Empty Throne', 'a horn asks, the benches answer; by the fire somebody still sets a place for the king',
+  speed=.29, size=8, beat=2, key='D minor', hall=(2.2, 1.), orn=.15, sway=.05, slow=1.6,
+  O='d4:3 a4:5 | -:2 g4:2 f4:2 e4:2 | f4:3 c5:5 | -:2 bb4:2 a4:2 g4:2 | a4:8',
+  A='d4:3 a4 g4:2 f4:2 | f4:3 e4 d4:4 | f4:3 c5 bb4:2 a4:2 | g4:6 a4:2 | bb4:3 d5 c5:2 bb4:2 | a4:3 g4 f4:4 | g4:2 f4:2 e4:2 c4:2 | d4:2 e4:2 f4:2 g4:2 | a4:6 -:2',
+  B='d4:2 d4 e4 f4:2 d4:2 | g4:2 f4 e4 d4:4 | f4:2 f4 g4 a4:2 f4:2 | c5:2 bb4 a4 g4:4 | a4:2 a4 bb4 c5:2 a4:2 | d5:3 c5 bb4:4 | c5:2 bb4 a4 g4:2 bb4:2 | a4:8 | bb4:3 a4 g4:2 d4:2 | a4:3 g4 f4:2 d4:2 | g4:2 f4:2 e4:2 c#4:2 | d4:6 -:2',
+  C='a4:3 g4 f4:4 | c5:3 d5 c5:4 | bb4:3 a4 g4:2 d4:2 | c4:2 d4:2 e4:4 | f4:3 g4 a4:4 | d5:3 c5 a4:4 | g4:2 a4:2 bb4:2 d5:2 | c5:8 | a4:3 g4 f4:2 d4:2 | g4:4 e4:4',
+  D='d4:3 a4 g4:2 f4:2 | e4:2 f4:2 g4:2 e4:2 | a4:3 e5 d5:2 c5:2 | b4:2 c5:2 d5:2 b4:2 | c5:3 g5 f5:2 e5:2 | d5:2 e5:2 f5:2 d5:2 | e5:4 f5:4 | e5:4 c#5:4',
+  E='-:8 | -:8 | a3:4 c4:4 | d4:4 g3:4 | c4:3 g4 f4:2 e4:2 | d4:4 bb3:2 a3:2 | a3:4 a3:4 | g3:4 a3:4',
+  F='f4:4 d4:4 | a4:4 f4:4 | a4:4 f4:4 | e4:4 c5:4 | d5:4 g4:2 bb4:2 | c5:4 a4:4 | e4:4 e4:4 | f4:4 e4:4 | f4:8',
+  G='d4:3 a4:5 | -:2 g4:2 f4:2 e4:2 | d4:8',
+  o='Dm Dm F Gm A', a='Dm Dm/Bb F C Gm F/Dm C/Am Bb/C Dm', b='Dm Gm/Bb F C F Bb Gm/C7 F Gm Dm/Bb A7 Dm', c='F F/Am Gm C Dm Dm7 Gm/Bb C/F Bbmaj7 C', d='Dm C Am G C Bb/Dm A5/Dm A7', g='Dm Gm/C D',
+  h='arp concert 38-74 r5 | 0:0 2:2 3:3 4:4 6:3 | 0:0 1:1 2:2 4:4 5:3 6:5', fire='arp harp 50-79 r3 | 0:0 1:2 2:3 3:4 4:5 5:4 6:3 7:2 | 0:1 2:3 3:4 4:5 6:4', low='arp cspic 45-62 r1 | 0:0 1:0 2:2 3:0 4:1 5:0 6:2 7:1 | 0:0 1:0 2:1 3:2 4:0 5:0 6:2 7:3',
+  up='arp vspic 62-81 r1 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:2 | 0:1 1:2 2:3 3:2 4:4 5:3 6:2 7:1', br='stab hstac:50-62 bstac:38-50 | 0:1 3:.6 4:.8 | 0:1 4:.8 6:.5 7:.7',
+  k='kit drum 0:1 4:.7 ; rope 2:.35 3:.25 6:.45 7:.3 | drum 0:1 3:.4 4:.7 ; rope 2:.35 6:.5 7:.4', k2='kit giant 0:1 4:.6 ; drum 0:.8 3:.5 4:.8 ; rope 1:.2 2:.45 3:.3 5:.2 6:.5 7:.4 ; tamb 2:.4 6:.5 | giant 0:1 3:.4 6:.6 ; drum 0:.8 4:.8 ; rope 2:.45 3:.3 6:.5 7:.5 ; tamb 2:.4 6:.5', slowk='kit giant 0:.6 ; frame 4:.3', f='kit giant 0:.8 4:.9 6:.8 ; drum 0:.7 2:.6 4:.8 5:.6 6:.9 7:1 ; rope 4:.3 5:.4 6:.5 7:.6',
+  form='''
+  O : ~horn-1 / - / drone=drone:d2 wind tempo=.8 dyn=.45>.7 hold=2
+  A : ~cello-1 / h / pad=dark dyn=.6>.85
+  B : hstac-1+bassoon / low k / bass=bass:0,4 dyn=.7>1 fill=f
+  B : violins+oboe / low br k2 / bass=bass:0,4 pad=low ans=bone:45-57 dyn=1>1.15 rit=.35
+  C : ~clarinet>~warm / fire / bass pad=soft tempo=.82 dyn=.65 every=4 ans=cello:46-58 rit=.3 hold=2
+  D : ~viola>~violins / low / with=E@~cello pad=trem every=2 dyn=.55>1.1 swell gliss=concert rit=.25
+  A : ~violins+trumpet / up low br k2 / bass=bass:0,4 pad=brass with=F@~viola dyn=1.15>1.25 tempo=.94 fill=f rit=.4
+  G : ~horn-1 / h slowk / drone=cello:d2,a2 tempo=.72 dyn=.6>.4 hold=2''', end='kettle:d2 horn:a3,d4 viola:f#4 cello:d3 bass:d2 concert:d2,a2,d3,f#3,a3,d4', roll=.09)

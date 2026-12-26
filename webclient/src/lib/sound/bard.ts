@@ -201,7 +201,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/grove-25.mp3', title: 'The Tree That Was Once a Fiddle', eighth: 0.2, bars: 102, size: 6 },
   ],
   icehall: [
-    { file: '/music/icehall-1.mp3', title: 'Blue Glass', eighth: 0.36, bars: 68, size: 6 },
+    { file: '/music/icehall-26.mp3', title: 'Northern Lights over Two Sleeping Kings', eighth: 0.3366, bars: 82, size: 6 },
     { file: '/music/icehall-2.mp3', title: 'Breath on the Window', eighth: 0.42, bars: 42, size: 8 },
     { file: '/music/icehall-3.mp3', title: 'The Skaters Nobody Saw', eighth: 0.225, bars: 87, size: 6 },
     { file: '/music/icehall-4.mp3', title: 'The Glass Hare', eighth: 0.2, bars: 102, size: 6 },
@@ -257,7 +257,7 @@ export const SONGS: Record<string, Tune[]> = {
   library: [
     { file: '/music/library-1.mp3', title: 'Marginalia', eighth: 0.355, bars: 56, size: 8 },
     { file: '/music/library-2.mp3', title: 'The Reader Falls Asleep', eighth: 0.405, bars: 52, size: 6 },
-    { file: '/music/library-3.mp3', title: 'An Index of Lost Things', eighth: 0.225, bars: 62, size: 10 },
+    { file: '/music/library-26.mp3', title: 'The Moon Reads the Globe Aloud', eighth: 0.2927, bars: 100, size: 6 },
     { file: '/music/library-4.mp3', title: 'The Cat on the Atlas', eighth: 0.25, bars: 66, size: 8 },
     { file: '/music/library-5.mp3', title: 'Letters Never Sent', eighth: 0.41, bars: 58, size: 6 },
     { file: '/music/library-6.mp3', title: 'The Shelf That Rearranges Itself', eighth: 0.214, bars: 82, size: 7 },
@@ -283,7 +283,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   sunken: [
     { file: '/music/sunken-1.mp3', title: 'The Bell Below the Tide', eighth: 0.375, bars: 57, size: 8 },
-    { file: '/music/sunken-2.mp3', title: 'Light Through Forty Feet', eighth: 0.44, bars: 54, size: 6 },
+    { file: '/music/sunken-26.mp3', title: 'The Statue Breathes Once a Day', eighth: 0.2831, bars: 55, size: 10 },
     { file: '/music/sunken-3.mp3', title: 'The Drowned Kings Walk', eighth: 0.36, bars: 54, size: 8 },
     { file: '/music/sunken-4.mp3', title: 'The Market Under the Water', eighth: 0.232, bars: 86, size: 8 },
     { file: '/music/sunken-5.mp3', title: 'Octopus, Locksmith', eighth: 0.18, bars: 90, size: 8 },
@@ -365,7 +365,7 @@ export const SONGS: Record<string, Tune[]> = {
   winterhold: [
     { file: '/music/winterhold-1.mp3', title: 'The Long Table', eighth: 0.365, bars: 56, size: 8 },
     { file: '/music/winterhold-2.mp3', title: 'Snow Against the Door', eighth: 0.425, bars: 56, size: 6 },
-    { file: '/music/winterhold-3.mp3', title: 'Sledges Before Dawn', eighth: 0.215, bars: 79, size: 8 },
+    { file: '/music/winterhold-26.mp3', title: 'The Sword on the Empty Throne', eighth: 0.3204, bars: 70, size: 8 },
     { file: '/music/winterhold-4.mp3', title: 'Boots Before the Fire', eighth: 0.19, bars: 86, size: 8 },
     { file: '/music/winterhold-5.mp3', title: 'The Raven Brings No News', eighth: 0.4, bars: 58, size: 6 },
     { file: '/music/winterhold-6.mp3', title: 'Three Brothers and One Coat', eighth: 0.21, bars: 106, size: 6 },

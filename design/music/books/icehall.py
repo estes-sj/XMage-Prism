@@ -440,3 +440,26 @@ piece('icehall-25', 'Spring Is a Rumor Spread by Ducks', 'nobody at court believ
   B+2 : ~violins / hp l dk k2 / bass=bass:0,6 pad=low
   A+2 : violins+recorder / l pz xy k2 / bass=bass:0,6 pad=low
   A : clarinet / hp k / dyn=.7''', end='harp', roll=.05)
+
+piece('icehall-26', 'Northern Lights over Two Sleeping Kings', 'the sky moves so that they do not have to; for one minute they remember dancing',
+  speed=.33, size=6, beat=2, key='E lydian', cut=2, hall=(3., 1.1), orn=0, sway=.07, slow=1.6, air=2.,
+  A='b4:4 a#4:2 | g#4:4 f#4:2 | d#5:6 | c#5:4 a#4:2 | b4:6 | e5:4 d#5:2 | c#5:4 b4:2 | g#4:4 f#4:2 | a#4:4 c#5:2 | b4:6',
+  B='d#4:4 e4:2 | d#4:4 b3:2 | c#4:4 d#4:2 | e4:6 | g#4:4 a4:2 | g#4:4 e4:2 | f#4:4 e4:2 | d#4:6',
+  C='e5 f#5 g#5 b5 a#5 f#5 | g#5:2 d#5:2 b4:2 | c#5 d#5 e5 g#5 f#5 c#5 | d#5:4 b4:2 | g#5 b5 a#5 g#5 f#5 d#5 | e5:2 c#5:2 g#4:2 | a#4:4 f#4:2 | c#5 d#5 f#5 a#5 g#5 f#5 | d#5:2 g#5:2 b5:2 | a#5 g#5 f#5 d#5 c#5 a#4 | b4:4 d#5:2 | e5:6',
+  D='-:6 | -:4 d#5:2 | e5:6 | -:4 f#5:2 | g#5:6 | c#5:4 b4:2 | a#4:6 | -:2 f#5:4 | b4:6 | c#5:6 | f#5:4 a#5:2 | g#5:6',
+  E='b4:4 a#4:2 | e5:6 | -:2 b5:4 | -:6',
+  G='e4:2 g#4:4 | d#4:2 b4:4 | g#4:4 b4:2 | a#4:2 f#4:4 | d#4:2 g#4:4 | g#4:2 b4:4 | f#4:4 a#4:2 | e4:2 c#5:4 | c#5:4 f#4:2 | e4:2 g#4:4',
+  o='Emaj7 F#6 Emaj7 F#6 C#m F#', a='Emaj7 G#m Emaj7 F# G#m C#m7 F# C#m F# Emaj7', b='G#m G#m C#m A Amaj7 E F#m G#', c='E G#m C#m B E C#m F# F# G#m D#m B Emaj7', e='Emaj7 C#m E Emaj7',
+  sky='arp concert 52-93 r6 | 0:0 1:2 2:4 3:6 4:8 5:9 | 0:9 1:7 2:5 3:4 4:2 | 0:1 1:3 2:5 4:8 | 0:8 2:6 3:4 5:2', ice='arp vibes 64-90 r5 | 1:2 4:5 | 2:6 | 0:3 3:1 5:4 | 2:2', pin='arp glock 76-96 r3 | 3:2 | - | 5:4 | 1:3',
+  pz='arp vpizz 59-81 r1 | 0:0 2:2 3:3 4:4 | 0:1 2:3 4:2 5:4', wal='arp apizz 48-65 r1 | 2:2 4:3 | 2:1 4:2', cel='arp kalimba 64-84 r2 | 0:0 1:2 2:3 3:4 4:3 5:2 | 0:1 1:3 2:4 3:5 4:4 5:2',
+  deepk='kit giant 0:.5 ; glint 3:.2 | giant 4:.2', dk='kit frame 0:.7 ; sleigh 2:.45 4:.5 ; glint 0:.2 | frame 0:.6 3:.3 ; sleigh 2:.4 4:.5 5:.3', big='kit giant 0:1 ; mallet 3:.4 ; sleigh 2:.4 4:.5 | giant 0:.7 4:.5 ; sleigh 2:.4 4:.5',
+  form='''
+  o : - / sky / pad=glass wind dyn=.4>.7 tempo=.9
+  A : ~cello / sky pin / pad=glass dyn=.6>.85
+  B : ~horn-1+bone-1 / ice deepk / pad=dark dyn=.7 tempo=.85 hold=2
+  A : ~warm+bowed / sky ice / bass pad=soft with=G@~clarinet-1 dyn=.8 rit=.3
+  C : fstac+vpizz / wal cel dk / bass=bass:0 tempo=1.35 dyn=.6>.9
+  C : ~violins+piccolo+1 / pz wal dk / bass=bass:0 with=D@~horn-1 pad=soft tempo=1.38 dyn=.85>1.15 swell gliss=concert rit=.5
+  A+3 : ~violins+oboe / sky pz big / bass=bass:0,4 pad=low with=G@~clarinet tempo=.92 dyn=1.2>1 rit=.4
+  B : ~low_rec+bassoon-1 / ice deepk / pad=organ dyn=.65>.5 tempo=.8 hold=2
+  E : ~glass+~cello-1 / sky pin / pad=glass tempo=.75 dyn=.5>.3''', end='chime:e4,b4 bowed:g#4,d#5 cello:e2,b2 concert:e2,b2,g#3,d#4,b4,f#5', roll=.2)
