@@ -88,6 +88,13 @@ with thanks:
   VSCO 2 Community Edition, by Versilian Studios
     (https://github.com/sgossner/VSCO-2-CE): strings, woodwinds, brass and big drums
 
+The choir in some of the songs is made from this work, which asks for credit, under the Creative Commons
+Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/):
+
+  VocalSet: A Singing Voice Dataset, by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo
+    (https://doi.org/10.5281/zenodo.1193957). Changes: single held notes were cut out, tuned, made longer and
+    mixed into a choir.
+
 ----------------------------------------
 Real-ESRGAN: enlarges a commander's painting for its entrance, on servers that run the painting service
 

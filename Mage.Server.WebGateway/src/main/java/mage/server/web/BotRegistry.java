@@ -2,7 +2,9 @@ package mage.server.web;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +26,8 @@ final class BotRegistry<S> {
 
     /** idle (true) or playing (false), in sign-in order */
     private final Map<S, Boolean> bots = new LinkedHashMap<>();
+    /** the name each signed in with, without number and ending: seats of one program share it */
+    private final Map<S, String> kinds = new HashMap<>();
     private final Map<UUID, Seat<S>> seats = new ConcurrentHashMap<>();
 
     record Seat<S>(S bot, S owner, boolean autoStart) {
@@ -45,12 +49,16 @@ final class BotRegistry<S> {
         return name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith(SUFFIX);
     }
 
+    /** The base of a bot's name: letters and digits, short enough for a number and the ending. */
+    static String kindOf(String base) {
+        String clean = base == null ? "" : base.replaceAll("[^A-Za-z0-9]", "");
+        if (clean.isEmpty()) return "Bot";
+        return clean.substring(0, Math.min(clean.length(), MAX_NAME - SUFFIX.length() - 1));
+    }
+
     /** "Oxide" becomes Oxide_bot, or Oxide2_bot when that is taken. Only letters and digits of the base are kept. */
     static String botName(String base, Set<String> taken) {
-        String clean = base == null ? "" : base.replaceAll("[^A-Za-z0-9]", "");
-        if (clean.isEmpty()) clean = "Bot";
-        int room = MAX_NAME - SUFFIX.length() - 1;
-        if (clean.length() > room) clean = clean.substring(0, room);
+        String clean = kindOf(base);
         String lower = clean.toLowerCase(java.util.Locale.ROOT);
         boolean[] used = new boolean[10];
         for (String t : taken) {
@@ -63,12 +71,14 @@ final class BotRegistry<S> {
         throw new IllegalArgumentException("Too many bots with that name are signed in.");
     }
 
-    synchronized void add(S bot) {
+    synchronized void add(S bot, String kind) {
         bots.put(bot, true);
+        kinds.put(bot, kind);
     }
 
     synchronized void remove(S bot) {
         bots.remove(bot);
+        kinds.remove(bot);
         seats.values().removeIf(s -> s.bot().equals(bot));
     }
 
@@ -80,14 +90,15 @@ final class BotRegistry<S> {
         return bots.size();
     }
 
-    synchronized int idle() {
-        return (int) bots.values().stream().filter(b -> b).count();
+    /** The kinds that have a bot free for a new table. */
+    synchronized List<String> idle() {
+        return bots.entrySet().stream().filter(Map.Entry::getValue).map(e -> kinds.get(e.getKey())).distinct().sorted().toList();
     }
 
-    /** The first idle bot, now marked busy, or null. */
-    synchronized S claim() {
+    /** The first idle bot of this kind ("" for any), now marked busy, or null. */
+    synchronized S claim(String kind) {
         for (Map.Entry<S, Boolean> e : bots.entrySet()) {
-            if (e.getValue()) {
+            if (e.getValue() && (kind.isEmpty() || kind.equals(kinds.get(e.getKey())))) {
                 e.setValue(false);
                 return e.getKey();
             }

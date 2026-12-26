@@ -3,6 +3,7 @@ a crew of deep drums, a deeper hall, and a desk that leaves loud and soft furthe
 import numpy as np
 import band
 from band import GUESTS, SR, Hit, Swell, Voice, bell, rng, shape, smooth, under
+from voices import Choir, Pipes
 
 V1, VC = 'VSCO-2-CE/VSCO 1 Percussion/', 'VCSL/Membranophones/Struck Membranophones/'
 MET = 'VCSL/Idiophones/Struck Idiophones/'
@@ -41,10 +42,15 @@ GUESTS.update(
     toll=lambda: Voice(MET + 'Tubular Bells 2', ('_v1_', '_v2_'), attack=.003, release=2.5),
     tstac=lambda: Voice(band.BR + 'Tuba/stac', ('_v1_',), ('_v2_',), release=.2), blare=lambda: Voice(band.BR + 'Trumpet/susvib', skip=.04, attack=.06, release=.3), bray=lambda: Voice(band.BR + 'Tenor Trombone/vib', skip=.04, attack=.07, release=.3),
     ground=lambda: Voice(band.S + 'Solo Contrabass/SusNV', skip=.1, attack=.3, release=.6),
+    # the choir (voices.py), which asks for credit: women and men on open vowels, maids and monks on a closed one
+    women=lambda: Choir('female', 'ao'), men=lambda: Choir('male', 'ao'), chanter=Pipes, bag=lambda: Pipes(True), maids=lambda: Choir('female', 'u', attack=.3, release=.7), monks=lambda: Choir('male', 'u', attack=.3, release=.7),
 )
 band.UNPITCHED.update(('war', 'tenors', 'clack', 'sub', 'crash', 'tamtam', 'scrape', 'thunder', 'dread'))
 band.STAGE.update(war=(0, 2., .5), tenors=(0, 1.2, .5), clack=(0, 1., .45), sub=(0, 2., .1), crash=(.2, .5, .6), tamtam=(-.2, 1., .6), scrape=(.4, .5, .9), thunder=(0, 1.2, .4), dread=(-.2, .8, .6), toll=(-.25, .8, .8),
-                  tstac=(.12, 1., .4), blare=(.3, .8, .6), bray=(.26, 1.1, .5), ground=(.05, .6, .35))
+                  tstac=(.12, 1., .4), blare=(.3, .8, .6), bray=(.26, 1.1, .5), ground=(.05, .6, .35),
+                  women=(0, .8, .8), men=(0, .95, .7), maids=(0, .8, .95), monks=(0, .95, .85), chanter=(.12, .5, .75), bag=(.05, .42, .6))
+band.EQ.update(chanter=lambda f: under(f, 300) + bell(f, 3200, -6, 1) - np.maximum(0, np.log2(f / 5000)) * 5, bag=lambda f: under(f, 70) + bell(f, 2500, -4, 1.2) - np.maximum(0, np.log2(f / 3000)) * 6)
+band.EQ.update({w: lambda f: under(f, 170) + bell(f, 3200, -3, 1) for w in ('women', 'maids')}, **{m: lambda f: under(f, 80) + bell(f, 300, -2, .8) + bell(f, 3000, -2, 1) for m in ('men', 'monks')})
 # desks of a section: how many, how far apart on the stage, how many seconds apart
 DESKS = dict(violins=(3, .62, .02), viola=(3, .5, .02), cello=(3, .45, .018), deep=(2, .25, .012), ground=(2, .3, .012), vtrem=(3, .6, .02), atrem=(3, .5, .02), btrem=(2, .3, .015), trem=(3, .45, .02),
              vspic=(3, .6, .011), aspic=(3, .5, .011), cspic=(3, .45, .01), bspic=(2, .3, .008), vpizz=(2, .55, .012), apizz=(2, .5, .012), pizz=(2, .4, .01),

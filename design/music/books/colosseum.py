@@ -496,3 +496,28 @@ piece('colosseum-25', 'Sweeping Up the Rose Petals', 'after the last trumpet, on
   B : ~violins / hp pi k2 / bass pad=low
   A : ~oboe+viola / hp vb k2 / bass pad=dark
   A : ~trumpet-1 / pi / dyn=.6''', end='piano', roll=.18)
+
+piece('colosseum-26', 'The Gate Goes Up on One Side Only', 'no trumpets today; the crowd drums on the benches and sings the count, and the sand answers',
+  film=True, speed=.18, size=8, beat=2, key='E phrygian', hall=(2.4, .9), orn=0, sway=.015, slow=1.4, air=2.,
+  A='e4:3 e4:3 f4:2 | e4:6 -:2 | g4:3 f4:3 e4:2 | d4:6 -:2 | e4:3 g4:3 a4:2 | b4:6 -:2 | c5:3 b4:3 a4:2 | b4:8',
+  B='b4:4 c5:4 | d5:6 c5:2 | b4:4 a4:4 | b4:8 | e5:4 d5:4 | c5:4 a4:4 | f4:4 a4:4 | b4:8',
+  C='e4 e4 g4 e4 f4 e4 d4:2 | e4 e4 g4 a4 b4:2 a4 g4 | a4 a4 c5 a4 b4 a4 g4:2 | f4 g4 f4 e4 d4:2 f4:2 | e4 e4 g4 e4 f4 e4 d4:2 | e4 g4 a4 b4 c5:2 b4 a4 | g4 f4 e4 d4 f4 e4 d4 f4 | e4:6 -:2',
+  i='E5 E5 F E5', a='E5 E5 C G Em Em Am E5', b='Em/C G Em/Am Em C/G F Dm Em', c='Em Em Am Dm Em C Dm Em', z='E5 F E5 E5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 6:1', eng='arp cspic 40-59 r1 | 0:0 1:0 2:1 3:0 4:1 5:0 6:2 7:0', mid='arp aspic 55-71 r1 | 0:0 2:1 3:2 5:1 6:3',
+  far='kit war 0:.8 3:.5 6:.5 | tenors 4:.4 6:.5 7:.4', k='kit war 0:1 3:.7 6:.8 ; clack 1:.25 2:.4 4:.5 5:.3 7:.4 ; clap 4:.6 | war 0:1 3:.7 ; tenors 5:.5 6:.6 7:.5 ; clack 1:.25 2:.4 4:.5 ; clap 4:.6',
+  k2='kit war 0:1 3:.8 6:.9 ; sub 0:.7 ; tenors 1:.4 2:.6 4:.6 5:.4 7:.6 ; clack 0:.4 2:.4 4:.6 6:.4 ; clap 4:.8 | war 0:1 3:.8 4:.5 6:.9 ; sub 0:.7 ; tenors 1:.4 2:.6 5:.6 7:.7 ; clack 2:.4 4:.6 6:.4 7:.4 ; clap 4:.8 6:.5',
+  solo='kit tenors 0:.8 1:.4 2:.5 3:.8 4:.4 5:.5 6:.9 7:.6 ; war 0:.8 6:.6 | war 0:1 2:.6 3:.9 5:.5 6:1 ; clack 1:.4 4:.6 7:.5 | tenors 0:.7 2:.5 3:.7 4:.5 5:.7 6:.8 7:.9 ; sub 0:.7 | war 0:1 1:.6 3:1 4:.7 6:1 7:.9 ; tenors 2:.6 5:.7',
+  f='kit war 0:.9 2:.7 3:.8 5:.8 6:1 7:1 ; tenors 0:.6 1:.6 2:.7 3:.7 4:.8 5:.9 6:1 7:1 ; sub 0:.7',
+  form='''
+  i : - / far / drone=ground:e2 dyn=.45>.7
+  i : - / far bas / drone=ground:e2 dyn=.6>.85 fill=f
+  A : ~men-1 / bas k / dyn=.85>.95
+  C : cspic-1+aspic / bas k / dyn=.85>1 fill=f
+  A : ~men-1+~cello-1 / bas eng k2 / dyn=1>1.05
+  B : ~women / eng bas k2 / pad=low dyn=.95>1.1 fill=f swell=thunder rit=.3 hold=2
+  B : ~maids>~viola / far / pad=hum tempo=.75 dyn=.45>.6 bass=bass:0,6
+  i : - / solo / dyn=.6>1.1 swell=thunder
+  C : cspic-1+aspic+vspic / bas k2 / dyn=1>1.1 fill=f
+  B : ~women+~violins / eng bas mid k2 / pad=low+choir dyn=1.05>1.2 fill=f
+  A+2 : ~men-1+~women+~cello-1 / eng bas mid k2 / pad=low dyn=1.15>1.35 fill=f rit=.4
+  z+2 : - / far / drone=ground:f#2 pad=hum dyn=.6>.35 tempo=.85''', end='war: sub: ground:f#2 men:f#3,c#4 women:f#4,c#5 cello:f#2,c#3', roll=.02)

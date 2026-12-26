@@ -430,3 +430,19 @@ piece('graveyard-25', 'Epitaph: He Was Usually Early', 'and here he is, waiting 
   B : ~violins / hp wz k2 / bass=bass:0 pad=low
   A : ~violins+clarinet / bs wz pi gk k2 / pad=low
   A : ~tenor / bs wz k / dyn=.7''', end='gut', roll=.1)
+
+piece('graveyard-26', 'The Stones Hum after Midnight', 'one row begins, the next row knows the second voice; a waltz for people who have all night',
+  film=True, speed=.3, size=6, beat=2, key='B harm', hall=(3.2, .7), orn=0, sway=.05, slow=1.7, air=1.,
+  A='f#4:4 g4:2 | f#4:6 | b4:4 c#5:2 | d5:6 | e5:4 d5:2 | c#5:4 b4:2 | a#4:4 c#5:2 | b4:6 | d5:4 e5:2 | f#5:6 | g5:4 e5:2 | c#5:6 | d5:4 b4:2 | g4:4 e4:2 | f#4:4 a#4:2 | b4:6',
+  B='b4:2 a4:2 g4:2 | f#4:6 | g4:2 f#4:2 e4:2 | d4:4 e4:2 | f#4:2 g4:2 a4:2 | b4:4 d5:2 | c#5:2 b4:2 a#4:2 | b4:6',
+  i='Bm Bm G F#', a='Bm Bm Bm Bm Em F# F# Bm G Bm Em F# Bm Em F# Bm', b='G Bm Em Bm D G F# Bm', z='G Em Bm B',
+  pz='arp apizz 54-70 r2 | 2:1 4:2 | 2:2 4:1', bell='arp toll 74-88 r6 | 0:0 | - | - | -', hp='arp concert 47-71 r5 | 0:0 2:2 4:3',
+  heart='kit sub 0:.24 1:.14 | sub 0:.2', w='kit giant 0:.6 ; tap 2:.35 4:.3 | giant 0:.55 5:.25 ; tap 2:.35 4:.3', w2='kit war 0:.8 ; giant 0:.5 3:.3 ; tap 2:.5 4:.45 | war 0:.75 5:.4 ; tap 2:.5 3:.25 4:.45 ; sub 0:.5',
+  form='''
+  i : - / heart bell / pad=hum dyn=.45>.6
+  A : ~maids / w pz / bass=bass:0 dyn=.6>.75 rit=.2
+  B : ~monks-1+~cello-1 / w hp / bass=bass:0,4 dyn=.7>.85
+  A : ~women+~viola / w2 pz hp / bass=bass:0,4 pad=choir dyn=.85>1.1 rit=.35 hold=3 swell=thunder
+  B : ~monks-1 / heart / tempo=.8 pad=hum dyn=.45>.55
+  A+2 : ~women+~violins / w2 hp pz / bass=bass:0,2,4 pad=low+choir dyn=.95>1.25 rit=.4
+  z+2 : - / heart bell / pad=hum tempo=.8 dyn=.55>.35''', end='toll:c#6 maids:g#4,c#5 monks:c#3,g#3 ground:c#2', roll=.05)

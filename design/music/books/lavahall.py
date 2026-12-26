@@ -437,3 +437,26 @@ piece('lavahall-25', 'The Volcano Clears Its Throat', 'a word is coming; it has 
   B : ~violins / hp gt k2 / bass=bass:0,4 pad=low swell
   A : ~violins+trumpet / hp dr br k2 / pad=low
   A : ~tuba / dr k / orn=0 dyn=.7''', end='concert', roll=.1)
+
+piece('lavahall-26', 'What the Mountain Counts In', 'it does not count in years; the men below keep time for it with whatever is heavy',
+  film=True, speed=.26, size=6, beat=3, cut=2, key='G ukrainian', hall=(2.8, .75), orn=.15, sway=.02, slow=1.5, air=1.5,
+  A='g4:3 a4 bb4:2 | d5:5 c#5 | bb4:3 a4:3 | g4:6 | bb4:3 c#5:3 | d5:4 e5:2 | f5:3 e5:3 | d5:6 | d5:3 c#5 bb4:2 | a4:3 bb4:3 | a4:3 f4:3 | g4:6',
+  B='d5:6 | f5:3 e5:3 | d5:3 bb4:3 | a4:6 | bb4:6 | d5:3 g5:3 | f5:3 e5:3 | d5:6',
+  C='g4:2 g4 bb4:2 a4 | g4:3 -:3 | g4:2 g4 d5:2 c#5 | d5:3 -:3 | f5:2 e5 d5:2 bb4 | a4:3 -:3 | bb4:2 a4 f4:2 a4 | g4:6',
+  i='G5 G5 Gm A', a='Gm Gm Gm/Dm Gm Gm/A Dm/A F/A Dm Gm Dm/Gm Dm/F Gm', b='Gm F/A Gm Dm Gm Gm F/A D5', c='Gm Gm Gm D5 Dm/Gm Dm Gm/F Gm', z='Gm A Gm G5',
+  bas='arp bspic 28-43 r1 | 0:0 2:0 3:1 5:0', boil='arp cspic 38-57 r1 | 0:0 1:0 2:1 3:0 4:2 5:1', bal='arp balafon 55-74 r2 | 0:0 2:1 3:2 5:1 | 0:0 1:1 3:3 4:2',
+  far='kit sub 0:.7 ; giant 0:.6 3:.4 | giant 0:.6 2:.35 3:.5', k='kit war 0:1 3:.7 5:.5 ; slit 1:.4 2:.5 4:.5 | war 0:1 2:.5 3:.8 ; slit 1:.4 4:.5 5:.4',
+  k2='kit war 0:1 2:.6 3:.9 5:.7 ; sub 0:.7 ; tenors 1:.5 2:.5 4:.6 5:.6 ; clack 0:.4 3:.5 | war 0:1 3:.9 4:.6 5:.8 ; sub 0:.7 3:.4 ; tenors 1:.5 2:.7 4:.6 ; clack 0:.4 2:.4 3:.5',
+  f='kit war 0:1 1:.7 2:.8 3:1 4:.9 5:1 ; tenors 0:.6 1:.7 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / far / drone=ground:g1 dyn=.4>.65 swell=dread
+  i : - / far bal / drone=ground:g1 pad=hum dyn=.55>.75
+  A : ~cello-1 / far bal / drone=ground:g1 dyn=.7>.85
+  C : ~men-1 / bas k bal / dyn=.85>1 fill=f
+  C : ~men-1+cspic / bas boil k2 / dyn=1>1.1 fill=f swell=thunder
+  B : ~women / boil bas k2 / pad=low dyn=1>1.1 rit=.3 hold=2
+  B : ~maids / bal far / pad=hum tempo=.8 dyn=.45>.6
+  i : - / boil k / drone=ground:g1 dyn=.6>1. fill=f swell=thunder
+  A : ~men-1+~cello-1+~viola / boil bas k2 / bass=bass:0,3 pad=choir dyn=1.05>1.2 fill=f
+  C : ~men-1+~women / boil bas bal k2 / pad=low dyn=1.2>1.35 fill=f rit=.4
+  z : - / far bal / drone=ground:g1 pad=hum dyn=.6>.35 tempo=.85''', end='war: sub: tamtam: ground:g1 men:g3,d4 women:g4,d5 cello:g2,d3', roll=.02)

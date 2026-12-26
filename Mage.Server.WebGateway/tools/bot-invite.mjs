@@ -28,11 +28,12 @@ if (!signed.connected || !signed.bot || !/^Oxide\d?_bot$/.test(signed.userName))
 log('bot signed in as', signed.userName);
 if (!(await person.call('connect', { username: 'p' + n })).connected) fail('P login');
 const state = (await person.call('serverState')).state;
-if (!(state.botsIdle >= 1)) fail('serverState.botsIdle should count the bot: ' + state.botsIdle);
+if (!state.bots.includes('Oxide')) fail('serverState.bots should name the bot: ' + state.bots);
+await refused(person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'no such bot', seats: ['BOT:Nobody'] }), 'No bot is free');
 
 // 1. a table with a BOT seat: the bot is invited, sits down and the match starts on its own
 bot.attack = true;
-const created = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e', seats: [{ type: 'BOT', skill: 3, deck: { source: 'text', text: deckText } }] });
+const created = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e', seats: [{ type: 'BOT:Oxide', skill: 3, deck: { source: 'text', text: deckText } }] });
 await until(() => bot.invite, 5000, 'the invite');
 if (bot.invite.skill !== 3 || bot.invite.tableId !== created.table.id || !bot.invite.deckText) fail('invite: ' + JSON.stringify(bot.invite));
 await until(() => person.gameId && bot.gameId && person.state && bot.state, 20000, 'the game to start for both');
@@ -40,7 +41,7 @@ const seen = person.state.players.find((p) => !p.you);
 if (seen.name !== signed.userName || seen.human !== false) fail('the bot should show as a computer: ' + JSON.stringify({ name: seen.name, human: seen.human }));
 if (person.state.players.find((p) => p.you).human !== true) fail('the person should stay human');
 log('game started, the bot shows as a computer');
-if ((await person.call('serverState')).state.botsIdle !== state.botsIdle - 1) fail('a playing bot is not idle');
+if ((await person.call('serverState')).state.bots.includes('Oxide')) fail('a playing bot is not idle');
 
 // 2. the bot drops mid-game: it concedes, the person wins
 bot.ws.close();
@@ -53,7 +54,7 @@ const lazy = new Bot('L', url);
 lazy.ignoreInvites = true;
 await lazy.open(); await sleep(200);
 if (!(await lazy.call('connect', { username: 'Oxide', botKey: key })).connected) fail('second bot login');
-const t2 = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e 2', seats: ['BOT'] });
+const t2 = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e 2', seats: ['BOT:Oxide'] });
 await until(() => lazy.invite, 5000, 'the second invite');
 await refused(other.call('joinTable', { tableId: t2.table.id, deckText }), 'held for a bot');
 await until(() => person.botMissing, 15000, 'botMissing');

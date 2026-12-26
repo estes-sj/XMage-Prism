@@ -89,6 +89,8 @@ final class WebSession {
     private volatile boolean toyPlayer;
     /** signed in with a bot key (see BotRegistry): an outside computer player the engine sees as a person */
     private volatile boolean bot;
+    /** which program it is, such as Oxide */
+    private String botKind;
     /** the game whose question this bot has not answered yet: simulations are only allowed then, the game stands still */
     private volatile UUID awaiting;
     /** the bot's open simulation tree (BotSim), at most one */
@@ -390,6 +392,7 @@ final class WebSession {
                     Attempts.PASSWORDS.success("bot key " + ip, ip);
                     // names of bots signed in now; a name left by a bot that dropped (its user lingers a few minutes) is taken over
                     Set<String> taken = new HashSet<>(BotRegistry.BOTS.names(WebSession::userName));
+                    botKind = BotRegistry.kindOf(user);
                     user = BotRegistry.botName(user, taken);
                     password = "";
                     // a registered name is refused below, so its player is never signed out by a bot
@@ -459,7 +462,7 @@ final class WebSession {
                     registered = account != null;
                     if (asBot) {
                         bot = true;
-                        BotRegistry.BOTS.add(this);
+                        BotRegistry.BOTS.add(this, botKind);
                     }
                     // the Swing client always follows connectUser with this call, it finishes the login. The
                     // client's own settings come with it, so a reconnect restores them
@@ -604,7 +607,7 @@ final class WebSession {
             case "serverState":
                 reply(id, p -> {
                     JsonNode state = Json.raw(server.getServerState());
-                    if (state instanceof ObjectNode && remote == null) ((ObjectNode) state).put("botsIdle", BotRegistry.BOTS.idle());
+                    if (state instanceof ObjectNode && remote == null) ((ObjectNode) state).set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
                     p.set("state", state);
                 });
                 break;
@@ -1453,9 +1456,9 @@ final class WebSession {
     }
 
     /** Hands the table's bot seat to a free bot; with no join in time the table is removed and the creator told. */
-    private void inviteBot(UUID room, UUID tableId, DeckCardLists lists, int skill, String deckType, String gameType,
+    private void inviteBot(UUID room, UUID tableId, String kind, DeckCardLists lists, int skill, String deckType, String gameType,
                            String password, boolean autoStart) throws Exception {
-        WebSession invited = BotRegistry.BOTS.claim();
+        WebSession invited = BotRegistry.BOTS.claim(kind);
         if (invited == null) {
             server.tableRemove(sessionId, room, tableId);
             throw new IllegalArgumentException("No bot is free right now.");
@@ -1704,6 +1707,7 @@ final class WebSession {
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
         List<JsonNode> seatOptions = new ArrayList<>();
         JsonNode botSeat = null;
+        String botWanted = "";
         if (payload.has("seats")) {
             // checked before any seat is made: each computer seat builds a player and a deck
             // (this server's own list: asking for the server state waits a second by design)
@@ -1714,11 +1718,13 @@ final class WebSession {
             }
             for (JsonNode seat : payload.get("seats")) {
                 String kind = seat.isObject() ? seat.path("type").asText("COMPUTER_MAD") : seat.asText();
-                if ("BOT".equals(kind)) {
-                    // an outside bot: a person's seat for the engine, filled when the bot accepts the invite
+                if ("BOT".equals(kind) || kind.startsWith("BOT:")) {
+                    // an outside bot, any or the one named ("BOT:Oxide"): a person's seat for the engine, filled when the bot accepts the invite
                     if (botSeat != null) throw new IllegalArgumentException("A table can have one bot for now.");
                     if (remote != null) throw new IllegalArgumentException("Bots only play on this server.");
-                    if (BotRegistry.BOTS.idle() == 0) throw new IllegalArgumentException("No bot is free right now.");
+                    botWanted = kind.substring(Math.min(4, kind.length()));
+                    List<String> idle = BotRegistry.BOTS.idle();
+                    if (botWanted.isEmpty() ? idle.isEmpty() : !idle.contains(botWanted)) throw new IllegalArgumentException("No bot is free right now.");
                     botSeat = seat.isObject() ? seat : Json.MAPPER.createObjectNode();
                     others.add(PlayerType.HUMAN);
                     seatOptions.add(null);
@@ -1821,7 +1827,7 @@ final class WebSession {
                 throw e;
             }
             int skill = Math.min(10, Math.max(1, botSeat.path("skill").asInt(payload.path("skill").asInt(2))));
-            inviteBot(room, table.getTableId(), botDeck, skill, deckType, gameType, options.getPassword(), people == 1);
+            inviteBot(room, table.getTableId(), botWanted, botDeck, skill, deckType, gameType, options.getPassword(), people == 1);
         } else if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
             // a table of only computers is full, so there is nobody to wait for
             startLife = remote == null ? Math.max(0, Math.min(200, payload.path("life").asInt(0))) : 0;

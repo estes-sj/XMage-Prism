@@ -128,7 +128,7 @@ export interface CreateTableOptions {
   deckText: string
   /** short form of one computer seat, used when `seats` is not given */
   vsAi?: boolean
-  /** the other seats: HUMAN, COMPUTER_MAD, COMPUTER_MONTE_CARLO or BOT (an outside bot, one per table), or a computer with its own skill and deck */
+  /** the other seats: HUMAN, COMPUTER_MAD, COMPUTER_MONTE_CARLO or BOT:<name> (an outside bot, one per table), or a computer with its own skill and deck */
   seats?: (string | SeatOptions)[]
   aiDeckText?: string
   /** the gateway makes a random legal deck for each computer seat */
