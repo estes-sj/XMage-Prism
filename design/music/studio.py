@@ -27,7 +27,7 @@ PADS = dict(low=LOWER, high=(('violins', 64, 76), ('viola', 57, 67), ('deep', 31
             pipes=(('pipes', 60, 71), ('pipes', 52, 62), ('pipes', 43, 53)), glass=(('bowed', 64, 78), ('glass', 70, 84), ('cello', 45, 56)), brass=(('horn', 53, 64), ('bone', 45, 56), ('tuba', 33, 33)),
             reeds=(('clarinet', 57, 68), ('bassoon', 45, 57)), soft=(('viola', 55, 66), ('cello', 45, 56)))
 # decibels against the tune, for the whole of a layer
-LEVEL = dict(lead=0, end=-10.5, more=-5, second=-7.5, answer=-7.5, arp=-9, riff=-7, stab=-11, hand=-8.5, kit=-9.5, pad=-12, bass=-8, drone=-12)
+LEVEL = dict(lead=0, end=-13, more=-5, second=-7.5, answer=-7.5, arp=-9, riff=-7, stab=-11, hand=-8.5, kit=-9.5, pad=-12, bass=-8, drone=-12)
 STEPS = dict(major=(0, 2, 4, 5, 7, 9, 11), minor=(0, 2, 3, 5, 7, 8, 10), dorian=(0, 2, 3, 5, 7, 9, 10), phrygian=(0, 1, 3, 5, 7, 8, 10), lydian=(0, 2, 4, 6, 7, 9, 11), mixo=(0, 2, 4, 5, 7, 9, 10), harm=(0, 2, 3, 5, 7, 8, 11), hijaz=(0, 1, 4, 5, 7, 8, 10))
 
 

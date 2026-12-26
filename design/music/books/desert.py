@@ -105,7 +105,7 @@ piece('desert-9', 'Saffron, Cumin, Gossip', 'three stalls under one awning; only
   A='d5:2 eb5 f#5 eb5:2 d5 c5 bb4:2 | a4:2 bb4 c5 d5:2 c5 bb4 a4:2 | d5:2 f#5 g5 a5:2 g5 f#5 eb5:2 | d5:6 a4:4 | g5:2 f#5 eb5 d5:2 eb5 f#5 g5:2 | f#5:2 eb5 d5 c5:2 bb4:4 | c5:2 d5 eb5 f#5:2 eb5 d5 c5:2 | d5:6 -:4',
   B='a5:4 g5 f#5 g5:4 | f#5:4 eb5 d5 eb5:4 | g5:4 f#5 eb5 f#5:2 d5:2 | c5:6 bb4:4 | d5:2 g5:2 bb5:2 a5 g5 f#5:2 | a5:2 f#5:2 eb5:2 d5:4 | eb5 d5 c5 bb4 c5:2 eb5:2 f#5:2 | d5:6 -:4',
   a='D Gm/D D D Gm Eb Cm D'.replace('Gm/D D D', 'Gm D D').replace('Eb Cm', 'D/Gm Cm'), b='D Cm D/D Cm Gm D Cm D', i='D Gm Cm D',
-  dr='riff gut d3:2 d3 a3 d3:2 a2 c3 d3:2 | d3:2 d3 a3 g3:2 f#3 eb3 d3:2', qu='arp zither 57-80 r1 | 0:0 1:1 2:2 3:3 4:2 6:3 7:4 8:3 | 0:2 2:3 3:4 4:3 6:2 8:1', mu='arp mute 54-68 r1 | - | 6:1 8:2', hp='arp harp 45-81 r3 | 0:0 1:1 2:2 3:3 4:4 6:5 7:4 8:3', l='hand lute | 0b 2s 3s.6 4f 6b 8s.8 9s.5',
+  dr='riff gut d3:2 d3 a3 d3:2 a2 c3 d3:2 | d3:2 d3 a3 g3:2 f#3 eb3 d3:2', qu='arp zither 57-80 r1 | 0:0 1:1 2:2 3:3 4:2 6:3 7:4 8:3 | 0:2 2:3 3:4 4:3 6:2 8:1', mu='arp mute 54-68 r1 | - | 6:1 8:2', hp='arp harp 45-74 r1.2 | 0:0 1:1 2:2 3:3 4:4 6:5 7:4 8:3', l='hand lute | 0b 2s 3s.6 4f 6b 8s.8 9s.5',
   k='kit tumba 0:1 4:.6 6:.8 ; quinto 2:.5 3:.4 8:.6 9:.45', k2='kit tumba 0:1 4:.7 6:.9 ; conga 2:.6 3:.4 8:.7 9:.5 ; quinto 1:.3 5:.4 7:.4 ; tamb 2:.4 4:.35 8:.6 ; cabasa 0:.35 2:.35 4:.35 6:.35 8:.4', f='kit tumba 0:1 2:.7 4:.9 6:1 ; quinto 1:.5 3:.6 5:.7 7:.8 8:.8 9:.9 ; clap 6:.5 8:.6', k3='kit giant 0:.6 6:.45 ; tumba 0:.9 4:.7 6:.8 ; conga 2:.6 8:.7 9:.5 ; clap 2:.35 8:.5 ; tamb 2:.45 4:.4 8:.65 ; shake 0:.35 1:.2 2:.35 3:.25 4:.35 5:.2 6:.35 7:.2 8:.4 9:.3',
   form='''
   A : - / dr k / dyn=.65
@@ -116,9 +116,9 @@ piece('desert-9', 'Saffron, Cumin, Gossip', 'three stalls under one awning; only
   B : recorder / l hp k2 / bass=bass:0,6 pad=soft
   A : pluck>gut>zither>kalimba / k / drone=cello:d2,a2 orn=.1
   B : ~cello-1 / hp / pad=high dyn=.75
-  A : violins+oboe / l dr qu k3 / bass=bass:0,6 pad=soft fill=f
+  A : violins+oboe / dr qu k3 / bass=bass:0,6 pad=soft fill=f
   B : violins+recorder / l hp qu k3 / bass=bass:0,6 pad=low ans=clarinet:54-66
-  A : fiddle+tin-1 / l dr mu qu k3 / bass=bass:0,6 pad=low fill=f
+  A : fiddle+tin / dr mu qu k3 / bass=bass:0,6 pad=low fill=f
   A : wail+gut / dr k / dyn=.7'''.replace('gut+12', 'gut').replace('wail+12', 'wail'), end='gut', roll=.03)
 
 piece('desert-10', 'The Scorpion Is Asleep in the Good Shoe', 'step slowly; step around; or go barefoot, as he hoped',
