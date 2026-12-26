@@ -925,6 +925,13 @@ kbd {
   object-fit: cover;
   border-radius: 3px;
 }
+.song {
+  margin: 0;
+}
+.song audio {
+  width: 100%;
+  margin-top: 6px;
+}
 .gallery-lightbox {
   z-index: 400;
   background: #05080af2;

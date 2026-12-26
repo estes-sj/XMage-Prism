@@ -4,28 +4,28 @@ import { seeded } from '../../components/game/intro/kit'
  * The music of the rooms, recorded with a small band (design/music makes it), with a rest after each song. In the tavern
  * the bard plays it. What is heard follows from the clock alone, so his hands, his head and the sound keep the same time.
  */
-type Tune = { file: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar, an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
+type Tune = { file: string; title: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar, an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
 
 /** The songs of each room. The numbers are those of design/music. */
 export const SONGS: Record<string, Tune[]> = {
   tavern: [
-    { file: '/music/bard-jig.mp3', eighth: 0.19, bars: 88, size: 6, nod: 3 },
-    { file: '/music/bard-ballad.mp3', eighth: 0.36, bars: 76, size: 6, nod: 6 },
-    { file: '/music/bard-ferry.mp3', eighth: 0.205, bars: 112, size: 6, nod: 6 },
-    { file: '/music/bard-goat.mp3', eighth: 0.158, bars: 112, size: 8, nod: 4 },
-    { file: '/music/bard-chair.mp3', eighth: 0.4, bars: 52, size: 8, nod: 4 },
+    { file: '/music/bard-jig.mp3', title: 'The Last Barrel', eighth: 0.19, bars: 88, size: 6, nod: 3 },
+    { file: '/music/bard-ballad.mp3', title: 'Snow on the Old Road', eighth: 0.36, bars: 76, size: 6, nod: 6 },
+    { file: '/music/bard-ferry.mp3', title: 'Lanterns on the Ferry', eighth: 0.205, bars: 112, size: 6, nod: 6 },
+    { file: '/music/bard-goat.mp3', title: 'The Goat at the Gate', eighth: 0.158, bars: 112, size: 8, nod: 4 },
+    { file: '/music/bard-chair.mp3', title: 'The Empty Chair at Supper', eighth: 0.4, bars: 52, size: 8, nod: 4 },
   ],
   graveyard: [
-    { file: '/music/graveyard-1.mp3', eighth: 0.335, bars: 80, size: 6 },
-    { file: '/music/graveyard-2.mp3', eighth: 0.41, bars: 42, size: 8 },
+    { file: '/music/graveyard-1.mp3', title: 'The Names Worn Smooth', eighth: 0.335, bars: 80, size: 6 },
+    { file: '/music/graveyard-2.mp3', title: 'No Hand on the Lantern', eighth: 0.41, bars: 42, size: 8 },
   ],
   lavahall: [
-    { file: '/music/lavahall-1.mp3', eighth: 0.275, bars: 80, size: 8 },
-    { file: '/music/lavahall-2.mp3', eighth: 0.42, bars: 42, size: 8 },
+    { file: '/music/lavahall-1.mp3', title: 'Where the Mountain Works', eighth: 0.275, bars: 80, size: 8 },
+    { file: '/music/lavahall-2.mp3', title: 'The Slag Cools', eighth: 0.42, bars: 42, size: 8 },
   ],
   hoard: [
-    { file: '/music/hoard-1.mp3', eighth: 0.285, bars: 72, size: 8 },
-    { file: '/music/hoard-2.mp3', eighth: 0.43, bars: 56, size: 6 },
+    { file: '/music/hoard-1.mp3', title: 'Every Coin Has Its Place', eighth: 0.285, bars: 72, size: 8 },
+    { file: '/music/hoard-2.mp3', title: 'Asleep, Mostly', eighth: 0.43, bars: 56, size: 6 },
   ],
 }
 const REST = 45
