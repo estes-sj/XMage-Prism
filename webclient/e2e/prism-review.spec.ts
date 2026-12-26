@@ -528,7 +528,7 @@ test.describe('first setup', () => {
     const island = setup.getByRole('button', { name: /Island/ }).first()
     await island.click()
     await page.getByTestId('setup-next').click()
-    await setup.getByRole('button', { name: 'Back' }).click()
+    await setup.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(island).toHaveAttribute('aria-pressed', 'true')
     await setup.getByRole('button', { name: 'Helpers' }).click()
     await expect(setup.locator('.scont h2').first()).toHaveText('Helpers')

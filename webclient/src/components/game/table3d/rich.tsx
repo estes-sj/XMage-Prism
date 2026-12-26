@@ -60,14 +60,14 @@ export const LOOKS: Record<string, Look> = {
   shrine: outdoors([-6, 13, -15], [0.65, 0.85, 1.3], [0.075, 0.1, 0.17], [0.018, 0.025, 0.055], [0.9, 0.97, 1.12], [1.06, 1.0, 0.94],
     (x, z) => (Math.abs(x) < 6.75 && z > -4.4 && z < 5.8) || (Math.abs(x) < 0.75 && z < -5) || (Math.abs(x) < 3.4 && z < -5 && z > -7.6) || ((x + 8.9) / 2.5) ** 2 + ((z - 0.7) / 4.8) ** 2 < 1 || (x > 6.9 && z > -4.6 && z < 3.4) ? 0 : 1, [-0.3, 0.3, -1]),
   // none on the slabs in the middle or in the pool
-  grove: outdoors([-6, 14, -4], [0.8, 1.05, 0.8], [0.05, 0.12, 0.08], [0.01, 0.03, 0.02], [0.92, 1.02, 1.0], [1.03, 1.02, 0.94], (x, z) => (Math.hypot(x, z) < 6.2 || ((x + 7.3) / 2.7) ** 2 + ((z + 2.6) / 2.3) ** 2 < 1 ? 0 : 1)),
-  graveyard: outdoors([-9, 15, -9], [0.68, 0.92, 1.36], [0.07, 0.1, 0.14], [0.015, 0.022, 0.04], [0.9, 0.98, 1.1], [1.02, 1.0, 0.96], (x, z) => (Math.abs(x) < 5.6 && z > -4.2 ? 0 : 1)),
-  galleon: outdoors([-14, 17, -16], [0.9, 1.25, 1.85], [0.05, 0.08, 0.13], [0.015, 0.025, 0.05], [0.9, 0.97, 1.12], WARM),
-  skytemple: outdoors([4.2, 9, -24], [2.4, 1.5, 0.78], [0.12, 0.09, 0.13], [0.2, 0.13, 0.17], [0.96, 0.95, 1.08], [1.06, 1.0, 0.92]),
+  grove: outdoors([-6, 14, -4], [0.65, 0.85, 0.65], [0.03, 0.07, 0.045], [0.005, 0.015, 0.01], [0.92, 1.02, 1.0], [1.03, 1.02, 0.94], (x, z) => (Math.hypot(x, z) < 6.2 || ((x + 7.3) / 2.7) ** 2 + ((z + 2.6) / 2.3) ** 2 < 1 ? 0 : 1)),
+  graveyard: outdoors([-9, 15, -9], [0.6, 0.8, 1.2], [0.04, 0.06, 0.085], [0.008, 0.012, 0.022], [0.9, 0.98, 1.1], [1.02, 1.0, 0.96], (x, z) => (Math.abs(x) < 5.6 && z > -4.2 ? 0 : 1)),
+  galleon: outdoors([-14, 17, -16], [0.9, 1.25, 1.85], [0.035, 0.055, 0.09], [0.01, 0.016, 0.033], [0.9, 0.97, 1.12], WARM),
+  skytemple: outdoors([4.2, 9, -24], [1.5, 0.95, 0.5], [0.06, 0.045, 0.065], [0.09, 0.06, 0.08], [0.96, 0.95, 1.08], [1.06, 1.0, 0.92]),
   colosseum: outdoors([-20, 13, -6], [2.7, 1.6, 0.75], [0.12, 0.08, 0.05], [0.16, 0.12, 0.12], [0.97, 0.95, 1.06], [1.05, 1.0, 0.93]),
   desert: outdoors([-9, 7.5, -7], [2.5, 1.5, 0.75], [0.13, 0.085, 0.055], [0.12, 0.09, 0.11], [0.97, 0.94, 1.08], [1.05, 1.0, 0.92]),
-  blackspire: outdoors([3, 14, -20], [1.7, 0.56, 0.24], [0.09, 0.04, 0.03], [0.05, 0.018, 0.012], [0.96, 0.94, 1.06], [1.06, 0.98, 0.92]),
-  sanctum: outdoors([-9, 12, -14], [0.5, 0.52, 0.72], [0.05, 0.045, 0.1], [0.02, 0.016, 0.045], [0.94, 0.95, 1.1], [1.03, 1.0, 1.0]),
+  blackspire: outdoors([3, 14, -20], [1.3, 0.42, 0.18], [0.035, 0.015, 0.011], [0.02, 0.007, 0.005], [0.96, 0.94, 1.06], [1.06, 0.98, 0.92]),
+  sanctum: outdoors([-9, 12, -14], [0.22, 0.21, 0.34], [0.02, 0.015, 0.045], [0.008, 0.005, 0.02], [0.94, 0.95, 1.1], [1.03, 1.0, 1.0]),
   sunken: outdoors([-4, 16, -6], [0.55, 0.85, 0.9], [0.012, 0.06, 0.065], [0.006, 0.05, 0.06], [0.9, 1.02, 1.08], [1.0, 1.03, 1.0]),
   winterhold: outdoors([-8, 11, -13], [0.45, 0.6, 0.78], [0.06, 0.07, 0.09], [0.015, 0.018, 0.025], COOL, WARM),
   icehall: outdoors([-3, 14, -9], [0.16, 0.42, 0.42], [0.04, 0.09, 0.12], [0.012, 0.035, 0.05], [0.9, 1.0, 1.1], [0.99, 1.01, 1.03]),
@@ -150,7 +150,7 @@ vec3 tone(vec3 x) { return pow(clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59
 void main() { float l = dot(light, vec3(.3, .5, .2)); vec3 lit = mix(light, vec3(l), .35) * mix(vec3(.55, .95, .4), vec3(.95, 1., .45), tone_) * (.25 + 1.7 * up); o = vec4(graded(tone(lit * 1.6) * dim), 1.); }`
 
 /** What a rich room's shader has beside the plain one. PASS 0 is the room itself, 1 what a floor mirrors, 2 only what glows. */
-const HEAD = `in vec3 eye; uniform sampler2D N3, M3, seen; uniform float surfaces, mirror, grade; uniform vec4 lampAt[${LAMPS}]; uniform vec3 lampOf[${LAMPS}], sunTo, sunOf, shade, warm, sky; uniform vec2 screen;
+const HEAD = `in vec3 eye; uniform sampler2D N3, M3, seen; uniform float surfaces, mirror, grade, petals; uniform vec4 lampAt[${LAMPS}]; uniform vec3 lampOf[${LAMPS}], sunTo, sunOf, shade, warm, sky; uniform vec2 screen;
 ${GRADE}
 // how much of a light from l comes back to v from a surface that faces n
 vec3 shine(vec3 n, vec3 v, vec3 l, float a, vec3 f0) { vec3 h = normalize(v + l); float nl = max(dot(n, l), 0.), nv = max(dot(n, v), .08), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
@@ -172,7 +172,7 @@ const LIGHT = `#if PASS == 0
       for (int i = 0; i < ${LAMPS}; i++) { vec3 d = lampAt[i].xyz - at; float r = dot(d, d); if (r < 60.) s += shine(n, v, d / sqrt(r), al, f0) * lampOf[i] / (r + .15) * (lampAt[i].w > .5 ? k * near : open); }
       c += min(s, vec3(3.));
       // thin petals let the great light through from behind; lit paper is brightest where it is looked at straight
-      float petal = ss(1.12, 1.4, c.r / max(c.g, .001)) * ss(1., 1.25, c.b / max(c.g, .001)) * ss(1.2, 2.2, at.y);
+      float petal = petals * ss(1.12, 1.4, c.r / max(c.g, .001)) * ss(1., 1.25, c.b / max(c.g, .001)) * ss(1.2, 2.2, at.y);
       c += petal * c * sunOf * 2.2 * pow(max(dot(-v, sunTo), 0.), 3.); c *= mix(1., .72 + .42 * abs(dot(n, v)), ss(.05, .2, mat_.b)); }
     if (mirror > .5 && lies > 0. && rough < .75) { // a polished floor, still water
       vec2 q = n.xz * .05; if (wet > .5) q = lap * vec2(.09, .2);
@@ -232,7 +232,7 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms,
   const ups = [0, 1, 2, 3].map(() => picture())
   const u: Uniforms = {
     ...shared, N3: { value: N }, M3: { value: M }, seen: { value: mirrored.texture }, surfaces: { value: 0 }, mirror: { value: 0 }, grade: { value: 0 }, bloom: { value: 0 }, shafts: { value: 0 },
-    lampAt: { value: at }, lampOf: { value: of }, sunTo: { value: new Vector3(...look.from).normalize() }, sunOf: v(look.sun), shade: v(look.shade), warm: v(look.light), sky: v(look.sky), screen: { value: new Vector2() },
+    lampAt: { value: at }, lampOf: { value: of }, sunTo: { value: new Vector3(...look.from).normalize() }, sunOf: v(look.sun), petals: { value: look === LOOKS.shrine ? 1 : 0 }, shade: v(look.shade), warm: v(look.light), sky: v(look.sky), screen: { value: new Vector2() },
     eye: { value: new Vector3() }, disc: v(look.disc), mist: v(look.mist), back: { value: new Matrix4() }, toSun: { value: new Matrix4() }, depth: { value: glow.depthTexture }, sunMap: { value: sun.depthTexture }, air: { value: air.texture }, glow: { value: ups[0].texture },
   }
   const walls = (pass: number) => raw(u, ROOM_V, roomF(HEAD, LIGHT, END), { defines: { RICH: 1, PASS: pass }, ...(pass ? {} : THIN) })

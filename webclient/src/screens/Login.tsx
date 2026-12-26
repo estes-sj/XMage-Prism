@@ -1,6 +1,7 @@
 import { Spinner } from '../components/Loading'
 import { useEffect, useRef, useState } from 'react'
-import { COFFEE_URL, useDocsUrl, useSignInPlaces, useTurnstileKey } from '../lib/useDocs'
+import { COFFEE_URL, useDocsUrl, useSignInPlaces, useTrailerUrl, useTurnstileKey } from '../lib/useDocs'
+import { Modal } from '../components/game/Modal'
 import { Turnstile } from '../components/Turnstile'
 import { imageCandidates } from '../images/resolver'
 import type { Card } from '../protocol/messages'
@@ -75,6 +76,29 @@ function CardWall() {
         ))}
       </div>
     </div>
+  )
+}
+
+/** The trailer behind its button: the video is only fetched once that is pressed. */
+function Trailer() {
+  const url = useTrailerUrl()
+  const [open, setOpen] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (!url) return null
+  return (
+    <>
+      <button type="button" className="trailer-btn" onClick={() => (setFailed(false), setOpen(true))} data-testid="trailer-open">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 4.5v15l12-7.5z" />
+        </svg>
+        Watch the trailer
+      </button>
+      {open && (
+        <Modal title="XMage Prism trailer" wide onClose={() => setOpen(false)} testId="trailer" className="trailer">
+          {failed ? <p role="alert">The video could not be loaded. Close this and try again in a moment.</p> : <video src={url} controls autoPlay playsInline onError={() => setFailed(true)} aria-label="Scenes from games in XMage Prism, with music and no speech" />}
+        </Modal>
+      )}
+    </>
   )
 }
 
@@ -209,6 +233,7 @@ export function Login() {
         </div>
         <h1 className="ltitle">Play Magic in your browser.</h1>
         <p className="lsub">Web-based client for the XMage engine. Play against people or the computer with no account needed.</p>
+        <Trailer />
         <form
           ref={formRef}
           className={`lform ${shake ? 'shake' : ''} ${busy ? 'busy' : ''}`}

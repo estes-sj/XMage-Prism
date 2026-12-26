@@ -143,6 +143,9 @@ function player() {
 
 const play = player()
 
+/** how loud a song is at full Music volume: something faint behind the game, also for who saved a volume when the songs were louder */
+const SONG_LEVEL = 0.4
+
 /** The song of a room, over its quiet sound; says whether one is heard. It starts wherever the clock is by now, which the bard's hands follow too. */
 function minstrel() {
   // only the song that plays now: decoded, one takes some 60 MB
@@ -179,7 +182,7 @@ function minstrel() {
     source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(1, ctx.currentTime, 0.25)
+    out.gain.setTargetAtTime(SONG_LEVEL, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
     on = { room, file, ends: performance.now() / 1000 + lasts(song.tune) - song.at, source, out }

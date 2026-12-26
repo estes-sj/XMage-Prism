@@ -1,7 +1,6 @@
 import { Loading } from './components/Loading'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { FirstSetup } from './components/setup/FirstSetup'
 import { setupDone } from './lib/accountSettings'
 import { ErrorBoundary, CrashCard } from './components/ErrorBoundary'
 import { Login } from './screens/Login'
@@ -25,6 +24,7 @@ const GameScreen = lazy(() => game().then((m) => ({ default: m.GameScreen })))
 const DeckEditor = lazy(() => import('./screens/DeckEditor').then((m) => ({ default: m.DeckEditor })))
 const Demo = lazy(() => import('./demo/Demo').then((m) => ({ default: m.Demo })))
 const Learn = lazy(() => import('./demo/Learn'))
+const TableSetup = lazy(() => import('./components/setup/TableSetup'))
 const Legal = lazy(() => import('./screens/Legal'))
 const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
 const Songs = lazy(() => import('./screens/Songs'))
@@ -100,8 +100,14 @@ export default function App() {
   const signedInNow = (status === 'open' || reconnecting) && username !== ''
   useEffect(() => {
     // after sign-in, once; never on #/demo or #/gallery (those return before this matters, the flag is only read here)
-    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && hash !== '#/music' && hash !== '#/learn' && !setupDone()) useUi.getState().setSetupOpen(true)
+    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && hash !== '#/music' && hash !== '#/learn' && hash !== '#/setup' && !setupDone()) useUi.getState().setSetupOpen(true)
   }, [signedInNow, inGame, demo, hash])
+  // asked for in a game, it waits for the end of that game: its sample table takes the game's place
+  useEffect(() => {
+    if (!setupOpen || !signedInNow || inGame || hash === '#/setup') return
+    useUi.getState().setSetupOpen(false)
+    location.hash = '#/setup'
+  }, [setupOpen, signedInNow, inGame, hash])
   const error = useStore((s) => s.error)
   const recoveryCode = useStore((s) => s.recoveryCode)
   const clearError = useStore((s) => s.clearError)
@@ -148,6 +154,7 @@ export default function App() {
   if (hash === '#/gallery') return <Part><Gallery /></Part>
   if (hash === '#/music') return <Part><Songs /></Part>
   if (hash === '#/learn') return <Part><Learn /></Part>
+  if (hash === '#/setup') return <Part><TableSetup /></Part>
   if (hash === '#/terms' || hash === '#/privacy') return <Part><Legal key={hash} page={hash === '#/terms' ? 'terms' : 'privacy'} /></Part>
 
   const signedIn = signedInNow
@@ -155,7 +162,6 @@ export default function App() {
   return (
     <>
       {shown === 'login' ? <Login /> : shown === 'game' ? <Part><GameScreen /></Part> : shown === 'editor' ? <Part><DeckEditor onClose={() => closeEditor(false)} /></Part> : <Lobby />}
-      {signedIn && !inGame && setupOpen && <FirstSetup />}
       {/* the game draws its own; from the lobby and the editor they open here */}
       {signedIn && shown === 'editor' && settingsOpen && <SettingsDialog />}
       {signedIn && shown !== 'game' && helpOpen && <ShortcutsHelp />}

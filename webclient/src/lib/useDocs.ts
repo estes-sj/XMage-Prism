@@ -9,6 +9,7 @@ interface ServerConfig {
   remoteCustom?: boolean
   turnstileSiteKey?: string
   musicUrl?: string
+  trailerUrl?: string
 }
 
 /** Where else a player may sign in: another XMage Prism (a link) and the XMage servers this one connects to. */
@@ -56,6 +57,13 @@ const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || DOCS)
 
 /** The server's MUSIC_URL: where the songs of the rooms are, empty for a server without songs. */
 export const loadMusicUrl = () => loadConfig().then((c) => c.musicUrl ?? '')
+
+/** The server's TRAILER_URL: the video the sign-in page offers, empty for none. */
+export function useTrailerUrl(): string {
+  const [url, setUrl] = useState('')
+  useEffect(() => void loadConfig().then((c) => setUrl(c.trailerUrl ?? '')), [])
+  return url
+}
 
 /** The server's LOBBY_NOTICE, a line shown above the lobby; empty for none. */
 export function useLobbyNotice(): string {
