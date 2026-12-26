@@ -3,26 +3,27 @@ import { useEffect, useMemo } from 'react'
 import { BackSide, GLSL3, RawShaderMaterial, Vector3 } from 'three'
 import { LIB } from '../arena/looks'
 import { useLive } from '../arena/LiveArena'
+import { stirNow } from '../arena/stir'
 
 type C = [number, number, number]
 /** What lies beyond an open-air room, in screen colors. `below`: clouds seen from above, the sea, ground in mist, or only more stars. */
-type Beyond = { high: C; edge: C; below: 'clouds' | 'sea' | 'mist' | 'space'; deep: C; tops: C; stars?: number; moon?: C; veil?: number }
+type Beyond = { high: C; edge: C; below: 'clouds' | 'sea' | 'mist' | 'space'; deep: C; tops: C; stars?: number; moon?: C; veil?: number; /** the color of far lightning, which also follows a great hit */ storm?: C }
 
 const BEYOND: Record<string, Beyond> = {
   skytemple: { high: [0.44, 0.34, 0.6], edge: [0.96, 0.74, 0.66], below: 'clouds', deep: [0.4, 0.28, 0.55], tops: [1, 0.88, 0.86], veil: 0.5 },
   sanctum: { high: [0.02, 0.015, 0.08], edge: [0.12, 0.06, 0.26], below: 'space', deep: [0.015, 0.012, 0.06], tops: [0.42, 0.2, 0.62], stars: 1, veil: 0.35 },
   shrine: { high: [0.03, 0.05, 0.13], edge: [0.17, 0.18, 0.31], below: 'mist', deep: [0.06, 0.07, 0.13], tops: [0.15, 0.16, 0.26], stars: 0.8, moon: [-0.3, 0.3, -1], veil: 0.3 },
-  galleon: { high: [0.02, 0.04, 0.1], edge: [0.13, 0.19, 0.3], below: 'sea', deep: [0.012, 0.03, 0.07], tops: [0.2, 0.29, 0.42], stars: 0.8, moon: [-0.45, 0.28, -1], veil: 0.4 },
+  galleon: { high: [0.02, 0.04, 0.1], edge: [0.13, 0.19, 0.3], below: 'sea', deep: [0.012, 0.03, 0.07], tops: [0.2, 0.29, 0.42], stars: 0.8, moon: [-0.45, 0.28, -1], veil: 0.4, storm: [0.3, 0.38, 0.55] },
   colosseum: { high: [0.3, 0.3, 0.52], edge: [0.93, 0.62, 0.42], below: 'mist', deep: [0.26, 0.17, 0.15], tops: [0.5, 0.33, 0.26], veil: 0.6 },
   desert: { high: [0.2, 0.17, 0.34], edge: [0.85, 0.48, 0.3], below: 'mist', deep: [0.24, 0.14, 0.1], tops: [0.45, 0.27, 0.18], veil: 0.4 },
   graveyard: { high: [0.02, 0.035, 0.09], edge: [0.12, 0.17, 0.27], below: 'mist', deep: [0.03, 0.05, 0.08], tops: [0.12, 0.17, 0.24], stars: 0.5, moon: [0.35, 0.32, -1], veil: 0.7 },
-  blackspire: { high: [0.05, 0.02, 0.03], edge: [0.42, 0.12, 0.06], below: 'mist', deep: [0.06, 0.02, 0.02], tops: [0.3, 0.09, 0.04], veil: 1 },
+  blackspire: { high: [0.05, 0.02, 0.03], edge: [0.42, 0.12, 0.06], below: 'mist', deep: [0.06, 0.02, 0.02], tops: [0.3, 0.09, 0.04], veil: 1, storm: [0.9, 0.34, 0.16] },
   grove: { high: [0.01, 0.03, 0.03], edge: [0.05, 0.13, 0.1], below: 'mist', deep: [0.015, 0.04, 0.03], tops: [0.05, 0.12, 0.08], veil: 0.3 },
 }
 
 const V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; in vec3 position; out vec3 way;
 void main() { way = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; gl_Position.z *= .99999; }`
-const F = `${LIB.replace('#version 300 es', '')} in vec3 way; out vec4 o; uniform vec3 high, edge, deep, tops, moon; uniform float stars, veil, below;
+const F = `${LIB.replace('#version 300 es', '')} in vec3 way; out vec4 o; uniform vec3 high, edge, deep, tops, moon, storm; uniform float stars, veil, below;
 float heap(vec2 p) { float a = .55, v = 0.; for (int i = 0; i < 4; i++) { v += a * (1. - pow(abs(2. * ns(p) - 1.), 1.4)); p = mat2(.8, .6, -.6, .8) * p * 2.1 + 5.3; a *= .45; } return v; }
 float star(vec3 d) { vec2 q = vec2(atan(d.x, -d.z) * (d.y > -.6 ? 38. : 24.), d.y * 46.), i = floor(q); float h = h1(i);
   return step(.86, h) * ss(.13, .0, length(fract(q) - .5 - (vec2(h1(i + 3.), h1(i + 8.)) - .5) * .6)) * (.35 + .65 * h1(i + 5.)) * (.8 + .2 * sin(t * (1. + h * 2.) + h * 40.)); }
@@ -47,6 +48,8 @@ void main() { vec3 d = normalize(way), m = normalize(moon); float has = step(.01
     } else { vec2 w = p * .5 + vec2(t * .015, t * .006); c = mix(deep, tops, ss(.35, .75, fbm(w + .6 * fbm(w * 2.)))); }
     c = mix(edge, c, fade);
   }
+  // lightning only behind one part of the clouds: a whole sky that flashes hurts the eyes
+  float glare = bolt(); if (glare > .01) { float a = atan(d.x, -d.z) - (h1(vec2(floor(t * .09), 5.)) - .5) * 1.7; glare *= .6 * exp(-a * a * 9.) * exp(-abs(up - .12) * 3.5); c += storm * glare * (.2 + 1.3 * ss(.35, .75, fbm(d.xz / (abs(up) + .3) * 3.))); }
   c += (h1(gl_FragCoord.xy) - .5) / 200.; o = vec4(c * min(1., dim * 1.1), 1.); }`
 
 /** The sky around an open-air room, and what lies under it; nothing for a room with walls. */
@@ -56,13 +59,15 @@ export function Sky({ arena }: { arena: string }) {
   const made = useMemo(() => look && new RawShaderMaterial({
     glslVersion: GLSL3, vertexShader: V, fragmentShader: F, side: BackSide, depthWrite: false,
     uniforms: {
-      t: { value: 3 }, dim: { value: 0.86 }, stars: { value: look.stars ?? 0 }, veil: { value: look.veil ?? 0 }, below: { value: { mist: 0, clouds: 1, sea: 2, space: 3 }[look.below] },
-      ...Object.fromEntries((['high', 'edge', 'deep', 'tops', 'moon'] as const).map((k) => [k, { value: new Vector3(...(look[k] ?? [0, 0, 0])) }])),
+      t: { value: 3 }, flare: { value: 0 }, dim: { value: 0.86 }, stars: { value: look.stars ?? 0 }, veil: { value: look.veil ?? 0 }, below: { value: { mist: 0, clouds: 1, sea: 2, space: 3 }[look.below] },
+      ...Object.fromEntries((['high', 'edge', 'deep', 'tops', 'moon', 'storm'] as const).map((k) => [k, { value: new Vector3(...(look[k] ?? [0, 0, 0])) }])),
     },
   }), [look])
   useEffect(() => () => made?.dispose(), [made])
   useFrame(() => {
-    if (made && live) made.uniforms.t.value = performance.now() / 1000
+    if (!made || !live) return
+    made.uniforms.t.value = performance.now() / 1000
+    made.uniforms.flare.value = stirNow().flare
   })
   // after the room, so only what shows past it is worked out
   return made ? (
