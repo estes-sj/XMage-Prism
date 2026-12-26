@@ -256,13 +256,15 @@ test('a middle drag orbits the table and the camera stays there until H', async 
   await open(page)
   // a permanent: the high-detail hand moves with the camera
   const land = await page.evaluate(() => (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState().game.state.players.find((p: any) => p.you).battlefield[0].id as string)
-  // once the camera has come to rest
+  // once the room is there and the camera has come to rest
+  await page.waitForLoadState('networkidle')
   let seated = await at(page, land)
+  let still = 0 // a page that is busy with the room can stand still for a second as well
   await expect.poll(async () => {
     const was = seated
     seated = await at(page, land)
-    return Math.hypot(seated.x - was.x, seated.y - was.y)
-  }, { ...slow, intervals: [1000] }).toBeLessThan(0.05)
+    return (still = Math.hypot(seated.x - was.x, seated.y - was.y) < 0.05 ? still + 1 : 0)
+  }, { ...slow, timeout: slow.timeout + 5000, intervals: [1000] }).toBeGreaterThan(2)
   const box = (await page.getByTestId('table3d').locator('canvas').first().boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
   await page.mouse.down({ button: 'middle' })

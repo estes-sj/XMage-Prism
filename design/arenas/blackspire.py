@@ -12,11 +12,6 @@ bpy.ops.mesh.primitive_grid_add(x_subdivisions=420, y_subdivisions=390, size=1, 
 g = bpy.context.object; g.scale = (54, 50, 1); bpy.ops.object.transform_apply(scale=True)
 def river(y):  # the middle of the river on each side
     return 8.2 + 0.7 * math.sin(y * 0.55) + 0.08 * math.sin(y * 1.7)
-def crag(x, y):  # split rock: slabs at different heights with cracks between them, sharp ridges over it
-    q = noise.noise_vector((x * 0.7, y * 0.7, 3)); x += 0.5 * q[0]; y += 0.5 * q[1]; h = 0
-    for f, a in ((0.55, 0.9), (1.25, 0.42), (2.7, 0.17)):
-        d, at = noise.voronoi((x * f, y * f * 0.8, 1)); h += a * (0.5 * noise.cell(at[0] * 7) + min(0.5, (d[1] - d[0]) * 2.4) + 0.45 * (1 - 2 * abs(noise.noise((x * f, y * f, 5)))))
-    return h
 for v in g.data.vertices:
     x, y = v.co.x, v.co.y
     far = max(0, max(abs(x) / 9.4, (y - 1) / 6.5) - 1)

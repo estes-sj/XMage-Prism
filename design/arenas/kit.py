@@ -304,6 +304,15 @@ def drift(at, w, d, h, mat, turn=0.0):
     return _done(mat, None, smooth=True)
 
 
+def crag(x, y):
+    """split rock: slabs at different heights with cracks between them, sharp ridges over it"""
+    from mathutils import noise
+    q = noise.noise_vector((x * 0.7, y * 0.7, 3)); x += 0.5 * q[0]; y += 0.5 * q[1]; h = 0
+    for f, a in ((0.55, 0.9), (1.25, 0.42), (2.7, 0.17)):
+        d, at = noise.voronoi((x * f, y * f * 0.8, 1)); h += a * (0.5 * noise.cell(at[0] * 7) + min(0.5, (d[1] - d[0]) * 2.4) + 0.45 * (1 - 2 * abs(noise.noise((x * f, y * f, 5)))))
+    return h
+
+
 def ring(at, r, thick, mat, rot=(0, 0, 0), group=None):
     bpy.ops.mesh.primitive_torus_add(location=at, major_radius=r, minor_radius=thick, rotation=rot, major_segments=72, minor_segments=14)
     return _done(mat, group, smooth=True)
