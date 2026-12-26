@@ -297,7 +297,7 @@ test('E3: the hand card the keyboard is on rises above its neighbours and shows 
 test('E3: on a phone the hand is one stop for the keyboard, and Enter opens it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#/demo/board')
-  await page.getByTestId('ph-fan').focus()
+  await page.getByRole('button', { name: /^Show your hand/ }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('hand-window')).toBeVisible()
 })

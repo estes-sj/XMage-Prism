@@ -100,7 +100,7 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
     <>
       <header className="ph-top">
         <GameMenu />
-        <div className="ph-opps" role={opponents.length > 1 ? 'tablist' : undefined} aria-label="Opponents">
+        <div className="ph-opps" role="group" aria-label="Opponents">
           {opponents.map((o) => (
             <div key={o.id} className={`ph-opp ${opponents.length > 1 && !pod && front?.id === o.id ? 'on' : ''}`} style={seat(o)}>
               <PlayerPanel player={o} everyone={everyone} focus={opponents.length > 1 ? { on: front?.id === o.id, toggle: () => pick(front?.id === o.id ? 'all' : o.id) } : undefined} />
@@ -309,13 +309,19 @@ function StackStrip({ stack, open }: { stack: Card[]; open: () => void }) {
   const strip = useRef<HTMLButtonElement>(null)
   useGrow(strip, `${top.id} ${stack.length}`)
   return (
-    <button ref={strip} className="ph-strip" data-stack-id={top.id} aria-label={`On the stack: ${name}${aims.length ? `, aimed at ${aims.join(', ')}` : ''}. ${stack.length} in all. Open the stack`} onClick={open} data-testid="ph-strip">
-      <span className="stack-art">
+    <button ref={strip} className="ph-strip" data-stack-id={top.id} onClick={open} data-testid="ph-strip">
+      <span className="sr-only">Open the stack: </span>
+      <span className="stack-art" aria-hidden="true">
         <CardTile card={top} width={30} />
       </span>
       <b>{name}</b>
       {aims.length > 0 && <span className="aims">to {aims.join(', ')}</span>}
-      {stack.length > 1 && <span className="more">+{stack.length - 1}</span>}
+      {stack.length > 1 && (
+        <span className="more">
+          +{stack.length - 1}
+          <span className="sr-only"> more</span>
+        </span>
+      )}
     </button>
   )
 }

@@ -417,6 +417,11 @@
   overflow: hidden;
   cursor: pointer;
 }
+.phone .ph-fan-button {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .phone .ph-fan-card {
   position: absolute;
   left: calc(50% + var(--i) * var(--step) - 32px);

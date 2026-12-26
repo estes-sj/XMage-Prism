@@ -92,9 +92,6 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
         ref={ref}
         className="ph-fan"
         style={{ '--n': Math.max(1, hand.length - 1) } as CSSProperties}
-        role="button"
-        tabIndex={0}
-        aria-label={`Show your hand, ${hand.length} cards`}
         onClick={() => (pressed.current ? (pressed.current = false) : raise())}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), raise())}
         onPointerDown={down}
@@ -105,12 +102,14 @@ export function PhoneFan({ hand, interaction, raise }: { hand: Card[]; interacti
         onContextMenu={(e) => e.preventDefault()}
         data-testid="ph-fan"
       >
+        {/* beside the cards, not around them: a button's name must hold the words inside it, and a card without its picture shows its name */}
+        <span className="ph-fan-button" role="button" tabIndex={0} aria-label={`Show your hand, ${hand.length} cards`} />
         {hand.map((c, i) => (
-          <span key={c.id} className={`ph-fan-card ${card && held?.index === i ? 'held' : ''}`} style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
+          <span key={c.id} aria-hidden="true" className={`ph-fan-card ${card && held?.index === i ? 'held' : ''}`} style={{ '--i': i - (hand.length - 1) / 2 } as CSSProperties}>
             <CardTile card={c} width={64} highlight={interaction(c)?.highlight ?? null} />
           </span>
         ))}
-        {hand.length === 0 && <span className="muted ph-empty">No cards in hand</span>}
+        {hand.length === 0 && <span className="muted ph-empty" aria-hidden="true">No cards in hand</span>}
       </div>
       {card && held && createPortal(
         <div className={`ph-read ${ready ? 'ready' : ''}`} style={{ '--x': `${held.x}px`, '--up': `${held.up}px` } as CSSProperties} data-testid="ph-read">
