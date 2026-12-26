@@ -20,7 +20,7 @@ The full guide to playing it is [The offline demo](Guide-Offline-Demo). What fol
 to the demos. A local stand-in for the server (`webclient/src/demo/engine.ts`) answers the same commands the gateway does and
 returns the same shapes, so the whole screen is exercised. Refreshing, or the Restart button, starts over.
 
-`/#/music` plays the songs of all the rooms, on any server and without signing in. No page links to it.
+`/#/music` plays the songs of all the rooms, on any server with a `MUSIC_URL` and without signing in. No page links to it.
 
 It is not the rules engine, and the demo says so on screen. What it does:
 

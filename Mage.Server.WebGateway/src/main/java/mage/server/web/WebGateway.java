@@ -36,10 +36,18 @@ public final class WebGateway {
     // inline styles: React style props and the boot screen; data:/blob: images: drag ghost, feedback screenshots;
     // base-uri 'self', not 'none': the camera button's screenshot sets a base in its copy of the page;
     // cloudflareinsights: the Web Analytics beacon Cloudflare injects into the page at its edge;
-    // my-songs.example.org: the songs of the rooms, fetched in a game and played by the music page
-    static final String CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
+    // MUSIC_URL: the songs of the rooms, fetched in a game and played by the music page
+    static final String MUSIC_URL = java.util.Objects.requireNonNullElse(System.getenv("MUSIC_URL"), "").strip().replaceAll("/+$", "");
+    static final String CSP = csp(MUSIC_URL);
+
+    static String csp(String musicUrl) {
+        // only the site of the address: with a path the browser would allow that one file alone. On this server itself: 'self' is enough
+        java.util.regex.Matcher site = java.util.regex.Pattern.compile("^https?://[\\w.:-]+(?=/|$)").matcher(musicUrl);
+        String music = site.find() ? " " + site.group() : "";
+        return "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
             + "frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            + "connect-src 'self' https://cloudflareinsights.com https://my-songs.example.org; media-src 'self' https://my-songs.example.org; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            + "connect-src 'self' https://cloudflareinsights.com" + music + "; media-src 'self'" + music + "; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    }
 
     private static Javalin app;
 
@@ -110,6 +118,7 @@ public final class WebGateway {
                 "remoteServers", RemoteServers.listed(),
                 "remoteCustom", RemoteServers.customAllowed(),
                 "contact", java.util.Objects.requireNonNullElse(System.getenv("SERVER_CONTACT"), ""),
+                "musicUrl", MUSIC_URL,
                 "turnstileSiteKey", Turnstile.siteKey())));
         // an invite link: its preview in a chat names the table, a browser goes on to the lobby
         app.get("/join/{id}", ctx -> ctx.html(InvitePage.html(managers, ctx.pathParam("id"), "https://" + ctx.host())));

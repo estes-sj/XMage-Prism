@@ -3,6 +3,7 @@ import type { Game } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { deckColors } from '../deckModel'
 import { musicBus } from '../sounds'
+import { songRoom } from './ambience'
 import { useSettings } from '../useSettings'
 
 /*
@@ -179,7 +180,7 @@ function wanted(): Mood | null {
   }
   if (!game.state) return null
   color = mainColor(game.state) ?? color
-  return ui.gameMusic && !game.over ? moodOf(game.state) : null
+  return ui.gameMusic && !game.over && !songRoom() ? moodOf(game.state) : null
 }
 
 /** Plays the music while the app is open; `on` is false on the demo pages. */

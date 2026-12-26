@@ -667,7 +667,7 @@ export function MotionSoundSection() {
               ['uiVolume', 'Buttons and questions'],
               ['voiceVolume', 'Spoken lines (classic)'],
               ['musicVolume', 'Music'],
-              ['roomVolume', 'The room (High detail)'],
+              ['roomVolume', 'Room sounds (High detail)'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="row-field volume-field">
@@ -678,14 +678,21 @@ export function MotionSoundSection() {
           ))}
           <NowPlaying className="settings-note" />
           <label className="check-row">
+            <input type="checkbox" checked={ui.roomSongs} disabled={!ui.sound} onChange={() => setUi({ roomSongs: !ui.roomSongs })} data-testid="room-songs" />
+            <span>
+              Songs in rooms
+              <small>In High detail, every room plays its own songs.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.musicInLobby} disabled={!ui.sound} onChange={() => setUi({ musicInLobby: !ui.musicInLobby })} data-testid="lobby-music" />
             <span>Music in the lobby</span>
           </label>
           <label className="check-row">
             <input type="checkbox" checked={ui.gameMusic} disabled={!ui.sound} onChange={() => setUi({ gameMusic: !ui.gameMusic })} data-testid="game-music" />
             <span>
-              Music in games
-              <small>It takes its scale from your deck's colors and follows the game: your turn, combat, low life.</small>
+              Music that follows the game
+              <small>It takes its scale from your deck's colors and changes with your turn, combat and low life. It rests where a room plays songs.</small>
             </span>
           </label>
           <label className="row-field">
