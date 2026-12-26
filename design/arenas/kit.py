@@ -288,6 +288,22 @@ def ball(at, r, mat, squash=1.0, group=None):
     return _done(mat, group, smooth=True)
 
 
+def drift(at, w, d, h, mat, turn=0.0):
+    """a heap of blown snow: a ragged foot that runs out thin, a steep side and a long one, small ripples from the wind"""
+    from mathutils import noise
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=60, size=2, location=(0, 0, 0))
+    o = bpy.context.object
+    for v in o.data.vertices:
+        x, y = v.co.x, v.co.y
+        a, q = math.atan2(y, x), math.hypot(x, y)
+        q /= 0.72 + 0.26 * noise.noise((math.cos(a) * 1.4 + at[0], math.sin(a) * 1.4 + at[1], 1))
+        k = max(0, 1 - q)
+        z = k ** (1.3 if y > 0 else 0.75) * (1 + 0.35 * noise.noise((x * 2 + at[0], y * 2 + at[1], 2))) + 0.03 * math.sin(9 * y + 4 * noise.noise((x * 1.5, y * 1.5, at[0]))) * min(1, k * 4)
+        v.co = (x * w, y * d, z * h - 0.03 - 0.1 * (q > 1))
+    o.location, o.rotation_euler = at, (0, 0, turn)
+    return _done(mat, None, smooth=True)
+
+
 def ring(at, r, thick, mat, rot=(0, 0, 0), group=None):
     bpy.ops.mesh.primitive_torus_add(location=at, major_radius=r, minor_radius=thick, rotation=rot, major_segments=72, minor_segments=14)
     return _done(mat, group, smooth=True)

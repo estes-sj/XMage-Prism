@@ -86,7 +86,7 @@ for x, y, t in ((-8.4, 5.3, 0.4), (8.5, 5.2, -0.4)):
     model('wine_barrel_01', (x, y, 0), t, 1.4, tint=(0.6, 0.5, 0.45)); model('wine_barrel_01', (x * 1.12, y - 1.0, 0), t + 1, 1.3, tint=(0.6, 0.5, 0.45))
 model('wooden_axe', (6.4, -6.0, 0.08), 0.6, 1.4, tilt=(math.pi / 2, 0)); model('antique_estoc', (0, 4.95, 1.0), 0, 1.9, tilt=(-0.35, 0))
 for i in range(9):  # snow blown in by the walls
-    k = r.choice((-1, 1)); o = ball((k * r.uniform(9.6, 10.1), r.uniform(-7, 5), 0), r.uniform(0.4, 0.8), snow, 0.22)
+    k = r.choice((-1, 1)); drift((k * r.uniform(9.6, 10.1), r.uniform(-7, 5), 0), r.uniform(0.6, 1.2), r.uniform(0.4, 0.7), r.uniform(0.15, 0.3), snow, k * 1.5)
 # ---- coats of arms of houses that never were
 arms((-5.42, B - 0.2, 1.75), 0, 1.75, 'blue', 'white', 'pine', 'white', crossed=True); arms((5.42, B - 0.2, 1.75), 0, 1.75, 'red', 'black', 'tower', 'gold', crossed=True)
 arms((-2.05, B - 0.1, 1.95), 0, 1.35, 'green', 'black', 'peaks', 'white', 'pale'); arms((2.05, B - 0.1, 1.95), 0, 1.35, 'black', 'violet', 'axes', 'gold', 'pale')

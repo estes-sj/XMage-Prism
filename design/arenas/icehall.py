@@ -64,10 +64,11 @@ for x, y, h, w in ((-8.6, 4.6, 3.1, 0.5), (8.7, 4.7, 3.4, 0.55), (-8.9, -5.0, 2.
     crystal(x, y, h, w)
     lamp((x * 0.93, y - 0.7, 0.9), 34, (0.3, 0.62, 1), 'steady', 0.5)
 # drifts of snow along the walls
-for i in range(46):
-    side = r.choice((-1, 1, 0))
-    x, y = (side * r.uniform(8.7, 9.7), r.uniform(-7, 6)) if side else (r.uniform(-9, 9), r.uniform(5.4, 6.4))
-    ball((x, y, -0.1), r.uniform(0.5, 1.2), snow, r.uniform(0.2, 0.42))
+for k in (-1, 1):
+    for i in range(6):
+        drift((k * r.uniform(9.2, 9.8), -6.6 + i * 2.3 + r.uniform(-0.5, 0.5), 0), r.uniform(1.5, 2.2), r.uniform(1.0, 1.5), r.uniform(0.5, 0.95), snow, k * r.uniform(1.2, 1.9))
+for i in range(9):
+    drift((-9 + i * 2.25 + r.uniform(-0.4, 0.4), r.uniform(5.7, 6.3), 0), r.uniform(1.0, 1.7), r.uniform(0.6, 0.95), r.uniform(0.3, 0.6), snow, r.uniform(-0.3, 0.3))
 # braziers with cold fire
 for x, y in ((-6.7, 4.4), (6.7, 4.4), (-7.6, -2.6), (7.7, -2.2)):
     tube((x, y, 0), 0.42, 0.18, silver, bevel=0.03); tube((x, y, 0.18), 0.11, 1.05, silver); bowl((x, y, 1.6), 0.55, silver, [0.22, 0.75, 3.2], 100, 2.4, x)
