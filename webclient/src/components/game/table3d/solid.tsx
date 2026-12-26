@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { roofless } from './sky'
 import { arenaUrl } from '../../../lib/looks'
 import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
@@ -327,7 +328,7 @@ void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelVie
 #endif
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 /** `more`, `light` and `end` are what a richer room adds (rich.tsx) */
-export const roomF = (more = '', light = '', end = 'o = vec4(tone(c) * dim, there);') => `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
+export const roomF = (more = '', light = '', end = 'o = vec4(tone(c) * dim, there);') => `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast, dusk; uniform vec3 bard[8];
 ${more}
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
@@ -335,6 +336,7 @@ void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   if (beast > .5 && beast < 1.5) { vec3 e = was - (was.x < bard[0].x ? bard[3] : bard[4]); float R = bard[5].y - bard[3].y; if (length(e) < R * 1.3) b = mix(b * (1. + 1.2 * omen.x), vec3(.1, .011, .008), ss(-.12, .12, e.y / R - 2. * lids() + 1.) * ss(.12, .4, b.r - 1.6 * b.b)); }
   vec3 c = a + b;
 ${light}
+  c *= 1. - dusk * ss(4.4, 7.3, at.y); // walls without a sky above them end in the dark, not at an edge
   float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
 ${end}
 }`
@@ -360,7 +362,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     const arm = head.marks.find((m) => m.kind === 'swing')
     const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, dusk: { value: roofless(arena) ? 0 : 0.96 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF(), ...THIN })
