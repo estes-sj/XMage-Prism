@@ -77,6 +77,7 @@ export function useSolid(arena: string): SolidData | null {
       const mesh = new BufferGeometry()
       mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
       mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
+      swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
       mesh.setIndex(new BufferAttribute(read.index, 1))
       room = { head: read.head, mesh, steady, moving }
       if (gone) free()
@@ -99,12 +100,42 @@ const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jell
 /** from this height a flame burns in a bowl, not on a candle */
 const BOWL = 0.5
 
-/** how many things may sway in one room */
-const SWAYS = 18
-
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const mid = (a: P3, b: P3): P3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
 const len = (a: P3) => Math.hypot(...a)
+
+/** How each point of a room sways, worked out once: which way and how far, its place in the wave and its pace. What hangs or stands moves more, the farther from where it is held. */
+export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, size: P3): [Float32Array, Float32Array] | null {
+  const all = marks.filter((m) => m.kind === 'sway').map((m) => {
+    const [a, b, c, d] = m.at.map(([x, y, z]) => [x, z, -y] as P3)
+    const foot = mid(a, b)
+    const up = sub(mid(c, d), foot)
+    const side = sub(b, a)
+    const tall = len(up)
+    const wide = len(side) / 2
+    const [S, U] = [side.map((v) => v / wide / 2) as P3, up.map((v) => v / tall) as P3]
+    const N: P3 = [S[1] * U[2] - S[2] * U[1], S[2] * U[0] - S[0] * U[2], S[0] * U[1] - S[1] * U[0]]
+    return { foot, tall, wide, S, U, N, pace: m.speed ?? 1 }
+  })
+  if (!all.length) return null
+  const n = place.length / 3
+  const [A, B] = [new Float32Array(n * 4), new Float32Array(n * 4)]
+  const dot = (p: P3, q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]
+  const ease = (from: number, to: number, x: number) => ((u) => u * u * (3 - 2 * u))(Math.max(0, Math.min(1, (x - from) / (to - from))))
+  for (let i = 0; i < n; i++) {
+    const p = [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
+    all.forEach((s, j) => {
+      const d = sub(p, s.foot)
+      const h = dot(d, s.U) / s.tall
+      if (h < 0.02 || h > 1.25) return
+      const w = ease(1.15, 0.85, Math.abs(dot(d, s.S)) / s.wide) * ease(0.75, 0.5, Math.abs(dot(d, s.N)) / s.wide) * h * h * Math.min(s.wide, 1.3)
+      if (!w || w <= Math.hypot(A[i * 4], A[i * 4 + 1], A[i * 4 + 2]) / 0.13) return
+      A.set([...s.S.map((v) => v * w * 0.13), h * 2.2 + j * 1.9], i * 4)
+      B.set([...s.N.map((v) => v * w * 0.09), s.pace], i * 4)
+    })
+  }
+  return [A, B]
+}
 
 /** One quad for each mark: its foot, how far each corner is from it, and what the shader draws there. */
 export function markQuads(marks: SolidMark[]) {
@@ -151,8 +182,7 @@ export function markQuads(marks: SolidMark[]) {
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
 const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-const ROOM_V = `#define SWAYS ${SWAYS}
-precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean; uniform vec3 table, foot[SWAYS], side[SWAYS], up[SWAYS]; uniform float pace[SWAYS]; uniform int sways; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
+const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean; uniform vec3 table; in vec4 swayA, swayB; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
 // the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
   vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 1.5708;
@@ -172,10 +202,8 @@ void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; f
   if ((length(p) > .385 || abs(p.z) > .405) && (along < -tail || along > 2.9 || off > (hand ? .85 : .36) || -off > (hand ? .85 : along > .25 ? .54 : .36) || abs(p.z) > (hand ? .5 : .405))) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
 // a sleeper's flank swells as it breathes: foot, top, one end
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
-// cloth, weeds and what comes over a rail: they move more, the farther from where they are held
-void drift() { for (int i = 0; i < sways; i++) { vec3 d = was - foot[i]; float tall = length(up[i]), wide = length(side[i]), h = dot(d, up[i]) / (tall * tall); if (h < .02 || h > 1.25) continue; vec3 S = side[i] / wide, N = normalize(cross(side[i], up[i])); float x = dot(d, S) / wide, n = dot(d, N) / wide;
-  float w = smoothstep(1.15, .85, abs(x)) * smoothstep(.75, .5, abs(n)) * h * h * (1. + .9 * omen.x), b = t * pace[i] + h * 2.2 + float(i) * 1.9; at += (S * sin(b) * .13 + N * sin(b * .73 + x) * .09) * min(wide, 1.3) * w; } }
-void main() { at = was = lo + position * size; drift(); if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
+void main() { at = was = lo + position * size;
+  if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); } // cloth, weeds, what comes over a rail if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
   // a kerb or a rug under the seats is pressed flat, or it would cover the cards: half the table's width, its back and its front
   if (was.y > .07 && was.y < .25 && abs(was.x) < table.x && was.z > table.y && was.z < table.z) at.y = .07;
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
@@ -205,14 +233,7 @@ export function SolidRoom({ room, position, scale, table }: { room: SolidData; p
     const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'nap')
     const arm = head.marks.find((m) => m.kind === 'swing')
     const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
-    const swaying = head.marks.filter((m) => m.kind === 'sway').sort((a, b) => len(sub(b.at[2], b.at[0])) - len(sub(a.at[2], a.at[0]))).slice(0, SWAYS).map((m) => {
-      const [a, b, c, d] = m.at.map((p) => new Vector3(p[0], p[2], -p[1]))
-      const foot = a.clone().add(b).multiplyScalar(0.5)
-      return { foot, side: b.clone().sub(a).multiplyScalar(0.5), up: c.clone().add(d).multiplyScalar(0.5).sub(foot), pace: m.speed ?? 1 }
-    })
-    const all = <T,>(of: (one: (typeof swaying)[number]) => T, none: T) => Array.from({ length: SWAYS }, (_, i) => (swaying[i] ? of(swaying[i]) : none))
     const uniforms = {
-      sways: { value: swaying.length }, foot: { value: all((s) => s.foot, new Vector3()) }, side: { value: all((s) => s.side, new Vector3()) }, up: { value: all((s) => s.up, new Vector3()) }, pace: { value: all((s) => s.pace, 0) },
       A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 6) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
