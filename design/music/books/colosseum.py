@@ -239,3 +239,121 @@ piece('colosseum-12', 'Water Day', 'once a year they flood it for the ships, and
   B+2 : ~violins+trumpet-1 / hp kb k2 / bass=bass:0,3,6 pad=low ans=bone:47-59
   A+2 : violins+flute / hp pz fg k2 / bass=bass:0,3,6 pad=low
   A : flute / pz fg k / dyn=.7'''.replace('ocarina>recorder', 'recorder>ocarina'), end='harp', roll=.05)
+
+piece('colosseum-13', 'The Trainer Limps, the Song Does Not', 'he beats time on the rail with his bad leg’s stick',
+  speed=.2, size=10, beat=2, key='A dorian', cut=2, hall=(1.7, .95), orn=.15,
+  A='a4:2 c5 d5 e5:2 d5 c5 a4:2 | b4:2 d5 b4 g4:4 -:2 | a4:2 c5 d5 e5:2 g5 e5 d5:2 | e5:6 -:4 | f#5:2 e5 d5 e5:2 c5 b4 a4:2 | g4:2 b4 d5 g5:4 -:2 | f#5:2 e5 d5 c5:2 b4 a4 g4:2 | a4:6 -:4',
+  B='e5:4 a5:2 g5:4 | f#5:4 d5:2 a4:4 | c5:4 e5:2 g5:4 | b4:8 -:2 | a5:4 e5:2 c5:4 | d5:4 f#5:2 a5:4 | g5:4 e5:2 b4:4 | a4:8 -:2',
+  a='Am G Am/C Am/Em D/Am G D/G Am', b='Am D C G Am D Em/G Am', i='Am G D Am',
+  st='arp gstac 40-57 r1 | 0:0 3:1 4:0 6:2 8:1 | 0:0 4:1 6:0 9:2', l='hand lute | 0b 2s.6 4s 6b 8s', hp='arp harp 45-79 r3 | 0:0 1:1 2:2 4:3 6:4 7:3 8:2', br='stab bstac:46-58 hstac:53-65 | - | 6:.7 8:.5',
+  k='kit stick 0:.45 4:.25 6:.4 ; frame 0:.4 6:.3', k2='kit giant 0:.6 6:.45 ; stick 0:.35 4:.3 6:.4 ; rope 2:.3 3:.2 4:.3 8:.4 9:.3 ; tamb 4:.25 8:.35', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 8:.85 9:.85 ; giant 0:.7 6:.7',
+  form='''
+  i : - / k st / dyn=.65
+  A : bassoon / st k / 
+  A : horn-1+bassoon / l st k / bass=bass:0,6
+  B : ~viola / l hp k2 / bass=bass:0,6 pad=soft fill=f
+  A : pluck+oboe / st k / bass=bass:0,6
+  B : ~trumpet-1 / l hp k2 / bass=bass:0,6 pad=soft
+  A : cello>recorder>gstac>clarinet / st k / drone=cello:a2,e3 fill=f
+  A+2 : violins+horn-1 / l st br k2 / bass=bass:0,6 pad=low
+  B+2 : ~violins+trumpet-1 / l hp br k2 / bass=bass:0,6 pad=low ans=bone:46-58
+  A : bassoon / st k / dyn=.7''', end='lute', roll=.05)
+
+piece('colosseum-14', 'Oil on Bronze', 'the hour before; nobody speaks; somebody polishes the same shield again',
+  speed=.36, size=8, beat=2, key='C# minor', hall=(2.4, .9), sway=.05, orn=0., slow=1.5, air=1.,
+  A='g#4:4 c#5:4 | b4:3 a4 g#4:4 | f#4:4 a4:2 c#5:2 | g#4:8 | e5:4 d#5:2 c#5:2 | a4:3 b4 c#5:4 | f#4:2 g#4:2 d#5:2 c5:2 | c#5:8',
+  B='c#5:4 e5:4 | f#5:3 e5 b4:4 | c#5:4 a4:4 | g#4:8 | a4:4 e5:4 | d#5:3 c#5 b4:4 | a4:2 c#5:2 f#5:2 e5:2 | d#5:8',
+  a='C#m E/C#m F#m C#m C#m A F#m/G# C#m', b='C#m B F#m C#m A B F#m G#', i='C#m A F#m G#',
+  sh='arp psaltery 61-80 r4 | 2:1 5:2 | 1:2 6:3', hp='arp concert 37-73 r6 | 0:0 1:1 2:2 4:3 | 0:0 3:2 6:4', gl='arp glass 72-87 r8 | 0:1 | - | 3:2 | -', lo='arp tuba 28-41 r4 | 0:0 | 0:0 5:1',
+  k='kit glint 4:.08 | mallet 0:.25', k2='kit giant 0:.4 5:.25 ; frame 3:.18 ; shake 2:.1 6:.13',
+  form='''
+  i : - / lo gl / dyn=.5
+  A : ~horn-1 / lo sh k / 
+  A : ~clarinet / hp sh k / bass
+  B : ~cello / hp k2 / bass pad=high
+  A : ~bone / lo gl k / pad=dark dyn=.85
+  B : ~viola+cello-1 / hp sh k2 / bass pad=soft
+  A : ~violins+horn-1 / hp lo k2 / bass pad=low swell
+  A : ~horn-1 / lo sh / dyn=.55''', end='concert', roll=.18)
+
+piece('colosseum-15', 'Free Olives with Every Defeat', 'a food stall song, for people who back the wrong man',
+  speed=.186, size=6, beat=3, key='F major', lilt=(0, .03, .05), hall=(1.3, 1.), orn=.3,
+  A='c5 d5 c5 a4:2 f4 | bb4 c5 bb4 g4:3 | c5 d5 c5 f5:2 a5 | g5 f5 e5 c5:3 | d5 e5 d5 bb4:2 d5 | c5 d5 c5 a4:3 | bb4 a4 g4 e4 g4 bb4 | a4:2 f4 f4:3',
+  B='f5:2 a5 g5 f5 e5 | f5:2 d5 bb4:3 | e5:2 g5 f5 e5 d5 | e5:2 c5 g4:3 | f5:2 a5 c6 a5 f5 | g5:2 bb5 g5:3 | f5 e5 d5 c5 bb4 e5 | f5:3 c5:3',
+  C='a4:3 d5:3 | c#5:2 d5 e5:3 | f5:3 e5:2 d5 | a4:6 | bb4:3 d5:3 | g5:2 f5 d5:3 | c#5:2 e5 a4:2 c#5 | d5:6',
+  a='F Gm F C Bb F C F', b='F Bb C C F Gm C F', c='Dm A Dm Dm/A Gm Gm A Dm', i='F Bb C F',
+  l='hand lute | 0b 2s.6 3s 5s.6', pz='arp pizz 41-58 r1 | 0:0 3:1', wd='arp clarinet 58-74 r1 | 0:0 2:1 3:2 5:1', mb='arp marimba 53-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1',
+  k='kit tamb 0:.25 2:.15 3:.25 5:.18 ; frame 0:.55 3:.35', k2='kit frame 0:.75 2:.3 3:.5 5:.35 ; tamb 0:.3 1:.13 2:.2 3:.35 4:.13 5:.25 ; clap 3:.3', f='kit frame 0:.6 1:.5 2:.6 3:.8 5:.7 ; tamb 0:.4 1:.4 2:.4 3:.5 4:.5 5:.5',
+  form='''
+  i : - / pz k / dyn=.65
+  A : recorder / pz k / 
+  A : clarinet+recorder-1 / l pz k / bass=bass:0,3 fill=f
+  B : fiddle / l wd k2 / bass=bass:0,3
+  C : ~oboe / l k / bass=bass:0,3
+  C : ~cello+viola / l mb k / bass=bass:0,3 pad=high
+  A : pipes / pz k / drone=cello:f2,c3 fill=f
+  B : fiddle+tin / l mb k2 / bass=bass:0,3
+  A : tuba-1>piccolo>gstac>vpizz / k pz / orn=.05
+  C+2 : ~violins+trumpet-1 / l mb k2 / bass=bass:0,3 pad=soft
+  A+2 : fiddle+clarinet / l wd k2 / bass=bass:0,3 fill=f
+  B+2 : violins+fiddle+tin / l wd mb k2 / bass=bass:0,3 pad=low ans=horn:53-65
+  A+2 : recorder+pluck / l pz k / bass=bass:0,3 dyn=.8
+  A+2 : fiddle+recorder / l wd k2 / bass=bass:0,3''', end='lute', roll=.02)
+
+piece('colosseum-16', 'Statue of a Man Who Ran Away', 'he lived to be ninety, and paid for it himself',
+  speed=.25, size=8, beat=2, key='G major', lilt=(0, .08), hall=(1.9, .95), orn=.1, sway=.02,
+  A='d4:3 g4 b4:2 a4:2 | g4:2 e4:2 d4:4 | e4:3 a4 c5:2 b4:2 | a4:6 -:2 | b4:3 d5 g5:2 f#5:2 | e5:2 c5:2 a4:4 | b4:2 a4:2 g4:2 f#4:2 | g4:6 -:2',
+  B='e5:3 f#5 g5:2 e5:2 | d5:3 c5 b4:4 | c5:3 d5 e5:2 c5:2 | b4:4 d5:4 | e5:3 f#5 g5:2 b5:2 | a5:3 g5 e5:4 | d5:2 c#5:2 e5:2 g5:2 | f#5:6 -:2',
+  a='G Em/G Am D G Am G/D G', b='Em G C G Em C A7 D', i='G C D G',
+  tu='arp tuba 28-45 r1.4 | 0:0 4:1', pz='arp vpizz 59-78 r1 | 2:1 6:2 | 2:2 5:1 6:3', hp='arp harp 43-74 r3 | 0:0 2:2 3:3 4:4 6:3', wd='arp bassoon 43-59 r1 | - | 4:0 5:1 6:2 7:1',
+  k='kit rope 0:.22 2:.18 4:.22 6:.18 7:.12', k2='kit mallet 0:.4 ; rope 0:.3 2:.25 3:.15 4:.3 6:.28 7:.2 ; tamb 2:.15 6:.22',
+  form='''
+  i : - / tu k / dyn=.6
+  A : bassoon / tu k / 
+  A : horn-1 / tu pz k / 
+  B : ~violins / hp k2 / bass=bass:0,4 pad=soft
+  A : trumpet-1 / tu wd k2 / 
+  B : ~clarinet+cello-1 / hp pz k / bass=bass:0,4 pad=high dyn=.85
+  A : tuba / k pz / orn=.05 dyn=.85
+  A+2 : ~violins+horn-1 / tu hp k2 / pad=low
+  B+2 : ~violins+trumpet-1 / hp wd k2 / bass=bass:0,4 pad=wide ans=bone:47-59
+  A : bassoon / tu k / dyn=.65'''.replace('orn=.05 dyn=.85', 'dyn=.85'), end='harp', roll=.07)
+
+piece('colosseum-17', 'Drums Under the Sand', 'the ones below keep the beat for the ones above, and never see who wins',
+  speed=.168, size=8, beat=2, key='D minor', hall=(2., .9), orn=.05,
+  A='d4:2 -:1 d4 f4 d4 a4:2 | g4 f4 d4 f4 c4:4 | d4:2 -:1 d4 f4 a4 c5:2 | a4:6 -:2 | d5:2 -:1 d5 c5 a4 c5:2 | bb4 a4 g4 bb4 a4:4 | g4 f4 d4 f4 g4 a4 e4 c4 | d4:6 -:2',
+  B='a4:4 d5:4 | f5:4 e5:2 c5:2 | d5:4 bb4:4 | a4:8 | c5:4 f5:4 | g5:4 f5:2 d5:2 | e5:2 c5:2 bb4:2 g4:2 | a4:8',
+  a='Dm Dm/C Dm Dm Dm Gm/Dm Gm/C Dm', b='Dm F Bb Dm F Gm C/A Dm'.replace('C/A Dm', 'C Dm'), i='Dm C Bb C',
+  o='arp cspic 38-53 r1 | 0:0 1:0 3:1 4:0 6:0 7:2', bp='arp bspic 26-38 r1 | 0:0 3:0 6:0', vs='arp vspic 62-77 r1 | 2:1 5:2 7:1 | 1:2 3:1 6:3', br='stab bone:46-58 horn:53-65 | 0:.7 | - | 0:.7 3:.5 6:.7 | -', hp='arp concert 38-74 r3 | 0:0 1:1 2:2 3:3 4:4 5:5',
+  k='kit giant 0:.7 3:.45 6:.5 ; rope 4:.3 7:.25', k2='kit giant 0:.85 1:.3 3:.55 6:.6 ; rope 2:.4 4:.4 5:.3 7:.4 ; rim 0:.3 2:.3 4:.3 6:.3', k3='kit giant 0:.95 1:.35 3:.6 5:.3 6:.7 ; rope 0:.4 2:.5 3:.3 4:.5 5:.4 6:.4 7:.55 ; rim 0:.35 1:.2 2:.35 3:.2 4:.35 5:.2 6:.35 7:.25 ; clap 4:.35 ; tamb 2:.25 6:.35', f='kit giant 0:.6 1:.6 2:.7 3:.7 4:.8 5:.8 6:.9 7:.9 ; rope 0:.5 2:.6 4:.7 6:.8',
+  form='''
+  i : - / k / dyn=.7
+  i : - / k2 bp / dyn=.75
+  A : horn-1 / k bp / fill=f
+  A : bone+horn-1 / o k2 / bass=bass:0,3,6
+  B : ~viola+cello / o k / pad=soft
+  A : ostac+gstac / bp k2 / orn=0 fill=f
+  B : ~trumpet-1 / o vs k2 / bass=bass:0,3,6 pad=soft
+  i : - / k3 / dyn=.8
+  A : violins / o vs br k3 / bass=bass:0,3,6 fill=f
+  B : ~cello / hp / pad=high dyn=.75
+  B+2 : ~violins+horn-1 / o vs hp k3 / bass=bass:0,3,6 pad=low
+  A+2 : violins+trumpet-1+bone / o vs br k3 / bass=bass:0,3,6 pad=brass fill=f
+  A : horn-1 / k bp / dyn=.75''', end='concert', roll=.05)
+
+piece('colosseum-18', 'The Seamstress of the Purple Banners', 'she signs each one, on the inside, where only the wind reads',
+  speed=.33, size=6, beat=2, key='E major', hall=(2.3, .95), sway=.08, orn=.2, slow=1.5, air=1.,
+  A='g#4:2 b4:2 e5:2 | d#5:3 c#5 b4:2 | a4:2 c#5:2 e5:2 | b4:6 | c#5:2 e5:2 g#5:2 | f#5:3 e5 c#5:2 | b4:2 a4:2 f#4:2 | e4:6',
+  B='b5:4 g#5:2 | a5:3 g#5 f#5:2 | e5:4 c#5:2 | f#5:6 | g5:4 e5:2 | f#5:3 g5 a5:2 | g#5:2 e5:2 d#5:2 | e5:6',
+  a='E B/G#m/G#m A E C#m F#m B E', b='E A A/C#m/C#m B Em D E/B/B E'.replace('Em D', 'C D'), i='E A C#m B',
+  gt='arp gut 40-68 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 | 0:0 2:2 3:3 5:1', hp='arp harp 40-76 r5 | 0:0 1:2 2:3 3:4 4:5 | 0:0 2:3 4:4', ps='arp zither 64-83 r4 | - | 3:1 4:2 | - | 1:3 2:2 3:1', vb='arp vibes 59-80 r5 | 0:1 | 3:2',
+  k='kit frame 0:.25 | -', k2='kit frame 0:.4 4:.2 ; tamb 2:.1 4:.13 ; shake 0:.12 3:.1',
+  form='''
+  i : - / gt / dyn=.55
+  A : ~oboe / gt k / 
+  A : ~viola / gt ps k / bass
+  B : ~clarinet / hp vb k / bass pad=soft
+  A : ~flute-1 / gt ps / bass pad=high dyn=.9
+  B : ~violins / hp gt k2 / bass pad=low ans=horn:52-64
+  A : ~cello+oboe / hp ps vb k2 / bass pad=soft
+  A : ~horn-1 / gt / dyn=.7'''.replace("e5:4 c#5:2 | f#5:6 | g5", "e5:4 c#5:2 | f#5:6 | g5"), end='harp', roll=.14)

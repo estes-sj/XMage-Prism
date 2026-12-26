@@ -300,3 +300,40 @@ piece('hoard-18', 'A Small Fire, for Reading', 'she keeps one book among the gol
   A2 : ~violins / hp gt k2 / pad=low bass ans=bassoon:46-58
   B : ~oboe+viola / hp vb wm k2 / pad=low bass swell
   A2 : ~horn-1 / gt hp / bass dyn=.75''', end='harp', roll=.16)
+
+piece('hoard-19', 'The Accountant Is Not Afraid of Her', 'she finds it restful; they have tea, at a distance, on the last day of the quarter',
+  speed=.195, size=8, beat=2, key='F major', lilt=(0, .12), hall=(1.6, .95), orn=.15,
+  A='a4 c5 f5 e5 d5:2 c5:2 | bb4 d5 g5 f5 e5:4 | f5 a5 g5 f5 d5:2 e5:2 | f5 e5 d5 b4 c5:4 | a4 c5 f5 e5 d5:2 f5:2 | g5 bb5 a5 g5 d5:4 | c5 e5 g5 f5 e5 d5 c5 bb4 | a4:2 c5:2 f4:4',
+  B='d5:3 f5 a5:4 | g5:3 e5 c5:4 | bb4:3 d5 f5:4 | e5:3 d5 c5:4 | d5:3 f5 a5:2 d6:2 | c6:3 a5 f5:4 | g5:2 b4:2 d5:2 f5:2 | e5:4 c5:4',
+  a='F Gm/C Bb/Dm G/C F Gm C F', b='Dm C Bb C Dm F G C', i='F Dm Bb C',
+  ab='arp xylo 72-91 r1 | 2:1 3:2 6:3 | 2:2 5:1 6:2 7:3', bn='arp gstac 41-57 r1 | 0:0 2:1 4:2 6:1', cb='arp harpsi 53-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2', tu='arp tuba 29-46 r1.3 | 0:0 4:1', cn='arp glock 84-98 r3 | - | - | - | 6:2 7:3',
+  k='kit block 0:.18 2:.12 4:.18 6:.14 7:.1 ; glint 4:.08', k2='kit tap 0:.28 2:.28 4:.28 6:.33 7:.15 ; frame 0:.45 4:.35 ; shake 0:.2 1:.1 2:.18 3:.1 4:.2 5:.1 6:.2 7:.12 ; glint 0:.1',
+  form='''
+  i : - / bn k / dyn=.6
+  A : bassoon / bn k / 
+  A : clarinet+bassoon / bn cn k / bass
+  B : ~viola / cb k2 / bass=bass:0,4 pad=soft
+  A : tuba+pizz / ab k / dyn=.9 orn=.05
+  B : flute / cb bn k2 / walk
+  A : harpsi / bn cn k / orn=.3
+  B : ~horn+cello / cb ab k2 / walk pad=soft dyn=.9
+  A+2 : violins+clarinet / bn cb k2 / bass=bass:0,4 pad=soft
+  B+2 : violins+flute / cb bn ab k2 / bass=bass:0,4 pad=low ans=horn:53-65
+  A : bassoon+clarinet / bn cn k / bass dyn=.7''', end='harpsi', roll=.04)
+
+piece('hoard-20', 'A Song from Before the Mountains', 'she hums it asleep; no one alive knows what the words were',
+  speed=.39, size=8, beat=4, key='B minor', hall=(2.7, .85), sway=.06, orn=0., slow=1.6, air=1.,
+  A='f#4:6 e4:2 | d4:4 b3:4 | e4:6 f#4:2 | g4:8 | f#4:4 b4:4 | a4:6 f#4:2 | e4:4 c#4:4 | b3:8',
+  B='b4:6 c#5:2 | d5:4 b4:4 | a4:6 g4:2 | f#4:8 | g4:4 b4:4 | a4:4 e4:4 | g4:4 f#4:4 | f#4:8',
+  a='Bm Bm Em/A G Bm D/F#m A/F# Bm', b='Bm Bm D F#m Em A Em/F# F#', i='Bm G Em F#',
+  br='arp btrem 28-42 r5 | 0:0 5:0', hp='arp concert 35-74 r7 | 0:0 2:2 4:4 | 0:0 3:3 6:5', gl='arp glass 70-85 r8 | 0:1 | - | 4:2 | -', cn='arp glock 85-99 r5 | - | 6:1 | - | - | 3:2 | - | - | -', wd='arp clarinet 50-64 r3.5 | 0:0 | 4:1',
+  k='kit mallet 0:.35 1:.18 | - ', k2='kit giant 0:.4 1:.2 ; shake 4:.1 | mallet 0:.3',
+  form='''
+  i : - / br gl / dyn=.55
+  A : ~tuba / k gl / 
+  A : ~bassoon+cello / br cn k / 
+  B : ~horn-1 / hp k2 / bass pad=high
+  A : ~viola / hp wd cn / bass pad=soft
+  B : ~violins / hp br k2 / bass pad=low ans=bone:45-57
+  A : ~cello+low_rec / hp gl k / bass pad=glass
+  A : ~tuba / br cn / dyn=.6'''.replace('A : ~tuba /', 'A+12 : ~tuba-1 /'), end='concert', roll=.2)

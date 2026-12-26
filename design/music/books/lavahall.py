@@ -300,3 +300,43 @@ piece('lavahall-18', 'The Anvil Dreams of Rain', 'cool, grey, patient, and not a
   B : ~violins / hp rn k2 / pad=low bass ans=horn:50-62 swell
   A : ~horn-1+viola / hp rn an k2 / pad=glass bass
   A : ~cello-1 / rn / dyn=.65''', end='piano', roll=.18)
+
+piece('lavahall-19', 'Chili for Forty Smiths', 'stir with the sword; the good one',
+  speed=.17, size=8, beat=2, key='D dorian', lilt=(0, .2), hall=(1.3, 1.), orn=.15,
+  A='d4:2 f4 a4 g4:2 f4 d4 | c4 d4 f4 g4 a4:4 | d4:2 f4 a4 c5:2 a4 g4 | f4 g4 f4 e4 d4:4 | a4:2 c5 d5 f5:2 d5 c5 | b4 a4 g4 b4 a4:4 | g4 a4 c5 a4 g4 f4 e4 c4 | d4:4 -:4',
+  B='f5:2 e5 d5 a4:2 d5:2 | c5:2 a4 g4 c5:4 | f5:2 g5 f5 d5:2 a4:2 | g4 b4 d5 b4 g4:4 | f5:2 e5 d5 a5:2 f5:2 | g5:2 e5 c5 g4:4 | a4 c5 e5 g5 f5 e5 d5 c5 | d5:4 d4:4',
+  a='Dm Dm/F Dm Dm Dm G/Dm C Dm', b='Dm C Dm G Dm C Am Dm', i='Dm C G Dm',
+  bl='arp balafon 53-74 r1 | 0:0 1:1 3:2 4:3 6:2 7:1 | 1:2 2:3 4:1 5:2 7:4', bs='arp cspic 38-53 r1 | 0:0 3:1 4:0 7:2 | 0:0 2:0 4:1 6:2', br='stab hstac:53-65 bone:46-58 mute:60-72 | 2:.6 7:.4 | 2:.6 5:.6', gt='hand gut | 0b 2s 4f 6s',
+  k='kit conga 0:.55 2:.25 3:.3 6:.45 7:.35 ; brake 4:.13', k2='kit tumba 0:.65 4:.4 7:.4 ; quinto 2:.45 3:.25 6:.5 ; frame 0:.6 4:.5 ; shake 0:.25 1:.15 2:.25 3:.15 4:.25 5:.15 6:.25 7:.18 ; anvil 6:.08', f='kit quinto 0:.5 1:.5 2:.6 3:.6 5:.8 6:.8 ; tumba 4:.8 7:.9 ; anvil 7:.12',
+  form='''
+  i : - / bs k / dyn=.65
+  A : bassoon / bs k / 
+  A : bone+bassoon / bs gt k / fill=f
+  B : trumpet-1 / gt bl k2 / bass=bass:0,3,6
+  A : balafon / k2 / bass=bass:0,3,6 orn=0
+  B : clarinet / gt bs k2 / bass=bass:0,3,6 fill=f
+  A+12 : fiddle / bs br bl k2 / 
+  A : tuba / k bl / orn=.05
+  B : ~horn / gt bl bs k2 / pad=soft fill=f
+  B+2 : violins+trumpet-1 / gt bs bl k2 / bass=bass:0,3,6 pad=low
+  A+14 : violins+clarinet / bs br bl k2 / bass=bass:0,3,6 pad=low
+  A : bone+bassoon / bs gt k / dyn=.75''', end='gut', roll=.02)
+
+piece('lavahall-20', 'The Glass Is Still Soft', 'you may change your mind for eleven more seconds',
+  speed=.28, size=7, beat=2, key='F# phrygian', hall=(2.2, .9), sway=.04, orn=.05,
+  A='c#5:4 b4:3 | a4:2 b4:2 g4:3 | f#4:4 a4:3 | c#5:7 | d5:4 e5:3 | c#5:2 b4:2 a4:3 | g4:4 b4:3 | f#4:7',
+  B='f#5:4 e5:3 | d5:2 c#5:2 b4:3 | a4:4 d5:3 | c#5:7 | e5:4 g5:3 | f#5:2 d5:2 b4:3 | a4:2 g4:2 b4:3 | c#5:7',
+  a='F#m G D F#m Bm F#m G F#m', b='D Bm D A Em Bm G F#m', i='F#m G Em F#m',
+  gl='arp glass 69-85 r5 | 0:1 4:2 | 2:3', mb='arp marimba 49-71 r2 | 0:0 1:1 2:2 4:3 5:2 | 0:0 2:2 3:3 5:1', bb='arp bspic 30-42 r1 | 0:0 4:0 | 0:0 3:0 5:1', hp='arp concert 42-78 r4 | 0:0 1:1 2:2 3:3 4:4 5:5', vb='arp bowed 62-79 r6 | 0:1 | -',
+  k='kit frame 0:.4 4:.25 ; shake 2:.12 5:.12', k2='kit giant 0:.5 4:.35 ; conga 2:.25 3:.18 5:.25 6:.3 ; shake 0:.2 1:.1 2:.16 3:.1 4:.2 5:.12 6:.16 ; brake 4:.08',
+  form='''
+  i : - / bb gl / dyn=.55
+  A : ~cello / bb k / 
+  A : ~clarinet / bb mb k / bass
+  B : ~horn / hp k2 / bass pad=soft
+  A : ~viola / mb gl k / bass pad=trem dyn=.85
+  B : ~bone+cello / hp bb k2 / bass pad=dark
+  A : ~oboe / mb vb gl k / bass dyn=.9
+  B : ~violins / hp mb k2 / bass pad=low ans=bassoon:48-60
+  A : ~violins+horn-1 / bb mb hp k2 / bass pad=low swell
+  A : ~cello / bb gl / dyn=.6''', end='concert', roll=.14)
