@@ -5,7 +5,7 @@ import { DEFAULT_ENGINE, DEFAULT_UI, useSettings, type UiSettings } from './useS
 
 /**
  * The settings of a registered player, kept in the account so they are the same in every browser. The browser's own copy
- * stays, for guests and for the time before the sign-in. `ui` and `engine` are shared by every device; the layout and the
+ * stays, for guests and for the time before the sign-in. `ui` and `engine` are shared by every device; the layout, the graphics and the
  * sound are kept once for touch screens and once for computers with a mouse.
  */
 export type Saved = Partial<Record<'ui' | 'engine' | 'touch' | 'mouse', Record<string, unknown>>>
@@ -13,6 +13,8 @@ type Part = keyof Saved
 
 const PER_DEVICE: (keyof UiSettings)[] = [
   'battlefieldScale', 'boardSplit', 'handScale', 'handView', 'rowSharing', 'boardRows', 'artifactRow', 'cardLook', 'boardLayout', 'view', 'logFolded', 'roomLogFolded', 'textSize',
+  // what a phone can draw says nothing about a computer
+  'highDetail', 'showFps',
   'sound', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicInLobby', 'gameMusic', 'musicVolume', 'roomVolume', 'vibrate',
 ]
 /** the browser asks for this permission itself, so it cannot come from elsewhere */
