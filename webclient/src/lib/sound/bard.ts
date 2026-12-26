@@ -4,7 +4,7 @@ import { seeded } from '../../components/game/intro/kit'
  * The music of the rooms, recorded with a small band (design/music makes it), with a rest after each song. In the tavern
  * the bard plays it. What is heard follows from the clock alone, so his hands, his head and the sound keep the same time.
  */
-type Tune = { file: string; title: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar, an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
+type Tune = { file: string; title: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar; the bard needs an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
 
 /** The songs of each room. The numbers are those of design/music. */
 export const SONGS: Record<string, Tune[]> = {
@@ -14,6 +14,9 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/bard-ferry.mp3', title: 'Lanterns on the Ferry', eighth: 0.205, bars: 112, size: 6, nod: 6 },
     { file: '/music/bard-goat.mp3', title: 'The Goat at the Gate', eighth: 0.158, bars: 112, size: 8, nod: 4 },
     { file: '/music/bard-chair.mp3', title: 'The Empty Chair at Supper', eighth: 0.4, bars: 52, size: 8, nod: 4 },
+    { file: '/music/bard-cook.mp3', title: 'Nobody Pays the Cook', eighth: 0.158, bars: 103, size: 8, nod: 4 },
+    { file: '/music/bard-donkey.mp3', title: 'The Donkey Knows the Way', eighth: 0.262, bars: 69, size: 8, nod: 4 },
+    { file: '/music/bard-rope.mp3', title: 'Salt in the Rope', eighth: 0.245, bars: 97, size: 6, nod: 6 },
   ],
   graveyard: [
     { file: '/music/graveyard-1.mp3', title: 'The Names Worn Smooth', eighth: 0.335, bars: 80, size: 6 },
@@ -26,6 +29,50 @@ export const SONGS: Record<string, Tune[]> = {
   hoard: [
     { file: '/music/hoard-1.mp3', title: 'Every Coin Has Its Place', eighth: 0.285, bars: 72, size: 8 },
     { file: '/music/hoard-2.mp3', title: 'Asleep, Mostly', eighth: 0.43, bars: 56, size: 6 },
+  ],
+  manor: [
+    { file: '/music/manor-1.mp3', title: 'The Clock Upstairs', eighth: 0.29, bars: 72, size: 8 },
+    { file: '/music/manor-2.mp3', title: 'Dust Sheets', eighth: 0.42, bars: 56, size: 6 },
+  ],
+  foundry: [
+    { file: '/music/foundry-1.mp3', title: 'Five Teeth on the Wheel', eighth: 0.265, bars: 62, size: 10 },
+    { file: '/music/foundry-2.mp3', title: 'Cooling Metal', eighth: 0.4, bars: 58, size: 6 },
+  ],
+  grove: [
+    { file: '/music/grove-1.mp3', title: 'Where the Deer Look Up', eighth: 0.265, bars: 100, size: 6 },
+    { file: '/music/grove-2.mp3', title: 'Moss', eighth: 0.41, bars: 42, size: 8 },
+  ],
+  icehall: [
+    { file: '/music/icehall-1.mp3', title: 'Blue Glass', eighth: 0.36, bars: 68, size: 6 },
+    { file: '/music/icehall-2.mp3', title: 'Breath on the Window', eighth: 0.42, bars: 42, size: 8 },
+  ],
+  skytemple: [
+    { file: '/music/skytemple-1.mp3', title: 'Stairs of Air', eighth: 0.32, bars: 66, size: 8 },
+    { file: '/music/skytemple-2.mp3', title: 'What the Cloud Keeps', eighth: 0.44, bars: 54, size: 6 },
+  ],
+  library: [
+    { file: '/music/library-1.mp3', title: 'Marginalia', eighth: 0.355, bars: 56, size: 8 },
+    { file: '/music/library-2.mp3', title: 'The Reader Falls Asleep', eighth: 0.405, bars: 52, size: 6 },
+  ],
+  sunken: [
+    { file: '/music/sunken-1.mp3', title: 'The Bell Below the Tide', eighth: 0.375, bars: 57, size: 8 },
+    { file: '/music/sunken-2.mp3', title: 'Light Through Forty Feet', eighth: 0.44, bars: 54, size: 6 },
+  ],
+  desert: [
+    { file: '/music/desert-1.mp3', title: 'The Well at Noon', eighth: 0.25, bars: 94, size: 7 },
+    { file: '/music/desert-2.mp3', title: 'Footprints, Then None', eighth: 0.4, bars: 46, size: 8 },
+  ],
+  blackspire: [
+    { file: '/music/blackspire-1.mp3', title: 'A Window Facing the Lava', eighth: 0.35, bars: 62, size: 8 },
+    { file: '/music/blackspire-2.mp3', title: 'The Guard Who Hums', eighth: 0.43, bars: 54, size: 6 },
+  ],
+  winterhold: [
+    { file: '/music/winterhold-1.mp3', title: 'The Long Table', eighth: 0.365, bars: 56, size: 8 },
+    { file: '/music/winterhold-2.mp3', title: 'Snow Against the Door', eighth: 0.425, bars: 56, size: 6 },
+  ],
+  sanctum: [
+    { file: '/music/sanctum-1.mp3', title: 'The Orrery', eighth: 0.33, bars: 74, size: 6 },
+    { file: '/music/sanctum-2.mp3', title: 'Ink Drying', eighth: 0.345, bars: 42, size: 10 },
   ],
 }
 const REST = 45
