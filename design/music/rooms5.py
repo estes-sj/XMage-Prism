@@ -82,7 +82,7 @@ def grove3(out):
     leaves = dict(who='harp', vel=.4, lo=43, hi=79, ring=4, shape=[[(0, 0), (2, 3), (5, 4), (7, 5)], [(0, 0), (3, 2), (4, 4), (6, 3)]])
     twig = dict(who='pizz', vel=.42, lo=38, hi=62, ring=2, shape=[[(0, 0), (4, 2)], [(0, 0), (4, 1), (7, 2)]])
     drum = (.24, ('tap', 3, .8, 2, 0), ('tap', 6, .5, 2, 1), ('giant', 0, .7, 2, 0))
-    b = s.play(0, C('G C G D'), figure=[drops])
+    b = s.play(0, C('G C G D'), figure=[{**drops, 'vel': .66}, leaves], bed=(.26, LOWER, .3))
     b = s.play(b, HA, ('oboe', A, .54, 0), figure=[drops, leaves])
     b = s.play(b, HA, ('clarinet', A, .62, 0), figure=[drops, leaves, twig], bed=(.24, LOWER[:2]), answer=('flute', .36, 71, 83), hits=[drum])
     b = s.play(b, HB, ('oboe', B, .56, 0), figure=[drops, leaves, twig], bed=(.3, LOWER), answer=('clarinet', .46, 55, 67), hits=[drum])
@@ -191,7 +191,7 @@ def lavahall3(out):
     s.scale = scale(4, 6, 7, 9, 11, 0, 2)
     C = lambda t: chords(t, 2)
     A = tune('e4:3 g4:3 | b4:4 a4:2 | g4:3 c5:3 | b4:6 | a4:3 c5:3 | e5:4 d5:2 | b4:3 f#4:3 | g4:6')
-    B = tune('g4:3 b4:3 | d5:4 c5:2 | b4:3 g4:3 | a4:6 | c5:3 e5:3 | g5:4 e5:2 | f#5:3 d#5:3 | b4:6')
+    B = tune('g4:3 b4:3 | d5:4 b4:2 | b4:3 g4:3 | a4:6 | c5:3 e5:3 | g5:4 e5:2 | f#5:3 d#5:3 | b4:6')
     M = tune('c5:6 | b4:6 | a4:3 e4:3 | g4:6 | f#4:3 a4:3 | d5:6 | c5:3 a4:3 | b4:6')
     HA, HB, HM = C('Em Em C Em Am Am B Em'), C('Em G Em D C C B B'), C('C Em Am C D D Am B')
     A[6] = tune('b4:3 f#4:3')[0]
