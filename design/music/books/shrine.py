@@ -1,0 +1,111 @@
+"""The shrine garden: plucked zithers, a breathy flute, wood blocks, great skins and one bell; five-note tunes with air between them."""
+from studio import piece
+
+piece('shrine-1', 'The Carp Knows Your Name', 'it has known everybody’s name for three hundred years and finds it rude to say so',
+  speed=.36, size=8, beat=2, key='D phrygian', hall=(2.4, .95), sway=.08, orn=.0, slow=1.5, air=1.,
+  A='a4:3 bb4 a4:4 | g4:2 eb4:2 d4:4 | d4:2 g4:2 a4:4 | bb4:3 a4 g4:4 | d5:3 eb5 d5:2 bb4:2 | a4:4 g4:2 a4:2 | eb4:3 g4 eb4:2 d4:2 | d4:8',
+  B='d5:2 eb5:2 g5:4 | eb5:3 d5 bb4:4 | a4:2 bb4:2 d5:4 | g4:8 | g5:3 a5 g5:2 eb5:2 | d5:4 bb4:2 a4:2 | g4:2 bb4:2 a4:4 | d4:8',
+  a='Dm Eb Gm Gm Gm Dm Eb Dm', b='Gm Eb Gm Gm Eb Gm Eb/D Dm', i='Dm Eb Gm Dm',
+  kt='arp zither 50-79 r4 | 0:0 3:2 4:3 | 0:1 2:2 6:4 | 0:0 1:1 2:2 3:3 4:4 | 4:3 7:2', kt2='arp zither 50-81 r3 | 0:0 1:2 2:3 4:4 5:3 6:2 | 0:1 2:3 3:4 4:5 6:3 7:2', hp='arp harp 43-79 r5 | 0:0 2:2 4:4 | 0:1 4:3 6:5', dr='arp glock 82-99 r5 | - | 6:2 | - | -',
+  k='kit block 0:.22 | - | - | slot 6:.2 7:.14', k2='kit frame 0:.45 5:.25 ; block 4:.2 | frame 0:.4 ; slot 6:.25 7:.18',
+  form='''
+  i : - / kt / wind dyn=.6
+  A : ~flute-1 / kt k / 
+  A : ~low_rec+flute-1 / kt hp k / bass
+  B : ~viola / hp kt2 k2 / bass pad=high
+  A : zither / dr k / dyn=.75 drone=cello:d2,a2
+  B : ~violins / hp kt2 k2 / bass pad=soft ans=clarinet:55-67
+  A : ~cello / kt2 dr k2 / pad=glass bass
+  A : ~flute / kt k / dyn=.7''', end='zither', roll=.16)
+
+piece('shrine-2', 'Lantern Seller’s Shortcut', 'over the bridge, behind the tea house, and through somebody’s poem',
+  speed=.19, size=8, beat=2, key='A dorian', lilt=(0, .09), hall=(1.4, 1.), orn=.35,
+  A='a4 b4 d5 e5 a5:2 e5:2 | g5 e5 d5 b4 d5:4 | a4 b4 d5 e5 g5:2 a5:2 | e5:8 | a5 g5 e5 d5 e5:2 b4:2 | d5 b4 a4 g4 e4:4 | g4 a4 b4 d5 e5 d5 b4 g4 | a4:6 -:2',
+  B='e5:3 g5 a5:4 | b5:2 a5 g5 e5:4 | d5:3 e5 g5:4 | e5 d5 b4 d5 a4:4 | e5:3 g5 a5:2 b5:2 | d6:2 b5:2 a5:4 | g5 e5 d5 b4 d5 e5 g5 b4 | a4:6 -:2',
+  a='Am G Am Em Am Em G Am', b='Am Em G Am Am G G/Em Am', i='Am G Em Am',
+  pz='arp vpizz 57-76 r1 | 0:0 3:1 4:2 6:1 | 0:0 2:1 5:2 6:1', kt='arp zither 45-69 r2 | 0:0 1:2 3:3 4:1 6:2 | 0:0 2:2 3:3 5:2 7:1', kb='arp kalimba 60-81 r2 | 1:1 3:3 5:2 7:4 | 1:2 2:3 5:4 6:2', bs='arp bspic 33-48 r1 | 0:0 4:1 | 0:0 3:0 6:1',
+  k='kit block 0:.4 2:.2 3:.3 6:.35 ; tap 4:.35', k2='kit frame 0:.8 3:.4 4:.6 ; block 0:.4 2:.25 3:.3 6:.4 7:.25 ; stick 2:.3 6:.4 ; shake 1:.2 3:.2 5:.25 7:.2', f='kit rim 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.9 4:.8',
+  form='''
+  i : - / kt k / dyn=.65
+  A : recorder / kt k / 
+  A : recorder+pluck / kt pz k / bass
+  B : ~viola+recorder / kt kb k2 / bass pad=soft fill=f
+  A : zither / bs k2 / orn=.1
+  B : ~clarinet / kb pz k / walk pad=high dyn=.85
+  A : pluck>flute>ocarina>vpizz / k bs / orn=.15
+  A+2 : fiddle / kt pz k2 / bass=bass:0,4 pad=soft
+  B+2 : fiddle+tin / kt kb bs k2 / bass=bass:0,4 pad=low ans=horn:52-64 fill=f
+  A+2 : recorder+fiddle / kt pz kb k2 / bass=bass:0,4 pad=low
+  A : recorder / kt k / dyn=.7''', end='zither', roll=.03)
+
+piece('shrine-3', 'Great Drum, Small Priest', 'he can only reach it by jumping, so the rhythm is his',
+  speed=.17, size=12, beat=3, key='E minor', cut=2, hall=(2., .95), orn=.1,
+  A='e4:3 g4:3 a4:2 b4 d5:3 | b4:6 a4:3 g4:3 | a4:3 b4:3 d5:2 e5 g5:3 | e5:9 -:3 | g5:3 e5:3 d5:2 e5 b4:3 | a4:6 b4:3 d5:3 | e5:2 d5 b4:3 a4:2 g4 a4:3 | e4:9 -:3',
+  B='b4:6 e5:6 | d5:3 b4:3 a4:6 | g4:6 b4:3 d5:3 | a4:12 | b4:6 g5:6 | e5:3 d5:3 b4:6 | a4:3 g4:3 a4:3 d5:3 | b4:12',
+  a='Em G D Em C D G/D Em', b='Em G/D G D Em C D Em', i='Em D Em D',
+  lo='arp cspic 40-55 r1 | 0:0 3:0 6:1 8:0 9:0 | 0:0 2:0 3:1 6:0 9:1', br='stab horn:52-64 bone:43-55 | 0:.7 8:.4 | - | 3:.5 6:.7 | -', kt='arp zither 52-81 r2 | 0:0 1:1 2:2 3:3 5:4 6:5 8:4 9:3 11:2', mb='arp marimba 52-71 r1 | 0:0 2:1 3:2 5:1 6:3 8:2 9:1 11:0', bl='arp chime 64-79 r6 | 0:1 | - | - | -',
+  k='kit giant 0:.6 | - | giant 0:.6 8:.35 9:.5 | tap 6:.3 8:.3 9:.45 11:.3', k2='kit giant 0:.75 3:.4 6:.6 8:.35 9:.5 ; rim 1:.25 2:.3 4:.25 5:.3 7:.25 10:.3 11:.4 | giant 0:.75 2:.35 3:.5 6:.6 9:.6 11:.4 ; rim 1:.3 4:.3 5:.35 7:.3 8:.35 10:.35', k3='kit giant 0:.9 3:.5 6:.7 8:.45 9:.6 ; mallet 0:.4 6:.3 ; rim 1:.3 2:.35 3:.4 4:.3 5:.35 7:.3 10:.35 11:.45 ; slot 2:.3 5:.3 9:.35 ; tamb 6:.45', f='kit giant 0:.5 2:.5 3:.6 5:.6 6:.7 8:.7 9:.8 10:.6 11:.8 ; rim 0:.5 3:.5 6:.6 9:.7',
+  form='''
+  i : - / k bl / dyn=.7
+  A : ~low_rec / k / drone=cello:e2,b2
+  A : horn-1 / lo k2 / bass=bass:0,6
+  B : ~cello+low_rec / kt k2 / bass=bass:0,6 pad=high dyn=.85
+  A : ~flute / kt mb k / pad=soft dyn=.8 fill=f
+  A : violins / lo br k3 / bass=bass:0,6
+  B : ~violins+horn-1 / kt lo k2 / bass=bass:0,6 pad=low ans=bassoon:47-60
+  A : zither>marimba / k2 / drone=cello:e2,b2 dyn=.8 fill=f
+  A+3 : violins+trumpet-1 / lo br kt k3 / bass=bass:0,6 pad=low
+  A : ~low_rec / k bl / drone=cello:e2,b2 dyn=.7''', end='zither', roll=.1)
+
+piece('shrine-4', 'Petals on a Wet Stone', 'they stay exactly where they fell, which is more than most of us can say',
+  speed=.42, size=6, beat=2, key='F# minor', hall=(2.7, .9), sway=.1, orn=.1, slow=1.6, air=1.,
+  A='c#5:4 a4:2 | g#4:3 f#4 c#4:2 | f#4:2 g#4:2 a4:2 | c#5:6 | d5:4 c#5:2 | a4:3 g#4 f#4:2 | g#4:2 a4:2 c#4:2 | f#4:6',
+  B='f#5:4 c#5:2 | d5:3 c#5 a4:2 | g#4:2 c#5:2 f#5:2 | g#5:6 | a5:4 g#5:2 | f#5:3 c#5 d5:2 | c#5:2 a4:2 g#4:2 | c#5:6',
+  a='F#m C#m F#m F#m Bm F#m C#m F#m', b='F#m Bm C#m C#m D Bm F#m/C#m F#m', i='F#m D Bm C#m',
+  pn='arp piano 42-76 r5 | 0:0 2:2 3:3 5:5 | 0:0 1:2 4:4', hp='arp concert 42-85 r6 | 0:0 1:2 2:4 3:6 | 0:1 3:4 5:6', dr='arp psaltery 73-90 r5 | - | 2:1 3:3 | - | 5:2', gl='arp bowed 66-81 r7 | 0:1 | -', kt='arp zither 54-81 r4 | 0:0 2:2 5:4 | 1:3 4:5',
+  k='kit slot 0:.15 | - | - | -', k2='kit mallet 0:.3 ; triangle 4:.12 | frame 0:.25',
+  form='''
+  i : - / pn dr / dyn=.55
+  A : piano / kt / 
+  A : ~flute-1 / pn dr k / bass
+  B : ~cello / hp kt k / pad=high
+  A : ~oboe-1 / pn gl / pad=soft bass
+  B : ~violins / hp k2 / pad=low bass ans=clarinet:54-66 swell
+  A : zither / gl dr / dyn=.7
+  A : ~viola+low_rec / hp pn k2 / bass pad=soft''', end='piano', roll=.2)
+
+piece('shrine-5', 'A Fox in the Offerings', 'two rice cakes gone, one coin left, very neat paw prints',
+  speed=.198, size=7, beat=2, key='B minor', hall=(1.3, 1.), orn=.3,
+  A='b4 d5 e5 f#5:2 e5 d5 | e5 b4 a4 b4:4 | b4 d5 e5 f#5:2 a5 b5 | f#5:3 e5:4 | a5 f#5 e5 f#5:2 e5 d5 | b4 a4 f#4 a4:4 | d5 e5 d5 b4:2 a4 f#4 | b4:7',
+  B='f#5:3 b5:2 a5 f#5 | a5 f#5 e5 d5:4 | e5:3 a5:2 f#5 e5 | f#5:7 | b5:3 d6:2 b5 a5 | f#5 a5 f#5 e5:4 | d5 e5 f#5 e5:2 d5 a4 | b4:7',
+  a='Bm A Bm D/A D A G/A Bm', b='Bm D A Bm G D G/A Bm', i='Bm A G A',
+  ps='arp aspic 54-69 r1 | 0:0 3:1 5:2 | 0:0 2:1 3:2 6:1', kt='arp zither 47-73 r2 | 0:0 1:1 2:2 3:3 5:4 6:2', bn='arp gstac 38-54 r1 | 0:0 3:1 5:0 | 0:0 3:0 6:1', xy='arp xylo 74-93 r1 | - | 5:2 6:3 | - | 3:3 4:2 5:1', kb='arp kalimba 57-78 r2 | 0:0 1:2 3:3 4:2 6:4',
+  k='kit tap 0:.45 3:.4 5:.35 ; slot 1:.2 4:.25', k2='kit frame 0:.8 3:.55 5:.45 ; block 1:.25 2:.3 4:.3 6:.35 ; shake 0:.35 1:.2 2:.2 3:.35 4:.2 5:.35 6:.2', f='kit block 0:.4 1:.5 2:.6 3:.7 5:.6 ; tap 4:.6 5:.6 6:.8 ; frame 0:.8 3:.8',
+  form='''
+  i : - / bn k / dyn=.6
+  A : ocarina / bn k / 
+  A : ocarina / bn kt k / bass=bass:0,3 fill=f
+  B : fiddle / kt ps k2 / bass=bass:0,3 pad=soft
+  A : pluck>ocarina>gstac>piccolo / k / orn=0 drone=cello:b1,f#2
+  A : clarinet / kb xy k2 / bass=bass:0,3
+  B : ~horn / kb ps k2 / bass=bass:0,3 pad=high dyn=.85
+  A : recorder+pluck / bn kt xy k2 / walk fill=f
+  B+3 : fiddle+recorder / kt ps bn k2 / bass=bass:0,3 pad=low
+  A+3 : fiddle+tin / kt kb bn k2 / bass=bass:0,3 pad=low ans=cello:47-59
+  A : ocarina / bn k / dyn=.65''', end='kalimba', roll=.03)
+
+piece('shrine-6', 'The Bell Is Rung Once', 'and the rest of the piece is people listening to it',
+  speed=.45, size=8, beat=4, key='G lydian', hall=(3., .9), sway=.1, orn=0., slow=1.6, air=1.,
+  A='d5:6 e5:2 | b4:8 | a4:6 b4:2 | f#4:8 | g4:4 b4:4 | e5:6 d5:2 | c#5:4 a4:4 | b4:8',
+  B='f#5:4 g5:4 | d5:6 b4:2 | e5:4 f#5:4 | c#5:8 | b4:4 d5:4 | a4:8',
+  a='G Em D Bm G Em A G', b='Bm/G G Em/D A G D', i='G D A G',
+  bl='arp chime 62-74 r9 | 0:0 | - | - | -', wv='arp concert 43-83 r7 | 0:0 1:1 2:2 3:3 4:4 6:6 | 1:1 3:3 5:5', gl='arp glass 74-90 r7 | 2:1 | - | 5:2 | -', kt='arp zither 50-78 r5 | 0:0 3:2 7:3 | - | 2:1 4:3 | -', vb='arp vibes 55-79 r6 | 0:1 4:3 | 2:2 6:4',
+  k='kit gong 0:.22 | - | - | - | - | - | - | -', k2='kit mallet 0:.35 | - | mallet 0:.25 4:.2 | -',
+  form='''
+  i : - / bl k / wind dyn=.55
+  A : ~viola / bl kt / 
+  A : ~flute-1 / bl wv / pad=glass
+  B : ~cello / vb kt k2 / pad=high
+  A : ~horn-1 / wv gl k2 / pad=soft bass
+  B : ~violins / wv vb k2 / pad=low bass ans=clarinet:54-66 swell
+  A : ~low_rec+viola / bl vb gl / pad=organ dyn=.75''', end='chime', roll=.2)
