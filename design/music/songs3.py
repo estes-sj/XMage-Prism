@@ -136,7 +136,7 @@ def hat(out):
     oom = ((0, 'b', 1.1), (2, 's', .9), (4, 'f', .95), (6, 's', .9), (7, 's', .4))
     parade = (.5, ('drum', 0, .8), ('frame', 0, .7), ('tap', 2, .7), ('drum', 4, .5), ('tap', 6, .8), ('tap', 7, .6), ('rim', 0, .5), ('rim', 1, .3), ('rim', 2, .6), ('rim', 4, .5), ('rim', 5, .3), ('rim', 6, .6), ('rim', 7, .4))
     soft = dict(who='harp', vel=.46, lo=43, hi=80, ring=4, shape=[[(0, 0), (1, 2), (2, 3), (3, 4), (4, 5), (5, 4), (6, 3), (7, 2)]])
-    s.hits(0, 4, .4, *parade[1:], rise=.3)
+    s.hits(0, 4, .85, *parade[1:], rise=-.3)
     s.melody('horn', 2, T('f3:3 f3 bb3:4 | f3:2 a3:2 c4:4'), .6)
     b = s.dance(2, C('Bb F'), vel=.4, pattern=oom)
     b = s.dance(b, C(HHA), ('bassoon', T(HA), .68, -1, .1), vel=.44, pattern=oom, hits=[parade])
