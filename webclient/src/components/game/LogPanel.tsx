@@ -73,7 +73,8 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
   const style = useSettings((s) => s.ui.logStyle)
   // in a room the log keeps out of its way until it is opened there
   const fold = isRoom(useTableArena()) ? 'roomLogFolded' : 'logFolded'
-  const folded = useSettings((s) => s.ui[fold]) && !docked
+  // only the side column folds: a phone opens the whole panel, or not at all
+  const folded = useSettings((s) => s.ui[fold]) && !!dock && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
   const color = useSeatColor()
