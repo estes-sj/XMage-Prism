@@ -106,19 +106,27 @@ ${GRADE}
 // how much of a light from l comes back to v from a surface that faces n
 vec3 shine(vec3 n, vec3 v, vec3 l, float a, vec3 f0) { vec3 h = normalize(v + l); float nl = max(dot(n, l), 0.), nv = max(dot(n, v), .08), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
   return a * a / (3.1416 * d * d) * .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k)) * nl * (f0 + (1. - f0) * pow(1. - max(dot(v, h), 0.), 5.)); }`
-const LIGHT = `vec3 mat_ = texture(M3, u).rgb;
+const LIGHT = `#if PASS == 0
+  // still water in a light wind: four small waves, as the way their surface faces
+  vec2 lap = vec2(0); for (int i = 0; i < 4; i++) { float q = float(i), w = 6. + q * 5.; vec2 way = vec2(cos(q * 2.4 + .6), sin(q * 2.4 + .6)); lap += way * cos(dot(at.xz, way) * w + t * (1.3 + q * .6) + 1.6 * ns(at.xz * .8 + q)) * (.055 - q * .008); }
+#endif
+  vec3 mat_ = texture(M3, u).rgb;
 #if PASS == 1
   if (at.y < .03) discard;
 #elif PASS == 0
   { vec3 n = normalize(texture(N3, u).xyz * 2. - 1.), v = normalize(eye - at); float rough = clamp(mat_.r, .07, 1.), al = rough * rough, m = ss(.3, .7, mat_.g);
     if (dot(n, v) < 0.) n = normalize(n - v * dot(n, v) * 1.02);
     vec3 f0 = mix(vec3(.04), c / max(.04, max(c.r, max(c.g, c.b))), m); float lies = ss(.8, .95, n.y) * ss(.16, .06, abs(at.y)), wet = lies * ss(.16, .08, mat_.r);
+    if (wet > .5) n = normalize(vec3(-lap.x, 1., -lap.y));
     if (surfaces > .5) { // the bake knows where a light does not reach
       float open = ss(.004, .12, dot(a, vec3(.3, .5, .2))), near = ss(.004, .12, dot(b, vec3(.3, .5, .2))); vec3 s = shine(n, v, sunTo, al, f0) * sunOf * open;
       for (int i = 0; i < ${LAMPS}; i++) { vec3 d = lampAt[i].xyz - at; float r = dot(d, d); if (r < 60.) s += shine(n, v, d / sqrt(r), al, f0) * lampOf[i] / (r + .15) * (lampAt[i].w > .5 ? k * near : open); }
-      c += min(s, vec3(3.)); }
+      c += min(s, vec3(3.));
+      // thin petals let the great light through from behind; lit paper is brightest where it is looked at straight
+      float petal = ss(1.12, 1.4, c.r / max(c.g, .001)) * ss(1., 1.25, c.b / max(c.g, .001)) * ss(1.2, 2.2, at.y);
+      c += petal * c * sunOf * 2.2 * pow(max(dot(-v, sunTo), 0.), 3.); c *= mix(1., .72 + .42 * abs(dot(n, v)), ss(.05, .2, mat_.b)); }
     if (mirror > .5 && lies > 0. && rough < .75) { // a polished floor, still water
-      vec2 q = n.xz * .05; if (wet > .5) q = .012 * (vec2(ns(at.xz * 3. + t * .35), ns(at.zx * 3.3 - t * .3)) - .5);
+      vec2 q = n.xz * .05; if (wet > .5) q = lap * vec2(.09, .2);
       vec2 g = gl_FragCoord.xy / screen + q; float lod = rough * 5.2, far_ = rough * .05; vec4 r = vec4(0);
       for (int i = 0; i < 4; i++) { float j = (float(i) + h1(gl_FragCoord.xy)) / 4. - .5; r += textureLod(seen, g + vec2(j * far_ * .35, j * far_ * 2.4), lod); } r /= 4.;
       float f = (.05 + .95 * pow(1. - max(dot(normalize(mix(n, vec3(0, 1, 0), .7)), v), 0.), 3.2)) * mix(1., .55, ss(.1, .6, rough)); c = mix(c, r.rgb + sky * (1. - r.a), f * lies); }
