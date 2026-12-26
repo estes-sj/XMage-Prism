@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { isRoom } from '../looks'
 import { lasts, playingNow, songAt, songTitle, SONGS } from './bard'
@@ -92,7 +92,7 @@ test('every song of a room is as long as its recording', () => {
       // the newest songs are not in the repository
       if (!existsSync(`public${t.file}`)) continue
       // the tavern's have 128 kbit a second, the others 96; a song rings a few seconds after its last bar
-      const seconds = readFileSync(`public${t.file}`).length / (room === 'tavern' ? 16000 : 12000)
+      const seconds = statSync(`public${t.file}`).size / (room === 'tavern' ? 16000 : 12000)
       expect(seconds, t.file).toBeGreaterThan(lasts(t) + 2)
       expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
     }
