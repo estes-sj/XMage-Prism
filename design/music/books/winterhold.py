@@ -119,3 +119,102 @@ piece('winterhold-9', 'Milk for the House Spirit', 'a saucer by the door, and no
   B : ~horn-1 / ps / pad=trem dyn=.75
   A : ~violins+recorder / hp ps kl k2 / bass pad=wide
   i : - / ps / dyn=.5''', end='psaltery', roll=.12)
+
+piece('winterhold-10', 'The Ale Has Frozen, Break It', 'an axe, a barrel, forty volunteers',
+  speed=.19, size=8, beat=2, key='D dorian', lilt=(0, .08), hall=(1.3, .9), orn=.25,
+  A='d4:2 a4 a4 g4 f4 e4:2 | f4 g4 a4 c5 a4:4 | d5:2 c5 a4 g4 a4 c5:2 | a4 g4 f4 e4 d4:4 | f4:2 c5 c5 a4 g4 f4:2 | g4 a4 b4 d5 g4:4 | a4 c5 d5 e5 f5 e5 c5 a4 | d5:4 d4:4',
+  B='d5:3 e5 f5:2 d5:2 | e5:3 c5 g4:4 | a4:3 b4 c5:2 e5:2 | d5:3 b4 g4:4 | f5:3 e5 d5:2 a4:2 | c5:3 d5 e5:2 g5:2 | f5 e5 d5 c5 a4 g4 e4 g4 | d4:6 -:2',
+  a='Dm Dm/F Dm/C Dm F G Am/F Dm'.replace('Dm/F Dm/C', 'F C/Am').replace('F C/Am Dm F G', 'F Dm/C Dm F G'), b='Dm C Am G Dm C Dm/Am Dm', i='Dm C G Dm',
+  dr='arp cspic 38-52 r1 | 0:0 2:0 3:1 4:0 6:1 | 0:0 1:0 2:1 4:0 6:0 7:1', gt='hand lute | 0b 2s 4f 6s 7s.6', br='stab bstac:43-55 | 0:.6 6:.5 | 4:.6', hp='arp harp 43-79 r2.5 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1', pp='arp pipes 57-72 r2 | 0:1 4:2',
+  k='kit giant 0:.6 4:.35 ; sticks 2:.35 6:.45', k2='kit giant 0:.7 3:.3 4:.5 ; clap 2:.45 6:.55 ; tamb 2:.35 6:.45 7:.25 ; frame 0:.7 4:.5 6:.4', f='kit giant 0:.8 2:.5 4:.8 5:.5 6:.8 7:.7 ; clap 4:.5 6:.6', k3='kit giant 0:.8 3:.4 4:.6 7:.35 ; clap 2:.5 6:.6 ; brake 2:.25 6:.3 ; shake 0:.4 1:.2 2:.4 3:.2 4:.4 5:.2 6:.4 7:.25 ; tamb 2:.4 6:.5',
+  form='''
+  A : bone / k / 
+  A : bone+cello / dr k / fill=f
+  A : horn-1+bassoon / gt dr k2 / bass=bass:0,4
+  B : fiddle / gt dr k2 / bass=bass:0,4 pad=soft
+  A : pipes+tin-1 / dr br k2 / drone=cello:d2,a2 fill=f
+  B : clarinet+viola-1 / gt hp k2 / bass=bass:0,4
+  A : pluck>gstac>mute>xylo / k / walk orn=0
+  B : ~horn / hp / pad=soft dyn=.8
+  A : fiddle+oboe / gt dr k3 / bass=bass:0,4 pad=soft fill=f
+  B : violins+horn-1 / gt hp dr k3 / bass=bass:0,4 pad=low ans=bone:45-57
+  A+12 : violins+trumpet-1 / gt dr br k3 / bass=bass:0,4 pad=brass fill=f
+  A : bone+tuba-0 / dr k / dyn=.8'''.replace('bone+tuba-0', 'bone+bassoon'), end='lute', roll=.02)
+
+piece('winterhold-11', 'The Wolf at the Edge of the Lamp', 'it only wants to see what the warm ones do',
+  speed=.36, size=7, beat=2, key='B minor', hall=(2.5, .8), sway=.07, orn=.05, air=1.,
+  A='f#4:4 b4:3 | a4:2 b4:2 d5:3 | c#5:4 a4:3 | b4:7 | e5:4 d5:3 | c#5:2 b4:2 f#4:3 | g4:4 a4:3 | b4:7',
+  B='d5:4 f#5:3 | e5:2 c#5:2 a4:3 | b4:4 g4:3 | f#4:7 | g4:4 d5:3 | c#5:2 d5:2 e5:3 | f#5:4 c#5:3 | b4:7',
+  a='Bm G F#m Bm Em F#m Em Bm'.replace('F#m Bm Em', 'A Bm Em').replace('G A', 'D A'), b='D A G F#m G A F#m Bm', i='Bm G Em F#m',
+  hp='arp harp 42-79 r5 | 0:0 2:2 4:3 5:4 | 0:0 1:1 2:3 4:4', bw='arp bowed 62-82 r6 | 0:2 | - | 2:1 | -', lo='arp tuba 26-41 r5 | 0:0 | -', gt='arp gut 43-64 r3 | 0:0 3:2 4:3 | 0:0 2:1 4:2 6:3', cs='arp shiver 52-71 r3 | - | 0:1',
+  k='kit frame 0:.4 ; shack 4:.2', k2='kit mallet 0:.5 4:.3 ; frame 2:.3 6:.3 ; cabasa 0:.25 2:.2 4:.3 6:.2',
+  form='''
+  i : - / lo bw / wind pad=dark dyn=.5
+  A : ~cello / hp k / wind
+  A : ~clarinet-1+cello / hp gt k / pad=soft
+  B : ~horn / hp gt lo k2 / pad=low bass
+  A : ~viola / bw cs / pad=trem dyn=.75
+  B : ~violins / hp gt k2 / pad=low bass ans=clarinet:53-65 swell
+  A : ~low_rec+cello-1 / gt bw lo k / pad=high dyn=.85 with=B@~mute-1
+  A : ~horn-1 / hp / wind dyn=.65''', end='harp', roll=.16)
+
+piece('winterhold-12', 'Skates Made of Bone', 'the children go out on the lake at dusk, and the old ones pretend not to watch',
+  speed=.2, size=6, beat=3, key='F major', lilt=(0, .05, .02), hall=(1.6, 1.), orn=.3,
+  A='c5:3 f5:2 g5 | a5:3 f5:3 | g5:2 a5 bb5 a5 g5 | f5:3 c5:3 | d5:3 g5:2 a5 | bb5:3 g5:3 | a5 g5 f5 e5:2 c5 | f5:6',
+  B='f5 a5 c6 a5 f5 c5 | d5 f5 bb5 f5 d5 bb4 | c5 e5 g5 bb5 g5 e5 | f5 a5 g5 f5:3 | a4 c5 f5 a5 f5 c5 | bb4 d5 g5 bb5 g5 d5 | c5 g5 f5 e5 d5 c5 | f5:3 -:3',
+  C='a5:6 | g5:3 c5:3 | f5:6 | e5:3 a4:3 | d5:3 f5:3 | c5:3 e5:3 | bb4:3 d5:3 | c5:6',
+  a='F F C F Gm Gm C F', b='F Bb C F F Gm C F', c='F C Dm Am Bb C Gm C', i='F Bb C F',
+  gd='arp concert 50-86 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:1 1:2 2:3 3:4 4:3 5:2', bl='arp glock 77-98 r2 | 0:1 3:2 | - | 2:3 5:2 | -', pz='arp vpizz 58-77 r1 | 0:0 2:1 3:2 5:1', lo='arp pizz 36-54 r1.5 | 0:0 3:1', gt='hand lute | 0b 2s.7 3f 5s.7',
+  k='kit sleigh 0:.35 3:.4 ; tap 2:.25 5:.3', k2='kit sleigh 0:.4 1:.2 2:.25 3:.45 4:.2 5:.3 ; frame 0:.7 3:.5 ; tap 2:.4 5:.45 ; tamb 3:.3',
+  form='''
+  i : - / gd / dyn=.6
+  A : flute / gd k / 
+  A : flute+recorder / gt lo k / bass
+  B : clarinet / gt pz lo k / bass
+  C : ~horn-1 / gd bl / pad=soft dyn=.85
+  C : ~violins / gd pz k2 / pad=low bass with=C@~cello-1
+  B : fiddle / gt pz bl k2 / bass=bass:0,3 pad=soft
+  A : glock>pluck>psaltery>kstac / lo k / orn=0
+  A : violins+flute / gd gt pz k2 / bass=bass:0,3 pad=low
+  B+2 : fiddle+recorder / gt pz bl k2 / bass=bass:0,3 pad=soft
+  C+2 : ~violins+horn-1 / gd gt lo k2 / pad=wide bass=bass:0,3 ans=clarinet:56-68 swell
+  A+2 : violins+tin / gd gt pz bl k2 / bass=bass:0,3 pad=low 2nd=clarinet
+  A+2 : flute / gd k / dyn=.65''', end='concert', roll=.06)
+
+piece('winterhold-13', 'The Shield-Maiden Mends a Sock', 'songs exist about the war; this one is about the sock',
+  speed=.29, size=8, beat=2, key='G major', lilt=(0, .06), hall=(1.5, .9), orn=.35, sway=.05,
+  A='g4:2 b4 d5 e5:2 d5:2 | c5:2 b4 a4 b4:4 | g4:2 b4 d5 g5:2 f#5:2 | e5:2 d5 b4 a4:4 | c5:2 e5 g5 f#5:2 e5:2 | d5:2 b4 g4 e5:4 | d5 c5 b4 a4 g4:2 f#4:2 | g4:6 -:2',
+  B='e5:3 g5 f#5:2 b4:2 | c5:3 e5 d5:4 | b4:3 d5 c5:2 g4:2 | a4:3 b4 c5:2 d5:2 | e5:3 f#5 g5:2 b5:2 | a5:3 g5 e5:4 | d5:2 b4:2 a4:2 c5:2 | b4:6 -:2',
+  a='G Am/G G/D Em/D C G/Em G/D G', b='Em C/G G/C D Em Am G/D G', i='G C D G',
+  gt='arp gut 43-66 r3 | 0:0 1:2 2:3 3:2 4:1 5:3 6:4 7:3', hp='arp harp 46-81 r4 | 0:0 2:2 3:3 5:4 6:5 | 0:0 1:1 3:3 4:4 7:5', pz='arp apizz 52-67 r1 | 2:1 6:2', ps='arp psaltery 64-83 r4 | - | 4:2 | - | 6:1',
+  k='kit frame 0:.4 4:.25 ; tap 6:.2', k2='kit frame 0:.65 4:.4 ; tap 2:.3 3:.15 6:.35 ; tamb 6:.25 ; shake 0:.2 2:.25 4:.2 6:.25',
+  form='''
+  i : - / gt / dyn=.65
+  A : ~tenor / gt / 
+  A : lute+tenor / gt pz k / bass
+  B : ~viola / hp gt k / pad=soft bass
+  A : clarinet / gt ps k2 / bass
+  B : ~violins / hp pz k2 / pad=low bass ans=cello:47-59
+  A : ~horn-1 / hp ps / pad=glass dyn=.75
+  A : fiddle+flute-1 / gt hp pz k2 / bass=bass:0,4 pad=soft
+  B : ~violins+oboe / hp gt k2 / bass=bass:0,4 pad=low 2nd=clarinet
+  A : ~tenor / gt / dyn=.65''', end='gut', roll=.08)
+
+piece('winterhold-14', 'Drums Under the Snow', 'nobody knows who plays them, but the valley marches to them all the same',
+  speed=.23, size=10, beat=2, key='C minor', cut=2, hall=(2.1, .8), sway=.02, orn=.1, air=1.,
+  A='c4:4 g4:2 f4:2 eb4:2 | f4:4 d4:2 bb3:4 | eb4:4 g4:2 bb4:4 | g4:6 d4:4 | ab4:4 c5:2 bb4:2 ab4:2 | g4:4 eb4:2 c4:4 | f4:2 ab4:2 g4:2 d4:4 | c4:6 -:4',
+  B='g4:2 c5:2 d5:2 eb5:4 | d5:2 bb4:2 f4:2 bb4:4 | c5:2 eb5:2 f5:2 g5:4 | f5:2 d5:2 bb4:2 d5:4 | eb5:2 c5:2 ab4:2 f5:4 | g5:2 eb5:2 c5:2 g4:4 | ab4:2 f4:2 ab4:2 b4:4 | c5:6 -:4',
+  a='Cm Bb Eb G Ab Cm Fm/G Cm', b='Cm Bb Cm Bb Ab/Fm Cm Fm/G Cm', i='Cm Ab Bb Cm',
+  o1='arp bspic 36-48 r1 | 0:0 3:0 6:0 8:1', o2='arp cspic 43-60 r1 | 0:0 1:0 3:1 4:0 6:0 7:0 8:2 9:1', br='stab bstac:43-58 | - | 6:.6 8:.7', hp='arp concert 43-82 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3 8:2 9:1', og='arp organ 53-69 r3 | 0:1 6:2',
+  k='kit giant 0:.5 6:.35 ; mallet 3:.3 8:.25', k2='kit giant 0:.7 6:.5 ; mallet 3:.4 8:.35 ; sticks 2:.3 4:.3 6:.3 8:.4 9:.3', k3='kit giant 0:.85 3:.4 6:.65 9:.4 ; rope 0:.45 1:.2 2:.3 3:.4 4:.25 6:.5 7:.25 8:.4 9:.35 ; tamb 6:.45 ; brake 8:.25 ; shack 0:.4 3:.3 6:.4',
+  form='''
+  i : - / k / wind dyn=.55
+  A : ~bone / k / 
+  A : ~cello+bone / o1 k / pad=dark
+  B : ~horn / o1 og k2 / pad=soft bass
+  A : ~viola+clarinet-1 / o1 o2 k2 / bass pad=soft
+  B : ~violins / o1 o2 hp k2 / pad=low bass=bass:0,6 ans=bone:45-57
+  A : ~low_rec / k / pad=trem dyn=.7
+  A+12 : ~trumpet-1+horn-1 / o1 o2 br k3 / pad=brass bass=bass:0,6 swell
+  B : ~violins+trumpet-1 / o1 o2 hp br k3 / pad=wide bass=bass:0,6 ans=horn:50-62
+  A : ~bone / k / wind dyn=.6''', end='harp', roll=.1)
