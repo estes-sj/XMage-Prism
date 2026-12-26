@@ -137,5 +137,7 @@ def box_of(m):
 
 stones = [box_of(m) for m in live if m['kind'] in ('pulse', 'water')]  # a stone must not bend with the leaves in front of it
 live[:] = [m for m in live if m['kind'] != 'sway' or not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for a in [box_of(m)] for b in stones)]
+for q in (((4.7, -5.6), (8.6, -5.6), (8.6, 1.6), (4.7, 1.6)), ((-8.6, -5.0), (-4.7, -5.0), (-4.7, 0.6), (-8.6, 0.6))):  # buds that open when life is gained
+    mark('bloom', *((x, y, 0.13) for x, y in q), color=[1.05, 0.55, 0.85])
 mark('stag', (-5.6, 5.0, 0), (5.6, 5.0, 0), (5.6, 5.0, 2.9), (-5.6, 5.0, 2.9), color=[0.35, 1.0, 0.7])
 save('grove', '/w/rooms')

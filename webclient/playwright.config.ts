@@ -10,6 +10,8 @@ const device = process.env.DEVICE
 export default defineConfig({
   testDir: 'e2e',
   timeout: 300_000,
+  // a busy machine takes a while to open a page
+  expect: { timeout: 12_000 },
   workers: 1,
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:8080',

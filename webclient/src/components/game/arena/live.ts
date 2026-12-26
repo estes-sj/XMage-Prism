@@ -8,7 +8,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'crowd' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
+export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -85,7 +85,7 @@ export function nearness([a, b, c, d]: [number, number][]): number[] {
 
 export interface Room { draw: (seconds: number, dim: number, /** what is left of the candles' light */ low?: number) => void; size: (w: number, h: number) => void; free: () => void }
 
-export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, moving: HTMLImageElement, marks: Mark[], arm?: HTMLImageElement): Room | null {
+export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, moving: HTMLImageElement, marks: Mark[], arm?: HTMLImageElement): Promise<Room | null> {
   const g = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' })
   if (!g) return null
   const program = (v: string, f: string) => {
@@ -94,7 +94,6 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
       const s = g.createShader(kind)!
       g.shaderSource(s, text)
       g.compileShader(s)
-      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s) ?? 'shader')
       g.attachShader(p, s)
     }
     g.linkProgram(p)
@@ -104,6 +103,13 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
   const mark = program(MARK_V, markShader(marks))
   const swing = arm && marks.find((m) => m.kind === 'swing')
   const turn = swing ? program(ARM_V, ARM_F) : null
+  // some cards take a while to build these: the page goes on meanwhile, and the still picture shows
+  const built = g.getExtension('KHR_parallel_shader_compile')
+  for (const p of [room, mark, turn]) {
+    if (!p) continue
+    while (built && !g.isContextLost() && !g.getProgramParameter(p, built.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 30))
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(`room: ${g.getProgramInfoLog(p)} ${g.getAttachedShaders(p)?.map((s) => g.getShaderInfoLog(s))}`)
+  }
   ;[steady, moving].forEach((img, i) => {
     g.activeTexture(g.TEXTURE0 + i)
     g.bindTexture(g.TEXTURE_2D, g.createTexture())

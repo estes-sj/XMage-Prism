@@ -166,6 +166,13 @@ const LOOKS = {
     float fade = ss(0., .12, min(u.x, 1. - u.x)) * ss(0., .1, min(u.y, 1. - u.y)); m *= fade; al = m * (worm ? .74 : .5);
     if (worm) { vec2 e = vec2(x - .065, abs(y) - .032) * vec2(L, 1.); c = col * (exp(-dot(e, e) * 9000.) * 3. + .3 * exp(-dot(e, e) * 500.)) * (1. + omen.x) * fade; float dots = ss(.4, .5, fract(x * 26.)) * exp(-pow((abs(y) - W * .6) * 160., 2.)) * ss(.1, .2, x) * ss(1., .8, x); c += col * dots * (.3 + .5 * omen.x) * fade; c += col * .1 * exp(-abs(abs(y) - W) * 60.) * ss(-.03, .05, x) * ss(1.05, .8, x) * fade; }
 `,
+  bloom: `// buds of light in the grass; they open when life is gained or a green spell is cast
+    vec2 p = vec2(u.x * s.z, u.y) * 6.5, i = floor(p); float open = clamp(ss(.05, .22, wash.r - wash.b) + spell[4], 0., 1.), edge = ss(1., .75, length(u - .5) * 2.);
+    for (float a = -1.; a < 2.; a++) for (float b = -1.; b < 2.; b++) { vec2 n = i + vec2(a, b); float h = h1(n + r * 57.), g = h1(n + 9. + r * 31.); if (h < .52) continue;
+      vec2 q = p - n - .5 - (vec2(g, h1(n + 23.)) - .5) * .8; float R = (.1 + .13 * g) * (.42 + .1 * sin(t * .8 + h * 40.) + (.75 + .5 * g) * ss(g * .4, .6 + g * .4, open)), l = length(q) / R; if (l > 3.) continue;
+      float w = abs(cos((atan(q.y, q.x) + g * 6. + .15 * sin(t * .5 + g * 9.)) * 2.5)), petal = ss(.5 + .5 * w + .07, .5 + .5 * w - .07, l), heart = ss(.3, .2, l); vec3 k = mix(vec3(.75, .85, 1.1), col, h1(n + 5.));
+      vec3 o1 = mix(k * (.35 + .5 * l), vec3(1.3, .95, .35), heart) * (.4 + .75 * open); c = mix(c, o1 * edge, petal); al = max(al, .92 * petal * edge); c += k * .1 * exp(-l * 1.6) * edge * (.3 + 1.2 * open); }
+`,
   koi: `// carp that glide under the water, white with red and black, each on its own round
     float x = (u.x - .5) * s.z, y = .5 - u.y; float edge = ss(1., .8, length(vec2(u.x - .5, u.y - .5) * 2.)); if (edge <= 0.) discard;
     for (float i = 0.; i < 4.; i++) { float a = h1(vec2(i, 3. + r)), b = h1(vec2(i, 11. + r)), way = a < .5 ? -1. : 1., q = way * (t * (.1 + .07 * b) * s.w + omen.x * .4) + i * 1.57, ra = .16 + .17 * b; vec2 R = vec2(ra * s.z, ra * .95), m = vec2(cos(q) * R.x, sin(q) * R.y) + vec2(.06 * sin(q * 2. + i), .05 * cos(q * 3.));

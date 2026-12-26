@@ -18,7 +18,7 @@ export const useLive = () => useSettings((s) => s.ui.highDetail && s.ui.animatio
 /** Draws a room on a canvas of its own, over and over; returns how to end it. Without one the still picture stays. */
 export function runRoom(arena: string, dim: number, every: number, ready: (canvas: HTMLCanvasElement, size: (w: number, h: number) => void) => void, drawn?: () => void): () => void {
   const canvas = document.createElement('canvas')
-  let room: ReturnType<typeof makeRoom> = null
+  let room: Awaited<ReturnType<typeof makeRoom>> = null
   let frame = 0
   let gone = false
   let last = 0
@@ -50,8 +50,9 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
   void Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) => {
     const arm = marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined
     if (gone) return
-    room = makeRoom(canvas, a, b, marks, arm)
+    room = await makeRoom(canvas, a, b, marks, arm)
     if (!room) return
+    if (gone) return room.free()
     canvas.addEventListener('webglcontextlost', stop)
     ready(canvas, room.size)
     frame = requestAnimationFrame(draw)
