@@ -16,6 +16,8 @@ from notes on recorded instruments, all CC0 1.0:
 | `rooms5.py`, `rooms6.py` | A third piece for every room |
 | `rooms7.py` | Fourth pieces, fuller: each room has a band and a groove of its own. They also need `python fetch.py colors`, in the same folder as the recordings of `rooms` |
 | `studio.py`, `books/` | From here on a song is written short: `books/<room>.py` has its tunes, chords, patterns and form, `studio.py` has the band play them, evens every layer against the tune and takes out notes that rub. `python studio.py grove -` looks at the notes only, `python studio.py grove grove-5 /m/out` renders, `python studio.py grove ts` prints the rows for `bard.ts` |
+| `books/`, pieces from 26 on | Written as scores, not from one mold: each has a form of its own, parts that change speed (`tempo`, `rit`, `hold`), grow and fade (`dyn=.5>1`), and a last chord for the whole band. They take the place of the plainest pieces |
+| `film.py` | The big stage, for pieces with `film=True`: sections of several desks, a tone that opens as a part grows, a crew of deep drums, a deeper hall. It needs `python fetch.py film` in the folder of `rooms`, then `python index.py /more` |
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |

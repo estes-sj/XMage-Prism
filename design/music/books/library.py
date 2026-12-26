@@ -434,3 +434,26 @@ piece('library-25', 'Everything Filed under Q', 'quills, quarrels, quinces, quie
   B+2 : ~violins / ha gt pz k2 / bass=bass:0,4 pad=low
   A+2 : violins+clarinet / ha gt mb k2 / bass=bass:0,4 pad=soft
   A : recorder / gt k / dyn=.7''', end='harpsi', roll=.06)
+
+piece('library-26', 'The Moon Reads the Globe Aloud', 'one theme, turned page by page: a slow dance, a race down the shelves, a night in A major, and then all of it at once',
+  speed=.29, size=6, beat=2, key='A harm', cut=2, hall=(1.7, .9), orn=.25, sway=.05, slow=1.5,
+  A='e4:2 a4:3 b4 | c5:3 b4 a4:2 | g#4:2 b4:3 d5 | c5:4 a4:2 | e5:3 d5 c5:2 | b4:3 a4 g4:2 | f4:2 a4:2 c5:2 | b4:6 | c5:2 e5:3 d5 | c5:3 b4 a4:2 | d5:2 c5:2 b4:2 | a4:6',
+  C='a4 b4 c5 e5 d5 c5 | a4 c5 e5 a5 e5 c5 | b4 d5 e5 g#5 e5 d5 | c5 e5 a5 e5 c5 a4 | g4 c5 e5 g5 e5 c5 | b4 d5 g5 d5 b4 g4 | f4 a4 c5 d5 c5 a4 | g#4 b4 e5 b4 g#4 e4 | a4 c5 e5 a5 g5 e5 | f5 e5 c5 a4 g4 f4 | d4 f4 a4 g#4 b4 d5 | a4:4 -:2',
+  H='a3:4 b3:2 | a3:2 c4:4 | b3:4 e4:2 | e4:2 a3:4 | g3:2 c4:4 | d4:2 b3:4 | a3:4 d4:2 | g#3:6 | a3:2 c4:4 | a3:4 f4:2 | f4:2 e4:2 d4:2 | c4:6',
+  B='c#5:4 b4:2 | a4:3 b4 c#5:2 | e5:4 d5:2 | c#5:6 | f#4:3 g#4 a4:2 | d5:4 c#5:2 | b4:3 c#5 a4:2 | g#4:6 | a4:2 c#5:2 e5:2 | f#5:4 d5:2 | c#5:3 b4 a4:2 | b4:6',
+  D='-:2 a5:2 f5:2 | e5:4 c5:2 | -:2 d5:2 b4:2 | g#4:4 b4:2 | c5:3 b4 a4:2 | e4:6',
+  E='e4:2 a4:4 | c5:2 b4:4 | a4:6 | -:6',
+  o='Am E Am E', a='Am Am E7 Am C G Dm7 E Am F Dm/E7 Am', b='Amaj7 F#m A F#m7 D Bm E/F#m E A7 D A/E E', d='F Am Bm7b5 E7 Am E', e='Am E Am A',
+  lu='arp gut 45-69 r3 | 0:0 2:2 3:3 4:4 | 0:0 1:1 2:2 4:3 5:4', pn='arp piano 40-76 r4 | 0:0 1:2 2:3 3:4 4:5 5:4 | 0:0 2:3 3:5 4:4', pz='arp pizz 45-60 r1.5 | 0:0 2:2 4:1 | 0:0 2:1 4:2', vp='arp vpizz 60-78 r1 | 2:1 4:2 | 2:2 3:3 4:1', st='arp aspic 52-69 r1 | 0:0 1:1 2:2 3:1 4:2 5:1', cl='arp glock 81-94 r4 | - | - | - | 4:1',
+  tick='kit tap 0:.3 3:.2 ; sticks 2:.12 4:.15', run='kit tap 0:.6 2:.3 4:.4 ; shake 0:.3 1:.2 2:.3 3:.2 4:.35 5:.2 | tap 0:.6 3:.35 4:.4 ; shake 0:.3 1:.2 2:.3 3:.2 4:.35 5:.2', full='kit drum 0:.8 4:.4 ; frame 2:.4 4:.5 ; shake 0:.3 1:.2 2:.3 3:.25 4:.35 5:.25',
+  form='''
+  o : - / tick cl / drone=cello:a2,e3 dyn=.4 tempo=.9
+  A : ~viola / lu tick / dyn=.6>.75 rit=.3
+  A : ~viola-1+clarinet / lu pz cl / with=H@~cello bass=bass:0 dyn=.75>.9 rit=.35 hold=1
+  C=a : harpsi>vpizz>fstac / pz run / tempo=1.32 dyn=.7>.95 every=4 orn=0
+  C=a : violins+harpsi / pz vp run / bass=bass:0,4 ans=bassoon:48-60 tempo=1.34 dyn=.95>1.1 rit=.5 hold=2
+  B : ~cello / pn / pad=high tempo=.8 dyn=.6>.85 orn=0
+  D : ~clarinet>~warm / pn / pad=soft tempo=.86 dyn=.7>.5 rit=.6 hold=2
+  A+3 : ~violins+oboe / st pz full / with=H@~viola bass=bass:0,4 pad=low tempo=1.08 dyn=.9>1.15 swell rit=.2
+  A : ~violins+trumpet / st pz full / with=C@harpsi bass=bass:0,4 pad=low tempo=1.12 dyn=1.2>1 rit=.5 hold=2
+  E : ~viola / lu tick cl / drone=cello:a2 tempo=.78 dyn=.55>.35''', end='piano:a1,e2,a2 cello:a2 viola:c#4 clarinet:e4 chime:a4,e5', roll=.05)

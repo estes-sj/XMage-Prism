@@ -12,11 +12,15 @@ A piece: piece('grove-5', 'Title', 'what it is about', speed=seconds of an eight
     players: 'oboe', 'cello-1' an octave down, '~horn' sung in one breath; 'a+b' together, 'a>b>c' two bars each
     words: bass[=who:0,4]  walk[=who]  pad=low|high|wide|trem|organ|glass|brass  ans=cello:48-60  2nd=clarinet[-1]
            with=C@cello-1 (another tune against it)  gliss=concert  swell  sea  wind  orn=.4  dyn=.8  every=4  fill=k2  drone=d2
-  end='vibes'            who rings the last chord
+           dyn=.4>1.1 grows or fades through the part  tempo=1.2 a faster part  rit=.3 its last bar broadens by a third
+           hold=3 the band waits three eighths' worth of time after it
+  film=True              the big stage of film.py: sections, deep drums (war tenors clack sub), a deep hall
+  end='vibes'            who rings the last chord, or the chord of a whole band: end='kettle:d2 horn:d3,a3 harp:d2,a2,f4'
 """
 import collections, importlib, re, sys
 import numpy as np
 import band
+import film
 from band import SR, rng
 from rooms import LOWER, Room
 from tunes import chords, lifted, low, pitch, tune
@@ -28,7 +32,9 @@ PADS = dict(low=LOWER, high=(('violins', 64, 76), ('viola', 57, 67), ('deep', 31
             reeds=(('clarinet', 57, 68), ('bassoon', 45, 57)), soft=(('viola', 55, 66), ('cello', 45, 56)))
 # decibels against the tune, for the whole of a layer
 LEVEL = dict(lead=0, end=-13, more=-5, second=-7.5, answer=-7.5, arp=-9, riff=-7, stab=-11, hand=-8.5, kit=-9.5, pad=-12, bass=-8, drone=-12)
-STEPS = dict(major=(0, 2, 4, 5, 7, 9, 11), minor=(0, 2, 3, 5, 7, 8, 10), dorian=(0, 2, 3, 5, 7, 9, 10), phrygian=(0, 1, 3, 5, 7, 8, 10), lydian=(0, 2, 4, 6, 7, 9, 11), mixo=(0, 2, 4, 5, 7, 9, 10), harm=(0, 2, 3, 5, 7, 8, 11), hijaz=(0, 1, 4, 5, 7, 8, 10))
+# on the big stage the drums and the low end stand beside the tune
+BIG = {**LEVEL, 'kit': -5.5, 'bass': -6, 'stab': -8.5, 'drone': -10}
+STEPS = dict(major=(0, 2, 4, 5, 7, 9, 11), minor=(0, 2, 3, 5, 7, 8, 10), dorian=(0, 2, 3, 5, 7, 9, 10), phrygian=(0, 1, 3, 5, 7, 8, 10), lydian=(0, 2, 4, 6, 7, 9, 11), mixo=(0, 2, 4, 5, 7, 9, 10), harm=(0, 2, 3, 5, 7, 8, 11), hijaz=(0, 1, 4, 5, 7, 8, 10), ukrainian=(0, 2, 3, 6, 7, 9, 10))
 
 
 def piece(name, title, about, **score):
@@ -36,11 +42,27 @@ def piece(name, title, about, **score):
 
 
 class Studio(Room):
-    part_, role = 0, 'fx'
+    part_, role, big = 0, 'fx', False
+    pace = None
+
+    def time(self, at):
+        """`pace`: how many eighths of time each eighth of the score really takes, summed up."""
+        t = super().time(at)
+        if self.pace is not None:
+            n = len(self.pace) - 1
+            t += self.eighth * (float(np.interp(at, np.arange(n + 1), self.pace)) + max(0, at - n) - at)
+        return t
 
     def add(self, who, at, midi, long, vel, loose=.007, **extra):
         super().add(who, at, midi, long, vel, loose, **extra)
         self.tags.append((self.part_, self.role, who, len(self.parts[who]) - 1))
+
+    def finish(self, name, seconds, out, **desk):
+        small, band.mix = band.mix, film.mix if self.big else band.mix
+        try:
+            return super().finish(name, seconds, out, **desk)
+        finally:
+            band.mix = small
 
     def riff(self, who, bar, bars, line, vel):
         for b in range(bars):
@@ -111,10 +133,11 @@ def read(name):
     tonic, _, mode = p['key'].partition(' ')
     root = (dict(c=0, d=2, e=4, f=5, g=7, a=9, b=11)[tonic[0].lower()] + {'#': 1, 'b': -1}.get(tonic[1:2], 0)) % 12
     s = Studio(p['speed'], size=size, beat=p['beat'], lilt=p.get('lilt', (0, 0)), sway=p.get('sway', .03), drift=p.get('drift', .009))
-    s.tags, warn = [], []
+    s.tags, warn, s.big = [], [], p.get('film', False)
     s.scale = {(root + n) % 12 for n in STEPS[mode or 'major']}
     cut = p.get('cut', 3 if size in (6, 9) else 2)
     lines = [x.strip() for x in p['form'].strip().split('\n') if x.strip()]
+    s.pace = paced(p, lines, size)
     scale0, bar, plan = s.scale, 0, []
     for n, text in enumerate(lines):
         what, _, rest = text.partition(':')
@@ -131,7 +154,7 @@ def read(name):
         bars = len(harmony)
         s.scale = {(m + up) % 12 for m in scale0}
         s.part_ = n
-        dyn = float(words.get('dyn', 1))
+        dyn = tuple(float(x) for x in words.get('dyn', '1').split('>'))
         plan.append((bar, bars, dyn))
         orn = float(words.get('orn', p.get('orn', .3)))
 
@@ -152,7 +175,7 @@ def read(name):
                 for at, m, long in row:
                     if m is not None and long >= 3 and m % 12 not in harmony[b][int(at * len(harmony[b]) // size)][1]:
                         warn.append(f'{tune_}{b + 1}@{at} {"c c# d d# e f f# g g# a a# b".split()[m % 12]}')
-        for layer in layers.split():
+        for layer in layers.replace('-', '').split():
             kind, _, spec = p[layer].partition(' ')
             s.role = kind + ' ' + layer
             head, _, body = spec.partition('|')
@@ -214,9 +237,9 @@ def read(name):
             # up the scale into the next part
             run_ = [m for m in range(55, 91) if m % 12 in s.scale and m % 12 in {n for c in harmony[-1] for n in c[1]} | ({(root + up) % 12, (root + up + 7) % 12})]
             for k, m in enumerate(run_):
-                s.add(words['gliss'] or 'concert', (bar + bars) * size - 2.5 + 2.4 * k / len(run_), m, 4, .2 + .15 * k / len(run_), loose=.002)
+                s.add(words['gliss'] or 'concert', (bar + bars) * size - 2.5 + 2.4 * k / len(run_), m, 2.5, .2 + .15 * k / len(run_), loose=.002)
         if 'swell' in words:
-            s.add('cymbal', (bar + bars - 2) * size, 0, 2.3 * size, .5)
+            s.add(words['swell'] or 'cymbal', (bar + bars - 2) * size, 0, 2.3 * size, .5)
         if 'sea' in words:
             for b in range(0, bars, 4):
                 s.add('sea', (bar + b) * size, 0, 5 * size, .5)
@@ -228,28 +251,51 @@ def read(name):
     s.role = 'end'
     ring = [m for m in range(low(first, 36), 76) if m % 12 in notes]
     ring = [ring[0]] + [m for m in ring[1:] if m > ring[0] + 6][:6]
-    s.strum(p.get('end', 'harp'), bar * size, ring, .5, long=14, roll=p.get('roll', .07))
-    s.role = 'bass'
-    s.add('bass', bar * size, low(first, 33), 8, .5)
-    s.role = 'pad'
-    s.bed(bar, [harmony[-1][-1:] * cut] * 2, .3, PADS['soft'])
-    plan.append((bar, 2, max(.6, plan[-1][2])))
+    close = p.get('end', 'harp')
+    if ':' in close:
+        for word in close.split():
+            who, _, names = word.partition(':')
+            for k, m in enumerate(names.split(',')):
+                s.add(who, bar * size + k * p.get('roll', .02) / s.eighth, pitch(m) if m else 0, 1.6 * size, .5, loose=.01)
+    else:
+        s.strum(close, bar * size, ring, .5, long=14, roll=p.get('roll', .07))
+        s.role = 'bass'
+        s.add('bass', bar * size, low(first, 33), 8, .5)
+        s.role = 'pad'
+        s.bed(bar, [harmony[-1][-1:] * cut] * 2, .3, PADS['soft'])
+    plan.append((bar, 2, (max(.6, plan[-1][2][-1]),)))
     bar += 2
     s.slow = (bar - 7, p.get('slow', .9))
     clean(s)
     return s, bar, plan, warn
 
 
+def paced(p, lines, size):
+    """The seconds of the form, in eighths: a part may go faster, broaden at its end, or be waited after."""
+    took = []
+    for text in lines:
+        what = text.partition(':')[0].strip().partition('+')[0]
+        own = what.partition('=')[2] or what[0].lower() + what.partition('=')[0][1:]
+        words = dict(w.partition('=')[::2] for w in text.split(' / ')[-1].split())
+        part = np.full(len(p[own].split()) * size, 1 / float(words.get('tempo', 1)))
+        part[-size:] *= 1 + float(words.get('rit', 0)) * np.linspace(.3, 1.7, size)
+        part[-1] += float(words.get('hold', 0))
+        took.append(part)
+    took = np.concatenate(took)
+    return None if (took == 1).all() else np.concatenate([[0], np.cumsum(took)])
+
+
 def clean(s):
     """Takes out the notes of the patterns that would rub a half step against a note the tune holds."""
-    held = [s.parts[w][k] for n, r, w, k in s.tags if r in ('lead', 'more', 'answer', 'second') and s.parts[w][k][2] > .35]
+    held = [s.parts[w][k] + (r == 'pad',) for n, r, w, k in s.tags if r in ('lead', 'more', 'answer', 'second', 'pad') and s.parts[w][k][2] > .35]
     starts = np.array([x[0] for x in held])
     gone = collections.defaultdict(set)
     for n, r, w, k in s.tags:
         if r.split()[0] in ('arp', 'stab', 'hand') and w not in band.UNPITCHED:
             t, m, long, *_ = s.parts[w][k]
             for i in np.nonzero((starts < t + min(long, 1.) - .12) & (starts > t - 4))[0]:
-                if abs(held[i][1] - m) in (1, 13) and held[i][0] + held[i][2] > t + .15:
+                # over a bed a major seventh may ring, but not as a half step
+                if abs(held[i][1] - m) in ((1,) if held[i][-1] else (1, 13)) and held[i][0] + held[i][2] > t + .15:
                     gone[w].add(k)
     # a long note under the tune makes room for it
     tunes_ = {}
@@ -289,7 +335,7 @@ def energy(players, who, midi, long, vel):
     key = (who, midi // 2, round(min(long, 2.), 1), vel > .62)
     if key not in _heard:
         y = players[who].play(midi, min(long, 2.), .65 if vel > .62 else .5)
-        y = np.pad(y, (0, 2048))
+        y = np.pad(y.mean(1) * 1.41 if y.ndim == 2 else y, (0, 2048))
         if who in band.EQ:
             y = band.shape(y, band.EQ[who])
         y = band.shape(y, lambda f: 4 / (1 + (1500 / f) ** 4) - 10 * np.log10(1 + (110 / f) ** 4))
@@ -303,6 +349,12 @@ def even(s, plan, own):
     stage = {**band.STAGE, **own}
     size = s.size
     total = {}
+
+    def grown(n, t):
+        """A part that swells or fades: how loud it is at a moment, against its own middle."""
+        bar, bars, dyn = plan[n]
+        a, z = s.time(bar * size), s.time((bar + bars) * size)
+        return float(np.interp((t - a) / (z - a), (0, 1), (dyn[0], dyn[-1]))) / (sum(dyn) / len(dyn))
     for n, role, who, k in s.tags:
         if who not in players:
             players[who] = band.GUESTS[who]()
@@ -314,11 +366,12 @@ def even(s, plan, own):
     sung = {n for n, role in total if role == 'lead'}
     for (n, role), (sum_, notes) in total.items():
         bar, bars, dyn = plan[n]
+        dyn = sum(dyn) / len(dyn)
         # without a tune the patterns are what one listens to
         last = n == len(plan) - 1
         dyn *= 1 if n in sung or last else 1.7
-        seconds = bars * size * s.eighth
-        want = 10 ** (LEVEL[role.split()[0]] / 10) * (.05 * dyn) ** 2
+        seconds = s.time((bar + bars) * size) - s.time(bar * size)
+        want = 10 ** ((BIG if s.big else LEVEL)[role.split()[0]] / 10) * (.05 * dyn) ** 2
         if role in ('lead', 'more', 'second', 'answer'):
             # a tune with rests is not made louder for them
             seconds *= min(1., sum(s.parts[w][k][2] for w, k in notes) / seconds)
@@ -328,7 +381,12 @@ def even(s, plan, own):
         gain = float(np.clip(np.sqrt(want * seconds / (sum_ + 1e-12)), .08, 9))
         for who, k in notes:
             t, midi, long, vel, extra = s.parts[who][k]
-            s.parts[who][k] = (t, midi, long, vel, {**extra, 'gain': gain * extra.get('gain', 1.)})
+            s.parts[who][k] = (t, midi, long, vel, {**extra, 'gain': gain * grown(n, t) * extra.get('gain', 1.), **(dict(push=.55 + .5 * grown(n, t) * sum(plan[n][2]) / len(plan[n][2])) if s.big else {})})
+
+
+def length(s, bars):
+    n = bars * s.size
+    return s.eighth * (n if s.pace is None else n + s.pace[-1] - (len(s.pace) - 1))
 
 
 def clashes(s):
@@ -349,7 +407,9 @@ if __name__ == '__main__':
     if out == 'ts':
         # the rows for webclient/src/lib/sound/bard.ts
         for name, p in BOOK.items():
-            print(f"    {{ file: '/music/{name}.mp3', title: '{p['title'].replace(chr(39), chr(8217))}', eighth: {p['speed']}, bars: {read(name)[1]}, size: {p['size']} }},")
+            s, bars, *_ = read(name)
+            eighth = round(length(s, bars) / bars / s.size, 4)
+            print(f"    {{ file: '/music/{name}.mp3', title: '{p['title'].replace(chr(39), chr(8217))}', eighth: {eighth}, bars: {bars}, size: {p['size']} }},")
         sys.exit()
     for name in names or BOOK:
         rng.bit_generator.state = np.random.default_rng(sum(map(ord, name)) * 7919).bit_generator.state
@@ -361,7 +421,7 @@ if __name__ == '__main__':
                 raise
             print(name, 'ERROR', type(e).__name__, str(e)[:300])
             continue
-        long = bars * s.size * s.eighth
+        long = length(s, bars)
         if look:
             t = np.arange(4, long - 8, 1.)
             act = [len({w for w, q in s.parts.items() for x in q if x[0] <= u < x[0] + x[2]}) for u in t]
@@ -372,4 +432,6 @@ if __name__ == '__main__':
             made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=-18. if name.startswith('bard') else -20., air=p.get('air', 1.5), stage=p.get('stage', {}))
             sound, stems = made
             level = [20 * np.log10(np.sqrt((sound[i:i + SR] ** 2).mean()) + 1e-6) for i in range(0, len(sound) - 7 * SR, SR)]
+            if s.big:
+                print(name, film.balance(sound))
             print(f'{name:13s} {len(sound) / SR:.0f} s, {band.loudness(sound):.1f} LUFS, peak {np.abs(sound).max():.2f}, a second is {min(level[2:]):.0f} to {max(level):.0f} dB, jumps up to {max(np.diff(level[2:])):.0f}, clashes {len(clashes(s))}', '; last seconds', *(f'{20 * np.log10(np.sqrt((sound[len(sound) - (k + 1) * SR:len(sound) - k * SR] ** 2).mean()) + 1e-6):.0f}' for k in (4, 3, 2, 1, 0)), flush=True)

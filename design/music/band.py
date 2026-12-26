@@ -46,11 +46,12 @@ class Voice:
                     del l[m]
         self.turn = collections.Counter()
 
-    def play(self, midi, seconds, vel, skip=None, attack=None, release=None, curve=None, bend=0.):
+    def play(self, midi, seconds, vel, skip=None, attack=None, release=None, curve=None, bend=0., lean=0):
         """`curve`: how loud at the start, in the middle and at the end; a softer place is darker too.
+        `lean`: takes the recording of a neighbor note, so that two desks do not sound alike.
         `bend`: half steps away from which the note slides into its pitch, as a finger or a lip does."""
         layer = self.notes[int(vel > .62)] or self.notes[0]
-        near = min(layer, key=lambda m: (abs(m - midi), m))
+        near = min(layer, key=lambda m: (abs(m - midi - lean), m))
         self.turn[near] += 1
         path = layer[near][self.turn[near] % len(layer[near])]
         x, sr = _sound(path)
