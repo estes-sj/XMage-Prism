@@ -34,7 +34,7 @@ float sigil(vec2 q, float r, float a) { float l = length(q), th = atan(q.y, q.x)
   v += w / (abs(l - r) + .7) + .7 * w / (abs(l - r * .93) + .7) + .8 * w / (abs(l - r * .62) + .7) + .5 * w / (abs(l - r * .58) + .7);
   float th2 = th + a, n = 24., s = floor(th2 / (2. * PI) * n), f = fract(th2 / (2. * PI) * n) - .5; vec2 g = vec2(f * 2. * PI * r * .775 / n, l - r * .775);
   vec2 k = h2(vec2(s, 3.)); float gl = min(abs(length(g - vec2(0, (k.x - .5) * 8.)) - 4. - 3. * k.y), min(length(vec2(g.x - (k.y - .5) * 8., max(abs(g.y) - 9., 0.))), length(vec2(max(abs(g.x) - 6., 0.), g.y - (k.x - .5) * 12.)))); v += .8 * w / (gl + .7) * ss(r * .15, r * .1, abs(l - r * .775));
-  for (int i = 0; i < 2; i++) { float b = -a * .6 + float(i) * PI / 4.; vec2 z = rot(b) * q; float sq = max(abs(z.x), abs(z.y)); v += .7 * w / (abs(sq - r * .41) + .7); }
+  float pt = th - a * .6; v += .7 * w / (abs(l - r * (.36 + .17 * abs(cos(pt * 6.)))) + .7) + .5 * w / (abs(l - r * .3) + .7) + .6 * w / (abs(l - r * (.17 + .07 * cos(pt * 12.))) + .7);
   v += .6 * w / (abs(l - r * (1.03 + .015 * step(.5, fract(th2 * 72. / (2. * PI))))) + .7);
   return max(v - .06, 0.) * ss(r * 1.6, r * .9, l); }
 `
