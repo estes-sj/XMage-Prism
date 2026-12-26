@@ -1,6 +1,6 @@
 /**
  * What the game does to its room: a big hit makes the fires flare, a spell makes an arc strike, a player who is out
- * dims the candles, and a commander colors everything for a while. A great hit also wakes what sleeps in a room, and a death
+ * dims the candles, life gained warms the light, and a commander colors everything for a while. A great hit also wakes what sleeps in a room, and a death
  * calls something out of a grave. Read by the room (live.ts) and the 3D lamp.
  */
 interface Stir { flare: number; zap: number; wash: [number, number, number]; /** how far awake, seconds since the last death, deaths so far */ omen: [number, number, number]; /** how fresh the last spell of each color is: white, blue, black, red, green */ spell: number[] }
@@ -18,6 +18,8 @@ let wash = { from: 0, ms: 1, color: [0, 0, 0] as [number, number, number] }
 
 /** beats after which the fires flare, and how much */
 const HOT: [RegExp, number][] = [[/^(wipe|final blow|ultimate|out) ?/, 1], [/^slam/, 0.7], [/^commander damage/, 0.7], [/^storm /, 0.8], [/^hit (?!light)/, 0.4], [/^death/, 0.3]]
+/** beats that tint the whole room for a moment, never over a commander's color */
+const TINT: [RegExp, [number, number, number], number][] = [[/^life up/, [0.4, 0.31, 0.13], 1900], [/^extra turn/, [0.16, 0.3, 0.5], 2600], [/^daynight night/, [0.1, 0.17, 0.45], 3000], [/^daynight day/, [0.5, 0.4, 0.2], 3000]]
 const SPELL = /^(cast|cascade|copy|storm) ?/
 
 /** a beat of the effects plays (fx/runner.ts) */
@@ -26,6 +28,8 @@ export function stirred(beat: string, at: number) {
   // the strongest of those that come together
   if (k && (k >= flare.k || at > flare.at + FLARE_MS / 2)) flare = { at, k }
   if (SPELL.test(beat)) zapped = at
+  const tint = TINT.find(([name]) => name.test(beat))
+  if (tint && at > wash.from + wash.ms) washed(tint[1], at, tint[2])
   for (const c of /^cast ([WUBRG]+)/.exec(beat)?.[1] ?? '') cast['WUBRG'.indexOf(c)] = at
   // a second hit keeps it awake instead of waking it again
   if (k >= 0.7) woken = { from: at < woken.till ? woken.from : at, till: at + WAKE_MS }

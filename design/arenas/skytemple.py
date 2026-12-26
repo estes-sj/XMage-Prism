@@ -13,15 +13,16 @@ for i in range(3):  # steps down into the clouds, at the back
     box((0, B + 0.75 + i * 0.6, -0.75 - i * 0.22), (20 + i, 0.7, 0.6), white, bevel=0.04)
 # a sea of clouds: folds of round heaps, gold where the last sun meets them, violet between
 from mathutils import noise
-bpy.ops.mesh.primitive_grid_add(x_subdivisions=300, y_subdivisions=230, size=1, location=(0, 12, 0)); deep = bpy.context.object; deep.scale = (74, 56, 1); bpy.ops.object.transform_apply(location=True, scale=True)
-def heap(x, y):
-    h, a, f = 0, 1.5, 0.2
-    for k in range(5):
-        h += a * (1 - 2 * abs(noise.noise((x * f + 7 * k, y * f * 1.3, 2.3 * k)))); a *= 0.5; f *= 2.05
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=440, y_subdivisions=330, size=1, location=(0, 12, 0)); deep = bpy.context.object; deep.scale = (74, 56, 1); bpy.ops.object.transform_apply(location=True, scale=True)
+def heap(x, y):  # round heads on larger round heads, like cauliflower; between them it falls into soft creases
+    q = noise.noise_vector((x * 0.3, y * 0.3, 4)); x += 1.3 * q[0]; y += 1.3 * q[1]
+    h = 1.7 * noise.noise((x * 0.09, y * 0.13, 7))
+    for k, (f, a) in enumerate(((0.17, 2.0), (0.42, 0.85), (0.95, 0.36), (2.1, 0.13))):
+        d = noise.voronoi((x * f + 9 * k, y * f * 1.15, 3.1 * k))[0]; h += a * (math.sqrt(max(0, 1 - 0.8 * d[0] ** 2)) - 0.6)
     return h
 for v in deep.data.vertices:
     v.co.z = -4.4 + heap(v.co.x, v.co.y) * 1.05 + max(0, v.co.y - 16) * 0.05
-puff = plain((0.8, 0.72, 0.8), 1, glow=(0.2, 0.13, 0.42), k=0.16); deep.data.materials.append(puff); bpy.ops.object.shade_smooth()
+puff = plain((0.86, 0.8, 0.8), 1, glow=(0.34, 0.2, 0.36), k=0.14); deep.data.materials.append(puff); bpy.ops.object.shade_smooth()
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 42, 2), rotation=(math.pi / 2 - 0.5, 0, 0)); far = bpy.context.object; far.scale = (120, 60, 1); far.visible_shadow = False
 far.data.materials.append(sky([(0.36, (0.1, 0.06, 0.22)), (0.5, (0.42, 0.16, 0.24)), (0.66, (0.8, 0.38, 0.2))], 0.16, 0.8, (1, 1, 3)))
 
