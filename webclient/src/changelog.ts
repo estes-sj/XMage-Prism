@@ -26,6 +26,11 @@ export const CHANGES: Version[] = [
   {
     version: '0.10.0',
     date: '2026-12-25',
+    highlights: [
+      { title: 'Eighteen rooms to play in', text: 'A moonlit shrine, a pirate ship, a dragon’s hoard: look around in 3D, or play in the same room in 2D. Each has its own music.', image: 'rooms.webp' },
+      { title: 'Spells that shake the table', text: 'A black hole swallows the creatures, a wall of fire crosses the board. Turn on High detail in Settings.', image: 'spells.webp' },
+      { title: 'Commanders make an entrance', text: 'Your commander steps out of the smoke in its own painting.', image: 'entrance.webp' },
+    ],
     items: [
       feature('High detail, a new choice in Settings and in the first-time setup, for computers with a good graphics card: the page tests yours and recommends one'),
       feature('Eighteen rooms to play in, such as a tavern, a dragon’s hoard, a moonlit shrine and the deck of a pirate ship. In 3D you can look around in them, and they react to the game: the crowd in the colosseum roars after a great hit, and buds open in the grove when life is gained'),
