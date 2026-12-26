@@ -1440,6 +1440,116 @@
   color: #e8dcc0;
 }
 
+/* the rooms of a table as pictures: a random one first, a plus for the rest */
+.room-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.room-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  height: 76px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--line-2);
+  border-radius: 8px;
+  background: #0b1210 center / cover;
+}
+.room-tile:hover {
+  border-color: #cfa85a;
+}
+.room-tile.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px #e8b04a80;
+}
+.room-tile small {
+  position: relative;
+  width: 100%;
+  padding: 12px 7px 4px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(#0000, #000c 60%);
+}
+.room-tile.random small,
+.room-tile.more small {
+  text-align: center;
+}
+.room-tile.more {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-style: dashed;
+  background: #ffffff08;
+}
+.room-tile.more b {
+  font: 300 32px/1 var(--ui);
+  color: var(--gold);
+}
+.room-tile.more small {
+  padding-top: 4px;
+  background: none;
+}
+.room-unknown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.room-unknown.two {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+.room-unknown i {
+  background: center / auto 130%;
+  filter: brightness(0.75) saturate(1.1);
+}
+.room-unknown.two i {
+  filter: none;
+}
+.random .room-unknown::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, #0d0803d9 18%, #0d080399 45%, #0d080340);
+}
+.room-unknown svg {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  left: 50%;
+  height: 56px;
+  translate: -50% 0;
+  filter: drop-shadow(0 2px 3px #000c);
+}
+
+/* under the result: another deck or room for the next game */
+.next-game > summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.next-game[open] {
+  display: grid;
+  gap: 10px;
+}
+.next-game label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.next-game select {
+  flex: 1;
+  min-width: 0;
+}
+.next-game .link {
+  justify-self: start;
+}
+
 /* the drawer: over the chat column, so the deck and Play stay in reach */
 .game-drawer {
   position: fixed;

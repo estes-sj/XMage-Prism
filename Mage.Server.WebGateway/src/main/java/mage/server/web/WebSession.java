@@ -1572,6 +1572,8 @@ final class WebSession {
                 }
                 return;
             }
+            // whoever makes it may choose another room
+            if (payload.hasNonNull("arena")) call.set("arena", payload.get("arena"));
             made.next = createTable(id, call);
         }
         UUID table = made.next;

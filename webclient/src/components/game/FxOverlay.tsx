@@ -173,6 +173,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const speed = useSettings.getState().ui.animSpeed || 1
       const busy = pending.length > BUSY
       const flood = pending.length > FLOOD
+      for (const p of pending) if (p.at === now) announce(p.fx.event, busy, (busy ? 0.5 : 1) / (useSettings.getState().ui.animSpeed || 1))
       // k scales every duration: a backlog plays at twice the speed
       let k = (busy ? 0.5 : 1) / speed
       const game = useStore.getState().game?.state ?? null
@@ -378,6 +379,19 @@ function tablePicture(id: string): HTMLImageElement | null {
 const strikeLength = (hits: number, k: number) => (hits - 1) * 240 * k + 420 * k * 0.55
 
 /** Plans one event. False when what it needs is not on the screen yet, to try again on a later frame. */
+/**
+ * A commander's name, or its whole entrance at the first cast, as its card leaves the middle for the stack. Asked once
+ * as the cast comes in: a spell nobody answers can be off the stack before its row is drawn, and it still has its entrance.
+ */
+function announce(e: FxEvent, busy: boolean, k: number) {
+  if (e.kind !== 'cast' || e.ability || e.copyOf || !e.card.commander) return
+  const first = isEntrance(e)
+  if (busy && !first) return
+  const wait = 594 * k
+  const beat = { ...entranceBeat(e.card.name, identity(e.card), !first), delay: wait }
+  addBeat(first && playEntrance(e.card, identity(e.card), wait, 3800 * k) ? { ...beat, draw: () => {} } : beat, k)
+}
+
 function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {
   const e = fx.event
   const k = speed * pace(fx, game?.turn ?? 0)
@@ -672,12 +686,6 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       const wears = out.busy ? null : castBeat(e.card, { x: big.cx, y: big.cy, w: big.w, h: big.h }, ms / k)
       if (mighty) addBeat(chargeBeat(e.card.id, letters(e.card), e.card.manaValue, { x: big.cx, y: big.cy, w: big.w, h: big.h }, ms / k), k)
       else if (wears) addBeat(wears, k)
-      // the name as the card leaves the middle for the stack
-      if (e.card.commander && !out.busy) {
-        const beat = { ...entranceBeat(e.card.name, identity(e.card), !isEntrance(e)), delay: ms * 0.66 }
-        const shown = isEntrance(e) && playEntrance(e.card, identity(e.card), ms * 0.66, 3800 * k)
-        addBeat(shown ? { ...beat, draw: () => {} } : beat, k)
-      }
       return true
     }
     case 'enter': {

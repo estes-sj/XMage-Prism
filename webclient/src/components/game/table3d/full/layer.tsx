@@ -222,6 +222,8 @@ export function FullLayer() {
     const ids = Object.keys(LASTS) as FullId[]
     let warm = 0
     const warmUp = () => {
+      // each one holds the page up for a moment: not under the opening circle
+      if (document.querySelector('.game-intro')) return void setTimeout(warmUp, 500)
       const id = ids[warm]
       if (gone || !id) return
       if (!playing) {

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { roofless } from './sky'
 import { arenaUrl } from '../../../lib/looks'
+import { useOpening, whenSmooth } from '../opening'
 import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
@@ -150,42 +151,66 @@ export function fitRoom(spots: [number, number][], wide: number, deep: number, c
   return { k: least, back: clear.back }
 }
 
+// the last room asked for: the loading screen asks before the table is there
+let kept: { arena: string; room: Promise<SolidData | null>; here?: SolidData | null } | null = null
+
+/** Loads the room of an arena, once; null where only its picture exists. */
+export function loadRoom(arena: string): Promise<SolidData | null> {
+  if (kept?.arena === arena) return kept.room
+  const room = fetchRoom(arena).catch(() => {
+    // asked again next time
+    if (kept?.room === room) kept = null
+    return null
+  })
+  const mine: typeof kept = { arena, room }
+  kept = mine
+  void room.then((r) => (mine.here = r))
+  return room
+}
+
+async function fetchRoom(arena: string): Promise<SolidData | null> {
+  const file = arenaUrl(arena).replace('.webp', '')
+  const picture = async (f: string) => {
+    const t = await new TextureLoader().loadAsync(f)
+    t.colorSpace = NoColorSpace
+    t.minFilter = LinearMipmapLinearFilter
+    t.magFilter = LinearFilter
+    t.anisotropy = 8
+    return t
+  }
+  const pictures = Promise.all([picture(`${file}-3a.webp`), picture(`${file}-3b.webp`)])
+  pictures.catch(() => {})
+  const read = readRoom(await (await fetch(`${file}.room`)).arrayBuffer())
+  if (!read) return null
+  const [steady, moving] = await pictures
+  const mesh = new BufferGeometry()
+  mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
+  mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
+  mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
+  swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
+  const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
+  if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
+  mesh.setIndex(new BufferAttribute(read.index, 1))
+  return { head: read.head, mesh, steady, moving }
+}
+
 /** The room of an arena once it is loaded; null where only its picture exists. */
 export function useSolid(arena: string): SolidData | null {
-  const [got, setGot] = useState<{ arena: string; room: SolidData } | null>(null)
+  const [got, setGot] = useState<{ arena: string; room: SolidData } | null>(() => (kept?.arena === arena && kept.here ? { arena, room: kept.here } : null))
   useEffect(() => {
     let gone = false
     let room: SolidData | null = null
-    const file = arenaUrl(arena).replace('.webp', '')
-    const picture = async (f: string) => {
-      const t = await new TextureLoader().loadAsync(f)
-      t.colorSpace = NoColorSpace
-      t.minFilter = LinearMipmapLinearFilter
-      t.magFilter = LinearFilter
-      t.anisotropy = 8
-      return t
-    }
-    const load = async () => {
-      const read = readRoom(await (await fetch(`${file}.room`)).arrayBuffer())
-      if (!read || gone) return
-      const [steady, moving] = await Promise.all([picture(`${file}-3a.webp`), picture(`${file}-3b.webp`)])
-      const mesh = new BufferGeometry()
-      mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
-      mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
-      mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
-      swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
-      const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
-      if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
-      mesh.setIndex(new BufferAttribute(read.index, 1))
-      room = { head: read.head, mesh, steady, moving }
-      if (gone) free()
-      else setGot({ arena, room })
-    }
-    const free = () => (room?.mesh.dispose(), room?.steady.dispose(), room?.moving.dispose())
-    void load().catch(() => {})
+    void loadRoom(arena).then((r) => {
+      if (gone || !r) return
+      room = r
+      setGot((g) => (g?.room === r ? g : { arena, room: r }))
+    })
     return () => {
       gone = true
-      free()
+      // off the graphics card; the room itself is kept, and goes there again when it is shown again
+      room?.mesh.dispose()
+      room?.steady.dispose()
+      room?.moving.dispose()
     }
   }, [arena])
   return got?.arena === arena ? got.room : null
@@ -377,7 +402,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     invalidate()
     if (!live) return
     // thirty a second is enough for a fire
-    const beat = setInterval(() => document.hidden || invalidate(), 33)
+    const beat = setInterval(() => document.hidden || useOpening.getState().circle || invalidate(), 33)
     return () => clearInterval(beat)
   }, [live, invalidate, made])
   useFrame(({ camera }, delta) => {
@@ -401,6 +426,8 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     u.reach.value = target.set(position[0], 0, position[2]).sub(camera.position).length()
   })
   const rich = useRichRoom(room, arena, made.uniforms, made.marks, position, scale)
+  // its finer pictures come a moment later, or never where they are off
+  useEffect(() => whenSmooth(arena, rich ? 0 : 700), [arena, !rich])
   // the half behind your seat is the same room again in a mirror
   return (
     <group name="stage" position={position} scale={scale}>

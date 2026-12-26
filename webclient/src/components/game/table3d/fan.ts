@@ -21,6 +21,9 @@ export function fanSlot(i: number, n: number, hw: number, hh: number): FanSlot {
   return { x: off * step, y: -hh + w * 1.4 * (0.2 - 0.09 * arc * bend * bend), turn: -0.1 * arc * bend, w }
 }
 
+/** How high a full hand reaches in the view, from -1 at the bottom to 1. */
+export const FAN_TOP = fanSlot(3, 7, 2, 1).y + (fanSlot(3, 7, 2, 1).w * 1.4) / 2
+
 /** how far from the middle of the table the space between two neighbors is free: their portraits stand beyond it */
 const CLEAR = 3.2
 

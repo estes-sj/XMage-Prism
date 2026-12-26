@@ -46,7 +46,8 @@ import { Pill, isBack, viewSwap } from '../lib/viewSwap'
 import { LOBBY_PAGE_KEY, NAV, PAGES, type LobbyPage } from '../lib/lobbyNav'
 import { SettingsPage } from './lobby/SettingsPage'
 import { GearIcon, StarIcon } from '../components/icons'
-import { ARENA_GROUPS, avatarFor, avatarUrl } from '../lib/looks'
+import { avatarFor, avatarUrl } from '../lib/looks'
+import { RoomPick, roomName } from '../components/RoomPick'
 import { useSettings } from '../lib/useSettings'
 
 const COMMANDER_GAME = 'Commander Two Player Duel'
@@ -677,6 +678,12 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             <dd>{against_text}</dd>
             <dt>Table</dt>
             <dd>{[options.skillLevel.toLowerCase(), `${options.winsNeeded} game${options.winsNeeded > 1 ? 's' : ''}`, `${label(timeLimit)} each`, isCommander(deckType) && options.brackets.length > 0 && options.brackets.length < 3 && `bracket ${options.brackets.map(bracketName).join(', ')} only`, options.password && 'password'].filter(Boolean).join(' · ')}</dd>
+            {!remote && (
+              <>
+                <dt>Room</dt>
+                <dd>{options.arena === 'random' || options.arena === 'own' ? roomName(options.arena).toLowerCase() : roomName(options.arena)}</dd>
+              </>
+            )}
             <dt>Mulligan</dt>
             <dd>{(MULLIGANS.find(([v]) => v === options.mulligan)?.[1] ?? options.mulligan).toLowerCase()}, {options.freeMulligans} free</dd>
           </dl>
@@ -841,6 +848,13 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </div>
               {aiAllowed && <PresetBar current={presetNow} apply={applyPreset} />}
             </section>
+            {!remote && (
+              <section>
+                <h3>Room</h3>
+                <RoomPick value={options.arena} onChange={(id) => setOpt('arena', id)} />
+                <p className="muted small-text">{options.arena === 'own' ? 'Each player sees the room of their own settings.' : `${options.arena === 'random' ? 'A new room each game, the same for everyone at the table.' : 'Everyone at the table plays there.'} Rooms show with High detail graphics.`}</p>
+              </section>
+            )}
             <section>
             <details className="table-options" data-testid="table-options">
               <summary>Table</summary>
@@ -857,18 +871,6 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                   </span>
                 </div>
               )}
-              <label className="row-field" title="With High detail everyone at the table plays in the same room.">
-                <span>Room</span>
-                <select value={options.arena} onChange={(e) => setOpt('arena', e.target.value)} data-testid="table-arena">
-                  <option value="random">Random, the same for everyone</option>
-                  {ARENA_GROUPS[0].list.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                  <option value="own">Each player’s own</option>
-                </select>
-              </label>
               <label className="row-field">
                 <span>Password</span>
                 <input value={options.password} onChange={(e) => setOpt('password', e.target.value)} autoComplete="off" />

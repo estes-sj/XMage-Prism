@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, LinearFilter, PerspectiveCamera, type PointLight, ShaderMaterial, Texture, TextureLoader } from 'three'
 import { motionOn } from '../../../lib/fx/useFx'
 import { arenaUrl } from '../../../lib/looks'
+import { useSettings } from '../../../lib/useSettings'
 import { runRoom, useLive } from '../arena/LiveArena'
 import { stirNow } from '../arena/stir'
 import type { Bounds } from './seats'
@@ -124,6 +125,7 @@ function Solid({ room, arena, bounds }: { room: SolidData; arena: string; bounds
 /** The room's own light on the cards: it flickers with the fire, flares with it, and takes a commander's colors. */
 function Hearth({ color, at, reach }: { color: string; at: [number, number, number]; reach: number }) {
   const ref = useRef<PointLight>(null)
+  const tinted = useSettings((s) => s.ui.cardTint)
   useFrame(() => {
     const l = ref.current
     if (!l) return
@@ -132,7 +134,7 @@ function Hearth({ color, at, reach }: { color: string; at: [number, number, numb
     const w = Math.max(...wash)
     l.color.set(color)
     if (w > 0) l.color.lerp(tint.setRGB(...wash), w)
-    l.intensity = reach * reach * (0.2 + (motionOn() ? 0.05 * Math.sin(t * 7.3) + 0.035 * Math.sin(t * 17.1 + 2) : 0) + 0.45 * flare + 0.25 * w)
+    l.intensity = reach * reach * ((tinted ? 0.2 + (motionOn() ? 0.05 * Math.sin(t * 7.3) + 0.035 * Math.sin(t * 17.1 + 2) : 0) + 0.45 * flare : 0) + 0.25 * w)
   })
   return <pointLight ref={ref} position={at} distance={reach * 1.6} decay={2} />
 }

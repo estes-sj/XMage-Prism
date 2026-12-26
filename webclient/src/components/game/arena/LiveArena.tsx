@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTableArena } from '../../../lib/tableArena'
 import { arenaUrl, isRoom } from '../../../lib/looks'
+import { useOpening, whenSmooth } from '../opening'
 import { motionOn } from '../../../lib/fx/useFx'
 import { useSettings } from '../../../lib/useSettings'
 import { useStore } from '../../../state/store'
@@ -46,9 +47,7 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
     room!.draw(now / 1000, dim, low)
     drawn?.()
   }
-  const file = arenaUrl(arena).replace('.webp', '')
-  void Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) => {
-    const arm = marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined
+  void roomFiles(arena).then(async ([a, b, marks, arm]) => {
     if (gone) return
     room = await makeRoom(canvas, a, b, marks, arm)
     if (!room) return
@@ -60,15 +59,32 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
   return stop
 }
 
+let kept: { arena: string; files: Promise<[HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined]> } | null = null
+
+/** The pictures and marks of a room, asked for once: the loading screen asks before the board is there. */
+export function roomFiles(arena: string) {
+  if (kept?.arena === arena) return kept.files
+  const file = arenaUrl(arena).replace('.webp', '')
+  const files = Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) =>
+    [a, b, marks, marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined] as [HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined])
+  kept = { arena, files }
+  // asked again next time
+  files.catch(() => kept?.files === files && (kept = null))
+  return files
+}
+
 /** The chosen room in motion behind the whole screen, over its still picture; on a phone only the picture. */
 export function LiveArena({ dim, still = false }: { dim: number; still?: boolean }) {
   const arena = useTableArena()
   const live = useLive() && !still
   const ref = useRef<HTMLDivElement>(null)
+  // a picture alone stands at once
+  useEffect(() => void (still && useOpening.setState({ room: arena })), [still, arena])
   useEffect(() => {
     const box = ref.current
     if (!box || !live || !isRoom(arena)) return
     let watch: ResizeObserver | null = null
+    let smooth: (() => void) | null = null
     // thirty a second is enough for a fire, and leaves the rest to the game
     const stop = runRoom(arena, dim, 30, (canvas, size) => {
       const fit = () => {
@@ -79,8 +95,10 @@ export function LiveArena({ dim, still = false }: { dim: number; still?: boolean
       watch = new ResizeObserver(fit)
       watch.observe(box)
       fit()
+      smooth = whenSmooth(arena, 0)
     })
     return () => {
+      smooth?.()
       watch?.disconnect()
       stop()
     }

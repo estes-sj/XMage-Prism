@@ -3,6 +3,7 @@ import { useSettings } from './useSettings'
 /** The letters of the game that a player may move to another key, by the letter they come with. */
 export const KEYS: Record<string, string> = {
   u: 'Undo your last action',
+  w: 'Tap lands to pay the cost asked for',
   z: 'Enlarge the card under the pointer (hold)',
   n: 'To the next turn',
   e: 'To the end step',

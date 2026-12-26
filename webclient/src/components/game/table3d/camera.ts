@@ -12,6 +12,8 @@ interface CameraStore {
   view: View
   /** bumped by every setView, so choosing the same view again goes back to it after panning */
   nonce: number
+  /** the move to it is a slow one, made by the table and not by you */
+  slow: boolean
   setView: (view: View) => void
   toggleOrbit: () => void
 }
@@ -20,18 +22,20 @@ export const useCamera = create<CameraStore>((set) => ({
   orbit: false,
   view: { kind: 'seat' },
   nonce: 0,
-  setView: (view) => set((s) => ({ view, nonce: s.nonce + 1 })),
+  slow: false,
+  setView: (view) => set((s) => ({ view, nonce: s.nonce + 1, slow: false })),
   // leaving free orbit goes back to the seated view
-  toggleOrbit: () => set((s) => (s.orbit ? { orbit: false, view: { kind: 'seat' }, nonce: s.nonce + 1 } : { orbit: true })),
+  toggleOrbit: () => set((s) => (s.orbit ? { orbit: false, view: { kind: 'seat' }, nonce: s.nonce + 1, slow: false } : { orbit: true })),
 }))
 
 /**
  * The nearest camera, at this tilt from straight down, that shows the whole box. It looks from the side `azimuth` points
  * to (0 is the bottom of the table, a seat's angle is behind that seat). The camera given is only used to measure: it is
  * moved, so pass a copy. `balance` moves it along the table until the box has the same room above and below, which lets it
- * come closer: the far side of a tilted table looks smaller.
+ * come closer: the far side of a tilted table looks smaller. `low` is the lowest place on the screen the box may reach,
+ * from -1 at the bottom: above the hand.
  */
-export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number, azimuth = 0, balance = false): { position: Vector3; target: Vector3 } {
+export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: number, azimuth = 0, balance = false, low = -0.97): { position: Vector3; target: Vector3 } {
   const tilt = (tiltDegrees * Math.PI) / 180
   const target = new Vector3((box.minX + box.maxX) / 2, 0, (box.minZ + box.maxZ) / 2)
   const corners = [box.minX, box.maxX].flatMap((x) => [box.minZ, box.maxZ].map((z) => new Vector3(x, 0, z)))
@@ -44,7 +48,7 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
     place(d)
     return corners.every((c) => {
       const p = c.clone().project(camera)
-      return Math.abs(p.x) <= 0.98 && Math.abs(p.y) <= 0.97 && p.z < 1
+      return Math.abs(p.x) <= 0.98 && p.y <= 0.97 && p.y >= low && p.z < 1
     })
   }
   const nearest = () => {
@@ -58,10 +62,12 @@ export function fitBox(camera: PerspectiveCamera, box: Bounds, tiltDegrees: numb
     place(hi)
     return hi
   }
+  // the middle of the part of the view the box may take
+  const middle = (0.97 + low) / 2
   let d = nearest()
-  for (let i = 0; balance && i < 8; i++) {
+  for (let i = 0; balance && i < 12; i++) {
     const ys = corners.map((c) => c.clone().project(camera).y)
-    const off = ((Math.max(...ys) + Math.min(...ys)) / 2) * d * Math.tan((camera.fov * Math.PI) / 360) / Math.cos(tilt)
+    const off = ((Math.max(...ys) + Math.min(...ys)) / 2 - middle) * d * Math.tan((camera.fov * Math.PI) / 360) / Math.cos(tilt)
     target.x -= off * Math.sin(azimuth)
     target.z -= off * Math.cos(azimuth)
     d = nearest()

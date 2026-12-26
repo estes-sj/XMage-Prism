@@ -376,6 +376,105 @@
   text-transform: uppercase;
 }
 
+/* ---------- two swords as a combat begins ---------- */
+.combat-call {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding-bottom: 12%;
+  pointer-events: none;
+  animation: cc-fade var(--t) ease-in-out both;
+}
+.combat-call.you::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side, #0a0504c0, #0a050470 45%, transparent 75%), radial-gradient(farthest-corner, transparent 62%, #7a160f80);
+}
+.combat-call svg {
+  position: relative;
+  width: min(300px, 38vw, 42vh);
+  overflow: visible;
+  filter: drop-shadow(0 10px 14px #000c);
+}
+.combat-call:not(.you) svg {
+  width: 110px;
+}
+.cc-sword {
+  animation: cc-left var(--t) both;
+}
+.cc-sword.right {
+  animation-name: cc-right;
+}
+.combat-call.calm .cc-sword {
+  animation: none;
+}
+.combat-call span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-top: -6px;
+  color: #fbecc2;
+  font: 24px/1.1 var(--display);
+  text-shadow:
+    0 0 4px #000,
+    0 2px 10px #000;
+}
+.combat-call.you span {
+  font-size: clamp(38px, 5vw, 64px);
+}
+.combat-call small {
+  margin-top: 8px;
+  color: #fff;
+  font: 600 17px var(--ui);
+}
+@keyframes cc-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+/* they swing in, meet hard and spring back a little */
+@keyframes cc-left {
+  0% {
+    transform: translate(-150px, -40px) rotate(-75deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  14% {
+    transform: translate(9px, 0) rotate(5deg);
+  }
+  20% {
+    transform: translate(-4px, 0) rotate(-2deg);
+  }
+  26%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes cc-right {
+  0% {
+    transform: translate(150px, -40px) rotate(75deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  14% {
+    transform: translate(-9px, 0) rotate(-5deg);
+  }
+  20% {
+    transform: translate(4px, 0) rotate(2deg);
+  }
+  26%,
+  100% {
+    transform: none;
+  }
+}
+
 /* ---------- arrows in seat colours ---------- */
 .arrow-group {
   transition: opacity 0.15s;

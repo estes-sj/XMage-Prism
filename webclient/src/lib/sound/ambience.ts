@@ -144,7 +144,7 @@ function player() {
 const play = player()
 
 /** how loud a song is at full Music volume: something faint behind the game, also for who saved a volume when the songs were louder */
-const SONG_LEVEL = 0.4
+const SONG_LEVEL = 0.52
 
 /** The song of a room, over its quiet sound; says whether one is heard. It is fetched and set a breath ahead, so its first note is heard; else it starts wherever the clock is by now, which the bard's hands follow too. */
 function minstrel() {

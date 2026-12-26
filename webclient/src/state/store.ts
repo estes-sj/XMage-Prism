@@ -159,6 +159,12 @@ export interface CreateTableOptions {
   life?: number
 }
 
+/** What may differ in the next game of the same table: my deck, and the room for whoever makes it. */
+export interface NextGameChange {
+  deckText?: string
+  arena?: string
+}
+
 /** A friend asks you to their table. */
 export interface FriendInvite {
   name: string
@@ -230,9 +236,9 @@ interface Store {
   /** the last table made here, for Play again */
   lastTable: CreateTableOptions | null
   /** makes that table again; one with open seats waits for its players in the lobby */
-  playAgain: () => Promise<void>
+  playAgain: (change?: NextGameChange) => Promise<void>
   /** the last table again with the same people: the first to ask makes it, the others take their seats */
-  rematch: (tableId: string) => Promise<void>
+  rematch: (tableId: string, change?: NextGameChange) => Promise<void>
   rematchOffer: RematchOffer | null
   /** a registered player's friends; null until asked for */
   friends: Friends | null
@@ -1225,11 +1231,12 @@ let reactionKey = 0
       await get().refreshLobby()
     },
 
-    async playAgain() {
+    async playAgain(change = {}) {
       const last = get().lastTable
       if (!last) return
+      if (change.deckText) get().setDeckText(change.deckText)
       try {
-        await get().createTable(last)
+        await get().createTable({ ...last, ...change })
         if (last.seats?.includes('HUMAN')) get().leaveGame()
       } catch (e) {
         get().leaveGame()
@@ -1237,9 +1244,10 @@ let reactionKey = 0
       }
     },
 
-    async rematch(tableId) {
+    async rematch(tableId, change = {}) {
+      if (change.deckText) get().setDeckText(change.deckText)
       try {
-        await client.call('rematch', { tableId, deckText: get().deckText })
+        await client.call('rematch', { tableId, deckText: get().deckText, arena: change.arena })
         set({ rematchOffer: null, lastTable: null })
         get().leaveGame()
       } catch (e) {

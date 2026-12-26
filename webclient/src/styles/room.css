@@ -116,7 +116,14 @@
   border: 0;
   /* drawn on past the side column to the edge of the window, so the strip has no end in the middle of the floor */
   background: none;
+  /* a shadow above it would end with it, in the middle of the hand */
+  box-shadow: none;
   border-image: linear-gradient(#0000, var(--glass) 45%) 0 fill / 0 / 0 100vw 0 0;
+}
+/* over the fan of the 3D table it would be a dark step across the cards: the bar and its buttons have their own ground */
+:is(.in-room, .in-flat).hand3d .dock {
+  /* not the short form: the build writes that one out empty */
+  border-image-source: none;
 }
 :is(.in-room, .in-flat) .sidebar {
   border: 0;
@@ -638,7 +645,9 @@ html:has(.in-room) :is(body, #root) {
   margin-bottom: 4px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #0a0b0dd0;
+  /* no hard edge across the cards behind it */
+  background: #0a0b0db0;
+  box-shadow: 0 0 12px 8px #0a0b0db0;
   mask-image: none;
 }
 :is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-lines:not(:has(.log-line, .chat-line)) {

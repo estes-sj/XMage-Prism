@@ -186,6 +186,12 @@ export const PlayersIcon = (p: P) => (
     <path d="M3 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3 2.800 3 5.500" />
   </Icon>
 )
+/** a lantern: the room's light on the cards */
+export const LampIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M9 6a3 3 0 0 1 6 0M7 6h10M8 6l-1.5 12h11L16 6M5.5 18.5h13M12 10c1.6 1.7 2 2.6 2 3.5a2 2 0 0 1-4 0c0-.9.4-1.8 2-3.5" />
+  </Icon>
+)
 export const OrbitIcon = (p: P) => (
   <Icon {...p}>
     <path d="M20 12a8 8 0 11-2.500-5.800M20 3v4h-4" />

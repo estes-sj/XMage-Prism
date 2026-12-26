@@ -515,25 +515,29 @@
 .game .rail .phases {
   position: relative;
   overflow: visible;
-  gap: 2px;
-  padding: 6px 0;
+  gap: 0;
+  padding: 0;
+  /* the coins share its height evenly; on a very tall screen it ends with them */
+  align-self: start;
+  height: min(100%, var(--steps) * 84px);
 }
-/* the channel down the coins' centres, brass up to the current step */
+/* the channel from the first coin's centre to the last one's, brass up to the current step */
 .game .rail .phases::before {
   content: '';
   position: absolute;
   left: calc(50% - 2px);
-  top: 14px;
-  bottom: 14px;
+  top: calc(50% / var(--steps));
+  bottom: calc(50% / var(--steps));
   width: 4px;
   border-radius: 2px;
   background:
-    linear-gradient(180deg, var(--acc-hi), var(--acc)) 0 0 / 100% calc((var(--rail-at) + 0.5) / var(--steps) * 100%) no-repeat,
+    linear-gradient(180deg, var(--acc-hi), var(--acc)) 0 0 / 100% calc(max(0, var(--rail-at)) / (var(--steps) - 1) * 100%) no-repeat,
     #050506;
   box-shadow: 0 0 0 1px #000, 0 1px 0 #ffffff12;
 }
 .game .rail .phases li {
   position: relative;
+  flex: 1 1 0;
   justify-content: center;
 }
 .game .rail .phase {
@@ -551,7 +555,7 @@
   --ink: #e2fbf2;
   --brass: #a8916a, #5a4a30 50%, #241d13;
   position: relative;
-  height: min(40px, 100%);
+  height: min(44px, 100%);
   aspect-ratio: 1;
   border-radius: 50%;
   background: repeating-conic-gradient(#0000 0 3deg, #0000006a 3deg 5deg), linear-gradient(180deg, var(--brass));

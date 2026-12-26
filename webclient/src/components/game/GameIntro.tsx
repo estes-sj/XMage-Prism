@@ -8,11 +8,17 @@ import { calmOn, motionOn, useFx } from '../../lib/fx/useFx'
 import { sfxBus } from '../../lib/sounds'
 import { imageCandidates } from '../../images/resolver'
 import type { Player } from '../../protocol/dto'
+import { useLive } from './arena/LiveArena'
+import { useOpening } from './opening'
+import { isRoom } from '../../lib/looks'
+import { useTableArena } from '../../lib/tableArena'
 import { runIntro, type IntroPlayer } from './intro/start'
 
 // games whose circle has played: it plays once, not again when the board is drawn anew
 const played = new Set<string>()
 const WAIT_MS = 1500
+/** and this long for a 3D room to stand */
+const ROOM_MS = 5000
 /** cards of an opening hand the circle dealt as it ended: the overlay drops the same hand's own deal, so it is dealt once */
 export const introDealt = new Set<string>()
 /** the circle's own deal events, which the overlay plays */
@@ -69,13 +75,18 @@ export function GameIntro() {
   // the commanders reach the command zone an update or two after the first look at the table: the circle waits for
   // them, behind a dimmed table, at most WAIT_MS
   const commander = table ? /commander|brawl|oathbreaker/i.test(`${table.gameType} ${table.deckType}`) : null
-  const ready = !!gameId && (commander === false || waited === gameId || !!state?.players.some((p) => p.command.some((c) => c.commanderInfo)))
+  const arena = useTableArena()
+  const inRoom = useLive() && isRoom(arena)
+  const stands = useOpening((s) => s.room === arena)
+  const [tired, setTired] = useState<string | null>(null)
+  const ready = !!gameId && (!inRoom || stands || tired === gameId) && (commander === false || waited === gameId || !!state?.players.some((p) => p.command.some((c) => c.commanderInfo)))
   const veiled = useRef(false)
   useEffect(() => {
     if (!gameId || ready) return
     veiled.current = true
     const t = setTimeout(() => setWaited(gameId), WAIT_MS)
-    return () => clearTimeout(t)
+    const u = setTimeout(() => setTired(gameId), ROOM_MS)
+    return () => (clearTimeout(t), clearTimeout(u))
   }, [gameId, ready])
 
   /** an explicit skip, by click, tap or Esc, while waiting or playing: gone at once, no jump to the end, no answer to the game */
@@ -125,7 +136,9 @@ export function GameIntro() {
       },
     })
     const mine = ctl.current
+    useOpening.setState({ circle: true })
     return () => {
+      useOpening.setState({ circle: false })
       // the natural end leaves the score's ring and hall to tail off; a skip already cut it
       mine.stop()
       if (ctl.current === mine) ctl.current = null

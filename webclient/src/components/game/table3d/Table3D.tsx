@@ -37,9 +37,9 @@ import { matTexture, canvasTexture, drawHourglass, drawZoneMark, textureKeys } f
 import { DRAGGED, FLAT, Label, PileSign, ZoneLabel, useCursor, useHeldCamera } from './parts'
 import { HandFan } from './HandFan'
 import { Overscan, useMetal, useView } from './view'
-import { fightSpots } from './fan'
+import { FAN_TOP, fightSpots } from './fan'
 import { commanderDamage } from '../../../lib/fx/diff'
-import { AboveIcon, HandIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
+import { AboveIcon, HandIcon, LampIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
 import { optionIds } from '../interaction'
 import { setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
@@ -574,6 +574,7 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>, ms: 
 const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows, dealt, fight, fan }: SeatProps) {
   const held = usePaying((s) => s.held)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
+  const scale = useSettings((s) => s.ui.battlefieldScale)
   const fine = useFine()
   const room = isRoom(useTableArena()) && fine
   // labels read the right way up from the side the camera looks from, whichever way this seat faces
@@ -582,10 +583,10 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const flip = fine && Math.cos(turn) < -0.99 ? Math.PI : 0
   const rows = useMemo(() => {
     const cards = placedAs(player.battlefield, held)
-    if (!fine) return layoutSeat(cards, shareRows, artifactsWithLands)
-    const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, fineWidth(pose.w)))
+    if (!fine) return layoutSeat(cards, shareRows, artifactsWithLands, 230, AREA_W, scale)
+    const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, fineWidth(pose.w), scale))
     return flip ? turnPiles(centered, cards) : centered
-  }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip, pose.w])
+  }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip, pose.w, scale])
   const { spread, ids: spreadIds, setInside } = useSpread(rows, arranged, fine ? fineWidth(pose.w) : AREA_W)
   const layout = spread?.layout ?? rows
   const openZone = useUi((s) => s.openZone)
@@ -927,7 +928,7 @@ CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4
  * The camera. Seated: always from behind your seat, drag to pan and the wheel to zoom. Free orbit: drag to turn around
  * the table, right drag to pan. Middle drag turns around the table anytime, and the camera stays there until a preset is picked. The presets in useCamera move it smoothly, and it refits when the window changes size.
  */
-function CameraRig({ n, fight }: { n: number; fight: boolean }) {
+function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean }) {
   const fine = useFine()
   const stage = isRoom(useTableArena()) && fine
   const camera = useThree((s) => s.camera) as PerspectiveCamera
@@ -935,7 +936,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   const size = useView()
   const set = useThree((s) => s.set)
   const invalidate = useThree((s) => s.invalidate)
-  const { orbit, view, nonce } = useCamera()
+  const { orbit, view, nonce, slow } = useCamera()
   const controls = useMemo(() => new CameraControls(camera, gl.domElement), [camera, gl])
   // a middle button drag frees the camera until a preset is picked
   const [loose, setLoose] = useState(false)
@@ -952,10 +953,33 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
   useEffect(() => {
     moved.current = false
     // a picked view is where the next game starts again
-    if (nonce && fine) keepCamera(n, null)
-  }, [view, nonce, fine, n])
+    if (nonce && fine && !slow) keepCamera(n, null)
+  }, [view, nonce, fine, n, slow])
+  // a game opens at your seat. Once the opening hands are kept the camera rises to the view from above, or goes to the
+  // place you left it in before, unless you chose a view or moved it meanwhile
+  const gameId = useStore((s) => s.game?.gameId)
+  const begun = useStore((s) => !!s.game?.state?.step)
+  const real = useStore((s) => !s.demo)
+  const led = useRef('')
   useEffect(() => {
-    const hold = () => (moved.current = true)
+    if (real && gameId && !begun) useCamera.setState({ view: { kind: 'seat' }, nonce: 0, slow: false })
+  }, [real, gameId, begun])
+  useEffect(() => {
+    if (!real || !begun || !gameId || led.current === gameId) return
+    // the kept hand flies down first
+    const wait = setTimeout(() => {
+      led.current = gameId
+      const at = useCamera.getState()
+      if (at.nonce || at.orbit || at.view.kind !== 'seat' || moved.current || freeNow.current) return
+      useCamera.setState({ view: { kind: fine && keptCamera(n) ? 'seat' : 'overhead' }, nonce: 1, slow: true })
+    }, 900)
+    return () => clearTimeout(wait)
+  }, [real, begun, gameId, fine, n])
+  useEffect(() => {
+    const hold = () => {
+      moved.current = true
+      controls.smoothTime = 0.25
+    }
     const keep = () => {
       if (!fine || useCamera.getState().view.kind !== 'seat') return
       const at = controls.getPosition(new Vector3())
@@ -1052,9 +1076,12 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     scratch.clearViewOffset()
     scratch.aspect = size.width / Math.max(1, size.height)
     scratch.updateProjectionMatrix()
+    // from above: a little tilt keeps the cards solid. The hand in front of the camera covers the lower part of the view
+    const flat = tableBounds(n, fine)
+    const overhead = fine && fan ? fitBox(scratch, { ...flat, maxZ: flat.maxZ - FINE_STRIPS.mine + 0.4 }, 8, 0, true, FAN_TOP + 0.02) : fitBox(scratch, flat, 0.5)
     const fit =
       view.kind === 'overhead'
-        ? fitBox(scratch, tableBounds(n, fine), 0.5)
+        ? overhead
         : view.kind === 'board'
           ? fitBox(scratch, seatBounds(0, n, fine), 30)
           : view.kind === 'opponent' && n > 1
@@ -1070,11 +1097,11 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     const dz = to ? (to.z - fit.target.z) * lean : 0
     // the table opens from straight above, as the flat board shows it, and the camera leans down into its place
     if (opening) {
-      const above = fitBox(scratch, tableBounds(n, fine), 0.5)
-      void controls.setLookAt(above.position.x, above.position.y, above.position.z, above.target.x, above.target.y, above.target.z, false)
+      void controls.setLookAt(overhead.position.x, overhead.position.y, overhead.position.z, overhead.target.x, overhead.target.y, overhead.target.z, false)
     }
+    controls.smoothTime = slow ? 0.9 : 0.25
     void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
-    const kept = opening && fine && view.kind === 'seat' ? keptCamera(n) : null
+    const kept = (opening ? !real : slow) && fine && view.kind === 'seat' ? keptCamera(n) : null
     if (kept) {
       // turned as you left it, which the limits of the seated camera would not allow
       controls.minAzimuthAngle = -Infinity
@@ -1086,7 +1113,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
     }
     invalidate()
     // nonce: choosing the same view again moves back to it
-  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine, stage])
+  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine, stage, fan, slow, real])
 
   return null
 }
@@ -1095,6 +1122,8 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
 function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged: boolean; fan: boolean }) {
   const fine = useFine()
   const panels = useUi((s) => s.panel3d === 'all')
+  const inRoom = isRoom(useTableArena())
+  const tinted = useSettings((s) => s.ui.cardTint)
   const { orbit, view, setView, toggleOrbit } = useCamera()
   const next = view.kind === 'opponent' ? view.index + 1 : 0
   useEffect(() => {
@@ -1147,6 +1176,11 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
       <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" aria-label={fine ? 'Free orbit' : undefined} onClick={toggleOrbit} data-testid="orbit-toggle">
         {fine ? <OrbitIcon /> : 'Orbit'}
       </button>
+      {fine && inRoom && (
+        <button className={`small ${tinted ? 'on' : ''}`} aria-pressed={tinted} title={tinted ? "The room's light colors the cards; click for their true colors" : "Cards show their true colors; click for the room's light on them"} aria-label="Room light on the cards" onClick={() => useSettings.getState().setUi({ cardTint: !tinted })} data-testid="tint-toggle">
+          <LampIcon />
+        </button>
+      )}
     </div>
   )
 }
@@ -1316,6 +1350,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
     return most
   }, [fine, state])
   const arena = useTableArena()
+  const tinted = useSettings((s) => s.ui.cardTint)
   // the graphics card dropped the drawing and did not give it back: the error card around the table offers the flat board
   const [lost, setLost] = useState(false)
   if (lost) throw new Error('The graphics card stopped drawing the 3D table (WebGL context lost)')
@@ -1324,6 +1359,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
   const table = { seats, cardIds: new Set(seats.flatMap((p) => p.battlefield.map((c) => c.id))) }
   const me = seats[0]?.you ? seats[0] : null
   const style = tableStyle(arena)
+  const plain = { ...style, lamp: '#ffffff', sky: '#ffffff' }
   return (
     <div className={`table3d ${fine ? 'fine' : ''} ${fine && isRoom(arena) ? 'wide' : ''}`} data-testid="table3d" style={fine ? { backgroundImage: isRoom(arena) ? 'none' : `linear-gradient(#0009, #000b), url(${arenaUrl(style.room)})` } : undefined} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {/* another canvas for the other look: shadows are set up once, when it is made */}
@@ -1331,7 +1367,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
         {!fine && <color attach="background" args={['#0b1210']} />}
         {/* only the dice have lit materials; everything else is flat */}
         {fine ? (
-          <Lamp bounds={bounds} style={style} fight={combat.attackers.size > 0} />
+          <Lamp bounds={bounds} style={tinted || !isRoom(arena) ? style : plain} fight={combat.attackers.size > 0} />
         ) : (
           <>
             <ambientLight intensity={1.6} />
@@ -1339,7 +1375,7 @@ export default function Table3D({ fan = false }: { fan?: boolean }) {
           </>
         )}
         {fine && isRoom(arena) && <Overscan />}
-        <CameraRig n={n} fight={meets && n === 2} />
+        <CameraRig n={n} fight={meets && n === 2} fan={fan} />
         <ScreenProbe />
         {fine && isRoom(arena) ? <Stage arena={arena} bounds={bounds} /> : fine ? <Room bounds={bounds} style={style} /> : <TableTop bounds={bounds} />}
         {fine && <BigMoment bounds={bounds} />}

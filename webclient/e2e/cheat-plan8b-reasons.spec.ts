@@ -84,7 +84,9 @@ test('with Tap lands to pay automatically off, nothing taps by itself, cancel gi
 
   await castCommand(page)
   await prompt(page, 'GAME_PLAY_MANA')
-  await page.getByTestId('tap-lands').click()
+  // its key does the same as a click
+  await expect(page.getByTestId('tap-lands')).toBeVisible()
+  await page.keyboard.press('w')
   // the lands are tapped one after the other
   await expect.poll(async () => before - (await untapped(page)), { message: 'the button pays three mana', timeout: 20_000 }).toBe(3)
   await expect.poll(async () => (await snapshot(page)).type, { timeout: 20_000 }).not.toBe('GAME_PLAY_MANA')

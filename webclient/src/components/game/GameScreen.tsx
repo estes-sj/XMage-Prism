@@ -7,7 +7,7 @@ import { useElementSize } from '../../lib/useElementSize'
 import { useSettings, type BoardLayout } from '../../lib/useSettings'
 import { arenaUrl, isRoom } from '../../lib/looks'
 import { useTableArena } from '../../lib/tableArena'
-import { LiveArena } from './arena/LiveArena'
+import { LiveArena, roomFiles } from './arena/LiveArena'
 import { paintingOf } from './fx/entrance'
 import { useStore } from '../../state/store'
 import { Rich } from '../../lib/richText'
@@ -64,6 +64,7 @@ import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 import { PuzzleCoach } from './PuzzleCoach'
 import { GameLoad } from './GameLoad'
+import { CombatCall } from './CombatCall'
 import { usePuzzle } from '../../lib/puzzle'
 import { FloatingStack, LogIcon, LogSheet, PhoneTable } from './PhoneTable'
 import { Opening, openingKind } from './Opening'
@@ -171,6 +172,13 @@ export function GameScreen() {
   const state = game?.state ?? null
   // the commanders' paintings are fetched before anybody casts one
   const highDetail = useSettings((s) => s.ui.highDetail)
+  // the room is fetched while the loading screen stands, not under the opening animation
+  const early = highDetail && inRoom && !!game
+  useEffect(() => {
+    if (!early || phone) return
+    if (view === '2d') void roomFiles(arena).catch(() => {})
+    else void Promise.all([import('./table3d/Table3D'), import('./table3d/solid')]).then(([, { loadRoom }]) => loadRoom(arena), () => {})
+  }, [early, arena, view, phone])
   useEffect(() => {
     if (highDetail) for (const p of state?.players ?? []) for (const c of p.command) if (c.commander) void paintingOf(c)
   }, [highDetail, state?.players])
@@ -442,6 +450,7 @@ export function GameScreen() {
         )}
         <PhaseRail />
         <TurnBanner />
+        <CombatCall />
         <Opening />
         {!phone && !narrow && <PromptDialogs />}
       </div>

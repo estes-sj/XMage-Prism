@@ -2,7 +2,7 @@ import { usePuzzle } from '../../lib/puzzle'
 import { useEffect, useRef, useState } from 'react'
 import { useSeatAvatar } from '../../lib/seats'
 import { createPortal } from 'react-dom'
-import { useStore } from '../../state/store'
+import { useStore, type NextGameChange } from '../../state/store'
 import { plain, Rich } from '../../lib/richText'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
@@ -11,11 +11,14 @@ import { storyLines } from '../../lib/matchStory'
 import { earned, resultOf } from '../../lib/record'
 import { saveResult, screenshotName } from '../../lib/screenshot'
 import { sfxBus } from '../../lib/sounds'
+import { LOBBY_PAGE_KEY } from '../../lib/lobbyNav'
+import { keepValue } from '../../lib/useKept'
 import type { GameEnd } from '../../protocol/dto'
 import { GAMES, isOver, nextGame, TITLE, useRunResult } from '../../lib/runs'
 import { RunMarks, verdict } from '../../screens/lobby/Challenges'
 import { AddFriend } from '../../screens/lobby/Friends'
 import { Modal } from './Modal'
+import { NextGame } from './NextGame'
 import { fxIdle } from './FxOverlay'
 import { endCast, runOutro, type Outcome } from './intro/end'
 
@@ -131,6 +134,7 @@ export function GameEndDialog() {
   const lastTable = useStore((s) => s.lastTable)
   const playAgain = useStore((s) => s.playAgain)
   const [starting, setStarting] = useState(false)
+  const [change, setChange] = useState<NextGameChange>({})
   const rematch = useStore((s) => s.rematch)
   const offer = useStore((s) => s.rematchOffer)
   const remote = useStore((s) => s.remote)
@@ -236,6 +240,18 @@ export function GameEndDialog() {
       Save picture
     </button>
   )
+  /** back to the Play page with the settings of this table open */
+  const allSettings = () => {
+    if (change.deckText) useStore.getState().setDeckText(change.deckText)
+    keepValue(LOBBY_PAGE_KEY, 'play')
+    try {
+      localStorage.setItem('xmage.allOptions', '1')
+    } catch {
+      // storage can be blocked: the settings are one click away there
+    }
+    toReplays(demo)
+    leave()
+  }
   const lookAtTable = (
     <button onClick={() => hide(game.gameId)} data-testid="look-at-table">
       Look at the table
@@ -267,12 +283,12 @@ export function GameEndDialog() {
                   Back to the lobby
                 </button>
                 {people && (
-                  <button className="primary" disabled={starting} title={asked ? undefined : 'Asks everyone at this table. Whoever accepts takes a seat'} onClick={() => (setStarting(true), void rematch(game.tableId!).finally(() => setStarting(false)))} data-testid="rematch">
+                  <button className="primary" disabled={starting} title={asked ? undefined : 'Asks everyone at this table. Whoever accepts takes a seat'} onClick={() => (setStarting(true), void rematch(game.tableId!, asked ? { deckText: change.deckText } : change).finally(() => setStarting(false)))} data-testid="rematch">
                     {asked ? `Join ${asked.name}’s rematch` : 'Rematch'}
                   </button>
                 )}
                 {again && !people && (
-                  <button className="primary" disabled={starting} title="The same deck, opponents and settings" onClick={() => (setStarting(true), void playAgain().finally(() => setStarting(false)))} data-testid="play-again">
+                  <button className="primary" disabled={starting} title={change.deckText || change.arena ? 'The same opponents and settings, with your changes' : 'The same deck, opponents and settings'} onClick={() => (setStarting(true), void playAgain(change).finally(() => setStarting(false)))} data-testid="play-again">
                     Play again
                   </button>
                 )}
@@ -302,6 +318,7 @@ export function GameEndDialog() {
                   <span>{isOver(ran) ? verdict(ran) : `Game ${nextGame(ran)} of ${GAMES[ran.kind]} waits in the lobby.${ran.kind === 'gauntlet' && how === 'won' ? ` You keep ${ran.life} life.` : ''}`}</span>
                 </p>
               )}
+              {(again || people) && !demo && <NextGame arena={asked || remote ? null : (change.arena ?? lastTable?.arena ?? (people ? '' : 'random'))} change={change} onChange={setChange} onAll={people ? undefined : allSettings} />}
               {marks.length > 0 && (
                 <p className="end-marks" data-testid="end-marks">
                   {marks.map((m) => (

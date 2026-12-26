@@ -89,6 +89,12 @@ export function useGameKeys() {
         return
       }
 
+      // only while a cost is asked for: then its button is there
+      if (lower === 'w' && !e.shiftKey && !e.repeat) {
+        document.querySelector<HTMLButtonElement>('[data-testid=tap-lands]')?.click()
+        return
+      }
+
       const prompt = game.prompt
       if ((key === 'Enter' || key === ' ') && prompt) {
         const done = prompt.type === 'GAME_SELECT' || (prompt.type === 'GAME_TARGET' && prompt.event.flag === false && !prompt.event.cards?.length)

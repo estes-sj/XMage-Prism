@@ -154,8 +154,18 @@ export interface CardPose {
   tapped: boolean
 }
 
-export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false, maxCardWidth = 230, width = AREA_W): Layout {
-  return layoutBattlefield(cards, { width, height: AREA_D, top: false, minCardWidth: 70, maxCardWidth, shareRows, artifactsWithLands })
+/** how far the rows of larger cards may reach over both edges of a battlefield together, of its depth */
+const SPILL = 0.13
+
+/** `scale` is the card size of the settings: smaller than what fits, or larger where the rows leave room. */
+export function layoutSeat(cards: Card[], shareRows: boolean, artifactsWithLands = false, maxCardWidth = 230, width = AREA_W, scale = 1): Layout {
+  const height = AREA_D * Math.min(1 + SPILL, Math.max(1, scale))
+  const fit = (max: number) => layoutBattlefield(cards, { width, height, top: false, minCardWidth: 70, maxCardWidth: Math.max(70, Math.round(max)), shareRows, artifactsWithLands })
+  const full = fit(maxCardWidth * Math.max(1, scale))
+  if (scale < 1) return fit(full.cardWidth * scale)
+  const over = Math.min(height, full.contentHeight) - AREA_D
+  if (over <= 0) return full
+  return { ...full, placed: new Map([...full.placed].map(([id, p]) => [id, { ...p, y: p.y - over / 2 }])), stacks: full.stacks.map((s) => ({ ...s, y: s.y - over / 2 })) }
 }
 
 /** The same rows, each moved to the middle of the battlefield. A row that fills it stays. */

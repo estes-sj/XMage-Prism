@@ -239,10 +239,10 @@ function CardSizePick() {
     <>
         <label className="slider">
           <span>Battlefield card size</span>
-          <input type="range" min={0.6} max={1.8} step={0.05} value={scale} disabled={on3d} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+          <input type="range" min={0.6} max={1.8} step={0.05} value={scale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
           <output>{Math.round(scale * 100)}%</output>
         </label>
-        {on3d && <p className="muted small-text">The 3D table sizes its own cards. Zoom in there instead.</p>}
+        {on3d && <p className="muted small-text">On the 3D table cards grow only while a player’s rows leave room. Zoom in with the wheel to see all of it larger.</p>}
     </>
   )
 }

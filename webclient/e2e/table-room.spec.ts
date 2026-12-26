@@ -1,6 +1,7 @@
 import type { Browser } from '@playwright/test'
 import { expect, test } from './test'
-import { login, uniqueName } from './helpers'
+import { login, playUntil, uniqueName } from './helpers'
+import { gameState, storeCall } from './cheats'
 
 // With High detail a game is played in the room of its table, the same for everyone, whatever each player chose alone.
 async function duel(browser: Browser, room?: string) {
@@ -25,9 +26,14 @@ async function duel(browser: Browser, room?: string) {
     await page.getByRole('button', { name: 'Commander Duel', exact: true }).click()
     await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
   }
-  await a.getByTestId('table-options').locator('summary').click()
-  await expect(a.getByTestId('table-arena')).toHaveValue('random')
-  if (room) await a.getByTestId('table-arena').selectOption(room)
+  const rooms = a.getByTestId('table-arena')
+  await expect(rooms.locator('[data-room="random"]')).toHaveAttribute('aria-pressed', 'true')
+  if (room) {
+    await a.getByTestId('more-rooms').click()
+    await rooms.locator(`[data-room="${room}"]`).click()
+    await a.getByTestId('more-rooms').click()
+    await expect(rooms.locator(`[data-room="${room}"]`)).toHaveAttribute('aria-pressed', 'true')
+  }
   await a.getByLabel('Play against the computer').uncheck()
   await a.getByTestId('create-table').click()
   await b.getByTestId('table-row').filter({ hasText: name }).getByRole('button', { name: 'Join' }).click({ timeout: 30_000 })
@@ -51,4 +57,59 @@ test('with each player’s own, both keep the room they chose', async ({ browser
   const { a, b, seen } = await duel(browser, 'own')
   await expect.poll(() => seen(a)).toBe('manor')
   await expect.poll(() => seen(b)).toBe('library')
+})
+
+test('whoever asks for a rematch may choose another room for it', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const { a, b, seen } = await duel(browser, 'tavern')
+  await expect.poll(() => gameState(b), { timeout: 60_000 }).toBeTruthy()
+  await storeCall(b, 'playerAction', 'CONCEDE')
+  await playUntil([a, b], async () => (await a.getByTestId('game-over').count()) > 0, 90_000)
+  await a.getByTestId('next-game').locator('summary').click()
+  // the rest of the settings are the table's
+  await expect(a.getByTestId('next-all')).toHaveCount(0)
+  await a.getByTestId('more-rooms').click()
+  await a.getByTestId('table-arena').locator('[data-room="shrine"]').click()
+  await a.getByTestId('rematch').click()
+  await expect(b.getByTestId('rematch')).toContainText('Join', { timeout: 30_000 })
+  // the room is chosen already, a deck may still change
+  await b.getByTestId('next-game').locator('summary').click()
+  await expect(b.getByTestId('next-deck')).toBeVisible()
+  await expect(b.getByTestId('table-arena')).toHaveCount(0)
+  await b.getByTestId('rematch').click()
+  for (const page of [a, b]) await expect.poll(() => seen(page).catch(() => null), { timeout: 60_000 }).toBe('shrine')
+})
+
+test('Play again takes another deck and room, or leads back to all the settings', async ({ page }) => {
+  test.setTimeout(240_000)
+  const burn = '40 [M10:242] Mountain\n20 [M10:146] Lightning Bolt'
+  await page.addInitScript((burn) => {
+    localStorage.setItem('xmage.setupDone', '1')
+    localStorage.setItem('xmage.decks.v2', JSON.stringify([{ name: 'Only burn', text: burn, cards: 60, updated: 1 }, { name: 'A pod deck', text: '100 Mountain', cards: 100, updated: 1 }]))
+  }, burn)
+  await login(page, uniqueName('again'))
+  await page.getByRole('button', { name: 'Duel', exact: true }).click()
+  await page.getByRole('button', { name: /Load: Mono red/ }).click()
+  const over = async () => {
+    await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
+    await expect.poll(() => gameState(page), { timeout: 60_000 }).toBeTruthy()
+    await storeCall(page, 'playerAction', 'CONCEDE')
+    await playUntil([page], async () => (await page.getByTestId('game-over').count()) > 0, 90_000)
+    await page.getByTestId('next-game').locator('summary').click()
+  }
+  const state = (what: string) => page.evaluate((what) => (globalThis as any).__xmageStore.getState()[what], what)
+  await page.getByTestId('create-table').click()
+  await over()
+  const first = (await state('game')).gameId
+  // only decks that fit the table
+  await expect(page.getByTestId('next-deck').locator('option')).toHaveCount(2)
+  await page.getByTestId('next-deck').selectOption('Only burn')
+  await page.getByTestId('table-arena').locator('[data-room="hoard"]').click()
+  await page.getByTestId('play-again').click()
+  await expect.poll(async () => (await state('game'))?.gameId, { timeout: 60_000 }).not.toBe(first)
+  expect(await state('deckText')).toBe(burn)
+  expect(await state('lastTable')).toMatchObject({ arena: 'hoard', deckText: burn })
+  await over()
+  await page.getByTestId('next-all').click()
+  await expect(page.getByTestId('all-options')).toBeVisible()
 })

@@ -1,5 +1,6 @@
 import { type Page } from '@playwright/test'
 import { expect, test } from './test'
+import { login, uniqueName } from './helpers'
 
 // The 3D table on the offline demo. Headless Chromium draws in software, which the client refuses for the 3D table,
 // so these tests turn the override on. Cards on the canvas are found through window.__table3d.
@@ -420,4 +421,29 @@ test('high detail: a graphics card that cannot build the light layer still plays
   await expect(page.locator('div.fx-canvas')).toHaveCount(1)
   await page.waitForTimeout(500)
   await expect(page.getByTestId('board')).toBeVisible()
+})
+
+test('a game opens at your seat, and glides up to the view from above once the opening hands are kept', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.addInitScript((high) => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.force3d', '1')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: high } }))
+  }, !!process.env.FINE)
+  await login(page, uniqueName('rise'))
+  await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
+  await page.getByTestId('create-table').click()
+  const seat = page.locator('.camera-bar button').nth(0)
+  const above = page.locator('.camera-bar button').nth(1)
+  const now = () => page.evaluate(() => { const g = (globalThis as any).__xmageStore.getState().game; return { step: g?.state?.step ?? null, type: g?.prompt?.type, message: g?.prompt?.event?.message ?? '' } })
+  await expect(async () => {
+    const at = await now()
+    // who starts is asked first, now and then
+    if (at.type === 'GAME_TARGET') await page.evaluate(() => { const s = (globalThis as any).__xmageStore.getState(); return s.answerUuid(s.game.state.players.find((p: any) => p.you).id) })
+    expect(at.message).toMatch(/Mulligan/)
+  }).toPass({ timeout: 90_000 })
+  await expect(seat).toHaveClass(/on/)
+  await page.evaluate(() => (globalThis as any).__xmageStore.getState().answerBoolean(false))
+  await expect.poll(async () => (await now()).step, { timeout: 60_000 }).not.toBeNull()
+  await expect(above).toHaveClass(/on/, { timeout: 15_000 })
 })

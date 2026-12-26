@@ -14,7 +14,7 @@ type Part = keyof Saved
 const PER_DEVICE: (keyof UiSettings)[] = [
   'battlefieldScale', 'boardSplit', 'handScale', 'handView', 'rowSharing', 'boardRows', 'artifactRow', 'cardLook', 'boardLayout', 'view', 'logFolded', 'roomLogFolded', 'textSize',
   // what a phone can draw says nothing about a computer
-  'highDetail', 'showFps',
+  'highDetail', 'showFps', 'cardTint',
   'sound', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'musicInLobby', 'gameMusic', 'roomSongs', 'musicVolume', 'roomVolume', 'vibrate',
 ]
 /** the browser asks for this permission itself, so it cannot come from elsewhere */
