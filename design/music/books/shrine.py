@@ -156,7 +156,7 @@ piece('shrine-9', 'What the Gardener Left Out', 'one stone, one branch, most of 
   speed=.5, size=6, beat=2, key='E minor', hall=(3., .85), sway=.12, orn=.1, slow=1.6, air=1.,
   A='b4:4 -:2 | a4:2 g4:2 e4:2 | d4:4 -:2 | e4:6 | g4:4 a4:2 | b4:2 d5:4 | a4:4 g4:2 | b4:6',
   B='e5:4 -:2 | d5:2 b4:4 | a4:2 b4:2 d5:2 | e5:6 | g5:4 e5:2 | d5:4 b4:2 | a4:2 g4:2 d4:2 | e4:6',
-  a='Em Am G Em C G D Em', b='Em G D Em C G Am/D Em'.replace('Am/D Em', 'G Em'), i='Em D C Em',
+  a='Em Am G Em C G D Em', b='Em G D Em C G G Em', i='Em D C Em',
   kt='arp zither 52-83 r6 | 2:1 3:2 4:4 | - | 4:3 5:5 | 0:0 1:2 2:4', kl='arp concert 40-76 r7 | 0:0 | 0:0 3:3 | 0:1 | 0:0 2:2 4:4', gl='arp glass 76-88 r8 | 0:1 | - | - | -',
   k='kit block 4:.13 5:.08 | - | - | -', k2='kit mallet 0:.25 | block 4:.12 | - | gong 0:.1',
   form='''
@@ -231,7 +231,7 @@ piece('shrine-13', 'Umbrella Repair, While You Wait, in the Rain', 'he has never
   speed=.215, size=8, beat=2, key='F# minor', lilt=(0, .15), hall=(1.4, 1.), orn=.25,
   A='c#5 e5 f#5 e5 c#5:2 b4:2 | a4 b4 c#5 e5 b4:4 | c#5 e5 f#5 a5 b5:2 a5:2 | f#5:6 -:2 | a5 f#5 e5 c#5 e5:2 f#5:2 | e5 c#5 b4 a4 b4:4 | a4 b4 c#5 e5 c#5 b4 a4 g#4 | f#4:6 -:2',
   B='f#5:2 a5 b5 c#6:2 a5:2 | b5 a5 f#5 e5 f#5:4 | e5:2 f#5 a5 b5:2 e5:2 | c#5:6 -:2 | d5:2 f#5 a5 f#5:2 d5:2 | c#5:2 e5 a5 e5:4 | b4 c#5 e5 f#5 e5 c#5 b4 g#4 | c#5:8',
-  a='F#m A/E F#m F#m A/D A/E A/E F#m'.replace('A/D A/E A/E', 'D A/E A/E'), b='F#m Bm E/A F#m D A E C#m', i='F#m A E F#m',
+  a='F#m A/E F#m F#m D A/E A/E F#m', b='F#m Bm E/A F#m D A E C#m', i='F#m A E F#m',
   dr='arp kalimba 61-83 r2 | 0:0 1:2 2:1 3:3 4:2 5:4 6:3 7:1 | 1:1 2:3 4:2 6:4', kt='arp zither 49-71 r2 | 0:0 3:1 4:2 | 0:0 2:1 5:2', pz='arp pizz 42-57 r1 | 0:0 4:1 | 0:0 4:1 6:2', xy='arp xylo 73-91 r1 | - | - | 5:2 6:1 7:3 | -',
   k='kit block 0:.22 3:.17 6:.2 ; tap 2:.13 4:.17', k2='kit frame 0:.55 4:.4 ; block 0:.22 2:.15 3:.2 6:.25 7:.13 ; shake 0:.2 1:.12 2:.18 3:.12 4:.2 5:.12 6:.2 7:.13 ; sticks 2:.2 6:.25',
   form='''
@@ -270,7 +270,7 @@ piece('shrine-15', 'A Heron Reads the Pond', 'one line, very slowly, with his fi
   speed=.44, size=6, beat=2, key='C minor', hall=(2.8, .9), sway=.09, orn=.1, slow=1.6, air=1.,
   A='g4:4 ab4:2 | c5:4 g4:2 | eb4:3 f4 g4:2 | c4:6 | c5:4 d5:2 | eb5:4 c5:2 | ab4:3 g4 f4:2 | g4:6',
   B='eb5:4 f5:2 | g5:4 eb5:2 | d5:3 c5 ab4:2 | g4:6 | ab4:4 c5:2 | f5:4 eb5:2 | d5:3 g4 b4:2 | c5:6',
-  a='Cm Cm Ab/Ab/G Cm Fm Cm Fm Cm'.replace('Ab/Ab/G', 'Cm'), b='Cm Eb Ab Cm Fm Fm G Cm', i='Cm Ab Fm G',
+  a='Cm Cm Cm Cm Fm Cm Fm Cm', b='Cm Eb Ab Cm Fm Fm G Cm', i='Cm Ab Fm G',
   kt='arp zither 48-79 r5 | 0:0 3:2 | 1:1 2:2 4:3', hp='arp concert 36-75 r6 | 0:0 2:2 3:3 | 0:0 4:3', vb='arp vibes 60-80 r6 | - | 2:1 | - | 4:2', gl='arp glass 72-86 r8 | 0:2 | - | - | -',
   k='kit shack 0:.1 | slot 4:.1 | - | -', k2='kit mallet 0:.25 ; shack 3:.1',
   form='''

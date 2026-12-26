@@ -136,7 +136,7 @@ piece('colosseum-7', 'A Lion Named Gentle', 'the sign is old and nobody has had 
   B : ~clarinet+cello / hp gl k / bass pad=high
   A : ~horn+viola / pr hp k2 / bass pad=low
   B : ~violins+horn-1 / hp gl k2 / bass pad=low ans=bone:44-56 swell
-  A : ~cello-1 / pr / dyn=.6'''.replace('ans=bone:44-56', 'ans=bassoon:46-58'), end='concert', roll=.13)
+  A : ~cello-1 / pr / dyn=.6''', end='concert', roll=.13)
 
 piece('colosseum-8', 'Triumphal March, Slightly Too Long', 'the last elephants are still coming through when the first are at dinner',
   speed=.225, size=8, beat=2, key='Eb major', lilt=(0, .04), hall=(2., .95), orn=.05,
@@ -238,7 +238,7 @@ piece('colosseum-12', 'Water Day', 'once a year they flood it for the ships, and
   A : violins / hp pz fg k2 / bass=bass:0,3,6 pad=soft
   B+2 : ~violins+trumpet-1 / hp kb k2 / bass=bass:0,3,6 pad=low ans=bone:47-59
   A+2 : violins+flute / hp pz fg k2 / bass=bass:0,3,6 pad=low
-  A : flute / pz fg k / dyn=.7'''.replace('ocarina>recorder', 'recorder>ocarina'), end='harp', roll=.05)
+  A : flute / pz fg k / dyn=.7''', end='harp', roll=.05)
 
 piece('colosseum-13', 'The Trainer Limps, the Song Does Not', 'he beats time on the rail with his bad leg’s stick',
   speed=.2, size=10, beat=2, key='A dorian', cut=2, hall=(1.7, .95), orn=.15,
@@ -317,13 +317,13 @@ piece('colosseum-16', 'Statue of a Man Who Ran Away', 'he lived to be ninety, an
   A : tuba / k pz / orn=.05 dyn=.85
   A+2 : ~violins+horn-1 / tu hp k2 / pad=low
   B+2 : ~violins+trumpet-1 / hp wd k2 / bass=bass:0,4 pad=wide ans=bone:47-59
-  A : bassoon / tu k / dyn=.65'''.replace('orn=.05 dyn=.85', 'dyn=.85'), end='harp', roll=.07)
+  A : bassoon / tu k / dyn=.65''', end='harp', roll=.07)
 
 piece('colosseum-17', 'Drums Under the Sand', 'the ones below keep the beat for the ones above, and never see who wins',
   speed=.168, size=8, beat=2, key='D minor', hall=(2., .9), orn=.05,
   A='d4:2 -:1 d4 f4 d4 a4:2 | g4 f4 d4 f4 c4:4 | d4:2 -:1 d4 f4 a4 c5:2 | a4:6 -:2 | d5:2 -:1 d5 c5 a4 c5:2 | bb4 a4 g4 bb4 a4:4 | g4 f4 d4 f4 g4 a4 e4 c4 | d4:6 -:2',
   B='a4:4 d5:4 | f5:4 e5:2 c5:2 | d5:4 bb4:4 | a4:8 | c5:4 f5:4 | g5:4 f5:2 d5:2 | e5:2 c5:2 bb4:2 g4:2 | a4:8',
-  a='Dm Dm/C Dm Dm Dm Gm/Dm Gm/C Dm', b='Dm F Bb Dm F Gm C/A Dm'.replace('C/A Dm', 'C Dm'), i='Dm C Bb C',
+  a='Dm Dm/C Dm Dm Dm Gm/Dm Gm/C Dm', b='Dm F Bb Dm F Gm C Dm', i='Dm C Bb C',
   o='arp cspic 38-53 r1 | 0:0 1:0 3:1 4:0 6:0 7:2', bp='arp bspic 26-38 r1 | 0:0 3:0 6:0', vs='arp vspic 62-77 r1 | 2:1 5:2 7:1 | 1:2 3:1 6:3', br='stab bone:46-58 horn:53-65 | 0:.7 | - | 0:.7 3:.5 6:.7 | -', hp='arp concert 38-74 r3 | 0:0 1:1 2:2 3:3 4:4 5:5',
   k='kit giant 0:.7 3:.45 6:.5 ; rope 4:.3 7:.25', k2='kit giant 0:.85 1:.3 3:.55 6:.6 ; rope 2:.4 4:.4 5:.3 7:.4 ; rim 0:.3 2:.3 4:.3 6:.3', k3='kit giant 0:.95 1:.35 3:.6 5:.3 6:.7 ; rope 0:.4 2:.5 3:.3 4:.5 5:.4 6:.4 7:.55 ; rim 0:.35 1:.2 2:.35 3:.2 4:.35 5:.2 6:.35 7:.25 ; clap 4:.35 ; tamb 2:.25 6:.35', f='kit giant 0:.6 1:.6 2:.7 3:.7 4:.8 5:.8 6:.9 7:.9 ; rope 0:.5 2:.6 4:.7 6:.8',
   form='''
@@ -345,7 +345,7 @@ piece('colosseum-18', 'The Seamstress of the Purple Banners', 'she signs each on
   speed=.33, size=6, beat=2, key='E major', hall=(2.3, .95), sway=.08, orn=.2, slow=1.5, air=1.,
   A='g#4:2 b4:2 e5:2 | d#5:3 c#5 b4:2 | a4:2 c#5:2 e5:2 | b4:6 | c#5:2 e5:2 g#5:2 | f#5:3 e5 c#5:2 | b4:2 a4:2 f#4:2 | e4:6',
   B='b5:4 g#5:2 | a5:3 g#5 f#5:2 | e5:4 c#5:2 | f#5:6 | g5:4 e5:2 | f#5:3 g5 a5:2 | g#5:2 e5:2 d#5:2 | e5:6',
-  a='E B/G#m/G#m A E C#m F#m B E', b='E A A/C#m/C#m B Em D E/B/B E'.replace('Em D', 'C D'), i='E A C#m B',
+  a='E B/G#m/G#m A E C#m F#m B E', b='E A A/C#m/C#m B C D E/B/B E', i='E A C#m B',
   gt='arp gut 40-68 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 | 0:0 2:2 3:3 5:1', hp='arp harp 40-76 r5 | 0:0 1:2 2:3 3:4 4:5 | 0:0 2:3 4:4', ps='arp zither 64-83 r4 | - | 3:1 4:2 | - | 1:3 2:2 3:1', vb='arp vibes 59-80 r5 | 0:1 | 3:2',
   k='kit frame 0:.25 | -', k2='kit frame 0:.4 4:.2 ; tamb 2:.1 4:.13 ; shake 0:.12 3:.1',
   form='''
