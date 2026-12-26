@@ -733,8 +733,8 @@ def device():
     p.get_devices()
     for d in p.devices:
         d.use = d.type == kind
-    if not any(d.use for d in p.devices):
-        sys.exit(f'no {kind} device')
+    if not p.has_active_device():  # without this Blender would quietly use the processor
+        sys.exit(f'Error: no {kind} device that Blender can use; its driver may be too old')
     return 'GPU'
 
 
