@@ -10,6 +10,7 @@ import { BOARD_LAYOUTS } from '../../lib/boardFocus'
 import { useStore } from '../../state/store'
 import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
+import { NowPlaying } from '../NowPlaying'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { canNotify, canVibrate } from '../../lib/alerts'
@@ -666,6 +667,7 @@ export function MotionSoundSection() {
               <output>{Math.round(ui[key] * 100)}%</output>
             </label>
           ))}
+          <NowPlaying className="settings-note" />
           <label className="check-row">
             <input type="checkbox" checked={ui.musicInLobby} disabled={!ui.sound} onChange={() => setUi({ musicInLobby: !ui.musicInLobby })} data-testid="lobby-music" />
             <span>Music in the lobby</span>

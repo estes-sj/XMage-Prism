@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { isRoom } from '../looks'
-import { lasts, playingNow, songAt, SONGS } from './bard'
+import { lasts, playingNow, songAt, songTitle, SONGS } from './bard'
 
 const TUNES = SONGS.tavern
 const ROUND = TUNES.reduce((s, t) => s + lasts(t) + 45, 0)
@@ -62,6 +62,14 @@ test('his left hand moves at each bar and his right one keeps the eighths, in an
       expect(Math.cos(z * Math.PI)).toBeCloseTo(Math.cos(e * Math.PI), 4)
     }
   }
+})
+
+test('the song has a name while it plays and in the rest after it', () => {
+  const { tune } = songAt(1, 'hoard', 5)!
+  expect(songTitle(1, 'hoard', 5)).toBe(`Now playing: ${tune.title}`)
+  expect(songTitle(lasts(tune) + 1, 'hoard', 5)).toBe(`Just played: ${tune.title}`)
+  expect(songTitle(lasts(tune) + 44, 'hoard', 5)).toBe(`Just played: ${tune.title}`)
+  expect(songTitle(1, 'nowhere')).toBe('')
 })
 
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())

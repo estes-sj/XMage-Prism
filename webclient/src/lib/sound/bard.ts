@@ -137,6 +137,14 @@ export function songAt(seconds: number, room = 'tavern', seed = SEED): { tune: T
   return null
 }
 
+/** The name of the song a room plays, or in the rest after it of the one that just ended. */
+export function songTitle(seconds: number, room: string, seed = SEED): string {
+  const now = songAt(seconds, room, seed)
+  if (now) return `Now playing: ${now.tune.title}`
+  const before = songAt(seconds - REST, room, seed)
+  return before ? `Just played: ${before.tune.title}` : ''
+}
+
 /** For the picture: how much the bard plays (0 to 1), his nods so far, and the eighths so far, six to a bar. */
 export function playingNow(seconds = performance.now() / 1000, seed = SEED): [number, number, number] {
   const now = songAt(seconds, 'tavern', seed)

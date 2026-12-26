@@ -34,6 +34,7 @@ export const CHANGES: Version[] = [
       feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
       feature('The bard in the tavern knows fifteen songs, and plays them in a new order at every visit'),
       feature('Every room has quiet music of its own, three pieces each; The room under Settings, Sound and motion, has its volume'),
+      feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
     ],
   },
   {
