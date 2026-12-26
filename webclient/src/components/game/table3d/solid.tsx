@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
 import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
@@ -233,7 +233,7 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, siz
 }
 
 /** One quad for each mark: its foot, how far each corner is from it, and what the shader draws there. */
-export function markQuads(marks: SolidMark[]) {
+export function markQuads(marks: SolidMark[], which: (kind: string) => boolean = () => true) {
   const base: number[] = []
   const off: number[] = []
   const w: number[] = []
@@ -254,7 +254,7 @@ export function markQuads(marks: SolidMark[]) {
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -278,10 +278,10 @@ export function markQuads(marks: SolidMark[]) {
   return g
 }
 
-// what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
+// what is much nearer to the camera than the table would only hide it, so it is left out; its edge thins out over the samples of a pixel
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
-const CLEAR_VIEW = 'if ((whole > -.5 || at.y > .6) && (whole > -.5 ? whole : far) < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
+const CLEAR_VIEW = 'float there = whole > -.5 || at.y > .6 ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
 export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 #ifdef RICH
 uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;
@@ -327,7 +327,7 @@ void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelVie
 #endif
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 /** `more`, `light` and `end` are what a richer room adds (rich.tsx) */
-export const roomF = (more = '', light = '', end = 'o = vec4(tone(c) * dim, 1.);') => `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
+export const roomF = (more = '', light = '', end = 'o = vec4(tone(c) * dim, there);') => `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
 ${more}
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
@@ -344,10 +344,12 @@ void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
   // no flame without its candle, see CLEAR_VIEW; by its middle, or a sheet with one corner near would be drawn askew
   if (-(viewMatrix * modelMatrix * vec4(middle, 1.)).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // upright from the side, and leaning back a little toward a camera above it
-  vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55));
+  vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55)) * sign(modelMatrix[1][1]); // upside down in a mirror
   p.xyz += (side * off.x + up * off.y) * unit; gl_Position = projectionMatrix * viewMatrix * p; gl_Position.z -= .0006 * gl_Position.w; }`
 
 const target = new Vector3()
+/** Edges that thin out: drawn on some samples of a pixel only. The canvas behind them stays opaque. */
+export const THIN = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor } as const
 
 export function SolidRoom({ room, arena, position, scale, table }: { room: SolidData; arena: string; position: P3; scale: number; table: P3 }) {
   const invalidate = useThree((s) => s.invalidate)
@@ -361,7 +363,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
       A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
-    const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF() })
+    const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF(), ...THIN })
     const marks = new RawShaderMaterial({
       glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
@@ -396,7 +398,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     // how far it is to the middle of the table
     u.reach.value = target.set(position[0], 0, position[2]).sub(camera.position).length()
   })
-  const rich = useRichRoom(room, arena, made.uniforms, position, scale)
+  const rich = useRichRoom(room, arena, made.uniforms, made.marks, position, scale)
   // the half behind your seat is the same room again in a mirror
   return (
     <group name="stage" position={position} scale={scale}>
