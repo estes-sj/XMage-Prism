@@ -71,6 +71,34 @@ test('while paying, the untapped land of a pile lies on top of the tapped ones, 
   await expect(page.getByTestId('inspector')).not.toContainText('Tapped')
 })
 
+test('a pile spreads while the pointer rests on it, stays open over all its cards, and closes when the pointer leaves', async ({ page }) => {
+  await open(page)
+  const ids = await page.evaluate(() => {
+    const { game } = (globalThis as unknown as { __xmageStore: { getState: () => any } }).__xmageStore.getState()
+    return game.state.players.find((p: any) => p.you).battlefield.filter((c: any) => c.name === 'Forest' && !c.permanent.tapped).map((c: any) => c.id) as string[]
+  })
+  expect(ids.length).toBeGreaterThan(1)
+  const width = async () => {
+    const xs = await Promise.all(ids.map(async (id) => (await at(page, id)).x))
+    return Math.max(...xs) - Math.min(...xs)
+  }
+  await page.waitForTimeout(1500)
+  const closed = await width()
+  const top = await at(page, ids[ids.length - 1])
+  await page.mouse.move(top.x, top.y, { steps: 4 })
+  await expect.poll(width).toBeGreaterThan(closed * 1.8)
+  await page.waitForTimeout(900)
+  const spread = await width()
+  for (const id of ids) {
+    const p = await at(page, id)
+    await page.mouse.move(p.x, p.y, { steps: 5 })
+    await page.waitForTimeout(350)
+    expect(Math.abs((await width()) - spread)).toBeLessThan(4)
+  }
+  await page.mouse.move(5, 5, { steps: 4 })
+  await expect.poll(width).toBeLessThan(closed * 1.2)
+})
+
 test('aim Lightning Bolt at the opponent through their life plate', async ({ page }) => {
   await open(page)
   const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!
