@@ -15,6 +15,7 @@ from notes on recorded instruments, all CC0 1.0:
 | `rooms2.py`, `rooms3.py`, `rooms4.py` | The other rooms, in the same way: manor, library, grove, winterhold; foundry, icehall, skytemple, desert; sunken, blackspire, sanctum. The title of each piece stands under its name |
 | `rooms5.py`, `rooms6.py` | A third piece for every room |
 | `rooms7.py` | Fourth pieces, fuller: each room has a band and a groove of its own. They also need `python fetch.py colors`, in the same folder as the recordings of `rooms` |
+| `studio.py`, `books/` | From here on a song is written short: `books/<room>.py` has its tunes, chords, patterns and form, `studio.py` has the band play them, evens every layer against the tune and takes out notes that rub. `python studio.py grove -` looks at the notes only, `python studio.py grove grove-5 /m/out` renders, `python studio.py grove ts` prints the rows for `bard.ts` |
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
