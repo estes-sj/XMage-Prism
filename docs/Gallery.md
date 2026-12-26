@@ -5,8 +5,39 @@ nav_order: 2
 
 # Gallery
 
-The client in real games, with cards from three Commander decks. Recorded at 1280x720; how they are made is in
-[`docs/media`](https://github.com/estes-sj/xmage-prism/tree/master/docs/media).
+How these are made is in [`docs/media`](https://github.com/estes-sj/xmage-prism/tree/master/docs/media).
+
+# High detail
+
+Boards set up in the client's demo, as a player with High detail sees them.
+
+## Rooms to play in
+
+A flight over the table in five of the eighteen rooms: Shrine, Winter hall, Galleon, Sunken temple and Grove.
+
+![A flight through five of the rooms](https://raw.githubusercontent.com/estes-sj/xmage-prism/master/docs/media/rooms-in-3d.webp)
+
+## A fight
+
+Attackers and blockers meet in the middle of the Colosseum.
+
+![Attackers and blockers meet in the middle of the table](https://raw.githubusercontent.com/estes-sj/xmage-prism/master/docs/media/fight-in-3d.webp)
+
+## A commander's entrance
+
+The Ur-Dragon enters the battlefield.
+
+![The Ur-Dragon enters the battlefield](https://raw.githubusercontent.com/estes-sj/xmage-prism/master/docs/media/commander-entrance.webp)
+
+## Spells
+
+Lightning Bolt hits its target, and Counterspell stops a spell.
+
+![Lightning Bolt and Counterspell](https://raw.githubusercontent.com/estes-sj/xmage-prism/master/docs/media/spells.webp)
+
+# In real games
+
+Cards from three Commander decks, recorded at 1280x720.
 
 ## Forty Plants at once
 

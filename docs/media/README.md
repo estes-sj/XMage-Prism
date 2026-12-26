@@ -1,4 +1,21 @@
-# GIFs
+# Moving pictures
+
+## High detail
+
+Boards set up in the client's demo (`#/demo/board`) and recorded picture by picture in the real client, so they show
+what a player with High detail sees, but not a game that was played. 1280x720, 20 pictures a second, moving WebP: a GIF
+of the same length would be several times larger.
+
+| Picture | What happens | Room |
+|---|---|---|
+| [rooms-in-3d](rooms-in-3d.webp) | A flight over the table in five rooms | Shrine, Winter hall, Galleon, Sunken temple, Grove |
+| [fight-in-3d](fight-in-3d.webp) | Attackers and blockers meet in the middle, and the losers burn | Colosseum |
+| [commander-entrance](commander-entrance.webp) | The Ur-Dragon enters the battlefield | Dragon's hoard |
+| [spells](spells.webp) | Lightning Bolt hits, Counterspell stops a spell | Black spire, Ice hall |
+
+The still pictures of rooms in `webclient/src/gallery/web` are made the same way.
+
+## GIFs
 
 Recorded from real games on the test-mode server, with cards from three Commander decks (Trostani tokens, a Gisa
 sacrifice deck and an Eris dragons deck). 1280x720.
