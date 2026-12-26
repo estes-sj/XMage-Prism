@@ -36,6 +36,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/bard-last.mp3', title: 'One More Before the Rain', eighth: 0.215, bars: 94, size: 8, nod: 4 },
     { file: '/music/bard-mill.mp3', title: 'The Miller’s Other Daughter', eighth: 0.225, bars: 94, size: 6, nod: 3 },
     { file: '/music/bard-moon.mp3', title: 'The Moon Owes Me a Shilling', eighth: 0.24, bars: 70, size: 10, nod: 5 },
+    { file: '/music/bard-chorus.mp3', title: 'The Whole Room Knows the Chorus', eighth: 0.185, bars: 86, size: 8, nod: 4 },
     { file: '/music/bard-road.mp3', title: 'Half a Mile from Anywhere', eighth: 0.29, bars: 62, size: 8, nod: 4 },
   ],
   graveyard: [
@@ -121,7 +122,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   manor: [
     { file: '/music/manor-1.mp3', title: 'The Clock Upstairs', eighth: 0.29, bars: 72, size: 8 },
-    { file: '/music/manor-2.mp3', title: 'Dust Sheets', eighth: 0.42, bars: 56, size: 6 },
+    { file: '/music/manor-26.mp3', title: 'The Whole Family Comes Down to Dinner', eighth: 0.217, bars: 106, size: 6 },
     { file: '/music/manor-3.mp3', title: 'The Portrait Turns Its Head', eighth: 0.25, bars: 87, size: 6 },
     { file: '/music/manor-4.mp3', title: 'The Butler’s Tango', eighth: 0.24, bars: 78, size: 8 },
     { file: '/music/manor-5.mp3', title: 'Rain on the Conservatory', eighth: 0.305, bars: 66, size: 6 },
@@ -202,7 +203,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   icehall: [
     { file: '/music/icehall-26.mp3', title: 'Northern Lights over Two Sleeping Kings', eighth: 0.3366, bars: 82, size: 6 },
-    { file: '/music/icehall-2.mp3', title: 'Breath on the Window', eighth: 0.42, bars: 42, size: 8 },
+    { file: '/music/icehall-27.mp3', title: 'The Hunt Crosses the Ice before Dawn', eighth: 0.1862, bars: 118, size: 6 },
     { file: '/music/icehall-3.mp3', title: 'The Skaters Nobody Saw', eighth: 0.225, bars: 87, size: 6 },
     { file: '/music/icehall-4.mp3', title: 'The Glass Hare', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/icehall-5.mp3', title: 'Seven Lamps Under the Ice', eighth: 0.27, bars: 78, size: 7 },
@@ -278,13 +279,13 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/library-21.mp3', title: 'Chess Against the Stairwell', eighth: 0.255, bars: 78, size: 8 },
     { file: '/music/library-22.mp3', title: 'The Inkwell Is Deeper Than It Looks', eighth: 0.27, bars: 78, size: 8 },
     { file: '/music/library-23.mp3', title: 'Return Desk, After the Ball', eighth: 0.215, bars: 102, size: 6 },
-    { file: '/music/library-24.mp3', title: 'An Index of Sighs', eighth: 0.36, bars: 62, size: 8 },
+    { file: '/music/library-27.mp3', title: 'Eight Steps down to the Oldest Shelf', eighth: 0.2825, bars: 94, size: 6 },
     { file: '/music/library-25.mp3', title: 'Everything Filed under Q', eighth: 0.188, bars: 94, size: 7 },
   ],
   sunken: [
     { file: '/music/sunken-1.mp3', title: 'The Bell Below the Tide', eighth: 0.375, bars: 57, size: 8 },
     { file: '/music/sunken-26.mp3', title: 'The Statue Breathes Once a Day', eighth: 0.2831, bars: 55, size: 10 },
-    { file: '/music/sunken-3.mp3', title: 'The Drowned Kings Walk', eighth: 0.36, bars: 54, size: 8 },
+    { file: '/music/sunken-27.mp3', title: 'What the Leviathan Hums', eighth: 0.2965, bars: 66, size: 8 },
     { file: '/music/sunken-4.mp3', title: 'The Market Under the Water', eighth: 0.232, bars: 86, size: 8 },
     { file: '/music/sunken-5.mp3', title: 'Octopus, Locksmith', eighth: 0.18, bars: 90, size: 8 },
     { file: '/music/sunken-7.mp3', title: 'The Tide Clock', eighth: 0.2, bars: 62, size: 12 },

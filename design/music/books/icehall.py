@@ -442,7 +442,7 @@ piece('icehall-25', 'Spring Is a Rumor Spread by Ducks', 'nobody at court believ
   A : clarinet / hp k / dyn=.7''', end='harp', roll=.05)
 
 piece('icehall-26', 'Northern Lights over Two Sleeping Kings', 'the sky moves so that they do not have to; for one minute they remember dancing',
-  speed=.33, size=6, beat=2, key='E lydian', cut=2, hall=(3., 1.1), orn=0, sway=.07, slow=1.6, air=2.,
+  film=True, speed=.33, size=6, beat=2, key='E lydian', cut=2, hall=(3., 1.1), orn=0, sway=.07, slow=1.6, air=2.,
   A='b4:4 a#4:2 | g#4:4 f#4:2 | d#5:6 | c#5:4 a#4:2 | b4:6 | e5:4 d#5:2 | c#5:4 b4:2 | g#4:4 f#4:2 | a#4:4 c#5:2 | b4:6',
   B='d#4:4 e4:2 | d#4:4 b3:2 | c#4:4 d#4:2 | e4:6 | g#4:4 a4:2 | g#4:4 e4:2 | f#4:4 e4:2 | d#4:6',
   C='e5 f#5 g#5 b5 a#5 f#5 | g#5:2 d#5:2 b4:2 | c#5 d#5 e5 g#5 f#5 c#5 | d#5:4 b4:2 | g#5 b5 a#5 g#5 f#5 d#5 | e5:2 c#5:2 g#4:2 | a#4:4 f#4:2 | c#5 d#5 f#5 a#5 g#5 f#5 | d#5:2 g#5:2 b5:2 | a#5 g#5 f#5 d#5 c#5 a#4 | b4:4 d#5:2 | e5:6',
@@ -463,3 +463,25 @@ piece('icehall-26', 'Northern Lights over Two Sleeping Kings', 'the sky moves so
   A+3 : ~violins+oboe / sky pz big / bass=bass:0,4 pad=low with=G@~clarinet tempo=.92 dyn=1.2>1 rit=.4
   B : ~low_rec+bassoon-1 / ice deepk / pad=organ dyn=.65>.5 tempo=.8 hold=2
   E : ~glass+~cello-1 / sky pin / pad=glass tempo=.75 dyn=.5>.3''', end='chime:e4,b4 bowed:g#4,d#5 cello:e2,b2 concert:e2,b2,g#3,d#4,b4,f#5', roll=.2)
+
+piece('icehall-27', 'The Hunt Crosses the Ice before Dawn', 'forty riders, no lanterns; the lake booms under them and they sing so that it will know who is passing',
+  film=True, speed=.175, size=6, beat=3, cut=2, key='E minor', hall=(2.8, .95), orn=.05, sway=.02, slow=1.6, air=2.5,
+  A='e5:3 b4:3 | g5:3 f#5 e5 d5 | e5:6 | b4:6 | c5:3 e5:3 | g5:3 f#5 e5 d5 | b4:6 | b4:3 d5:3 | e5:3 b4:3 | g5:3 a5 g5 f#5 | e5:6 | g5:6 | a5:3 g5 f#5 e5 | d5:3 f#5:3 | e5:6 | e5:3 -:3',
+  B='b4:6 | c5:6 | d5:6 | b4:6 | e5:6 | d5:6 | c5:6 | b4:6',
+  E='b4:6 | b4:6 | g4:6 | e4:6 | e4:6 | g4:6 | g4:6 | d4:6 | g4:6 | b4:6 | c5:6 | c5:6 | e4:6 | f#4:6 | g4:6 | b4:6',
+  i='E5 E5 E5 E5 C C E5 E5', a='Em Em Em Em C C G G Em Em C C Am D Em Em', b='G C D Em C G Am Em', z='Em C Em E5',
+  gal='arp cspic 40-60 r1 | 0:0 2:0 3:1 5:1 | 0:0 2:1 3:2 5:1', run='arp aspic 57-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:1 1:2 2:3 3:4 4:3 5:2', ice='arp vibes 64-86 r5 | 0:2 | 3:4 | 1:3 | 4:1', pin='arp glock 79-98 r3 | 3:2 | - | 0:4 | -', hp='arp concert 40-76 r5 | 0:0 1:1 2:2 3:3 4:4 5:3',
+  far='kit sub 0:.35 ; sleigh 0:.2 3:.15 | sleigh 0:.2 3:.15 5:.1', k='kit war 0:.9 3:.5 ; sleigh 0:.4 2:.2 3:.35 5:.2 ; clack 2:.25 5:.3 | war 0:.9 3:.5 5:.4 ; sleigh 0:.4 2:.2 3:.35 5:.2 ; clack 2:.25', k2='kit war 0:1 2:.5 3:.8 5:.5 ; sub 0:.6 ; tenors 1:.4 2:.4 4:.5 5:.5 ; sleigh 0:.45 1:.2 2:.25 3:.45 4:.2 5:.25 | war 0:1 3:.8 4:.6 ; tenors 1:.4 2:.5 5:.7 ; sleigh 0:.45 1:.2 2:.25 3:.45 4:.2 5:.25',
+  solo='kit war 0:1 3:.7 ; tenors 1:.4 2:.6 4:.4 5:.6 ; sleigh 0:.4 3:.4 | war 0:1 2:.6 3:.8 5:.8 ; clack 1:.4 4:.4 ; sleigh 0:.4 3:.4', f='kit war 0:1 2:.8 3:1 5:.9 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.9 5:1',
+  form='''
+  i : - / far ice / wind drone=ground:e2 dyn=.4>.6
+  i : - / far gal / drone=ground:e2 dyn=.6>.85 fill=f
+  A : ~clarinet-1+~viola-1 / k gal / dyn=.8>.95
+  A : ~men-1 / k gal pin / bass=bass:0,3 dyn=.95>1.05 fill=f
+  B : ~violins / k run gal / bass=bass:0,3 pad=soft dyn=1>1.1 fill=f rit=.25 hold=2
+  B : ~maids / ice hp / wind pad=glass tempo=.62 dyn=.45>.6
+  i : - / solo gal / dyn=.65>1.15 swell=thunder fill=f
+  A : ~violins+clarinet / k2 run gal / bass=bass:0,3 with=E@~men-1 pad=low dyn=1.05>1.15 fill=f
+  B : ~women+~men-1 / k2 run gal / bass=bass:0,3 pad=low dyn=1.15>1.25 fill=f
+  A+2 : ~women+~violins / k2 run gal / bass=bass:0,3 with=E@~men-1 pad=low dyn=1.2>1.35 fill=f rit=.4 hold=2
+  z+2 : - / far ice / wind pad=hum tempo=.75 dyn=.5>.3''', end='war: sub: ground:f#2 monks:f#3,c#4 bowed:f#4,c#5', roll=.05)

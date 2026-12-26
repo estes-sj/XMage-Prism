@@ -429,3 +429,24 @@ piece('manor-25', 'The Clockmaker Has Been Dead for Years; It Runs', 'and it is 
   B+3 : ~violins / hp pz k2 / bass=bass:0,4,8 pad=soft
   A+3 : violins+clarinet / gs gk tk k2 / bass=bass:0,4,8 pad=low
   A : pizz+glock-1 / gs k / orn=0 dyn=.7''', end='harpsi', roll=.06)
+
+piece('manor-26', 'The Whole Family Comes Down to Dinner', 'the clock strikes thirteen; every portrait is an empty frame, and in the ballroom somebody lights the candles',
+  film=True, speed=.2, size=6, beat=2, cut=2, key='D harm', hall=(2.4, .9), orn=.1, sway=.04, slow=1.5, air=2.,
+  A='a4:4 d5:2 | f5:4 e5:2 | d5:2 c#5:2 d5:2 | a4:6 | bb4:4 d5:2 | g5:4 f5:2 | e5:2 d5:2 c#5:2 | e5:6 | a4:4 d5:2 | f5:4 a5:2 | g5:2 f5:2 e5:2 | d5:4 bb4:2 | a4:2 d5:2 f5:2 | e5:4 c#5:2 | d5:6 | d5:4 -:2',
+  B='c5:4 f5:2 | a5:4 g5:2 | f5:4 d5:2 | c5:6 | bb4:4 d5:2 | g5:4 f5:2 | e5:4 c#5:2 | a4:6',
+  C='d5:6 | c5:6 | bb4:6 | a4:6 | g4:6 | bb4:6 | a4:6 | a4:6',
+  E='f4:6 | a4:6 | f4:6 | a4:6 | g4:6 | bb4:6 | a4:6 | c#5:6 | d5:6 | c5:6 | bb4:6 | g4:6 | a4:6 | g4:4 e4:2 | f4:6 | d4:6',
+  i='Dm Dm Gm A', a='Dm Dm Dm Dm Gm Gm A A Dm F Gm Gm Dm A7 Dm Dm', b='F F Bb F Gm Gm A A', c='Dm F Gm A Gm Bb Dm A', z='Dm Gm Dm Dm',
+  hc='arp harpsi 45-70 r1.5 | 0:0 2:2 4:3 | 0:1 2:3 4:2', wal='arp apizz 50-66 r1 | 2:1 4:2 | 2:2 4:1', run='arp aspic 57-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:1 1:2 2:3 3:4 4:3 5:2', gl='arp glock 79-96 r3 | 0:2 | - | 4:3 | -', bl='arp toll 50-62 r8 | 0:0 | - | - | -',
+  clock='kit sticks 0:.3 2:.15 4:.2 | sticks 0:.25 2:.15 4:.2 ; block 0:.12', k='kit frame 0:.8 ; rim 2:.3 4:.35 ; sticks 1:.12 3:.12 5:.15 | frame 0:.7 ; rim 2:.3 4:.35 5:.2 ; sticks 1:.12 3:.12', k2='kit war 0:1 ; sub 0:.5 ; tenors 2:.5 4:.55 ; clack 2:.4 4:.4 | war 0:.9 5:.4 ; tenors 2:.5 3:.3 4:.6 ; clack 2:.4 4:.4 5:.25', f='kit war 0:1 2:.8 4:.9 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.9 5:1',
+  form='''
+  i : - / clock bl / wind dyn=.45>.6
+  A : harpsi / clock wal / bass=pizz:0 dyn=.7>.8
+  A : fiddle+harpsi / k wal gl / bass=pizz:0 dyn=.85>.95 fill=f
+  B : ~violins / k hc wal / bass=bass:0 pad=soft dyn=.95>1.05 rit=.25 hold=2
+  C : ~maids / bl hc / pad=organ tempo=.72 dyn=.5>.7
+  C : ~women+~men-1 / bl gl / pad=organ tempo=.76 dyn=.8>1.05 swell=thunder rit=.4 hold=2
+  A : violins+harpsi / k2 run wal / bass=bass:0,4 with=E@~men-1 pad=low dyn=1.05>1.15 fill=f
+  B : ~violins+clarinet / k2 hc run / bass=bass:0 pad=low+choir dyn=1.1>1.2 fill=f
+  A+2 : ~violins+fiddle / k2 run hc / bass=bass:0,4 with=E@~women+~men-1 pad=low dyn=1.2>1.35 fill=f rit=.45 hold=3
+  z+2 : - / clock gl / wind pad=hum tempo=.8 dyn=.5>.3''', end='harpsi:e3,b3,e4,g4 toll:e4 monks:e3 maids:b4', roll=.05)
