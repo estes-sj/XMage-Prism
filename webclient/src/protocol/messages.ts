@@ -54,8 +54,8 @@ export interface ServerState {
   deckTypes: string[]
   /** the kinds of player this server can seat, HUMAN, COMPUTER_MAD and, when its plugin is installed, COMPUTER_MONTE_CARLO */
   playerTypes?: string[]
-  /** outside bots (such as Oxide) signed in and free for a new table; a BOT seat invites one */
-  botsIdle?: number
+  /** the outside bots (such as Oxide) with a seat free for a new table; a 'BOT:Oxide' seat invites that one */
+  bots?: string[]
 }
 
 export type { Game }

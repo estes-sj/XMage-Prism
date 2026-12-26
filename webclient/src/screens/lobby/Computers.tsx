@@ -32,7 +32,8 @@ export const newBot = (kind: string, skill: number): BotSetup => ({ kind, skill,
 
 /** The seat as the server takes it: a deck made ahead or a saved deck goes as its list. */
 /** how each kind of computer player is named in the lobby */
-export const AI_LABELS: Record<string, string> = { COMPUTER_MAD: 'Computer', COMPUTER_MONTE_CARLO: 'Computer, slow thinker', BOT: 'Oxide, looks ahead' }
+const AI_LABELS: Record<string, string> = { COMPUTER_MAD: 'Computer', COMPUTER_MONTE_CARLO: 'Computer, slow thinker', 'BOT:Oxide': 'Oxide, looks ahead', 'BOT:OxideV2': 'Oxide 2, plans its turn' }
+export const aiLabel = (kind: string) => AI_LABELS[kind] ?? kind.replace('BOT:', '')
 
 export function seatOptions(b: BotSetup): SeatOptions {
   const deck: SeatOptions['deck'] = b.text ? { source: 'text', text: b.text } : b.deck === 'same' ? { source: 'same' } : { source: b.deck === 'precon' ? 'precon' : 'random', bracket: b.bracket, colors: b.colors }

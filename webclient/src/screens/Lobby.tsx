@@ -37,7 +37,7 @@ import { PuzzlesPage } from './lobby/PuzzlesPage'
 import { DraftPage } from './lobby/DraftPage'
 import { Friends, InviteBar } from './lobby/Friends'
 import { keepSetup, readSetups, setupLabel } from '../lib/setups'
-import { AI_LABELS, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
+import { aiLabel, BRACKETS, ComputerRows, PresetBar, botSummary, bracketName, makeBotDeck, newBot, seatOptions, useDeckBracket } from './lobby/Computers'
 import type { BotSetup, PresetData } from '../lib/presets'
 import { askText, confirmBox } from '../lib/ask'
 import { deckTypesFor } from '../lib/deckRules'
@@ -441,8 +441,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   }, [serverState, seeded])
   // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
   const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
-  // an outside bot such as Oxide, while one is signed in and free
-  if (serverState?.botsIdle) aiKinds.push('BOT')
+  // the outside bots such as Oxide, while they are signed in and free
+  aiKinds.push(...(serverState?.bots ?? []).map((b) => `BOT:${b}`))
   // games on another XMage server have no computer players here
   const remote = useStore((s) => s.remote)
   const hostedUrl = useSignInPlaces().hostedUrl
@@ -785,7 +785,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 setRows={setEach}
                 commander={isCommander(gameType)}
                 deckType={deckType}
-                kinds={aiKinds.map((k) => ({ value: k, label: AI_LABELS[k] ?? k }))}
+                kinds={aiKinds.map((k) => ({ value: k, label: aiLabel(k) }))}
                 saved={saved}
                 minSkill={minSkillOf}
                 onProblem={setProblem}
@@ -834,7 +834,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               {vsAi && (
                 <select value={aiKind} aria-label="Kind of computer player" onChange={(e) => setAiKind(e.target.value)}>
                   {aiKinds.map((k) => (
-                    <option key={k} value={k}>{AI_LABELS[k] ?? k}</option>
+                    <option key={k} value={k}>{aiLabel(k)}</option>
                   ))}
                 </select>
               )}

@@ -33,12 +33,12 @@ class BotRegistryTest {
     @Test
     void claimHoldAndJoin() {
         BotRegistry<String> r = new BotRegistry<>();
-        assertThat(r.claim()).isNull();
-        r.add("b1");
-        r.add("b2");
-        assertThat(r.idle()).isEqualTo(2);
-        assertThat(r.claim()).isEqualTo("b1");
-        assertThat(r.idle()).isEqualTo(1);
+        assertThat(r.claim("")).isNull();
+        r.add("b1", "Oxide");
+        r.add("b2", "Oxide");
+        assertThat(r.idle()).containsExactly("Oxide");
+        assertThat(r.claim("")).isEqualTo("b1");
+        assertThat(r.idle()).containsExactly("Oxide");
 
         UUID table = UUID.randomUUID();
         r.hold(table, "b1", "owner", true);
@@ -51,17 +51,32 @@ class BotRegistryTest {
         assertThat(r.mayJoin(table, "someone")).isTrue();
 
         r.release("b1");
-        assertThat(r.idle()).isEqualTo(2);
+        assertThat(r.idle()).containsExactly("Oxide");
         r.release("gone");
         assertThat(r.online()).isEqualTo(2);
     }
 
     @Test
+    void aSeatCanAskForOneOfTheBots() {
+        BotRegistry<String> r = new BotRegistry<>();
+        r.add("old", "Oxide");
+        r.add("new", BotRegistry.kindOf("OxideV2"));
+        r.add("new, second seat", "OxideV2");
+        assertThat(r.idle()).containsExactly("Oxide", "OxideV2");
+        assertThat(r.claim("OxideV2")).isEqualTo("new");
+        assertThat(r.claim("OxideV2")).isEqualTo("new, second seat");
+        assertThat(r.claim("OxideV2")).isNull();
+        assertThat(r.idle()).containsExactly("Oxide");
+        assertThat(r.claim("")).isEqualTo("old");
+        assertThat(BotRegistry.botName("OxideV2", Set.of("OxideV2_bot"))).isEqualTo("OxideV22_bot").hasSizeLessThanOrEqualTo(14);
+    }
+
+    @Test
     void aBotThatLeavesFreesItsHolds() {
         BotRegistry<String> r = new BotRegistry<>();
-        r.add("b1");
+        r.add("b1", "Oxide");
         UUID table = UUID.randomUUID();
-        r.hold(table, r.claim(), "owner", false);
+        r.hold(table, r.claim(""), "owner", false);
         r.remove("b1");
         assertThat(r.held(table)).isNull();
         assertThat(r.online()).isZero();
