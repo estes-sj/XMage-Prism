@@ -4,5 +4,6 @@ services:
   server:
     environment:
       PAINTING_URL: "http://hd-paintings:19098"
+      MUSIC_URL: "${MUSIC_URL:-}"
     volumes:
       - "${ARENAS:?the folder with the room pictures}:/opt/xmage/web/arenas:ro"

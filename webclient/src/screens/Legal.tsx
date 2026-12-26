@@ -119,6 +119,9 @@ function Privacy() {
           .
         </li>
         <li>
+          <b>The songs of the rooms</b> can come from another site, which then sees your IP address and browser. The project’s own songs are kept at Cloudflare.
+        </li>
+        <li>
           <b>Discord</b>: feedback and reports can be posted to a private channel of the people who run the server, with your name, text, pictures and the contact you typed, not your IP address.
         </li>
         <li>

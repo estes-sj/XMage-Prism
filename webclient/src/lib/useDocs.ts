@@ -8,6 +8,7 @@ interface ServerConfig {
   remoteServers?: { name: string; host: string; port: number }[]
   remoteCustom?: boolean
   turnstileSiteKey?: string
+  musicUrl?: string
 }
 
 /** Where else a player may sign in: another XMage Prism (a link) and the XMage servers this one connects to. */
@@ -52,6 +53,9 @@ export const FAN_NOTICE =
 
 /** Where the documentation is: the server's DOCS_URL, else the project's docs site. */
 const loadDocsUrl = () => loadConfig().then(({ docsUrl }) => docsUrl || DOCS)
+
+/** The server's MUSIC_URL: where the songs of the rooms are, empty for a server without songs. */
+export const loadMusicUrl = () => loadConfig().then((c) => c.musicUrl ?? '')
 
 /** The server's LOBBY_NOTICE, a line shown above the lobby; empty for none. */
 export function useLobbyNotice(): string {

@@ -57,6 +57,8 @@ export interface UiSettings {
   musicInLobby: boolean
   gameMusic: boolean
   musicVolume: number
+  /** the songs of the room the board stands in, in High detail; as loud as the music */
+  roomSongs: boolean
   /** the quiet sound of the room the board stands in, in High detail: its fire, wind or water */
   roomVolume: number
   /** when a sound says it is your move: once you are idle, at every question, when you gain priority, or never */
@@ -132,7 +134,7 @@ export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 /** a mouse and a wide window: artifacts sit with the lands there and the creatures keep their rows to themselves */
 const DESKTOP = typeof matchMedia === 'undefined' || matchMedia('(pointer: fine) and (min-width: 1001px)').matches
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, musicVolume: 0.25, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, showFps: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, roomSongs: true, musicVolume: 0.25, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, showFps: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,

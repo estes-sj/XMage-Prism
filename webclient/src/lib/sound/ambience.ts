@@ -5,7 +5,8 @@ import { isRoom } from '../looks'
 import { onWake } from '../../components/game/arena/stir'
 import { playAnswer } from './answers'
 import { songAt, songTitle, songUrl } from './bard'
-import { roomBus } from '../sounds'
+import { musicBus, roomBus } from '../sounds'
+import { loadMusicUrl } from '../useDocs'
 import { useSettings } from '../useSettings'
 
 /*
@@ -38,8 +39,6 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 const LOUDEST = 0.22
 /** and under a song, so that a deep hum or a lava lake does not cover it */
 const UNDER_SONG = 0.4
-/** a song is meant to be heard, but from the corner of the room */
-const MUSIC = 0.21
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
@@ -160,13 +159,13 @@ function minstrel() {
       on = null
     }
     if (had && had.file !== song?.tune.file) had = null
-    const bus = song && !on && roomBus()
+    const bus = song && !on && musicBus()
     if (!room || !song || !bus) return !!on
     const { ctx } = bus
     const { file } = song.tune
     if (!had) {
       const now = (had = { file, sound: null as AudioBuffer | null })
-      fetch(songUrl(song.tune))
+      fetch(songUrl(song.tune, songsAt))
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => void (now.sound = b))
@@ -179,7 +178,7 @@ function minstrel() {
     source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(MUSIC, ctx.currentTime, 0.25)
+    out.gain.setTargetAtTime(1, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
     on = { room, file, source, out }
@@ -192,21 +191,31 @@ const sing = minstrel()
 function heardRoom(): string | null {
   const { ui } = useSettings.getState()
   const room = tableArenaNow()
-  return ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && useStore.getState().game?.state ? room : null
+  return ui.sound && ui.highDetail && isRoom(room) && useStore.getState().game?.state ? room : null
+}
+
+/** where the songs are; empty until the server says so, and on one without songs */
+let songsAt = ''
+
+/** The room whose songs are on in this game, or null. */
+export function songRoom(): string | null {
+  const { ui } = useSettings.getState()
+  return songsAt && ui.roomSongs && ui.musicVolume > 0 ? heardRoom() : null
 }
 
 /** "Now playing: …" for the room of this game, or nothing. */
 export function roomSong(): string {
-  const room = heardRoom()
+  const room = songRoom()
   return room ? songTitle(performance.now() / 1000, room) : ''
 }
 
 /** Plays the sound of the room a game stands in, while the page is in front. */
 export function useAmbience() {
   useEffect(() => {
+    void loadMusicUrl().then((url) => (songsAt = url))
     const look = () => {
-      const here = document.hidden ? null : heardRoom()
-      play(here, sing(here))
+      const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
+      play(useSettings.getState().ui.roomVolume > 0 ? here : null, sing(songs))
     }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
