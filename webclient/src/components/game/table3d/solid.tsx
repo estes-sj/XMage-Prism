@@ -79,7 +79,7 @@ export function piecesOf(place: ArrayLike<number>, index: ArrayLike<number>, { l
   const out = new Uint16Array(n * 4)
   for (let i = 0; i < n; i++) {
     const b = box.get(root(i))!
-    const small = [0, 1, 2].every((k) => ((b[k + 3] - b[k]) / 65535) * size[k] < 7)
+    const small = [0, 1, 2].every((k) => ((b[k + 3] - b[k]) / 65535) * size[k] < 8)
     const rises = lo[1] + (b[4] / 65535) * size[1] > 0.12
     out.set([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, small && rises ? 65535 : 0], i * 4)
   }
