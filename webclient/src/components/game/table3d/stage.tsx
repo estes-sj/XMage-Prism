@@ -17,7 +17,9 @@ const [SIDE, BACK, FRONT, TALL] = [9.6, -6, 11, 8]
 export const GLOW: Record<string, string> = { manor: '#ff8a3c', foundry: '#ff9a4a', grove: '#6dffae', icehall: '#7cc4ff', lavahall: '#ff5a1e', skytemple: '#ffb469', library: '#7f9dff', sunken: '#43e6d4', graveyard: '#5dffa8', desert: '#ff9440', blackspire: '#ff5a24', winterhold: '#ffa050', hoard: '#ffc04a', tavern: '#ff9a48', sanctum: '#b48cff', galleon: '#ffa24a', shrine: '#ff9a62', colosseum: '#ffb060' }
 
 /** what the seated camera shows of a room: some of its back wall too */
-export const inRoom = (b: Bounds): Bounds => ({ ...b, minZ: b.minZ - (b.maxZ - b.minZ) * 0.12 })
+export const inRoom = (b: Bounds, n: number): Bounds => ({ ...b, minZ: b.minZ - (b.maxZ - b.minZ) * (n > 2 ? 0.12 : 0.36) })
+/** degrees from straight down; two players sit so near that a flatter look is needed to see the heads at the back wall */
+export const roomTilt = (n: number) => (n > 2 ? 54 : 58)
 
 /** floor, back wall and side walls, in the room's own measure */
 const quads = [
