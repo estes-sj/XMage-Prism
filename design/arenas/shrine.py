@@ -25,7 +25,9 @@ def leaf(at, size, m, q):
 box((0, 4, -0.5), (60, 44, 0.42), gravel, bevel=0)
 # ---- behind the garden: dark hills in mist, and the moon over them
 box((0, 34, -2), (130, 0.2, 60), sky([(0.38, (0.004, 0.008, 0.03)), (0.55, (0.012, 0.022, 0.07)), (0.7, (0.05, 0.06, 0.14)), (0.84, (0.16, 0.14, 0.26))], 0.08, 0.7, (1, 1, 2.6), ('Z', 10, 0, (0.07, 0.09, 0.17))), bevel=0)
-stars(240, lambda: (r.uniform(-38, 38), 33.6, r.uniform(8, 34)), r, 0.05); moon((9.2, 25.6, 9.6), 1.55)
+stars(240, lambda: (r.uniform(-38, 38), 33.6, r.uniform(8, 34)), r, 0.05)
+if not kit.WHOLE:  # around the walkable room the client has its own sky, with its own moon
+    moon((9.2, 25.6, 9.6), 1.55)
 for d, c, h0 in ((25, (0.05, 0.07, 0.135), 6.4), (21.5, (0.028, 0.043, 0.088), 4.4), (18, (0.013, 0.023, 0.044), 2.6)):
     n = 90; top = [(-45 + i, d, h0 * (0.6 + 0.9 * noise.noise((i * 0.09, d, 0)) + 0.25 * noise.noise((i * 0.31, d, 4)))) for i in range(n + 1)]
     g = bpy.data.meshes.new('hill'); g.from_pydata([(x, y, -1) for x, y, _ in top] + top, [], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]); g.materials.append(plain((0, 0, 0), 1, glow=c, k=1.0)); bpy.context.scene.collection.objects.link(bpy.data.objects.new('hill', g))
@@ -300,7 +302,7 @@ for x, y, c in ((8.3, 2.75, (0.32, 0.03, 0.04)), (8.45, 0.7, (0.05, 0.08, 0.24))
     box((x, y, 0.35), (0.7, 0.7, 0.13), tex('quatrefoil_jacquard_fabric', 1.2, c, rough=1), turn=0.2, bevel=0.06)
 for y in (-1.9, -1.1):
     box((8.75, y, 0.35), (0.3, 0.08, 0.42), black)
-model('antique_katana_01', (8.7, -1.5, 0.82), math.pi / 2, width=1.5)
+model('antique_katana_01', (8.7, -0.9, 0.82), 0, height=1.3, tilt=(math.pi / 2, 0))  # the model stands on its tip
 lamp((8.3, 0.6, 2.7), 70, WARM, 'steady', 0.6); lamp((8.9, 0.6, 1.6), 60, (1, 0.7, 0.4), 'steady', 2.4, 'AREA', to=(5, 0, 0))
 # ---- moss, shrubs, stepping stones, petals on the ground
 for x, y, w in ((-7.0, -7.2, 1.1), (-6.9, 6.4, 1.5), (8.3, 6.0, 1.4), (9.6, -5.9, 1.5), (-4.6, 7.0, 1.0), (4.7, 7.2, 1.1)):

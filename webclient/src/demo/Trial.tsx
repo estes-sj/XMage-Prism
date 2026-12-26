@@ -7,6 +7,7 @@ import { useFx } from '../lib/fx/useFx'
 import { useSettings } from '../lib/useSettings'
 import type { Card, Game } from '../protocol/messages'
 import { useStore } from '../state/store'
+import { RICH, useRich, type Rich } from '../components/game/table3d/rich'
 import { copiesOfOpponent } from './Demo'
 
 /**
@@ -48,6 +49,7 @@ export function Trial() {
   const on = useSettings((s) => s.ui.highDetail)
   const setUi = useSettings((s) => s.setUi)
   const arena = useSettings((s) => s.ui.arena)
+  const rich = useRich()
   const run = useRef(0)
   const [again, setAgain] = useState<{ id: string; name: string } | null>(null)
   const clip = () => (window as unknown as { __clip: Clip }).__clip
@@ -132,6 +134,11 @@ export function Trial() {
           <section>
             <h4>Rooms</h4>
             {ARENAS.filter((a) => isRoom(a.id)).map((a) => <button type="button" key={a.id} data-arena={a.id} aria-pressed={arena === a.id} onClick={() => setUi({ arena: a.id })}>{a.name}</button>)}
+          </section>
+          <section>
+            <h4>Richer room (only Shrine, in 3D)</h4>
+            <button type="button" data-rich="all" aria-pressed={Object.values(rich).every(Boolean)} onClick={() => { const all = !Object.values(rich).every(Boolean); useRich.setState(Object.fromEntries(Object.keys(RICH).map((k) => [k, all]))) }}>All</button>
+            {(Object.keys(RICH) as Rich[]).map((k) => <button type="button" key={k} data-rich={k} aria-pressed={rich[k]} onClick={() => useRich.setState({ [k]: !rich[k] })}>{RICH[k]}</button>)}
           </section>
           <section>
             <h4>Commander entrances</h4>
