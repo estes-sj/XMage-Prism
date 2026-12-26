@@ -29,6 +29,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('The bard in the tavern knows fifteen songs, and plays them in a new order at every visit'),
       feature('Every room has quiet music of its own, three pieces each; The room under Settings, Sound and motion, has its volume'),
+      feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
       feature('Delete your account and all the server keeps under your name: Settings, Account'),
       feature('Download my data, in the same place, gives you all of it as a file'),
       feature('Terms of use and a Privacy page, linked on the sign-in screen and in About: what is kept, why and for how long'),

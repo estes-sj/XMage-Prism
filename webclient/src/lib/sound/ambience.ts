@@ -2,7 +2,7 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
-import { songAt } from './bard'
+import { songAt, songTitle } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
@@ -183,13 +183,24 @@ function minstrel() {
 }
 const sing = minstrel()
 
+/** The room whose sound is on in this game, or null. */
+function heardRoom(): string | null {
+  const { ui } = useSettings.getState()
+  const room = tableArenaNow()
+  return ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && useStore.getState().game?.state ? room : null
+}
+
+/** "Now playing: …" for the room of this game, or nothing. */
+export function roomSong(): string {
+  const room = heardRoom()
+  return room ? songTitle(performance.now() / 1000, room) : ''
+}
+
 /** Plays the sound of the room a game stands in, while the page is in front. */
 export function useAmbience() {
   useEffect(() => {
     const look = () => {
-      const { ui } = useSettings.getState()
-      const room = tableArenaNow()
-      const here = ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null
+      const here = document.hidden ? null : heardRoom()
       play(here, sing(here))
     }
     // a slow look also starts it after the first click
