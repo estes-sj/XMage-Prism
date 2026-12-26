@@ -33,8 +33,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .topbar .demo-note .small-text,
+  .topbar .demo-note ~ .docs-link,
   .topbar .turn .step {
     display: none;
   }

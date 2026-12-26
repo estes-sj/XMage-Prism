@@ -122,3 +122,101 @@ piece('blackspire-9', 'Ash Wednesday Fair', 'coconut shy, three tries; the cocon
   A+2 : violins+fiddle+clarinet-1 / om pa gl cs k2 / bass=bass:0,3 pad=low 2nd=oboe
   B+2 : trumpet+violins+recorder / w om pa gl cs k2 / bass=bass:0,3 pad=low ans=horn:51-63 fill=f
   A : pipes / om k / dyn=.6''', end='pipes', roll=.03)
+
+piece('blackspire-10', 'The Ravens Vote', 'motion carried; so was the sausage',
+  speed=.18, size=8, beat=2, key='D minor', lilt=(0, .08), hall=(1.4, .9), orn=.2,
+  A='d5 d5 a4 d5 f5:2 e5:2 | d5 d5 a4 d5 bb4:2 a4:2 | g4 g4 d4 g4 bb4 a4 g4 bb4 | a4 c#5 e5 c#5 a4:4 | d5 d5 a4 d5 f5:2 a5:2 | g5 f5 e5 d5 c5:2 f5:2 | bb4 d5 g5 f5 e5 c#5 a4 c#5 | d5:4 d4:4',
+  B='a5:3 g5 f5:2 d5:2 | c5:3 d5 e5:4 | f5:3 e5 d5:2 bb4:2 | a4:6 c5:2 | d5:3 e5 f5:2 bb5:2 | a5:3 f5 d5:4 | g5:2 e5:2 c#5:2 e5:2 | d5:8',
+  a='Dm Dm/Bb Gm A Dm C/F Gm/A Dm', b='Dm C Bb F Bb Dm A Dm', i='Dm Bb Gm A',
+  cw='stab ostac:66-78 kstac:58-70 | 3:.6 7:.5 | - | 2:.5 3:.6 | -', dr='arp bspic 33-48 r1 | 0:0 2:0 4:1 6:0', cs='arp cspic 43-58 r1 | 0:0 1:0 3:1 4:0 5:0 7:2', gb='arp gstac 40-58 r1 | 0:0 2:1 4:2 6:1', br='stab bstac:45-57 hstac:52-64 | 2:.5 6:.7', og='arp pipes 55-71 r1 | 2:1 6:2',
+  k='kit rope 0:.4 1:.2 2:.3 4:.4 5:.2 6:.35', k2='kit rope 0:.45 1:.25 2:.35 3:.2 4:.45 5:.25 6:.4 7:.3 ; mallet 0:.5 4:.4 ; tamb 2:.3 6:.45', k3='kit giant 0:.7 4:.55 ; rope 0:.45 1:.25 2:.4 3:.25 4:.5 5:.3 6:.45 7:.35 ; brake 2:.25 6:.3 ; tamb 2:.4 6:.5', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 ; giant 0:.7 6:.7',
+  form='''
+  i : - / dr k / dyn=.6
+  A : bassoon-1 / dr k / 
+  A : bassoon-1 / dr cw k / fill=f
+  B : ~cello / dr gb k2 / pad=soft bass
+  A : clarinet+viola-1 / cs cw k2 / bass=bass:0,4 fill=f
+  B : ~bone / cs og k2 / bass=bass:0,4 pad=soft
+  A : ostac>kstac>gstac>hstac / k / walk orn=0
+  A : fiddle / cs gb br k3 / bass=bass:0,4 pad=soft fill=f
+  B : ~violins+horn-1 / cs dr k3 / bass=bass:0,4 pad=low
+  A : ~low_rec / og / pad=dark dyn=.7
+  B+2 : ~violins+trumpet-1 / cs dr br k3 / bass=bass:0,4 pad=brass fill=f
+  A+2 : violins+clarinet / cs gb cw br k3 / bass=bass:0,4 pad=low fill=f
+  A : bassoon-1 / dr k / dyn=.6''', end='pizz', roll=.02)
+
+piece('blackspire-11', 'Lady of the East Stair', 'she has one candle, one regret, and very good posture',
+  speed=.36, size=6, beat=2, key='B harm', hall=(2.5, .85), sway=.08, orn=.15, air=1., slow=1.4,
+  A='f#5:4 d5:2 | e5:3 d5 c#5:2 | b4:4 g4:2 | f#4:6 | g4:2 b4:2 e5:2 | d5:3 c#5 b4:2 | c#5:2 e5:2 a#4:2 | b4:6',
+  B='b5:4 a#5:2 | b5:3 g5 e5:2 | a5:4 g5:2 | f#5:6 | g5:4 e5:2 | f#5:3 d5 b4:2 | e5:2 c#5:2 g5:2 | f#5:6',
+  a='Bm Em Em F# Em Bm F# Bm', b='Bm Em D/D/A D Em Bm F#7 F#'.replace('D/D/A D', 'A D'), i='Bm G Em F#',
+  hs='arp harpsi 47-74 r2 | 0:0 1:2 2:3 3:4 4:3 5:2 | 0:0 2:3 3:2 4:4', hp='arp harp 42-79 r5 | 0:0 1:2 2:3 3:5 4:4 | 0:0 2:3 4:5', gl='arp bowed 66-83 r6 | - | 0:2 | - | 2:1', lo='arp pizz 35-52 r2 | 0:0 4:1', cs='arp mute 54-67 r3 | 2:1 | -',
+  k='kit frame 0:.3', k2='kit frame 0:.45 4:.25 ; mallet 0:.3 ; tap 2:.2 5:.2',
+  form='''
+  i : - / hs / dyn=.55
+  A : ~viola / hs / 
+  A : ~viola+oboe / hs lo k / pad=soft
+  B : ~violins / hp lo k2 / pad=low bass ans=cello:47-59
+  A : ~cello-1 / hp gl / pad=trem dyn=.75
+  B : ~horn-1+violins / hp hs k2 / pad=wide bass swell
+  A : ~clarinet / hs cs lo k / pad=soft bass
+  A : ~fiddle / hp gl / pad=glass dyn=.75
+  i : - / hs / dyn=.5''', end='harpsi', roll=.1)
+
+piece('blackspire-12', 'Company of the Broken Wheel', 'they pull the cart; the cart is empty; nobody has told them to stop',
+  speed=.26, size=10, beat=2, key='A minor', cut=2, hall=(1.9, .8), sway=.02, orn=.05, air=1.,
+  A='a3:4 e4:2 d4:2 c4:2 | b3:4 c4:2 a3:4 | a3:4 e4:2 g4:2 e4:2 | d4:6 b3:4 | c4:4 g4:2 f4:2 e4:2 | f4:4 d4:2 a4:4 | g#4:4 e4:2 d4:2 b3:2 | a3:6 -:4',
+  B='e4:4 a4:2 c5:4 | b4:4 g4:2 d5:4 | c5:4 a4:2 e5:4 | d5:6 b4:4 | f5:4 e5:2 c5:4 | d5:4 a4:2 f4:4 | e4:4 g#4:2 b4:4 | a4:6 -:4',
+  a='Am G/Am Am G C Dm E Am', b='Am G Am G F Dm E Am', i='Am G F E',
+  wh='riff bassoon a2:2 a2 e2 a2:2 e2:2 g2:2 | a2:2 a2 e2 a2:2 c3:2 b2:2', cs='arp cspic 40-57 r1 | 0:0 1:0 2:1 4:0 6:0 7:1 8:2', bs='arp bspic 28-45 r1 | 0:0 4:0 6:1', hn='stab hstac:52-64 | - | 6:.5 8:.6', hp='arp harp 43-79 r3 | 0:0 2:2 4:3 6:4 8:3',
+  k='kit giant 0:.5 6:.3 ; brake 4:.15', k2='kit giant 0:.7 6:.5 ; rope 2:.25 4:.35 8:.35 9:.25 ; brake 4:.2 8:.15', k3='kit giant 0:.8 4:.4 6:.65 ; mallet 2:.35 8:.4 ; rope 0:.4 1:.2 2:.3 4:.4 5:.2 6:.45 8:.4 9:.3 ; brake 4:.25 8:.25 ; tamb 4:.35 8:.4',
+  form='''
+  A : ~bone / k / dyn=.65
+  A : ~bone+cello / bs k / 
+  B : ~horn / bs cs k2 / pad=soft
+  A : ~cello+bassoon / bs hp k2 / bass pad=soft
+  B : ~violins / cs hp k2 / pad=low bass=bass:0,6 ans=bone:44-56
+  A : ~tuba / k / pad=dark dyn=.7
+  A+12 : ~viola+trumpet-1 / bs cs hn k3 / pad=brass bass=bass:0,6
+  B : ~violins+horn / cs bs hp hn k3 / pad=wide bass=bass:0,6 swell
+  B+12 : ~warm-1 / hp / pad=high dyn=.7
+  A : ~bone / k / dyn=.55'''.replace('B+12 : ~warm-1', 'B : ~warm'), end='harp', roll=.08)
+
+piece('blackspire-13', 'Gargoyle, Off Duty', 'he stretches, cracks in eleven places, and does the crossword',
+  speed=.215, size=8, beat=2, key='C minor', lilt=(0, .13), hall=(1.3, .95), orn=.25,
+  A='c4 eb4 g4:2 f4 eb4 c4:2 | d4 f4 ab4:2 g4:4 | c4 eb4 g4 c5 bb4:2 g4:2 | f#4:3 a4 c5:4 | eb5:2 c5 ab4 f4:2 ab4:2 | g4:2 eb4 c4 g3:4 | ab3 c4 f4 ab4 g4 f4 d4 b3 | c4:6 -:2',
+  B='g4:3 c5 eb5:2 d5:2 | c5:3 bb4 ab4:4 | f4:3 bb4 d5:2 c5:2 | bb4:3 ab4 g4:4 | ab4:2 c5:2 f5:2 eb5:2 | d5:2 c5:2 g4:4 | f#4 a4 c5 eb5 d5:2 b4:2 | c5:6 -:2',
+  a='Cm Bb/G Cm D7 Ab/Fm Cm Fm/G Cm', b='Cm Ab Bb Eb Fm Cm D7/G Cm', i='Cm Ab Fm G',
+  bs='arp pizz 33-52 r1.5 | 0:0 3:1 4:0 6:2 | 0:0 4:1 7:2', ck='arp gstac 43-60 r1 | 2:1 6:2 | 2:2 3:1 6:1', pn='arp piano 48-70 r1.5 | - | 2:2 3:3 6:4 | 5:3 6:2 | 2:1 6:3 7:2', xy='arp marimba 52-75 r1.5 | 0:0 1:1 3:2 4:3 6:4 7:2', hp='arp vibes 58-80 r4 | 0:1 | 4:2',
+  k='kit tap 2:.35 6:.4 7:.2 ; frame 0:.5', k2='kit cajon 0:.8 3:.4 4:.5 ; slap 2:.5 6:.55 ; shake 0:.3 1:.15 2:.35 3:.2 4:.3 5:.15 6:.35 7:.25', k3='kit cajon 0:.9 3:.5 4:.6 7:.4 ; slap 2:.55 6:.6 ; block 1:.2 5:.25 ; tamb 2:.35 6:.45 ; shake 0:.35 1:.2 2:.35 3:.2 4:.35 5:.2 6:.4 7:.3',
+  form='''
+  i : - / bs k / dyn=.6
+  A : bassoon / bs k / 
+  A+12 : clarinet-1 / bs ck k / 
+  B : ~horn / bs pn k2 / pad=soft
+  A+12 : pluck / bs xy k2 / orn=0
+  B : clarinet+bassoon / ck bs k2 / pad=soft
+  A : ~cello / hp / pad=trem dyn=.75
+  A+12 : gstac-1>ostac>xylo>kstac / k / walk orn=0
+  B+12 : fiddle-0 / bs ck pn k3 / pad=soft
+  A+12 : violins+bassoon-1 / bs ck xy k3 / pad=low
+  B+12 : violins+trumpet-1 / bs pn xy k3 / pad=low 2nd=clarinet
+  A : bassoon / bs k / dyn=.65'''.replace('B+12 : fiddle-0', 'B+12 : fiddle-1'), end='pizz', roll=.03)
+
+piece('blackspire-14', 'Red Dawn, No Birds', 'the lava makes its own morning',
+  speed=.33, size=8, beat=2, key='E minor', hall=(2.7, .85), sway=.05, orn=0., air=1.,
+  A='b4:4 e5:4 | d5:3 c5 b4:4 | a4:4 c5:2 f#5:2 | e5:8 | g5:4 f#5:4 | e5:3 d5 b4:4 | c5:2 b4:2 a4:2 d#5:2 | e5:8',
+  B='g5:4 b5:4 | a5:3 g5 e5:4 | f#5:4 d5:2 a5:2 | g5:8 | c6:4 b5:4 | a5:3 f#5 d5:4 | e5:2 g5:2 f#5:2 d#5:2 | b4:8',
+  a='Em C Am/D Em Em G/Em Am/B Em'.replace('Em C Am', 'Em G Am'), b='Em Am D G Am D Em/B B', i='Em C Am B',
+  rs='arp concert 40-88 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:7 | 0:0 2:2 4:4 6:6', em='arp glock 80-100 r3 | - | 3:1 | - | 6:2', tr='arp btrem 28-42 r7 | 0:0 | -', ch='arp chime 60-75 r6 | 0:0 | - | - | -', cs='arp cspic 40-57 r1 | 0:0 2:1 3:0 4:0 6:2 7:0',
+  k='kit mallet 0:.4', k2='kit mallet 0:.5 4:.3 ; shack 0:.25 4:.3 ; frame 2:.25 6:.3', k3='kit giant 0:.7 4:.5 ; mallet 2:.25 6:.35 ; shack 0:.35 2:.3 4:.4 6:.35 ; rope 4:.25 5:.2 6:.3 7:.35',
+  form='''
+  i : - / tr / pad=dark wind dyn=.45
+  A : ~cello / tr k / dyn=.7
+  A : ~horn / rs k2 / pad=soft dyn=.85
+  B : ~violins / rs k2 / pad=low bass
+  A : ~oboe / em ch / pad=glass dyn=.7
+  B : ~cello+clarinet-1 / rs em k2 / pad=high bass swell
+  A : ~trumpet-1+horn / rs cs k3 / pad=brass bass=bass:0,4
+  B : ~violins+trumpet-1 / rs cs ch k3 / pad=wide bass=bass:0,4 ans=bone:46-58
+  A : ~low_rec / tr ch / pad=dark dyn=.6 wind''', end='concert', roll=.16)

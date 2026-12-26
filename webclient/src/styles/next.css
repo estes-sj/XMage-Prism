@@ -416,6 +416,10 @@ input[type='checkbox']:focus-visible {
   gap: 8px;
 }
 @media (pointer: coarse) {
+  /* the bar is as high as its buttons */
+  .game:not(.phone) {
+    grid-template-rows: 46px minmax(0, 1fr) var(--dock-h);
+  }
   .game .topbar button,
   .game .topbar select,
   .game .dock button.small,

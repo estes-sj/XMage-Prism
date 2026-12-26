@@ -100,3 +100,106 @@ piece('grove-9', 'Hedgehog in the Tambourine', 'he only wanted to sleep; now the
   A : violins+recorder / l mb bal k2 / bass=bass:0,3 pad=low 2nd=clarinet
   B : fiddle+recorder+oboe / l bal cs mb k2 / bass=bass:0,3 pad=low ans=horn:52-64 fill=f
   A : recorder / l k / bass dyn=.75''', end='lute', roll=.02)
+
+piece('grove-10', 'The Fox Pays in Compliments', 'the hens are suspicious, and flattered, in that order',
+  speed=.18, size=8, beat=2, key='G dorian', lilt=(0, .08), hall=(1.3, 1.), orn=.3,
+  A='g4 bb4 d5 g5 f5 d5 c5 d5 | bb4:2 c5 d5 g4:4 | a4 c5 f5 a5 g5 f5 e5 c5 | d5:2 bb4:2 g4:4 | g5:2 f5 d5 bb5:2 a5 g5 | f5 e5 d5 c5 a4:2 c5:2 | bb4 d5 g5 d5 c5 e5 a4 f4 | g4:6 -:2',
+  B='d5:3 e5 f5:2 d5:2 | c5:3 d5 e5:4 | bb4:3 c5 d5:2 g5:2 | f5:3 e5 d5:4 | g5:3 a5 bb5:2 g5:2 | a5:3 f5 c5:4 | d5 f5 e5 d5 c5 a4 f4 a4 | g4:6 -:2',
+  a='Gm Gm F Gm Gm F Gm/F Gm', b='Gm C Gm F/Bb Gm F F Gm'.replace('F/Bb', 'Bb'), i='Gm C F Gm',
+  l='hand lute | 0b 2s 3s.5 4f 6s 7s.6', pz='arp apizz 54-71 r1 | 2:1 6:2 | 2:2 3:1 6:1', bs='arp gstac 38-55 r1 | 0:0 4:1 | 0:0 3:1 4:0 7:1', zt='arp zither 58-80 r2 | 0:0 1:1 2:2 3:3 4:2 5:3 6:4 7:3', bd='arp piccolo 79-96 r1 | - | 5:2 6:3 | - | 2:1 3:3', hp='arp harp 45-81 r3 | 0:0 1:2 2:3 3:4 4:5 5:4 6:3',
+  k='kit tap 2:.35 6:.4 ; frame 0:.6', k2='kit frame 0:.8 3:.35 4:.55 ; tap 2:.4 6:.5 7:.2 ; block 1:.15 5:.2 ; tamb 6:.35', k3='kit frame 0:.9 3:.45 4:.6 7:.3 ; tap 2:.5 6:.55 ; clap 6:.3 ; shake 0:.3 1:.2 2:.35 3:.2 4:.3 5:.2 6:.4 7:.25 ; tamb 2:.3 6:.45',
+  form='''
+  i : - / bs k / dyn=.6
+  A : bassoon-0 / bs k / 
+  A : recorder+bassoon-1 / l bs k / bass
+  B : fiddle / l zt k2 / bass=bass:0,4
+  A : clarinet / l bs bd k2 / bass=bass:0,4
+  B : ~cello / hp / pad=high dyn=.8
+  A : pluck>ostac>gstac>kalimba / bs k / walk orn=0
+  A : fiddle+recorder / l zt k3 / bass=bass:0,4 pad=soft
+  B : violins+oboe / l hp k3 / bass=bass:0,4 pad=soft ans=horn:51-63
+  A+2 : flute+fiddle / l pz zt k3 / bass=bass:0,4 pad=low
+  B+2 : violins+recorder / l hp pz k3 / bass=bass:0,4 pad=low 2nd=clarinet
+  A+2 : fiddle+tin+bassoon-1 / l pz zt bd k3 / bass=bass:0,4 pad=low
+  A : bassoon / bs k / dyn=.7'''.replace('bassoon-0', 'bassoon'), end='lute', roll=.02)
+
+piece('grove-11', 'Sleep, Said the Moss', 'and the stone did, and the log did, and the traveller nearly',
+  speed=.39, size=6, beat=2, key='A major', hall=(2.3, .95), sway=.09, orn=.1, air=1., slow=1.5,
+  A='c#5:4 e5:2 | b4:3 c#5 a4:2 | f#4:4 a4:2 | e4:6 | d5:4 f#5:2 | e5:3 c#5 a4:2 | b4:2 c#5:2 g#4:2 | a4:6',
+  B='e5:4 a5:2 | g#5:3 f#5 e5:2 | f#5:4 d5:2 | c#5:6 | b4:4 d5:2 | c#5:3 e5 a5:2 | f#5:2 d5:2 b4:2 | e5:6',
+  a='A E/E/A D A D A E A', b='A E D A Bm A Bm E', i='A D A E',
+  hp='arp harp 40-79 r5 | 0:0 1:2 2:3 3:4 4:3 5:2 | 0:0 2:3 3:4 4:5', oc='arp ocarina 69-84 r4 | - | 4:2 | - | -', ps='arp psaltery 64-84 r5 | 2:2 | - | 1:1 4:3 | -', gt='arp gut 45-64 r4 | 0:0 2:1 4:2 | 0:0 3:2',
+  k='kit frame 0:.25', k2='kit frame 0:.4 4:.2 ; cabasa 2:.15 5:.12',
+  form='''
+  i : - / hp / dyn=.5
+  A : ~tenor / hp / 
+  A : ~low_rec+tenor / hp gt k / pad=soft
+  B : ~viola / hp ps gt k2 / pad=high bass
+  A : ~clarinet / gt oc / pad=glass dyn=.8
+  B : ~violins / hp gt k2 / pad=low bass ans=cello:47-59 swell
+  A : ~cello-1+flute-1 / hp ps k2 / pad=soft bass
+  A : ~tenor / hp / dyn=.55''', end='harp', roll=.18)
+
+piece('grove-12', 'Beetles Rolling the Moon', 'it is not the moon; do not tell them',
+  speed=.2, size=7, beat=2, key='D mixo', lilt=(0, .04), hall=(1.4, 1.), orn=.2,
+  A='d5:2 f#5:2 a5 g5 f#5 | e5:2 d5:2 c5:3 | b4:2 d5:2 g5 f#5 e5 | d5:4 a4:3 | f#5:2 a5:2 c6 b5 a5 | g5:2 e5:2 c5:3 | d5 e5 f#5 g5 e5 c5 a4 | d5:4 -:3',
+  B='a5:2 a5 g5 f#5:3 | g5:2 g5 f#5 e5:3 | e5:2 e5 d5 c5:3 | d5:2 e5:2 f#5:3 | b5:2 b5 a5 g5:3 | a5:2 f#5:2 d5:3 | c5 d5 e5 g5 f#5 e5 c5 | d5:4 -:3',
+  a='D C G D D C D/C D', b='D C C D G D C D', i='D C G D',
+  mb='arp mbira 50-73 r2 | 0:0 1:2 2:3 4:1 5:3 6:2 | 0:0 2:2 4:3 5:1', bl='arp balafon 54-75 r1 | 0:0 2:1 4:2 5:3 | 1:1 2:2 4:3 6:2', l='hand gut | 0b 2s 4f 5s.6 6s.7', bs='arp cspic 38-55 r1 | 0:0 2:0 4:1 6:0', gl='arp glock 79-99 r2 | - | 4:3 | - | 2:2', hp='arp harp 47-82 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4',
+  k='kit slit 0:.35 2:.2 4:.3 5:.2', k2='kit tumba 0:.8 4:.6 ; conga 2:.4 5:.4 6:.5 ; slit 0:.3 4:.25 ; shake 0:.3 2:.3 4:.3 6:.35', k3='kit tumba 0:.9 4:.7 ; conga 2:.5 5:.45 6:.6 ; clap 4:.3 ; tamb 2:.3 4:.4 6:.35 ; shake 0:.35 1:.2 2:.35 3:.2 4:.35 5:.25 6:.4',
+  form='''
+  i : - / mb k / dyn=.6
+  A : ocarina / mb k / 
+  A : ocarina+pluck / mb bl k / bass=bass:0,4
+  B : bassoon-1 / l bl k2 / bass=bass:0,4
+  A : clarinet / l mb k2 / bass=bass:0,4 pad=soft
+  B : recorder+bassoon-1 / l bs gl k2 / bass=bass:0,4
+  A : ~horn-1 / hp / pad=soft dyn=.8
+  A : kalimba>pluck>gstac-1>xylo / bl k / orn=0 bass
+  B : fiddle+recorder / l bs bl k3 / bass=bass:0,4 pad=soft
+  A : violins+tin / l mb bs k3 / bass=bass:0,4 pad=low
+  B+2 : violins+clarinet / l hp bs k3 / bass=bass:0,4 pad=low ans=horn:51-63
+  A+2 : fiddle+recorder+tin / l mb bl bs gl k3 / bass=bass:0,4 pad=low
+  A+2 : ocarina / mb k / dyn=.7''', end='mbira', roll=.04)
+
+piece('grove-13', 'A Door in the Roots', 'about knee-high, recently painted',
+  speed=.23, size=6, beat=3, key='E dorian', lilt=(0, .05, .02), hall=(1.7, .95), orn=.35,
+  A='e4:2 g4 b4:2 c#5 | d5:2 b4 a4:3 | b4:2 d5 e5:2 f#5 | g5:3 e5:3 | f#5:2 d5 a4:2 d5 | e5:2 c#5 a4:3 | b4 c#5 d5 a4:2 f#4 | e4:6',
+  B='e5:2 e5 g5:2 e5 | f#5:2 d5 a5:3 | g5:2 f#5 e5:2 c#5 | d5:3 b4:3 | e5:2 g5 b5:2 g5 | a5:2 f#5 d5:3 | e5 f#5 g5 f#5 e5 c#5 | b4:6',
+  C='b4:6 | c#5:3 a4:3 | b4:6 | g4:3 e4:3 | a4:6 | b4:3 d5:3 | c#5:3 a4:3 | b4:6',
+  a='Em D Em Em D A Bm/D Em', b='Em D A/A7 Bm Em D A Bm'.replace('A/A7', 'A'), c='Em A Em Em Am Bm A Em'.replace('Am Bm', 'D Bm'), i='Em D A Em',
+  hp='arp harp 43-79 r4 | 0:0 1:2 2:3 3:4 4:5 5:3', gt='arp gut 43-64 r2 | 0:0 2:1 3:2 5:1', pz='arp vpizz 59-78 r1 | 1:1 2:2 5:3 | 0:1 2:2 4:3', cel='arp vibes 62-84 r4 | - | 3:2 | - | 0:1 3:3', l='hand lute | 0b 2s.7 3f 5s.8', cs='arp cspic 40-57 r1 | 0:0 2:1 3:0 5:0',
+  k='kit block 0:.2 5:.15 ; frame 0:.4', k2='kit frame 0:.75 3:.5 ; tap 2:.35 5:.45 ; cabasa 0:.25 1:.15 2:.2 3:.25 4:.15 5:.25', k3='kit frame 0:.85 3:.6 ; tap 2:.45 5:.55 ; tamb 3:.4 5:.25 ; block 2:.2 ; shake 0:.3 1:.2 2:.25 3:.35 4:.2 5:.3',
+  form='''
+  i : - / hp / dyn=.55
+  A : viola / gt k / 
+  A : flute-1+viola / gt hp k / bass
+  B : recorder / l pz k2 / bass=bass:0,3
+  C : ~cello / hp cel / pad=high dyn=.8
+  A : bassoon-1+pluck / gt pz k2 / bass
+  B : fiddle / l cs k2 / bass=bass:0,3 pad=soft
+  C : ~violins / hp gt k2 / pad=low bass ans=clarinet:54-66 swell
+  A : glock>gstac>pluck>ostac-0 / gt k / walk orn=0
+  B : violins+recorder / l cs hp k3 / bass=bass:0,3 pad=low
+  A+3 : fiddle+flute / l pz cs k3 / bass=bass:0,3 pad=low 2nd=clarinet
+  B+3 : violins+tin / l hp pz cs k3 / bass=bass:0,3 pad=low ans=horn:51-63
+  A+3 : flute-1 / hp / dyn=.65'''.replace('ostac-0', 'ostac'), end='harp', roll=.07)
+
+piece('grove-14', 'Four Seasons of One Leaf', 'green; green; gold; gone',
+  speed=.31, size=8, beat=2, key='F major', hall=(2.2, 1.), sway=.07, orn=.15, air=1.,
+  A='f4:2 a4:2 c5:4 | d5:3 c5 a4:4 | bb4:2 d5:2 f5:4 | e5:4 c5:4 | a5:3 g5 f5:4 | d5:3 f5 bb4:4 | a4:2 c5:2 bb4:2 g4:2 | f4:8',
+  B='a4 c5 f5 a5 g5 e5 c5 e5 | f5 a5 d5 f5 a4 c5 f5:2 | bb4 d5 g5 bb5 a5 f5 d5 f5 | g5 e5 c5 g4 c5:4 | a4 c5 f5 c6 a5 f5 e5 f5 | d5 f5 bb5 a5 g5 f5 d5 bb4 | c5 f5 a5 f5 g5 e5 c5 e5 | f5:4 c5:4',
+  C='ab4:4 c5:2 f5:2 | eb5:3 db5 bb4:4 | db5:4 c5:2 ab4:2 | g4:8 | c5:4 eb5:2 ab5:2 | g5:3 f5 db5:4 | c5:2 bb4:2 g4:2 e4:2 | f4:8',
+  a='F Dm Bb C F Bb F/C F', b='F/C Dm/F Gm/Dm C F Bb F/C F', c='Fm Bbm Db C Ab Bbm/Db C Fm', i='F Bb C F',
+  hp='arp harp 41-81 r5 | 0:0 1:2 2:3 3:4 4:5 6:4 | 0:0 2:3 4:5 5:4', ps='arp psaltery 64-86 r4 | 2:2 | 5:1 | 3:3 | -', pz='arp vpizz 60-79 r1 | 0:0 2:1 4:2 6:1', lo='arp pizz 34-53 r2 | 0:0 4:1', gt='arp gut 44-66 r3 | 0:0 2:2 3:3 6:1', wn='arp shiver 58-80 r3 | - | 5:2 | - | 1:1',
+  k='kit triangle 0:.1', k2='kit frame 0:.5 4:.3 ; tap 2:.2 6:.25 ; shake 0:.2 1:.1 2:.2 3:.1 4:.2 5:.1 6:.2 7:.12',
+  form='''
+  i : - / hp / dyn=.55
+  A : ~flute-1 / hp ps / 
+  A : ~clarinet+flute-1 / hp lo k / pad=soft
+  B : violins / hp pz lo k2 / pad=soft bass
+  B : flute+recorder / gt pz lo k2 / bass=bass:0,4 pad=low ans=horn:51-63
+  A : ~cello+horn-1 / hp gt k2 / pad=high bass=bass:0,4 swell
+  C : ~viola / hp wn / pad=trem dyn=.75
+  C : ~low_rec+viola / hp lo wn / pad=dark dyn=.7 wind
+  A : ~oboe / hp / pad=glass dyn=.6'''.replace('A : ~oboe / hp / pad=glass', 'i : - / ps hp / pad=glass'), end='harp', roll=.16)

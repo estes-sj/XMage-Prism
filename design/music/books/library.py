@@ -116,3 +116,108 @@ piece('library-9', 'The Night Librarian', 'slippers, lamp, a list of the overdue
   A : ~cello-1 / pn gl bsn k2 / walk pad=high
   A : clarinet+tin / pn w bsn k2 / walk pad=soft
   i : - / pn k / walk dyn=.55''', end='vibes', roll=.08)
+
+piece('library-10', 'Canon for Two Ladders', 'they roll along the shelves after each other, and only meet at the letter Q',
+  speed=.225, size=8, beat=2, key='D major', hall=(1.7, .95), sway=.03, orn=.1,
+  A='d5:2 f#5 e5 d5:2 a4:2 | b4 c#5 d5 b4 a4:4 | g4:2 b4 a4 g4:2 d5:2 | c#5 d5 e5 c#5 a4:4 | f#5:2 a5 g5 f#5:2 d5:2 | e5 f#5 g5 e5 d5:4 | b4:2 d5:2 c#5:2 e5:2 | d5:6 -:2',
+  F='-:8 | d4:2 f#4 e4 d4:2 a3:2 | b3 c#4 d4 b3 g3:4 | a3 b3 c#4 e4 a4:4 | d4:2 f#4 e4 d4:2 b3:2 | g3 a3 b3 g3 d4:4 | g3:2 b3:2 a3:2 a3:2 | d4 e4 f#4 a4 d4:4',
+  B='a5:3 g5 f#5:2 e5:2 | f#5:3 e5 d5:4 | g5:3 f#5 e5:2 d5:2 | e5:3 f#5 c#5:4 | d5:3 e5 f#5:2 b5:2 | a5:3 f#5 d5:4 | e5:2 g5:2 f#5:2 c#5:2 | d5:6 -:2',
+  a='D G/D G A D G/D G/A D'.replace('G/D G A', 'D G A'), b='D D G A Bm D Em/A D', i='D G D A',
+  hs='arp harpsi 50-78 r1.5 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:2', pz='arp pizz 38-57 r1 | 0:0 4:1 | 0:0 2:1 4:2 6:1', cl='arp vpizz 62-81 r1 | 2:1 6:3 | 2:2 5:1 6:2', gl='arp glock 79-98 r2 | - | - | 4:3 6:2 | -', hp='arp harp 47-81 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1', mr='arp marimba 52-72 r1.5 | 0:0 2:1 3:2 5:1 6:3',
+  k='kit block 0:.2 4:.15 ; tap 2:.2 6:.25', k2='kit frame 0:.55 4:.35 ; tap 2:.35 6:.4 7:.2 ; cabasa 0:.2 2:.25 4:.2 6:.3',
+  form='''
+  A : recorder / hs / dyn=.75
+  A : recorder / hs pz k / with=F@bassoon
+  A : oboe / hs pz k / with=F@cello bass
+  B : ~violins / hp pz k2 / pad=soft bass
+  A : pluck / cl k / with=F@gstac orn=0
+  B : ~cello-1 / hp gl / pad=high dyn=.85 with=F@~clarinet
+  A : clarinet / mr cl k2 / with=F@horn bass
+  B : violins+flute / hs hp pz k2 / bass=bass:0,4 pad=low
+  A+2 : violins / hs cl mr k2 / with=F@cello bass=bass:0,4 pad=soft
+  A+2 : flute+oboe / hs cl pz gl k2 / with=F@horn bass=bass:0,4 pad=low
+  A : recorder / hs / with=F@bassoon dyn=.65''', end='harpsi', roll=.05)
+
+piece('library-11', 'Overdue by Two Centuries', 'the fine has grown its own wing',
+  speed=.255, size=7, beat=2, key='G minor', hall=(1.9, .9), orn=.25, sway=.04,
+  A='g4:2 bb4:2 d5:3 | c5:2 bb4:2 a4:3 | bb4:2 d5:2 g5:3 | f5 eb5 d5 c5 bb4:3 | eb5:2 d5:2 c5:3 | d5:2 bb4:2 g4:3 | a4 bb4 c5 a4 f#4:3 | g4:4 -:3',
+  B='d5:2 d5 eb5 f5:3 | eb5:2 c5:2 g5:3 | f5:2 f5 g5 a5:3 | bb5:4 f5:3 | g5:2 eb5:2 c5:3 | d5:2 g5:2 bb4:3 | a4 c5 eb5 d5 c5 bb4 a4 | g4:4 d5:3',
+  a='Gm F Gm Bb Cm Gm D Gm', b='Bb Cm F Bb Cm Gm D Gm', i='Gm Cm D Gm',
+  pn='arp piano 43-69 r2.5 | 0:0 2:2 4:3 5:4 | 0:0 1:1 2:2 4:4 6:3', pz='arp apizz 52-69 r1 | 2:1 4:2 6:1 | 2:2 4:1 5:2', lo='arp pizz 35-54 r1.5 | 0:0 4:1', cel='arp vibes 62-86 r4 | - | 4:3 | - | 2:2 5:1', cs='arp cspic 42-59 r1 | 0:0 2:0 4:1 5:0 6:1', gt='hand gut | 0b 2s 4f 5s.5 6s.7',
+  k='kit block 0:.2 4:.2 ; tap 2:.2', k2='kit frame 0:.7 4:.5 ; tap 2:.4 5:.25 6:.4 ; cabasa 1:.2 3:.2 5:.25', k3='kit cajon 0:.8 4:.6 ; slap 2:.45 6:.5 ; shake 0:.3 1:.2 2:.3 3:.2 4:.35 5:.25 6:.35 ; tamb 4:.35',
+  form='''
+  i : - / pn / dyn=.6
+  A : viola / pn lo k / 
+  A : clarinet-1+viola / pn pz lo k / bass
+  B : oboe / gt pz k2 / bass=bass:0,4 pad=soft
+  A : pluck / gt lo cel k2 / bass orn=.1
+  B : ~violins / pn cs k2 / pad=low bass=bass:0,4
+  A : ~horn / pn cel / pad=trem dyn=.75
+  B : ~cello-1 / pn / pad=high dyn=.8 with=A@~warm
+  A : fiddle / gt cs pz k3 / bass=bass:0,4 pad=soft
+  B : violins+oboe / pn gt cs k3 / bass=bass:0,4 pad=low ans=horn:50-62
+  A : violins+clarinet-1 / pn gt pz cs k3 / bass=bass:0,4 pad=low
+  A : viola / pn lo / dyn=.6''', end='piano', roll=.07)
+
+piece('library-12', 'The Index Is Alphabetical, the Books Are Not', 'they sit by friendship',
+  speed=.19, size=6, beat=2, key='A major', lilt=(0, .06), hall=(1.4, 1.), orn=.2,
+  A='a4 c#5 e5 a5 e5 c#5 | b4 d5 f#5 b5 f#5 d5 | c#5 e5 a5 c#6 a5 e5 | b5:2 g#5:2 e5:2 | d5 f#5 a5 d6 a5 f#5 | c#5 e5 a5 e5 c#5 a4 | b4 d5 f#5 e5 d5 b4 | a4:4 -:2',
+  B='e5:4 f#5:2 | g#5:4 b5:2 | a5:4 f#5:2 | c#5:6 | d5:4 e5:2 | f#5:4 a5:2 | g#5:2 f#5:2 d5:2 | e5:6',
+  C='c#5:2 c#5:2 f#5:2 | e5:2 d5:2 b4:2 | d5:2 d5:2 g#5:2 | f#5:2 e#5:2 c#5:2 | a5:2 a5:2 f#5:2 | g5:2 f#5:2 d5:2 | c#5:2 e#5:2 g#5:2 | f#5:6',
+  a='A Bm A E D A E A'.replace('E D A E', 'E D A Bm/Bm/E'), b='A E F#m F#m D D E E', c='F#m Bm E C# F#m D C# F#m', i='A D E A',
+  bx='arp vpizz 57-76 r1 | 0:0 2:1 4:2 | 0:1 2:2 4:3', pl='arp gut 45-69 r2 | 0:0 1:2 2:3 3:4 4:3 5:2', lo='arp pizz 36-54 r1 | 0:0 | 0:1 4:0', kl='arp kalimba 60-81 r2 | 0:1 1:2 3:3 4:2 | 1:3 2:2 4:1 5:2', hp='arp harp 48-83 r3 | 0:0 1:1 2:2 3:3 4:4 5:5', gl='arp glock 80-100 r2 | 5:2 | - | 3:3 | -',
+  k='kit tap 2:.3 4:.35 ; block 0:.2', k2='kit frame 0:.6 ; tap 2:.4 4:.45 5:.25 ; shake 0:.3 1:.2 2:.3 3:.25 4:.35 5:.25', k3='kit frame 0:.8 3:.3 ; tap 2:.45 4:.5 5:.3 ; tamb 2:.35 4:.45 ; shake 0:.3 1:.2 2:.35 3:.25 4:.4 5:.25',
+  form='''
+  A : glock / bx / dyn=.75 orn=0
+  A : flute / bx lo k / 
+  A : flute+pluck / pl lo k / bass
+  B : ~cello-1 / hp bx k2 / pad=high bass
+  A : clarinet / pl kl k2 / bass
+  C : bassoon / bx lo k / dyn=.85
+  C : viola+bassoon / pl bx k2 / pad=soft bass
+  B : ~violins / hp kl k2 / pad=low bass=bass:0,4 swell
+  A : fstac>kstac>pluck>xylo / lo k / orn=0
+  C : ~horn / hp / pad=dark dyn=.8
+  B : ~violins+oboe / hp pl kl k3 / pad=low bass=bass:0,4 ans=clarinet:54-66
+  A : violins+flute / pl bx gl k3 / bass=bass:0,4 pad=soft
+  A : glock+piccolo-1 / bx k / dyn=.7 orn=0''', end='harp', roll=.05)
+
+piece('library-13', 'Whispering Is Also Weather', 'a front moves in from Poetry; light rain over Law',
+  speed=.375, size=8, beat=2, key='E major', hall=(2.4, 1.), sway=.08, orn=0., air=1.,
+  A='g#4:3 a4 b4:4 | e5:3 d#5 c#5:4 | a4:3 b4 c#5:2 f#4:2 | g#4:8 | c#5:3 d#5 e5:4 | b5:3 a5 g#5:4 | f#5:2 e5:2 c#5:2 a4:2 | b4:8',
+  B='g#5:4 b5:4 | e5:3 f#5 c#5:4 | a4:2 c#5:2 e5:4 | d#5:8 | e5:4 g#5:4 | f#5:3 e5 b4:4 | c#5:2 a4:2 f#4:2 d#5:2 | e5:8',
+  a='E C#m F#m E C#m E F#m B', b='E C#m A B C#m E F#m/B E', i='E A F#m B',
+  rn='arp psaltery 64-88 r4 | 1:2 4:3 7:1 | 0:1 3:2 | 2:3 5:2 6:1 | 4:0', pn='arp piano 44-71 r5 | 0:0 2:2 3:3 6:4 | 0:0 1:1 3:3 5:4', vb='arp vibes 60-83 r6 | 0:1 | 4:2 | 2:3 | -', pz='arp vpizz 64-81 r1 | 3:1 | 6:2 | 1:3 5:1 | 2:2 7:1', lo='arp pizz 36-52 r3 | 0:0',
+  k='kit cabasa 0:.12 3:.1 6:.12', k2='kit frame 0:.4 ; cabasa 0:.2 1:.12 2:.18 3:.12 4:.2 5:.12 6:.18 7:.12 ; triangle 4:.08',
+  form='''
+  i : - / rn / wind dyn=.5
+  A : ~flute-1 / rn pn k / 
+  A : ~clarinet+flute-1 / pn pz lo k / pad=soft
+  B : ~violins / pn vb k2 / pad=low bass
+  A : ~viola / rn vb pz / pad=glass dyn=.8
+  B : ~horn+cello / pn rn k2 / pad=high bass ans=clarinet:56-68 swell
+  A : ~violins+warm / pn vb pz lo k2 / pad=wide bass
+  A : ~oboe / rn k / pad=soft dyn=.75
+  i : - / rn vb / dyn=.45''', end='psaltery', roll=.16)
+
+piece('library-14', 'The Bookworm’s Grand Tour', 'in at Agriculture, out at Zoology, with a long stop in Pudding',
+  speed=.175, size=8, beat=2, key='C major', lilt=(0, .11), hall=(1.2, 1.), orn=.2,
+  A='c5 e5 g5 e5 f5:2 d5:2 | e5 g5 c6 g5 a5:2 f5:2 | g5 f5 e5 d5 c5 d5 e5 f5 | g5:2 e5:2 d5:4 | c5 e5 g5 e5 f5:2 a5:2 | g5 e5 c5 e5 d5:2 b4:2 | a4 c5 f5 e5 d5 g4 b4 d5 | c5:2 e5:2 c5:4',
+  B='a5:2 a5 g5 e5:2 c5:2 | f5:2 f5 e5 d5:4 | g5:2 g5 f5 d5:2 b4:2 | e5:2 e5 d5 c5:4 | a4 b4 c5 e5 a5:2 g5:2 | f5 e5 d5 f5 a5:4 | g5 f#5 g5 a5 b5 a5 g5 f5 | e5 d5 c5 b4 g4:4',
+  a='C/Dm C/F C G C/F C/G F/G C'.replace('C/Dm', 'C/G'), b='Am Dm G C Am Dm G C/G', i='C F G C',
+  bs='arp gstac 40-57 r1 | 0:0 4:1 | 0:0 3:1 4:2 6:1', st='stab vpizz:62-74 apizz:54-66 | 2:.6 6:.7 | 2:.6 3:.4 6:.7', gt='hand lute | 0b 2s 3s.5 4f 6s 7s.5', mr='arp marimba 53-76 r1 | 0:0 1:2 3:1 4:3 6:2 7:4', wh='arp vspic 62-81 r1 | 0:0 1:1 2:2 3:3 4:2 5:3 6:1 7:2',
+  k='kit block 0:.3 3:.2 6:.3 ; tap 2:.35 6:.4', k2='kit cajon 0:.8 4:.6 ; slap 2:.5 6:.55 ; block 1:.2 3:.25 5:.2 7:.25 ; shake 0:.35 2:.35 4:.35 6:.4', f='kit block 0:.4 1:.3 2:.4 3:.3 4:.5 5:.4 6:.6 7:.5 ; slap 4:.5 6:.6 7:.5',
+  form='''
+  i : - / bs k / dyn=.65
+  A : clarinet / bs k / 
+  A : clarinet+bassoon-1 / bs st k / fill=f
+  B : fiddle / gt st k2 / bass=bass:0,4
+  A : xylo-1+pluck / bs mr k2 / bass orn=0
+  B : bassoon-1 / gt bs k2 / bass fill=f
+  A : tuba-1>piccolo-1>gstac-1>glock / k / walk orn=0
+  A : ~cello / mr / pad=high dyn=.8
+  B : recorder+fiddle / gt mr st k2 / bass=bass:0,4 pad=soft
+  A : trumpet-1 / gt bs st k2 / bass=bass:0,4 pad=soft fill=f
+  B+2 : violins / gt wh st k2 / bass=bass:0,4 pad=low ans=clarinet:54-66
+  A+2 : violins+recorder+bassoon-1 / gt wh mr st k2 / bass=bass:0,4 pad=low fill=f
+  A+2 : clarinet / bs k / dyn=.75''', end='lute', roll=.02)

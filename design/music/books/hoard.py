@@ -121,3 +121,103 @@ piece('hoard-9', 'Pearls Do Not Keep Still', 'down every slope of the great heap
   A : kalimba>glock>psaltery>vibes / lo / pad=glass orn=0 dyn=.8
   B : ~violins+warm / ro vb gk k2 / pad=wide bass=bass:0,6 ans=clarinet:57-69 swell
   A : ~warm / ro kl lo k / pad=soft dyn=.8''', end='concert', roll=.12)
+
+piece('hoard-10', 'Rondo for a Rolling Crown', 'it slid off the king, off the chest, off the stairs; between two bounces the hoard tells other stories',
+  speed=.205, size=6, beat=3, key='F major', lilt=(0, .06, .02), hall=(1.6, 1.), orn=.2,
+  A='c5 f5 a5 c6:2 a5 | bb5 g5 e5 c5:3 | d5 g5 bb5 d6:2 bb5 | a5 f5 c5 a4:3 | c5 f5 a5 c6:2 a5 | bb5 g5 d5 bb4:3 | c5 e5 g5 bb5 a5 g5 | f5:3 -:3',
+  B='d5:3 a4:2 d5 | f5:3 e5 d5 c#5 | d5:3 g5:3 | e5:3 c#5:3 | f5:3 d5:2 f5 | a5:3 g5 f5 e5 | f5 e5 d5 g5 e5 c#5 | d5:3 -:3',
+  C='f5:3 db5:3 | eb5:3 c5:3 | db5:3 bb4:3 | c5:6 | ab5:3 f5:3 | gb5:3 eb5:3 | c5:3 eb5:2 gb5 | f5:6',
+  a='F C Gm F F Bb/Gm C F', b='Dm Dm Gm A Dm Dm Dm/A Dm', c='Bbm Ab Bbm F Db Ebm F F'.replace('F Db', 'Fm Db'), i='F C F C',
+  rl='arp glock 77-101 r1.5 | 0:4 1:3 2:2 3:1 4:0 | - | 3:3 4:2 5:1 | -', pz='arp vpizz 58-77 r1 | 0:0 2:1 3:2 5:1 | 0:1 2:2 3:3 5:2', tb='arp tuba 29-48 r1 | 0:0 3:1', hs='arp french 50-79 r1.5 | 0:0 1:1 2:2 3:3 4:2 5:1', hp='arp concert 46-85 r3 | 0:0 1:1 2:2 3:3 4:4 5:5', cs='arp cspic 41-58 r1 | 0:0 1:0 2:1 3:0 5:2',
+  k='kit triangle 0:.3 3:.2 ; tap 2:.35 5:.4', k2='kit frame 0:.8 3:.5 ; tap 2:.4 5:.5 ; triangle 0:.25 ; tamb 3:.4 5:.2', k3='kit mallet 0:.5 3:.35 ; tap 2:.45 5:.5 ; tamb 0:.3 2:.25 3:.5 5:.35 ; glint 0:.15 ; frame 0:.8 3:.5',
+  form='''
+  A : glock+flute / pz k / dyn=.8
+  A : flute+clarinet / pz tb k / bass
+  B : ~viola / hs pz k2 / bass pad=soft
+  A : oboe+glock / rl pz tb k2 / bass=bass:0,3
+  C : ~horn / hp / pad=dark dyn=.8
+  C : ~violins / hp cs k2 / pad=low bass=bass:0,3 with=C@~cello-1 swell
+  A : fstac>pluck>gstac-1>kalimba / k / walk orn=0
+  B+2 : ~trumpet-1 / hs cs tb k3 / bass=bass:0,3 pad=soft
+  B+2 : violins+oboe / hs hp cs k3 / bass=bass:0,3 pad=low
+  A+2 : violins+flute+glock / rl pz cs tb k3 / bass=bass:0,3 pad=low ans=horn:52-64
+  A+2 : clarinet+piccolo-1 / rl pz tb k3 / bass=bass:0,3 pad=soft
+  A : glock / tb k / dyn=.65''', end='french', roll=.04)
+
+piece('hoard-11', 'The Treasure Was Someone’s Kitchen', 'copper pans, mostly; they still remember soup',
+  speed=.26, size=8, beat=2, key='G major', lilt=(0, .1), hall=(1.4, .95), orn=.35, sway=.05,
+  A='b4:2 d5 b4 g4:2 a4 b4 | c5:2 e5 c5 a4:4 | b4:2 d5 g5 f#5:2 e5 d5 | e5:2 d5 b4 a4:4 | b4:2 d5 b4 g4:2 b4 d5 | e5:2 g5 e5 c5:2 e5:2 | d5 c5 b4 a4 g4 b4 a4 f#4 | g4:6 -:2',
+  B='g5:3 f#5 e5:2 b4:2 | c5:3 d5 e5:4 | f#5:3 e5 d5:2 a4:2 | b4:3 c5 d5:4 | e5:3 f#5 g5:2 e5:2 | d5:3 b4 g4:4 | c5 d5 e5 c5 a4:2 d5:2 | b4:6 -:2',
+  a='G Am G/D Em/D G C G/D G', b='Em C D G C G Am/D G', i='G C G D',
+  pan='kit brake 0:.25 3:.15 6:.2 ; triangle 4:.2 ; tap 2:.35 6:.35', pn='arp xylo 71-91 r1 | 2:1 3:2 | 6:2 7:3 | 1:3 2:2 | -', gt='hand gut | 0b 2s 3s.5 4f 6s', mr='arp marimba 52-74 r1.5 | 0:0 1:2 3:3 4:1 6:2 7:3', bs='arp gstac 38-55 r1 | 0:0 4:1 | 0:0 3:0 4:2 7:1', hp='arp harp 46-81 r3 | 0:0 1:2 2:3 3:4 4:5 5:4 6:3 7:2',
+  k2='kit cajon 0:.8 3:.4 4:.6 ; slap 2:.45 6:.55 ; brake 0:.15 5:.2 ; triangle 4:.2 ; shake 0:.3 2:.35 4:.3 6:.4', k3='kit cajon 0:.9 3:.5 4:.7 7:.35 ; slap 2:.5 6:.6 ; tamb 2:.35 6:.45 ; brake 5:.2 ; block 1:.2 3:.25 7:.25 ; shake 0:.35 2:.35 4:.35 6:.4',
+  form='''
+  i : - / bs pan / dyn=.65
+  A : clarinet / bs pan / 
+  A : clarinet+pluck / gt bs pan / bass
+  B : ~cello-1 / gt mr k2 / pad=soft bass=bass:0,4
+  A : recorder / gt pn bs k2 / walk
+  B : fiddle / gt hp k2 / bass=bass:0,4 pad=soft ans=horn:50-62
+  A : kstac>bassoon-1>glock>ostac / pan / orn=0 dyn=.85
+  A : ~horn-1 / hp / pad=glass dyn=.75
+  B : violins+clarinet-1 / gt hp mr k3 / bass=bass:0,4 pad=low
+  A : fiddle+recorder / gt mr pn bs k3 / bass=bass:0,4 pad=soft
+  A : clarinet / bs pan / dyn=.65''', end='gut', roll=.05)
+
+piece('hoard-12', 'Dreaming of Larger Caves', 'the wings twitch; a candlestick falls; he is flying over a sea made of doors',
+  speed=.33, size=9, beat=3, key='A dorian', cut=3, hall=(2.7, .9), sway=.08, orn=0., air=1.,
+  A='e4:6 a4:3 | c5:6 b4:3 | d5:6 f#5:3 | e5:9 | g5:6 e5:3 | d5:6 b4:3 | c5:3 d5:3 b4:3 | a4:9',
+  B='a5:6 g5:3 | e5:6 c5:3 | b4:3 d5:3 g5:3 | f#5:9 | e5:6 c5:3 | d5:6 g4:3 | f4:3 a4:3 c5:3 | b4:9',
+  a='Am C D Am Em G C/G/G Am', b='Am C G D C G F E'.replace('F E', 'F Em'), i='Am D Am G',
+  wg='arp concert 40-86 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:5 8:4 | 0:0 2:2 3:4 5:5 6:6 8:4', sb='arp warm 50-64 r4 | 0:1 | 4:2', vb='arp vibes 60-84 r6 | 0:1 6:2 | 3:3', bb='arp tuba 26-42 r6 | 0:0 | -', mr='arp marimba 47-69 r2 | 0:0 3:2 5:3 6:1',
+  k='kit boom 0:.35 | -', k2='kit mallet 0:.5 6:.3 ; frame 3:.3 ; shack 0:.3 3:.2 6:.3', k3='kit giant 0:.5 ; mallet 6:.4 ; frame 3:.4 5:.3 8:.3 ; shack 0:.35 3:.3 6:.35 ; cabasa 1:.2 4:.2 7:.2',
+  form='''
+  i : - / bb vb / pad=dark dyn=.5
+  A : ~cello / bb k / 
+  A : ~cello+horn-1 / wg k / pad=high
+  B : ~violins / wg mr k2 / pad=low bass
+  A : ~low_rec / vb bb / pad=trem dyn=.7
+  B : ~warm+violins / wg vb mr k3 / pad=brass bass=bass:0,6 ans=horn:50-62 swell
+  A+2 : ~trumpet-1+cello / wg mr k3 / pad=wide bass=bass:0,6
+  A : ~clarinet-1 / wg vb k / pad=glass dyn=.75
+  i : - / bb vb / pad=dark dyn=.45''', end='concert', roll=.18)
+
+piece('hoard-13', 'Counterfeit', 'very good work; the dragon keeps it beside the real one, and changes them round to see if anybody knows',
+  speed=.215, size=8, beat=2, key='D minor', lilt=(0, .05), hall=(1.5, .95), orn=.4,
+  A='d5:2 a4 d5 f5 e5 d5 c#5 | d5 e5 f5 g5 a5:4 | bb5 a5 g5 f5 e5 g5 f5 e5 | f5 e5 d5 c#5 d5:4 | d5:2 a4 d5 f5 e5 f5 g5 | a5:2 f5:2 c5:4 | bb4 d5 g5 f5 e5 d5 c#5 e5 | d5:6 -:2',
+  D='-:4 d4:2 a3 d4 | f4 e4 d4 c#4 d4 e4 f4 g4 | bb3 c4 d4 bb3 c#4 a3 c#4 e4 | d4:4 a3 g3 f3 e3 | d3 e3 f3 d3 a3 c4 bb3 a3 | f3 a3 c4 f4 e4 d4 c4 bb3 | g3:2 bb3:2 a3:4 | d4:6 -:2',
+  B='f5:3 g5 a5:2 f5:2 | e5:3 f5 g5:2 c5:2 | d5:3 e5 f5:2 d5:2 | c5:4 a4:4 | bb4:3 c5 d5:2 g5:2 | a5:3 g5 f5:2 d5:2 | e5 f5 g5 e5 c#5:2 a4:2 | d5:6 -:2',
+  a='Dm Dm Gm/A Dm Dm F Gm/A Dm', b='F C Bb F Gm Dm A Dm', i='Dm A Dm A',
+  hs='arp harpsi 48-77 r1.5 | 0:0 2:1 3:2 4:3 6:2 7:1 | 0:0 1:1 2:2 4:3 5:2 6:1', pz='arp apizz 52-69 r1 | 2:1 6:2 | 2:2 3:1 6:1', cb='arp pizz 34-54 r1 | 0:0 4:1', gl='arp glock 79-100 r1.5 | - | 6:3 7:2 | - | 4:1', cs='arp vspic 60-77 r1 | 0:0 2:1 3:2 4:1 6:2 7:3',
+  k='kit tap 2:.35 6:.4 ; tamb 0:.2', k2='kit frame 0:.7 4:.5 ; tap 2:.45 3:.25 6:.5 7:.3 ; tamb 0:.3 4:.35 ; triangle 0:.15',
+  form='''
+  A : harpsi / cb / dyn=.75 orn=.5
+  A : oboe / cb k / with=D@bassoon
+  B : violins / hs cb k / bass
+  A : flute / hs k / with=D@cello
+  B : ~horn / pz hs k2 / bass=bass:0,4 pad=soft
+  A : pluck>gstac>fstac>kstac / cb k / orn=0
+  B : ~cello-1 / hs gl / pad=high dyn=.8 with=B@~low_rec
+  A : clarinet / cs cb k2 / with=D@bone pad=soft bass
+  A : violins+oboe / hs cs pz k2 / with=D@horn bass=bass:0,4 pad=low
+  B+2 : violins+trumpet-1 / hs cs gl k2 / bass=bass:0,4 pad=low 2nd=clarinet
+  A+2 : violins+recorder / hs cs pz k2 / with=D@bassoon bass=bass:0,4 pad=low
+  A : harpsi / cb / dyn=.65''', end='harpsi', roll=.04)
+
+piece('hoard-14', 'The Smallest Coin', 'copper, a hole in the middle; it is the only one he ever takes out to look at',
+  speed=.31, size=8, beat=2, key='Bb major', hall=(2.1, 1.), sway=.07, orn=.1, slow=1.3,
+  A='d5:3 eb5 f5:2 bb4:2 | c5:3 d5 a4:4 | bb4:3 c5 d5:2 g4:2 | f4:8 | g4:3 a4 bb4:2 eb5:2 | d5:3 c5 bb4:4 | a4:2 c5:2 eb5:2 d5:2 | c5:8',
+  A2='d5:3 eb5 f5:2 bb5:2 | a5:3 g5 f5:4 | g5:3 f5 d5:2 bb4:2 | c5:8 | eb5:3 d5 c5:2 g4:2 | f4:2 bb4:2 d5:4 | c5:3 bb4 a4:2 c5:2 | bb4:8',
+  B='g5:4 f5:2 d5:2 | eb5:6 c5:2 | f5:4 eb5:2 c5:2 | d5:8 | c5:4 eb5:2 g5:2 | f5:4 bb4:4 | e5:3 f5 g5:2 bb4:2 | a4:8',
+  a='Bb F Gm Bb Eb Bb F F', a2='Bb F Gm F Cm Bb F Bb', b='Gm Cm F Bb Cm Bb C F', i='Bb Eb Bb F',
+  mb='arp glock 77-98 r3 | 0:0 3:1 5:2 | 0:2 4:1', kl='arp kalimba 60-80 r3 | 0:0 1:1 2:2 3:3 4:1 5:2 6:3 7:2 | 0:0 2:2 3:1 4:3 6:2', hp='arp harp 45-81 r5 | 0:0 1:2 2:3 3:4 4:5 6:4 | 0:0 2:3 4:4 5:5', pz='arp pizz 38-57 r2 | 0:0 4:1',
+  k='kit triangle 0:.12', k2='kit frame 0:.5 4:.3 ; tap 2:.2 6:.3 ; cabasa 0:.25 2:.2 4:.25 6:.25',
+  form='''
+  A : ~kalimba / mb / dyn=.7
+  A2 : ~clarinet / kl pz k / pad=soft
+  B : ~cello / hp k / pad=high bass
+  A : ~horn-1 / hp kl / pad=soft bass
+  A2 : ~violins / hp pz k2 / pad=low bass ans=clarinet:55-67
+  B : ~violins+oboe / hp kl k2 / pad=low bass=bass:0,4 swell
+  A : ~warm / kl mb pz k / pad=glass dyn=.85
+  A2 : ~kalimba / mb / dyn=.6''', end='glock', roll=.1)

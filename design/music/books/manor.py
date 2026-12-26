@@ -118,3 +118,101 @@ piece('manor-9', 'Breakfast Is Served to Nobody', 'silver, eggs, nine chairs; th
   B : violins / h st sp k2 / bass=bass:0,4 pad=low ans=horn:52-64
   A : violins+recorder+oboe / h bs pz st sp k2 / bass=bass:0,4 pad=low 2nd=clarinet
   A : recorder / h bs k / dyn=.7''', end='french', roll=.03)
+
+piece('manor-10', 'The Suit of Armor Sneezes', 'forty years at attention, and then the feather',
+  speed=.2, size=8, beat=2, key='D minor', lilt=(0, .09), hall=(1.4, .95), orn=.15,
+  A='d5 -:3 a4 -:3 | bb4 a4 g4 f4 e4:2 -:2 | f4 -:3 d5 -:3 | c#5 d5 e5 f5 e5:2 -:2 | f5 -:3 c5 -:3 | d5 c5 bb4 a4 g4:2 -:2 | a4 c#5 e5 g5 f5 e5 d5 c#5 | d5:3 -:3 d5 -',
+  B='a5:3 g#5 a5:2 f5:2 | g5:3 f#5 g5:2 e5:2 | f5 g5 f5 e5 d5 f5 e5 d5 | c#5:4 a4:4 | bb5:3 a5 bb5:2 g5:2 | a5:3 g5 f5:2 d5:2 | e5 f5 g5 bb5 a5 g5 f5 e5 | d5:6 -:2',
+  a='Dm C Dm A F Gm A Dm', b='Dm C Bb A Gm Dm A Dm', i='Dm A Dm A',
+  st='arp gstac 41-57 r1 | 0:0 4:1 | 0:0 2:1 4:2 6:1', pz='arp vpizz 62-80 r1 | 2:1 6:2 | 2:2 3:3 6:1', tk='arp xylo 73-93 r1 | 1:2 | 7:3 | 5:1 | -', hs='arp french 49-78 r1.5 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1', cs='arp cspic 42-59 r1 | 0:0 2:1 3:0 4:0 6:2',
+  k='kit block 0:.3 4:.25 ; brake 6:.12', k2='kit rope 0:.45 2:.3 3:.2 4:.4 6:.35 7:.25 ; tap 2:.35 6:.4 ; brake 6:.18', f='kit rope 0:.4 1:.3 2:.4 3:.4 4:.5 5:.5 6:.6 ; brake 6:.4 7:.3 ; mallet 6:.6',
+  form='''
+  i : - / st k / dyn=.6
+  A : bassoon / st k / 
+  A : clarinet-1+bassoon / st tk k / fill=f
+  B : fiddle / hs st k2 / bass=bass:0,4
+  A : gstac+pluck / pz st k2 / bass fill=f
+  B : oboe / hs pz k2 / bass=bass:0,4 pad=soft
+  A : ~mute / hs / pad=dark dyn=.75
+  A : fstac>ostac>kstac>gstac / tk k / walk
+  B : violins / hs cs pz k2 / bass=bass:0,4 pad=soft fill=f
+  A : trumpet-1+bassoon / st cs tk k2 / bass=bass:0,4 pad=soft
+  B+2 : violins+flute / hs cs pz k2 / bass=bass:0,4 pad=low ans=horn:51-63 fill=f
+  A+2 : clarinet+bassoon / st tk pz k / bass dyn=.85''', end='french', roll=.03)
+
+piece('manor-11', 'Letters in the Piano', 'found when it was tuned; the F had been dull for years because of a proposal',
+  speed=.34, size=6, beat=2, key='Ab major', hall=(1.9, .9), sway=.09, orn=.2, slow=1.4,
+  A='eb5:2 c5:2 ab4:2 | bb4:3 c5 db5:2 | f5:2 db5:2 bb4:2 | c5:6 | f5:2 eb5:2 c5:2 | db5:3 c5 bb4:2 | ab4:2 g4:2 bb4:2 | eb4:6',
+  A2='eb5:2 c5:2 ab4:2 | bb4:3 c5 db5:2 | f5:2 ab5:2 f5:2 | eb5:6 | db5:2 f5:2 bb4:2 | c5:3 eb5 ab4:2 | bb4:2 c5:2 g4:2 | ab4:6',
+  B='c6:3 bb5 ab5:2 | g5:3 ab5 bb5:2 | ab5:3 g5 f5:2 | eb5:6 | f5:3 g5 ab5:2 | c5:3 db5 eb5:2 | d5:2 f5:2 bb4:2 | eb5:6',
+  a='Ab Eb Bbm Ab Ab Bbm Eb Eb', a2='Ab Eb Db Ab Bbm Ab Eb Ab', b='Ab Eb Fm Cm Db Ab Bb Eb', i='Ab Fm Bbm Eb',
+  pn='arp piano 41-68 r4 | 0:0 1:2 2:3 3:4 4:3 5:2 | 0:0 2:3 3:4 4:5 5:3 | 0:0 1:2 2:4 4:3', hp='arp harp 46-82 r4 | 0:0 2:3 4:5 | 1:2 3:4 5:5', wl='arp vibes 65-86 r5 | - | 2:2 | - | 4:1', pz='arp apizz 51-67 r2 | 2:1 4:2',
+  k='kit triangle 0:.1', k2='kit frame 0:.45 ; tap 2:.2 4:.3 ; triangle 0:.1',
+  form='''
+  i : - / pn / dyn=.6
+  A : ~piano / pn / 
+  A2 : ~clarinet / pn pz k / bass
+  B : ~violins / pn hp k2 / pad=low bass
+  A : ~cello-1 / pn wl / pad=high
+  A2 : ~viola+oboe / pn hp k2 / bass pad=soft
+  B : ~flute / pn hp / pad=soft with=B@~cello-2 swell
+  A : ~violins+horn-1 / pn hp pz k2 / pad=low bass=bass:0,4 2nd=clarinet
+  A2 : ~piano / pn / dyn=.6'''.replace('with=B@~cello-2', 'ans=cello:46-58'), end='piano', roll=.12)
+
+piece('manor-12', 'Moth-Eaten Mazurka', 'the ballroom is under sheets; under one of the sheets, somebody is dancing',
+  speed=.225, size=6, beat=2, key='B minor', lilt=(.02, .04), hall=(1.7, .9), orn=.45,
+  A='f#5:3 e5 d5:2 | c#5:2 d5:2 b4:2 | e5:3 d5 c#5:2 | d5:2 f#5:2 b5:2 | a5:3 g5 f#5:2 | g5:2 e5:2 b4:2 | c#5:3 d5 e5 a#4 | b4:4 -:2',
+  B='d5:3 e5 f#5:2 | a5:2 f#5:2 d5:2 | e5:3 f#5 g5:2 | b5:2 g5:2 e5:2 | f#5:3 g5 a5:2 | c#6:2 b5:2 a5:2 | g5:3 e5 c#5:2 | d5:4 -:2',
+  C='b4:2 b4 a#4 b4 c#5 | d5:4 b4:2 | f#5:2 f#5 e#5 f#5 g5 | f#5:4 d5:2 | g5:2 g5 f#5 g5 e5 | c#5:4 a#4:2 | f#4:2 a#4:2 c#5:2 | b4:6',
+  a='Bm Bm A Bm D Em F# Bm', b='D D Em Em D A A D', c='Bm Bm Bm Bm Em F# F# Bm', i='Bm Em F# Bm',
+  mz='stab vspic:59-71 aspic:52-64 | 2:.9 4:.5 | 2:.6 4:.9', lo='arp pizz 35-54 r1.5 | 0:0 | 0:1 | 0:0 4:2', pn='arp piano 47-70 r2 | 0:0 2:2 3:3 4:4 | 0:0 1:1 2:2 4:3', gl='arp glock 78-98 r2 | - | 5:2 | - | 3:1 4:2 5:3', hp='arp concert 47-83 r3 | 0:0 1:1 2:2 3:3 4:4 5:5',
+  k='kit tap 2:.5 4:.3 ; frame 0:.4', k2='kit frame 0:.7 ; tap 2:.6 3:.25 4:.4 5:.25 ; tamb 2:.5 ; triangle 4:.2 | frame 0:.6 ; tap 1:.25 2:.4 4:.6 ; tamb 4:.5',
+  form='''
+  i : - / lo mz / dyn=.6
+  A : fiddle / lo mz k / 
+  A : oboe+fiddle / pn lo k / 
+  B : flute / pn lo mz k2 / bass pad=soft
+  C : ~viola / pn / pad=trem dyn=.8
+  A : clarinet / lo mz gl k2 / bass
+  C : ~horn-1 / hp / pad=dark dyn=.8 with=C@~cello-1
+  B : violins / pn hp k2 / bass=bass:0,4 pad=soft ans=clarinet:56-68
+  A : pluck>gstac-1>kstac>psaltery / lo k / orn=0
+  A : violins+oboe / pn mz lo k2 / bass=bass:0,4 pad=low
+  B : violins+flute / pn hp mz gl k2 / bass=bass:0,4 pad=low 2nd=clarinet
+  A : fiddle / lo mz / dyn=.65''', end='piano', roll=.05)
+
+piece('manor-13', 'The Dumbwaiter Goes to Floors That Are Not There', 'ding: fourth and a half, umbrellas; ding: Tuesday',
+  speed=.24, size=10, beat=2, key='E minor', cut=2, hall=(1.8, .95), sway=.03, orn=.1,
+  A='e4 g4 b4 e5 d5:2 b4:2 g4:2 | f#4 a4 c5 e5 d#5:2 b4:2 a4:2 | g4 b4 d5 g5 f#5:2 d5:2 b4:2 | a4 c5 e5 a5 g5:6 | f#5 e5 d5 c5 b4:2 g4:2 e4:2 | c5 b4 a4 g4 f#4:2 a4:2 c5:2 | b4 d#5 f#5 a5 g5:2 f#5:2 d#5:2 | e5:6 -:4',
+  B='b5:4 g5:2 e5:4 | a5:4 e5:2 c5:4 | f#5:4 d5:2 a4:4 | g5:6 b4:4 | c5:4 e5:2 a5:4 | b5:4 g5:2 e5:4 | f#5:4 c5:2 a4:4 | b4:6 d#5:4',
+  a='Em Am/B G Am Em Am B Em', b='Em Am D G Am Em F#m/B B'.replace('F#m/B', 'D/B'), i='Em Am D B',
+  dg='arp glock 79-95 r3 | - | - | - | 6:1', up='arp marimba 47-71 r1.5 | 0:0 1:1 2:2 3:3 4:4 6:3 8:2 | 0:0 2:1 4:2 6:3 7:2 8:1', pz='arp pizz 36-55 r1 | 0:0 4:1 6:2 | 0:0 6:1', pn='arp piano 48-72 r2 | 0:0 2:2 4:3 6:4 8:3', hp='arp concert 45-86 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:5 8:4 9:3', cs='arp vspic 60-78 r1 | 0:0 2:1 4:2 5:1 6:2 8:3 9:2',
+  k='kit block 0:.3 2:.15 4:.25 6:.3 8:.2 ; brake 0:.1', k2='kit frame 0:.7 6:.5 ; block 0:.3 2:.2 4:.3 6:.3 8:.25 ; tap 4:.4 8:.4 9:.25 ; cabasa 0:.25 2:.25 4:.25 6:.25 8:.3',
+  form='''
+  i : - / up dg k / dyn=.6
+  A : bassoon / pz dg k / 
+  A : clarinet+bassoon / pz up dg k / 
+  B : ~violins / pn pz k2 / pad=soft bass
+  A : pluck / up pz k2 / bass orn=0
+  B : ~cello / hp / pad=high dyn=.8 with=B@~low_rec
+  A : gstac>glock>kstac>marimba / pz k / orn=0
+  B : ~horn+violins / hp pn k2 / pad=low bass=bass:0,6 swell
+  A : flute+violins / cs up dg pz k2 / pad=soft bass=bass:0,6
+  A : bassoon / pz dg k / dyn=.65''', end='piano', roll=.06)
+
+piece('manor-14', 'Good Night, Portraits', 'a candle goes along the corridor, and one by one they close their eyes',
+  speed=.36, size=8, beat=2, key='F# minor', hall=(2.4, .85), sway=.07, orn=.05, air=1., slow=1.4,
+  A='c#5:4 a4:2 f#4:2 | b4:3 c#5 d5:4 | c#5:4 b4:2 g#4:2 | a4:8 | d5:4 c#5:2 a4:2 | f#4:3 a4 e5:4 | d5:2 c#5:2 b4:2 g#4:2 | f#4:8',
+  B='f#5:4 e5:2 c#5:2 | d5:3 e5 f#5:4 | e5:4 c#5:2 a4:2 | b4:8 | a5:4 g#5:2 e5:2 | f#5:3 e5 c#5:4 | b4:2 d5:2 c#5:2 e#4:2 | f#4:8',
+  a='F#m Bm C#m/E A D A Bm/E F#m', b='F#m D A E A F#m Bm/C# F#m', i='F#m D A E',
+  cd='arp piano 42-69 r5 | 0:0 2:2 4:3 6:4 | 0:0 1:2 3:3 4:4 6:3', hp='arp harp 47-79 r5 | 0:0 3:3 5:4 | 2:2 4:4', vb='arp bowed 64-82 r6 | 0:1 | -', pz='arp pizz 35-52 r3 | 0:0',
+  k='kit frame 0:.25', k2='kit frame 0:.4 4:.2 ; triangle 4:.08 ; cabasa 2:.15 6:.2',
+  form='''
+  i : - / cd / dyn=.5
+  A : ~viola / cd / 
+  B : ~horn / cd hp k / pad=soft
+  A : ~clarinet+viola / hp vb pz k / pad=soft
+  B : ~violins / cd hp k2 / pad=low bass ans=cello:47-59 swell
+  A : ~cello-1 / vb hp / pad=glass dyn=.8
+  A : ~warm / cd pz k / pad=soft
+  i : - / cd vb / dyn=.45''', end='piano', roll=.15)
