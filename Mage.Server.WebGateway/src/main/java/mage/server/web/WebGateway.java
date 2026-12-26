@@ -35,10 +35,11 @@ public final class WebGateway {
 
     // inline styles: React style props and the boot screen; data:/blob: images: drag ghost, feedback screenshots;
     // base-uri 'self', not 'none': the camera button's screenshot sets a base in its copy of the page;
-    // cloudflareinsights: the Web Analytics beacon Cloudflare injects into the page at its edge
+    // cloudflareinsights: the Web Analytics beacon Cloudflare injects into the page at its edge;
+    // my-songs.example.org: the songs of the rooms, fetched in a game and played by the music page
     static final String CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; "
             + "frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            + "connect-src 'self' https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            + "connect-src 'self' https://cloudflareinsights.com https://my-songs.example.org; media-src 'self' https://my-songs.example.org; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     private static Javalin app;
 

@@ -1,5 +1,5 @@
 import { ARENAS } from '../lib/looks'
-import { SONGS } from '../lib/sound/bard'
+import { SONGS, songUrl } from '../lib/sound/bard'
 
 /** One song at a time: starting one stops the others. */
 const alone = (e: React.SyntheticEvent<HTMLAudioElement>) => {
@@ -24,7 +24,7 @@ export default function Songs() {
             {SONGS[room.id].map((t) => (
               <figure key={t.file} className="song">
                 <figcaption>{t.title}</figcaption>
-                <audio controls preload="none" src={t.file} aria-label={t.title} onPlay={alone} />
+                <audio controls preload="none" src={songUrl(t)} aria-label={t.title} onPlay={alone} />
               </figure>
             ))}
           </div>
