@@ -28,6 +28,7 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
   hoard: { deep: 0.7, fire: 0.25 },
   tavern: { fire: 0.8 },
   sanctum: { deep: 0.4, wind: 0.35 },
+  galleon: { water: 0.6, wind: 0.4 },
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22

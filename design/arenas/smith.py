@@ -5,7 +5,7 @@ import sys
 from kit import *
 from kit import _shoot
 
-SHOULDER, REACH, RAISED = (0.86, -0.3, 2.02), 1.72, 0.75  # where the arm turns, how far its hammer is, and how high it is modeled (radians)
+SHOULDER, RAISED, LANDS = (0.86, -0.3, 2.02), 0.75, 0.65  # where the arm turns, how high it is modeled, and how far below level it is when the hammer lands (radians)
 ANVIL = (2.22, -0.3)
 
 
@@ -79,16 +79,17 @@ def smith():
     # ---- the arm with the hammer, held up; it turns around the shoulder in the plane of the picture
     had = set(bpy.data.objects); x, y, z = SHOULDER; c, s = math.cos(RAISED), math.sin(RAISED); at = lambda u, w=0.0, d=0.0: (x + u * c - w * s, y + d, z + u * s + w * c)
     ball((x, y + 0.06, z), 0.36, rock, 0.95)
-    rough(loft([(*p[:3], p[3], p[3]) for p in smooth([(*at(0.05), 0.27, 0.27), (*at(0.42, -0.08), 0.23, 0.23), (*at(0.75, -0.02), 0.17, 0.17), (*at(1.08, 0.02), 0.185, 0.185), (*at(1.3, 0.0), 0.13, 0.13)], 6)], rock, 24, flat=0.3), 0.06, 0.24)
-    ring(at(1.18), 0.19, 0.05, iron, rot=(0, math.pi / 2 - RAISED, 0)); fist(at(1.4), 1.1, rock)
-    # the handle stands across the forearm, the head at its end strikes with its flat face
-    pipe([at(1.42, 0.34, -0.03), at(1.42, -0.2, -0.03)], 0.045, tex('dark_wood', 0.6, (0.6, 0.45, 0.35)))
-    pipe([at(1.4, 0.0, -0.03), at(REACH + 0.18, 0.0, -0.03)], 0.05, tex('dark_wood', 0.6, (0.6, 0.45, 0.35)))
-    with placed(at(REACH, 0, -0.03), (0, -RAISED, 0)):
-        box((0, 0, -0.27), (0.3, 0.32, 0.54), iron, bevel=0.05)
+    # the elbow is bent: from the shoulder down to it, and up to a fist one step from the shoulder
+    rough(loft([(*p[:3], p[3], p[3]) for p in smooth([(*at(0.03, -0.02), 0.3, 0.3), (*at(0.25, -0.24), 0.27, 0.27), (*at(0.47, -0.42), 0.2, 0.2), (*at(0.68, -0.3), 0.22, 0.22), (*at(0.96, -0.04), 0.14, 0.14)], 6)], rock, 24, flat=0.3), 0.06, 0.24)
+    bend = math.atan2(0.26, 0.28); ring(at(0.84, -0.15), 0.2, 0.05, iron, rot=(0, math.pi / 2 - RAISED - bend, 0)); fist(at(1.0), 1.2, rock)
+    # a sledge: its handle lies level when it lands, so that the face meets the work flat
+    c, s = math.cos(LANDS), math.sin(LANDS); reach = lambda u, w=0.0: at(1.0 + u * c - w * s, u * s + w * c, -0.05); ash = tex('dark_wood', 0.6, (0.6, 0.45, 0.35))
+    pipe([reach(-0.34), reach(0.92)], 0.05, ash); [ring(reach(u), 0.056, 0.016, dark, rot=(0, math.pi / 2 - RAISED - LANDS, 0)) for u in (-0.3, 0.42, 0.48, 0.54)]
+    with placed(reach(0.74), (0, -RAISED - LANDS, 0)):
+        box((0, 0, -0.27), (0.38, 0.4, 0.54), iron, bevel=0.05)
         for k in (-1, 1):
-            box((0, 0, k * 0.22 - 0.045), (0.36, 0.38, 0.09), dark, bevel=0.02)
-        box((0, -0.165, -0.07), (0.12, 0.02, 0.14), bronze, bevel=0.01)
+            box((0, 0, k * 0.29 - 0.06), (0.47, 0.49, 0.12), dark, bevel=0.03); box((0, 0, k * 0.17 - 0.02), (0.41, 0.43, 0.04), bronze, bevel=0.01)
+        plate([(-0.1, 0), (0, -0.12), (0.1, 0), (0, 0.12)], 0.02, plain((0.2, 0.03, 0), 0.5, glow=(1, 0.36, 0.06), k=4), -0.2)
     return [o for o in bpy.data.objects if o not in had]
 
 

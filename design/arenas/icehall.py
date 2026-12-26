@@ -7,14 +7,16 @@ r = random.Random(3)
 wallm = tex('rock_wall_08', 0.22, (0.36, 0.46, 0.6), bump=1.4)
 slab, trim = tex('marble_tiles', 0.22, (0.2, 0.28, 0.38), rough=0.16), tex('monastery_stone_floor', 0.4, (0.36, 0.44, 0.55))
 snow = tex('snow_02', 0.3, (0.6, 0.72, 0.9), bump=1.5)
-ice = plain((0.35, 0.62, 0.9), 0.12, glow=(0.02, 0.1, 0.3), k=0.2)
+ice = plain((0.35, 0.62, 0.9), 0.12, glow=(0.02, 0.1, 0.3), k=0.2); facet, rim = cut((0.13, 0.5, 1), 0.75), plain((0, 0, 0), 1, glow=(0.55, 0.85, 1), k=0.6)
 silver = plain((0.55, 0.62, 0.72), 0.28, 1)
 COLD = (0.25, 0.6, 1)
 B, S = 6.0, 9.6
 box((0, 0, -0.4), (26, 18, 0.4), slab)
 for k in (-1, 1):
     box((k * (S + 0.5), 0, 0), (0.8, 18, 5.8), wallm)
-box((0, B + 1.6, -0.2), (26, 0.1, 9), plain((0.004, 0.01, 0.02), 1, glow=(0.006, 0.02, 0.05), k=0.35), bevel=0)
+box((0, B + 1.6, -0.2), (26, 0.1, 9), sky([(0.4, (0.002, 0.006, 0.022)), (0.52, (0.003, 0.035, 0.05)), (0.62, (0.012, 0.17, 0.11)), (0.74, (0.12, 0.5, 0.3))], 0.55, 0.9, (1, 1, 0.16), ('Z', 2.6, 0.2, (0.02, 0.05, 0.1))), bevel=0); stars(130, lambda: (r.uniform(-10, 10), B + 1.5, r.uniform(1.2, 5.5)), r, 0.02)
+for q, h, m in ((1.45, 1.5, (0.012, 0.03, 0.06)), (1.4, 0.95, (0.004, 0.011, 0.024))):  # mountains far off
+    plate([(-11, 0)] + [(-11 + i * 0.55, h * (0.55 + 0.45 * abs(math.sin(i * 1.9 + q * 9)) + 0.25 * math.sin(i * 0.7))) for i in range(41)] + [(11, 0)], 0.01, plain((0, 0, 0), 1, glow=m, k=1.0), B + q)
 # arches at the back, open to the night
 xs = (-8.4, -4.2, 0, 4.2, 8.4)
 for x in [a + 2.1 for a in xs[:-1]]:
@@ -55,8 +57,7 @@ def crystal(x, y, h, w, n=5):
             if hasattr(v, 'co'):
                 q = math.hypot(v.co.x, v.co.y); v.co.x *= w * k * 0.85 / q; v.co.y *= w * k * 0.85 / q
         bm.to_mesh(o.data)
-        o.data.materials.append(ice)
-        m = o.modifiers.new('b', 'BEVEL'); m.width = 0.02
+        o.data.materials.append(facet); e = o.copy(); e.data = o.data.copy(); e.data.materials.clear(); e.data.materials.append(rim); bpy.context.scene.collection.objects.link(e); e.modifiers.new('w', 'WIREFRAME').thickness = 0.012 + 0.03 * w * k
 
 
 for x, y, h, w in ((-8.6, 4.6, 3.1, 0.5), (8.7, 4.7, 3.4, 0.55), (-8.9, -5.0, 2.0, 0.42), (9.0, -4.6, 2.3, 0.45), (-9.0, 0.2, 1.6, 0.34), (9.1, 1.0, 1.5, 0.32), (4.3, 5.1, 1.3, 0.26), (-4.2, 5.2, 1.2, 0.25)):
@@ -83,7 +84,7 @@ for k in (-1, 1):
 ice = plain((0.35, 0.5, 0.7), 0.25, glow=(0.06, 0.22, 0.6), k=0.12)
 for i in range(18):  # cracks that run in from the walls
     a = i * 0.349 + r.uniform(-0.12, 0.12)
-    crack((8.8 * math.cos(a), 5.8 * math.sin(a) - 0.4, 0.0), a + math.pi + r.uniform(-0.3, 0.3), r.uniform(1.8, 3.6), ice, r, 0.05, None, 3)
+    crack((8.8 * math.cos(a), 5.8 * math.sin(a) - 0.4, 0.0), a + math.pi + r.uniform(-0.3, 0.3), r.uniform(1.8, 3.6), ice, r, 0.026, None, 3)
 for i in range(24):  # frost flowers between the two rings
     a = i * math.pi / 12; f = lambda u, w=0: (u * math.cos(a + w), u * math.sin(a + w) - 0.5, 0.01); pipe([f(3.22), f(3.48)], 0.014, silver)
     if i % 3 == 0:

@@ -18,8 +18,17 @@ for x in (-7.6, -2.6, 2.6, 7.6):
     box((x, B - 0.1, 0), (0.8, 0.5, 5.6), stone, bevel=0.06)
     box((x, B - 0.16, 0), (1.0, 0.7, 0.5), stone, bevel=0.06)
     box((x, B - 0.16, 4.2), (1.0, 0.7, 0.35), stone, bevel=0.06)
+# the floor is laid with plates of steel, each riveted at its corners
+_a, _b = tex('metal_plate', 0.42, (0.2, 0.215, 0.25), 0.42, 0.75), tex('metal_plate', 0.42, (0.29, 0.3, 0.34), 0.5, 0.75)
+for i in range(-4, 5):
+    for j in range(-4, 4):
+        x, y = i * 2.15, j * 1.75 + 0.3
+        box((x, y, 0), (2.09, 1.69, 0.012), _b if (i * 7 + j * 5) % 3 else _a, bevel=0.006)
+        for u in (-0.93, 0.93):
+            for v in (-0.73, 0.73):
+                ball((x + u, y + v, 0.012), 0.032, brass, 0.6)
 # the emblem in the floor: the dial of a great pressure gauge
-tube((0, -0.6, 0), 3.15, 0.02, dark, n=96); ring((0, -0.6, 0.0), 3.15, 0.09, brass); ring((0, -0.6, 0.0), 2.75, 0.03, brass)
+tube((0, -0.6, 0), 3.15, 0.026, dark, n=96); ring((0, -0.6, 0.0), 3.15, 0.09, brass); ring((0, -0.6, 0.0), 2.75, 0.03, brass)
 _d = lambda q, a: (q * math.cos(a), q * math.sin(a) - 0.6, 0.03)
 for i in range(41):  # its scale runs from the lower left over the top to the lower right, the last part in red
     a = math.radians(225 - i * 6.75); pipe([_d(2.6, a), _d(2.1 if i % 5 == 0 else 2.35, a)], 0.045 if i % 5 == 0 else 0.022, plain((0.45, 0.05, 0.03), 0.35, 0.6) if i > 32 else brass)
@@ -64,7 +73,7 @@ for z, r, m in ((4.75, 0.2, copper), (4.25, 0.13, copper), (3.9, 0.08, brass)):
 pipe([(1.0, B - 0.4, 3.3), (1.0, B - 0.4, 4.0), (4.2, B - 0.4, 4.0), (4.2, B - 0.5, 0.1)], 0.17, copper, flanges=brass)
 pipe([(-1.0, B - 0.4, 3.3), (-1.0, B - 0.4, 4.7)], 0.17, copper, flanges=brass)
 # ---- three coils on the left, before blue windows
-glass = plain((0.02, 0.04, 0.1), 0.15, glow=(0.06, 0.2, 1), k=0.8)
+glass = night(0.6, 3.6, (0.03, 0.11, 0.42), (0.006, 0.02, 0.1))
 for y in (3.9, 0.35, -3.6):
     box((-S + 0.02, y, 0.7), (0.06, 1.1, 2.9), glass, bevel=0)
     for d in (-0.55, -0.18, 0.18, 0.55):
@@ -96,7 +105,7 @@ lamp((bx - 2.3, by - 1.2, 2.6), 60, (1, 0.6, 0.25), 'steady', 0.4)
 # ---- glass tanks in the near corner
 for i, (x, y) in enumerate(((-8.5, -4.9), (-7.7, -5.5), (-8.7, -6.2))):
     h = 2.3 - 0.3 * i
-    tube((x, y, 0), 0.46, 0.25, brass, bevel=0.03); tube((x, y, 0.25), 0.36, h, plain((0.05, 0.12, 0.3), 0.08, glow=(0.03, 0.16, 0.8), k=0.45)); tube((x, y, 0.25 + h), 0.46, 0.22, brass, bevel=0.03)
+    tube((x, y, 0), 0.46, 0.25, brass, bevel=0.03); tube((x, y, 0.25), 0.36, h, night(0.25, 0.25 + h, (0.002, 0.02, 0.11), (0.02, 0.16, 0.6), 1.4)); [ball((x + 0.2 * math.sin(q * 2.4), y - 0.34, 0.45 + q * 0.27), 0.028 + 0.014 * (q % 3), plain((0, 0, 0), 1, glow=(0.3, 0.65, 1), k=0.7)) for q in range(7 - i)]; tube((x, y, 0.25 + h), 0.46, 0.22, brass, bevel=0.03)
     ring((x, y, 0.25 + h / 2), 0.38, 0.05, brass)
 lamp((-7.2, -4.6, 1.6), 55, BLUE, 'steady', 0.6)
 mark('pulse', (-10.4, -7, 1.2), (-6.4, -7, 1.2), (-6.4, -3.8, 1.8), (-10.4, -3.8, 1.8), color=[0.06, 0.2, 0.65], speed=0.6)

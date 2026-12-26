@@ -29,7 +29,7 @@ bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=3.0, radius2=3.0, depth=1.9,
 bpy.context.object.rotation_euler = (math.pi / 2, 0, 0)
 for x in (-1.9, 1.9):
     tube((x, 5.5, 0.3), 0.26, 3.1, stone); box((x, 5.5, 0.15), (0.75, 0.6, 0.25), stone, bevel=0.03)
-box((0, 5.58, 0.2), (1.7, 0.06, 2.6), plain((0, 0.02, 0.012), 0.9, glow=(0.05, 0.6, 0.32), k=0.5), group='live', bevel=0)
+box((0, 5.58, 0.2), (1.7, 0.06, 2.6), sky([(0.36, (0.0, 0.012, 0.008)), (0.5, (0.006, 0.09, 0.05)), (0.62, (0.03, 0.34, 0.18)), (0.74, (0.3, 0.9, 0.55))], 1.5, 2.2, (1, 1, 0.6)), group='live', bevel=0)
 for i in range(7):
     pipe([(-0.75 + i * 0.25, 5.5, 0.2), (-0.75 + i * 0.25, 5.5, 2.8)], 0.028, iron)
 for z in (0.6, 1.6, 2.5):

@@ -3,6 +3,7 @@ import random
 from bard import bard
 from guest import RAISED, SHOULDER, guest
 from kit import *
+from heraldry import across, arms, board, hook  # after kit, which has a name like it
 from mathutils import Euler, Matrix
 reset()
 world((0.05, 0.05, 0.08), 0.4)
@@ -19,8 +20,6 @@ for k in (-1, 1):
     box((k * 10.6, 0, 0), (1, 20, 1.5), wall, bevel=0.02); box((k * 10.65, 0, 1.5), (1, 20, 6), plaster, bevel=0)
 for x in (-9.8, -7.0, -2.9, 2.9, 7.0, 9.8):
     box((x, B, 0), (0.36, 0.3, 7), wood, bevel=0.04)
-for a, b in ((-9.8, -7.0), (-7.0, -2.9), (2.9, 7.0), (7.0, 9.8)):
-    pipe([(a, B - 0.02, 2.1), (b, B - 0.02, 5.2)], 0.12, wood)
 box((0, B, 1.45), (24, 0.32, 0.3), wood, bevel=0.04); box((0, B, 5.1), (24, 0.32, 0.3), wood, bevel=0.04)
 for k in (-1, 1):
     for y in (4.6, 0.8, -3.0, -6.8):
@@ -36,7 +35,22 @@ for i in range(5):
     pipe([(-0.95 + 0.12 * i, B - 0.62 + 0.1 * i, 0.46 + 0.05 * i), (0.95 - 0.16 * i, B - 0.35 - 0.07 * i, 0.5 + 0.07 * i)], 0.1, tex('bark_brown_02', 0.9, (0.05, 0.035, 0.028)))
 mark('fire', (-1.05, B - 0.7, 0.36), (1.05, B - 0.7, 0.36), (0, B - 0.7, 2.1)); lamp((0, B - 1.5, 1.1), 470, (1, 0.46, 0.15), 'live', 0.5)
 model('mantel_clock_01', (0, B - 0.55, 2.95), 0, 0.75); model('bull_head', (0, B - 0.75, 4.2), 0, 1.2); model('brass_goblets', (1.3, B - 0.6, 2.95), 0.4, 0.35); model('wine_bottles_01', (-1.4, B - 0.55, 2.95), 0.4, 0.55)
-model('ornate_war_hammer', (-4.9, B - 0.35, 2.4), 0, 2.1, tilt=(0, 0.5)); model('kite_shield', (4.9, B - 0.25, 2.5), 0, 1.7)
+# ---- trophies of the house: arms on boards of dark wood, each held by iron hooks
+P = (B, dark, wood, brass)
+board(-4.95, 1.72, 3.3, 2.05, *P)
+across('ornate_war_hammer', -4.95, 2.75, 2.15, 0.85, B - 0.26); across('wooden_axe', -4.95, 2.75, 2.05, -0.85, B - 0.18)
+for k in (-1, 1):
+    for q in (-0.55, 0.55):
+        hook(-4.95 + q * k, 2.68 + 0.48 * q * k * k, B - 0.1, iron)
+    model('antique_estoc', (-4.95 + k * 1.4, B - 0.2, 1.88), 0, 1.75); hook(-4.95 + k * 1.34, 2.45, B - 0.12, iron); hook(-4.95 + k * 1.46, 2.45, B - 0.12, iron)
+arms((-4.95, B - 0.42, 2.25), 0, 1.0, 'green', 'white', 'axes', 'gold', 'bend')
+board(4.95, 1.8, 3.3, 1.95, *P)
+arms((4.95, B - 0.2, 2.05), 0, 1.45, 'red', 'black', 'tower', 'gold', 'pale', crossed=True)
+for k in (-1, 1):
+    model('ornate_medieval_mace', (4.95 + k * 1.35, B - 0.2, 2.02), 0, 1.4); hook(4.95 + k * 1.29, 2.7, B - 0.12, iron); hook(4.95 + k * 1.41, 2.7, B - 0.12, iron)
+    lamp((k * 4.95, B - 2.0, 3.9), 34, (1, 0.72, 0.46), 'live', 0.4)
+for k, y, f, s, c, m, p in ((-1, 2.7, 'blue', 'white', 'peaks', 'gold', 'chief'), (-1, -1.1, 'black', 'red', 'key', 'gold', 'none'), (1, 2.7, 'violet', 'white', 'flake', 'white', 'none'), (1, -1.1, 'green', 'gold', 'pine', 'gold', 'chief'), (1, -4.9, 'red', 'white', 'anvil', 'white', 'bend')):
+    arms((k * 10.05, y, 2.75), -k * math.pi / 2, 1.35, f, s, c, m, p, crossed=k > 0)  # along the sides
 # ---- the bar at the left, with casks behind it
 box((-8.3, 1.4, 0), (0.7, 5.2, 1.15), wood, bevel=0.04); box((-8.3, 1.4, 1.15), (1.0, 5.5, 0.12), dark, bevel=0.03); pipe([(-7.75, -1.1, 0.25), (-7.75, 3.9, 0.25)], 0.045, brass)
 for y in (3.6, 2.2, 0.8, -0.6):
@@ -160,11 +174,13 @@ _he = Matrix.LocRotScale(Vector((4.75, 4.85, 0.28)), Euler((0, 0, -0.42)), Vecto
 mark('bard', *(tuple(q) for q in (_he @ Vector((0, 0.05, 0.66)), _he @ Vector((0, -0.03, 1.56)), _lute @ Vector((-0.04, -0.06, 0.03)), _lute @ Vector((0.03, 0, 0.4)), _lute @ Vector((0, -0.024, 0.05)), _lute @ Vector((0, -0.8, 0.05)))))
 model('wine_barrel_01', (9.7, 5.6, 0), 0.4, 1.4); model('wooden_barrels_01', (-9.4, 5.2, 0), 0.4, 1.6); model('wooden_crate_01', (9.5, -0.9, 0), 0.3, width=0.9); model('antique_estoc', (6.6, -1.2, 0.08), 0.5, 1.8, tilt=(math.pi / 2, 0)); model('wooden_bucket_01', (-6.7, 3.9, 0), 0, 0.5)
 for x in (-8.4, 8.4):  # windows with the blue of the night
-    box((x, B - 0.0, 2.4), (1.5, 0.14, 2.0), plain((0.02, 0.03, 0.06), 1, glow=(0.12, 0.22, 0.5), k=1.0), bevel=0)
+    box((x, B - 0.0, 2.4), (1.5, 0.14, 2.0), night(2.2, 4.4), bevel=0); lamp((x, B - 0.5, 3.4), 7, (0.45, 0.6, 1), 'steady', 0.4)
+    stars(18, lambda: (x + r.uniform(-0.7, 0.7), B - 0.075, r.uniform(2.6, 4.3)), r)
     for d in (-0.38, 0, 0.38):
         box((x + d, B - 0.08, 2.4), (0.05, 0.06, 2.0), wood, bevel=0)
     for d in (0.65, 1.3):
         box((x, B - 0.08, 2.4 + d), (1.5, 0.06, 0.05), wood, bevel=0)
+moon((-8.62, B - 0.07, 3.35), 0.17)
 # ---- the floor: a worn rug with a round board painted on it
 rug = tex('quatrefoil_jacquard_fabric', 0.45, (0.36, 0.09, 0.06)); trim = plain((0.75, 0.52, 0.22), 0.4, 0.9)
 box((0, -0.6, 0), (11.8, 7.8, 0.03), rug, bevel=0.01)

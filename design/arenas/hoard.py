@@ -218,7 +218,7 @@ for x, y in ((-6.6, 5.0), (6.6, 5.2), (-7.0, -1.2), (7.0, -1.6)):  # torches lef
     pipe([(x, y, 0), (x, y, 1.9)], 0.06, old); tube((x, y, 1.8), 0.08, 0.3, old, top=0.18, n=10); lamp((x, y - 0.1, 2.5), 125, (1, 0.5, 0.18), 'live', 0.2); mark('flame', (x, y, 2.0), (x, y, 2.9))
 for x, y, c in ((-9.5, -2.2, (0.3, 0.7, 1)), (9.6, 2.4, (0.55, 0.35, 1)), (-9.4, 6.0, (0.3, 0.7, 1)), (9.5, -3.0, (0.55, 0.35, 1))):  # crystals
     for i in range(6):
-        tube((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.6), 0.16, r.uniform(0.6, 1.4), plain(tuple(v * v * 0.5 for v in c), 0.12, glow=tuple(v ** 3 for v in c), k=0.1), top=0.03, rot=(r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1), n=6)
+        gem((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.2), r.uniform(0.12, 0.24), 0.3, r.uniform(0.6, 1.4), cut(tuple(v * v for v in c), 0.7), plain((0, 0, 0), 1, glow=tuple(0.4 + 0.6 * v for v in c), k=0.5), (r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1))
     lamp((x * 0.95, y, 1.8), 22, c, 'steady', 0.4)
 # the client lets it breathe, blink and wake: foot and top of the head, a cheek, both eyes, the edge of a lid
 mark('dragon', (0, 6.0, 0.95), (0, 7.5, 3.3), (1.6, 7.0, 2.0), (-0.93, 6.75, 2.17), (0.93, 6.75, 2.17), (-0.93, 6.75, 2.42))

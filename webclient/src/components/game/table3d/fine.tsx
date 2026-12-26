@@ -121,6 +121,7 @@ const TABLES: Record<string, Style> = {
   hoard: { felt: '#4a3418', wood: ['#6a4a22', '#1f1206'], lamp: '#ffdf9c', sky: '#ffe6bc', room: 'hoard' },
   tavern: { felt: '#3a4a2c', wood: ['#6a4222', '#221208'], lamp: '#ffd8a4', sky: '#ffe4c4', room: 'tavern' },
   sanctum: { felt: '#2e2650', wood: ['#4a3a5c', '#140e1f'], lamp: '#f0e4ff', sky: '#dcd0ff', room: 'sanctum' },
+  galleon: { felt: '#1d3444', wood: ['#5e3c22', '#1c0f07'], lamp: '#ffd6a0', sky: '#c6d8f4', room: 'galleon' },
 }
 /** The table follows the background chosen for the board; plain felt stands in a tavern. */
 export function tableStyle(arena: string): Style {

@@ -6,7 +6,7 @@ world((0.05, 0.06, 0.12), 0.4)
 oak, panel = tex('dark_wood', 0.3, (0.7, 0.5, 0.38)), tex('dark_paneled_wood', 0.32, (0.58, 0.44, 0.34))
 gold, iron, dark = plain((0.75, 0.48, 0.17), 0.28, 1), plain((0.05, 0.045, 0.05), 0.45, 0.9), plain((0.01, 0.007, 0.005), 0.9)
 box((0, 0, -0.4), (26, 18, 0.4), tex('herringbone_parquet', 0.22, (0.34, 0.22, 0.15), rough=0.34))
-rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.035, 0.09, 0.1), rough=1)
+rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.075, 0.2, 0.21), rough=1)
 box((0, -0.4, 0), (12.8, 7.8, 0.035), rug, bevel=0.01)
 for a, b in ((12.4, 7.4), (11.9, 6.9)):
     for y in (-b / 2, b / 2):
@@ -53,12 +53,13 @@ for i in range(6):
     bay(i + 2, S - 0.1, 4.5 - 1.95 * i, -math.pi / 2)
 # ---- the round window between the shelves
 box((0, B + 0.3, 0), (3.7, 0.3, 6), panel)
-glass = plain((0.02, 0.05, 0.12), 0.1, glow=(0.16, 0.32, 0.85), k=0.2)
+glass = night(1.6, 4.6)
 tube((0, B + 0.1, 3.1), 1.45, 0.08, glass, rot=(math.pi / 2, 0, 0), n=80).visible_shadow = False
 ring((0, B + 0.02, 3.1), 1.5, 0.14, oak, rot=(math.pi / 2, 0, 0)); ring((0, B - 0.03, 3.1), 0.55, 0.045, iron, rot=(math.pi / 2, 0, 0))
 for i in range(8):
     a = i * math.pi / 4
     pipe([(0.55 * math.cos(a), B - 0.02, 3.1 + 0.55 * math.sin(a)), (1.48 * math.cos(a), B - 0.02, 3.1 + 1.48 * math.sin(a))], 0.035, iron)
+_n = __import__('random').Random(4); stars(60, lambda: (lambda a, q: (q * math.cos(a), B + 0.05, 3.1 + q * math.sin(a)))(_n.uniform(0, 6.28), 1.4 * _n.random() ** 0.5), _n); moon((0.72, B + 0.05, 3.62), 0.27)
 mark('window', (-1.02, B - 0.05, 2.08), (1.02, B - 0.05, 2.08), (1.02, B - 0.05, 4.12), (-1.02, B - 0.05, 4.12))
 lamp((0, B - 0.4, 3.1), 90, (0.35, 0.52, 1), 'steady', 2, 'AREA', to=(0, 0, 0))
 lamp((2.5, 17, 10.5), 2400, (0.42, 0.6, 1), 'steady', 0.12, 'SPOT', to=(0, 2.4, 0), spread=0.3)
