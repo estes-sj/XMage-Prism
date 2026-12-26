@@ -287,13 +287,14 @@ export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, proj
 float h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h3(i), h3(i + vec2(1, 0)), f.x), mix(h3(i + vec2(0, 1)), h3(i + 1.), f.x), f.y); }
 // the bard leans and nods to his tune: seat, head, the hand that plucks, the one on the neck, the rose, a point before it, both elbows
-// an arm turns at its elbow and slides as one, only the fingers move by themselves
+// an arm turns at its elbow and slides as one, only the fingers move by themselves; song.z may only be used in waves of two
+// eighths, because a bar of four or eight makes it skip by two
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall * .78 || d.y < 0. || d.y > tall * 2.) return;
   vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)), over = normalize(cross(neck, face)); float one = tall / .9, h = d.y / tall, b = song.y * 1.5708;
   if (limb > 0.) { vec3 q = at - bard[2]; float tip = smoothstep(-.02, .04, abs(dot(q, over)) / one) * step(.9, limb) * smoothstep(.13, .08, length(q) / one);
-    at += cross(face, at - bard[6]) * .085 * cos(song.z * 1.5708) * limb * song.x; at += over * one * .009 * sin(song.z * 3.14159 + dot(q, neck) / one * 60.) * tip * song.x; }
+    at += cross(face, at - bard[6]) * .06 * cos(song.z * 3.14159) * limb * song.x; at += over * one * .009 * sin(song.z * 3.14159 + dot(q, neck) / one * 60.) * tip * song.x; }
   if (limb < 0.) { vec3 q = at - bard[3]; float bar = floor(song.z / 6.), way = smoothstep(0., .36, fract(song.z / 6.)), tip = smoothstep(.02, .05, dot(at - bard[4], face) / one) * smoothstep(-.8, -.95, limb);
-    at -= neck * one * .034 * mix(sin(bar * 2.4 - 2.4), sin(bar * 2.4), way) * limb * song.x; at += face * one * .008 * max(0., sin(song.z * 1.5708 + dot(q, neck) / one * 50.)) * tip * song.x; }
+    at -= neck * one * .034 * mix(sin(bar * 2.4 - 2.4), sin(bar * 2.4), way) * limb * song.x; at += face * one * .008 * max(0., sin(song.z * 3.14159 + dot(q, neck) / one * 50.)) * tip * song.x; }
   at += (side * sin(b) * .028 * h * h + face * .02 * (.5 - .5 * cos(b * 4.)) * smoothstep(.75, 1.05, h)) * song.x; }
 // a sleeper's head rises and sinks with its breath, and comes up when it wakes: foot, top, cheek, both eyes, the edge of a lid
 void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
