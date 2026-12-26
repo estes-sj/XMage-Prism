@@ -492,7 +492,7 @@ piece('winterhold-28', 'The Piper Stayed Behind on the Pass', 'the others went d
   E='f#5:8 | d#5:8 | f#5:4 d#5:4 | e5:8 | f#5:8 | g#5:4 f#5:4 | e5:8 | f#5:8',
   i='B5 B5 A B5', a='B B B A B E/B A B', b='B A/E B A B A/B B/A B', c='B/A E B E/A B/A E A B', z='B A B B5',
   bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 6:1', low='arp cspic 42-61 r1 | 0:0 1:0 2:1 3:0 4:0 5:1 6:2 7:1', hp='arp concert 47-75 r6 | 0:0 2:2 4:3 6:4 | 0:0 3:3 6:2',
-  far='kit sub 0:.2 | - | war 0:.3 6:.2 | -', call='kit war 0:.7 3:.4 6:.5 ; rope 2:.3 4:.4 5:.3 7:.4 | war 0:.8 3:.5 4:.4 6:.6 ; rope 2:.4 3:.3 4:.5 5:.4 6:.5 7:.6',
+  far='kit sub 0:.1 | - | war 0:.2 6:.14 | -', call='kit war 0:.7 3:.4 6:.5 ; rope 2:.3 4:.4 5:.3 7:.4 | war 0:.8 3:.5 4:.4 6:.6 ; rope 2:.4 3:.3 4:.5 5:.4 6:.5 7:.6',
   k='kit war 0:1 3:.6 6:.7 ; rope 2:.35 3:.2 4:.5 6:.3 7:.4 | war 0:1 3:.6 ; tenors 5:.4 6:.5 7:.5 ; rope 2:.35 4:.5 6:.4', k2='kit war 0:1 3:.7 6:.9 ; sub 0:.6 ; tenors 1:.3 2:.5 4:.5 7:.5 ; rope 2:.45 3:.3 4:.6 5:.3 6:.4 7:.5 | war 0:1 3:.7 4:.5 6:.9 ; sub 0:.6 ; tenors 1:.3 2:.5 5:.5 7:.6 ; rope 2:.45 4:.6 5:.4 6:.5 7:.6',
   f='kit war 0:1 2:.7 4:.9 6:1 7:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; sub 0:.6',
   form='''

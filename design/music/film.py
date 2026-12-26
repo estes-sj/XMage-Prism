@@ -49,7 +49,7 @@ band.UNPITCHED.update(('war', 'tenors', 'clack', 'sub', 'crash', 'tamtam', 'scra
 band.STAGE.update(war=(0, 2., .5), tenors=(0, 1.2, .5), clack=(0, 1., .45), sub=(0, 2., .1), crash=(.2, .5, .6), tamtam=(-.2, 1., .6), scrape=(.4, .5, .9), thunder=(0, 1.2, .4), dread=(-.2, .8, .6), toll=(-.25, .8, .8),
                   tstac=(.12, 1., .4), blare=(.3, .8, .6), bray=(.26, 1.1, .5), ground=(.05, .6, .35),
                   women=(0, .8, .8), men=(0, .95, .7), maids=(0, .8, .95), monks=(0, .95, .85), chanter=(.12, .5, .75), bag=(.05, .42, .6))
-band.EQ.update(chanter=lambda f: under(f, 300) + bell(f, 3200, -6, 1) - np.maximum(0, np.log2(f / 5000)) * 5, bag=lambda f: under(f, 70) + bell(f, 2500, -4, 1.2) - np.maximum(0, np.log2(f / 3000)) * 6)
+band.EQ.update(chanter=lambda f: under(f, 300) + bell(f, 2300, -9, 1.3) - np.maximum(0, np.log2(f / 3500)) * 11, bag=lambda f: under(f, 70) + bell(f, 2500, -4, 1.2) - np.maximum(0, np.log2(f / 3000)) * 6)
 band.EQ.update({w: lambda f: under(f, 170) + bell(f, 3200, -3, 1) for w in ('women', 'maids')}, **{m: lambda f: under(f, 80) + bell(f, 300, -2, .8) + bell(f, 3000, -2, 1) for m in ('men', 'monks')})
 # desks of a section: how many, how far apart on the stage, how many seconds apart
 DESKS = dict(violins=(3, .62, .02), viola=(3, .5, .02), cello=(3, .45, .018), deep=(2, .25, .012), ground=(2, .3, .012), vtrem=(3, .6, .02), atrem=(3, .5, .02), btrem=(2, .3, .015), trem=(3, .45, .02),

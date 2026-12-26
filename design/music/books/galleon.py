@@ -508,3 +508,27 @@ piece('galleon-25', 'Last Lantern on the Jetty', 'someone’s mother lit it, and
   B+2 : ~violins+horn-1 / hp gt k2 / bass pad=wide ans=bassoon:46-58
   A : ~fiddle / gt bl k / bass sea dyn=.8
   A : ~pipes / gt / sea dyn=.6''', end='gut', roll=.13)
+
+piece('galleon-26', 'Haul, and the Moon Hauls Back', 'one calls, the deck answers; nobody asks what is on the other end of the rope',
+  film=True, speed=.19, size=6, beat=3, cut=2, key='D dorian', lilt=(0, .04), hall=(2., 1.), orn=.25, sway=.03, slow=1.4, air=1.5,
+  A='d4:2 e4 f4:2 g4 | a4:3 a4:3 | d5:2 c5 a4:2 g4 | a4:6 | c5:2 d5 c5:2 a4 | g4:3 e4:3 | f4:2 e4 c4:2 e4 | d4:6',
+  B='f5:3 e5:2 d5 | c5:3 a4:3 | d5:3 c5:2 a4 | g4:6 | a4:3 b4:2 c5 | d5:3 a4:3 | g4:2 f4 e4:2 c4 | d4:6',
+  C='d5 e5 d5 a4 b4 a4 | f4 g4 a4 d5:2 a4 | c5 d5 c5 g4 a4 g4 | e4 f4 g4 c5:2 g4 | d5 e5 f5 e5 d5 c5 | a4 b4 c5 d5:2 a4 | f4 a4 d5 e4 g4 c5 | d5:3 d4:3',
+  i='D5 D5 C D5', a='Dm Dm/F Dm Am F C Dm/C Dm', b='Dm/C F Dm/F C Am/G Dm C Dm', c='Dm Dm C C Dm Am/Dm Dm/C Dm', z='Dm C D5 D5',
+  bas='arp bspic 28-43 r1 | 0:0 3:1 5:0 | 0:0 3:0', low='arp cspic 45-62 r1 | 0:0 2:1 3:2 5:1', pl='arp pizz 45-64 r2 | 0:0 2:2 3:1 5:2',
+  far='kit giant 0:.5 3:.3 | giant 0:.5 ; sticks 3:.3 5:.2', k='kit giant 0:1 3:.6 ; clap 3:.6 ; sticks 2:.3 5:.35 | giant 0:1 2:.4 3:.6 ; clap 3:.6 ; sticks 5:.4', k2='kit war 0:1 3:.8 5:.4 ; giant 2:.4 ; clap 3:.8 ; sticks 1:.3 2:.4 4:.3 5:.45 ; tamb 3:.4 | war 0:1 2:.5 3:.8 ; sub 0:.5 ; clap 3:.8 ; sticks 1:.3 4:.4 5:.45 ; tamb 3:.4 5:.3',
+  f='kit war 0:1 2:.7 3:.9 5:1 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.9 5:1 ; clap 3:.8',
+  form='''
+  i : - / far / drone=ground:d2 sea wind dyn=.4>.6
+  A : fiddle>~men-1 / far / drone=ground:d2 sea tempo=.85 dyn=.7 every=2
+  A : fiddle>~men-1 / k bas / dyn=.8>.95 every=2 fill=f
+  B : ~men-1 / k bas pl / bass=bass:0,3 dyn=.9>1
+  C : fiddle / k bas pl / bass=bass:0,3 dyn=.95>1.05 fill=f
+  A : fiddle+recorder>~men-1+~cello-1 / k2 bas low / pad=low dyn=1.05>1.15 every=2 fill=f rit=.3 hold=3
+  B : ~maids>~cello-1 / - / sea wind pad=hum tempo=.62 dyn=.45>.6
+  i : - / k bas / drone=ground:d2 dyn=.6>1 swell=thunder
+  C : fiddle+recorder / k2 bas low / bass=bass:0,3 dyn=1.05>1.15
+  B+2 : ~men-1+~women / k2 bas low / bass=bass:0,3 pad=low dyn=1.1>1.2 fill=f
+  A+2 : fiddle+~viola>~men-1+~women / k2 bas low / bass=bass:0,3 pad=low+choir dyn=1.2>1.3 every=2 fill=f
+  C+2 : fiddle+recorder / k2 bas low / bass=bass:0,3 pad=low dyn=1.25>1.35 fill=f rit=.35
+  z+2 : - / far / drone=ground:e2 sea pad=hum dyn=.5>.3 tempo=.8''', end='war: ground:e2 men:e3,b3 fiddle:e4,b4', roll=.03)

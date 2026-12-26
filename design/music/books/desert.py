@@ -441,3 +441,26 @@ piece('desert-25', 'Everyone at the Well Is a Cousin', 'the bucket comes up with
   B+3 : violins+recorder / l mb pz k2 / bass=bass:0,3 pad=low
   A+3 : fiddle+recorder+clarinet-1 / l kb k2 / bass=bass:0,3
   A : fiddle / l k / dyn=.8''', end='lute', roll=.02)
+
+piece('desert-26', 'The Dune That Sings at Dusk', 'the sand lets go of the day all at once; the camels have heard it before and do not look up',
+  film=True, speed=.18, size=8, beat=2, key='A hijaz', lilt=(0, .06), hall=(2.4, .9), orn=.35, sway=.03, slow=1.6, air=2.,
+  A='a4:2 bb4 c#5 d5:2 c#5 bb4 | c#5:3 bb4 a4:4 | d5:2 e5 f5 e5:2 d5 c#5 | d5:6 c#5 bb4 | c#5:2 d5 e5 f5:2 e5 d5 | c#5:3 d5 bb4:4 | a4:2 bb4 c#5 bb4:2 a4 g4 | a4:8',
+  B='e5:6 f5:2 | e5:4 d5:4 | c#5:4 d5:2 e5:2 | d5:8 | g5:4 f5:4 | e5:4 c#5:4 | d5:2 c#5:2 bb4:4 | a4:8',
+  i='A5 A5 Bb A5', a='A A Dm Dm A A/Gm A/Gm A', b='A A/Dm A Dm Gm/Dm A Gm A', z='A Bb A5 A5',
+  bas='arp bass 33-50 r2 | 0:0 3:0 6:1 | 0:0 3:2 4:0 6:1', gu='arp gut 52-72 r3 | 0:0 1:1 2:2 3:1 4:3 6:2 | 0:0 2:2 3:1 4:3 5:2 6:1', low='arp cspic 45-62 r1 | 0:0 3:1 4:0 6:2 7:1',
+  far='kit frame 0:.5 | frame 0:.5 6:.3', k='kit frame 0:1 4:.5 ; rim 3:.5 6:.55 7:.3 ; tamb 2:.2 6:.25 | frame 0:1 4:.5 5:.3 ; rim 1:.25 3:.5 6:.55 ; tamb 2:.2 6:.25',
+  k2='kit war 0:.9 4:.6 ; frame 0:.6 3:.4 6:.5 ; rim 1:.35 3:.6 5:.35 6:.6 7:.45 ; clap 4:.4 ; tamb 2:.3 6:.35 | war 0:.9 3:.5 4:.6 ; sub 0:.5 ; frame 0:.6 6:.5 7:.4 ; rim 1:.35 2:.3 3:.6 6:.6 7:.45 ; clap 4:.4 6:.3 ; tamb 2:.3 6:.35',
+  f='kit war 0:.9 3:.7 6:.9 ; frame 0:.6 1:.4 2:.5 3:.7 4:.6 5:.7 6:.9 7:.9 ; rim 1:.5 2:.5 4:.6 5:.6 7:.8',
+  form='''
+  i : - / far / drone=ground:a1 wind dyn=.4>.6
+  A : lead / - / drone=ground:a1 wind tempo=.78 dyn=.7
+  A : lead / k bas / dyn=.8>.95 fill=f
+  B : ~women / k bas gu / dyn=.85>1
+  A : lead+tenor / k bas gu / pad=soft dyn=.95>1.05 fill=f
+  B : ~women+~viola / k2 bas low / pad=low dyn=1.05>1.15 fill=f rit=.35 hold=3
+  B : ~low_rec / far / drone=ground:a1 pad=hum tempo=.72 dyn=.45>.6 orn=.1
+  i : - / k bas / drone=ground:a1 dyn=.6>1 fill=f
+  A : lead+fiddle / k2 bas low gu / pad=low dyn=1.05>1.15 fill=f
+  B : ~women+~men-1+~violins / k2 bas low gu / pad=low+choir dyn=1.15>1.3 fill=f
+  A : lead+fiddle / k2 bas low gu / pad=low dyn=1.2>1.3 fill=f rit=.4
+  z : - / far / drone=ground:a1 wind pad=hum dyn=.5>.3 tempo=.8''', end='war: ground:a1 lead:a4 maids:a4,e5 men:a3,e4', roll=.05)

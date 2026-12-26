@@ -85,6 +85,7 @@ with thanks:
   Poly Haven (https://polyhaven.com): models and textures in the rooms
   Versilian Community Sample Library, by Versilian Studios and its contributors
     (https://github.com/sgossner/VCSL): lute, harp, harpsichord, piano, organ, recorders, bells and drums
+  Bagpipe Chanter, nine notes by IowaSpaceWizard (https://freesound.org/people/IowaSpaceWizard/sounds/527268)
   VSCO 2 Community Edition, by Versilian Studios
     (https://github.com/sgossner/VSCO-2-CE): strings, woodwinds, brass and big drums
 
