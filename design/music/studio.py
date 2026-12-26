@@ -14,11 +14,13 @@ A piece: piece('grove-5', 'Title', 'what it is about', speed=seconds of an eight
            with=C@cello-1 (another tune against it)  gliss=concert  swell  sea  wind  orn=.4  dyn=.8  every=4  fill=k2  drone=d2
            dyn=.4>1.1 grows or fades through the part  tempo=1.2 a faster part  rit=.3 its last bar broadens by a third
            hold=3 the band waits three eighths' worth of time after it
+  film=True              the big stage of film.py: sections, deep drums (war tenors clack sub), a deep hall
   end='vibes'            who rings the last chord, or the chord of a whole band: end='kettle:d2 horn:d3,a3 harp:d2,a2,f4'
 """
 import collections, importlib, re, sys
 import numpy as np
 import band
+import film
 from band import SR, rng
 from rooms import LOWER, Room
 from tunes import chords, lifted, low, pitch, tune
@@ -30,7 +32,9 @@ PADS = dict(low=LOWER, high=(('violins', 64, 76), ('viola', 57, 67), ('deep', 31
             reeds=(('clarinet', 57, 68), ('bassoon', 45, 57)), soft=(('viola', 55, 66), ('cello', 45, 56)))
 # decibels against the tune, for the whole of a layer
 LEVEL = dict(lead=0, end=-13, more=-5, second=-7.5, answer=-7.5, arp=-9, riff=-7, stab=-11, hand=-8.5, kit=-9.5, pad=-12, bass=-8, drone=-12)
-STEPS = dict(major=(0, 2, 4, 5, 7, 9, 11), minor=(0, 2, 3, 5, 7, 8, 10), dorian=(0, 2, 3, 5, 7, 9, 10), phrygian=(0, 1, 3, 5, 7, 8, 10), lydian=(0, 2, 4, 6, 7, 9, 11), mixo=(0, 2, 4, 5, 7, 9, 10), harm=(0, 2, 3, 5, 7, 8, 11), hijaz=(0, 1, 4, 5, 7, 8, 10))
+# on the big stage the drums and the low end stand beside the tune
+BIG = {**LEVEL, 'kit': -5.5, 'bass': -6, 'stab': -8.5, 'drone': -10}
+STEPS = dict(major=(0, 2, 4, 5, 7, 9, 11), minor=(0, 2, 3, 5, 7, 8, 10), dorian=(0, 2, 3, 5, 7, 9, 10), phrygian=(0, 1, 3, 5, 7, 8, 10), lydian=(0, 2, 4, 6, 7, 9, 11), mixo=(0, 2, 4, 5, 7, 9, 10), harm=(0, 2, 3, 5, 7, 8, 11), hijaz=(0, 1, 4, 5, 7, 8, 10), ukrainian=(0, 2, 3, 6, 7, 9, 10))
 
 
 def piece(name, title, about, **score):
@@ -38,7 +42,7 @@ def piece(name, title, about, **score):
 
 
 class Studio(Room):
-    part_, role = 0, 'fx'
+    part_, role, big = 0, 'fx', False
     pace = None
 
     def time(self, at):
@@ -52,6 +56,13 @@ class Studio(Room):
     def add(self, who, at, midi, long, vel, loose=.007, **extra):
         super().add(who, at, midi, long, vel, loose, **extra)
         self.tags.append((self.part_, self.role, who, len(self.parts[who]) - 1))
+
+    def finish(self, name, seconds, out, **desk):
+        small, band.mix = band.mix, film.mix if self.big else band.mix
+        try:
+            return super().finish(name, seconds, out, **desk)
+        finally:
+            band.mix = small
 
     def riff(self, who, bar, bars, line, vel):
         for b in range(bars):
@@ -122,7 +133,7 @@ def read(name):
     tonic, _, mode = p['key'].partition(' ')
     root = (dict(c=0, d=2, e=4, f=5, g=7, a=9, b=11)[tonic[0].lower()] + {'#': 1, 'b': -1}.get(tonic[1:2], 0)) % 12
     s = Studio(p['speed'], size=size, beat=p['beat'], lilt=p.get('lilt', (0, 0)), sway=p.get('sway', .03), drift=p.get('drift', .009))
-    s.tags, warn = [], []
+    s.tags, warn, s.big = [], [], p.get('film', False)
     s.scale = {(root + n) % 12 for n in STEPS[mode or 'major']}
     cut = p.get('cut', 3 if size in (6, 9) else 2)
     lines = [x.strip() for x in p['form'].strip().split('\n') if x.strip()]
@@ -228,7 +239,7 @@ def read(name):
             for k, m in enumerate(run_):
                 s.add(words['gliss'] or 'concert', (bar + bars) * size - 2.5 + 2.4 * k / len(run_), m, 2.5, .2 + .15 * k / len(run_), loose=.002)
         if 'swell' in words:
-            s.add('cymbal', (bar + bars - 2) * size, 0, 2.3 * size, .5)
+            s.add(words['swell'] or 'cymbal', (bar + bars - 2) * size, 0, 2.3 * size, .5)
         if 'sea' in words:
             for b in range(0, bars, 4):
                 s.add('sea', (bar + b) * size, 0, 5 * size, .5)
@@ -324,7 +335,7 @@ def energy(players, who, midi, long, vel):
     key = (who, midi // 2, round(min(long, 2.), 1), vel > .62)
     if key not in _heard:
         y = players[who].play(midi, min(long, 2.), .65 if vel > .62 else .5)
-        y = np.pad(y, (0, 2048))
+        y = np.pad(y.mean(1) * 1.41 if y.ndim == 2 else y, (0, 2048))
         if who in band.EQ:
             y = band.shape(y, band.EQ[who])
         y = band.shape(y, lambda f: 4 / (1 + (1500 / f) ** 4) - 10 * np.log10(1 + (110 / f) ** 4))
@@ -360,7 +371,7 @@ def even(s, plan, own):
         last = n == len(plan) - 1
         dyn *= 1 if n in sung or last else 1.7
         seconds = s.time((bar + bars) * size) - s.time(bar * size)
-        want = 10 ** (LEVEL[role.split()[0]] / 10) * (.05 * dyn) ** 2
+        want = 10 ** ((BIG if s.big else LEVEL)[role.split()[0]] / 10) * (.05 * dyn) ** 2
         if role in ('lead', 'more', 'second', 'answer'):
             # a tune with rests is not made louder for them
             seconds *= min(1., sum(s.parts[w][k][2] for w, k in notes) / seconds)
@@ -370,7 +381,7 @@ def even(s, plan, own):
         gain = float(np.clip(np.sqrt(want * seconds / (sum_ + 1e-12)), .08, 9))
         for who, k in notes:
             t, midi, long, vel, extra = s.parts[who][k]
-            s.parts[who][k] = (t, midi, long, vel, {**extra, 'gain': gain * grown(n, t) * extra.get('gain', 1.)})
+            s.parts[who][k] = (t, midi, long, vel, {**extra, 'gain': gain * grown(n, t) * extra.get('gain', 1.), **(dict(push=.55 + .5 * grown(n, t) * sum(plan[n][2]) / len(plan[n][2])) if s.big else {})})
 
 
 def length(s, bars):
@@ -421,4 +432,6 @@ if __name__ == '__main__':
             made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=-18. if name.startswith('bard') else -20., air=p.get('air', 1.5), stage=p.get('stage', {}))
             sound, stems = made
             level = [20 * np.log10(np.sqrt((sound[i:i + SR] ** 2).mean()) + 1e-6) for i in range(0, len(sound) - 7 * SR, SR)]
+            if s.big:
+                print(name, film.balance(sound))
             print(f'{name:13s} {len(sound) / SR:.0f} s, {band.loudness(sound):.1f} LUFS, peak {np.abs(sound).max():.2f}, a second is {min(level[2:]):.0f} to {max(level):.0f} dB, jumps up to {max(np.diff(level[2:])):.0f}, clashes {len(clashes(s))}', '; last seconds', *(f'{20 * np.log10(np.sqrt((sound[len(sound) - (k + 1) * SR:len(sound) - k * SR] ** 2).mean()) + 1e-6):.0f}' for k in (4, 3, 2, 1, 0)), flush=True)
