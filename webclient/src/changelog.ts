@@ -37,6 +37,7 @@ export const CHANGES: Version[] = [
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
       feature('On a phone, a held card stays open: scroll its text to the end, and tap to close it. Its power, toughness and counters now stand on top'),
       fix('On a phone, counters, the number of a pile and the hourglass no longer cover power and toughness or the name of a card'),
+      fix('On the 3D table, an untapped land no longer hides under the tapped ones of its pile while you pay'),
     ],
   },
   {
@@ -52,7 +53,6 @@ export const CHANGES: Version[] = [
       fix('On a tablet the buttons over the table are no longer cut off at the top'),
       fix('In Settings the percent of each volume stands beside its slider again'),
       fix('On the 3D table, the camera no longer gets stuck when a card you hold goes away or the browser takes a touch back'),
-      fix('On the 3D table, an untapped land no longer hides under the tapped ones of its pile while you pay'),
       feature('A top card played revealed (Oracle of Mul Daya, Courser of Kruphix) lies face up on the library, and you play it from there'),
     ],
   },
