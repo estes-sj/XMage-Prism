@@ -26,5 +26,5 @@ from notes on recorded instruments, all CC0 1.0:
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
 `ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a song changes its tempo,
 meter or length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.
-The files are not in git: players hear those in the `prism-music` bucket (Cloudflare R2, `my-songs.example.org`, the default of `MUSIC_URL`), so a new or changed
+The files are not in git: players hear those in the `prism-music` bucket (Cloudflare R2), at the address in `MUSIC_URL`, so a new or changed
 song must be put there too.
