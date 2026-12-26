@@ -189,5 +189,39 @@ class Choir:
         return out * vel
 
 
+class Pipes(Choir):
+    """Highland bagpipes: nine notes of a chanter (Freesound, IowaSpaceWizard, CC0), a steady tone that the bag never lets go of,
+    so a tune has no gaps and repeats a note only through a quick grace note. `drones` adds the three long pipes below."""
+
+    def __init__(self, drones=False):
+        self.home = os.environ.get('PIPES', os.environ.get('MUSIC', '/m').split(':')[0] + '/songs/pipes')
+        self.rng, self.held, self.drones = np.random.default_rng(3), {}, drones
+        self.notes = dict(Low_G=68.48, Low_A=70.77, B=72.8, C=74.69, D=75.93, E=77.94, F=79.63, High_G=80.92, High_A=82.91)
+
+    def reed(self, midi, n):
+        name = min(self.notes, key=lambda k: abs(self.notes[k] - midi))
+        y, mid = self.tone(f'raw/Bagpipe_Chanter_{name}.wav', .2, 3.6)
+        step = 2 ** ((midi - mid) / 12)
+        return self.hold(np.interp(np.arange(0, len(y) - 2, step), np.arange(len(y)), y).astype(np.float32), n, 440 * 2 ** ((midi - 69) / 12))
+
+    def play(self, midi, seconds, vel, **_):
+        if self.drones:
+            n = int((seconds + .5) * SR)
+            y = sum(self.reed(midi + up + off, n) * g for up, off, g in ((0, 0, 1.), (12, .03, .6), (12, -.04, .6)))
+            up, down = int(.5 * SR), int(.5 * SR)
+        else:
+            assert 67 < midi < 85, ('not on the pipes', midi)
+            n = int((seconds / .92 + .03) * SR)
+            y = self.reed(midi, n)
+            k = int(.028 * SR)
+            if n > 6 * k:
+                y[:k] = self.reed(min(82, midi + (5 if midi < 78 else 2)), k) * .8
+            up, down = int(.006 * SR), int(.025 * SR)
+        up, down = min(up, n // 2), min(down, n // 2)
+        y[:up] *= np.linspace(0, 1, up)
+        y[-down:] *= np.linspace(1, 0, down)
+        return y * vel
+
+
 if __name__ == '__main__':
     dict(fetch=fetch, index=index)[sys.argv[1]](sys.argv[2])

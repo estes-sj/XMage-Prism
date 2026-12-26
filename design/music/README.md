@@ -22,6 +22,7 @@ in `webclient/public/info/licenses.txt` and on the terms page.
 | `books/`, pieces from 26 on | Written as scores, not from one mold: each has a form of its own, parts that change speed (`tempo`, `rit`, `hold`), grow and fade (`dyn=.5>1`), and a last chord for the whole band. They take the place of the plainest pieces |
 | `film.py` | The big stage, for pieces with `film=True`: sections of several desks, a tone that opens as a part grows, a crew of deep drums, a deeper hall. It needs `python fetch.py film` in the folder of `rooms`, then `python index.py /more` |
 | `voices.py` | The choir (`women`, `men`, and `maids`, `monks` on a closed vowel), for pieces with `film=True`: every note is sung by up to ten people of VocalSet. `python voices.py fetch <dir>` and `python voices.py index <dir>`, with `VOICES=<dir>` |
+| `voices.py`, `Pipes` | Highland bagpipes (`chanter` from G#4 to B5, `bag` for the drones) from nine CC0 notes by IowaSpaceWizard on Freesound (527268 to 527278, found through Openverse), as mono WAV files in `PIPES=<dir>/raw` |
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |

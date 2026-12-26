@@ -5,5 +5,6 @@ services:
     environment:
       PAINTING_URL: "http://hd-paintings:19098"
       MUSIC_URL: "${MUSIC_URL:-}"
+      BOT_KEYS: "${DEV_BOT_KEYS:-}"   # keys for this stack only, never one of BOT_KEYS
     volumes:
       - "${ARENAS:?the folder with the room pictures}:/opt/xmage/web/arenas:ro"

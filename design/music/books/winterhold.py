@@ -483,3 +483,27 @@ piece('winterhold-27', 'An Oath over the Long Fire', 'the drums start outside in
   D : ~maids+~clarinet-1 / hp / pad=soft+hum tempo=.7 dyn=.5>.7 orn=0 swell=thunder rit=.3
   A+2 : ~men-1+~cello-1+~violins+~bone-1 / low mid deepr k2 hits / bass=tuba pad=low with=E@~viola+~women dyn=1.05>1.3 fill=f rit=.35
   z+2 : - / far hp / drone=ground:e2 wind dyn=.6>.35 tempo=.8''', end='war: sub: ground:e2 cello:b2 horn:b3 viola:e4 men:e3,b3 women:e4,b4 concert:e2,b2,e3,b3,e4', roll=.05)
+
+piece('winterhold-28', 'The Piper Stayed Behind on the Pass', 'the others went down with the wounded; he said he would follow when the tune was finished',
+  film=True, speed=.2, size=8, beat=2, key='B mixo', hall=(3., .9), orn=0, sway=.02, slow=1.6, air=1.,
+  A='b4:4 c#5:2 d#5:2 | f#5:6 e5:2 | d#5:3 c#5 b4:4 | a4:8 | b4:4 d#5:2 f#5:2 | g#5:4 f#5:4 | e5:3 d#5 c#5:4 | b4:8',
+  B='b4:2 b4 d#5 f#5:2 f#5 g#5 | a5:2 g#5 f#5 e5:2 d#5 c#5 | d#5:2 d#5 e5 f#5:2 d#5 b4 | c#5:2 a4 c#5 e5:4 | b4:2 b4 d#5 f#5:2 f#5 g#5 | a5:2 f#5 a5 b5:2 a5 g#5 | f#5:2 e5 d#5 c#5:2 a4 c#5 | b4:8',
+  C='b4:4 a4:4 | g#4:4 e4:4 | f#4:4 d#4:4 | e4:6 c#4:2 | b4:4 a4:4 | g#4:4 b4:4 | c#5:4 a4:4 | b4:8',
+  E='f#5:8 | d#5:8 | f#5:4 d#5:4 | e5:8 | f#5:8 | g#5:4 f#5:4 | e5:8 | f#5:8',
+  i='B5 B5 A B5', a='B B B A B E/B A B', b='B A/E B A B A/B B/A B', c='B/A E B E/A B/A E A B', z='B A B B5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 6:1', low='arp cspic 42-61 r1 | 0:0 1:0 2:1 3:0 4:0 5:1 6:2 7:1', hp='arp concert 47-75 r6 | 0:0 2:2 4:3 6:4 | 0:0 3:3 6:2',
+  far='kit sub 0:.2 | - | war 0:.3 6:.2 | -', call='kit war 0:.7 3:.4 6:.5 ; rope 2:.3 4:.4 5:.3 7:.4 | war 0:.8 3:.5 4:.4 6:.6 ; rope 2:.4 3:.3 4:.5 5:.4 6:.5 7:.6',
+  k='kit war 0:1 3:.6 6:.7 ; rope 2:.35 3:.2 4:.5 6:.3 7:.4 | war 0:1 3:.6 ; tenors 5:.4 6:.5 7:.5 ; rope 2:.35 4:.5 6:.4', k2='kit war 0:1 3:.7 6:.9 ; sub 0:.6 ; tenors 1:.3 2:.5 4:.5 7:.5 ; rope 2:.45 3:.3 4:.6 5:.3 6:.4 7:.5 | war 0:1 3:.7 4:.5 6:.9 ; sub 0:.6 ; tenors 1:.3 2:.5 5:.5 7:.6 ; rope 2:.45 4:.6 5:.4 6:.5 7:.6',
+  f='kit war 0:1 2:.7 4:.9 6:1 7:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; sub 0:.6',
+  form='''
+  i : - / far / drone=bag:b2 wind dyn=.4>.6 tempo=.8
+  A : chanter / far / drone=bag:b2 wind tempo=.72 dyn=.7
+  A : chanter / far hp / drone=bag:b2 pad=hum tempo=.78 dyn=.75>.85 rit=.2
+  C : ~men-1 / bas k / bass=bass:0,4 dyn=.8>.95 fill=f
+  B : chanter / bas k / drone=bag:b2 bass=bass:0,4 dyn=.9>1
+  B : chanter / bas low k2 / drone=bag:b2 pad=low bass=bass:0,4 dyn=1>1.1 fill=f rit=.3 hold=2
+  C : ~maids>~viola / hp / pad=hum tempo=.72 dyn=.45>.6
+  i : - / call bas / drone=bag:b2 dyn=.6>1. swell=thunder
+  B : chanter+~viola-1 / bas low k2 / drone=bag:b2 pad=low bass=bass:0,4 dyn=1.05>1.15 fill=f
+  A : chanter+~cello-1 / bas low k2 / drone=bag:b2 pad=low+choir with=E@~women+~viola tempo=.88 dyn=1.15>1.3 rit=.4
+  z : - / far / drone=bag:b2 wind dyn=.55>.3 tempo=.8''', end='sub: ground:b1 men:b2,f#3 maids:d#4,f#4,b4', roll=.05)
