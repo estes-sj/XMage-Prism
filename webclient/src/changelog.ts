@@ -34,6 +34,7 @@ export const CHANGES: Version[] = [
     items: [
       feature('High detail, a new choice in Settings and in the first-time setup, for computers with a good graphics card: the page tests yours and recommends one'),
       feature('Eighteen rooms to play in, such as a tavern, a dragon’s hoard, a moonlit shrine and the deck of a pirate ship. In 3D you can look around in them, and they react to the game: the crowd in the colosseum roars after a great hit, and buds open in the grove when life is gained'),
+      feature('In 3D, polished floors and still water mirror the room, metal shines, lanterns glow in the mist and grass moves in the wind. The page finds out by itself how much of this your computer shows smoothly'),
       feature('The host picks the room for the whole table, or leaves it to chance, so everybody sits in the same one'),
       feature('On the High detail 3D table your hand is one large fan, creatures meet in the middle in a fight, and piles have signs you can read'),
       feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
