@@ -24,7 +24,7 @@ piece('shrine-2', 'Lantern Seller’s Shortcut', 'over the bridge, behind the te
   B='e5:3 g5 a5:4 | b5:2 a5 g5 e5:4 | d5:3 e5 g5:4 | e5 d5 b4 d5 a4:4 | e5:3 g5 a5:2 b5:2 | d6:2 b5:2 a5:4 | g5 e5 d5 b4 d5 e5 g5 b4 | a4:6 -:2',
   a='Am G Am Em Am Em G Am', b='Am Em G Am Am G G/Em Am', i='Am G Em Am',
   pz='arp vpizz 57-76 r1 | 0:0 3:1 4:2 6:1 | 0:0 2:1 5:2 6:1', kt='arp zither 45-69 r2 | 0:0 1:2 3:3 4:1 6:2 | 0:0 2:2 3:3 5:2 7:1', kb='arp kalimba 60-81 r2 | 1:1 3:3 5:2 7:4 | 1:2 2:3 5:4 6:2', bs='arp bspic 33-48 r1 | 0:0 4:1 | 0:0 3:0 6:1',
-  k='kit block 0:.4 2:.2 3:.3 6:.35 ; tap 4:.35', k2='kit frame 0:.8 3:.4 4:.6 ; block 0:.4 2:.25 3:.3 6:.4 7:.25 ; stick 2:.3 6:.4 ; shake 1:.2 3:.2 5:.25 7:.2', f='kit rim 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.9 4:.8',
+  k='kit block 0:.4 2:.2 3:.3 6:.35 ; tap 4:.35', k2='kit frame 0:.8 3:.4 4:.6 ; block 0:.4 2:.25 3:.3 6:.4 7:.25 ; sticks 2:.3 6:.4 ; shake 1:.2 3:.2 5:.25 7:.2', f='kit rim 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.9 4:.8',
   form='''
   i : - / kt k / dyn=.65
   A : recorder / kt k / 
@@ -174,7 +174,7 @@ piece('shrine-10', 'Procession of the Umbrella Ghosts', 'one leg each, one eye e
   B='c5:3 d5 eb5:4 | g5:3 eb5 d5:4 | ab5:3 g5 eb5:2 c5:2 | d5:8 | f5:3 eb5 c5:4 | ab4:3 c5 eb5:4 | d5:2 c5:2 ab4:2 f4:2 | g4:8',
   a='Gm Cm Cm Gm Ab Ab Fm Gm', b='Cm Eb Ab Gm Fm Ab Fm Gm', i='Gm Ab Fm Gm',
   bn='arp gstac 31-50 r1 | 0:0 4:1 | 0:0 3:1 4:2', kt='arp zither 55-77 r2 | 2:1 3:2 6:3 | 2:3 5:2 6:1', wd='arp clarinet 53-68 r1 | 2:1 6:2 7:1 | 2:2 5:1 6:2', ch='arp glock 84-97 r3 | - | - | - | 4:1 5:2 6:3',
-  k='kit slot 0:.25 4:.25 ; block 2:.2 6:.25 7:.13', k2='kit frame 0:.65 4:.5 ; slot 0:.25 4:.25 ; stick 2:.3 6:.35 7:.2 ; shake 1:.15 3:.15 5:.15 7:.2 ; triangle 2:.12',
+  k='kit slot 0:.25 4:.25 ; block 2:.2 6:.25 7:.13', k2='kit frame 0:.65 4:.5 ; slot 0:.25 4:.25 ; sticks 2:.3 6:.35 7:.2 ; shake 1:.15 3:.15 5:.15 7:.2 ; triangle 2:.12',
   form='''
   i : - / bn k / dyn=.6
   A : bassoon / bn k / 
@@ -233,7 +233,7 @@ piece('shrine-13', 'Umbrella Repair, While You Wait, in the Rain', 'he has never
   B='f#5:2 a5 b5 c#6:2 a5:2 | b5 a5 f#5 e5 f#5:4 | e5:2 f#5 a5 b5:2 e5:2 | c#5:6 -:2 | d5:2 f#5 a5 f#5:2 d5:2 | c#5:2 e5 a5 e5:4 | b4 c#5 e5 f#5 e5 c#5 b4 g#4 | c#5:8',
   a='F#m A/E F#m F#m A/D A/E A/E F#m'.replace('A/D A/E A/E', 'D A/E A/E'), b='F#m Bm E/A F#m D A E C#m', i='F#m A E F#m',
   dr='arp kalimba 61-83 r2 | 0:0 1:2 2:1 3:3 4:2 5:4 6:3 7:1 | 1:1 2:3 4:2 6:4', kt='arp zither 49-71 r2 | 0:0 3:1 4:2 | 0:0 2:1 5:2', pz='arp pizz 42-57 r1 | 0:0 4:1 | 0:0 4:1 6:2', xy='arp xylo 73-91 r1 | - | - | 5:2 6:1 7:3 | -',
-  k='kit block 0:.22 3:.17 6:.2 ; tap 2:.13 4:.17', k2='kit frame 0:.55 4:.4 ; block 0:.22 2:.15 3:.2 6:.25 7:.13 ; shake 0:.2 1:.12 2:.18 3:.12 4:.2 5:.12 6:.2 7:.13 ; stick 2:.2 6:.25',
+  k='kit block 0:.22 3:.17 6:.2 ; tap 2:.13 4:.17', k2='kit frame 0:.55 4:.4 ; block 0:.22 2:.15 3:.2 6:.25 7:.13 ; shake 0:.2 1:.12 2:.18 3:.12 4:.2 5:.12 6:.2 7:.13 ; sticks 2:.2 6:.25',
   form='''
   i : - / dr k / dyn=.6
   A : recorder / dr k / 
@@ -311,7 +311,7 @@ piece('shrine-17', 'The Fan Closes', 'and the whole room leans in to see what wa
   B='e5:3 f5 e5:2 | c5:3 b4 a4:2 | b4:3 c5 e5:2 | f5:6 | e5:3 f5 a5:2 | g5:3 e5 d5:2 | c5:2 b4 a4 f4:2 | e4:6',
   a='Em Em F Em Am Am/F/F F Em', b='Em Am Em F Am Em F Em', i='Em F Dm Em',
   kt='arp zither 52-79 r3 | 0:0 1:1 2:2 3:3 4:4 | 0:0 2:2 3:3 5:1', hp='arp harp 40-76 r5 | 0:0 1:2 2:3 | 0:0 3:3', pz='arp apizz 52-69 r1 | 0:0 4:1 | 2:1 4:2', gl='arp glock 83-98 r4 | - | - | 4:1 | -', fl='arp psaltery 64-86 r3 | - | - | - | 1:4 2:3 3:2 4:1 5:0',
-  k='kit block 0:.15 4:.12 | tap 2:.12', k2='kit frame 0:.4 4:.25 ; block 0:.15 3:.12 ; stick 2:.15 5:.13 ; triangle 4:.07',
+  k='kit block 0:.15 4:.12 | tap 2:.12', k2='kit frame 0:.4 4:.25 ; block 0:.15 3:.12 ; sticks 2:.15 5:.13 ; triangle 4:.07',
   form='''
   i : - / kt k / dyn=.6
   A : flute-1 / kt k / 

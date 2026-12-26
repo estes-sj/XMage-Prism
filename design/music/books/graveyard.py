@@ -185,7 +185,7 @@ piece('graveyard-13', 'Bones, Neatly Folded', 'the sexton is proud of his shelve
   B='g5:3 f5 eb5:2 c5:2 | f5:3 eb5 d5:2 bb4:2 | eb5:3 d5 c5:2 ab4:2 | b4 d5 f5 ab5 g5:4 | g5:3 f5 eb5:2 g5:2 | ab5:3 g5 f5:2 c5:2 | d5 f5 eb5 d5 c5 b4 a4 b4 | c5:6 -:2',
   a='Cm G Cm/G Cm Ab Cm Fm/G Cm', b='Cm Bb Ab G Cm Fm G Cm', i='Cm G Cm G',
   bn='arp xylo 62-86 r1 | 0:0 1:1 3:2 4:3 6:1 7:2 | 0:1 2:2 3:3 5:2 6:0', pz='arp pizz 36-54 r1 | 0:0 2:1 4:0 6:1', of='stab apizz:55-67 vpizz:64-76 | 2:.6 6:.6', cs='arp cspic 40-55 r1 | 0:0 1:0 2:1 4:0 6:2 7:0', bg='arp gstac 38-55 r1 | 0:0 4:1 | 0:0 3:0 4:2 6:1', hs='arp harpsi 52-79 r1 | 0:0 2:1 3:2 4:3 6:2 7:4',
-  k='kit block 0:.4 3:.35 6:.4 ; stick 2:.2'.replace(' ; stick 2:.2', ' ; tap 2:.35 6:.4'), k2='kit block 0:.4 1:.2 3:.4 4:.3 6:.45 7:.25 ; tap 2:.5 6:.55 ; frame 0:.8 4:.6 ; tamb 2:.3 6:.4', k3='kit sticks 0:.5 1:.3 3:.45 4:.4 6:.5 7:.35 ; cajon 0:.8 4:.7 5:.3 ; slap 2:.5 6:.6 ; shake 0:.4 2:.4 4:.4 6:.4', f='kit block 0:.5 1:.4 2:.5 3:.4 4:.5 5:.5 6:.6 7:.5 ; frame 0:.8 6:.8',
+  k='kit block 0:.4 3:.35 6:.4 ; sticks 2:.2'.replace(' ; sticks 2:.2', ' ; tap 2:.35 6:.4'), k2='kit block 0:.4 1:.2 3:.4 4:.3 6:.45 7:.25 ; tap 2:.5 6:.55 ; frame 0:.8 4:.6 ; tamb 2:.3 6:.4', k3='kit sticks 0:.5 1:.3 3:.45 4:.4 6:.5 7:.35 ; cajon 0:.8 4:.7 5:.3 ; slap 2:.5 6:.6 ; shake 0:.4 2:.4 4:.4 6:.4', f='kit block 0:.5 1:.4 2:.5 3:.4 4:.5 5:.5 6:.6 7:.5 ; frame 0:.8 6:.8',
   form='''
   A : xylo-1 / k / dyn=.8
   A : xylo-1+gstac-1 / pz k / fill=f

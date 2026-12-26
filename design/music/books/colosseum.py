@@ -246,7 +246,7 @@ piece('colosseum-13', 'The Trainer Limps, the Song Does Not', 'he beats time on 
   B='e5:4 a5:2 g5:4 | f#5:4 d5:2 a4:4 | c5:4 e5:2 g5:4 | b4:8 -:2 | a5:4 e5:2 c5:4 | d5:4 f#5:2 a5:4 | g5:4 e5:2 b4:4 | a4:8 -:2',
   a='Am G Am/C Am/Em D/Am G D/G Am', b='Am D C G Am D Em/G Am', i='Am G D Am',
   st='arp gstac 40-57 r1 | 0:0 3:1 4:0 6:2 8:1 | 0:0 4:1 6:0 9:2', l='hand lute | 0b 2s.6 4s 6b 8s', hp='arp harp 45-79 r3 | 0:0 1:1 2:2 4:3 6:4 7:3 8:2', br='stab bstac:46-58 hstac:53-65 | - | 6:.7 8:.5',
-  k='kit stick 0:.45 4:.25 6:.4 ; frame 0:.4 6:.3', k2='kit giant 0:.6 6:.45 ; stick 0:.35 4:.3 6:.4 ; rope 2:.3 3:.2 4:.3 8:.4 9:.3 ; tamb 4:.25 8:.35', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 8:.85 9:.85 ; giant 0:.7 6:.7',
+  k='kit sticks 0:.45 4:.25 6:.4 ; frame 0:.4 6:.3', k2='kit giant 0:.6 6:.45 ; sticks 0:.35 4:.3 6:.4 ; rope 2:.3 3:.2 4:.3 8:.4 9:.3 ; tamb 4:.25 8:.35', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 8:.85 9:.85 ; giant 0:.7 6:.7',
   form='''
   i : - / k st / dyn=.65
   A : bassoon / st k / 

@@ -225,7 +225,7 @@ piece('winterhold-15', 'Knitting for a Troll', 'four sleeves; nobody dares to as
   B='d5:2 c5 a4 f4:2 a4:2 | c5:2 bb4 g4 e4:4 | f4:2 a4 c5 f5:2 e5:2 | d5:2 c5 bb4 a4:4 | bb4:2 d5 f5 d5:2 bb4:2 | a4:2 c5 e5 c5:2 a4:2 | g4 bb4 d5 bb4 a4 c#5 e5 c#5 | d5:4 d5:4',
   a='Dm Dm Gm/C C Dm Gm/C Dm/A Dm', b='Dm C F Bb/F Bb Am Gm/A Dm', i='Dm C Bb A',
   l='hand lute | 0b 2s 4f 6s 7s.4', gs='arp gstac 38-55 r1 | 0:0 2:1 4:2 6:1', ps='arp psaltery 62-81 r2 | 1:1 3:2 5:3 7:1 | 1:2 4:3 6:1', bs='arp bstac 43-58 r1 | 2:1 6:2 | 2:2 5:1 6:2',
-  k='kit tap 0:.35 2:.25 4:.35 6:.3 7:.15 ; stick 3:.15', k2='kit frame 0:.75 4:.55 7:.25 ; stick 2:.3 3:.15 6:.35 ; sleigh 2:.2 6:.25 ; clap 2:.2 6:.3', f='kit stick 0:.4 1:.4 2:.5 3:.5 4:.6 5:.5 6:.7 7:.6 ; frame 0:.7 4:.7',
+  k='kit tap 0:.35 2:.25 4:.35 6:.3 7:.15 ; sticks 3:.15', k2='kit frame 0:.75 4:.55 7:.25 ; sticks 2:.3 3:.15 6:.35 ; sleigh 2:.2 6:.25 ; clap 2:.2 6:.3', f='kit sticks 0:.4 1:.4 2:.5 3:.5 4:.6 5:.5 6:.7 7:.6 ; frame 0:.7 4:.7',
   form='''
   i : - / gs k / dyn=.65
   A : bassoon / gs k / 
@@ -284,7 +284,7 @@ piece('winterhold-18', 'The Beard Contest', 'the winner has not been seen since;
   B='e5:2 a5 g5 e5:2 c5:2 | d5:2 g5 f5 d5:2 b4:2 | c5:2 f5 e5 c5:2 a4:2 | b4 c5 d5 b4 g#4:4 | a5:2 a5 g5 e5:2 g5:2 | f5:2 f5 e5 d5:2 f5:2 | e5 d5 c5 b4 a4 c5 b4 g#4 | a4:4 a4:4',
   a='Am Dm/G C Dm/E Am C E Am', b='Am G F E Am Dm Am/E Am', i='Am Dm E Am',
   l='hand lute | 0b 2s 4f 6s', bs='arp bstac 40-57 r1 | 0:0 4:1 | 0:0 4:1 6:2', gs='arp gstac 45-62 r1 | 2:1 6:2 | 2:2 5:1 6:2', ps='arp psaltery 64-86 r2 | - | 4:1 5:2 6:3 7:4 | - | 4:4 5:3 6:2 7:1',
-  k='kit frame 0:.6 4:.5 ; stick 2:.25 6:.3', k2='kit frame 0:.75 3:.25 4:.6 7:.25 ; stick 2:.35 6:.4 ; clap 2:.25 6:.35 ; sleigh 0:.2 2:.15 4:.2 6:.25', f='kit stick 0:.45 1:.4 2:.5 3:.5 4:.6 5:.6 6:.8 ; frame 0:.7 2:.6 4:.7 6:.9 ; clap 6:.4',
+  k='kit frame 0:.6 4:.5 ; sticks 2:.25 6:.3', k2='kit frame 0:.75 3:.25 4:.6 7:.25 ; sticks 2:.35 6:.4 ; clap 2:.25 6:.35 ; sleigh 0:.2 2:.15 4:.2 6:.25', f='kit sticks 0:.45 1:.4 2:.5 3:.5 4:.6 5:.6 6:.8 ; frame 0:.7 2:.6 4:.7 6:.9 ; clap 6:.4',
   form='''
   i : - / bs k / dyn=.7
   A : bassoon-1 / bs k / 

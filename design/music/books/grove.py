@@ -210,7 +210,7 @@ piece('grove-15', 'Mushrooms, in Order of Politeness', 'the red one speaks last 
   B='a5:3 g5 f5:2 c5:2 | d5:3 e5 f5:4 | g5:3 f5 e5:2 bb4:2 | a4:3 c5 f5:4 | d5:3 e5 f5:2 a5:2 | g5:3 e5 c5:4 | b4:2 d5:2 g5:2 f5:2 | e5:6 -:2',
   a='F Bb/F C F F C Gm/C F', b='F Bb C F Bb C G C', i='F Dm Bb C',
   kb='arp kalimba 53-77 r2 | 0:0 1:2 3:1 4:3 6:2 7:4 | 0:0 2:2 3:3 5:1 6:4', gt='hand gut | 0b 2s 4f 6s', oc='arp slit 60-61 r1 | 0:0', bn='arp gstac 41-58 r1 | 0:0 2:1 4:2 | 0:0 3:1 4:0 6:2', mb='arp marimba 53-72 r1 | 1:1 3:2 5:1 7:3 | 1:2 3:1 5:3 7:2',
-  k='kit slit 0:.4 3:.3 6:.35 ; shake 2:.2 6:.2', k2='kit frame 0:.6 4:.4 ; slit 0:.4 3:.35 5:.25 6:.4 ; shake 0:.25 1:.12 2:.25 3:.12 4:.25 5:.12 6:.3 7:.15 ; stick 2:.25 6:.3',
+  k='kit slit 0:.4 3:.3 6:.35 ; shake 2:.2 6:.2', k2='kit frame 0:.6 4:.4 ; slit 0:.4 3:.35 5:.25 6:.4 ; shake 0:.25 1:.12 2:.25 3:.12 4:.25 5:.12 6:.3 7:.15 ; sticks 2:.25 6:.3',
   form='''
   i : - / kb k / dyn=.6
   A : ocarina / kb k / 
@@ -289,7 +289,7 @@ piece('grove-19', 'Acorn Court Is in Session', 'the judge is a squirrel; the evi
   B='d5:2 g5:2 bb5:2 g5:2 | f#5 g5 a5 f#5 d5:4 | c5:2 f5:2 a5:2 f5:2 | e5 f5 g5 e5 c5:4 | eb5:2 g5:2 bb5:2 g5:2 | d5 f5 bb5 f5 d5:4 | c5 e5 g5 e5 c5 d5 e5 g5 | f5:4 f4:4',
   a='Bb Eb/Bb Cm F Bb Gm Eb/F Bb', b='Gm D F C Eb Bb C7 F', i='Bb Gm Eb F',
   l='hand gut | 0b 2s 4f 6s | 0b 2s 3s.4 4f 6s', sl='arp marimba 55-74 r1 | 0:0 2:1 3:2 6:1 7:3', bn='arp gstac 41-56 r1 | 0:0 4:1 | 0:0 2:1 4:0 6:2', vp='arp vpizz 62-81 r1 | 1:1 3:2 5:3 7:1',
-  k='kit slit 0:.35 2:.2 4:.3 6:.25 ; tap 2:.2 6:.25', k2='kit frame 0:.65 4:.45 ; slit 0:.35 1:.15 2:.25 3:.2 4:.35 6:.3 7:.2 ; stick 2:.3 6:.35 ; shake 1:.13 3:.13 5:.13 7:.18', f='kit slit 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.6 4:.6 7:.7',
+  k='kit slit 0:.35 2:.2 4:.3 6:.25 ; tap 2:.2 6:.25', k2='kit frame 0:.65 4:.45 ; slit 0:.35 1:.15 2:.25 3:.2 4:.35 6:.3 7:.2 ; sticks 2:.3 6:.35 ; shake 1:.13 3:.13 5:.13 7:.18', f='kit slit 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.6 4:.6 7:.7',
   form='''
   i : - / bn k / dyn=.65
   A : clarinet / bn k / 

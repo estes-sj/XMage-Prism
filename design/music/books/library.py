@@ -248,7 +248,7 @@ piece('library-16', 'Two Professors, One Armchair', 'they agree on everything ex
   B='a4:3 bb4 c5:4 | d5:3 c5 bb4:4 | g4:3 a4 bb4:4 | c5:3 bb4 a4:4 | d5:3 e5 f5:4 | eb5:3 d5 c5:4 | b4:3 d5 g5:2 f5:2 | e5:6 -:2',
   a='F F Gm Gm Bb F C7 F', b='F Bb Gm F Bb Cm/F7 G7 C7', i='F Dm Gm C7',
   w='stab vpizz:60-72 pizz:48-60 | 2:.5 6:.5 | 2:.5 5:.4 6:.5', pn='hand piano | 0b 2s.7 4f 6s.7 | 0b 2s.7 4f 5s.4 6s.7', cl='arp vibes 57-77 r2 | - | 1:2 3:3 6:1 | - | 2:3 5:2', bs='arp bassoon 38-55 r1 | 0:0 2:1 4:2 6:1',
-  k='kit tap 2:.25 3:.12 6:.28 7:.14', k2='kit stick 0:.3 2:.35 3:.2 4:.3 6:.35 7:.2 ; frame 0:.4 4:.25 ; tap 2:.25 6:.3',
+  k='kit tap 2:.25 3:.12 6:.28 7:.14', k2='kit sticks 0:.3 2:.35 3:.2 4:.3 6:.35 7:.2 ; frame 0:.4 4:.25 ; tap 2:.25 6:.3',
   form='''
   i : - / pn / dyn=.6
   A : clarinet / pn k / with=R@bassoon
@@ -343,7 +343,7 @@ piece('library-21', 'Chess Against the Stairwell', 'its openings are weak but it
   F='-:8 | -:8 | g4:2 d5:2 bb4:2 c5:2 | a4:4 d4:4 | f4:2 ab4:2 c5:2 ab4:2 | eb5:4 c5:4 | ab4:2 b4:2 g4:2 b4:2 | g4:8'.replace('g4:2 d5:2 bb4:2 c5:2 | a4:4 d4:4', 'c5:2 eb5:2 c5:2 d5:2 | b4:4 d5:4'),
   a='Cm G Cm/Ab G Fm Cm Fm/G Cm', b='Cm Bb Ab G Ab Gm/Eb Fm/G Cm', i='Cm Ab Fm G',
   tk='arp piano 36-55 r1 | 0:0 2:1 4:2 6:1', pz='arp apizz 50-67 r1 | 2:1 6:2 | 0:1 4:2', hs='arp harpsi 60-82 r1.5 | 1:1 3:2 5:3 | 1:2 3:3 7:1', vb='arp vibes 55-77 r4 | 0:1 4:3 | 0:2',
-  k='kit block 0:.16 4:.13', k2='kit stick 0:.2 2:.15 4:.2 6:.18 7:.1 ; frame 0:.4 4:.3 ; block 0:.13 4:.13',
+  k='kit block 0:.16 4:.13', k2='kit sticks 0:.2 2:.15 4:.2 6:.18 7:.1 ; frame 0:.4 4:.3 ; block 0:.13 4:.13',
   form='''
   i : - / tk k / dyn=.55
   A : bassoon / tk k / 

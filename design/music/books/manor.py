@@ -301,7 +301,7 @@ piece('manor-19', 'Something Is Playing Billiards', 'click; a long pause; click;
   B='a4:3 b4 c#5:2 e5:2 | d5:3 c#5 b4:4 | g#4:3 a4 b4:2 d5:2 | c#5:3 b4 a4:4 | f#4:3 g#4 a4:2 c#5:2 | b4:3 a4 d5:4 | c#5:2 b4:2 g#4:2 f4:2 | f#4:6 -:2',
   a='F#m A Bm/E C# F#m F#m Bm/C# F#m', b='A Bm E A F#m Bm C# F#m', i='F#m D Bm C#',
   wb='arp pizz 30-47 r1 | 0:0 4:1 | 0:0 4:1 6:2', vb='arp vibes 57-78 r2 | 2:1 6:2 | 2:3 5:2', pn='arp piano 54-73 r1 | 2:1 6:1 | 2:2 5:1 6:3', hs='arp harpsi 62-83 r1 | - | - | - | 4:3 5:2 6:1',
-  k='kit stick 0:.13 2:.18 3:.1 4:.13 6:.2 7:.1 ; block 3:.18', k2='kit stick 0:.18 2:.24 3:.12 4:.18 6:.26 7:.14 ; frame 0:.4 4:.28 ; tap 2:.2 6:.25 ; block 3:.15',
+  k='kit sticks 0:.13 2:.18 3:.1 4:.13 6:.2 7:.1 ; block 3:.18', k2='kit sticks 0:.18 2:.24 3:.12 4:.18 6:.26 7:.14 ; frame 0:.4 4:.28 ; tap 2:.2 6:.25 ; block 3:.15',
   form='''
   i : - / wb k / dyn=.6
   A : mute-1 / wb k / 
