@@ -6,6 +6,9 @@ import { seeded } from '../../components/game/intro/kit'
  */
 type Tune = { file: string; title: string; /** seconds for an eighth */ eighth: number; bars: number; /** eighths in a bar; the bard needs an even number */ size: number; /** eighths between two of the bard's nods */ nod?: number }
 
+/** Where a song is played from: 800 MB of recordings are too much for the repository and the server's image. */
+export const songUrl = (t: Tune) => t.file.replace('/music/', 'https://my-songs.example.org/')
+
 /** The songs of each room. The numbers are those of design/music. */
 export const SONGS: Record<string, Tune[]> = {
   tavern: [

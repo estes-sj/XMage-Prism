@@ -2,7 +2,7 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
-import { songAt, songTitle } from './bard'
+import { songAt, songTitle, songUrl } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
 
@@ -162,7 +162,7 @@ function minstrel() {
     const { file } = song.tune
     if (!had) {
       const now = (had = { file, sound: null as AudioBuffer | null })
-      fetch(file)
+      fetch(songUrl(song.tune))
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => ctx.decodeAudioData(b))
         .then((b) => void (now.sound = b))
