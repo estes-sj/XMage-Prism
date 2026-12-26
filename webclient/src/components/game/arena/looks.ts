@@ -213,12 +213,12 @@ const LOOKS = {
 `,
   ship: `// an airship that drifts through the clouds
     float f = fract(t * .0085 * s.w + r); vec2 p = vec2((u.x - .5) * s.z, .5 - u.y) - vec2(mix(-.5, .5, f) * (s.z + 1.6), .05 * sin(t * .3)); p /= .42; float tilt = .03 * sin(t * .23); p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * p;
-    vec2 e = (p - vec2(0., .32)) / vec2(1.02, .36); float l = length(e), hull = ss(1.02, .98, l), z = sqrt(max(0., 1. - l * l)), rib = .5 + .5 * cos(asin(clamp(e.y / max(.05, sqrt(max(.0, 1. - e.x * e.x))), -1., 1.)) * 9.), hoop = ss(.02, .0, abs(fract(p.x * 3.) - .5) - .47);
-    vec3 b = vec3(1.15, .66, .5) * (.62 + 1.0 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
+    vec2 e = (p - vec2(0., .32)) / vec2(1.02, .36); float l = length(e), hull = ss(1.02, .98, l), z = sqrt(max(0., 1. - l * l)), rib = .5 + .5 * cos(asin(clamp(e.y / max(.05, sqrt(max(.0, 1. - e.x * e.x))), -1., 1.)) * 9.), hoop = ss(.45, .48, abs(fract(p.x * 3.) - .5));
+    vec3 b = vec3(.8, .4, .32) * (.6 + 1.0 * max(0., dot(vec3(e, z), normalize(vec3(.55, .25, .5))))) * (.8 + .2 * rib) + col * .5 * pow(1. - z, 3.) * ss(-.3, .8, e.x); b *= 1. - .35 * hoop; c = b * hull; al = hull;
     vec2 v = vec2(-p.x - .86, abs(p.y - .32)); float fin = ss(.0, .03, v.x) * ss(.36, .33, v.x) * ss(.12 + v.x * .85, .09 + v.x * .85, v.y) * (1. - hull); c += vec3(.62, .2, .18) * fin; al = max(al, fin);
     vec2 g = p - vec2(.05, -.27); float keel = ss(.46, .44, abs(g.x) + .5 * max(0., -g.y)) * ss(.1, .085, abs(g.y)); c = mix(c, vec3(.26, .13, .08) * (1. + ss(-.02, .09, g.y)), keel); al = max(al, keel); float win = ss(.035, .025, abs(fract(g.x * 7.) - .5) * .14) * ss(.03, .02, abs(g.y - .02)) * keel * step(abs(g.x), .38); c += vec3(2.2, 1.2, .4) * win;
     float rope = ss(.012, .0, abs(abs(p.x - .05) - (.36 + .18 * (p.y + .17) / .2))) * step(-.18, p.y) * step(p.y, .06); c = mix(c, vec3(.06, .04, .04), rope * (1. - hull)); al = max(al, rope * .8); vec2 h = p - vec2(-.52, -.27); float prop = ss(.17, .15, abs(h.y)) * ss(.03, .01, abs(h.x)) * (.35 + .3 * sin(t * 31.)); c = mix(c, vec3(.3, .2, .12), prop); al = max(al, prop);
-    float mist = ss(.42, .75, fbm(vec2(u.x * s.z * 1.3 - t * .02, u.y * 3.) + 4.)), rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .06, min(u.y, 1. - u.y)); c *= (1. - .85 * mist) * rim; al *= (1. - .85 * mist) * rim;
+    float mist = ss(.42, .75, fbm(vec2(u.x * s.z * 1.3 - t * .02, u.y * 3.) + 4.)), rim = ss(0., .08, min(u.x, 1. - u.x)) * ss(0., .06, min(u.y, 1. - u.y)); c *= (1. - .5 * mist) * rim; al *= (1. - .5 * mist) * rim;
 `,
   steam: `// a valve lets go: steam shoots up and rolls away; all of them after a great hit
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y); float w = t * .11 * s.w + r * 7., f = fract(w) / .34, k = max(step(f, 1.) * step(.35, h1(vec2(floor(w), r))) * ss(0., .08, f) * ss(1., .55, f), omen.x), head = max(min(1.2, f * 2.6), omen.x * 1.2);

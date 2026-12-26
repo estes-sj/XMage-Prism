@@ -181,7 +181,7 @@ export function markQuads(marks: SolidMark[]) {
 
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
-const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
+const CLEAR_VIEW = 'if (at.y > .6 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
 const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean; uniform vec3 table; in vec4 swayA, swayB; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
 // the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
@@ -204,8 +204,9 @@ void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; f
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
 void main() { at = was = lo + position * size;
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); } // cloth, weeds, what comes over a rail if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
-  // a kerb or a rug under the seats is pressed flat, or it would cover the cards: half the table's width, its back and its front
-  if (was.y > .07 && was.y < .25 && abs(was.x) < table.x && was.z > table.y && was.z < table.z) at.y = .07;
+  // a kerb, a rug or a wave in the ground under the seats is pressed flat, or it would cover the cards: half the table's width and its back;
+  // and so is the ground from there to where the mirror image begins, over which a low camera looks
+  if (was.y > .07 && was.y < (was.z > table.z ? 1.3 : .6) && was.z > table.y) at.y = mix(.07, was.y, smoothstep(table.x, table.x + 1.5, abs(was.x)));
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
 const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}

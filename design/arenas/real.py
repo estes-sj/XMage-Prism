@@ -127,6 +127,7 @@ def save(name, out, gain=1.0):
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     glow = {o.name for o in kit.lamps['live'] if o.type != 'LIGHT'}
+    steady = [o for o in kit.lamps['steady'] if o.type == 'LIGHT']  # a glowing thing is joined with the rest below
     old = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE')]
     new = thin([n for n in (flat(o, dg) for o in old) if n])
     say(len(old), 'objects')
@@ -194,7 +195,7 @@ def save(name, out, gain=1.0):
         p = next((q for q in x.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None) if x and x.node_tree else None
         if p:
             glowing[x.name] = p.inputs['Emission Strength'].default_value
-    lit = {'steady': [o for o in kit.lamps['steady'] if o.name in bpy.data.objects], 'live': []}
+    lit = {'steady': steady, 'live': []}
     lit['live'] = [o for o in bpy.data.objects if o.type == 'LIGHT' and o not in lit['steady']]
 
     def bake(group, color=False):
