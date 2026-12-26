@@ -71,7 +71,7 @@ function GraphicsStep() {
         ))}
       </div>
       {picked && advice && !advice.high && high && <p className="settings-note" role="status">You can still use it. If games stutter, switch back here or in Settings.</p>}
-      <p className="muted small-text">You can change this at any time in Settings, under Sound &amp; motion.</p>
+      <p className="muted small-text">You can change this at any time in Settings, under Basics or Board.</p>
     </Panel>
   )
 }

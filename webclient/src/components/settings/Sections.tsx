@@ -15,6 +15,7 @@ import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
 import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
 import { canNotify, canVibrate } from '../../lib/alerts'
 import { useReducedMotion } from '../../lib/useReducedMotion'
+import { usePeek, useShortScreen, useUprightPhone } from '../../lib/useShortScreen'
 
 /*
  * The parts of Settings, each a column of choices that saves as it changes. The Settings dialog shows them as tabs
@@ -88,21 +89,102 @@ function useEngine() {
   return { engine, apply, set, check, preset }
 }
 
+/** The board games on this screen use now: a phone has its own, whatever is picked. */
+function useShown(): 'flat' | '3d' | 'phone' {
+  const wants3d = useSettings((s) => s.ui.view === '3d')
+  const short = useShortScreen()
+  const upright = useUprightPhone()
+  return wants3d && !why3dUnavailable() ? '3d' : short || upright ? 'phone' : 'flat'
+}
+
+/** High detail graphics are drawn: they need full movement. */
+const useHigh = () => useSettings((s) => s.ui.highDetail && s.ui.animations && !s.ui.calm)
+
+/** The flat board or the 3D table, and which screens can show them. */
+function ViewPick() {
+  const setUi = useSettings((s) => s.setUi)
+  const shown = useShown()
+  const no3d = why3dUnavailable()
+  const views = [
+    { id: '2d', name: shown === 'phone' ? 'Phone board' : 'Flat board (2D)', hint: shown === 'phone' ? 'Made for a small screen' : 'Works everywhere, with five layouts', art: shown === 'phone' ? 'compact' : 'arena', on: shown !== '3d' },
+    { id: '3d', name: 'Table (3D)', hint: 'Seats round a table you can turn', art: 'table', on: shown === '3d' },
+  ] as const
+  return (
+    <div className="pick-field">
+      <span>Game view</span>
+      <div className="layout-picks views">
+        {views.map((v) => (
+          <button key={v.id} className={`arena-opt layout-pick ${v.on ? 'on' : ''}`} aria-pressed={v.on} disabled={v.id === '3d' && !!no3d} onClick={() => setUi({ view: v.id })} data-testid={`view-${v.id}`}>
+            <LayoutSchematic id={v.art} />
+            <b>{v.name}</b>
+            <small>{v.hint}</small>
+          </button>
+        ))}
+      </div>
+      <p className="muted small-text" data-testid="view-note">
+        {shown === 'phone'
+          ? 'This is a phone screen, so games use the phone board: one opponent at a time, your hand as a fan. The 3D table and the flat board’s layouts are for larger screens.'
+          : no3d
+            ? `${NO_3D_TEXT[no3d]}.`
+            : 'The 3D table needs a wide screen and a graphics card. Phones always use their own board.'}
+      </p>
+    </div>
+  )
+}
+
+/** Regular or High detail graphics, with what suits this device. */
+function GraphicsPick() {
+  const showFps = useSettings((s) => s.ui.showFps)
+  const setUi = useSettings((s) => s.setUi)
+  const high = useHigh()
+  const advice = useAdvice()
+  return (
+    <div className="pick-field">
+      <span>Graphics</span>
+      <div className="row wrap" role="group" aria-label="Graphics">
+        <button className={`small ${high ? '' : 'on'}`} aria-pressed={!high} onClick={() => setUi({ highDetail: false })} data-testid="graphics-regular">Regular</button>
+        <button className={`small ${high ? 'on' : ''}`} aria-pressed={high} onClick={() => setUi({ highDetail: true, animations: true, calm: false })} data-testid="graphics-high">High detail</button>
+      </div>
+      <p className="muted small-text">{high ? 'Real light and smoke, and rooms that live, on the flat board and the 3D table. Needs a good graphics card.' : 'Runs well everywhere. Rooms are still pictures, and the 3D table stands on a plain background.'}</p>
+      {advice && <p className="small-text" data-testid="detail-advice"><b>Best for this device: {advice.high ? 'High detail' : 'Regular'}.</b> {advice.why}</p>}
+      {high && (
+        <label className="check-row">
+          <input type="checkbox" checked={showFps} onChange={() => setUi({ showFps: !showFps })} data-testid="show-fps" />
+          <span>
+            Show the speed in games
+            <small>Pictures per second and your graphics card, over the board. Above 50 is smooth.</small>
+          </span>
+        </label>
+      )}
+    </div>
+  )
+}
+
 /** How your hand sits at the bottom of the table. */
 function HandViewPick() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
+  const roomy = usePeek()
+  const fan3d = useHandFan3d()
   return (
+    <>
           <label className="slider">
             <span>Hand view</span>
-            <select value={ui.handView} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
+            <select value={ui.handView} disabled={!roomy || fan3d} onChange={(e) => setUi({ handView: e.target.value as HandView })} data-testid="hand-view">
               <option value="peek">Peek from the bottom edge</option>
               <option value="open">Peek and rise: the whole hand rises under the pointer</option>
               <option value="whole">Whole cards, smaller</option>
               <option value="large">Whole cards, larger</option>
             </select>
           </label>
+          {(!roomy || fan3d) && <p className="muted small-text">{fan3d ? 'The 3D table in High detail always holds your hand as a fan.' : 'For large screens with a mouse. This screen shows the hand its own way.'}</p>}
+    </>
   )
+}
+/** the 3D table in High detail holds the hand itself (HandFan), so the hand's settings rest */
+function useHandFan3d() {
+  const high = useHigh()
+  return useShown() === '3d' && high
 }
 
 /** How large text is, everywhere. */
@@ -123,16 +205,21 @@ function TextSizePick() {
   )
 }
 
-/** Where the boards of a game sit. */
+/** Where the boards of a game sit on the flat board. */
 function LayoutPick() {
-  const ui = useSettings((s) => s.ui)
+  const picked = useSettings((s) => s.ui.boardLayout)
   const setUi = useSettings((s) => s.setUi)
+  const shown = useShown()
+  const now = shown === 'flat' ? picked : null
+  // the phone board is the only one there: the note under Game view says so
+  if (shown === 'phone') return null
   return (
           <div className="pick-field">
-            <span>Board layout</span>
+            <span>Board layout (flat board)</span>
+            {shown === '3d' && <p className="settings-note" data-testid="layout-note">You play on the 3D table, which always seats everyone round it. Picking a layout switches to the flat board.</p>}
             <div className="layout-picks">
               {BOARD_LAYOUTS.map((l) => (
-                <button key={l.id} className={`arena-opt layout-pick ${ui.boardLayout === l.id ? 'on' : ''}`} aria-pressed={ui.boardLayout === l.id} onClick={() => setUi({ boardLayout: l.id })} data-testid={`layout-${l.id}`}>
+                <button key={l.id} className={`arena-opt layout-pick ${now === l.id ? 'on' : ''}`} aria-pressed={now === l.id} onClick={() => setUi({ boardLayout: l.id, view: '2d' })} data-testid={`layout-${l.id}`}>
                   <LayoutSchematic id={l.id} />
                   <b>{l.name}</b>
                   <small>{l.hint}</small>
@@ -140,6 +227,23 @@ function LayoutPick() {
               ))}
             </div>
           </div>
+  )
+}
+
+/** How large cards on the battlefield are. The 3D table sizes its own; there you zoom. */
+function CardSizePick() {
+  const scale = useSettings((s) => s.ui.battlefieldScale)
+  const setUi = useSettings((s) => s.setUi)
+  const on3d = useShown() === '3d'
+  return (
+    <>
+        <label className="slider">
+          <span>Battlefield card size</span>
+          <input type="range" min={0.6} max={1.8} step={0.05} value={scale} disabled={on3d} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
+          <output>{Math.round(scale * 100)}%</output>
+        </label>
+        {on3d && <p className="muted small-text">The 3D table sizes its own cards. Zoom in there instead.</p>}
+    </>
   )
 }
 
@@ -173,19 +277,17 @@ export function AutoPassCheck() {
   )
 }
 
-/** The eight settings that change the most, beside a small table that shows them. */
+/** The settings that change the most, beside a small table that shows them. */
 export function BasicsSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   return (
     <div className="basics">
       <div className="settings-col">
+        <ViewPick />
+        <GraphicsPick />
         <LayoutPick />
-        <label className="slider">
-          <span>Battlefield card size</span>
-          <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
-          <output>{Math.round(ui.battlefieldScale * 100)}%</output>
-        </label>
+        <CardSizePick />
         <HandViewPick />
         <TextSizePick />
         <MotionPick />
@@ -298,60 +400,49 @@ export function StepsSection() {
   )
 }
 
-/** How the board is drawn: flat or 3D, card size, layout, card style, rows, arrows. */
+/** How the board is drawn: first the view, then what only the flat board has, then what every view shares. */
 export function BoardSection() {
   const ui = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
-  const no3d = why3dUnavailable()
+  const shown = useShown()
   return (
     <div className="settings-col">
-          <div className="pick-field">
-            <span>Game view</span>
-            <div className="row wrap">
-              {(['2d', '3d'] as const).map((v) => (
-                <button key={v} className={`small ${ui.view === v ? 'on' : ''}`} aria-pressed={ui.view === v} disabled={v === '3d' && !!no3d} onClick={() => setUi({ view: v })} data-testid={`view-${v}`}>
-                  {v === '2d' ? 'Flat board (2D)' : 'Table (3D)'}
-                </button>
-              ))}
-            </div>
-          </div>
-          {no3d && <p className="muted">{NO_3D_TEXT[no3d]}.</p>}
-          <label className="slider">
-            <span>Battlefield card size</span>
-            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.battlefieldScale} onChange={(e) => setUi({ battlefieldScale: Number(e.target.value) })} />
-            <output>{Math.round(ui.battlefieldScale * 100)}%</output>
-          </label>
-          <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board. On the flat board, drag the line between the two sides to give one more room; double-click it to share the room by itself again.</p>
+          <ViewPick />
+          <GraphicsPick />
+          <h4>{shown === 'phone' ? 'Phone board' : 'Flat board (2D)'}{shown === '3d' && <small>not in use while you play on the 3D table</small>}</h4>
           <LayoutPick />
-          <label className="check-row">
-            <input type="checkbox" checked={ui.followActive} disabled={ui.boardLayout !== 'focus' && ui.view !== '3d'} onChange={() => setUi({ followActive: !ui.followActive })} />
-            <span>
-              Follow the active player
-              <small>In Focus, the board of the opponent whose turn it is, or whom you attack, comes to the front. Clicking a board keeps it there for the rest of the turn. On the 3D table, the seated camera leans toward the seat being attacked or whose turn it is, until you move it.</small>
-            </span>
-          </label>
+          <CardSizePick />
+          <p className="muted">Cards shrink on their own until everything fits. Below 100% they are smaller than that, above it they may grow larger on a wide board. Drag the line between the two sides to give one more room; double-click it to share the room by itself again.</p>
           <div className="pick-field">
             <span>Battlefield cards</span>
             <div className="row wrap">
               {CARD_STYLES.map((c) => (
-                <button key={c.id} className={`small ${ui.cardLook === c.id ? 'on' : ''}`} aria-pressed={ui.cardLook === c.id} onClick={() => setUi({ cardLook: c.id })} data-testid={`card-style-${c.id}`}>
+                <button key={c.id} disabled={shown === '3d'} className={`small ${ui.cardLook === c.id ? 'on' : ''}`} aria-pressed={ui.cardLook === c.id} onClick={() => setUi({ cardLook: c.id })} data-testid={`card-style-${c.id}`}>
                   {c.name}
                 </button>
               ))}
             </div>
           </div>
           <label className="check-row">
+            <input type="checkbox" checked={ui.boardRows} disabled={shown === '3d'} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
+            <span>
+              Group lands behind the other permanents
+              <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
+            </span>
+          </label>
+          <h4>Every view</h4>
+          <label className="check-row">
+            <input type="checkbox" checked={ui.followActive} disabled={shown === 'flat' && ui.boardLayout !== 'focus' && ui.boardLayout !== 'compact'} onChange={() => setUi({ followActive: !ui.followActive })} />
+            <span>
+              Follow the active player
+              <small>For the Focus and Compact layouts, phones and the 3D table. The board of the opponent whose turn it is, or whom you attack, comes to the front; clicking a board keeps it there for the rest of the turn. On the 3D table the seated camera leans toward that seat, until you move it.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.choiceMarks} onChange={() => setUi({ choiceMarks: !ui.choiceMarks })} data-testid="choice-marks" />
             <span>
               Choice marks on cards
               <small>A small mark in a corner of each card you can use (▶), pay with (◆), target (⌖) or have chosen (✓), so the choice reads without the colored frame.</small>
-            </span>
-          </label>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.boardRows} onChange={() => setUi({ boardRows: !ui.boardRows })} data-testid="board-rows" />
-            <span>
-              Group lands behind the other permanents
-              <small>Every land of a name in one pile at the back, the rest in one row in front, so the cards can be much larger. Off gives the original client’s rows.</small>
             </span>
           </label>
           <label className="check-row">
@@ -477,7 +568,7 @@ export function HandPicks() {
           <HandViewPick />
           <label className="slider">
             <span>Hand card size</span>
-            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
+            <input type="range" min={0.6} max={1.8} step={0.05} value={ui.handScale} disabled={useHandFan3d()} onChange={(e) => setUi({ handScale: Number(e.target.value) })} />
             <output>{Math.round(ui.handScale * 100)}%</output>
           </label>
     </>
@@ -568,33 +659,24 @@ export function FramePicker() {
 
 /** How much moves on the table: all of it, only what explains the game, or nothing. */
 function MotionPick() {
-  const { animations, calm, highDetail, showFps } = useSettings((s) => s.ui)
+  const { animations, calm } = useSettings((s) => s.ui)
   const setUi = useSettings((s) => s.setUi)
   const reduced = useReducedMotion()
-  const advice = useAdvice()
-  const on = !animations ? 'off' : calm ? 'calm' : highDetail ? 'high' : 'full'
-  const hints = { high: 'Everything moves, with real light and smoke, in rooms that live. Needs a good graphics card.', full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
+  const high = useHigh()
+  const on = !animations ? 'off' : calm ? 'calm' : 'full'
+  const hints = { full: 'Everything moves.', calm: 'Casts, attacks, damage and draws still move. No shaking, flashes, embers or idle movement.', off: 'Cards change place at once and nothing flies across the table.' }
   return (
     <div className="pick-field">
       <span>Animations</span>
       <div className="row wrap" role="group" aria-label="Animations" aria-describedby={reduced ? 'motion-override' : undefined}>
-        {(['high', 'full', 'calm', 'off'] as const).map((m) => (
-          <button key={m} className={`small ${on === m ? 'on' : ''}`} aria-pressed={on === m} onClick={() => setUi({ animations: m !== 'off', calm: m === 'calm', highDetail: m === 'high' })} data-testid={`motion-${m}`}>
-            {m === 'high' ? 'High detail' : m[0].toUpperCase() + m.slice(1)}
+        {(['full', 'calm', 'off'] as const).map((m) => (
+          // High detail is made of movement, so less of it means Regular graphics
+          <button key={m} className={`small ${on === m ? 'on' : ''}`} aria-pressed={on === m} onClick={() => setUi(m === 'full' ? { animations: true, calm: false } : { animations: m !== 'off', calm: m === 'calm', highDetail: false })} data-testid={`motion-${m}`}>
+            {m[0].toUpperCase() + m.slice(1)}
           </button>
         ))}
       </div>
-      <p className="muted small-text">{hints[on]}</p>
-      {advice && <p className="small-text" data-testid="detail-advice"><b>Best for this device: {advice.high ? 'High detail' : 'Regular (Full)'}.</b> {advice.why}</p>}
-      {on === 'high' && (
-        <label className="check-row">
-          <input type="checkbox" checked={showFps} onChange={() => setUi({ showFps: !showFps })} data-testid="show-fps" />
-          <span>
-            Show the speed in games
-            <small>Pictures per second and your graphics card, over the board. Above 50 is smooth.</small>
-          </span>
-        </label>
-      )}
+      <p className="muted small-text">{hints[on]}{high && ' Calm and Off also switch to Regular graphics.'}</p>
     </div>
   )
 }
@@ -698,7 +780,7 @@ export function MotionSoundSection() {
               ['uiVolume', 'Buttons and questions'],
               ['voiceVolume', 'Spoken lines (classic)'],
               ['musicVolume', 'Music'],
-              ['roomVolume', 'Room sounds (High detail)'],
+              ['roomVolume', 'Room sounds (High detail graphics)'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="row-field volume-field">
@@ -712,7 +794,7 @@ export function MotionSoundSection() {
             <input type="checkbox" checked={ui.roomSongs} disabled={!ui.sound} onChange={() => setUi({ roomSongs: !ui.roomSongs })} data-testid="room-songs" />
             <span>
               Songs in rooms
-              <small>In High detail, every room plays its own songs.</small>
+              <small>With High detail graphics, every room plays its own songs.</small>
             </span>
           </label>
           <label className="check-row">

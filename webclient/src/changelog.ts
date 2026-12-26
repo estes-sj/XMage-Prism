@@ -40,6 +40,7 @@ export const CHANGES: Version[] = [
       feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
       feature('The bard in the tavern knows many songs, and plays them in a new order at every visit'),
       feature('The first-time setup is a real table now: every setting stands beside a sample game that shows it at once, with playmats, rooms, music, more players and a commander entrance to try. Settings can open it again'),
+      feature('Settings say what works where: the flat board, the 3D table and phones each show their own choices, and Graphics (Regular or High detail) has a place of its own'),
       feature('Watch the trailer from the sign-in page'),
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),

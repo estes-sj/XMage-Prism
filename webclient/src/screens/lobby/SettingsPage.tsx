@@ -90,12 +90,12 @@ const IDS = TABS.map((t) => t.id)
 
 /** What each section's Restore defaults puts back. Steps has its own button; your avatar is yours, not a default. */
 const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
-  basics: ['boardLayout', 'battlefieldScale', 'handView', 'textSize', 'animations', 'calm', 'sound', 'volume', 'autoTapLands', 'autoPass'],
+  basics: ['view', 'boardLayout', 'battlefieldScale', 'handView', 'textSize', 'animations', 'calm', 'sound', 'volume', 'autoTapLands', 'autoPass'],
   game: ['autoTapLands'],
   board: ['view', 'battlefieldScale', 'boardSplit', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactRow', 'rowSharing', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
-  look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat'],
+  look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat', 'livingMats', 'foilCommander', 'blackBorders', 'seasonal'],
   comfort: ['textSize', 'contrast', 'cleanChat', 'choiceMarks', 'animations', 'calm', 'screenShake', 'tips'],
-  sound: ['animations', 'calm', 'animSpeed', 'screenShake', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'roomVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'roomSongs', 'priorityCue', 'notify', 'vibrate'],
+  sound: ['animations', 'calm', 'animSpeed', 'screenShake', 'restKeywords', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'roomVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'roomSongs', 'priorityCue', 'notify', 'vibrate'],
 }
 function restore(id: (typeof IDS)[number]) {
   useSettings.getState().setUi(Object.fromEntries((RESETS[id] ?? []).map((k) => [k, DEFAULT_UI[k]])))
@@ -112,10 +112,18 @@ function Found({ find }: { find: string }) {
     let any = false
     for (const part of ref.current?.children ?? []) {
       let hit = false
+      // a heading shows above the rows found under it, and its words count for them
+      let head: HTMLElement | null = null
       for (const row of part.querySelectorAll<HTMLElement>('.settings-col > *')) {
-        const text = row.textContent?.toLowerCase() ?? ''
+        if (row.tagName === 'H4') {
+          head = row
+          head.hidden = true
+          continue
+        }
+        const text = `${head?.textContent ?? ''} ${row.textContent ?? ''}`.toLowerCase()
         row.hidden = !words.every((w) => text.includes(w))
         hit ||= !row.hidden
+        if (head && !row.hidden) head.hidden = false
       }
       ;(part as HTMLElement).hidden = !hit
       any ||= hit

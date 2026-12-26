@@ -34,7 +34,7 @@ function detect(): NoThreeD {
 }
 
 export const NO_3D_TEXT: Record<Exclude<NoThreeD, null>, string> = {
-  phone: 'The 3D table needs a larger screen than a phone',
+  phone: 'The 3D table needs a wider screen than this one',
   'no-webgl': 'This browser cannot draw 3D (no WebGL 2)',
   software: 'This browser draws 3D without the graphics card, which would be too slow. Turn on hardware acceleration in the browser settings to use the 3D table',
 }

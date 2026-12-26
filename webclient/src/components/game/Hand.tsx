@@ -1,5 +1,6 @@
+import { usePeek } from '../../lib/useShortScreen'
 import { useSeatLook } from '../../lib/seatLook'
-import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Player } from '../../protocol/messages'
 import { CardImage } from '../CardImage'
 import { useElementSize } from '../../lib/useElementSize'
@@ -126,19 +127,6 @@ const Slot = memo(function Slot({ card, width, left, z, dim, highlight, uuid, le
     />
   )
 })
-
-const PEEK_QUERY = '(min-width: 1001px) and (min-height: 600px) and (hover: hover)'
-
-function usePeek(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const q = window.matchMedia(PEEK_QUERY)
-      q.addEventListener('change', changed)
-      return () => q.removeEventListener('change', changed)
-    },
-    () => window.matchMedia(PEEK_QUERY).matches,
-  )
-}
 
 /** Show all, and the hand's sort and filter behind a button. */
 function SortButton({ count, showAll }: { count: number; showAll: boolean }) {

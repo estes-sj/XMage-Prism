@@ -1260,12 +1260,15 @@ function TableTop({ bounds }: { bounds: Bounds }) {
 const NONE: Record<string, Spot> = {}
 const NO_TOYS: Toy[] = []
 
-/** A lost context usually comes back by itself within a moment (a driver reset); give up only when it does not. */
+/**
+ * A lost context usually comes back by itself within a moment (a driver reset); give up only when it does not. A canvas
+ * that was replaced (Regular and High detail each have their own) loses its context for good, which is no failure.
+ */
 function watchLost(canvas: HTMLCanvasElement, gone: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()
-    timer = setTimeout(gone, 3000)
+    timer = setTimeout(() => canvas.isConnected && gone(), 3000)
   })
   canvas.addEventListener('webglcontextrestored', () => clearTimeout(timer))
 }

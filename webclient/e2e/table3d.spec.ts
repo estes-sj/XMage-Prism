@@ -35,6 +35,25 @@ async function at(page: Page, name: string) {
   return (await screenOf(page, name))!
 }
 
+test('changing the graphics in Settings keeps the 3D table: the canvas it replaces is no failure', async ({ page }) => {
+  await open(page)
+  await page.getByTestId('settings-button').click()
+  await page.getByTestId('graphics-high').click()
+  await expect(page.locator('.table3d.fine')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('graphics-regular').click()
+  await expect(page.locator('.table3d.fine')).toHaveCount(0)
+  // a context that is lost for good is given up after 3 seconds
+  await page.waitForTimeout(4500)
+  await expect(page.getByRole('heading', { name: 'The 3D table could not load' })).toHaveCount(0)
+  await expect(page.getByTestId('table3d').locator('canvas').first()).toBeVisible()
+  // the layouts belong to the flat board: Settings says so, and picking one goes there
+  await expect(page.getByTestId('layout-note')).toContainText('3D table')
+  await page.getByTestId('layout-focus').click()
+  await expect(page.locator('main.table')).toBeVisible()
+  await expect(page.getByTestId('layout-focus')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('layout-note')).toHaveCount(0)
+})
+
 test('switch to the 3D table, play a land from the scene hand, read a card, switch back', async ({ page }) => {
   await open(page)
   const hand = page.locator('.hand .card-tile')

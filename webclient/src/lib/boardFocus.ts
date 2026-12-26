@@ -3,7 +3,7 @@ import type { BoardLayout } from './useSettings'
 
 /** the flat board's layouts, as Settings and the top bar offer them */
 export const BOARD_LAYOUTS: { id: BoardLayout; name: string; hint: string }[] = [
-  { id: 'focus', name: 'Focus', hint: 'One opponent large, the others as panels' },
+  { id: 'focus', name: 'Focus', hint: 'One opponent large, the others as panels (for three or more players)' },
   { id: 'grid', name: 'Pod grid', hint: 'Every board at once, two by two' },
   { id: 'arena', name: 'Arena', hint: 'Your board wide, opponents in a strip above' },
   { id: 'table', name: 'Round table', hint: 'Seats round a turn dial, like the 3D table' },

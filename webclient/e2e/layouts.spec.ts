@@ -83,6 +83,15 @@ test('Settings offers the same layouts with pictures', async ({ page }) => {
   await expect(page.getByTestId('seat-mini')).toHaveCount(2)
 })
 
+test('on a phone, Settings says that the phone board is used, and does not offer the other layouts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page)
+  await page.getByTestId('settings-button').click()
+  await expect(page.getByTestId('view-note')).toContainText('This is a phone screen')
+  await expect(page.getByTestId('view-2d')).toContainText('Phone board')
+  await expect(page.getByTestId('layout-focus')).toHaveCount(0)
+})
+
 test('Focus shows every board while a spell asks for a target on a board folded away', async ({ page }) => {
   await open(page)
   await page.getByTestId('layout-select').selectOption('focus')

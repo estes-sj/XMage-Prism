@@ -644,3 +644,36 @@ html:has(.in-room) :is(body, #root) {
 :is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-lines:not(:has(.log-line, .chat-line)) {
   display: none;
 }
+
+/* Settings, Board: what only the flat board has, and what every view shares */
+.settings-col > h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff1a;
+  font-size: 14px;
+}
+.settings-col > h4 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.layout-picks.views,
+.basics .layout-picks.views {
+  grid-template-columns: repeat(2, minmax(0, 170px));
+}
+.settings-col > p {
+  margin: 0;
+}
+/* as many beside each other as fit: Settings is wide, the setup's panel is not */
+@media (min-width: 601px) {
+  .settings-col .layout-picks:not(.views) {
+    grid-template-columns: repeat(auto-fit, minmax(calc(120px * var(--text-size, 1)), 1fr));
+  }
+}
+.layout-pick:disabled {
+  opacity: 0.5;
+}
