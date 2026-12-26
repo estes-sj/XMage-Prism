@@ -40,7 +40,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   graveyard: [
     { file: '/music/graveyard-1.mp3', title: 'The Names Worn Smooth', eighth: 0.335, bars: 80, size: 6 },
-    { file: '/music/graveyard-2.mp3', title: 'No Hand on the Lantern', eighth: 0.41, bars: 42, size: 8 },
+    { file: '/music/graveyard-26.mp3', title: 'The Stones Hum after Midnight', eighth: 0.318, bars: 74, size: 6 },
     { file: '/music/graveyard-3.mp3', title: 'The Lamplighter’s Shortcut', eighth: 0.205, bars: 103, size: 6 },
     { file: '/music/graveyard-4.mp3', title: 'The Worms Hold a Parliament', eighth: 0.24, bars: 138, size: 5 },
     { file: '/music/graveyard-5.mp3', title: 'Lullaby for the Gravedigger', eighth: 0.42, bars: 58, size: 6 },
@@ -67,7 +67,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   lavahall: [
     { file: '/music/lavahall-1.mp3', title: 'Where the Mountain Works', eighth: 0.275, bars: 80, size: 8 },
-    { file: '/music/lavahall-2.mp3', title: 'The Slag Cools', eighth: 0.42, bars: 42, size: 8 },
+    { file: '/music/lavahall-26.mp3', title: 'What the Mountain Counts In', eighth: 0.2719, bars: 82, size: 6 },
     { file: '/music/lavahall-3.mp3', title: 'Sparks Go Up', eighth: 0.28, bars: 79, size: 6 },
     { file: '/music/lavahall-4.mp3', title: 'The Salamander’s Wedding', eighth: 0.168, bars: 98, size: 8 },
     { file: '/music/lavahall-5.mp3', title: 'Basalt', eighth: 0.44, bars: 58, size: 6 },
@@ -337,7 +337,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   blackspire: [
     { file: '/music/blackspire-1.mp3', title: 'A Window Facing the Lava', eighth: 0.35, bars: 62, size: 8 },
-    { file: '/music/blackspire-2.mp3', title: 'The Guard Who Hums', eighth: 0.43, bars: 54, size: 6 },
+    { file: '/music/blackspire-26.mp3', title: 'Seven Gates, and All of Them Open', eighth: 0.2032, bars: 86, size: 7 },
     { file: '/music/blackspire-3.mp3', title: 'The Forty Steps', eighth: 0.345, bars: 67, size: 6 },
     { file: '/music/blackspire-4.mp3', title: 'The Hangman’s Day Off', eighth: 0.235, bars: 86, size: 6 },
     { file: '/music/blackspire-5.mp3', title: 'Banners Without Names', eighth: 0.3, bars: 78, size: 8 },
@@ -364,7 +364,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   winterhold: [
     { file: '/music/winterhold-1.mp3', title: 'The Long Table', eighth: 0.365, bars: 56, size: 8 },
-    { file: '/music/winterhold-2.mp3', title: 'Snow Against the Door', eighth: 0.425, bars: 56, size: 6 },
+    { file: '/music/winterhold-27.mp3', title: 'An Oath over the Long Fire', eighth: 0.2353, bars: 82, size: 8 },
     { file: '/music/winterhold-26.mp3', title: 'The Sword on the Empty Throne', eighth: 0.3204, bars: 70, size: 8 },
     { file: '/music/winterhold-4.mp3', title: 'Boots Before the Fire', eighth: 0.19, bars: 86, size: 8 },
     { file: '/music/winterhold-5.mp3', title: 'The Raven Brings No News', eighth: 0.4, bars: 58, size: 6 },
@@ -391,7 +391,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   sanctum: [
     { file: '/music/sanctum-1.mp3', title: 'The Orrery', eighth: 0.33, bars: 74, size: 6 },
-    { file: '/music/sanctum-2.mp3', title: 'Ink Drying', eighth: 0.345, bars: 42, size: 10 },
+    { file: '/music/sanctum-26.mp3', title: 'A Candle for Every Name', eighth: 0.238, bars: 78, size: 8 },
     { file: '/music/sanctum-3.mp3', title: 'Seven Drawers, One Key', eighth: 0.225, bars: 43, size: 14 },
     { file: '/music/sanctum-4.mp3', title: 'The Homunculus Learns Scales', eighth: 0.2, bars: 98, size: 8 },
     { file: '/music/sanctum-5.mp3', title: 'A Map of Places That Moved', eighth: 0.33, bars: 58, size: 10 },
@@ -441,7 +441,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/colosseum-22.mp3', title: 'Ballad of the Lost Sandal', eighth: 0.27, bars: 78, size: 8 },
     { file: '/music/colosseum-23.mp3', title: 'Elephants, Unimpressed', eighth: 0.21, bars: 86, size: 8 },
     { file: '/music/colosseum-24.mp3', title: 'A Garland Too Heavy for the Boy', eighth: 0.24, bars: 94, size: 6 },
-    { file: '/music/colosseum-25.mp3', title: 'Sweeping Up the Rose Petals', eighth: 0.38, bars: 62, size: 8 },
+    { file: '/music/colosseum-26.mp3', title: 'The Gate Goes Up on One Side Only', eighth: 0.1895, bars: 82, size: 8 },
   ],
   galleon: [
     { file: '/music/galleon-1.mp3', title: 'Nine Fingers at the Wheel', eighth: 0.18, bars: 94, size: 8 },

@@ -434,3 +434,24 @@ piece('sanctum-25', 'Shelf of Failed Homunculi, Humming', 'each has one note; to
   B+3 : ~violins / mb hk k2 / bass=bass:0,3,6 pad=low
   A+3 : violins+recorder / gb mb cl k2 / bass=bass:0,3,6 pad=soft
   A : bassoon / gb k / dyn=.7''', end='marimba', roll=.06)
+
+piece('sanctum-26', 'A Candle for Every Name', 'the low voices read the list; by the hundredth name somebody has started to keep time on the pew',
+  film=True, speed=.22, size=8, beat=4, key='A dorian', hall=(3.4, .8), orn=0, sway=.03, slow=1.6, air=2.,
+  A='a4:4 b4:2 c5:2 | b4:4 a4:4 | g4:4 a4:2 b4:2 | a4:8 | c5:4 d5:2 e5:2 | d5:4 b4:4 | c5:2 b4:2 a4:2 g4:2 | a4:8',
+  B='e5:6 d5:2 | c5:4 d5:4 | e5:4 g5:4 | f#5:8 | e5:6 c5:2 | d5:4 b4:4 | a4:4 c5:4 | b4:8',
+  i='A5 A5 Am Em', a='Am Em/Am G Am Am G Am/G Am', b='Am Am/D C/G D Am G Am Em', z='Am Em Am A5',
+  gt='arp pizz 45-64 r2 | 2:1 3:2 6:3 | 2:2 5:1 7:2', hp='arp concert 45-76 r6 | 0:0 1:1 2:2 3:3 4:4 | 0:0 2:2 4:3 6:4', bell='arp chime 69-84 r8 | 0:2 | - | 4:3 | -',
+  q='kit sub 0:.14 | -', k='kit frame 0:.9 5:.5 ; tap 2:.35 3:.25 6:.4 ; conga 4:.4 7:.35 | frame 0:.9 3:.5 5:.4 ; tap 2:.35 6:.4 ; tumba 4:.4 7:.4',
+  k2='kit war 0:.8 5:.5 ; frame 0:.7 3:.4 ; conga 2:.45 4:.5 7:.5 ; tumba 6:.5 ; clap 4:.45 | war 0:.8 3:.5 ; sub 0:.5 ; conga 1:.35 2:.45 4:.5 6:.4 ; tumba 5:.5 7:.55 ; clap 4:.45',
+  form='''
+  i : - / q bell / pad=hum dyn=.4>.55
+  A : ~monks-1 / q / tempo=.85 drone=ground:a1 dyn=.55>.65 rit=.15
+  A : ~men-1 / k gt / bass=bass:0,5 pad=hum dyn=.65>.8
+  B : ~maids+~viola-1 / k gt hp / bass=bass:0,5 dyn=.75>.9
+  A : ~men-1+~cello-1 / k2 gt hp / bass=bass:0,3,5 pad=choir dyn=.9>1
+  B : ~women+~violins / k2 gt hp / bass=bass:0,3,5 pad=low+choir dyn=1>1.15 rit=.35 hold=3
+  A : ~maids / bell q / pad=hum tempo=.75 dyn=.45>.55
+  i : - / k gt / bass=bass:0,3,5 dyn=.6>.9 swell=thunder
+  B : ~women+~men-1+~violins / k2 gt hp / bass=bass:0,3,5 pad=low+choir dyn=1.1>1.25
+  A : ~men-1+~women+~cello-1 / k2 gt hp / bass=bass:0,3,5 pad=low dyn=1.2>1.3 rit=.4
+  z : - / q bell / pad=hum tempo=.8 dyn=.5>.3''', end='chime:a4,e5 monks:a3,e4 maids:a4,e5 ground:a1', roll=.05)

@@ -55,6 +55,10 @@ function Terms() {
         The code has its own license, MIT, which these terms do not limit. See the <a href="/info/licenses.txt">licenses of XMage Prism, XMage, the rooms and the music</a>, of the <a href="/info/web-licenses.txt">libraries in this page</a> and of the{' '}
         <a href="/info/fonts-license.txt">fonts</a>.
       </p>
+      <p>
+        The choir in some of the songs is made from the voices of <a href="https://doi.org/10.5281/zenodo.1193957" target="_blank" rel="noreferrer">VocalSet</a> by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo
+        (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>), cut, tuned and mixed by us.
+      </p>
       <h2>Contact</h2>
       <p>
         <Contact />.

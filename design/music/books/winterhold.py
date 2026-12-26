@@ -476,10 +476,10 @@ piece('winterhold-27', 'An Oath over the Long Fire', 'the drums start outside in
   f='kit war 0:.9 2:.7 4:.9 6:1 7:1 ; tenors 0:.5 1:.5 2:.6 3:.6 4:.7 5:.8 6:.9 7:1 ; sub 0:.6',
   form='''
   i : - / far / drone=ground:d2 wind dyn=.35>.6 tempo=.9 swell=scrape
-  B : fiddle / far hp / drone=viola:d3,a3 pad=dark dyn=.6>.85 tempo=.82 rit=.4 hold=2
-  A : ~horn-1+~cello-1 / low deepr k / pad=dark dyn=.75>.95
-  C : fiddle+cspic-1 / low deepr k hits / bass=bass:0,4 dyn=.85>1 fill=f
-  C : ~violins+fiddle / low mid deepr k2 hits / bass=bass:0,4 dyn=1>1.15 fill=f swell=thunder rit=.3 hold=1
-  D : ~clarinet-1>~viola / hp / pad=soft tempo=.7 dyn=.5>.7 orn=0 swell=thunder rit=.3
-  A+2 : ~blare+~bone-1+~horn-1+~violins / low mid deepr k2 hits / bass=tuba pad=low with=E@~viola dyn=1.05>1.3 fill=f rit=.35
-  z+2 : - / far hp / drone=ground:e2 wind dyn=.6>.35 tempo=.8''', end='war: sub: ground:e2 cello:b2 horn:b3 viola:e4 concert:e2,b2,e3,b3,e4', roll=.05)
+  B : fiddle / far hp / drone=viola:d3,a3 pad=dark+hum dyn=.6>.85 tempo=.82 rit=.4 hold=2
+  A : ~cello-1+~men-1 / low deepr k / pad=dark dyn=.75>.95
+  C : fiddle+cspic-1 / low deepr k / bass=bass:0,4 dyn=.85>1 fill=f
+  C : ~violins+fiddle / low mid deepr k2 hits / bass=bass:0,4 pad=choir dyn=1>1.15 fill=f swell=thunder rit=.3 hold=1
+  D : ~maids+~clarinet-1 / hp / pad=soft+hum tempo=.7 dyn=.5>.7 orn=0 swell=thunder rit=.3
+  A+2 : ~men-1+~cello-1+~violins+~bone-1 / low mid deepr k2 hits / bass=tuba pad=low with=E@~viola+~women dyn=1.05>1.3 fill=f rit=.35
+  z+2 : - / far hp / drone=ground:e2 wind dyn=.6>.35 tempo=.8''', end='war: sub: ground:e2 cello:b2 horn:b3 viola:e4 men:e3,b3 women:e4,b4 concert:e2,b2,e3,b3,e4', roll=.05)

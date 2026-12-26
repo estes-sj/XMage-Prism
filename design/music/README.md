@@ -7,6 +7,9 @@ from notes on recorded instruments, all CC0 1.0:
 - [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
 
+The choir is the one exception: it is made from [VocalSet](https://doi.org/10.5281/zenodo.1193957) (CC BY 4.0), so its credit must stay
+in `webclient/public/info/licenses.txt` and on the terms page.
+
 | File | What it does |
 |---|---|
 | `fetch.py` | Downloads the needed recordings (640 MB) into `raw/`, from the file lists of both repositories in `lists/` |
@@ -18,6 +21,7 @@ from notes on recorded instruments, all CC0 1.0:
 | `studio.py`, `books/` | From here on a song is written short: `books/<room>.py` has its tunes, chords, patterns and form, `studio.py` has the band play them, evens every layer against the tune and takes out notes that rub. `python studio.py grove -` looks at the notes only, `python studio.py grove grove-5 /m/out` renders, `python studio.py grove ts` prints the rows for `bard.ts` |
 | `books/`, pieces from 26 on | Written as scores, not from one mold: each has a form of its own, parts that change speed (`tempo`, `rit`, `hold`), grow and fade (`dyn=.5>1`), and a last chord for the whole band. They take the place of the plainest pieces |
 | `film.py` | The big stage, for pieces with `film=True`: sections of several desks, a tone that opens as a part grows, a crew of deep drums, a deeper hall. It needs `python fetch.py film` in the folder of `rooms`, then `python index.py /more` |
+| `voices.py` | The choir (`women`, `men`, and `maids`, `monks` on a closed vowel), for pieces with `film=True`: every note is sung by up to ten people of VocalSet. `python voices.py fetch <dir>` and `python voices.py index <dir>`, with `VOICES=<dir>` |
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |

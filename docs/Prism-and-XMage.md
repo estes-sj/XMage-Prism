@@ -21,7 +21,8 @@ These parts come from XMage, by the magefree community, under the MIT license:
   [Poly Haven](https://polyhaven.com) (CC0).
   The music of the bard and the rooms is Prism's own too, played on recordings from the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and
-  [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (both CC0).
+  [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (both CC0). The choir is made from
+  [VocalSet](https://doi.org/10.5281/zenodo.1193957) by Wilkins, Seetharaman, Wahl and Pardo (CC BY 4.0).
 
 The `mage/` folder is upstream XMage, a git submodule pinned to one commit. Its code is unchanged in git. The Swing
 client still connects to a Prism server on port 17171 and plays in the same games.

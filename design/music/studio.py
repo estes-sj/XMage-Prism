@@ -10,8 +10,8 @@ A piece: piece('grove-5', 'Title', 'what it is about', speed=seconds of an eight
   k='kit cajon 0:1 5:.5 ; slap 2:.6 6:.8 | …'               drums, a bar in each |
   form: a line for each part, '<tune or chords>[+steps] : <players of the tune> / <patterns> / <words>'
     players: 'oboe', 'cello-1' an octave down, '~horn' sung in one breath; 'a+b' together, 'a>b>c' two bars each
-    words: bass[=who:0,4]  walk[=who]  pad=low|high|wide|trem|organ|glass|brass  ans=cello:48-60  2nd=clarinet[-1]
-           with=C@cello-1 (another tune against it)  gliss=concert  swell  sea  wind  orn=.4  dyn=.8  every=4  fill=k2  drone=d2
+    words: bass[=who:0,4]  walk[=who]  pad=low|high|wide|trem|organ|glass|brass|choir|hum, 'low+choir'  ans=cello:48-60  2nd=clarinet[-1]
+           with=C@cello-1+~women (another tune against it)  gliss=concert  swell  sea  wind  orn=.4  dyn=.8  every=4  fill=k2  drone=d2
            dyn=.4>1.1 grows or fades through the part  tempo=1.2 a faster part  rit=.3 its last bar broadens by a third
            hold=3 the band waits three eighths' worth of time after it
   film=True              the big stage of film.py: sections, deep drums (war tenors clack sub), a deep hall
@@ -29,7 +29,8 @@ BOOK = {}
 PADS = dict(low=LOWER, high=(('violins', 64, 76), ('viola', 57, 67), ('deep', 31, 31)), wide=(('violins', 62, 74), ('viola', 57, 67), ('cello', 46, 57), ('deep', 31, 31)),
             trem=(('vtrem', 65, 77), ('atrem', 55, 66), ('deep', 31, 31)), dark=(('atrem', 53, 64), ('cello', 43, 54), ('btrem', 31, 31)), organ=(('organ', 57, 69), ('organ', 48, 58), ('pedal', 36, 36)),
             pipes=(('pipes', 60, 71), ('pipes', 52, 62), ('pipes', 43, 53)), glass=(('bowed', 64, 78), ('glass', 70, 84), ('cello', 45, 56)), brass=(('horn', 53, 64), ('bone', 45, 56), ('tuba', 33, 33)),
-            reeds=(('clarinet', 57, 68), ('bassoon', 45, 57)), soft=(('viola', 55, 66), ('cello', 45, 56)))
+            reeds=(('clarinet', 57, 68), ('bassoon', 45, 57)), soft=(('viola', 55, 66), ('cello', 45, 56)),
+            choir=(('women', 60, 72), ('men', 48, 59)), hum=(('maids', 60, 71), ('monks', 48, 59)))
 # decibels against the tune, for the whole of a layer
 LEVEL = dict(lead=0, end=-13, more=-5, second=-7.5, answer=-7.5, arp=-9, riff=-7, stab=-11, hand=-8.5, kit=-9.5, pad=-12, bass=-8, drone=-12)
 # on the big stage the drums and the low end stand beside the tune
@@ -213,7 +214,7 @@ def read(name):
             s.walk(bar, harmony, words['walk'] or 'bass')
         if 'pad' in words:
             s.role = 'pad'
-            s.bed(bar, harmony, .4, PADS[words['pad']])
+            s.bed(bar, harmony, .4, sum((PADS[x] for x in words['pad'].split('+')), ()))
         if 'ans' in words:
             who, _, span = words['ans'].partition(':')
             s.role = 'answer'
@@ -225,7 +226,8 @@ def read(name):
         if 'with' in words:
             t, _, w = words['with'].partition('@')
             other = tune(p[t], size)
-            play(w, [[(at, None if m is None else m + up, long) for at, m, long in row] for row in other], bar, 'second', .6, False)
+            for one in re.split(r'\+(?!\d)', w):
+                play(one, [[(at, None if m is None else m + up, long) for at, m, long in row] for row in other], bar, 'second', .6, False)
         if 'drone' in words:
             s.role = 'drone'
             who, _, notes = (words['drone'] if ':' in words['drone'] else 'cello:' + words['drone']).partition(':')

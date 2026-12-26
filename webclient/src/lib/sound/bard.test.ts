@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { isRoom } from '../looks'
 import { lasts, playingNow, songAt, songTitle, SONGS } from './bard'
@@ -91,8 +91,11 @@ test('every song of a room is as long as its recording', () => {
     for (const t of songs) {
       // the newest songs are not in the repository
       if (!existsSync(`public${t.file}`)) continue
-      // the tavern's have 128 kbit a second, the others 96; a song rings a few seconds after its last bar
-      const seconds = statSync(`public${t.file}`).size / (room === 'tavern' ? 16000 : 12000)
+      // the first frame, after the tag, tells how many kbit a second there are; a song rings a few seconds after its last bar
+      const mp3 = readFileSync(`public${t.file}`)
+      const frame = 10 + ((mp3[6] << 21) | (mp3[7] << 14) | (mp3[8] << 7) | mp3[9])
+      const kbit = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][mp3[frame + 2] >> 4]
+      const seconds = mp3.length / (kbit * 125)
       expect(seconds, t.file).toBeGreaterThan(lasts(t) + 2)
       expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
     }
