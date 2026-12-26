@@ -31,6 +31,8 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22
+/** and under a song, so that a deep hum or a lava lake does not cover it */
+const UNDER_SONG = 0.4
 /** a song is meant to be heard, but from the corner of the room */
 const MUSIC = 0.21
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
@@ -97,8 +99,8 @@ function player() {
   let out: GainNode | null = null
   let playing: AudioBufferSourceNode[] = []
   const buffers = new Map<Layer, AudioBuffer>()
-  return (want: string | null) => {
-    if (want === now) return
+  return (want: string | null, song = false) => {
+    if (want === now) return void out?.gain.setTargetAtTime(song ? LOUDEST * UNDER_SONG : LOUDEST, out.context.currentTime, 2.5)
     const bus = roomBus()
     if (want && !bus) return // no sound yet: asked again soon
     now = want
@@ -136,12 +138,12 @@ function player() {
 
 const play = player()
 
-/** The song of a room, over its quiet sound. It starts wherever the clock is by now, which the bard's hands follow too. */
+/** The song of a room, over its quiet sound; says whether one is heard. It starts wherever the clock is by now, which the bard's hands follow too. */
 function minstrel() {
   // only the song that plays now: decoded, one takes some 60 MB
   let had: { file: string; sound: AudioBuffer | null } | null = null
   let on: { room: string; file: string; source: AudioBufferSourceNode; out: GainNode } | null = null
-  return (room: string | null) => {
+  return (room: string | null): boolean => {
     const song = room ? songAt(performance.now() / 1000, room) : null
     if (on && (on.room !== room || on.file !== song?.tune.file)) {
       // left the room: the music stops; the end of a song rings out by itself
@@ -154,7 +156,7 @@ function minstrel() {
     }
     if (had && had.file !== song?.tune.file) had = null
     const bus = song && !on && roomBus()
-    if (!room || !song || !bus) return
+    if (!room || !song || !bus) return !!on
     const { ctx } = bus
     const { file } = song.tune
     if (!had) {
@@ -165,9 +167,9 @@ function minstrel() {
         .then((b) => void (now.sound = b))
         // without music the room still has its own sound
         .catch(() => {})
-      return
+      return false
     }
-    if (!had.sound) return
+    if (!had.sound) return false
     const source = ctx.createBufferSource()
     source.buffer = had.sound
     const out = ctx.createGain()
@@ -176,6 +178,7 @@ function minstrel() {
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
     on = { room, file, source, out }
+    return true
   }
 }
 const sing = minstrel()
@@ -187,8 +190,7 @@ export function useAmbience() {
       const { ui } = useSettings.getState()
       const room = tableArenaNow()
       const here = ui.sound && ui.roomVolume > 0 && ui.highDetail && isRoom(room) && !document.hidden && useStore.getState().game?.state ? room : null
-      play(here)
-      sing(here)
+      play(here, sing(here))
     }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
