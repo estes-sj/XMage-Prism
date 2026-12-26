@@ -173,7 +173,7 @@ piece('sanctum-12', 'The Mirror Practices Being You', 'it is getting quite good;
   A : ~clarinet / pn lo / 
   A : ~clarinet / pn vb lo / with=M@~bassoon
   B : ~violins / ms pz lo k2 / pad=low bass
-  M=a : ~cello+12 / pn gl / pad=high with=A@~flute-1 dyn=.85
+  M=a : ~cello / pn gl / pad=high with=A@~flute-1 dyn=.85
   B : ~viola / ms vb k2 / pad=glass bass
   A : ~violins / ms pn pz k2 / pad=soft bass=bass:0,4 with=M@~horn swell
   B : ~oboe+violins / ms vb pz k2 / pad=wide bass=bass:0,4 ans=horn:50-62
@@ -311,7 +311,7 @@ piece('sanctum-19', 'Notes in the Margin of a Curse', '“surely not THREE frogs
   A : bassoon / pn k / 
   A : clarinet-1+pizz / pn hs k / 
   B : ~viola / pn kb k2 / bass pad=soft
-  A : piano+12 / kb k / bass
+  A : piano+1 / kb k / bass
   B : ~oboe / hs pz k / bass pad=glass dyn=.9
   A : ~cello / pn pz gl k2 / pad=soft
   A : kstac>flute>gstac>xylo-1 / k kb / orn=0
@@ -349,7 +349,7 @@ piece('sanctum-21', 'The Golem Learns to Whistle', 'he has no lips, so it is mos
   A : ocarina / tb k / 
   A : ocarina+pizz / tb mb k / 
   B : ~clarinet / hd mb k2 / bass=bass:0,4
-  A : tuba+1 / mb k / orn=0
+  A : tuba / mb k / orn=0
   B : ~cello / hd k / bass=bass:0,4 pad=glass
   A : flute>bone>xylo>bassoon / tb k / orn=.05
   B : ~viola+oboe / hd mb k2 / bass=bass:0,4 pad=soft

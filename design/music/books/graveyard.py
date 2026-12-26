@@ -138,7 +138,7 @@ piece('graveyard-10', 'Variations on a Creaking Gate', 'the wind plays the gate;
   V3=a : ~violins / hp hs k2 / bass=bass:0,3 pad=low ans=horn:50-62
   V2=a : ostac>gstac-1>glock>kstac / bx k3 / walk orn=0
   A : ~violins+bassoon / hs mb pz k3 / bass=bass:0,3 pad=low with=V1@flute
-  V3=a+12 : ~viola-1 / hp gate / pad=trem dyn=.7
+  V3=a+1 : ~viola-1 / hp gate / pad=trem dyn=.7
   A : ~bassoon / pz / wind dyn=.55''', end='harp', roll=.1)
 
 piece('graveyard-11', 'The Widow Dances with Her Hat', 'a tango; he led badly in life, so nothing has changed',
@@ -325,13 +325,13 @@ piece('graveyard-20', 'Unfinished, by the Late Composer', 'he comes back every f
   k='kit block 0:.09 | -', k2='kit mallet 0:.3 ; triangle 2:.07',
   form='''
   i : - / pn / dyn=.5
-  A : piano+12 / pn / 
+  A : piano+1 / pn / 
   A : ~cello / pn ps k / bass
   B : ~viola / hp bl k / bass pad=high
   A : ~flute-1 / pn og / bass dyn=.85
   B : ~violins / hp pn k2 / bass pad=low ans=bassoon:49-61
   A : ~oboe+cello / hp ps bl k2 / bass pad=soft
-  A : piano+12 / pn / dyn=.65''', end='piano', roll=.2)
+  A : piano+1 / pn / dyn=.65''', end='piano', roll=.2)
 
 piece('graveyard-21', 'The Sexton Whistles So They Know It Is Him', 'manners matter, even down there',
   speed=.215, size=8, beat=2, key='G minor', lilt=(0, .13), hall=(1.7, 1.), orn=.25,

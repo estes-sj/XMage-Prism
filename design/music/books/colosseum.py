@@ -448,16 +448,16 @@ piece('colosseum-23', 'Elephants, Unimpressed', 'forty of them; not one looked u
   k='kit mallet 0:.4 4:.3 ; tamb 2:.15 6:.18', k2='kit giant 0:.65 4:.5 ; conga 2:.35 3:.2 6:.4 7:.25 ; tamb 2:.2 6:.25 ; shake 0:.16 1:.1 2:.16 3:.1 4:.18 5:.1 6:.18 7:.12', f='kit conga 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 ; giant 0:.6 4:.6',
   form='''
   i : - / tb k / dyn=.65
-  A : tuba+1 / k gt / orn=0
+  A : tuba / k gt / orn=0
   A : bassoon / tb wd k / fill=f
   B : ~clarinet / tb gt k / 
   A : bone+bassoon / tb mb k2 / 
   B : tin-1 / gt mb k2 / bass=bass:0,4 fill=f
-  A : pizz>piccolo>tuba+1>xylo / k gt / orn=.05
+  A : pizz>piccolo>tuba>xylo / k gt / orn=.05
   B : ~viola+cello / gt wd k / bass=bass:0,4 pad=high dyn=.9
   A : horn+bassoon / tb mb k2 / pad=low fill=f
   B+2 : violins+recorder / tb gt mb k2 / pad=low ans=horn:50-62
-  A : tuba+1 / k gt / dyn=.8 orn=0''', end='gut', roll=.05)
+  A : tuba / k gt / dyn=.8 orn=0''', end='gut', roll=.05)
 
 piece('colosseum-24', 'A Garland Too Heavy for the Boy', 'he wears it to supper anyway, and to bed',
   speed=.24, size=6, beat=2, key='D major', hall=(1.9, 1.), sway=.05, orn=.2,

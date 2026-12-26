@@ -402,7 +402,7 @@ piece('blackspire-24', 'Tax Audit of the Undead Legion', 'forty thousand depende
   k='kit rope 0:.25 2:.15 4:.25 6:.15 7:.12 ; mallet 0:.3', k2='kit giant 0:.6 4:.45 ; rope 0:.25 2:.3 3:.15 4:.25 6:.4 7:.25 ; block 2:.12 6:.14', f='kit rope 0:.4 1:.3 2:.45 3:.35 4:.5 5:.5 6:.6 7:.7 ; giant 0:.6 4:.6',
   form='''
   i : - / mr k / dyn=.6
-  A : tuba+1 / mr k / orn=0
+  A : tuba / mr k / orn=0
   A : bassoon / st k / 
   B : ~clarinet / hd k / bass=bass:0,4 pad=soft
   A : pluck+bassoon / st xy k2 / bass=bass:0,4 fill=f
@@ -412,7 +412,7 @@ piece('blackspire-24', 'Tax Audit of the Undead Legion', 'forty thousand depende
   A+2 : violins+clarinet / st mr k2 / bass=bass:0,4
   B+2 : ~violins / hd st k2 / bass=bass:0,4 pad=low ans=bone:46-58
   A+2 : violins+trumpet-1 / st mr xy k2 / bass=bass:0,4 pad=low
-  A : tuba+1 / mr k / orn=0 dyn=.75''', end='harpsi', roll=.04)
+  A : tuba / mr k / orn=0 dyn=.75''', end='harpsi', roll=.04)
 
 piece('blackspire-25', 'The Lullaby the Dragon Skull Hums', 'the wind goes in at one eye and comes out in tune',
   speed=.3, size=8, beat=2, key='F minor', hall=(2.6, .95), sway=.07, orn=.15, slow=1.5, air=1.,

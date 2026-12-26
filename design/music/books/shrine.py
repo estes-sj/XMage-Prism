@@ -160,13 +160,13 @@ piece('shrine-9', 'What the Gardener Left Out', 'one stone, one branch, most of 
   kt='arp zither 52-83 r6 | 2:1 3:2 4:4 | - | 4:3 5:5 | 0:0 1:2 2:4', kl='arp concert 40-76 r7 | 0:0 | 0:0 3:3 | 0:1 | 0:0 2:2 4:4', gl='arp glass 76-88 r8 | 0:1 | - | - | -',
   k='kit block 4:.13 5:.08 | - | - | -', k2='kit mallet 0:.25 | block 4:.12 | - | gong 0:.1',
   form='''
-  i : - / kt / dyn=.55 wind
-  A : ~low_rec / kt k / 
-  A : ~low_rec / kt kl k / 
+  i : - / kt kl / dyn=.8 wind
+  A : ~low_rec / kt kl k / dyn=.8
+  A : ~low_rec / kt kl k / pad=glass dyn=.85
   B : ~viola / kl gl k2 / pad=glass
-  A : zither / kl k / dyn=.75
+  A : zither / kl k / pad=soft dyn=.75
   B : ~flute-1+cello-1 / kt kl k2 / pad=soft bass
-  A : ~low_rec / kt / dyn=.6 wind''', end='zither', roll=.25)
+  A : ~low_rec / kt kl / dyn=.6 wind''', end='zither', roll=.25)
 
 piece('shrine-10', 'Procession of the Umbrella Ghosts', 'one leg each, one eye each, all of them polite about the puddles',
   speed=.235, size=8, beat=2, key='G phrygian', lilt=(0, .22), hall=(1.6, .95), orn=.2,

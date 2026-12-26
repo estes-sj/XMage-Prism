@@ -229,7 +229,7 @@ piece('manor-15', 'A Chandelier Holds Its Breath', 'dinner for twelve; eleven ch
   A : ~viola / hs k / 
   A : ~flute-1 / hs ps k / bass
   B : ~cello / pn gl k / bass pad=high
-  A : harpsi+12 / gl / dyn=.75 drone=cello:e2,b2
+  A : harpsi+1 / gl / dyn=.75 drone=cello:e2,b2
   B : ~violins / pn hs k2 / bass pad=low ans=clarinet:54-66
   A : ~oboe / hs ps k2 / bass pad=soft with=B@~viola
   A : ~viola / hs / dyn=.6''', end='harpsi', roll=.12)

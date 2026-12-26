@@ -272,8 +272,8 @@ piece('hoard-17', 'The Dragon Learned the Lute', 'one string at a time, and alwa
   k='kit frame 0:.5 4:.35 ; glint 6:.12', k2='kit giant 0:.55 4:.35 ; frame 2:.35 5:.3 6:.4 ; shake 0:.3 1:.15 2:.3 3:.15 4:.35 5:.15 6:.25', k3='kit giant 0:.75 4:.5 ; conga 2:.45 3:.25 5:.35 6:.5 ; tamb 2:.3 4:.4 6:.35 ; glint 0:.2',
   form='''
   i : - / bn k / dyn=.6
-  A : lute+12 / k / drone=cello:d2,a2
-  A : lute+12 / bn cn k / bass=bass:0,4
+  A : lute+1 / k / drone=cello:d2,a2
+  A : lute+1 / bn cn k / bass=bass:0,4
   B : ~cello / gu k2 / bass=bass:0,4 pad=high
   A : bassoon+gut / bn mb k2 / bass=bass:0,4
   A : tuba+pizz / mb cn k / dyn=.85
@@ -281,7 +281,7 @@ piece('hoard-17', 'The Dragon Learned the Lute', 'one string at a time, and alwa
   A+12 : fiddle / gu mb k3 / bass=bass:0,4 pad=soft
   B+5 : ~violins+horn / hp mb k3 / bass=bass:0,4 pad=low ans=clarinet:57-69
   A+17 : ~violins+clarinet / hp gu bn k3 / bass=bass:0,4 pad=low
-  A : lute+12 / bn k / dyn=.65 drone=cello:d2,a2''', end='lute', roll=.1)
+  A : lute+1 / bn k / dyn=.65 drone=cello:d2,a2''', end='lute', roll=.1)
 
 piece('hoard-18', 'A Small Fire, for Reading', 'she keeps one book among the gold, and it is about a village',
   speed=.36, size=8, beat=2, key='G major', hall=(2.2, .95), sway=.08, orn=.05, slow=1.5, air=1.,

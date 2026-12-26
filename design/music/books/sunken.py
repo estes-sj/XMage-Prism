@@ -240,7 +240,7 @@ piece('sunken-17', 'Bubble Orchestra, First Rehearsal', 'the conductor is a turt
   k='kit block 2:.2 5:.25 8:.2 ; shack 0:.2 6:.15', k2='kit slit 0:.4 3:.25 6:.4 8:.25 ; shake 0:.25 2:.2 4:.25 6:.25 8:.25 9:.12 ; block 2:.2 5:.25 8:.2 ; tumba 0:.4 6:.35',
   form='''
   i : - / mb k / dyn=.6
-  A : tuba+1 / pz k / dyn=.85
+  A : tuba / pz k / dyn=.85
   A : ocarina+tuba / mb pz k / 
   B : ~clarinet / mb vb k2 / bass=bass:0,6 pad=soft
   A : xylo / pz k / orn=0 bass=bass:0,6
@@ -248,7 +248,7 @@ piece('sunken-17', 'Bubble Orchestra, First Rehearsal', 'the conductor is a turt
   A : pizz>glock>bassoon>kalimba / k / orn=0
   A+2 : violins+ocarina / mb pz xy k2 / bass=bass:0,6 pad=soft
   B+2 : ~violins+flute / mb vb pz k2 / bass=bass:0,6 pad=low ans=horn:52-64
-  A : tuba+1 / mb k / dyn=.7''', end='marimba', roll=.05)
+  A : tuba / mb k / dyn=.7''', end='marimba', roll=.05)
 
 piece('sunken-18', 'The Anchor’s Long Way Down', 'it sees everything once, politely, and keeps going',
   speed=.37, size=8, beat=2, key='D minor', hall=(2.8, .85), sway=.07, orn=0., slow=1.6, air=1.,

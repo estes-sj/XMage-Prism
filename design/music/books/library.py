@@ -27,7 +27,7 @@ piece('library-5', 'Letters Never Sent', 'tied with a ribbon, in order; the last
   p1='arp piano 37-72 r5 | 0:0 1:2 2:3 3:4 4:3 | 0:0 1:2 3:4 5:3', p2='arp piano 37-84 r5 | 0:0 1:2 2:4 3:5 4:6 5:5', hp='arp concert 49-84 r5 | 0:1 3:4 | 2:3 4:5', gl='arp bowed 64-82 r6 | 0:1 | -',
   form='''
   i : - / p1 / dyn=.55
-  A : ~piano+0 / p1 / dyn=.7
+  A : ~piano / p1 / dyn=.7
   A : ~cello-1 / p1 / pad=high
   B : ~viola / p2 hp / bass pad=soft ans=clarinet:56-68
   A : ~clarinet / p1 gl / pad=trem dyn=.8
@@ -234,7 +234,7 @@ piece('library-15', 'The Globe Has a Country Too Many', 'it was not there on Tue
   A : clarinet / pn k / 
   A : viola+clarinet-1 / pn pz k / 
   B : ~flute-1 / pn kb k2 / bass pad=soft
-  A : pizz+12 / kb k / bass orn=0
+  A : pizz+1 / kb k / bass orn=0
   B : ~cello / pn kb / bass pad=high dyn=.85
   A : bassoon>vpizz>oboe>clarinet / pz k2 / orn=.05
   A+2 : violins+flute-1 / pn pz cl k2 / bass pad=soft
