@@ -136,9 +136,9 @@ export function Trial() {
             {ARENAS.filter((a) => isRoom(a.id)).map((a) => <button type="button" key={a.id} data-arena={a.id} aria-pressed={arena === a.id} onClick={() => setUi({ arena: a.id })}>{a.name}</button>)}
           </section>
           <section>
-            <h4>Richer room, in 3D{rich.level ? `: ${rich.level}, found by itself` : ''}</h4>
-            {(['full', 'light', 'off'] as const).map((l) => <button type="button" key={l} data-rich={l === 'full' ? 'all' : l} aria-pressed={(Object.keys(RICH) as Rich[]).every((k) => rich[k] === LEVELS[l][k])} onClick={() => useRich.setState({ ...LEVELS[l], level: null })}>{l}</button>)}
-            {(Object.keys(RICH) as Rich[]).map((k) => <button type="button" key={k} data-rich={k} aria-pressed={rich[k]} onClick={() => useRich.setState({ [k]: !rich[k], level: null })}>{RICH[k]}</button>)}
+            <h4>Richer room, in 3D{rich.level && rich.level !== 'own' ? `: ${rich.level}, found by itself` : ''}</h4>
+            {(['full', 'light', 'off'] as const).map((l) => <button type="button" key={l} data-rich={l === 'full' ? 'all' : l} aria-pressed={(Object.keys(RICH) as Rich[]).every((k) => rich[k] === LEVELS[l][k])} onClick={() => useRich.setState({ ...LEVELS[l], level: 'own' })}>{l}</button>)}
+            {(Object.keys(RICH) as Rich[]).map((k) => <button type="button" key={k} data-rich={k} aria-pressed={rich[k]} onClick={() => useRich.setState({ [k]: !rich[k], level: 'own' })}>{RICH[k]}</button>)}
           </section>
           <section>
             <h4>Commander entrances</h4>

@@ -29,7 +29,9 @@ for k in (-1, 1):
 box((0, B - 0.35, 0), (4.4, 1.3, 0.3), brick, bevel=0.05)
 for k in (-1, 1):
     box((k * 1.75, B - 0.3, 0.2), (0.75, 1.1, 2.5), brick, bevel=0.05)
-box((0, B - 0.3, 2.5), (4.5, 1.2, 0.45), wood, bevel=0.06); box((0, B - 0.1, 2.9), (3.5, 0.9, 3.5), brick, bevel=0.06); box((0, B + 0.15, 0.2), (2.8, 0.2, 2.4), plain((0.02, 0.015, 0.012), 1), bevel=0)
+box((0, B - 0.3, 2.5), (4.5, 1.2, 0.45), wood, bevel=0.06); box((0, B - 0.1, 2.9), (3.5, 0.9, 3.5), brick, bevel=0.06)
+# its back stands before the beam of the wall, in brick black with soot, under a lintel
+box((0, B - 0.24, 0.2), (2.8, 0.12, 2.4), tex('church_bricks_03', 0.4, (0.1, 0.075, 0.06), bump=1.4), bevel=0); box((0, B - 0.72, 2.16), (2.8, 0.22, 0.36), brick, bevel=0.03)
 embers(-1.1, B - 0.75, 1.1, B - 0.05, 0.36, size=0.12)
 for i in range(5):
     pipe([(-0.95 + 0.12 * i, B - 0.62 + 0.1 * i, 0.46 + 0.05 * i), (0.95 - 0.16 * i, B - 0.35 - 0.07 * i, 0.5 + 0.07 * i)], 0.1, tex('bark_brown_02', 0.9, (0.05, 0.035, 0.028)))

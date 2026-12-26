@@ -20,8 +20,8 @@ type On = Record<Rich, boolean>
 export type Level = 'full' | 'light' | 'off'
 const every = (on: boolean): On => ({ surfaces: on, mirror: on, bloom: on, shafts: on, grade: on, plants: on })
 export const LEVELS: Record<Level, On> = { full: every(true), light: { ...every(true), mirror: false, shafts: false }, off: every(false) }
-/** Nothing until the test is done; the demo's trial panel may set each part by itself. */
-export const useRich = create<On & { level: Level | null }>(() => ({ ...LEVELS.off, level: null }))
+/** Nothing until the test is done; 'own': set by hand in the demo's trial panel, and left alone. */
+export const useRich = create<On & { level: Level | 'own' | null }>(() => ({ ...LEVELS.off, level: null }))
 export const setLevel = (level: Level) => useRich.setState({ ...LEVELS[level], level })
 
 /** The level for a device that drew the test picture in `ms` (lib/detailAdvice.ts); undefined: it could not. */
@@ -50,7 +50,7 @@ type P3 = [number, number, number]
 interface Look { from: P3; sun: P3; /** where that light is seen in the sky */ disc: P3; mist: P3; sky: P3; shade: P3; light: P3; grows?: (x: number, z: number) => number }
 const NIGHT: P3 = [0, 0, 0]
 /** a room lit by its lamps alone: what hangs in its air, and the colors of its shadows and lights */
-const indoors = (mist: P3, shade: P3, light: P3): Look => ({ from: [0, 10, -1], sun: NIGHT, disc: [0, 1, 0], mist, sky: [mist[0] * 0.25, mist[1] * 0.25, mist[2] * 0.25], shade, light })
+const indoors = (mist: P3, shade: P3, light: P3): Look => ({ from: [0, 10, -1], sun: NIGHT, disc: [0, 1, 0], mist: [mist[0] * 0.4, mist[1] * 0.4, mist[2] * 0.4], sky: [mist[0] * 0.25, mist[1] * 0.25, mist[2] * 0.25], shade, light })
 const outdoors = (from: P3, sun: P3, mist: P3, sky: P3, shade: P3, light: P3, grows?: Look['grows'], disc = from): Look => ({ from, sun, disc, mist, sky, shade, light, grows })
 const COOL: P3 = [0.92, 0.98, 1.1]
 const WARM: P3 = [1.05, 1.0, 0.94]
@@ -206,7 +206,7 @@ void main() { float d = texture(depth, uv).r; vec4 p = back * vec4(vec3(uv, d) *
     thick *= mix(.25, 1., smoothstep(table.x - 1., table.x + 1.5, abs(q.x)) + (1. - smoothstep(table.y - 1.5, table.y, q.z)));
     vec3 s = (toSun * vec4(q, 1.)).xyz * .5 + .5; float lit = s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. ? 1. : step(s.z - .004, texture(sunMap, s.xy).r);
     sum += min(thick, 1.5) * (mist * .05 + sunOf * phase * lit * .25) * step_; }
-  for (int i = 0; i < ${LAMPS}; i++) { if (lampAt[i].w < .5) continue; vec3 l = lampAt[i].xyz - eye; float b = dot(l, way), h = sqrt(max(dot(l, l) - b * b, .02)); sum += lampOf[i] * .035 * smoothstep(.5, .62, length(l) * unit / reach) /* a lantern too near is not drawn, see CLEAR_VIEW */ * (atan((far - b) / h) + atan(b / h)) / h; }
+  for (int i = 0; i < ${LAMPS}; i++) { if (lampAt[i].w < .5) continue; vec3 l = lampAt[i].xyz - eye; float b = dot(l, way), h = sqrt(max(dot(l, l) - b * b, .02)); sum += lampOf[i] * min(1., 3.2 / max(lampOf[i].r, .001)) /* a great fire's air is no thicker than a lantern's */ * .035 * smoothstep(.5, .62, length(l) * unit / reach) /* a lantern too near is not drawn, see CLEAR_VIEW */ * (atan((far - b) / h) + atan(b / h)) / h; }
   o = vec4(sum * .09, 1.); }`
 const MIX_F = `${FULL_F} uniform sampler2D glow, air; uniform float bloom, shafts; ${TENT} void main() { vec3 c = vec3(0); if (bloom > .5) c += tent(glow, uv).rgb * .16; if (shafts > .5) c += tent(air, uv).rgb; o = vec4(pow(1. - exp(-c), vec3(.85)), 1.); }`
 
@@ -371,7 +371,7 @@ export function useRichRoom(room: SolidData, arena: string, uniforms: Uniforms, 
   useEffect(() => invalidate(), [on, made, invalidate])
   useFrame(({ gl, camera }, delta) => {
     if (!made) return
-    if (on.level !== 'off' && on.level && tooMuch(delta)) return setLevel(on.level === 'full' ? 'light' : 'off')
+    if ((on.level === 'full' || on.level === 'light') && tooMuch(delta)) return setLevel(on.level === 'full' ? 'light' : 'off')
     made.frame(gl, camera as PerspectiveCamera, position, scale, on)
   })
   return made && { ...made, on }
