@@ -156,7 +156,7 @@ export function markQuads(marks: SolidMark[]) {
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at

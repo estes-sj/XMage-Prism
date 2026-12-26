@@ -78,9 +78,10 @@ mark('pulse', (-1.7, 6.1, -0.2), (1.7, 6.1, -0.2), (1.7, 6.1, 3.4), (-1.7, 6.1, 
 lamp((0, 5.3, 1.4), 170, (0.3, 1, 0.6), 'live', 0.6)
 # ---- the spring
 bpy.ops.mesh.primitive_plane_add(size=1, location=(-7.3, 2.6, -0.16)); bpy.context.object.scale = (4.4, 3.8, 1)
-bpy.context.object.data.materials.append(plain((0.01, 0.05, 0.05), 0.03, glow=(0.005, 0.05, 0.05), k=0.25))
+bpy.context.object.data.materials.append(plain((0.004, 0.022, 0.024), 0.1, glow=(0.004, 0.04, 0.045), k=0.1))
+mark('koi', (-9.1, 1.2, -0.12), (-5.6, 1.2, -0.12), (-5.6, 3.9, -0.12), (-9.1, 3.9, -0.12), speed=0.8)
 mark('water', (-9.0, 1.4, -0.1), (-5.7, 1.4, -0.1), (-5.8, 3.9, -0.1), (-8.9, 3.9, -0.1), color=[0.16, 0.5, 0.42])
-lamp((-7.3, 2.6, 0.5), 30, (0.2, 0.9, 0.8), 'steady', 0.8)
+lamp((-7.3, 4.6, 1.2), 24, (0.2, 0.9, 0.8), 'steady', 0.8)
 # ---- what grows and lies about
 def spot():
     while True:

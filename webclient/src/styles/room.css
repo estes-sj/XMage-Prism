@@ -82,6 +82,11 @@
   --edge: #744c28;
   --edge-hi: #eab062;
 }
+.in-room[data-room='colosseum'] {
+  --glass: #160e08b8;
+  --edge: #86582c;
+  --edge-hi: #f6c274;
+}
 .in-room[data-room='shrine'] {
   --glass: #100a12b8;
   --edge: #7a2f28;

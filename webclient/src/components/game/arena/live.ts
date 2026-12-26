@@ -8,7 +8,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
+export type Mark = { kind: 'crowd' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -17,11 +17,12 @@ const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
 uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones; uniform vec3 song;
-// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand, 5 a sleeper's head, 6 its eye, 7 a sleeper's flank; seed; speed
+// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand, 5 a sleeper's head, 6 its eye, 7 a sleeper's flank, 8 people in their rows; seed; speed
 void main() { vec2 p = uv; float near = 0., shut = 0., eye = 0.;
   for (int i = 0; i < zones; i++) { vec2 d = (uv - Z[i].xy) / Z[i].zw; float up = -d.y, r = K[i].y; if (abs(d.x) > 3. || up < -1.5 || up > 3.) continue;
     if (K[i].x < .5) { near += exp(-dot(d * vec2(.9, .8), d * vec2(.9, .8))) * (ns(vec2(t * 6.5, r * 40.)) + .5 * ns(vec2(t * 15., r * 9.)) - .75); float w = exp(-d.x * d.x * 2.) * ss(.5, 1., up) * ss(3., 1.3, up); p.x += (ns(vec2(uv.x * 90., uv.y * 70. + t * 2.6)) - .5) * .0036 * w; }
     else if (K[i].x < 1.5) { float w = ss(1.1, .6, abs(d.x)) * ss(0., .1, up) * ss(1.25, .95, up); p.x -= sin(t * K[i].z + up * 2.2 + r * 6.3 + uv.x * 30.) * up * up * Z[i].z * .22 * w * (1. + .9 * omen.x); }
+    else if (K[i].x > 7.5) { float w = ss(1., .85, abs(d.x)) * ss(0., .08, up) * ss(1., .92, up), wave = pow(.5 + .5 * sin(uv.x * 9. - t * 3.2), 6.); p.y += (ns(uv * vec2(110., 70.) + 9.) * (.5 + .5 * sin(t * (3. + 9. * omen.x) + 40. * ns(uv * vec2(130., 60.)))) * (.0022 + .006 * omen.x) + .009 * wave * omen.x) * w; }
     else if (K[i].x > 6.5) { float w = ss(1.15, .4, length(vec2(d.x, up - .4))); p.y += Z[i].w * .045 * breath() * w * max(0., up); p.x -= d.x * Z[i].z * .02 * breath() * w; }
     else if (K[i].x > 5.5) { if (length(d) < 1.) { eye = 1.; shut = ss(-.12, .12, up - 2. * lids() + 1.); } }
     else if (K[i].x > 4.5) { float w = ss(1.5, .7, abs(d.x)) * ss(-.25, .2, up) * ss(1.5, .8, up); p.y += Z[i].w * w * (.022 * breath() + .05 * omen.x); p.x -= d.x * Z[i].z * .012 * w * breath(); }
@@ -142,12 +143,12 @@ export function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, mo
       zones.push([foot[0], foot[1], Math.abs(cheek[0] - foot[0]), foot[1] - top[1], 5, seed, 1], ...[left, right].map((e) => [e[0], e[1], half / ratio, half, 6, seed, 1]))
       return
     }
-    if (m.kind === 'sway' || m.kind === 'rumble') {
+    if (m.kind === 'sway' || m.kind === 'rumble' || m.kind === 'crowd') {
       const [a, b, , d] = m.at
       // a cloth hangs: its foot is at the top and it moves below
       const rise = a[1] - d[1], tall = (rise < 0 ? -1 : 1) * Math.max(0.01, Math.abs(rise))
-      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, tall * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : 2, seed, m.speed ?? 1])
-      if (m.kind === 'sway') return
+      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, tall * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : m.kind === 'crowd' ? 8 : 2, seed, m.speed ?? 1])
+      if (m.kind !== 'rumble') return
     }
     const { q, wide, fire } = quadOf(m, ratio)
     if (fire) zones.push([(q[2][0] + q[3][0]) / 2, q[2][1], ((q[2][0] - q[3][0]) / 2) * 1.2, q[2][1] - q[0][1], 0, seed, 1])

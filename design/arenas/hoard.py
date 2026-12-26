@@ -142,6 +142,9 @@ GEMS = [plain(c, 0.03, 0, glow=c, k=0.12, clear=1) for c in ((0.75, 0.01, 0.03),
 pearl = plain((0.85, 0.8, 0.74), 0.15, clear=0.6)
 
 
+crystal = gem
+
+
 def gem(x, y, z, s, m, tilt=(0.4, 0.2)):
     with placed((x, y, z), (tilt[0], tilt[1], r.random() * 3), s):
         for a, b, h, z0 in ((1, 0.62, 0.42, 0), (0.05, 1, 0.85, -0.85)):
@@ -221,7 +224,7 @@ for x, y in ((-6.6, 5.0), (6.6, 5.2), (-7.0, -1.2), (7.0, -1.6)):  # torches lef
     pipe([(x, y, 0), (x, y, 1.9)], 0.06, old); tube((x, y, 1.8), 0.08, 0.3, old, top=0.18, n=10); lamp((x, y - 0.1, 2.5), 125, (1, 0.5, 0.18), 'live', 0.2); mark('flame', (x, y, 2.0), (x, y, 2.9))
 for x, y, c in ((-9.5, -2.2, (0.3, 0.7, 1)), (9.6, 2.4, (0.55, 0.35, 1)), (-9.4, 6.0, (0.3, 0.7, 1)), (9.5, -3.0, (0.55, 0.35, 1))):  # crystals
     for i in range(6):
-        gem((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.2), r.uniform(0.12, 0.24), 0.3, r.uniform(0.6, 1.4), cut(tuple(v * v for v in c), 0.7), plain((0, 0, 0), 1, glow=tuple(0.4 + 0.6 * v for v in c), k=0.5), (r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1))
+        crystal((x + r.uniform(-0.4, 0.4), y + r.uniform(-0.4, 0.4), 0.2), r.uniform(0.12, 0.24), 0.3, r.uniform(0.6, 1.4), cut(tuple(v * v for v in c), 0.7), plain((0, 0, 0), 1, glow=tuple(0.4 + 0.6 * v for v in c), k=0.26), (r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5), 0.1))
     lamp((x * 0.95, y, 1.8), 22, c, 'steady', 0.4)
 # the client lets it breathe, blink and wake: foot and top of the head, a cheek, both eyes, the edge of a lid
 mark('dragon', (0, 6.0, 0.95), (0, 7.5, 3.3), (1.6, 7.0, 2.0), (-0.93, 6.75, 2.17), (0.93, 6.75, 2.17), (-0.93, 6.75, 2.42))
