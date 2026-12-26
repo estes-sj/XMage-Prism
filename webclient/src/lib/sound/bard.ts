@@ -17,6 +17,10 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/bard-cook.mp3', title: 'Nobody Pays the Cook', eighth: 0.158, bars: 103, size: 8, nod: 4 },
     { file: '/music/bard-donkey.mp3', title: 'The Donkey Knows the Way', eighth: 0.262, bars: 69, size: 8, nod: 4 },
     { file: '/music/bard-rope.mp3', title: 'Salt in the Rope', eighth: 0.245, bars: 97, size: 6, nod: 6 },
+    { file: '/music/bard-dice.mp3', title: 'The Widow’s Dice', eighth: 0.2, bars: 64, size: 10, nod: 10 },
+    { file: '/music/bard-fire.mp3', title: 'Put the Fire to Bed', eighth: 0.35, bars: 49, size: 8, nod: 4 },
+    { file: '/music/bard-fingers.mp3', title: 'Ten Fingers and a Thumb', eighth: 0.186, bars: 73, size: 8, nod: 4 },
+    { file: '/music/bard-hat.mp3', title: 'The King Who Lost His Hat', eighth: 0.212, bars: 71, size: 8, nod: 4 },
   ],
   graveyard: [
     { file: '/music/graveyard-1.mp3', title: 'The Names Worn Smooth', eighth: 0.335, bars: 80, size: 6 },
