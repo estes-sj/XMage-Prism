@@ -7,7 +7,6 @@ world((0.03, 0.03, 0.05), 0.4)
 r = random.Random(12)
 rock, slab = tex('rock_face_03', 0.2, (0.3, 0.27, 0.27), bump=2.2), tex('monastery_stone_floor', 0.2, (0.3, 0.27, 0.25), bump=1.6)
 gold, old = plain((0.95, 0.62, 0.18), 0.24, 1), plain((0.6, 0.36, 0.12), 0.4, 1)
-gem = {c: plain(c, 0.05, 0, clear=0.4) for c in ((0.8, 0.03, 0.05), (0.03, 0.5, 0.2), (0.05, 0.15, 0.85), (0.6, 0.1, 0.8))}
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=240, y_subdivisions=220, size=1, location=(0, 2, -0.12))
 g = bpy.context.object; g.scale = (40, 34, 1); bpy.ops.object.transform_apply(scale=True)
 for v in g.data.vertices:
@@ -138,7 +137,7 @@ def top(x, y):
 
 
 # ---- cut stones, bars, crowns, cups, ropes of pearls, a scepter, chests that overflow
-GEMS = [plain(c, 0.03, 0, glow=c, k=0.12, clear=1) for c in ((0.75, 0.01, 0.03), (0.01, 0.42, 0.14), (0.02, 0.1, 0.8), (0.42, 0.04, 0.7), (0.75, 0.85, 0.95))]
+GEMS = [plain(c, 0.03, 0, glow=c, k=0.03, clear=1) for c in ((0.75, 0.01, 0.03), (0.01, 0.42, 0.14), (0.02, 0.1, 0.8), (0.42, 0.04, 0.7), (0.75, 0.85, 0.95))]
 pearl = plain((0.85, 0.8, 0.74), 0.15, clear=0.6)
 
 
@@ -216,10 +215,10 @@ for m in GOLDS:
     g.materials.append(m)
 g.polygons.foreach_set('material_index', np.repeat([m for _, m in coins], len(FACES))); o = bpy.data.objects.new('coins', g); bpy.context.scene.collection.objects.link(o); print('coins', len(coins))
 # ---- a seal of gold in the floor
-ring((0, -0.6, 0.03), 3.2, 0.06, gold); ring((0, -0.6, 0.03), 2.95, 0.02, gold); ring((0, -0.6, 0.03), 0.9, 0.04, gold)
-for i in range(10):
-    a = i * math.pi / 5 + math.pi / 10; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) - 0.6 + w * math.cos(a), 0.03)
-    pipe([f(0.95, 0.12), f(1.8, 0.32), f(2.9, 0), f(1.8, -0.32), f(0.95, -0.12)], 0.022, gold)
+ring((0, -0.6, 0.045), 3.2, 0.06, gold); ring((0, -0.6, 0.05), 2.95, 0.02, gold); ring((0, -0.6, 0.045), 0.9, 0.04, gold)
+for i in range(12):
+    a = i * math.pi / 6; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) - 0.6 + w * math.cos(a), 0.05)
+    pipe([f(0.95, 0.12), f(1.8, 0.27), f(2.9, 0), f(1.8, -0.27), f(0.95, -0.12)], 0.022, gold)
 for x, y in ((-6.6, 5.0), (6.6, 5.2), (-7.0, -1.2), (7.0, -1.6)):  # torches left by those who came before
     pipe([(x, y, 0), (x, y, 1.9)], 0.06, old); tube((x, y, 1.8), 0.08, 0.3, old, top=0.18, n=10); lamp((x, y - 0.1, 2.5), 125, (1, 0.5, 0.18), 'live', 0.2); mark('flame', (x, y, 2.0), (x, y, 2.9))
 for x, y, c in ((-9.5, -2.2, (0.3, 0.7, 1)), (9.6, 2.4, (0.55, 0.35, 1)), (-9.4, 6.0, (0.3, 0.7, 1)), (9.5, -3.0, (0.55, 0.35, 1))):  # crystals
