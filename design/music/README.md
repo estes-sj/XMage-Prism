@@ -18,6 +18,7 @@ from notes on recorded instruments, all CC0 1.0:
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
 | `songs2.py` | The same: `cook` ("Nobody Pays the Cook", a reel), `donkey` ("The Donkey Knows the Way", an amble), `rope` ("Salt in the Rope", a work song) |
 | `songs3.py` | The same: `dice` ("The Widow's Dice", in five), `fire` ("Put the Fire to Bed", a lullaby), `fingers` ("Ten Fingers and a Thumb", for the lute), `hat` ("The King Who Lost His Hat", a march) |
+| `songs4.py` | The same: `around` ("Once Around the Table", a round for four), `magpie` ("The Magpie Has a Spoon", in seven), `barley` ("Barefoot in the Barley", for the flute) |
 
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
 `ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a song changes its tempo,
