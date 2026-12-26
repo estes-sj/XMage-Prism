@@ -32,8 +32,8 @@ export const CHANGES: Version[] = [
       feature('The host picks the room for the whole table, or leaves it to chance, so everybody sits in the same one'),
       feature('On the High detail 3D table your hand is one large fan, creatures meet in the middle in a fight, and piles have signs you can read'),
       feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
-      feature('The bard in the tavern knows twelve songs, and plays them in a new order at every visit'),
-      feature('Every room has quiet music of its own, two pieces each; The room under Settings, Sound and motion, has its volume'),
+      feature('The bard in the tavern knows fifteen songs, and plays them in a new order at every visit'),
+      feature('Every room has quiet music of its own, three pieces each; The room under Settings, Sound and motion, has its volume'),
     ],
   },
   {
