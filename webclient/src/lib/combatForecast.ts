@@ -149,3 +149,16 @@ export function swingBack(players: Game['players']): Swing[] {
   // the worst first: a narrow bar cuts the end of the line
   return all.sort((a, b) => Number(b.lethal) - Number(a.lethal) || b.damage + b.poison - a.damage - a.poison)
 }
+
+/** Whether only two players are left and one of them could fall to the other's next attack, with everything seen on the table. */
+export function lastFight(players: Game['players']): boolean {
+  const left = players.filter((p) => !p.left)
+  if (players.length < 2 || left.length !== 2) return false
+  return left.some((p) => {
+    const foe = left.find((o) => o !== p)!
+    return (
+      swingBack([{ ...p, you: true }, { ...foe, you: false }])[0]?.lethal ||
+      foe.battlefield.some((c) => c.commander && (c.commanderInfo?.damage[p.name] ?? 0) + Number(c.power) >= 21)
+    )
+  })
+}

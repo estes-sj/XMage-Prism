@@ -434,7 +434,7 @@ if __name__ == '__main__':
             print(f'{name:13s} {bars:3d} bars {int(long // 60)}:{int(long % 60):02d} {sum(map(len, s.parts.values())) / long:4.1f} notes/s {np.mean(act):4.1f} at once, {len(s.parts)} players; clashes {len(bad)}', bad[:6], '; long notes outside the chord:', ' '.join(dict.fromkeys(warn)))
         else:
             even(s, plan, p.get('stage', {}))
-            made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=-18. if name.startswith('bard') else -20., air=p.get('air', 1.5), stage=p.get('stage', {}))
+            made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=p.get('loud', -18. if name.startswith('bard') else -20.), air=p.get('air', 1.5), stage=p.get('stage', {}))
             sound, stems = made
             level = [20 * np.log10(np.sqrt((sound[i:i + SR] ** 2).mean()) + 1e-6) for i in range(0, len(sound) - 7 * SR, SR)]
             if s.big:

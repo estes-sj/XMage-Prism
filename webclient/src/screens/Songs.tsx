@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ARENAS } from '../lib/looks'
-import { SONGS, songUrl } from '../lib/sound/bard'
+import { FINALES, SONGS, songUrl } from '../lib/sound/bard'
 import { loadMusicUrl } from '../lib/useDocs'
 
 /** One song at a time: starting one stops the others. */
@@ -18,7 +18,7 @@ export default function Songs() {
         <h1 className="wordmark">Music</h1>
         <a href="#/">Back to the lobby</a>
       </header>
-      <p className="muted">In a game these play much more quietly, with a rest after each.</p>
+      <p className="muted">In a game these play much more quietly, with a rest after each. The ones for the last fight play when two players are left and the next attack could end it.</p>
       {base ? <SongList base={base} /> : base === '' && <p>This server has no songs.</p>}
     </div>
   )
@@ -32,16 +32,24 @@ export function SongList({ base }: { base: string }) {
           <summary>
             <h2>{room.name}</h2>
           </summary>
-          <div className="gallery-grid">
-            {SONGS[room.id].map((t) => (
-              <figure key={t.file} className="song">
-                <figcaption>{t.title}</figcaption>
-                <audio controls preload="none" src={songUrl(t, base)} aria-label={t.title} onPlay={alone} />
-              </figure>
-            ))}
-          </div>
+          <Row songs={SONGS[room.id]} base={base} />
+          <h3>For the last fight</h3>
+          <Row songs={FINALES[room.id]} base={base} />
         </details>
       ))}
     </>
+  )
+}
+
+function Row({ songs, base }: { songs: (typeof SONGS)[string]; base: string }) {
+  return (
+    <div className="gallery-grid">
+      {songs.map((t) => (
+        <figure key={t.file} className="song">
+          <figcaption>{t.title}</figcaption>
+          <audio controls preload="none" src={songUrl(t, base)} aria-label={t.title} onPlay={alone} />
+        </figure>
+      ))}
+    </div>
   )
 }

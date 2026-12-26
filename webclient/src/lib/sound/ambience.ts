@@ -4,7 +4,8 @@ import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
 import { onWake } from '../../components/game/arena/stir'
 import { playAnswer } from './answers'
-import { songAt, songTitle, songUrl } from './bard'
+import { lastFight as finale, lasts, songAt, songTitle, songUrl } from './bard'
+import { lastFight } from '../combatForecast'
 import { musicBus, roomBus } from '../sounds'
 import { loadMusicUrl } from '../useDocs'
 import { useSettings } from '../useSettings'
@@ -146,12 +147,12 @@ const play = player()
 function minstrel() {
   // only the song that plays now: decoded, one takes some 60 MB
   let had: { file: string; sound: AudioBuffer | null } | null = null
-  let on: { room: string; file: string; source: AudioBufferSourceNode; out: GainNode } | null = null
+  let on: { room: string; file: string; /** when its last bar is over */ ends: number; source: AudioBufferSourceNode; out: GainNode } | null = null
   return (room: string | null): boolean => {
     const song = room ? songAt(performance.now() / 1000, room) : null
     if (on && (on.room !== room || on.file !== song?.tune.file)) {
-      // left the room: the music stops; the end of a song rings out by itself
-      if (on.room !== room) {
+      // left the room, or the last fight begins: the music stops; the end of a song rings out by itself
+      if (on.room !== room || performance.now() / 1000 < on.ends) {
         const { source, out } = on
         out.gain.setTargetAtTime(0, out.context.currentTime, 0.3)
         setTimeout(() => source.stop(), 1500)
@@ -181,7 +182,7 @@ function minstrel() {
     out.gain.setTargetAtTime(1, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
-    on = { room, file, source, out }
+    on = { room, file, ends: performance.now() / 1000 + lasts(song.tune) - song.at, source, out }
     return true
   }
 }
@@ -215,6 +216,8 @@ export function useAmbience() {
     void loadMusicUrl().then((url) => (songsAt = url))
     const look = () => {
       const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
+      const { game } = useStore.getState()
+      finale(game?.state && !game.over ? lastFight(game.state.players) : null, tableArenaNow())
       play(useSettings.getState().ui.roomVolume > 0 ? here : null, sing(songs))
     }
     // a slow look also starts it after the first click

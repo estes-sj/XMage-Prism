@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { isRoom } from '../looks'
-import { lasts, playingNow, songAt, songTitle, SONGS } from './bard'
+import { FINALES, lastFight, lasts, playingNow, songAt, songTitle, SONGS } from './bard'
 
 const TUNES = SONGS.tavern
 const ROUND = TUNES.reduce((s, t) => s + lasts(t) + 45, 0)
@@ -72,6 +72,38 @@ test('the song has a name while it plays and in the rest after it', () => {
   expect(songTitle(1, 'nowhere')).toBe('')
 })
 
+afterEach(() => lastFight(null, 'tavern'))
+
+test('every room has two songs or more for the last fight, and the bard can play his', () => {
+  expect(Object.keys(FINALES).sort()).toEqual(Object.keys(SONGS).sort())
+  for (const songs of Object.values(FINALES)) expect(songs.length).toBeGreaterThan(1)
+  for (const t of FINALES.tavern) expect([t.size % 2, t.nod! > 0]).toEqual([0, true])
+})
+
+test('the last fight changes the music after a breath, and its songs take turns with hardly a rest', () => {
+  lastFight(true, 'hoard', 100)
+  lastFight(true, 'hoard', 105)
+  expect(songAt(101, 'hoard')).toBeNull()
+  const first = songAt(103.5, 'hoard')!
+  expect(first.at).toBeCloseTo(0.5)
+  expect(FINALES.hoard).toContain(first.tune)
+  const second = songAt(103 + lasts(first.tune) + 3.5, 'hoard')!
+  expect(FINALES.hoard).toContain(second.tune)
+  expect(second.tune).not.toBe(first.tune)
+})
+
+test('when the danger passes, its song is played to the end; a finished game stops it', () => {
+  lastFight(true, 'hoard', 100)
+  const { tune } = songAt(110, 'hoard')!
+  lastFight(false, 'hoard', 110)
+  expect(songAt(111, 'hoard')!.tune).toBe(tune)
+  lastFight(false, 'hoard', 103 + lasts(tune) + 1)
+  expect(FINALES.hoard).not.toContain(songAt(1, 'hoard')!.tune)
+  lastFight(true, 'hoard', 200)
+  lastFight(null, 'hoard', 210)
+  expect(FINALES.hoard).not.toContain(songAt(1, 'hoard')!.tune)
+})
+
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
 
 test('a room plays each of its songs before one comes again', () => {
@@ -86,7 +118,7 @@ test('a room plays each of its songs before one comes again', () => {
 })
 
 test('every song of a room is as long as its recording', () => {
-  for (const [room, songs] of Object.entries(SONGS)) {
+  for (const [room, songs] of [...Object.entries(SONGS), ...Object.entries(FINALES)]) {
     expect(isRoom(room), room).toBe(true)
     for (const t of songs) {
       // the newest songs are not in the repository

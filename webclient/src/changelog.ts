@@ -40,6 +40,7 @@ export const CHANGES: Version[] = [
       feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
       feature('The bard in the tavern knows many songs, and plays them in a new order at every visit'),
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
+      feature('When two players are left and the next attack could end the game, the room changes to tense music with drums, strings and a choir. Every room has its own'),
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
       feature('On a phone, a held card stays open: scroll its text to the end, and tap to close it. Its power, toughness and counters now stand on top'),
       fix('On a phone, counters, the number of a pile and the hourglass no longer cover power and toughness or the name of a card'),
