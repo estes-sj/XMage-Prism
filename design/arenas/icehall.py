@@ -7,7 +7,7 @@ r = random.Random(3)
 wallm = tex('rock_wall_08', 0.22, (0.36, 0.46, 0.6), bump=1.4)
 slab, trim = tex('marble_tiles', 0.22, (0.2, 0.28, 0.38), rough=0.16), tex('monastery_stone_floor', 0.4, (0.36, 0.44, 0.55))
 snow = tex('snow_02', 0.3, (0.6, 0.72, 0.9), bump=1.5)
-ice = plain((0.35, 0.62, 0.9), 0.12, glow=(0.02, 0.1, 0.3), k=0.2); facet, rim = cut((0.13, 0.5, 1), 0.75), plain((0, 0, 0), 1, glow=(0.55, 0.85, 1), k=0.6)
+ice = plain((0.35, 0.62, 0.9), 0.12, glow=(0.02, 0.1, 0.3), k=0.2); facet, rim = cut((0.13, 0.5, 1), 0.75), plain((0, 0, 0), 1, glow=(0.4, 0.75, 1), k=0.32)
 silver = plain((0.55, 0.62, 0.72), 0.28, 1)
 COLD = (0.25, 0.6, 1)
 B, S = 6.0, 9.6
@@ -57,7 +57,7 @@ def crystal(x, y, h, w, n=5):
             if hasattr(v, 'co'):
                 q = math.hypot(v.co.x, v.co.y); v.co.x *= w * k * 0.85 / q; v.co.y *= w * k * 0.85 / q
         bm.to_mesh(o.data)
-        o.data.materials.append(facet); e = o.copy(); e.data = o.data.copy(); e.data.materials.clear(); e.data.materials.append(rim); bpy.context.scene.collection.objects.link(e); e.modifiers.new('w', 'WIREFRAME').thickness = 0.012 + 0.03 * w * k
+        o.data.materials.append(facet); e = o.copy(); e.data = o.data.copy(); e.data.materials.clear(); e.data.materials.append(rim); bpy.context.scene.collection.objects.link(e); e.modifiers.new('w', 'WIREFRAME').thickness = 0.005 + 0.012 * w * k
 
 
 for x, y, h, w in ((-8.6, 4.6, 3.1, 0.5), (8.7, 4.7, 3.4, 0.55), (-8.9, -5.0, 2.0, 0.42), (9.0, -4.6, 2.3, 0.45), (-9.0, 0.2, 1.6, 0.34), (9.1, 1.0, 1.5, 0.32), (4.3, 5.1, 1.3, 0.26), (-4.2, 5.2, 1.2, 0.25)):

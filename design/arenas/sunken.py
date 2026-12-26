@@ -2,10 +2,10 @@
 import random
 from kit import *
 reset()
-world((0.02, 0.12, 0.16), 0.7)
+world((0.015, 0.09, 0.17), 0.75)
 r = random.Random(11)
-stone, floor = tex('marble_01', 0.3, (0.34, 0.5, 0.48), rough=0.6), tex('mossy_cobblestone', 0.16, (0.2, 0.36, 0.36), rough=0.6)
-sand, rock = tex('coast_sand_01', 0.2, (0.3, 0.42, 0.36), rough=0.9), tex('rock_wall_10', 0.3, (0.24, 0.38, 0.38), bump=1.6)
+stone, floor = tex('marble_01', 0.3, (0.62, 0.64, 0.58), rough=0.6), tex('mossy_cobblestone', 0.16, (0.42, 0.5, 0.5), rough=0.5)
+sand, rock = tex('coast_sand_01', 0.2, (0.66, 0.6, 0.44), rough=0.9), tex('rock_wall_10', 0.3, (0.42, 0.46, 0.46), bump=1.6)
 gold = plain((0.6, 0.45, 0.17), 0.35, 1)
 SEA = (0.25, 0.9, 1)
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=190, y_subdivisions=180, size=1, location=(0, 0, -0.12))
@@ -58,28 +58,52 @@ def spot():
         if (abs(x) > 7.5 or y > 5.2) and abs(x) > 2.6:
             return x, y, 0.0
 for i in range(16):
-    model('boulder_01', spot(), r.random() * 6, height=r.uniform(0.4, 1.3), tint=(0.35, 0.55, 0.52))
+    model('boulder_01', spot(), r.random() * 6, height=r.uniform(0.4, 1.3), tint=(0.5, 0.56, 0.54))
 for i in range(5):
     model('lambis_shell', spot(), r.random() * 6, width=0.6)
 for i in range(16):
-    model('fern_02', spot(), r.random() * 6, width=r.uniform(1.0, 1.9), tint=(0.25, 0.7, 0.62))
+    model('fern_02', spot(), r.random() * 6, width=r.uniform(1.0, 1.9), tint=r.choice(((0.3, 0.75, 0.45), (0.75, 0.35, 0.6), (0.8, 0.6, 0.25))))
 
 
 def coral(x, y, c, k, h):
-    m = plain(tuple(v * 0.35 for v in c), 0.5, glow=c, k=k * 0.22)
+    m, tip = tex('rock_wall_10', 1.6, tuple(0.12 + 0.8 * v for v in c), rough=0.7, bump=1.4), plain(tuple(0.4 + 0.55 * v for v in c), 0.5, glow=c, k=k * 0.5)
     def grow(p, d, l, w, n):
         q = (p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l)
-        pipe([p, q], w, m); ball(q, w * 1.25, m)
+        pipe([p, q], w, m); ball(q, w * (1.12 if n else 1.35), m if n else tip)
         for _ in range(2 if n else 0):
             e = Vector((d[0] + r.uniform(-0.8, 0.8), d[1] + r.uniform(-0.5, 0.5), d[2] + r.uniform(0, 0.3))).normalized()
             grow(q, e, l * 0.75, w * 0.75, n - 1)
     for i in range(3):
-        grow((x + 0.2 * i - 0.2, y, 0), (r.uniform(-0.3, 0.3), 0, 0.95), h * 0.38, 0.07, 3)
+        grow((x + 0.2 * i - 0.2, y, 0), (r.uniform(-0.3, 0.3), 0, 0.95), h * 0.33, 0.085, 4)
     lamp((x, y - 0.4, h * 0.7), 22, c, 'steady', 0.3)
 
 
 for a in ((-7.6, 4.2, (1, 0.25, 0.4), 0.5, 1.5), (7.0, 4.7, (0.9, 0.35, 0.9), 0.5, 1.4), (8.4, -0.8, (1, 0.45, 0.15), 0.45, 1.3), (-8.3, -0.6, (0.3, 0.8, 1), 0.6, 1.4), (-8.2, -4.6, (0.9, 0.35, 0.9), 0.5, 1.2), (8.4, -5.0, (1, 0.25, 0.4), 0.5, 1.3), (-4.3, 5.9, (0.3, 0.8, 1), 0.6, 1.3)):
     coral(*a)
+
+
+def fan(x, y, w, c, turn):
+    """a sea fan: a flat net of twigs that grows in one plane"""
+    m = plain(c, 0.7, glow=c, k=0.05)
+    def twig(p, a, l, t, n):
+        q = (p[0] + math.sin(a) * l, p[1] + math.cos(a) * l)
+        pipe([(x + p[0] * math.cos(turn), y + p[0] * math.sin(turn), p[1]), (x + q[0] * math.cos(turn), y + q[0] * math.sin(turn), q[1])], t, m)
+        if n:
+            for d in (-1, 0.15, 1) if n % 2 else (-1, 1):
+                twig(q, a + d * r.uniform(0.25, 0.5), l * r.uniform(0.72, 0.9), t * 0.72, n - 1)
+    for a in (-0.7, -0.25, 0.25, 0.7):
+        twig((0, 0), a, w * 0.3, 0.03, 5)
+
+
+for a in ((-6.5, 5.0, 1.5, (0.6, 0.12, 0.3), 0.3), (8.6, 1.2, 1.5, (0.75, 0.3, 0.08), 1.2), (-8.9, -3.6, 1.3, (0.75, 0.45, 0.1), 1.8), (4.9, 5.7, 1.3, (0.45, 0.12, 0.5), -0.2), (8.9, -6.0, 1.2, (0.6, 0.12, 0.3), 1.5)):
+    fan(*a)
+for i in range(16):  # brain corals and sponges between the rocks
+    x, y, _ = spot(); c = r.choice(((0.65, 0.5, 0.2), (0.5, 0.25, 0.45), (0.2, 0.5, 0.45), (0.7, 0.35, 0.22)))
+    if i % 2:
+        ball((x, y, 0.05), r.uniform(0.22, 0.42), tex('rock_wall_10', 1.3, c, rough=0.8, bump=2.2), 0.7)
+    else:
+        for j in range(5):
+            tube((x + r.uniform(-0.25, 0.25), y + r.uniform(-0.2, 0.2), -0.05), 0.06, r.uniform(0.35, 0.85), tex('rock_wall_10', 1.6, c, rough=0.8, bump=1.6), top=0.11, n=14)
 model('treasure_chest', (7.9, -2.0, 0), -1.0, 1.0, tint=(0.5, 0.75, 0.7)); model('antique_ceramic_vase_01', (-7.9, 2.6, 0), 1, 1.1, tint=(0.6, 0.8, 0.75)); model('antique_ceramic_vase_01', (4.4, 5.4, 0), 2, 1.2, tint=(0.6, 0.8, 0.75))
 # ---- weed that stands in the current, jellyfish, jars and coins of a wreck, bubbles
 weed = plain((0.03, 0.22, 0.12), 0.6, glow=(0.01, 0.1, 0.06), k=0.3)
@@ -102,7 +126,7 @@ for i in range(12):  # waves between the rays
     a = i * math.pi / 6 + math.pi / 12; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), u * math.sin(a) + w * math.cos(a) - 0.7, 0.0); pipe([f(2.0 + 0.2 * j, 0.09 * math.sin(j * 1.57)) for j in range(6)], 0.02, gold)
 border(14.6, 10.4, -0.6, gold, 0.65, 0.0)
 # ---- light from above, and its ripples on the floor
-lamp((-4, 5, 16), 2.4, (0.45, 0.95, 1), 'steady', 0.05, 'SUN', to=(0, -1, 0)); lamp((0, -2, 9), 240, SEA, 'steady', 8, 'AREA', to=(0, 0, 0))
+lamp((-4, 5, 16), 2.4, (0.72, 0.95, 1), 'steady', 0.05, 'SUN', to=(0, -1, 0)); lamp((0, -2, 9), 240, SEA, 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('water', (-9.4, -6.6, 0.02), (9.4, -6.6, 0.02), (9.4, 5.0, 0.02), (-9.4, 5.0, 0.02), color=[0.1, 0.34, 0.36])
 mark('shaft', (-8.5, 2, 0), (1.5, 2, 0), (-1.0, 7, 8), (-10.5, 7, 8), color=[0.07, 0.28, 0.32]); mark('shaft', (0.5, 1, 0), (8.0, 1, 0), (6.0, 7, 8), (-1.0, 7, 8), color=[0.06, 0.22, 0.27])
 for cx, cy, w, h in ((-8.9, 3.6, 0.9, 2.3), (9.0, 2.4, 0.9, 2.3), (-8.0, -3.4, 0.9, 2.3), (8.2, -4.0, 0.9, 2.3), (-6.7, 5.5, 0.9, 2.3), (6.4, 5.6, 0.9, 2.3), (-9.0, -5.6, 0.9, 2.3), (9.1, -6.2, 0.9, 2.3), (-9.2, 0.6, 0.9, 2.3), (-7.6, 4.2, 0.8, 1.5), (7.0, 4.7, 0.8, 1.4), (8.4, -0.8, 0.8, 1.3), (-8.3, -0.6, 0.8, 1.4), (-8.2, -4.6, 0.8, 1.2), (8.4, -5.0, 0.8, 1.3), (-4.3, 5.9, 0.8, 1.3)):

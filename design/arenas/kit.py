@@ -189,8 +189,15 @@ def cut(c, k=1.0):
         at, dot = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath')
         dot.operation, dot.inputs[1].default_value = 'DOT_PRODUCT', (-0.62, -0.55, 0.56)
         l.new(at.outputs['True Normal'], dot.inputs[0])
-        l.new(_span(n, l, dot.outputs['Value'], -0.5, 1.0, 0.035 * k, 0.62 * k), e.inputs['Strength'])
-        e.inputs[0].default_value = (*c, 1)
+        # veins and clouds inside the stone, and a pale core where they are thick
+        _, q = _noise(n, l, 2.6, 7, 1.6, (1, 1, 0.4))
+        vein, mul, tone = _span(n, l, q.outputs[0], 0.36, 0.7, 0.35, 1.5, True), n.new('ShaderNodeMath'), _ramp(n, ((0.0, tuple(v * v for v in c)), (0.55, c), (1.0, tuple(0.5 * v + 0.42 for v in c))))
+        mul.operation = 'MULTIPLY'
+        l.new(_span(n, l, dot.outputs['Value'], -0.5, 1.0, 0.03 * k, 0.6 * k), mul.inputs[0])
+        l.new(vein, mul.inputs[1])
+        l.new(mul.outputs[0], e.inputs['Strength'])
+        l.new(_span(n, l, q.outputs[0], 0.34, 0.74), tone.inputs[0])
+        l.new(tone.outputs[0], e.inputs[0])
     return shine('cut', wire)
 
 
@@ -202,7 +209,7 @@ def gem(at, w, low, high, stone, edge, tilt=(0, 0, 0), group=None):
                 for p in o.data.polygons:
                     p.use_smooth = False
                 if m is edge:
-                    o.modifiers.new('w', 'WIREFRAME').thickness = 0.008 + 0.014 * w
+                    o.modifiers.new('w', 'WIREFRAME').thickness = 0.004 + 0.008 * w
 
 
 def lava():

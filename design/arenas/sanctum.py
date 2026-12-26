@@ -25,7 +25,7 @@ order = [0, 1, 2, 4, 3]
 for (x, y), n in zip(spots, order):
     c = COL[n][1]; k = 1.25 if x == 0 else 1.0
     tube((x, y, 0), 0.85, 0.22, pale, n=8, bevel=0.03); tube((x, y, 0.22), 0.55, 0.75, pale, n=8, top=0.4, bevel=0.03); ring((x, y, 0.98), 0.42, 0.05, gold)
-    stone, edge = cut(c), plain((0, 0, 0), 1, glow=tuple(0.25 + 0.75 * v for v in c), k=0.42)
+    stone, edge = cut(c), plain((0, 0, 0), 1, glow=tuple(0.2 + 0.7 * v for v in c), k=0.26)
     gem((x, y, 1.2), 0.42 * k, 0.75 * k, 1.35 * k, stone, edge, group='live')
     for i in range(5):  # smaller ones that grew at its foot
         a = i * 1.26 + x; gem((x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), 0.95), 0.1 + 0.03 * (i % 2), 0.12, 0.4 + 0.16 * (i % 3), stone, edge, (-0.6 * math.sin(a), 0.6 * math.cos(a), 0), 'live')
