@@ -357,3 +357,142 @@ piece('colosseum-18', 'The Seamstress of the Purple Banners', 'she signs each on
   B : ~violins / hp gt k2 / bass pad=low ans=horn:52-64
   A : ~cello+oboe / hp ps vb k2 / bass pad=soft
   A : ~horn-1 / gt / dyn=.7''', end='harp', roll=.14)
+
+piece('colosseum-19', 'The Betting Slip Says Otherwise', 'read it again, slowly, with your thumb off the number',
+  speed=.17, size=7, beat=2, key='D dorian', hall=(1.3, 1.), orn=.2,
+  A='a4 d5 f5 d5 e5:2 c5 | d5 c5 a4 g4 a4:3 | f4 a4 d5 a4 b4:2 g4 | a4:4 -:3 | a4 d5 f5 a5 g5:2 e5 | f5 e5 d5 c5 d5:3 | e5 c5 g4 c5 d5 c5 a4 | d5:4 -:3',
+  B='f5:4 g5 f5 e5 | f5:2 d5:2 a4:3 | c5:4 e5 d5 c5 | d5:2 b4:2 g4:3 | a4:4 c5 d5 f5 | g5:2 e5:2 c5:3 | e5:2 g5:2 f5 e5 c5 | a4:7',
+  a='Dm Dm/F Dm/G Am Dm Dm C Dm', b='Dm Dm C G F C C Am', i='Dm G C Am',
+  gs='arp gstac 41-57 r1 | 0:0 2:1 4:0 6:2', l='hand lute | 0b 2s 4b 5s 6s.5', cl='arp clarinet 57-74 r1 | - | 4:1 5:2 6:3', xy='arp vpizz 62-81 r1 | 1:1 2:2 3:3 5:2 | 0:3 2:2 4:1 6:2', bn='arp bassoon 38-53 r1 | 0:0 4:1',
+  k='kit sticks 0:.3 2:.2 4:.3 6:.2 ; frame 0:.35 4:.25', k2='kit frame 0:.7 2:.25 4:.5 ; clap 2:.25 6:.3 ; tamb 0:.2 1:.12 2:.18 4:.25 5:.12 6:.2 ; tap 3:.25 5:.25', f='kit tap 0:.4 1:.4 2:.5 3:.5 4:.6 5:.65 6:.75 ; frame 0:.6 4:.6',
+  form='''
+  i : - / gs k / dyn=.65
+  A : clarinet / gs k / 
+  A : clarinet+pluck / l gs k / fill=f
+  B : ~cello / l xy k / bass=bass:0,4
+  A : fiddle / l cl k2 / bass=bass:0,4
+  B : horn-1 / gs xy k2 / bass=bass:0,4 pad=soft fill=f
+  A : bassoon>piccolo-1>tuba>recorder / k bn / orn=.05
+  B : ~oboe+viola / l gs k / bass=bass:0,4 pad=high
+  A : pluck+recorder / bn xy k2 / fill=f
+  B+2 : ~violins+trumpet-1 / l xy gs k2 / bass=bass:0,4 pad=low
+  A+2 : violins+clarinet / l gs cl k2 / bass=bass:0,4 pad=low fill=f
+  A+2 : fiddle+recorder / l bn k2 / bass=bass:0,4
+  A : clarinet / gs k / dyn=.75''', end='lute', roll=.03)
+
+piece('colosseum-20', 'Sunset on the Cheap Seats', 'the best view in the city, and no one up here can see the fight',
+  speed=.3, size=9, beat=3, key='F major', cut=3, hall=(2.2, .95), sway=.06, orn=.1, slow=1.4, air=1.,
+  A='a4:3 c5:3 f5:3 | e5:2 d5 c5:6 | d5:3 bb4:3 d5:3 | c5:9 | f5:3 g5:3 a5:3 | g5:2 f5 d5:6 | c5:3 bb4:3 g4:3 | a4:9',
+  B='d5:3 f5:3 a5:3 | g5:3 e5:3 c5:3 | f5:3 d5:3 bb4:3 | a4:6 c5:3 | bb4:3 d5:3 g5:3 | f5:3 a5:3 c5:3 | d5:3 g4:3 e5:3 | f5:9',
+  a='F C Bb F F Bb C F', b='Dm C Bb F Gm F Gm/C/C F', i='F Bb Dm C',
+  gt='arp gut 41-69 r3 | 0:0 1:1 2:2 3:3 5:4 6:3 | 0:0 3:3 4:4 6:2', hp='arp harp 41-77 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 3:3 6:5', vb='arp vibes 57-79 r5 | - | 3:1 6:2 | - | 0:3 6:1', wd='arp clarinet 55-70 r2 | - | 6:1 7:2 8:3',
+  k='kit frame 0:.16 6:.1', k2='kit frame 0:.35 3:.15 6:.22 ; tamb 6:.1 ; shake 0:.1 2:.07 3:.1 5:.07 6:.1 8:.08',
+  form='''
+  i : - / gt / dyn=.55
+  A : ~trumpet-1 / gt k / 
+  A : ~cello / gt vb k / bass=bass:0,6
+  B : ~oboe / hp k / bass=bass:0,6 pad=soft
+  A : ~clarinet / gt wd k / bass=bass:0,6 pad=high
+  B : ~violins / hp vb k2 / bass=bass:0,6 pad=low
+  A : ~violins+horn-1 / hp gt k2 / bass=bass:0,6 pad=wide ans=bassoon:46-58
+  A : ~trumpet-1 / gt vb / dyn=.6''', end='gut', roll=.13)
+
+piece('colosseum-21', 'The Referee Blinked', 'and there are forty thousand witnesses, all of them wrong',
+  speed=.152, size=8, beat=2, key='E minor', hall=(1.4, .95), orn=.1,
+  A='e4 g4 b4 e5 d5 b4 g4 b4 | a4:2 c5 b4 a4:2 e4:2 | e4 g4 b4 e5 f#5 e5 d5 b4 | e5:4 b4:4 | g5 f#5 e5 d5 e5:2 b4:2 | c5 d5 e5 c5 a4:4 | b4 a4 g4 f#4 a4 g4 f#4 d#4 | e4:4 -:4',
+  B='b4:3 c5 b4:2 g4:2 | a4:3 b4 a4:2 e4:2 | c5:3 d5 e5:2 g5:2 | f#5:4 d#5:4 | e5:3 f#5 g5:2 b5:2 | a5:3 g5 e5:4 | c5 e5 a5 g5 f#5 d#5 b4 a4 | b4:8',
+  a='Em Am Em Em Em Am B Em', b='Em Am C B Em Am Am/B B', i='Em C Am B',
+  cs='arp cspic 40-55 r1 | 0:0 2:0 3:1 4:0 6:0 7:1', vs='arp vspic 59-78 r1 | 1:1 2:2 5:2 6:3 | 0:3 2:2 4:1 6:2 7:3', bn='arp bstac 40-55 r1 | 0:0 4:1', hs='stab hstac:52-64 bstac:47-59 | - | 4:.7 6:.5 | - | 0:.7', hp='arp concert 40-71 r3 | 0:0 1:1 2:2 3:3 4:4 6:3',
+  k='kit rope 0:.25 2:.2 3:.15 4:.25 6:.2 7:.15 ; frame 0:.4 4:.3', k2='kit giant 0:.65 3:.3 4:.5 ; rope 0:.25 1:.15 2:.35 3:.2 4:.3 5:.18 6:.45 7:.28 ; tamb 2:.2 6:.25', f='kit rope 0:.4 1:.4 2:.5 3:.5 4:.6 5:.65 6:.75 7:.8 ; giant 0:.7 4:.7 6:.8',
+  form='''
+  i : - / bn k / dyn=.7
+  A : gstac / bn k / orn=0
+  A : fiddle-1+gstac / cs k / fill=f
+  B : ~clarinet / cs vs k / bass=bass:0,4
+  A : bassoon+pizz / cs k / 
+  B : ~horn / hp cs k2 / bass=bass:0,4 pad=soft fill=f
+  A : tuba>oboe>bone>flute / k bn / orn=.05
+  B : ~cello / hp k / pad=high dyn=.85
+  A+3 : fiddle / cs vs hs k2 / bass=bass:0,4 fill=f
+  B+3 : ~violins / hp cs vs k2 / bass=bass:0,4 pad=soft
+  A+3 : violins+trumpet-1 / cs vs hs k2 / bass=bass:0,4 pad=low fill=f
+  B+3 : ~violins+horn-1 / hp cs vs k2 / bass=bass:0,4 pad=low
+  A+3 : violins+clarinet / cs bn hs k2 / bass=bass:0,4
+  A : gstac+bassoon / bn k / orn=0 dyn=.75''', end='concert', roll=.04)
+
+piece('colosseum-22', 'Ballad of the Lost Sandal', 'she threw it at the winner; he has kept it ever since',
+  speed=.27, size=8, beat=2, key='G dorian', lilt=(0, .06), hall=(1.8, 1.), sway=.04, orn=.25,
+  A='d5:3 c5 bb4:2 g4:2 | a4:2 bb4:2 c5:4 | d5:3 f5 e5:2 c5:2 | d5:6 -:2 | g5:3 f5 d5:2 bb4:2 | c5:2 d5:2 f5:4 | e5:2 c5:2 a4:2 f4:2 | g4:6 -:2',
+  B='bb4:3 d5 g5:4 | f5:2 e5:2 c5:4 | bb4:3 d5 f5:2 bb5:2 | a5:6 -:2 | g5:3 a5 bb5:2 g5:2 | f5:2 d5:2 c5:4 | bb4:2 c5:2 d5:2 a4:2 | g4:8',
+  a='Gm F Bb/C Gm Gm F C/F Gm', b='Gm C Bb F Gm Bb/F Gm/F Gm', i='Gm F C Gm',
+  l='hand lute | 0b 2s.6 3s.4 4f 6s 7s.4', hp='arp harp 43-74 r4 | 0:0 1:1 2:2 3:3 4:4 6:3 | 0:0 2:2 3:3 5:4', gt='arp gut 50-72 r3 | 0:0 2:1 3:2 4:3 6:2', cl='arp bassoon 46-60 r2 | - | 4:0 6:1',
+  k='kit frame 0:.25 4:.16 6:.1', k2='kit frame 0:.45 3:.2 4:.3 6:.15 ; tamb 2:.1 6:.14 ; shake 0:.12 2:.09 4:.13 6:.1',
+  form='''
+  i : - / l k / dyn=.6
+  A : tenor / l k / 
+  A : tenor+pizz / l gt k / bass
+  B : ~viola / hp k / bass pad=soft
+  A : oboe / l cl k / bass
+  B : ~cello / hp gt k2 / bass pad=high
+  A : ~horn / l gt k2 / bass pad=soft
+  B : ~violins / hp l k2 / bass pad=low ans=clarinet:58-70
+  A : fiddle+tenor / l gt k2 / bass pad=low
+  A : tenor / l k / dyn=.7''', end='lute', roll=.08)
+
+piece('colosseum-23', 'Elephants, Unimpressed', 'forty of them; not one looked up',
+  speed=.21, size=8, beat=2, key='C mixo', lilt=(0, .1), hall=(1.6, .95), orn=.1,
+  A='c4:2 e4 g4 bb4:2 a4:2 | g4 a4 g4 e4 c4:4 | f4:2 a4 c5 d5:2 c5:2 | g4:6 -:2 | c5:2 bb4 a4 g4:2 e4:2 | f4 g4 a4 f4 d4:4 | bb3:2 d4 f4 a4:2 f4:2 | c4:6 -:2',
+  B='e5:2 g5 e5 c5:2 g4:2 | f5:2 e5 d5 bb4:4 | c5:2 f5 a5 g5:2 f5:2 | e5:4 c5:4 | g5:2 e5 c5 bb5:2 a5:2 | a5 g5 f5 d5 f5:4 | d5:2 f5 bb5 a5:2 f5:2 | g5:8',
+  a='C C F G C F/Dm Bb C', b='C Bb F C C Dm Bb G', i='C Bb F G',
+  tb='arp tuba 29-46 r1.2 | 0:0 4:1 | 0:0 4:1 6:2', wd='arp clarinet 58-74 r1 | 2:1 6:1 | 2:2 5:1 6:3', gt='arp gut 52-72 r2 | 0:0 2:1 3:2 4:3 6:2 7:1', mb='arp balafon 55-76 r1 | 0:0 1:1 3:2 4:1 6:3 | 1:2 3:1 4:3 6:2 7:1',
+  k='kit mallet 0:.4 4:.3 ; tamb 2:.15 6:.18', k2='kit giant 0:.65 4:.5 ; conga 2:.35 3:.2 6:.4 7:.25 ; tamb 2:.2 6:.25 ; shake 0:.16 1:.1 2:.16 3:.1 4:.18 5:.1 6:.18 7:.12', f='kit conga 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 ; giant 0:.6 4:.6',
+  form='''
+  i : - / tb k / dyn=.65
+  A : tuba+1 / k gt / orn=0
+  A : bassoon / tb wd k / fill=f
+  B : ~clarinet / tb gt k / 
+  A : bone+bassoon / tb mb k2 / 
+  B : tin-1 / gt mb k2 / bass=bass:0,4 fill=f
+  A : pizz>piccolo>tuba+1>xylo / k gt / orn=.05
+  B : ~viola+cello / gt wd k / bass=bass:0,4 pad=high dyn=.9
+  A : horn+bassoon / tb mb k2 / pad=low fill=f
+  B+2 : violins+recorder / tb gt mb k2 / pad=low ans=horn:50-62
+  A : tuba+1 / k gt / dyn=.8 orn=0''', end='gut', roll=.05)
+
+piece('colosseum-24', 'A Garland Too Heavy for the Boy', 'he wears it to supper anyway, and to bed',
+  speed=.24, size=6, beat=2, key='D major', hall=(1.9, 1.), sway=.05, orn=.2,
+  A='f#5:2 a5:2 f#5:2 | e5:3 d5 b4:2 | d5:2 e5:2 f#5:2 | e5:6 | f#5:2 b5:2 a5:2 | f#5:3 e5 d5:2 | e5:2 c#5:2 a4:2 | d5:6',
+  B='b4:3 c#5 d5:2 | f#5:3 e5 d5:2 | g5:3 f#5 e5:2 | a5:6 | b5:3 a5 g5:2 | f#5:3 d5 b4:2 | e5:2 f#5:2 g#5:2 | a5:6',
+  a='D G D A Bm Bm A D', b='Bm Bm Em D G Bm E A', i='D Bm G A',
+  gt='arp gut 45-71 r2.5 | 0:0 2:1 3:2 4:3 | 0:0 1:1 2:2 4:3 5:2', pz='arp pizz 38-55 r1 | 0:0', of='arp apizz 57-74 r1 | 2:1 4:2 | 2:2 4:1', hp='arp harp 43-78 r4 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 2:2 3:3 4:5', gk='arp glock 81-96 r2 | - | - | - | 2:1 3:2 4:3',
+  k='kit triangle 0:.07 ; tap 2:.12 4:.13', k2='kit frame 0:.45 ; tamb 2:.18 4:.2 ; tap 2:.18 4:.2 5:.1',
+  form='''
+  i : - / pz of k / dyn=.6
+  A : recorder / pz of k / 
+  A : oboe+recorder / pz of gt k / 
+  B : ~cello / hp k / bass=bass:0 pad=soft
+  A : clarinet / pz of gk k2 / 
+  B : ~horn / hp of k2 / bass=bass:0 pad=high
+  A : pluck>flute>bassoon>glock-1 / pz of k / orn=.1
+  B : ~viola+clarinet / hp k / bass=bass:0 pad=soft
+  A+3 : ~violins / hp of k2 / bass=bass:0 pad=low
+  B+3 : ~violins+trumpet-1 / hp gt k2 / bass=bass:0 pad=low
+  A+3 : violins+recorder / hp of gk k2 / bass=bass:0 pad=low
+  A : recorder / pz of k / dyn=.7''', end='harp', roll=.07)
+
+piece('colosseum-25', 'Sweeping Up the Rose Petals', 'after the last trumpet, one broom, and a lot of red',
+  speed=.38, size=8, beat=2, key='B minor', hall=(2.8, .9), sway=.07, orn=.1, slow=1.6, air=1.2,
+  A='f#5:4 d5:3 c#5 | b4:6 -:2 | g5:4 e5:3 d5 | c#5:6 -:2 | f#5:4 b5:3 a5 | g5:2 f#5:2 d5:4 | e5:2 d5:2 c#5:2 a#4:2 | b4:8',
+  B='d5:4 g5:4 | f#5:3 e5 d5:4 | e5:4 a5:4 | g5:3 f#5 d5:4 | b4:4 e5:4 | d5:3 c#5 b4:4 | g4:2 b4:2 e5:2 d5:2 | c#5:8',
+  a='Bm Bm Em F# Bm G F# Bm', b='G Bm A G Em Bm Em F#', i='Bm G Em F#',
+  pi='arp piano 47-74 r5 | 0:0 1:1 2:2 3:3 4:4 6:3 | 0:0 2:2 3:3 5:4', hp='arp concert 35-71 r6 | 0:0 2:2 4:4 | 0:0 3:3 4:4', vb='arp vibes 59-80 r5 | - | 4:3 6:2 | - | 2:1 4:3', lo='arp cello 40-57 r5 | 0:0 | 0:1',
+  k='kit shack 0:.06 4:.05 | -', k2='kit mallet 0:.25 ; shack 2:.06 6:.07',
+  form='''
+  i : - / pi / dyn=.5
+  A : ~horn-1 / pi k / 
+  A : ~viola / pi vb k / bass
+  B : ~clarinet / hp lo k / bass pad=soft
+  A : ~cello / pi vb / bass pad=high dyn=.9
+  B : ~violins / hp pi k2 / bass pad=low
+  A : ~oboe+viola / hp vb k2 / bass pad=dark
+  A : ~trumpet-1 / pi / dyn=.6''', end='piano', roll=.18)
