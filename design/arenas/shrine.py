@@ -30,7 +30,7 @@ for d, c, h0 in ((30, (0.035, 0.05, 0.1), 5.5), (24, (0.02, 0.032, 0.065), 3.6),
 # ---- the stage of cedar where the table lies, edged with black lacquer, and its ring of waves
 box((0, -0.7, -0.12), (12.8, 9.4, 0.12), stage, bevel=0.02)
 for w, d, x, y in ((13.1, 0.16, 0, 4.05), (13.1, 0.16, 0, -5.45), (0.16, 9.6, 6.47, -0.7), (0.16, 9.6, -6.47, -0.7)):
-    box((x, y, -0.12), (w, d, 0.17), black, bevel=0.03)
+    box((x, y, -0.12), (w, d, 0.17), plain((0.012, 0.01, 0.012), 0.65), bevel=0.03)  # no mirror: the moon would turn it white
 for x in (-6.47, 6.47):
     for y in (-5.45, 4.05):
         box((x, y, -0.12), (0.34, 0.34, 0.2), gold, bevel=0.03)

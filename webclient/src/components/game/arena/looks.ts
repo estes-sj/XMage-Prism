@@ -184,8 +184,8 @@ const LOOKS = {
 `,
   petals: `// a few cherry petals that sail down; the wind takes more of them after a great hit
     for (float i = 0.; i < 3.; i++) { float z = 3.4 + 1.5 * i, gust = .35 + 1.5 * omen.x; vec2 q = vec2(u.x * s.z * z + t * gust * (.5 + .2 * i) + .5 * sin(t * .6 + u.y * 3. + i * 2.), u.y * z - t * (.3 + .07 * i) * s.w), g = floor(q); float a = h1(g + 17. * i); if (a < .8 - .3 * omen.x) continue;
-      vec2 f = fract(q) - vec2(.3 + .4 * h1(g + 3.), .3 + .4 * h1(g + 8.)); float w = t * (1. + a) + a * 40.; f = mat2(cos(w), sin(w), -sin(w), cos(w)) * f; f.y /= .35 + .5 * abs(sin(w * 1.3)); float R = .085 * (1. + .25 * clamp(f.x / .085, -1., 1.)), m = ss(R, R * .75, length(f)) * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .08, u.y) * ss(1., .85, u.y);
-      c = mix(c, vec3(.95, .5, .62) * (.4 + .35 * abs(sin(w * 1.3))), m); al = max(al, m * .9); }
+      vec2 f = fract(q) - vec2(.3 + .4 * h1(g + 3.), .3 + .4 * h1(g + 8.)); float w = t * (1. + a) + a * 40.; f = mat2(cos(w), sin(w), -sin(w), cos(w)) * f; f.y /= .35 + .5 * abs(sin(w * 1.3)); vec2 e = f / .12; float v = clamp(e.x * .5 + .5, 0., 1.), wide = 1.25 * pow(v, .7) * sqrt(1. - v), m = ss(wide, wide - .14, abs(e.y)) * ss(.96 - .2 * ss(.2, .0, abs(e.y)), .9 - .2 * ss(.2, .0, abs(e.y)), v) * step(.01, v) * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .08, u.y) * ss(1., .85, u.y);
+      c = mix(c, mix(vec3(.85, .3, .45), vec3(1., .66, .74), v) * (.4 + .35 * abs(sin(w * 1.3))), m); al = max(al, m * .9); }
 `,
   beast: `// the shadow of a dragon that circles overhead
     float w = t * .042 * s.w + r, f = fract(w), a = floor(w), an = (h1(vec2(a, 3.)) - .5) * .9 + (h1(vec2(a, 7.)) < .5 ? 0. : 3.14159); if (f > .5) discard; vec2 p = vec2((u.x - .5) * s.z, .5 - u.y), d = vec2(cos(an), sin(an)); p = vec2(dot(p, d), dot(p, vec2(-d.y, d.x))); p.x -= mix(-1.5, 1.5, f * 2.); p.y -= .1 * sin(p.x * 1.5 + a); p /= .62;
