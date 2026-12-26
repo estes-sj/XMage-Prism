@@ -254,7 +254,7 @@ piece('lavahall-16', 'The Slow Red River', 'it has all the time in the world, an
   dg='arp tuba 28-41 r4 | 0:0 5:0 | 0:0 6:1', bb='arp btrem 28-40 r4 | 0:0 4:0', bl='arp balafon 52-72 r2 | 0:0 3:2 4:1 7:3 | 1:1 3:2 6:3', hp='arp concert 40-76 r5 | 0:0 1:1 2:2 3:3 4:4 | 0:0 3:3 5:5', gl='arp bowed 64-79 r7 | 0:1 | -',
   k='kit giant 0:.45 5:.25 | giant 0:.4 ; mallet 6:.3', k2='kit giant 0:.6 3:.3 5:.4 ; frame 2:.3 6:.35 ; shake 0:.2 2:.2 4:.2 6:.2 | giant 0:.6 6:.4 7:.3 ; frame 2:.3 4:.3',
   form='''
-  i : - / dg k / dyn=.6 drone=didge:e2
+  i : - / dg k / dyn=.6 drone=e2
   A : ~bone / dg k / 
   A : ~horn+cello / dg bl k / pad=dark
   B : ~viola / bb bl k2 / bass pad=trem

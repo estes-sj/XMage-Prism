@@ -190,7 +190,7 @@ piece('library-13', 'Whispering Is Also Weather', 'a front moves in from Poetry;
   rn='arp psaltery 64-88 r4 | 1:2 4:3 7:1 | 0:1 3:2 | 2:3 5:2 6:1 | 4:0', pn='arp piano 44-71 r5 | 0:0 2:2 3:3 6:4 | 0:0 1:1 3:3 5:4', vb='arp vibes 60-83 r6 | 0:1 | 4:2 | 2:3 | -', pz='arp vpizz 64-81 r1 | 3:1 | 6:2 | 1:3 5:1 | 2:2 7:1', lo='arp pizz 36-52 r3 | 0:0',
   k='kit cabasa 0:.12 3:.1 6:.12', k2='kit frame 0:.4 ; cabasa 0:.2 1:.12 2:.18 3:.12 4:.2 5:.12 6:.18 7:.12 ; triangle 4:.08',
   form='''
-  i : - / rn / wind dyn=.5
+  i : - / rn pn / wind dyn=.5
   A : ~flute-1 / rn pn k / 
   A : ~clarinet+flute-1 / pn pz lo k / pad=soft
   B : ~violins / pn vb k2 / pad=low bass

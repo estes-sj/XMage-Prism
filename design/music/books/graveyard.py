@@ -263,7 +263,7 @@ piece('graveyard-17', 'Candle, Bread, a Little Salt', 'the things one leaves; th
   A='f#4:3 g4 f#4:2 b4:2 | d5:4 c#5:4 | b4:3 a4 g4:2 e4:2 | f#4:8 | e4:3 f#4 g4:2 b4:2 | a4:4 d5:4 | c#5:2 b4:2 a#4:2 c#5:2 | b4:8',
   B='d5:4 f#5:4 | e5:3 d5 c#5:4 | d5:4 b4:4 | a4:8 | g4:4 b4:2 e5:2 | d5:3 c#5 b4:4 | g4:2 e4:2 f#4:2 a#4:2 | b4:8',
   a='Bm Bm/F# Em Bm Em D F# Bm', b='D A Bm D/D Em Bm Em/F# Bm', i='Bm G Em F#',
-  og='arp organ 59-76 r5 | 0:0 4:2 | 2:1 6:3', gt='arp gut 42-66 r4 | 0:0 2:2 3:3 6:2 | 0:0 1:1 4:3', hp='arp concert 47-83 r6 | 0:0 1:2 2:3 4:4 | 0:1 3:3 6:5', bl='arp chime 62-74 r8 | 0:0 | - | - | -', ps='arp psaltery 71-88 r5 | - | 5:2 | - | 3:1',
+  og='arp organ 59-76 r5 | 0:0 4:2 | 2:1 6:3', gt='arp gut 42-66 r4 | 0:0 2:2 3:3 6:2 | 0:0 1:1 4:3', hp='arp concert 47-83 r6 | 0:0 1:2 2:3 4:4 | 0:1 3:3 6:5', bl='arp vibes 59-78 r6 | 0:0 4:2 | - | 2:1 6:3 | -', ps='arp psaltery 71-88 r5 | - | 5:2 | - | 3:1',
   k='kit mallet 0:.2 | - | - | -', k2='kit frame 0:.3 ; triangle 4:.1 | mallet 0:.3',
   form='''
   i : - / gt bl / dyn=.55 wind
