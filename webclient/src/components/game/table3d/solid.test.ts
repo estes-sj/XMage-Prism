@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fitRoom, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf } from './solid'
+import { fitRoom, limbsOf, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf } from './solid'
 
 test('a room file gives back its places and corners, and a page in its place is no room', () => {
   const head = { verts: 3, tris: 1, lo: [0, 0, 0], size: [1, 1, 1], front: 7.4, marks: [] }
@@ -69,4 +69,17 @@ test('a jar before the camera goes as a whole, a wall and a rug do not', () => {
   expect([...out.slice(0, 4)]).toEqual([500, 500, 0, 65535])
   expect([...out.slice(20, 24)]).toEqual([500, 500, 0, 65535])
   expect([out[27], out[39]]).toEqual([0, 0])
+})
+
+test('the hand of the bard goes along with his arm as one, and the lute under it stays', () => {
+  // his seat, head, plucking hand, the one on the neck, the rose, a point before it, both elbows; Blender's z is up
+  const marks = [{ kind: 'bard' as const, at: [[0, 0, 0], [0, 0, 0.9], [-0.1, -0.3, 0.4], [0.3, -0.25, 0.4], [0, -0.25, 0.4], [0, -1, 0.4], [-0.4, 0, 0.3], [0.4, 0, 0.3]] as [number, number, number][] }]
+  const [lo, size] = [[-1, -1, -1], [2, 2, 2]] as [[number, number, number], [number, number, number]]
+  const at = (x: number, y: number, z: number) => [x, z, -y].map((v) => Math.round(((v + 1) / 2) * 65535))
+  const finger = [...at(-0.1, -0.29, 0.4), ...at(-0.06, -0.3, 0.4), ...at(-0.06, -0.29, 0.42)]
+  const rose = [...at(-0.03, -0.25, 0.4), ...at(0.01, -0.25, 0.4), ...at(0, -0.25, 0.43)]
+  const belly = [...at(-0.2, -0.24, 0.4), ...at(0.2, -0.24, 0.2), ...at(0, -0.1, 0.2)]
+  const out = limbsOf(marks, [...finger, ...rose, ...belly], [0, 1, 2, 3, 4, 5, 6, 7, 8], { lo, size })!
+  expect([...out]).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0])
+  expect(limbsOf([{ kind: 'bard', at: marks[0].at.slice(0, 6) }], finger, [0, 1, 2], { lo, size })).toBeNull()
 })

@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
 import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
@@ -48,24 +48,7 @@ export function standing(place: ArrayLike<number>, { lo, size }: Pick<Head, 'lo'
  */
 export function piecesOf(place: ArrayLike<number>, index: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): Uint16Array {
   const n = place.length / 3
-  const up = new Uint32Array(n)
-  const root = (i: number) => {
-    while (up[i] !== i) i = up[i] = up[up[i]]
-    return i
-  }
-  // points at the same place are one point, whatever part of the picture they carry
-  const seen = new Map<number, number>()
-  for (let i = 0; i < n; i++) {
-    const key = place[i * 3] + place[i * 3 + 1] * 65536 + place[i * 3 + 2] * 4294967296
-    const first = seen.get(key)
-    if (first === undefined) seen.set(key, i)
-    up[i] = first ?? i
-  }
-  for (let i = 0; i < index.length; i += 3) {
-    const a = root(index[i])
-    up[root(index[i + 1])] = a
-    up[root(index[i + 2])] = a
-  }
+  const root = joined(place, index)
   const box = new Map<number, number[]>()
   for (let i = 0; i < n; i++) {
     const r = root(i)
@@ -84,6 +67,72 @@ export function piecesOf(place: ArrayLike<number>, index: ArrayLike<number>, { l
     out.set([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, small && rises ? 65535 : 0], i * 4)
   }
   return out
+}
+
+/**
+ * How far each point goes along with an arm of the bard: up to 1 with the one that plucks, down to -1 with the one on the
+ * neck. Whole things only, so that his lute stays as it is. Null in a room without him, or with one from before his elbows.
+ */
+export function limbsOf(marks: SolidMark[], place: ArrayLike<number>, index: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): Float32Array | null {
+  const him = marks.find((m) => m.kind === 'bard')
+  if (!him || him.at.length < 8) return null
+  const [seat, head, pluck, fret, rose, before, ...elbows] = him.at.map(([x, y, z]) => new Vector3(x, z, -y))
+  // his own measure: from the seat to the head it is 0.9
+  const one = (head.y - seat.y) / 0.9
+  const face = before.clone().sub(rose).normalize()
+  const root = joined(place, index)
+  const n = place.length / 3
+  const out = new Float32Array(n)
+  const p = new Vector3()
+  const at = (i: number) => p.set(...([0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3))
+  const near = new Vector3()
+  ;[pluck, fret].forEach((hand, j) => {
+    const elbow = elbows[j]
+    const shoulder = new Vector3(seat.x, seat.y + 0.555 * one, seat.z).lerp(elbow.clone().setY(seat.y + 0.555 * one), 0.52)
+    const bones = [new Line3(shoulder, elbow), new Line3(elbow, hand)]
+    // [nothing of it lies far from the arm, how far it comes before the strings, how far behind them, its farthest point from the hand]
+    const things = new Map<number, [boolean, number, number, number]>()
+    for (let i = 0; i < n; i++) {
+      if (at(i).distanceTo(seat) > one * 1.2) continue
+      const r = root(i)
+      const t = things.get(r) ?? [true, -9, 9, 0]
+      const f = near.copy(p).sub(rose).dot(face) / one
+      things.set(r, [t[0] && bones.some((b) => b.closestPointToPoint(p, true, near).distanceTo(p) < 0.17 * one), Math.max(t[1], f), Math.min(t[2], f), Math.max(t[3], p.distanceTo(hand) / one)])
+    }
+    const way = hand.clone().sub(elbow)
+    for (let i = 0; i < n; i++) {
+      const t = things.get(root(i))
+      // the frets, the rose and the bridge lie by his hands too, but flat on the lute
+      if (!t?.[0] || (t[3] < 0.19 && t[1] < 0.012 && t[2] > -0.045)) continue
+      const along = at(i).sub(elbow).dot(way) / way.lengthSq()
+      out[i] = Math.max(0, Math.min(1, along * (j ? 1.3 : 2.5))) * (j ? -1 : 1)
+    }
+  })
+  return out
+}
+
+/** finds one point for all that hang together */
+function joined(place: ArrayLike<number>, index: ArrayLike<number>) {
+  const n = place.length / 3
+  const up = new Uint32Array(n)
+  const root = (i: number) => {
+    while (up[i] !== i) i = up[i] = up[up[i]]
+    return i
+  }
+  // points at the same place are one point, whatever part of the picture they carry
+  const seen = new Map<number, number>()
+  for (let i = 0; i < n; i++) {
+    const key = place[i * 3] + place[i * 3 + 1] * 65536 + place[i * 3 + 2] * 4294967296
+    const first = seen.get(key)
+    if (first === undefined) seen.set(key, i)
+    up[i] = first ?? i
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const a = root(index[i])
+    up[root(index[i + 1])] = a
+    up[root(index[i + 2])] = a
+  }
+  return root
 }
 
 /** The smallest room, and the line its back seats end at, in which nothing stands on a table of this size. */
@@ -123,6 +172,8 @@ export function useSolid(arena: string): SolidData | null {
       mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
       mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
       swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
+      const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
+      if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
       mesh.setIndex(new BufferAttribute(read.index, 1))
       room = { head: read.head, mesh, steady, moving }
       if (gone) free()
@@ -232,14 +283,17 @@ export function markQuads(marks: SolidMark[]) {
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
 const CLEAR_VIEW = 'if ((whole > -.5 || at.y > .6) && (whole > -.5 ? whole : far) < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
+export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 float h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h3(i), h3(i + vec2(1, 0)), f.x), mix(h3(i + vec2(0, 1)), h3(i + 1.), f.x), f.y); }
-// the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
-void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
-  vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 1.5708;
-  float before = smoothstep(.03, .055, dot(at - bard[4], face)); at += normalize(cross(neck, face)) * cos(song.z * 3.14159) * .05 * song.x * before * smoothstep(.42, .1, distance(at, bard[2]));
-  at += neck * .035 * sin(floor(song.z / 6.) * 2.4) * song.x * smoothstep(.2, .1, distance(at, bard[3]));
+// the bard leans and nods to his tune: seat, head, the hand that plucks, the one on the neck, the rose, a point before it, both elbows
+// an arm turns at its elbow and slides as one, only the fingers move by themselves
+void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall * .78 || d.y < 0. || d.y > tall * 2.) return;
+  vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)), over = normalize(cross(neck, face)); float one = tall / .9, h = d.y / tall, b = song.y * 1.5708;
+  if (limb > 0.) { vec3 q = at - bard[2]; float tip = smoothstep(-.02, .04, abs(dot(q, over)) / one) * step(.9, limb) * smoothstep(.13, .08, length(q) / one);
+    at += cross(face, at - bard[6]) * .05 * cos(song.z * 1.5708) * limb * song.x; at += over * one * .009 * sin(song.z * 3.14159 + dot(q, neck) / one * 60.) * tip * song.x; }
+  if (limb < 0.) { vec3 q = at - bard[3]; float bar = floor(song.z / 6.), way = smoothstep(0., .36, fract(song.z / 6.)), tip = smoothstep(.02, .05, dot(at - bard[4], face) / one) * smoothstep(-.8, -.95, limb);
+    at -= neck * one * .034 * mix(sin(bar * 2.4 - 2.4), sin(bar * 2.4), way) * limb * song.x; at += face * one * .008 * max(0., sin(song.z * 1.5708 + dot(q, neck) / one * 50.)) * tip * song.x; }
   at += (side * sin(b) * .028 * h * h + face * .02 * (.5 - .5 * cos(b * 4.)) * smoothstep(.75, 1.05, h)) * song.x; }
 // a sleeper's head rises and sinks with its breath, and comes up when it wakes: foot, top, cheek, both eyes, the edge of a lid
 void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
@@ -266,7 +320,7 @@ void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelVie
   // and so is the ground from there to where the mirror image begins, over which a low camera looks
   if (was.y > .07 && was.y < (was.z > table.z ? 1.3 : .6) && was.z > table.y) at.y = mix(.07, was.y, smoothstep(table.x, table.x + 1.5, abs(was.x)));
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
-const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
+const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
   vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k);
@@ -293,7 +347,7 @@ export function SolidRoom({ room, position, scale, table }: { room: SolidData; p
     const arm = head.marks.find((m) => m.kind === 'swing')
     const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 6) },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })
