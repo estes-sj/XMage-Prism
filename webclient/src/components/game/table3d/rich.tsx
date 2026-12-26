@@ -6,28 +6,77 @@ import {
   Color, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcColorFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, Scene, type Texture, TextureLoader, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
-import { ROOM_V, roomF, type SolidData } from './solid'
+import { askAdvice, foundMs } from '../../../lib/detailAdvice'
+import { markQuads, ROOM_V, roomF, type SolidData, THIN } from './solid'
 
 /**
- * A trial of richer rooms (demo board, `&trial`): each part can be switched by itself. The light stays baked; these add
- * what a bake cannot show, because it depends on where you look from. Only a room exported with SURFACE=1 has the
- * textures for it (design/arenas/real.py).
+ * Richer rooms: the light stays baked, and these add what a bake cannot show, because it depends on where you look from.
+ * Only a room exported with SURFACE=1 has the textures for it (design/arenas/real.py). How much of it a computer gets
+ * is found out by itself: a short test at first, then the pace the room really runs at.
  */
 export const RICH = { surfaces: 'Surfaces that shine', mirror: 'Reflections', bloom: 'Glow', shafts: 'Light shafts and mist', grade: 'Color grading', plants: 'Grass' } as const
 export type Rich = keyof typeof RICH
-export const useRich = create<Record<Rich, boolean>>(() => ({ surfaces: false, mirror: false, bloom: false, shafts: false, grade: false, plants: false }))
+type On = Record<Rich, boolean>
+export type Level = 'full' | 'light' | 'off'
+const every = (on: boolean): On => ({ surfaces: on, mirror: on, bloom: on, shafts: on, grade: on, plants: on })
+export const LEVELS: Record<Level, On> = { full: every(true), light: { ...every(true), mirror: false, shafts: false }, off: every(false) }
+/** Nothing until the test is done; 'own': set by hand in the demo's trial panel, and left alone. */
+export const useRich = create<On & { level: Level | 'own' | null }>(() => ({ ...LEVELS.off, level: null }))
+export const setLevel = (level: Level) => useRich.setState({ ...LEVELS[level], level })
+
+/** The level for a device that drew the test picture in `ms` (lib/detailAdvice.ts); undefined: it could not. */
+export const levelFor = (ms: number | undefined): Level => (ms === undefined || ms > 14 ? 'off' : ms > 5 ? 'light' : 'full')
+
+/** Watches the time between pictures; says when a level is too much: two seconds in a row under 22 a second. */
+export function pacer() {
+  let sum = 0
+  let n = 0
+  return (delta: number) => {
+    // a pause is no slow picture: another tab, a room that stands still, a file that loads
+    if (delta > 0.3) return (sum = n = 0), false
+    sum += delta
+    n++
+    if (sum < 2) return false
+    const slow = sum / n > 1 / 22
+    sum = n = 0
+    return slow
+  }
+}
 
 /** the last line toward your seat where every room still has a whole floor: its mirror image begins here */
 export const CUT = 6.7
 type P3 = [number, number, number]
 /** What a room needs beside its textures: where its great light comes from, its strength, the colors of shadow and light, the color of the mist, and where grass grows. */
 interface Look { from: P3; sun: P3; /** where that light is seen in the sky */ disc: P3; mist: P3; sky: P3; shade: P3; light: P3; grows?: (x: number, z: number) => number }
-const LOOKS: Record<string, Look> = {
-  shrine: {
-    from: [-6, 13, -15], sun: [0.65, 0.85, 1.3], disc: [-0.3, 0.3, -1], mist: [0.075, 0.1, 0.17], sky: [0.018, 0.025, 0.055], shade: [0.9, 0.97, 1.12], light: [1.06, 1.0, 0.94],
-    // not on the stage, the path, in the pond or under the tea house
-    grows: (x, z) => (Math.abs(x) < 6.75 && z > -4.4 && z < 5.8) || (Math.abs(x) < 0.75 && z < -5) || (Math.abs(x) < 3.4 && z < -5 && z > -7.6) || ((x + 8.9) / 2.5) ** 2 + ((z - 0.7) / 4.8) ** 2 < 1 || (x > 6.9 && z > -4.6 && z < 3.4) ? 0 : 1,
-  },
+const NIGHT: P3 = [0, 0, 0]
+/** a room lit by its lamps alone: what hangs in its air, and the colors of its shadows and lights */
+const indoors = (mist: P3, shade: P3, light: P3): Look => ({ from: [0, 10, -1], sun: NIGHT, disc: [0, 1, 0], mist: [mist[0] * 0.4, mist[1] * 0.4, mist[2] * 0.4], sky: [mist[0] * 0.25, mist[1] * 0.25, mist[2] * 0.25], shade, light })
+const outdoors = (from: P3, sun: P3, mist: P3, sky: P3, shade: P3, light: P3, grows?: Look['grows'], disc = from): Look => ({ from, sun, disc, mist, sky, shade, light, grows })
+const COOL: P3 = [0.92, 0.98, 1.1]
+const WARM: P3 = [1.05, 1.0, 0.94]
+/** Suns and moons stand where design/arenas has them, in this scene's axes: up is y, and z comes toward you. */
+export const LOOKS: Record<string, Look> = {
+  // no grass on the stage, the path, in the pond or under the tea house
+  shrine: outdoors([-6, 13, -15], [0.65, 0.85, 1.3], [0.075, 0.1, 0.17], [0.018, 0.025, 0.055], [0.9, 0.97, 1.12], [1.06, 1.0, 0.94],
+    (x, z) => (Math.abs(x) < 6.75 && z > -4.4 && z < 5.8) || (Math.abs(x) < 0.75 && z < -5) || (Math.abs(x) < 3.4 && z < -5 && z > -7.6) || ((x + 8.9) / 2.5) ** 2 + ((z - 0.7) / 4.8) ** 2 < 1 || (x > 6.9 && z > -4.6 && z < 3.4) ? 0 : 1, [-0.3, 0.3, -1]),
+  // none on the slabs in the middle or in the pool
+  grove: outdoors([-6, 14, -4], [0.8, 1.05, 0.8], [0.05, 0.12, 0.08], [0.01, 0.03, 0.02], [0.92, 1.02, 1.0], [1.03, 1.02, 0.94], (x, z) => (Math.hypot(x, z) < 6.2 || ((x + 7.3) / 2.7) ** 2 + ((z + 2.6) / 2.3) ** 2 < 1 ? 0 : 1)),
+  graveyard: outdoors([-9, 15, -9], [0.68, 0.92, 1.36], [0.07, 0.1, 0.14], [0.015, 0.022, 0.04], [0.9, 0.98, 1.1], [1.02, 1.0, 0.96], (x, z) => (Math.abs(x) < 5.6 && z > -4.2 ? 0 : 1)),
+  galleon: outdoors([-14, 17, -16], [0.9, 1.25, 1.85], [0.05, 0.08, 0.13], [0.015, 0.025, 0.05], [0.9, 0.97, 1.12], WARM),
+  skytemple: outdoors([4.2, 9, -24], [2.4, 1.5, 0.78], [0.12, 0.09, 0.13], [0.2, 0.13, 0.17], [0.96, 0.95, 1.08], [1.06, 1.0, 0.92]),
+  colosseum: outdoors([-20, 13, -6], [2.7, 1.6, 0.75], [0.12, 0.08, 0.05], [0.16, 0.12, 0.12], [0.97, 0.95, 1.06], [1.05, 1.0, 0.93]),
+  desert: outdoors([-9, 7.5, -7], [2.5, 1.5, 0.75], [0.13, 0.085, 0.055], [0.12, 0.09, 0.11], [0.97, 0.94, 1.08], [1.05, 1.0, 0.92]),
+  blackspire: outdoors([3, 14, -20], [1.7, 0.56, 0.24], [0.09, 0.04, 0.03], [0.05, 0.018, 0.012], [0.96, 0.94, 1.06], [1.06, 0.98, 0.92]),
+  sanctum: outdoors([-9, 12, -14], [0.5, 0.52, 0.72], [0.05, 0.045, 0.1], [0.02, 0.016, 0.045], [0.94, 0.95, 1.1], [1.03, 1.0, 1.0]),
+  sunken: outdoors([-4, 16, -6], [0.95, 1.35, 1.4], [0.03, 0.16, 0.17], [0.006, 0.05, 0.06], [0.9, 1.02, 1.08], [1.0, 1.03, 1.0]),
+  winterhold: outdoors([-8, 11, -13], [0.45, 0.6, 0.78], [0.06, 0.07, 0.09], [0.015, 0.018, 0.025], COOL, WARM),
+  icehall: outdoors([-3, 14, -9], [0.16, 0.42, 0.42], [0.04, 0.09, 0.12], [0.012, 0.035, 0.05], [0.9, 1.0, 1.1], [0.99, 1.01, 1.03]),
+  tavern: indoors([0.1, 0.065, 0.035], [0.97, 0.96, 1.05], WARM),
+  manor: indoors([0.08, 0.055, 0.04], [0.95, 0.96, 1.08], WARM),
+  library: indoors([0.07, 0.06, 0.045], [0.94, 0.98, 1.06], WARM),
+  hoard: indoors([0.1, 0.07, 0.035], [0.96, 0.95, 1.06], [1.06, 1.01, 0.92]),
+  foundry: indoors([0.07, 0.07, 0.08], [0.93, 0.98, 1.09], WARM),
+  lavahall: indoors([0.12, 0.045, 0.02], [0.98, 0.93, 1.03], [1.06, 0.99, 0.92]),
 }
 const LAMPS = 8
 const STEPS = 20
@@ -134,7 +183,7 @@ const LIGHT = `#if PASS == 0
 #endif`
 const END = `
 #if PASS == 0
-  o = vec4(graded(tone(c) * dim), 1.);
+  o = vec4(graded(tone(c) * dim), there);
 #elif PASS == 1
   o = vec4(min(c, vec3(8.)), 1.);
 #else
@@ -157,7 +206,7 @@ void main() { float d = texture(depth, uv).r; vec4 p = back * vec4(vec3(uv, d) *
     thick *= mix(.25, 1., smoothstep(table.x - 1., table.x + 1.5, abs(q.x)) + (1. - smoothstep(table.y - 1.5, table.y, q.z)));
     vec3 s = (toSun * vec4(q, 1.)).xyz * .5 + .5; float lit = s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. ? 1. : step(s.z - .004, texture(sunMap, s.xy).r);
     sum += min(thick, 1.5) * (mist * .05 + sunOf * phase * lit * .25) * step_; }
-  for (int i = 0; i < ${LAMPS}; i++) { if (lampAt[i].w < .5) continue; vec3 l = lampAt[i].xyz - eye; float b = dot(l, way), h = sqrt(max(dot(l, l) - b * b, .02)); sum += lampOf[i] * .035 * smoothstep(.5, .62, length(l) * unit / reach) /* a lantern too near is not drawn, see CLEAR_VIEW */ * (atan((far - b) / h) + atan(b / h)) / h; }
+  for (int i = 0; i < ${LAMPS}; i++) { if (lampAt[i].w < .5) continue; vec3 l = lampAt[i].xyz - eye; float b = dot(l, way), h = sqrt(max(dot(l, l) - b * b, .02)); sum += lampOf[i] * min(1., 3.2 / max(lampOf[i].r, .001)) /* a great fire's air is no thicker than a lantern's */ * .035 * smoothstep(.5, .62, length(l) * unit / reach) /* a lantern too near is not drawn, see CLEAR_VIEW */ * (atan((far - b) / h) + atan(b / h)) / h; }
   o = vec4(sum * .09, 1.); }`
 const MIX_F = `${FULL_F} uniform sampler2D glow, air; uniform float bloom, shafts; ${TENT} void main() { vec3 c = vec3(0); if (bloom > .5) c += tent(glow, uv).rgb * .16; if (shafts > .5) c += tent(air, uv).rgb; o = vec4(pow(1. - exp(-c), vec3(.85)), 1.); }`
 
@@ -165,7 +214,10 @@ type Uniforms = Record<string, IUniform>
 const raw = (uniforms: Uniforms, vertexShader: string, fragmentShader: string, more = {}) => new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader, fragmentShader, ...more })
 const picture = (more = {}) => new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, ...more })
 
-function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms) {
+/** what gives light by itself, and so glows and shows in a polished floor */
+const BRIGHT = new Set(['fire', 'flame', 'arc', 'lava', 'spout', 'crystal', 'pulse', 'flash', 'jelly'])
+
+function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms, marks: RawShaderMaterial) {
   const { head, mesh } = room
   const lamps = [...head.lamps!].sort((a, b) => b[3] + b[4] + b[5] - a[3] - a[4] - a[5]).slice(0, LAMPS)
   const at = Array.from({ length: LAMPS }, (_, i) => lamps[i]).map((l) => (l ? new Vector4(l[0], l[2], -l[1], l[6]) : new Vector4(0, -99, 0, 0)))
@@ -183,7 +235,7 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms)
     lampAt: { value: at }, lampOf: { value: of }, sunTo: { value: new Vector3(...look.from).normalize() }, sunOf: v(look.sun), shade: v(look.shade), warm: v(look.light), sky: v(look.sky), screen: { value: new Vector2() },
     eye: { value: new Vector3() }, disc: v(look.disc), mist: v(look.mist), back: { value: new Matrix4() }, toSun: { value: new Matrix4() }, depth: { value: glow.depthTexture }, sunMap: { value: sun.depthTexture }, air: { value: air.texture }, glow: { value: ups[0].texture },
   }
-  const walls = (pass: number) => raw(u, ROOM_V, roomF(HEAD, LIGHT, END), { defines: { RICH: 1, PASS: pass } })
+  const walls = (pass: number) => raw(u, ROOM_V, roomF(HEAD, LIGHT, END), { defines: { RICH: 1, PASS: pass }, ...(pass ? {} : THIN) })
   const [main, mirror, bright] = [walls(0), walls(1), walls(2)]
   const blocks = raw(shared, ROOM_V, 'precision highp float; in vec3 was; out vec4 o; void main() { if (was.y > 14.) discard; o = vec4(1.); }', { side: DoubleSide })
   const step = { map: { value: null as Texture | null }, more: { value: null as Texture | null } }
@@ -206,6 +258,10 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms)
   const half = new Mesh(mesh, main)
   half.frustumCulled = false
   root.add(half)
+  const fires = new Mesh(markQuads(head.marks, (k) => BRIGHT.has(k)), marks)
+  fires.frustumCulled = false
+  fires.renderOrder = 1
+  root.add(fires)
   const flat = new Scene()
   const paper = new Mesh(sheet, down)
   paper.frustumCulled = false
@@ -245,10 +301,12 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms)
       root.position.set(0, 0, 0)
       root.scale.setScalar(1)
       half.material = blocks
+      fires.visible = false
       const reach = shared.reach.value
       shared.reach.value = 0
       gl.setRenderTarget(sun)
       gl.render(scene, eye)
+      fires.visible = true
       shared.reach.value = reach
       ;(u.toSun.value as Matrix4).multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)
     }
@@ -275,17 +333,21 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms)
     gl.setClearColor(clear, alpha)
   }
   const free = () => {
-    for (const x of [mirrored, glow, air, sun, ...downs, ...ups, main, mirror, bright, blocks, down, up, haze, over, grass, sheet, tufts]) x.dispose()
+    for (const x of [mirrored, glow, air, sun, ...downs, ...ups, main, mirror, bright, blocks, down, up, haze, over, grass, sheet, tufts, fires.geometry]) x.dispose()
   }
   return { walls: main, over, sheet, grass, tufts, frame, free }
 }
 
 /** The richer look of a room, null while every part of it is off or where a room has no textures for it. */
-export function useRichRoom(room: SolidData, arena: string, uniforms: Uniforms, position: P3, scale: number) {
+export function useRichRoom(room: SolidData, arena: string, uniforms: Uniforms, marks: RawShaderMaterial, position: P3, scale: number) {
   const on = useRich()
   const invalidate = useThree((s) => s.invalidate)
   const look = LOOKS[arena]
-  const wanted = !!look && !!room.head.lamps && Object.values(on).some(Boolean)
+  const wanted = !!look && !!room.head.lamps && (Object.keys(RICH) as Rich[]).some((k) => on[k])
+  useEffect(() => {
+    if (useRich.getState().level === null) void askAdvice().then(() => useRich.getState().level === null && setLevel(levelFor(foundMs())))
+  }, [])
+  const tooMuch = useMemo(pacer, [])
   const [got, setGot] = useState<{ of: SolidData; maps: Texture[] } | null>(null)
   useEffect(() => {
     if (!wanted) return
@@ -304,9 +366,13 @@ export function useRichRoom(room: SolidData, arena: string, uniforms: Uniforms, 
       void maps.then((m) => m.forEach((t) => t.dispose()), () => {})
     }
   }, [wanted, arena, room])
-  const made = useMemo(() => (wanted && got?.of === room ? build(room, look, got.maps, uniforms) : null), [wanted, got, room, look, uniforms])
+  const made = useMemo(() => (wanted && got?.of === room ? build(room, look, got.maps, uniforms, marks) : null), [wanted, got, room, look, uniforms, marks])
   useEffect(() => () => made?.free(), [made])
   useEffect(() => invalidate(), [on, made, invalidate])
-  useFrame(({ gl, camera }) => made?.frame(gl, camera as PerspectiveCamera, position, scale, on))
+  useFrame(({ gl, camera }, delta) => {
+    if (!made) return
+    if ((on.level === 'full' || on.level === 'light') && tooMuch(delta)) return setLevel(on.level === 'full' ? 'light' : 'off')
+    made.frame(gl, camera as PerspectiveCamera, position, scale, on)
+  })
   return made && { ...made, on }
 }

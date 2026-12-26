@@ -57,7 +57,7 @@ const LOOKS = {
     c = (vec3(.5, .75, 1.6) * .012 / d + vec3(2.5, 3., 4.) * ss(.035, .0, d)) * on * ss(0., .02, p.x) * ss(1., .98, p.x) * ss(1., .6, abs(p.y));
 `,
   window: `// clouds pass the moon behind the panes
-    float n = fbm(vec2(u.x * 2.2 - t * .035, u.y * 2.6) + r * 9.); vec2 m = (u - vec2(.62, .27)) * vec2(1., 1.45); float moon = ss(.115, .1, length(m)); c = col * (moon * 2.4 * (1. - .75 * ss(.45, .7, n)) + .55 * exp(-length(m) * 4.) + .35 * ss(.4, .75, n) * exp(-length(m) * 2.5));
+    float n = fbm(vec2(u.x * 2.2 - t * .035, u.y * 2.6) + r * 9.); vec2 m = u - vec2(.754, .317); /* where the picture has its moon */ c = col * ss(.5, .42, length(u - .5)) * (.3 * exp(-length(m) * 6.) + .5 * ss(.42, .75, n) * exp(-length(m) * 2.6));
 `,
   pulse: `// something that glows and breathes
     vec2 p = u * 2. - 1.; float b = .55 + .45 * sin(t * s.w + r * 6.28); c = col * exp(-dot(p, p) * 3.2) * b * ss(1., .7, max(abs(p.x), abs(p.y)));

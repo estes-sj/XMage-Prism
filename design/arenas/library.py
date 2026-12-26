@@ -61,7 +61,7 @@ for i in range(8):
     a = i * math.pi / 4
     pipe([(0.55 * math.cos(a), B - 0.02, 3.1 + 0.55 * math.sin(a)), (1.48 * math.cos(a), B - 0.02, 3.1 + 1.48 * math.sin(a))], 0.035, iron)
 _n = __import__('random').Random(4); stars(60, lambda: (lambda a, q: (q * math.cos(a), B + 0.05, 3.1 + q * math.sin(a)))(_n.uniform(0, 6.28), 1.4 * _n.random() ** 0.5), _n, 0.006); moon((0.72, B + 0.05, 3.62), 0.27)
-mark('window', (-1.02, B - 0.05, 2.08), (1.02, B - 0.05, 2.08), (1.02, B - 0.05, 4.12), (-1.02, B - 0.05, 4.12))
+mark('window', (-1.42, B - 0.05, 1.68), (1.42, B - 0.05, 1.68), (1.42, B - 0.05, 4.52), (-1.42, B - 0.05, 4.52))
 lamp((0, B - 0.4, 3.1), 90, (0.35, 0.52, 1), 'steady', 2, 'AREA', to=(0, 0, 0))
 lamp((2.5, 17, 10.5), 2400, (0.42, 0.6, 1), 'steady', 0.12, 'SPOT', to=(0, 2.4, 0), spread=0.3)
 model('GothicCommode_01', (0, B - 0.35, 0), 0, 1.25); model('mantel_clock_01', (0, B - 0.4, 1.2), 0, 0.6)

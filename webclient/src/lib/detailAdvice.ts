@@ -72,8 +72,11 @@ async function find(): Promise<Found> {
 
 let asked: Promise<Advice> | null = null
 
+let took: number | undefined
+/** how long the test picture took, once askAdvice is through; undefined where the graphics card cannot be used */
+export const foundMs = () => took
 /** The advice for this device, tested once per visit. */
-export const askAdvice = () => (asked ??= find().then(advise, () => advise({ reduced: false, webgl: false, renderer: '' })))
+export const askAdvice = () => (asked ??= find().then((f) => ((took = SOFTWARE.test(f.renderer) ? undefined : f.ms), advise(f)), () => advise({ reduced: false, webgl: false, renderer: '' })))
 
 /** The same for a component; null while the test runs. */
 export function useAdvice(): Advice | null {

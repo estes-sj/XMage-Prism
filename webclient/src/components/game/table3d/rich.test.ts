@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { BufferAttribute, BufferGeometry } from 'three'
-import { sow } from './rich'
+import { levelFor, LOOKS, pacer, sow } from './rich'
+import { ARENAS, isRoom } from '../../../lib/looks'
 
 test('grass grows on ground that looks up, and nowhere else', () => {
   // three squares of 4 by 4: ground at x 0-4, the same at x 4-8 but face down, and one at x 8-12 that is 3 high
@@ -18,4 +19,20 @@ test('grass grows on ground that looks up, and nowhere else', () => {
     expect(spots[i]).toBeLessThanOrEqual(4)
     expect(spots[i + 1]).toBeCloseTo(0)
   }
+})
+
+test('a computer gets as much of a rich room as its test picture allows', () => {
+  expect([1, 5, 8, 14, 20, undefined].map(levelFor)).toEqual(['full', 'full', 'light', 'light', 'off', 'off'])
+})
+
+test('two slow seconds in a row are too much; a fast room and a pause are not', () => {
+  const run = (deltas: number[]) => { const p = pacer(); return deltas.map(p).some(Boolean) }
+  expect(run(Array(100).fill(1 / 30))).toBe(false)
+  expect(run(Array(100).fill(1 / 15))).toBe(true)
+  // the clock starts again after a pause
+  expect(run(Array(40).fill([...Array(10).fill(1 / 15), 5]).flat())).toBe(false)
+})
+
+test('every room has its look', () => {
+  expect(ARENAS.filter((a) => isRoom(a.id)).map((a) => a.id).filter((id) => !LOOKS[id])).toEqual([])
 })
