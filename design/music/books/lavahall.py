@@ -254,7 +254,7 @@ piece('lavahall-16', 'The Slow Red River', 'it has all the time in the world, an
   dg='arp tuba 28-41 r4 | 0:0 5:0 | 0:0 6:1', bb='arp btrem 28-40 r4 | 0:0 4:0', bl='arp balafon 52-72 r2 | 0:0 3:2 4:1 7:3 | 1:1 3:2 6:3', hp='arp concert 40-76 r5 | 0:0 1:1 2:2 3:3 4:4 | 0:0 3:3 5:5', gl='arp bowed 64-79 r7 | 0:1 | -',
   k='kit giant 0:.45 5:.25 | giant 0:.4 ; mallet 6:.3', k2='kit giant 0:.6 3:.3 5:.4 ; frame 2:.3 6:.35 ; shake 0:.2 2:.2 4:.2 6:.2 | giant 0:.6 6:.4 7:.3 ; frame 2:.3 4:.3',
   form='''
-  i : - / dg k / dyn=.6 drone=didge:e2
+  i : - / dg k / dyn=.6 drone=e2
   A : ~bone / dg k / 
   A : ~horn+cello / dg bl k / pad=dark
   B : ~viola / bb bl k2 / bass pad=trem
@@ -393,7 +393,7 @@ piece('lavahall-23', 'Eleven Smiths, Ten Hammers', 'the eleventh keeps time, and
   A : horn / bs k / orn=0
   A : bassoon+horn / bs gs k / fill=f
   B : ~clarinet / bs bl k / pad=soft
-  A : tuba+1>bone>tuba+1>bone / gs k2 / orn=0
+  A : tuba>bone>tuba>bone / gs k2 / orn=0
   B : ~cello+viola-1 / bs gs k / pad=high dyn=.9 fill=f
   A+5 : fiddle+pluck / bs bl k2 / 
   B+5 : ~violins-1 / bs gs bl k2 / pad=low fill=f
@@ -428,12 +428,12 @@ piece('lavahall-25', 'The Volcano Clears Its Throat', 'a word is coming; it has 
   k='kit giant 0:.45 3:.2 4:.25 | giant 0:.45 5:.2', k2='kit giant 0:.6 3:.3 4:.4 6:.25 ; frame 2:.2 5:.17 6:.25 7:.15 ; shake 0:.12 2:.1 4:.13 6:.1 ; anvil 4:.05',
   form='''
   i : - / dr k / dyn=.55
-  A : ~tuba+1 / dr k / orn=0
-  A : ~bassoon+1 / dr gl k / 
+  A : ~tuba / dr k / orn=0
+  A : ~bassoon / dr gl k / 
   B : ~clarinet / hp gt k / bass=bass:0,4 pad=soft
-  A : ~horn+1 / dr br k2 / pad=dark
+  A : ~horn / dr br k2 / pad=dark
   B : ~viola / hp gt k2 / bass=bass:0,4 pad=high
-  A : ~cello+1 / dr gl gt k / dyn=.9
+  A : ~cello / dr gl gt k / dyn=.9
   B : ~violins / hp gt k2 / bass=bass:0,4 pad=low swell
   A : ~violins+trumpet / hp dr br k2 / pad=low
-  A : ~tuba+1 / dr k / orn=0 dyn=.7''', end='concert', roll=.1)
+  A : ~tuba / dr k / orn=0 dyn=.7''', end='concert', roll=.1)

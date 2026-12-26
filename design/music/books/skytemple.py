@@ -186,7 +186,7 @@ piece('skytemple-13', 'Forty Drums, One Heart', 'the morning practice, heard fro
   form='''
   i : - / ds / dyn=.6
   i : - / k bl / dyn=.75 fill=f
-  A : low_rec+12 / bl k / drone=cello:a2,e3
+  A : low_rec+1 / bl k / drone=cello:a2,e3
   A : flute+low_rec / kl bl k2 / bass=bass:0,6 fill=f
   B : ~horn / cs bl k2 / bass=bass:0,6 pad=soft
   A : ocarina / kl cs k2 / bass=bass:0,6 fill=f

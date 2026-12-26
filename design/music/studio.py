@@ -146,7 +146,7 @@ def read(name):
             groups = players.split('>')
             every = int(words.get('every', 2)) if len(groups) > 1 else bars
             for k in range(0, bars, every):
-                for j, w in enumerate(groups[k // every % len(groups)].split('+') if '+' in groups[k // every % len(groups)] else [groups[k // every % len(groups)]]):
+                for j, w in enumerate(re.split(r'\+(?!\d)', groups[k // every % len(groups)])):
                     play(w, line[k:k + every], bar + k, 'lead' if j == 0 else 'more', .66, j == 0)
             for b, row in enumerate(line):
                 for at, m, long in row:
@@ -315,12 +315,16 @@ def even(s, plan, own):
     for (n, role), (sum_, notes) in total.items():
         bar, bars, dyn = plan[n]
         # without a tune the patterns are what one listens to
-        dyn *= 1 if n in sung or role == 'end' else 1.7
+        last = n == len(plan) - 1
+        dyn *= 1 if n in sung or last else 1.7
         seconds = bars * size * s.eighth
         want = 10 ** (LEVEL[role.split()[0]] / 10) * (.05 * dyn) ** 2
         if role in ('lead', 'more', 'second', 'answer'):
             # a tune with rests is not made louder for them
             seconds *= min(1., sum(s.parts[w][k][2] for w, k in notes) / seconds)
+        if last and role in ('end', 'bass'):
+            # one chord: a slow song's long bars do not make it louder
+            seconds = min(seconds, 2.)
         gain = float(np.clip(np.sqrt(want * seconds / (sum_ + 1e-12)), .08, 9))
         for who, k in notes:
             t, midi, long, vel, extra = s.parts[who][k]

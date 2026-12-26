@@ -109,8 +109,8 @@ piece('desert-9', 'Saffron, Cumin, Gossip', 'three stalls under one awning; only
   k='kit tumba 0:1 4:.6 6:.8 ; quinto 2:.5 3:.4 8:.6 9:.45', k2='kit tumba 0:1 4:.7 6:.9 ; conga 2:.6 3:.4 8:.7 9:.5 ; quinto 1:.3 5:.4 7:.4 ; tamb 2:.4 4:.35 8:.6 ; cabasa 0:.35 2:.35 4:.35 6:.35 8:.4', f='kit tumba 0:1 2:.7 4:.9 6:1 ; quinto 1:.5 3:.6 5:.7 7:.8 8:.8 9:.9 ; clap 6:.5 8:.6', k3='kit giant 0:.6 6:.45 ; tumba 0:.9 4:.7 6:.8 ; conga 2:.6 8:.7 9:.5 ; clap 2:.35 8:.5 ; tamb 2:.45 4:.4 8:.65 ; shake 0:.35 1:.2 2:.35 3:.25 4:.35 5:.2 6:.35 7:.2 8:.4 9:.3',
   form='''
   A : - / dr k / dyn=.65
-  A : gut+12 / dr k / fill=f
-  A : wail+12 / dr qu k2 / bass=bass:0,6
+  A : gut / dr k / fill=f
+  A : wail / dr qu k2 / bass=bass:0,6
   B : fiddle / l qu k2 / bass=bass:0,6 fill=f
   A : oboe / dr mu k2 / bass=bass:0,6
   B : recorder / l hp k2 / bass=bass:0,6 pad=soft
@@ -119,7 +119,7 @@ piece('desert-9', 'Saffron, Cumin, Gossip', 'three stalls under one awning; only
   A : violins+oboe / dr qu k3 / bass=bass:0,6 pad=soft fill=f
   B : violins+recorder / l hp qu k3 / bass=bass:0,6 pad=low ans=clarinet:54-66
   A : fiddle+tin / dr mu qu k3 / bass=bass:0,6 pad=low fill=f
-  A : wail+gut / dr k / dyn=.7'''.replace('gut+12', 'gut').replace('wail+12', 'wail'), end='gut', roll=.03)
+  A : wail+gut / dr k / dyn=.7''', end='gut', roll=.03)
 
 piece('desert-10', 'The Scorpion Is Asleep in the Good Shoe', 'step slowly; step around; or go barefoot, as he hoped',
   speed=.235, size=7, beat=2, key='G phrygian', hall=(1.5, .9), orn=.3, lilt=(0, .04),
@@ -191,7 +191,7 @@ piece('desert-13', 'The Sultan’s Second-Best Musicians', 'the best are at the 
   k='kit tumba 0:.9 4:.7 ; quinto 1:.4 3:.6 6:.5', k2='kit tumba 0:1 4:.8 5:.4 ; quinto 1:.45 3:.65 6:.6 7:.4 ; tamb 3:.45 6:.6 7:.3 ; frame 0:.6', f='kit tumba 0:1 4:1 ; quinto 1:.6 2:.7 3:.8 5:.7 6:.9 7:.8 ; tamb 4:.6 6:.6', k3='kit giant 0:.5 4:.4 ; tumba 0:.9 4:.8 5:.5 ; quinto 1:.5 3:.7 6:.6 7:.5 ; tamb 1:.3 3:.5 6:.65 7:.35 ; clap 3:.35 6:.4 ; cabasa 0:.35 2:.35 4:.35 6:.35',
   form='''
   i : - / k / drone=drone:c2 dyn=.6
-  A : gut+12 / k / drone=drone:c2
+  A : gut / k / drone=drone:c2
   A : oboe+gut / ud k2 / fill=f
   B : fiddle / ud un k2 / bass=bass:0,4
   A : recorder / qa cs k2 / bass=bass:0,4 fill=f
@@ -200,7 +200,7 @@ piece('desert-13', 'The Sultan’s Second-Best Musicians', 'the best are at the 
   B : violins+recorder / ud qa cs k2 / bass=bass:0,4 pad=soft fill=f
   A+12 : violins / ud un qa cs k3 / bass=bass:0,4 pad=low
   B : violins+fiddle+oboe / hp ud qa cs k3 / bass=bass:0,4 pad=low 2nd=clarinet fill=f
-  A : oboe+gut / ud k / dyn=.7'''.replace('gut+12', 'gut'), end='zither', roll=.03)
+  A : oboe+gut / ud k / dyn=.7''', end='zither', roll=.03)
 
 piece('desert-14', 'The Well at the End of the Map', 'the water is real; the map was a guess',
   speed=.37, size=8, beat=2, key='D hijaz', hall=(2.4, .95), sway=.08, orn=.35, slow=1.5, air=1.,

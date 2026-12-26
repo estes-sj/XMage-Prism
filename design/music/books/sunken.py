@@ -240,7 +240,7 @@ piece('sunken-17', 'Bubble Orchestra, First Rehearsal', 'the conductor is a turt
   k='kit block 2:.2 5:.25 8:.2 ; shack 0:.2 6:.15', k2='kit slit 0:.4 3:.25 6:.4 8:.25 ; shake 0:.25 2:.2 4:.25 6:.25 8:.25 9:.12 ; block 2:.2 5:.25 8:.2 ; tumba 0:.4 6:.35',
   form='''
   i : - / mb k / dyn=.6
-  A : tuba+1 / pz k / dyn=.85
+  A : tuba / pz k / dyn=.85
   A : ocarina+tuba / mb pz k / 
   B : ~clarinet / mb vb k2 / bass=bass:0,6 pad=soft
   A : xylo / pz k / orn=0 bass=bass:0,6
@@ -248,7 +248,7 @@ piece('sunken-17', 'Bubble Orchestra, First Rehearsal', 'the conductor is a turt
   A : pizz>glock>bassoon>kalimba / k / orn=0
   A+2 : violins+ocarina / mb pz xy k2 / bass=bass:0,6 pad=soft
   B+2 : ~violins+flute / mb vb pz k2 / bass=bass:0,6 pad=low ans=horn:52-64
-  A : tuba+1 / mb k / dyn=.7''', end='marimba', roll=.05)
+  A : tuba / mb k / dyn=.7''', end='marimba', roll=.05)
 
 piece('sunken-18', 'The Anchor’s Long Way Down', 'it sees everything once, politely, and keeps going',
   speed=.37, size=8, beat=2, key='D minor', hall=(2.8, .85), sway=.07, orn=0., slow=1.6, air=1.,
@@ -389,7 +389,7 @@ piece('sunken-25', 'The Bell of the Drowned Village', 'it still rings for weddin
   bl='arp chime 55-70 r9 | 0:0 | -', hp='arp concert 36-72 r7 | 0:0 2:2 4:4 | 0:0 3:3 4:4 6:5', gl='arp glass 72-86 r8 | - | 4:1 | - | 2:2', vb='arp vibes 58-79 r6 | 2:1 6:2 | - | 4:3 | -',
   k='kit mallet 0:.2 | -', k2='kit mallet 0:.35 4:.18 ; shack 6:.07',
   form='''
-  i : - / bl / sea dyn=.5
+  i : - / bl hp / sea dyn=.45
   A : ~viola / hp bl k / sea
   A : ~low_rec+cello / hp vb k / 
   B : ~clarinet / hp gl k / pad=dark

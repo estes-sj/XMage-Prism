@@ -220,7 +220,7 @@ piece('galleon-11', 'The Cook Steers When It Is Foggy', 'by smell, and he has ne
   k='kit tap 0:.3 2:.25 4:.3 6:.3 7:.13 ; shack 0:.2', k2='kit cajon 0:.65 3:.3 4:.5 ; tap 2:.35 6:.4 7:.2 ; block 3:.2 7:.2 ; shake 0:.2 2:.25 4:.2 6:.3 ; brake 6:.12',
   form='''
   i : - / tu k / sea dyn=.6
-  A : tuba+1 / tu k / dyn=.85
+  A : tuba / tu k / dyn=.85
   A : clarinet / l tu k / 
   B : fiddle / l mb k2 / walk
   A : bassoon+pluck / l sq k / bass=bass:0,4
@@ -228,7 +228,7 @@ piece('galleon-11', 'The Cook Steers When It Is Foggy', 'by smell, and he has ne
   A : bone-1>piccolo>pizz>clarinet / tu k / orn=.1
   A+2 : fiddle+clarinet-1 / l tu mb k2 / walk
   B+2 : fiddle+tin / l sq mb k2 / walk pad=soft ans=horn:52-64
-  A : tuba+1 / l tu k / dyn=.8 sea''', end='gut', roll=.03)
+  A : tuba / l tu k / dyn=.8 sea''', end='gut', roll=.03)
 
 piece('galleon-12', 'Letters in the Ballast', 'thrown in by six generations of homesick men, and never once read aloud',
   speed=.4, size=6, beat=2, key='B minor', hall=(2.4, .95), sway=.1, orn=.25, slow=1.6, air=1.,

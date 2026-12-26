@@ -138,7 +138,7 @@ piece('graveyard-10', 'Variations on a Creaking Gate', 'the wind plays the gate;
   V3=a : ~violins / hp hs k2 / bass=bass:0,3 pad=low ans=horn:50-62
   V2=a : ostac>gstac-1>glock>kstac / bx k3 / walk orn=0
   A : ~violins+bassoon / hs mb pz k3 / bass=bass:0,3 pad=low with=V1@flute
-  V3=a+12 : ~viola-1 / hp gate / pad=trem dyn=.7
+  V3=a+1 : ~viola-1 / hp gate / pad=trem dyn=.7
   A : ~bassoon / pz / wind dyn=.55''', end='harp', roll=.1)
 
 piece('graveyard-11', 'The Widow Dances with Her Hat', 'a tango; he led badly in life, so nothing has changed',
@@ -263,7 +263,7 @@ piece('graveyard-17', 'Candle, Bread, a Little Salt', 'the things one leaves; th
   A='f#4:3 g4 f#4:2 b4:2 | d5:4 c#5:4 | b4:3 a4 g4:2 e4:2 | f#4:8 | e4:3 f#4 g4:2 b4:2 | a4:4 d5:4 | c#5:2 b4:2 a#4:2 c#5:2 | b4:8',
   B='d5:4 f#5:4 | e5:3 d5 c#5:4 | d5:4 b4:4 | a4:8 | g4:4 b4:2 e5:2 | d5:3 c#5 b4:4 | g4:2 e4:2 f#4:2 a#4:2 | b4:8',
   a='Bm Bm/F# Em Bm Em D F# Bm', b='D A Bm D/D Em Bm Em/F# Bm', i='Bm G Em F#',
-  og='arp organ 59-76 r5 | 0:0 4:2 | 2:1 6:3', gt='arp gut 42-66 r4 | 0:0 2:2 3:3 6:2 | 0:0 1:1 4:3', hp='arp concert 47-83 r6 | 0:0 1:2 2:3 4:4 | 0:1 3:3 6:5', bl='arp chime 62-74 r8 | 0:0 | - | - | -', ps='arp psaltery 71-88 r5 | - | 5:2 | - | 3:1',
+  og='arp organ 59-76 r5 | 0:0 4:2 | 2:1 6:3', gt='arp gut 42-66 r4 | 0:0 2:2 3:3 6:2 | 0:0 1:1 4:3', hp='arp concert 47-83 r6 | 0:0 1:2 2:3 4:4 | 0:1 3:3 6:5', bl='arp vibes 59-78 r6 | 0:0 4:2 | - | 2:1 6:3 | -', ps='arp psaltery 71-88 r5 | - | 5:2 | - | 3:1',
   k='kit mallet 0:.2 | - | - | -', k2='kit frame 0:.3 ; triangle 4:.1 | mallet 0:.3',
   form='''
   i : - / gt bl / dyn=.55 wind
@@ -325,13 +325,13 @@ piece('graveyard-20', 'Unfinished, by the Late Composer', 'he comes back every f
   k='kit block 0:.09 | -', k2='kit mallet 0:.3 ; triangle 2:.07',
   form='''
   i : - / pn / dyn=.5
-  A : piano+12 / pn / 
+  A : piano+1 / pn / 
   A : ~cello / pn ps k / bass
   B : ~viola / hp bl k / bass pad=high
   A : ~flute-1 / pn og / bass dyn=.85
   B : ~violins / hp pn k2 / bass pad=low ans=bassoon:49-61
   A : ~oboe+cello / hp ps bl k2 / bass pad=soft
-  A : piano+12 / pn / dyn=.65''', end='piano', roll=.2)
+  A : piano+1 / pn / dyn=.65''', end='piano', roll=.2)
 
 piece('graveyard-21', 'The Sexton Whistles So They Know It Is Him', 'manners matter, even down there',
   speed=.215, size=8, beat=2, key='G minor', lilt=(0, .13), hall=(1.7, 1.), orn=.25,

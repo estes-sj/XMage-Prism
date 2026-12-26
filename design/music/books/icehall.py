@@ -139,8 +139,8 @@ piece('icehall-10', 'The Frost Giant Tries to Whisper', 'windows for miles',
   gi='riff tuba e2:4 b1:3 | f2:4 c2:3', fr='arp glass 70-86 r6 | 1:1 | - | 3:2 | -', wh='arp shiver 57-79 r3 | 2:1 4:2 | - | 0:2 5:1 | -', hp='arp concert 40-83 r6 | 0:0 1:1 2:3 3:4 4:5 6:6 | 0:0 2:3 4:5', vb='arp vibes 62-86 r5 | 0:1 | 4:3 | 2:2 | -',
   k='kit boom 0:.35 | -', k2='kit giant 0:.5 ; shack 2:.25 4:.3 ; triangle 4:.08', k3='kit giant 0:.65 4:.35 ; mallet 6:.3 ; shack 0:.35 2:.25 4:.35 5:.25 ; glint 3:.1',
   form='''
-  i : - / fr wh / wind dyn=.5
-  A : ~tuba / fr k / wind
+  i : - / hp fr wh / wind dyn=.9
+  A : ~tuba / hp fr k / pad=dark wind dyn=.75
   A : ~bassoon-0 / wh vb k / pad=glass
   B : ~violins / hp vb k2 / pad=low bass
   A : ~bone / hp k2 / pad=dark
@@ -378,7 +378,7 @@ piece('icehall-22', 'A Mammoth, Asleep since Tuesday', 'the last Tuesday of its 
   B : ~horn-1 / hp gl k / pad=dark
   A : ~viola+cello / br hp k2 / pad=low
   B : ~violins / hp lo k2 / pad=low swell
-  A : ~tuba+1 / hp gl / pad=glass dyn=.75''', end='concert', roll=.2)
+  A : ~tuba / hp gl / pad=glass dyn=.75''', end='concert', roll=.2)
 
 piece('icehall-23', 'Snowball Diplomacy', 'the first shot was a misunderstanding; the second was excellent',
   speed=.15, size=8, beat=2, key='Bb major', lilt=(0, .07), hall=(1.4, 1.), orn=.25,
