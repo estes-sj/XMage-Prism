@@ -435,3 +435,21 @@ piece('hoard-25', 'Asleep on Everything She Owns', 'breathing in, the coins rise
   B : ~violins / hp vb k2 / bass pad=low
   A : ~violins+cello / hp gl vb k2 / bass pad=low swell
   A : ~horn-1 / hp lo / dyn=.6''', end='concert', roll=.2)
+
+piece('hoard-26', 'The Gold Breathes In', 'and the coins on its flank slide down, one, then forty; then the whole hill opens an eye',
+  film=True, speed=.3, size=8, beat=2, key='D phrygian', hall=(3.4, .75), orn=0, sway=.03, slow=1.8, air=1.5,
+  A='d4:6 eb4:2 | d4:8 | f4:4 eb4:4 | d4:8 | g4:6 a4:2 | bb4:4 a4:4 | g4:4 f4:2 eb4:2 | d4:8',
+  B='a4:4 bb4:4 | d5:8 | c5:4 bb4:4 | a4:8 | d5:4 eb5:4 | f5:6 eb5:2 | d5:4 c5:4 | d5:8',
+  i='D5 D5 Eb D5', a='D5 D5 Bb/Eb Dm Gm Gm/F Eb Dm', b='Dm/Gm Bb Cm/Gm Dm Gm/Cm Bb Gm/Cm D5', z='D5 Eb D5 D5',
+  coin='arp glock 74-93 r5 | 1:3 5:5 | 2:4 | 3:5 6:2 7:4 | -', drip='arp apizz 57-75 r3 | 2:1 5:3 | 3:2 6:0', eng='arp cspic 36-55 r1 | 0:0 1:0 2:0 3:1 4:0 5:0 6:2 7:1', eb='arp bspic 28-43 r1 | 0:0 2:0 3:0 4:0 6:0 7:0',
+  q='kit sub 0:.14 | - | - | sub 4:.12', far='kit war 0:.45 1:.25 | - | war 0:.45 1:.25 ; glint 6:.2 | -', k='kit war 0:1 3:.5 4:.8 ; tenors 6:.4 7:.4 | war 0:1 1:.4 4:.8 6:.5 ; glint 4:.2',
+  k2='kit war 0:1 2:.5 3:.6 4:.9 6:.6 ; sub 0:.7 ; tenors 1:.4 3:.4 5:.5 7:.6 ; clack 4:.5 | war 0:1 1:.5 4:1 6:.6 7:.6 ; sub 0:.7 ; tenors 2:.4 3:.5 5:.6 ; clack 4:.5 6:.4', f='kit war 0:1 2:.8 4:1 5:.8 6:1 7:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.9 6:1 7:1 ; tamtam 0:.2',
+  form='''
+  i : - / q coin / drone=ground:d2 dyn=.4>.55 swell=dread
+  A : ~monks-1 / q coin / drone=ground:d2 pad=dark tempo=.9 dyn=.55>.65
+  B : ~maids / far drip coin / bass=bass:0 pad=hum dyn=.6>.75 rit=.2
+  A : ~men-1+~cello-1 / far drip / bass=bass:0,4 pad=dark dyn=.7>.95 swell=thunder rit=.35 hold=3
+  i : - / eb eng k / dyn=.8>1.05 fill=f tempo=1.15
+  A : ~men-1+~cello-1 / eb eng k2 / bass=bass:0,4 dyn=1.05>1.15 fill=f tempo=1.15
+  B : ~women+~violins / eb eng k2 / bass=bass:0,4 pad=low+choir dyn=1.15>1.3 fill=f tempo=1.15 rit=.45 hold=3 swell=dread
+  z : - / q coin / drone=ground:d2 pad=hum tempo=.8 dyn=.55>.3''', end='sub: ground:d2 monks:d3,a3 maids:a4', roll=.05)

@@ -421,3 +421,28 @@ piece('foundry-25', 'Quality Control Has a Little Mallet', 'tink means good; ton
   B+2 : ~violins+trumpet-1 / mb gs pz k2 / bass=bass:0,4 pad=low
   A+2 : violins+clarinet / gs mb cl k2 / bass=bass:0,4 pad=soft
   A : xylo / gs k / dyn=.7''', end='marimba', roll=.04)
+
+piece('foundry-26', 'Night Shift at the Great Hammer', 'three, three, two, two; who loses count loses a boot',
+  film=True, speed=.17, size=10, beat=2, key='F# minor', hall=(2.4, .85), orn=0, sway=.01, slow=1.4, air=2.,
+  A='f#4:3 f#4:3 a4:2 b4:2 | a4:6 f#4:4 | e4:3 e4:3 f#4:2 a4:2 | f#4:10 | f#4:3 a4:3 c#5:2 b4:2 | a4:6 b4:4 | a4:3 g#4:3 f#4:2 e4:2 | f#4:10',
+  C='c#5 c#5 f#4 c#5 b4 a4 b4:2 a4:2 | b4 b4 e4 b4 a4 g#4 a4:2 f#4:2 | a4 a4 d4 a4 f#4 e4 f#4:2 a4:2 | c#5 b4 a4 b4 a4 g#4 f#4:4',
+  E='c#5:10 | a4:6 f#4:4 | b4:6 a4:4 | c#5:10 | f#5:10 | d5:6 f#5:4 | e5:10 | f#5:10',
+  i='F#5 F#5 D F#5', a='F#m F#m/D E/F#m F#m F#m D/Bm A/E F#m', c='F#m E D F#m', z='F#m D F#5 F#5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 8:1 | 0:0 3:0 6:1 8:0', eng='arp cspic 42-61 r1 | 0:0 1:0 2:1 3:0 4:0 5:1 6:2 7:1 8:0 9:1', tick='arp aspic 57-73 r1 | 0:1 3:2 6:3 8:2 | 1:1 2:2 4:1 5:2 7:3 9:2',
+  far='kit sub 0:.35 ; anvil 6:.3 8:.2 | sub 0:.35 3:.2 ; anvil 6:.3', k='kit war 0:1 3:.8 6:.7 8:.6 ; anvil 6:.35 ; clack 1:.25 2:.3 4:.25 5:.3 7:.4 9:.4 | war 0:1 3:.8 6:.7 ; anvil 6:.35 8:.25 ; tenors 8:.5 9:.6 ; clack 2:.3 5:.3 7:.4',
+  k2='kit war 0:1 3:.9 6:.8 8:.8 ; sub 0:.6 ; tenors 1:.4 2:.5 4:.4 5:.5 7:.6 9:.6 ; brake 6:.5 ; anvil 6:.4 ; clack 0:.4 3:.4 6:.5 8:.5 | war 0:1 3:.9 5:.5 6:.8 8:.8 ; sub 0:.6 ; tenors 1:.4 2:.5 7:.6 9:.7 ; brake 6:.5 8:.4 ; anvil 6:.4 8:.3 ; clack 0:.4 3:.4 6:.5 8:.5',
+  solo='kit war 0:1 3:.8 6:.9 8:.7 ; tenors 1:.4 2:.6 4:.4 5:.6 7:.6 9:.7 | tenors 0:.8 1:.4 2:.5 3:.8 4:.4 5:.5 6:.8 7:.5 8:.8 9:.6 ; anvil 6:.35 | war 0:1 1:.5 3:1 4:.5 6:1 8:1 ; brake 6:.5 8:.5 | war 0:1 3:.9 6:.9 7:.8 8:1 9:1 ; tenors 1:.5 2:.6 4:.7 5:.8 ; sub 0:.6',
+  f='kit war 0:1 3:.9 6:1 7:.8 8:1 9:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.7 5:.8 6:.8 7:.9 8:1 9:1 ; brake 8:.5',
+  form='''
+  i : - / far / drone=ground:f#2 dyn=.45>.7
+  i : - / far bas / drone=ground:f#2 dyn=.7>.9 fill=f
+  A : ~men-1 / k bas / dyn=.85>.95
+  C : clarinet+bassoon-1 / k bas / bass=bass:0,6 dyn=.9
+  C : clarinet+bassoon-1 / k bas tick / bass=bass:0,6 dyn=.95>1 fill=f
+  A : ~men-1+~cello-1 / k2 bas eng / with=E@~women dyn=1>1.1 fill=f rit=.25 hold=2
+  A : ~clarinet-1>~low_rec / far / pad=hum tempo=.7 dyn=.45>.6
+  i : - / solo / dyn=.7>1.1 swell=thunder
+  C : clarinet+cspic-1 / k2 bas tick / bass=bass:0,6 dyn=1>1.05
+  C : violins+clarinet / k2 bas tick / bass=bass:0,6 pad=low dyn=1.1>1.15 fill=f
+  A+2 : ~men-1+~cello-1 / k2 bas eng tick / with=E@~women+~violins pad=low dyn=1.2>1.35 fill=f rit=.4
+  z+2 : - / far / drone=ground:g#2 dyn=.6>.35''', end='anvil: war: sub: ground:g#2 men:g#3,d#4 cello:g#2', roll=.02)

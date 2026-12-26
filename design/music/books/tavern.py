@@ -203,3 +203,24 @@ piece('bard-last', 'One More Before the Rain', 'the door is open, the coats are 
   B+2 : violins+tenor+lead / l hp gt k2 / bass=bass:0,4 pad=low ans=horn:53-65
   A+2 : fiddle+recorder+lead / l hp pz k2 / bass=bass:0,4 pad=low
   A+2 : ~lead / l / dyn=.65 orn=0''', end='harp', roll=.08)
+
+piece('bard-chorus', 'The Whole Room Knows the Chorus', 'nobody remembers the verses, so one brave soul makes them up; then the benches shake', **HALL,
+  film=True, speed=.185, size=8, beat=2, key='D dorian', lilt=(0, .05), orn=.3, sway=.02, slow=1.3,
+  A='d5:2 a4:2 d5 e5 f5:2 | e5:2 c5:2 g4:4 | a4:2 c5:2 d5 c5 a4:2 | g4:2 e4:2 a4:4 | d5:2 a4:2 d5 e5 f5:2 | g5:2 e5:2 c5:4 | a4 b4 c5:2 b4:2 g4:2 | d5:8',
+  B='f5:3 f5 e5:2 d5:2 | c5:4 a4:4 | g4:3 a4 c5:2 d5:2 | e5:8 | f5:3 f5 g5:2 e5:2 | d5:4 a4:4 | c5:2 d5:2 e5:2 c5:2 | d5:8',
+  C='f5 e5 d5 f5 e5 d5 c5 a4 | c5 a4 g4 a4 c5 d5 c5 a4 | g4 a4 c5 g4 e4 g4 c5 d5 | e5 d5 c5 d5 e5 g5 e5 c5 | f5 e5 d5 f5 g5 f5 e5 g5 | f5 d5 a4 d5 f5 e5 d5 a4 | c5 a4 e5 c5 g5 e5 c5 e5 | d5 a4 f4 a4 d5:4',
+  i='Dm Dm C Dm', a='Dm C Am Am Dm C Am/G Dm', b='F F C C F Dm Am/C Dm',
+  l='hand lute | 0b 2s.7 3s.4 4f 6s.7 7s.4', g='hand gut | 0b 2s 4b 6s', bas='arp bass 33-48 r2 | 0:0 4:1 | 0:0 3:1 4:0 6:1',
+  tapp='kit tap 0:.6 4:.5 ; clap 2:.2 6:.25', st='kit frame 0:.9 4:.7 ; clap 2:.5 6:.55 ; tamb 2:.2 6:.25 | frame 0:.9 3:.4 4:.7 ; clap 2:.5 6:.55 ; tamb 2:.2 6:.25 7:.15', k2='kit war 0:.9 4:.7 ; frame 2:.4 3:.4 6:.5 ; clap 2:.6 6:.6 ; tamb 0:.2 1:.12 2:.3 3:.15 4:.2 5:.12 6:.3 7:.2 | war 0:.9 3:.5 4:.7 ; frame 2:.4 5:.35 6:.5 7:.4 ; clap 2:.6 6:.6 ; tamb 0:.2 1:.12 2:.3 3:.15 4:.2 5:.12 6:.3 7:.2', f='kit frame 0:.7 1:.4 2:.6 3:.5 4:.8 5:.6 6:.9 7:.9 ; clap 4:.5 6:.6',
+  form='''
+  i : - / tapp l / dyn=.6>.75
+  A : lute / tapp l / dyn=.7>.8
+  B : ~men-1 / st l / bass dyn=.9 fill=f
+  A : fiddle / st l g / bass=bass:0,4 dyn=.9>1
+  B : ~men-1+~women / k2 l g / bass=bass:0,4 dyn=1.05>1.1 fill=f
+  C=b : fiddle+recorder / st g bas / dyn=.9>1 fill=f
+  B : ~men-1 / tapp / dyn=.75>.85
+  A : recorder+clarinet-1 / st l bas / pad=soft dyn=.9>1 fill=f
+  C=b : fiddle+recorder / k2 l g / bass=bass:0,4 with=B@~men-1 dyn=1.05>1.1 fill=f
+  B : ~men-1+~women / k2 l g / bass=bass:0,4 with=C@fiddle dyn=1.15>1.2 fill=f
+  B+2 : ~men-1+~women / k2 l g / bass=bass:0,4 with=C@fiddle pad=low dyn=1.2>1.35 fill=f''', end='lute:e3,b3,g4 men:e3,b3 women:e4,b4 fiddle:e5 frame:', roll=.03)

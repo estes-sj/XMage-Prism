@@ -436,7 +436,7 @@ piece('library-25', 'Everything Filed under Q', 'quills, quarrels, quinces, quie
   A : recorder / gt k / dyn=.7''', end='harpsi', roll=.06)
 
 piece('library-26', 'The Moon Reads the Globe Aloud', 'one theme, turned page by page: a slow dance, a race down the shelves, a night in A major, and then all of it at once',
-  speed=.29, size=6, beat=2, key='A harm', cut=2, hall=(1.7, .9), orn=.25, sway=.05, slow=1.5,
+  film=True, speed=.29, size=6, beat=2, key='A harm', cut=2, hall=(1.7, .9), orn=.25, sway=.05, slow=1.5,
   A='e4:2 a4:3 b4 | c5:3 b4 a4:2 | g#4:2 b4:3 d5 | c5:4 a4:2 | e5:3 d5 c5:2 | b4:3 a4 g4:2 | f4:2 a4:2 c5:2 | b4:6 | c5:2 e5:3 d5 | c5:3 b4 a4:2 | d5:2 c5:2 b4:2 | a4:6',
   C='a4 b4 c5 e5 d5 c5 | a4 c5 e5 a5 e5 c5 | b4 d5 e5 g#5 e5 d5 | c5 e5 a5 e5 c5 a4 | g4 c5 e5 g5 e5 c5 | b4 d5 g5 d5 b4 g4 | f4 a4 c5 d5 c5 a4 | g#4 b4 e5 b4 g#4 e4 | a4 c5 e5 a5 g5 e5 | f5 e5 c5 a4 g4 f4 | d4 f4 a4 g#4 b4 d5 | a4:4 -:2',
   H='a3:4 b3:2 | a3:2 c4:4 | b3:4 e4:2 | e4:2 a3:4 | g3:2 c4:4 | d4:2 b3:4 | a3:4 d4:2 | g#3:6 | a3:2 c4:4 | a3:4 f4:2 | f4:2 e4:2 d4:2 | c4:6',
@@ -457,3 +457,27 @@ piece('library-26', 'The Moon Reads the Globe Aloud', 'one theme, turned page by
   A+3 : ~violins+oboe / st pz full / with=H@~viola bass=bass:0,4 pad=low tempo=1.08 dyn=.9>1.15 swell rit=.2
   A : ~violins+trumpet / st pz full / with=C@harpsi bass=bass:0,4 pad=low tempo=1.12 dyn=1.2>1 rit=.5 hold=2
   E : ~viola / lu tick cl / drone=cello:a2 tempo=.78 dyn=.55>.35''', end='piano:a1,e2,a2 cello:a2 viola:c#4 clarinet:e4 chime:a4,e5', roll=.05)
+
+piece('library-27', 'Eight Steps down to the Oldest Shelf', 'the same eight steps every time, and every time there is more of the library around them',
+  film=True, speed=.26, size=6, beat=2, cut=2, key='G harm', hall=(2.6, .95), orn=0, sway=.05, slow=1.7, air=2.,
+  A='d5:4 bb4:2 | c5:4 a4:2 | bb4:4 g4:2 | f4:6 | eb4:2 g4:2 c5:2 | bb4:4 g4:2 | a4:6 | f#4:6',
+  B='g4 bb4 d5 g5 d5 bb4 | a4 c5 f5 a5 f5 c5 | g4 bb4 eb5 g5 eb5 bb4 | f4 bb4 d5 f5 d5 bb4 | g4 c5 eb5 g5 eb5 c5 | g4 bb4 d5 g5 bb5 g5 | f#5:2 d5:2 a4:2 | d5:2 c5:2 a4:2',
+  C='g5:6 | f5:6 | eb5:6 | d5:6 | c5:6 | d5:6 | d5:6 | d5:6',
+  D='bb4:3 c5 d5:2 | c5:3 d5 f5:2 | eb5:3 d5 c5:2 | bb4:2 d5:2 f5:2 | g5:4 eb5:2 | d5:4 g5:2 | f#5:6 | a5:6',
+  H='g4:6 | a4:6 | g4:6 | f4:6 | g4:6 | g4:6 | f#4:6 | d4:6',
+  a='Gm F Eb Bb Cm Gm D D', z='Gm Eb Gm Gm',
+  step='arp pizz 38-55 r2 | 0:0 | 0:0 4:1', lu='arp gut 45-69 r3 | 0:0 2:2 3:3 4:4 | 0:0 1:1 2:2 4:3 5:4', pn='arp piano 43-79 r4 | 0:0 1:2 2:3 3:4 4:5 5:4 | 0:0 1:1 2:3 3:5 4:4 5:3', cl='arp glock 81-96 r4 | - | 4:2 | - | 2:3', st='arp aspic 55-74 r1 | 0:0 1:1 2:2 3:1 4:3 5:2', low='arp cspic 43-59 r1 | 0:0 2:1 3:0 4:2 | 0:0 1:0 2:1 4:2 5:1',
+  tick='kit tap 0:.3 ; sticks 2:.12 4:.15', k='kit frame 0:.7 4:.3 ; shake 0:.2 2:.2 4:.25 | frame 0:.7 3:.35 ; shake 0:.2 2:.2 4:.25 5:.15', k2='kit war 0:.9 4:.5 ; sub 0:.5 ; tenors 2:.4 3:.35 5:.5 | war 0:.9 3:.5 4:.5 ; tenors 1:.35 2:.45 5:.6', f='kit war 0:.9 2:.7 4:.9 ; tenors 0:.5 1:.6 2:.7 3:.8 4:.9 5:1',
+  form='''
+  a : - / step tick / dyn=.5>.6
+  A : ~cello-1 / step tick / dyn=.65>.75
+  A : ~viola / step lu cl / with=H@~cello-1 dyn=.75>.85
+  B=a : harpsi / step lu k / with=H@~clarinet-1 dyn=.8>.9
+  D=a : ~clarinet / pn k step / with=H@~cello-1 dyn=.85>1 fill=f
+  B=a : violins+harpsi / low k step / bass=bass:0 with=C@~maids-1 dyn=.95>1.05 rit=.35 hold=2
+  C=a : ~maids / pn cl / pad=hum tempo=.72 dyn=.45>.6
+  A : ~monks-1 / step tick / tempo=.8 dyn=.55>.7 swell=thunder
+  D=a : ~cello-1+~men-1 / k2 low st / bass=bass:0 pad=low dyn=.95>1.1 fill=f
+  D=a : ~violins+oboe / k2 low st / bass=bass:0,4 with=H@~men-1 pad=low dyn=1.1>1.2 fill=f
+  C=a : ~women+~violins / k2 st pn low / bass=bass:0,4 with=A@~men-1+~cello-1 pad=low dyn=1.25>1.35 fill=f rit=.5 hold=3
+  z : - / step cl tick / pad=hum tempo=.75 dyn=.5>.3''', end='piano:g1,d2,g2,d3 monks:d3,g3 maids:b4 cello:g2 glock:d6', roll=.09)

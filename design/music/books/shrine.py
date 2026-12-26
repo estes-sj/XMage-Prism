@@ -477,3 +477,26 @@ piece('shrine-25', 'The Last Paper Boat', 'it carries a candle, a wish, and one 
   B : ~violins / hp kt k2 / bass pad=low ans=low_rec:58-70
   A : ~flute-1+viola / hp gl cr / bass pad=soft
   A : ~flute-1 / hp / dyn=.55''', end='harp', roll=.2)
+
+piece('shrine-26', 'Eight Great Skins under the Moon Gate', 'the drummers bow to the drums first; the pond keeps the beat a little longer than the air does',
+  film=True, speed=.18, size=8, beat=2, key='A minor', hall=(2.8, .85), orn=.1, sway=.02, slow=1.7, air=2.,
+  A='e5:3 d5 c5:2 a4:2 | g4:2 a4:6 | c5:3 d5 e5:2 g5:2 | e5:8 | a5:3 g5 e5:2 d5:2 | c5:2 d5:2 e5:4 | d5:3 c5 a4:2 g4:2 | a4:8',
+  B='a4:8 | c5:4 d5:4 | e5:8 | d5:4 c5:4 | g4:4 a4:4 | c5:8 | d5:4 e5:4 | a4:8',
+  i='A5 A5 A5 A5', a='Am Am C Am Am/Em C Dm/Am Am', b='Am C/G Am G/C C/Am F G/C Am', z='Am G A5 A5',
+  bas='arp bass 33-50 r3 | 0:0 3:0 6:1 | 0:0 4:0', zi='arp zither 57-76 r4 | 0:0 2:2 3:3 6:4 | 1:1 3:3 4:2 7:4', low='arp cspic 45-60 r1 | 0:0 2:0 3:1 4:0 6:0 7:1',
+  one='kit war 0:.6 | - | war 0:.6 4:.35 | block 4:.3 6:.25 7:.2', two='kit war 0:.9 3:.5 6:.6 ; clack 2:.3 4:.4 7:.3 | war 0:.9 3:.5 4:.6 ; clack 1:.25 2:.3 6:.45 7:.35',
+  k2='kit war 0:1 2:.5 3:.7 6:.8 ; sub 0:.6 ; tenors 1:.4 4:.6 5:.5 7:.6 ; clack 0:.4 2:.4 4:.5 6:.4 | war 0:1 3:.8 4:.6 6:.8 ; sub 0:.6 ; tenors 1:.4 2:.6 5:.6 7:.7 ; clack 0:.4 2:.4 4:.5 6:.4 7:.4',
+  solo='kit war 0:1 3:.7 4:.8 ; clack 1:.3 2:.4 5:.3 6:.5 7:.4 | war 0:1 2:.6 3:.8 6:.9 ; clack 4:.5 5:.4 7:.4 | tenors 0:.8 1:.4 2:.5 3:.8 4:.4 5:.5 6:.8 7:.6 ; war 0:.7 | war 0:1 2:.7 4:.9 6:1 7:.8 ; tenors 1:.5 3:.6 5:.7 | clack 0:.6 1:.4 2:.4 3:.6 4:.4 5:.4 6:.6 7:.5 | war 4:.8 6:.6 ; clack 0:.5 2:.5 | war 0:1 1:.6 3:.9 4:.7 6:1 ; tenors 2:.6 5:.7 7:.8 ; sub 0:.6 | war 0:1 2:.9 4:1 5:.8 6:1 7:1 ; tenors 1:.7 3:.8 5:.9 7:1',
+  f='kit war 0:1 2:.8 4:.9 6:1 7:.9 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; sub 0:.6',
+  form='''
+  i : - / one / wind dyn=.55>.65 tempo=.8
+  A : ~warm / one zi / wind tempo=.75 dyn=.6>.7
+  B : ~maids / two bas zi / dyn=.7>.85 fill=f
+  A : zither+~warm / two bas / pad=soft dyn=.85>.95 fill=f
+  A : violins+zither / k2 bas low / pad=low dyn=1>1.1 fill=f rit=.25 hold=2
+  B : - / solo / dyn=.7>1.15
+  B : ~women+~men-1 / k2 bas low / bass=bass:0,4 pad=low dyn=1.05>1.15 fill=f rit=.3 hold=4
+  A : ~warm / zi / wind pad=hum tempo=.68 dyn=.45>.6
+  B : - / solo / dyn=.55>1.15 swell=thunder
+  A : ~women+~violins / k2 bas low zi / bass=bass:0,4 pad=low with=B@~men-1 dyn=1.15>1.3 fill=f rit=.4
+  z : - / one zi / wind pad=hum tempo=.75 dyn=.55>.35''', end='war: sub: ground:a1 maids:a4,e5 zither:a3,e4,a4', roll=.08)

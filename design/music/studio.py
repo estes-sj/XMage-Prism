@@ -377,6 +377,9 @@ def even(s, plan, own):
         if role in ('lead', 'more', 'second', 'answer'):
             # a tune with rests is not made louder for them
             seconds *= min(1., sum(s.parts[w][k][2] for w, k in notes) / seconds)
+        if s.big and role.startswith('kit'):
+            # a lonely stroke is not as loud as a whole pattern
+            seconds *= min(1., len(notes) / (6 * bars))
         if last and role in ('end', 'bass'):
             # one chord: a slow song's long bars do not make it louder
             seconds = min(seconds, 2.)

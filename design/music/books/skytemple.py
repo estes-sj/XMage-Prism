@@ -425,3 +425,20 @@ piece('skytemple-25', 'Lantern Kite, Last of the Evening', 'let go; it knows the
   A : ~violins+flute-1 / hp kb k2 / bass pad=low
   B : ~violins+trumpet-1 / hp gt gk k2 / bass pad=wide
   A : ~flute-1 / hp k / dyn=.65''', end='harp', roll=.13)
+
+piece('skytemple-26', 'The Choir the Wind Keeps', 'the pillars are hollow and each has its note; on a clear day the wind remembers all of them in order',
+  film=True, speed=.24, size=6, beat=2, cut=2, key='G lydian', hall=(3.6, 1.), orn=0, sway=.05, slow=1.8, air=3.,
+  A='d5:4 e5:2 | f#5:6 | e5:2 d5:2 b4:2 | a4:6 | b4:4 c#5:2 | d5:4 f#5:2 | e5:6 | e5:6 | d5:4 e5:2 | g5:6 | f#5:4 e5:2 | c#5:6 | d5:2 e5:2 f#5:2 | e5:4 b4:2 | a4:4 b4:2 | d5:6',
+  B='b4:6 | d5:6 | c#5:6 | a4:6 | e5:6 | d5:4 b4:2 | c#5:6 | d5:6',
+  i='G D Em A', a='G D Em A G Bm A A G Em D A Bm Em A G', b='G Bm A D Em G A D', z='G A G G',
+  hp='arp concert 43-81 r7 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 1:2 2:3 3:4 4:5 5:6', hs='arp harp 55-79 r4 | 0:1 2:2 4:3 | 1:3 3:2 5:4', ch='arp chime 74-88 r8 | 0:2 | - | 4:3 | -', bas='arp bass 31-47 r5 | 0:0 | 0:0 4:1',
+  mid='arp aspic 55-72 r1 | 0:0 1:1 2:2 3:1 4:3 5:2', q='kit sub 0:.12 | -', k='kit frame 0:.7 4:.35 ; giant 0:.4 | frame 0:.7 3:.3 5:.35', k2='kit war 0:.9 4:.5 ; sub 0:.5 ; tenors 2:.4 3:.4 5:.5 | war 0:.9 3:.5 5:.5 ; tenors 1:.35 2:.45 4:.5', f='kit war 0:.9 2:.7 4:.9 5:.9 ; tenors 0:.5 1:.6 2:.7 3:.8 4:.9 5:1',
+  form='''
+  i : - / hp ch / wind dyn=.4>.55
+  A : ~maids / hp q / wind tempo=.88 dyn=.55>.7 rit=.2
+  B : ~cello-1 / hs k bas / pad=soft dyn=.7>.85
+  A : ~women+~warm / hp k bas / pad=high dyn=.85>1 swell=scrape rit=.3 hold=2
+  B : ~monks-1 / hs ch / pad=hum tempo=.75 dyn=.45>.6
+  B : ~men-1+~cello-1 / mid k2 hp / bass=bass:0,3 pad=low dyn=.8>1.1 fill=f swell=thunder
+  A+2 : ~women+~violins / mid k2 hp / bass=bass:0,3 pad=low+choir dyn=1.1>1.3 fill=f rit=.45
+  z+2 : - / hp ch / wind pad=hum dyn=.55>.3 tempo=.8''', end='concert:a2,e3,a3,c#4,e4,a4 maids:a4,e5 monks:a3 chime:a5', roll=.09)

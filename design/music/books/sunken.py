@@ -399,7 +399,7 @@ piece('sunken-25', 'The Bell of the Drowned Village', 'it still rings for weddin
   A : ~viola / bl hp / sea dyn=.6''', end='concert', roll=.2)
 
 piece('sunken-26', 'The Statue Breathes Once a Day', 'for as long as one breath lasts the columns stand again, and people cross the square with baskets',
-  speed=.28, size=10, beat=2, key='C minor', hall=(3., 1.2), orn=.1, sway=.1, slow=1.8, air=.8,
+  film=True, speed=.28, size=10, beat=2, key='C minor', hall=(3., 1.2), orn=.1, sway=.1, slow=1.8, air=.8,
   A='g4:6 eb4:4 | f4:4 g4:2 c4:4 | eb4:6 d4:2 c4:2 | bb3:4 c4:2 eb4:4 | g4:6 bb4:4 | ab4:4 g4:2 f4:4 | g4:10',
   B='c5:3 bb4 ab4:2 bb4:2 c5:2 | eb5:4 db5:2 c5:4 | f4:3 g4 ab4:2 c5:2 bb4:2 | g4:6 eb4:4 | ab4:3 bb4 c5:2 eb5:2 f5:2 | eb5:4 c5:2 ab4:4 | db5:4 c5:2 bb4:2 g4:2 | ab4:6 c5:4',
   C='c4:4 d4:2 eb4:4 | d4:4 eb4:2 f4:4 | eb4:4 f4:2 g4:4 | f4:4 g4:2 ab4:4 | g4:4 ab4:2 c5:4 | bb4:4 c5:2 d5:4 | eb5:6 d5:4 | c5:6 b4:4 | c5:10',
@@ -419,3 +419,22 @@ piece('sunken-26', 'The Statue Breathes Once a Day', 'for as long as one breath 
   C : ~cello+~bone-1 / press surge / pad=trem bass=bass:0,6 tempo=1.08 dyn=.6>1.25 swell rit=.5 hold=4
   A=r : ~violins+horn-1 / tide bub surge / bass=bass:0,6 pad=low with=D@~viola tempo=.95 dyn=1.15>.8 sea rit=.3
   E : ~low_rec / tide heart drip / pad=glass tempo=.75 dyn=.6>.35 sea''', end='gong: cello:c2,g2 viola:e4 bowed:g4,e5 concert:c2,g2,e3,g3,c4,e4,g4', roll=.16)
+
+piece('sunken-27', 'What the Leviathan Hums', 'it is older than the city and has only the one tune; the bells learned it from below',
+  film=True, speed=.27, size=8, beat=2, cut=2, key='F minor', hall=(3.6, 1.05), orn=0, sway=.05, slow=1.8, air=1.5,
+  A='f4:8 | ab4:6 g4:2 | f4:4 eb4:4 | c4:8 | db4:4 f4:4 | ab4:4 bb4:4 | c5:6 bb4:2 | g4:8',
+  B='c5:8 | eb5:6 db5:2 | c5:4 ab4:4 | bb4:8 | ab4:4 c5:4 | f5:4 eb5:4 | db5:4 bb4:4 | c5:8',
+  E='ab4:8 | ab4:4 c5:4 | ab4:4 f4:4 | g4:8 | f4:4 ab4:4 | ab4:4 c5:4 | bb4:4 f4:4 | g4:8',
+  i='F5 F5 Db Fm', a='Fm Fm Fm/Ab Fm Db Db/Eb Ab Cm', b='Fm Ab Fm/Db Eb Fm Db/Ab Bbm C', z='Fm Db F5 F5',
+  tide='arp concert 41-80 r7 | 0:0 1:1 2:2 3:3 4:5 5:6 6:7 7:5 | 0:7 1:6 2:5 3:3 4:2 6:1', drip='arp kalimba 65-86 r4 | 3:2 | 1:4 6:1 | 5:3 | 0:4 7:2', bl='arp toll 53-65 r9 | 0:0 | - | - | -', low='arp cspic 41-58 r1 | 0:0 1:0 2:1 3:0 4:0 5:1 6:2 7:1', mid='arp aspic 56-73 r1 | 0:0 1:2 2:1 3:3 4:0 5:2 6:1 7:3',
+  heart='kit sub 0:.5 1:.3 | -', k='kit war 0:.8 5:.4 ; sub 0:.5 ; mallet 4:.3 | war 0:.8 3:.4 6:.5 ; mallet 4:.3', k2='kit war 0:1 3:.6 6:.8 ; sub 0:.7 ; tenors 2:.4 4:.5 5:.5 7:.6 | war 0:1 3:.6 4:.7 6:.8 ; sub 0:.7 ; tenors 1:.4 2:.4 5:.5 7:.7', f='kit war 0:1 2:.7 4:.9 6:1 7:.8 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.8 6:.9 7:1',
+  form='''
+  i : - / heart drip / sea drone=ground:f2 dyn=.4>.6 tempo=.85
+  A : ~monks-1 / heart drip / sea drone=ground:f2 dyn=.6>.75 tempo=.85 rit=.2
+  A : ~cello-1+~low_rec / tide bl k / pad=dark dyn=.7>.85
+  B : ~maids / tide k drip / bass=bass:0,4 pad=soft dyn=.8>.95 fill=f rit=.25 hold=2
+  A : ~men-1+~cello-1 / k2 low / bass=bass:0,4 pad=low dyn=.95>1.1 fill=f tempo=1.15
+  B : ~violins / k2 low mid / bass=bass:0,4 with=E@~men-1 pad=low dyn=1.1>1.2 fill=f tempo=1.15 rit=.4 hold=4
+  A : ~glass+~low_rec / drip heart / sea pad=hum tempo=.7 dyn=.4>.55 swell=thunder
+  B : ~women+~violins / k2 low mid tide / bass=bass:0,4 with=E@~men-1 pad=low dyn=1.2>1.35 fill=f tempo=1.1 rit=.5 hold=3
+  z : - / heart tide bl / sea pad=hum tempo=.75 dyn=.5>.3''', end='tamtam: sub: ground:f1 monks:f3,c4 maids:ab4 bowed:c5', roll=.12)
