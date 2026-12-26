@@ -66,14 +66,14 @@ test('his left hand moves at each bar and his right one keeps the eighths, in an
 
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
 
-test('two songs of a room take turns', () => {
-  const [a, b] = SONGS.hoard
-  const first = songAt(1, 'hoard', 3)!.tune
-  const other = first === a ? b : a
-  const round = lasts(a) + lasts(b) + 90
-  for (let r = 0; r < 4; r++) {
-    expect(songAt(r * round + 1, 'hoard', 3)?.tune).toBe(first)
-    expect(songAt(r * round + lasts(first) + 46, 'hoard', 3)?.tune).toBe(other)
+test('a room plays each of its songs before one comes again', () => {
+  const songs = SONGS.hoard
+  const round = songs.reduce((n, t) => n + lasts(t) + 45, 0)
+  for (let seed = 1; seed < 20; seed++) {
+    const heard = new Set<string>()
+    for (let s = 1; s < round; s += 10) heard.add(songAt(s, 'hoard', seed)?.tune.file ?? '')
+    heard.delete('')
+    expect(heard.size).toBe(songs.length)
   }
 })
 
