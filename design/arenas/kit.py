@@ -313,6 +313,9 @@ def crag(x, y):
     return h
 
 
+WHOLE = False  # true while a room is built to be walked around: then it also needs what the picture never shows
+
+
 def ring(at, r, thick, mat, rot=(0, 0, 0), group=None):
     bpy.ops.mesh.primitive_torus_add(location=at, major_radius=r, minor_radius=thick, rotation=rot, major_segments=72, minor_segments=14)
     return _done(mat, group, smooth=True)

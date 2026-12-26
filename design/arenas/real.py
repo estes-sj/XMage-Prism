@@ -12,6 +12,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import kit
 
+kit.WHOLE = True
 OUT, SIZE, SAMPLES = os.environ.get('OUT', '/w/real'), int(os.environ.get('ATLAS', '3072')), int(os.environ.get('SAMPLES', '16'))
 FRONT, REACH = -7.4, 13.5  # the room ends here toward the seat, and the client sets its mirror image behind it
 t0 = time.time()

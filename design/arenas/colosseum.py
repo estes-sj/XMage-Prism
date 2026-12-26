@@ -63,22 +63,45 @@ def person(rings, m, at, face, b):
     v = [(f + d * math.cos(2 * math.pi * i / N_), w * math.sin(2 * math.pi * i / N_), h) for f, w, d, h in rings for i in range(N_)]
     heads.setdefault((m, len(rings)), []).append(np.array([(at[0] + b * (x * c - y * s), at[1] + b * (x * s + y * c), at[2] + b * z) for x, y, z in v]))
 people = 0
+
+def seated(x, y, z):
+    """somebody on the steps who looks at the sand"""
+    b = r.uniform(0.92, 1.12); m, s = r.choice(CLOTH), r.choice(SKIN)
+    up = r.random() < 0.18; at_, face = (x, y, z + (0.34 if up else 0)), math.atan2(CY - y, -x) + r.uniform(-0.3, 0.3)
+    if up:  # this one has jumped up
+        person([(0, 0.13, 0.12, -0.36), (0, 0.15, 0.13, 0.0), (0, 0.13, 0.11, 0.2)] + BODY[3:], m, at_, face, b)
+    else:
+        person(BODY, m, at_, face, b)
+    person(HEAD, s, at_, face, b); person(CAP, r.choice(HAIR), at_, face, b)
+    c, k = math.cos(face), math.sin(face); f = lambda u, w, h: (x + b * (u * c - w * k), y + b * (u * k + w * c), at_[2] + b * h)
+    for d in (-1, 1):
+        pipe([f(0, d * 0.19, 0.5), f(0.05, d * 0.27, 0.68), f(0.1, d * 0.2, 0.95)] if up else [f(0, d * 0.19, 0.5), f(0.06, d * 0.23, 0.3), f(0.24, d * 0.1, 0.22)], 0.034, s if up else m)
+
+
 for row in range(8):
     q, z = 0.98 + row * 0.72, 1.42 + row * 0.5; n = int(2 * math.pi * (RX + q) / 0.5)
     for i in range(n):
         a = (i + r.uniform(-0.22, 0.22)) * 2 * math.pi / n
         if front(a) or box_(a) or abs(math.sin(a * 6)) < 0.07 or r.random() < 0.12:
             continue
-        x, y, b = (RX + q) * math.cos(a), CY + (RY + q) * math.sin(a), r.uniform(0.92, 1.12); m, s = r.choice(CLOTH), r.choice(SKIN); people += 1
-        up = r.random() < 0.18; at_, face = (x, y, z + (0.34 if up else 0)), math.atan2(CY - y, -x) + r.uniform(-0.3, 0.3)
-        if up:  # this one has jumped up
-            person([(0, 0.13, 0.12, -0.36), (0, 0.15, 0.13, 0.0), (0, 0.13, 0.11, 0.2)] + BODY[3:], m, at_, face, b)
-        else:
-            person(BODY, m, at_, face, b)
-        person(HEAD, s, at_, face, b); person(CAP, r.choice(HAIR), at_, face, b)
-        c, k = math.cos(face), math.sin(face); f = lambda u, w, h: (x + b * (u * c - w * k), y + b * (u * k + w * c), at_[2] + b * h)
-        for d in (-1, 1):
-            pipe([f(0, d * 0.19, 0.5), f(0.05, d * 0.27, 0.68), f(0.1, d * 0.2, 0.95)] if up else [f(0, d * 0.19, 0.5), f(0.06, d * 0.23, 0.3), f(0.24, d * 0.1, 0.22)], 0.034, s if up else m)
+        people += 1
+        seated((RX + q) * math.cos(a), CY + (RY + q) * math.sin(a), z)
+if WHOLE:  # walked around, the sides go straight on to where the mirror image of the arena begins
+    def onward(q0, q1, z, h, mat):
+        for k in (-1, 1):
+            xs = sorted(k * (RX + q) * math.cos(math.pi / 6) for q in (q0, q1)); y = CY - (RY + min(q0, q1)) / 2
+            if y > -7.5:
+                box((sum(xs) / 2, (y - 7.5) / 2, z), (xs[1] - xs[0], y + 7.5, h), mat, bevel=0)
+    onward(0, 0.55, -0.1, 1.75, stone); onward(-0.08, 0.63, 1.65, 0.16, trim)
+    for i in range(8):
+        onward(0.6 + i * 0.72, 1.4 + i * 0.72, 0.9 + i * 0.5, 0.52, stone)
+    for row in range(8):
+        q, z = 0.98 + row * 0.72, 1.42 + row * 0.5; y = CY - (RY + q) / 2 - 0.3
+        while y > -7.35:
+            for k in (-1, 1):
+                if r.random() > 0.12:
+                    seated(k * (RX + q) * math.cos(math.pi / 6), y + r.uniform(-0.1, 0.1), z)
+            y -= 0.5
 for (m, k), all_ in heads.items():
     f = [(j * N_ + i, j * N_ + (i + 1) % N_, (j + 1) * N_ + (i + 1) % N_, (j + 1) * N_ + i) for j in range(k - 1) for i in range(N_)]
     g = bpy.data.meshes.new('people'); g.from_pydata(np.concatenate(all_).tolist(), [], [tuple(k * N_ * i + j for j in q) for i in range(len(all_)) for q in f]); g.materials.append(m)
