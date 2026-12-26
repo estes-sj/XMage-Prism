@@ -607,7 +607,7 @@ html:has(.in-room) :is(body, #root) {
   left: -2px;
   bottom: 50%;
   width: 2px;
-  height: calc(100% - 3px);
+  height: calc(100% - 1px);
   background: linear-gradient(var(--edge-hi), var(--edge));
 }
 :is(.in-room, .in-flat) .sidebar .stack-item .stack-pos {
