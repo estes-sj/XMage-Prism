@@ -22,6 +22,13 @@ const HOT: [RegExp, number][] = [[/^(wipe|final blow|ultimate|out) ?/, 1], [/^sl
 const TINT: [RegExp, [number, number, number], number][] = [[/^life up/, [0.4, 0.31, 0.13], 1900], [/^extra turn/, [0.16, 0.3, 0.5], 2600], [/^daynight night/, [0.1, 0.17, 0.45], 3000], [/^daynight day/, [0.5, 0.4, 0.2], 3000]]
 const SPELL = /^(cast|cascade|copy|storm) ?/
 
+const wakers = new Set<() => void>()
+/** tells `tell` whenever a great hit wakes the room; returns how to stop it */
+export function onWake(tell: () => void) {
+  wakers.add(tell)
+  return () => void wakers.delete(tell)
+}
+
 /** a beat of the effects plays (fx/runner.ts) */
 export function stirred(beat: string, at: number) {
   const k = HOT.find(([name]) => name.test(beat))?.[1] ?? 0
@@ -32,7 +39,10 @@ export function stirred(beat: string, at: number) {
   if (tint && at > wash.from + wash.ms) washed(tint[1], at, tint[2])
   for (const c of /^cast ([WUBRG]+)/.exec(beat)?.[1] ?? '') cast['WUBRG'.indexOf(c)] = at
   // a second hit keeps it awake instead of waking it again
-  if (k >= 0.7) woken = { from: at < woken.till ? woken.from : at, till: at + WAKE_MS }
+  if (k >= 0.7) {
+    if (at >= woken.till) for (const tell of wakers) tell()
+    woken = { from: at < woken.till ? woken.from : at, till: at + WAKE_MS }
+  }
   // those that die together call one hand
   if (/^death/.test(beat) && at > death.at + 1500) death = { at, count: death.count + 1 }
 }

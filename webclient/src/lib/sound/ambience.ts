@@ -2,6 +2,8 @@ import { tableArenaNow } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
+import { onWake } from '../../components/game/arena/stir'
+import { playAnswer } from './answers'
 import { songAt, songTitle } from './bard'
 import { roomBus } from '../sounds'
 import { useSettings } from '../useSettings'
@@ -209,7 +211,12 @@ export function useAmbience() {
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
     document.addEventListener('visibilitychange', look)
+    const deaf = onWake(() => {
+      const room = document.hidden ? null : heardRoom()
+      if (room) playAnswer(room)
+    })
     return () => {
+      deaf()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
       play(null)
