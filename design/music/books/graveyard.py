@@ -138,7 +138,7 @@ piece('graveyard-10', 'Variations on a Creaking Gate', 'the wind plays the gate;
   V3=a : ~violins / hp hs k2 / bass=bass:0,3 pad=low ans=horn:50-62
   V2=a : ostac>gstac-1>glock>kstac / bx k3 / walk orn=0
   A : ~violins+bassoon / hs mb pz k3 / bass=bass:0,3 pad=low with=V1@flute
-  V3+12=a : ~viola-1 / hp gate / pad=trem dyn=.7
+  V3=a+12 : ~viola-1 / hp gate / pad=trem dyn=.7
   A : ~bassoon / pz / wind dyn=.55''', end='harp', roll=.1)
 
 piece('graveyard-11', 'The Widow Dances with Her Hat', 'a tango; he led badly in life, so nothing has changed',
@@ -276,7 +276,7 @@ piece('graveyard-17', 'Candle, Bread, a Little Salt', 'the things one leaves; th
   A : ~viola / gt bl / dyn=.6 wind''', end='gut', roll=.2)
 
 piece('graveyard-18', 'Seventeen Black Umbrellas', 'it has not rained since; they are simply attached to them',
-  speed=.225, size=6, beat=2, key='D minor', lilt=(.02, 0), hall=(1.9, .9), sway=.06, orn=.25,
+  speed=.236, size=6, beat=2, key='D minor', lilt=(.02, 0), hall=(1.9, .9), sway=.06, orn=.25,
   A='a4:2 d5:2 e5:2 | f5:3 e5 d5:2 | c#5:2 d5:2 bb4:2 | a4:6 | g4:2 bb4:2 d5:2 | f5:3 e5 d5:2 | c#5:2 e5:2 g4:2 | f4:6',
   A2='a4:2 d5:2 e5:2 | f5:3 g5 a5:2 | bb5:2 a5:2 g5:2 | f5:6 | e5:2 g5:2 bb4:2 | a4:3 d5 f5:2 | e5:2 g4:2 c#5:2 | d5:6',
   B='bb4:2 d5:2 f5:2 | f5:3 g5 f5:2 | e5:2 c5:2 g4:2 | a4:6 | bb4:2 d5:2 g5:2 | f5:3 e5 d5:2 | b4:2 d5:2 g#4:2 | a4:6',

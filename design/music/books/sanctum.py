@@ -288,16 +288,16 @@ piece('sanctum-18', 'The Astronomer Has Dropped a Planet', 'it rolled under the 
   pn='arp piano 40-68 r2.5 | 0:0 3:2 6:3 | 0:0 4:2 6:4', gl='arp glock 83-99 r3 | - | - | - | 6:1 7:2 8:3', hp='arp harp 52-87 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:5 8:4', bw='arp bowed 64-80 r7 | 0:1 | -',
   k='kit triangle 0:.1 6:.07', k2='kit frame 0:.4 3:.2 6:.3 ; shake 0:.18 1:.09 2:.1 3:.16 4:.09 5:.1 6:.17 7:.09 8:.12 ; triangle 3:.1',
   form='''
-  i : - / or_ / dyn=.6
-  A : flute / or_ k / 
-  A : ~oboe / or_ pn k / 
+  i : - / orb / dyn=.6
+  A : flute / orb k / 
+  A : ~oboe / orb pn k / 
   B : ~cello / hp gl k / bass=bass:0,6 pad=high
   A : glock-1+pizz / pn bw k / orn=0 bass=bass:0,6
-  B : ~horn / or_ pn k2 / bass=bass:0,6 pad=soft
+  B : ~horn / orb pn k2 / bass=bass:0,6 pad=soft
   A : ~clarinet / hp gl k2 / bass=bass:0,6 
-  B : ~violins / hp or_ k2 / bass=bass:0,6 pad=low ans=bassoon:50-62
+  B : ~violins / hp orb k2 / bass=bass:0,6 pad=low ans=bassoon:50-62
   A : ~violins+flute / hp pn gl k2 / bass=bass:0,6 pad=soft
-  A : flute / or_ bw / dyn=.65''', orb='arp vibes 52-76 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:4 8:2', end='vibes', roll=.1)
+  A : flute / orb bw / dyn=.65''', orb='arp vibes 52-76 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:4 8:2', end='vibes', roll=.1)
 
 piece('sanctum-19', 'Notes in the Margin of a Curse', '“surely not THREE frogs?”, in a different hand',
   speed=.215, size=8, beat=2, key='C# minor', lilt=(0, .1), hall=(1.6, .95), orn=.1,

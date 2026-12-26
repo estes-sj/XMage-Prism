@@ -274,7 +274,7 @@ piece('manor-17', 'The Portrait’s Eyes Need Glasses', 'it squints at every gue
   A : bassoon / tk gl k / dyn=.6''', end='harpsi', roll=.09)
 
 piece('manor-18', 'The Wallpaper Is Blooming Again', 'somebody will have to go in there with shears',
-  speed=.205, size=6, beat=2, key='G minor', lilt=(.02, -.02), hall=(1.7, .95), orn=.35,
+  speed=.217, size=6, beat=2, key='G minor', lilt=(.02, -.02), hall=(1.7, .95), orn=.35,
   A='d5:3 c5 bb4:2 | a4:2 bb4:2 g4:2 | eb5:3 d5 c5:2 | d5:6 | f5:3 eb5 d5:2 | c5:2 d5:2 bb4:2 | a4:2 c5 bb4 a4:2 | g4:6',
   B='bb4:2 d5:2 g5:2 | f5:3 eb5 d5:2 | c5:2 f5:2 a5:2 | bb5:6 | g5:3 f5 eb5:2 | d5:3 c5 bb4:2 | a4:2 d5 c5 a4:2 | bb4:6',
   C='b4:2 d5:2 g5:2 | f#5:3 g5 a5:2 | g5:2 e5:2 c5:2 | d5:6 | e5:2 g5:2 c6:2 | b5:3 a5 g5:2 | a5:2 f#5:2 d5:2 | g5:6',

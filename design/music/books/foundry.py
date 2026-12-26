@@ -268,7 +268,7 @@ piece('foundry-17', 'Cogs in Three, Belt in Two', 'it should not work, and it ha
   A : bassoon / c3 k / dyn=.65''', end='kalimba', roll=.05)
 
 piece('foundry-18', 'The Clerk Counts the Bolts Again', 'four thousand and six; yesterday, four thousand and seven; he does not sleep',
-  speed=.19, size=7, beat=2, key='D harm', hall=(1.4, .95), orn=.1,
+  speed=.203, size=7, beat=2, key='D harm', hall=(1.4, .95), orn=.1,
   A='a4 -:1 a4 bb4 a4 g4 f4 | e4 -:1 e4 g4 f4:3 | d4 f4 a4 d5 c#5 bb4 a4 | g#4 a4 bb4 g4 a4:3 | a4 -:1 a4 bb4 c5 d5 e5 | f5 e5 d5 c#5 d5:3 | bb4 a4 g4 f4 e4 c#4 e4 | d4:4 -:3',
   B='f5:2 d5 f5 a5:3 | g5:2 e5 c5 e5:3 | f5:2 d5 bb4 d5:3 | c#5 d5 e5 c#5 a4:3 | bb4:2 d5 g5 f5:3 | e5:2 c#5 a4 f5:3 | e5 d5 c#5 bb4 a4 g4 c#5 | d5:4 -:3',
   a='Dm A Dm A Dm Dm Gm/A Dm', b='Dm C Bb A Gm A A Dm', i='Dm Gm A Dm',
