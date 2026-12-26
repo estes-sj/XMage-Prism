@@ -49,7 +49,7 @@ def flat(o, dg):
     diag = math.dist([min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)])
     m.calc_loop_triangles()
     have = len(m.loop_triangles)
-    return n, have, min(have, 240000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
+    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
 
 
 BUDGET = 230000  # triangles a room may have beside its coins and fur

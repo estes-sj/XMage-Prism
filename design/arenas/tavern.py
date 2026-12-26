@@ -175,7 +175,7 @@ mark('bard', *(tuple(q) for q in (_he @ Vector((0, 0.05, 0.66)), _he @ Vector((0
 model('wine_barrel_01', (9.7, 5.6, 0), 0.4, 1.4); model('wooden_barrels_01', (-9.4, 5.2, 0), 0.4, 1.6); model('wooden_crate_01', (9.5, -0.9, 0), 0.3, width=0.9); model('antique_estoc', (6.6, -1.2, 0.08), 0.5, 1.8, tilt=(math.pi / 2, 0)); model('wooden_bucket_01', (-6.7, 3.9, 0), 0, 0.5)
 for x in (-8.4, 8.4):  # windows with the blue of the night
     box((x, B - 0.0, 2.4), (1.5, 0.14, 2.0), night(2.2, 4.4), bevel=0); lamp((x, B - 0.5, 3.4), 7, (0.45, 0.6, 1), 'steady', 0.4)
-    stars(18, lambda: (x + r.uniform(-0.7, 0.7), B - 0.075, r.uniform(2.6, 4.3)), r)
+    stars(18, lambda: (x + r.uniform(-0.7, 0.7), B - 0.075, r.uniform(2.6, 4.3)), r, 0.007)
     for d in (-0.38, 0, 0.38):
         box((x + d, B - 0.08, 2.4), (0.05, 0.06, 2.0), wood, bevel=0)
     for d in (0.65, 1.3):

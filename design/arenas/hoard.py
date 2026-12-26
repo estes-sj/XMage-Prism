@@ -95,6 +95,9 @@ _n = 14
 _ring = [(math.cos(i * 2 * math.pi / _n), math.sin(i * 2 * math.pi / _n)) for i in range(_n)]
 SHAPE = np.array([(q * c, q * s, z) for q, z in ((1, -0.1), (1, 0.1), (0.82, 0.1), (0.76, 0.05)) for c, s in _ring] + [(0, 0, 0.05)])
 FACES = [(j * _n + i, j * _n + (i + 1) % _n, (j + 1) * _n + (i + 1) % _n, (j + 1) * _n + i) for j in range(3) for i in range(_n)] + [(3 * _n + i, 3 * _n + (i + 1) % _n, 4 * _n) for i in range(_n)] + [tuple(range(_n))[::-1]]
+if os.environ.get('REAL'):  # walked through, each coin is a clean disk of few faces; thinned, they would turn to flakes
+    _n = 10; _ring = [(math.cos(i * 2 * math.pi / _n), math.sin(i * 2 * math.pi / _n)) for i in range(_n)]
+    SHAPE = np.array([(c, s, z) for z in (-0.1, 0.1) for c, s in _ring]); FACES = [(i, (i + 1) % _n, _n + (i + 1) % _n, _n + i) for i in range(_n)] + [tuple(range(_n, 2 * _n))]
 coins = []
 
 

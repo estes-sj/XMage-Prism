@@ -997,7 +997,7 @@ function CameraRig({ n, fight }: { n: number; fight: boolean }) {
             : fight
               ? // low and near over the middle, with your side still in view
                 fitBox(scratch, { ...tableBounds(n, true), minX: -areaW * 0.4, maxX: areaW * 0.4, minZ: -4.6 }, 46, 0, true)
-              : fitBox(scratch, stage ? inRoom(tableBounds(n, fine)) : tableBounds(n, fine), stage ? 41 : fine ? 34 : 30, 0, fine)
+              : fitBox(scratch, stage ? inRoom(tableBounds(n, fine)) : tableBounds(n, fine), stage ? 54 : fine ? 34 : 30, 0, fine)
     const to = follow && view.kind === 'seat' && !freeNow.current && seat > 0 && !(fine && n <= 2) ? seatPose(seat, n, fine) : null
     // the high-detail view fits closer around the table, so a small lean is all it has room for
     const lean = fine ? 0.08 : LEAN

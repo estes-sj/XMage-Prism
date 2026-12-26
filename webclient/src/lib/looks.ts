@@ -18,6 +18,7 @@ export const ARENAS = [
   { id: 'tavern', name: 'Tavern' },
   { id: 'sanctum', name: "Mage's sanctum" },
   { id: 'galleon', name: 'Pirate ship' },
+  { id: 'shrine', name: 'Moonlit shrine' },
   { id: 'felt', name: 'Green felt' },
   { id: 'duel', name: 'Duel' },
   { id: 'coffee', name: 'Coffee' },
@@ -30,7 +31,7 @@ export const ARENAS = [
 ] as const
 
 /** rooms of our own (design/arenas): High detail shows them in motion */
-export const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple', 'library', 'sunken', 'graveyard', 'desert', 'blackspire', 'winterhold', 'hoard', 'tavern', 'sanctum', 'galleon']
+export const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skytemple', 'library', 'sunken', 'graveyard', 'desert', 'blackspire', 'winterhold', 'hoard', 'tavern', 'sanctum', 'galleon', 'shrine']
 export const isRoom = (id: string) => ROOMS.includes(id)
 /** as the pickers show them: places to play in, and flat pictures */
 export const ARENA_GROUPS = [

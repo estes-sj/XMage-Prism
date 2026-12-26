@@ -166,6 +166,20 @@ const LOOKS = {
     float fade = ss(0., .12, min(u.x, 1. - u.x)) * ss(0., .1, min(u.y, 1. - u.y)); m *= fade; al = m * (worm ? .74 : .5);
     if (worm) { vec2 e = vec2(x - .065, abs(y) - .032) * vec2(L, 1.); c = col * (exp(-dot(e, e) * 9000.) * 3. + .3 * exp(-dot(e, e) * 500.)) * (1. + omen.x) * fade; float dots = ss(.4, .5, fract(x * 26.)) * exp(-pow((abs(y) - W * .6) * 160., 2.)) * ss(.1, .2, x) * ss(1., .8, x); c += col * dots * (.3 + .5 * omen.x) * fade; c += col * .1 * exp(-abs(abs(y) - W) * 60.) * ss(-.03, .05, x) * ss(1.05, .8, x) * fade; }
 `,
+  koi: `// carp that glide under the water, white with red and black, each on its own round
+    float H = 1., x = (u.x - .5) * s.z, y = .5 - u.y; float edge = ss(1., .8, length(vec2(u.x - .5, u.y - .5) * 2.)); if (edge <= 0.) discard;
+    for (float i = 0.; i < 6.; i++) { float a = h1(vec2(i, 3. + r)), b = h1(vec2(i, 11.)), way = a < .5 ? -1. : 1., q = way * (t * (.1 + .07 * b) * s.w + omen.x * .4) + i * 1.05, ra = .16 + .2 * b; vec2 R = vec2(ra * s.z, ra * .95), m = vec2(cos(q) * R.x, sin(q) * R.y) + vec2(.06 * sin(q * 2. + i), .05 * cos(q * 3.));
+      vec2 d = normalize(vec2(-sin(q) * R.x, cos(q) * R.y) * way), e = vec2(x, y) - m; float L = .075 + .03 * a; e = vec2(dot(e, d), dot(e, vec2(-d.y, d.x))) / L; if (abs(e.x) > 1.5 || abs(e.y) > .8) continue;
+      float v = .5 - e.x * .5, wag = .16 * sin(v * 4.6 - t * (4. + 2. * a) + i) * v * v; e.y -= wag; float W = .23 * pow(max(0., sin(3.14159 * pow(clamp(v, 0., 1.), .72))), .8) + .012, body = ss(W + .05, W - .03, abs(e.y)) * step(-1.02, e.x) * step(e.x, 1.);
+      float tl = clamp((v - .92) / .32, 0., 1.), tail = step(.92, v) * ss(1., .85, tl) * ss(.03 + .3 * tl + .05, .03 + .3 * tl - .02, abs(e.y)) * (.35 + .65 * ss(.02, .2, abs(e.y))), f = v - .36 - .7 * (abs(e.y) - W), fin = ss(.11, .05, abs(f)) * ss(W + .26, W + .1, abs(e.y)) * step(W - .03, abs(e.y));
+      float n = ns(e * vec2(2.3, 3.4) + i * 9.); vec3 k = mix(vec3(.9, .84, .76), vec3(.95, .2, .03), ss(.46, .54, n)); k = mix(k, vec3(.03, .03, .05), ss(.68, .74, ns(e * 3.6 + i * 5.)) * step(.4, b)); if (i > 4.) k = vec3(1., .5, .08); k *= .62 + .5 * ss(W, 0., abs(e.y));
+      float g = max(body, .55 * max(tail, fin)) * edge; c = mix(c, k * .62, g); al = max(al, g * .86); }
+`,
+  petals: `// a few cherry petals that sail down; the wind takes more of them after a great hit
+    for (float i = 0.; i < 3.; i++) { float z = 3.4 + 1.5 * i, gust = .35 + 1.5 * omen.x; vec2 q = vec2(u.x * s.z * z + t * gust * (.5 + .2 * i) + .5 * sin(t * .6 + u.y * 3. + i * 2.), u.y * z - t * (.3 + .07 * i) * s.w), g = floor(q); float a = h1(g + 17. * i); if (a < .8 - .3 * omen.x) continue;
+      vec2 f = fract(q) - vec2(.3 + .4 * h1(g + 3.), .3 + .4 * h1(g + 8.)); float w = t * (1. + a) + a * 40.; f = mat2(cos(w), sin(w), -sin(w), cos(w)) * f; f.y /= .35 + .5 * abs(sin(w * 1.3)); float R = .085 * (1. + .25 * f.x / .085), m = ss(R, R * .75, length(f)) * ss(0., .1, min(u.x, 1. - u.x)) * ss(0., .08, u.y) * ss(1., .85, u.y);
+      c = mix(c, vec3(.95, .5, .62) * (.4 + .35 * abs(sin(w * 1.3))), m); al = max(al, m * .9); }
+`,
   beast: `// the shadow of a dragon that circles overhead
     float w = t * .042 * s.w + r, f = fract(w), a = floor(w), an = (h1(vec2(a, 3.)) - .5) * .9 + (h1(vec2(a, 7.)) < .5 ? 0. : 3.14159); if (f > .5) discard; vec2 p = vec2((u.x - .5) * s.z, .5 - u.y), d = vec2(cos(an), sin(an)); p = vec2(dot(p, d), dot(p, vec2(-d.y, d.x))); p.x -= mix(-1.5, 1.5, f * 2.); p.y -= .1 * sin(p.x * 1.5 + a); p /= .62;
     float beat = sin(t * 2.6), v = abs(p.y) / (.92 + .14 * beat), lead = .2 + .16 * sin(min(v, 1.) * 2.2) - .34 * v * v, rib = abs(sin(v * 9.6)), trail = -.3 + .2 * v + .2 * rib * ss(.1, .3, v); float blur = .035;

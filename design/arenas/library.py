@@ -1,12 +1,13 @@
 """A library at night: shelves up to the ceiling, a round window with the moon, green lamps and a brass globe."""
 from kit import *
+from kit import _noise, _ramp
 from mathutils import Matrix
 reset()
 world((0.05, 0.06, 0.12), 0.4)
 oak, panel = tex('dark_wood', 0.3, (0.7, 0.5, 0.38)), tex('dark_paneled_wood', 0.32, (0.58, 0.44, 0.34))
 gold, iron, dark = plain((0.75, 0.48, 0.17), 0.28, 1), plain((0.05, 0.045, 0.05), 0.45, 0.9), plain((0.01, 0.007, 0.005), 0.9)
 box((0, 0, -0.4), (26, 18, 0.4), tex('herringbone_parquet', 0.22, (0.34, 0.22, 0.15), rough=0.34))
-rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.075, 0.2, 0.21), rough=1)
+rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.12, 0.36, 0.36), rough=1)
 box((0, -0.4, 0), (12.8, 7.8, 0.035), rug, bevel=0.01)
 for a, b in ((12.4, 7.4), (11.9, 6.9)):
     for y in (-b / 2, b / 2):
@@ -59,7 +60,7 @@ ring((0, B + 0.02, 3.1), 1.5, 0.14, oak, rot=(math.pi / 2, 0, 0)); ring((0, B - 
 for i in range(8):
     a = i * math.pi / 4
     pipe([(0.55 * math.cos(a), B - 0.02, 3.1 + 0.55 * math.sin(a)), (1.48 * math.cos(a), B - 0.02, 3.1 + 1.48 * math.sin(a))], 0.035, iron)
-_n = __import__('random').Random(4); stars(60, lambda: (lambda a, q: (q * math.cos(a), B + 0.05, 3.1 + q * math.sin(a)))(_n.uniform(0, 6.28), 1.4 * _n.random() ** 0.5), _n); moon((0.72, B + 0.05, 3.62), 0.27)
+_n = __import__('random').Random(4); stars(60, lambda: (lambda a, q: (q * math.cos(a), B + 0.05, 3.1 + q * math.sin(a)))(_n.uniform(0, 6.28), 1.4 * _n.random() ** 0.5), _n, 0.006); moon((0.72, B + 0.05, 3.62), 0.27)
 mark('window', (-1.02, B - 0.05, 2.08), (1.02, B - 0.05, 2.08), (1.02, B - 0.05, 4.12), (-1.02, B - 0.05, 4.12))
 lamp((0, B - 0.4, 3.1), 90, (0.35, 0.52, 1), 'steady', 2, 'AREA', to=(0, 0, 0))
 lamp((2.5, 17, 10.5), 2400, (0.42, 0.6, 1), 'steady', 0.12, 'SPOT', to=(0, 2.4, 0), spread=0.3)
@@ -69,7 +70,10 @@ for x in (-0.75, 0.75):
 # ---- the globe, a ladder, desks with green lamps
 gx, gy = -7.4, -3.4
 tube((gx, gy, 0), 0.6, 0.12, oak); tube((gx, gy, 0.1), 0.1, 0.6, gold); ring((gx, gy, 1.45), 0.95, 0.045, gold, rot=(0.4, 0.2, 0)); ring((gx, gy, 1.45), 0.95, 0.04, gold, rot=(math.pi / 2, 0, 0.5))
-ball((gx, gy, 1.45), 0.8, tex('marble_01', 0.8, (0.16, 0.3, 0.34), rough=0.3))
+earth = plain((0.1, 0.24, 0.28), 0.301)  # seas, coasts and lands of a world of its own
+_t = earth.node_tree; _, _q = _noise(_t.nodes, _t.links, 1.25, 9, 0.3); _c = _ramp(_t.nodes, ((0.0, (0.03, 0.12, 0.17)), (0.5, (0.07, 0.24, 0.28)), (0.525, (0.75, 0.6, 0.32)), (0.56, (0.34, 0.33, 0.12)), (0.75, (0.42, 0.24, 0.1))))
+_t.links.new(_q.outputs[0], _c.inputs[0]); _t.links.new(_c.outputs[0], _t.nodes['Principled BSDF'].inputs['Base Color'])
+ball((gx, gy, 1.45), 0.8, earth); lamp((gx + 1.2, gy - 1.4, 3.2), 22, (1, 0.82, 0.55), 'steady', 0.3)
 for k in (-0.3, 0.3):
     pipe([(5.6 + k, 4.6, 0), (5.6 + k, 5.5, 4.9)], 0.05, oak)
 for i in range(11):
