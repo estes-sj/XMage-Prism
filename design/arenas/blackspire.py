@@ -100,7 +100,7 @@ for i in range(9):  # the crown: horns that close over the fire
     a = i * 2 * math.pi / 9 + 0.17; c, d = math.cos(a), math.sin(a); t = 2.5 + 0.7 * (i % 2)
     horn([(0.8 * c, T + 0.8 * d, Z + 0.5), (1.35 * c, T + 1.35 * d, Z + 1.2), (1.3 * c, T + 1.3 * d, Z + 1.2 + t * 0.45), (0.7 * c, T + 0.7 * d, Z + 0.9 + t)], 0.17, black)
 bowl((0, T, Z + 1.05), 0.8, iron, None, 900, 2.6, 3)
-lamp((0, 6.4, 2.6), 200, (1, 0.35, 0.08), 'live', 0.5); lamp((0, T - 5.2, 6.5), 700, RED, 'live', 1.6)
+lamp((0, 6.4, 2.6), 200, (1, 0.35, 0.08), 'live', 0.5); lamp((0, T - 6.4, 7.5), 420, RED, 'live', 1.6)
 # ---- the gate: a pointed gateway between two towers, a grating half drawn up, a stair in the light behind it
 G = 6.6
 o = plate([(-1.75, -0.3), (-1.75, 3.5), (0, 4.5), (1.75, 3.5), (1.75, -0.3)] + [(x, z - 0.3 if z == 0 else z) for x, z in arch(2.3, 2.9)[::-1]], 0.75, brick, G + 0.4)
