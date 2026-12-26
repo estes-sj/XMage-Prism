@@ -2990,7 +2990,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 @media (max-width: 700px) {
   /* the label over its control: beside it, a menu shrank to its arrow */
   .spanel .row-field,
-  .settings-col .volume-field {
+  .settings-col .row-field.volume-field {
     grid-template-columns: minmax(0, 1fr) 56px;
     gap: 6px 12px;
   }

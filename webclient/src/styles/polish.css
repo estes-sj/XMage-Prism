@@ -2504,7 +2504,8 @@ kbd {
   grid-template-columns: minmax(110px, 180px) minmax(0, 1fr);
   max-width: 560px;
 }
-.settings-col .volume-field {
+/* the class twice: the build joins the two selectors above into one :is(), which weighs more */
+.settings-col .row-field.volume-field {
   grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 3.4em;
 }
 .settings-col .volume-field input,

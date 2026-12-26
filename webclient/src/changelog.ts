@@ -50,6 +50,7 @@ export const CHANGES: Version[] = [
       fix('On a laptop screen “Select attackers” is written out, and on a phone a card without its picture yet shows its name once'),
       fix('With large text, the board layouts and the account buttons in Settings show all their words on a phone, and the buttons over the table stay on an upright tablet'),
       fix('On a tablet the buttons over the table are no longer cut off at the top'),
+      fix('In Settings the percent of each volume stands beside its slider again'),
       fix('On the 3D table, the camera no longer gets stuck when a card you hold goes away or the browser takes a touch back'),
       feature('A top card played revealed (Oracle of Mul Daya, Courser of Kruphix) lies face up on the library, and you play it from there'),
     ],
