@@ -54,7 +54,7 @@ const lazy = new Bot('L', url);
 lazy.ignoreInvites = true;
 await lazy.open(); await sleep(200);
 if (!(await lazy.call('connect', { username: 'Oxide', botKey: key })).connected) fail('second bot login');
-const t2 = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e 2', seats: ['BOT'] });
+const t2 = await person.call('createTable', { gameType: GAME, deckType: DECK, deckText, name: 'bot e2e 2', seats: ['BOT:Oxide'] });
 await until(() => lazy.invite, 5000, 'the second invite');
 await refused(other.call('joinTable', { tableId: t2.table.id, deckText }), 'held for a bot');
 await until(() => person.botMissing, 15000, 'botMissing');
