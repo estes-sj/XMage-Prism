@@ -18,14 +18,23 @@ for x in (-7.6, -2.6, 2.6, 7.6):
     box((x, B - 0.1, 0), (0.8, 0.5, 5.6), stone, bevel=0.06)
     box((x, B - 0.16, 0), (1.0, 0.7, 0.5), stone, bevel=0.06)
     box((x, B - 0.16, 4.2), (1.0, 0.7, 0.35), stone, bevel=0.06)
-# the emblem in the floor: a prism that splits a line of light
-tube((0, -0.6, 0), 3.15, 0.02, dark, n=96); ring((0, -0.6, 0.0), 3.15, 0.09, brass); ring((0, -0.6, 0.0), 2.75, 0.03, brass)
-P = [(-1.35, -1.55), (1.35, -1.55), (0, 0.85)]
-for a, b in zip(P, P[1:] + P[:1]):
-    pipe([(*a, 0.03), (*b, 0.03)], 0.07, brass)
-pipe([(-9.2, -0.6, 0.01), (-0.75, -0.6, 0.02)], 0.045, steel)
-for i, c in enumerate([(0.5, 0.05, 0.04), (0.5, 0.2, 0.03), (0.4, 0.36, 0.05), (0.05, 0.3, 0.1), (0.05, 0.14, 0.5), (0.2, 0.05, 0.4)]):
-    pipe([(0.72, -0.6, 0.02), (2.65, -1.05 + i * 0.2, 0.02)], 0.045, plain(c, 0.35, 0.6))
+# the floor is laid with plates of steel, each riveted at its corners
+_a, _b = tex('metal_plate', 0.42, (0.2, 0.215, 0.25), 0.42, 0.75), tex('metal_plate', 0.42, (0.29, 0.3, 0.34), 0.5, 0.75)
+for i in range(-4, 5):
+    for j in range(-4, 4):
+        x, y = i * 2.15, j * 1.75 + 0.3
+        box((x, y, 0), (2.09, 1.69, 0.012), _b if (i * 7 + j * 5) % 3 else _a, bevel=0.006)
+        for u in (-0.93, 0.93):
+            for v in (-0.73, 0.73):
+                ball((x + u, y + v, 0.012), 0.032, brass, 0.6)
+# the emblem in the floor: the dial of a great pressure gauge
+tube((0, -0.6, 0), 3.15, 0.026, dark, n=96); ring((0, -0.6, 0.0), 3.15, 0.09, brass); ring((0, -0.6, 0.0), 2.75, 0.03, brass)
+_d = lambda q, a: (q * math.cos(a), q * math.sin(a) - 0.6, 0.03)
+for i in range(41):  # its scale runs from the lower left over the top to the lower right, the last part in red
+    a = math.radians(225 - i * 6.75); pipe([_d(2.6, a), _d(2.1 if i % 5 == 0 else 2.35, a)], 0.045 if i % 5 == 0 else 0.022, plain((0.45, 0.05, 0.03), 0.35, 0.6) if i > 32 else brass)
+pipe([_d(1.85, math.radians(225 - i * 6.75)) for i in range(41)], 0.025, copper)
+a = math.radians(62); pipe([_d(-0.75, a), _d(0.2, a + 0.5), _d(1.95, a), _d(0.2, a - 0.5), _d(-0.75, a)], 0.045, brass); tube((0, -0.6, 0), 0.3, 0.07, brass, bevel=0.02); ring((0, -0.6, 0.03), 0.55, 0.03, copper)
+pipe([(-9.2, -0.6, 0.01), (-3.2, -0.6, 0.01)], 0.045, steel)
 pipe([(3.2, -0.6, 0.01), (9.2, -0.6, 0.01)], 0.045, copper)
 
 
@@ -64,7 +73,7 @@ for z, r, m in ((4.75, 0.2, copper), (4.25, 0.13, copper), (3.9, 0.08, brass)):
 pipe([(1.0, B - 0.4, 3.3), (1.0, B - 0.4, 4.0), (4.2, B - 0.4, 4.0), (4.2, B - 0.5, 0.1)], 0.17, copper, flanges=brass)
 pipe([(-1.0, B - 0.4, 3.3), (-1.0, B - 0.4, 4.7)], 0.17, copper, flanges=brass)
 # ---- three coils on the left, before blue windows
-glass = plain((0.02, 0.04, 0.1), 0.15, glow=(0.06, 0.2, 1), k=0.8)
+glass = night(0.6, 3.6, (0.03, 0.11, 0.42), (0.006, 0.02, 0.1))
 for y in (3.9, 0.35, -3.6):
     box((-S + 0.02, y, 0.7), (0.06, 1.1, 2.9), glass, bevel=0)
     for d in (-0.55, -0.18, 0.18, 0.55):
@@ -96,11 +105,29 @@ lamp((bx - 2.3, by - 1.2, 2.6), 60, (1, 0.6, 0.25), 'steady', 0.4)
 # ---- glass tanks in the near corner
 for i, (x, y) in enumerate(((-8.5, -4.9), (-7.7, -5.5), (-8.7, -6.2))):
     h = 2.3 - 0.3 * i
-    tube((x, y, 0), 0.46, 0.25, brass, bevel=0.03); tube((x, y, 0.25), 0.36, h, plain((0.05, 0.12, 0.3), 0.08, glow=(0.03, 0.16, 0.8), k=0.45)); tube((x, y, 0.25 + h), 0.46, 0.22, brass, bevel=0.03)
+    tube((x, y, 0), 0.46, 0.25, brass, bevel=0.03); tube((x, y, 0.25), 0.36, h, night(0.25, 0.25 + h, (0.002, 0.02, 0.11), (0.02, 0.16, 0.6), 1.4)); [ball((x + 0.2 * math.sin(q * 2.4), y - 0.34, 0.45 + q * 0.27), 0.028 + 0.014 * (q % 3), plain((0, 0, 0), 1, glow=(0.3, 0.65, 1), k=0.7)) for q in range(7 - i)]; tube((x, y, 0.25 + h), 0.46, 0.22, brass, bevel=0.03)
     ring((x, y, 0.25 + h / 2), 0.38, 0.05, brass)
 lamp((-7.2, -4.6, 1.6), 55, BLUE, 'steady', 0.6)
 mark('pulse', (-10.4, -7, 1.2), (-6.4, -7, 1.2), (-6.4, -3.8, 1.8), (-10.4, -3.8, 1.8), color=[0.06, 0.2, 0.65], speed=0.6)
-model('treasure_chest', (4.6, 5.0, 0), 0.2, 1.0); model('wine_barrel_01', (5.9, 5.0, 0), 0.4, 1.5)
+# ---- the great trip hammer: a beam on a stand, its head over a block of steel; it is modeled raised
+hx, hy, hz, UP = 5.75, 4.55, 1.55, 0.42
+for d in (-0.4, 0.4):
+    box((hx, hy + d, 0), (0.42, 0.16, 1.95), steel, bevel=0.03); tube((hx, hy + d * 1.28, hz), 0.24, 0.1, brass, rot=(math.pi / 2, 0, 0))
+box((hx, hy, 0), (1.1, 1.3, 0.22), stone, bevel=0.05); gear((hx, hy - 0.66, hz), 0.5, brass, 14)
+_bx = hx - 2.15
+box((_bx, hy, 0), (1.15, 1.05, 0.35), stone, bevel=0.05); box((_bx, hy, 0.35), (0.72, 0.7, 0.5), steel, bevel=0.05); box((_bx, hy, 0.85), (0.85, 0.8, 0.12), dark, bevel=0.03)
+box((_bx, hy, 0.97), (0.5, 0.2, 0.06), plain((0.3, 0.05, 0), 0.5, glow=(1, 0.3, 0.035), k=5), bevel=0.015, group='live'); lamp((_bx, hy - 0.2, 1.5), 26, WARM, 'live', 0.15)
+_had = set(bpy.data.objects)
+with placed((hx, hy, hz), (0, UP, 0)):
+    box((-0.75, 0, -0.13), (2.9, 0.3, 0.26), tex('dark_wood', 0.6, (1.0, 0.72, 0.5)), bevel=0.03)
+    for x in (-1.6, -0.9, 0.35):
+        box((x, 0, -0.16), (0.1, 0.36, 0.32), brass, bevel=0.01)
+    box((-2.15, 0, -0.5), (0.5, 0.52, 0.74), plain((0.32, 0.33, 0.37), 0.32, 1), bevel=0.05); box((-2.15, 0, -0.52), (0.58, 0.6, 0.13), dark, bevel=0.02); box((-2.15, 0, 0.12), (0.58, 0.6, 0.1), copper, bevel=0.02)
+    tube((0, 0.31, 0), 0.13, 0.62, brass, rot=(math.pi / 2, 0, 0))
+lamp((hx - 1.8, 1.9, 3.8), 260, (1, 0.8, 0.6), 'steady', 0.7, 'SPOT', to=(hx - 1.1, hy, 1.4), spread=0.85); lamp((hx - 3.0, 3.6, 2.6), 40, WARM, 'live', 0.4)
+_beam = [o for o in bpy.data.objects if o not in _had]
+swing(_beam, (hx, hy, hz), (hx - 1.05, hy, hz), (hx, hy, hz + 1.05), UP, speed=3)
+mark('blow', (_bx - 1.0, hy - 0.42, 0.1), (_bx + 1.0, hy - 0.42, 0.1), (_bx + 1.0, hy - 0.42, 2.1), (_bx - 1.0, hy - 0.42, 2.1), color=[1.5, 0.7, 0.25])
 model('industrial_caged_sconce', (S - 0.35, 4.3, 3.0), -1.57, 0.7)
 # ---- wheels on the wall, a bench with tools, plates and rivets in the floor
 import random
@@ -128,4 +155,6 @@ for y in (-6.4, -5.6, 3.6):  # cables from the coils
     pipe([(-9.3, y, 0.06), (-7.3, y + 0.4, 0.06), (-6.9, y + 1.6, 0.06), (-8.3, y + 2.2, 0.06)], 0.05, dark)
 lamp((0, -3, 9), 170, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
+for x, y, z, w in ((2.4, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
+    mark('steam', (x - 1.5, y, z), (x + 1.5, y, z), (x + 1.5, y, z + 3.2), (x - 1.5, y, z + 3.2), color=[0.75, 0.78, 0.85], speed=w)
 save('foundry', '/w/rooms')

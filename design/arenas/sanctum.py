@@ -7,37 +7,16 @@ r = random.Random(33)
 floor, pale = tex('marble_tiles', 0.22, (0.17, 0.16, 0.24), 0.22), tex('marble_01', 0.4, (0.5, 0.48, 0.6), 0.35)
 dark, wood = tex('rock_wall_10', 0.35, (0.2, 0.18, 0.28), bump=1.5), tex('dark_wood', 0.5, (0.3, 0.2, 0.2))
 gold = plain((0.85, 0.6, 0.25), 0.24, 1)
-def shine(name, wire):
-    """A material that only gives light, its color and strength made by `wire(nodes, links, emission)`."""
-    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
-    e, out = n.new('ShaderNodeEmission'), n.new('ShaderNodeOutputMaterial'); l.new(e.outputs[0], out.inputs[0]); wire(n, l, e); return m
-def sky(stops, scale, bend, stretch=(1, 1, 1), fade=None):
-    """Drifts of light: soft noise read through a row of colors. `fade`: from and to where it dims away from the camera."""
-    def wire(n, l, e):
-        at, put, noise, ramp = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeMapping'), n.new('ShaderNodeTexNoise'), n.new('ShaderNodeValToRGB')
-        put.inputs['Scale'].default_value = stretch; noise.inputs['Scale'].default_value = scale; noise.inputs['Detail'].default_value = 12; noise.inputs['Roughness'].default_value = 0.62; noise.inputs['Distortion'].default_value = bend
-        for i, (where, c) in enumerate(stops):
-            stop = ramp.color_ramp.elements[i] if i < 2 else ramp.color_ramp.elements.new(where)
-            stop.position = where; stop.color = (*c, 1)
-        l.new(at.outputs['Position'], put.inputs[0]); l.new(put.outputs[0], noise.inputs['Vector']); l.new(noise.outputs[0], ramp.inputs[0]); l.new(ramp.outputs[0], e.inputs[0])
-        if fade:
-            part, span = n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMapRange'); span.interpolation_type = 'SMOOTHSTEP'
-            for k, v in (('From Min', fade[0]), ('From Max', fade[1]), ('To Min', 1), ('To Max', 0.45)): span.inputs[k].default_value = v
-            l.new(at.outputs['Position'], part.inputs[0]); l.new(part.outputs['Y'], span.inputs[0]); l.new(span.outputs[0], e.inputs['Strength'])
-    return shine('sky', wire)
-def crystal(c):
-    """Lit from inside, every face by the way it is turned, so the cut can be seen."""
-    def wire(n, l, e):
-        at, dot, span = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeMapRange')
-        dot.operation = 'DOT_PRODUCT'; dot.inputs[1].default_value = (-0.62, -0.55, 0.56)
-        for k, v in (('From Min', -0.5), ('From Max', 1.0), ('To Min', 0.12), ('To Max', 1.7)): span.inputs[k].default_value = v
-        l.new(at.outputs['True Normal'], dot.inputs[0]); l.new(dot.outputs['Value'], span.inputs[0]); l.new(span.outputs[0], e.inputs['Strength']); e.inputs[0].default_value = (*c, 1)
-    return shine('crystal', wire)
-box((0, 24, -14), (90, 0.2, 60), sky([(0.42, (0.002, 0.002, 0.012)), (0.56, (0.02, 0.015, 0.09)), (0.66, (0.09, 0.03, 0.2)), (0.78, (0.3, 0.12, 0.42))], 0.085, 1.2, (1, 1, 1.5)), bevel=0)
+HAZE = (0.026, 0.017, 0.07)  # where the clouds end and the sky begins
+box((0, 24, -14), (90, 0.2, 60), sky([(0.42, (0.002, 0.002, 0.012)), (0.56, (0.02, 0.015, 0.09)), (0.66, (0.09, 0.03, 0.2)), (0.78, (0.3, 0.12, 0.42))], 0.085, 1.2, (1, 1, 1.5), ('Z', -2.5, -8.5, HAZE)), bevel=0)
 for i in range(420):
     k = r.random() ** 3; ball((r.uniform(-26, 26), 23.5, r.uniform(-9, 22)), 0.035 + 0.07 * k, plain((0, 0, 0), 1, glow=(0.75, 0.82, 1), k=round(2 + 6 * k)))
+# a banded planet with its ring, half in shadow
+ball((-11.5, 22, 0.4), 2.7, sky([(0.36, (0.012, 0.006, 0.03)), (0.5, (0.09, 0.035, 0.1)), (0.6, (0.3, 0.13, 0.16)), (0.72, (0.55, 0.32, 0.22))], 0.5, 0.5, (0.35, 0.35, 2.6), ('X', -10.5, -14.2, (0.004, 0.003, 0.012))))
+for q, k in ((3.6, 0.32), (3.85, 0.2), (4.15, 0.4), (4.4, 0.16)):
+    ring((-11.5, 22, 0.4), q, 0.05, plain((0, 0, 0), 1, glow=(0.8, 0.55, 0.45), k=k), rot=(1.25, 0.35, 0))
 # a sea of clouds far below, its tops in the moonlight
-box((0, 8, -9), (90, 34, 0.2), sky([(0.38, (0.004, 0.004, 0.02)), (0.52, (0.018, 0.016, 0.065)), (0.64, (0.06, 0.055, 0.15)), (0.8, (0.17, 0.16, 0.3))], 0.13, 0.4, (1, 1.7, 1), (6, 23)), bevel=0)
+box((0, 8, -9), (90, 34, 0.2), sky([(0.38, (0.004, 0.004, 0.02)), (0.52, (0.018, 0.016, 0.065)), (0.64, (0.06, 0.055, 0.15)), (0.8, (0.17, 0.16, 0.3))], 0.13, 0.4, (1, 1.7, 1), ('Y', 7, 23.5, HAZE)), bevel=0)
 tube((0, -0.4, -0.5), 9.4, 0.5, floor, n=96, bevel=0.08); tube((0, -0.4, -1.4), 7.5, 0.95, dark, top=9.2, n=24); tube((0, -0.4, -6), 1.2, 4.7, dark, top=7.6, n=14)
 ring((0, -0.4, 0.0), 9.2, 0.07, gold)
 COL = [('white', (1, 0.86, 0.55)), ('blue', (0.12, 0.42, 1)), ('black', (0.5, 0.16, 0.9)), ('red', (1, 0.2, 0.06)), ('green', (0.16, 0.85, 0.25))]
@@ -46,13 +25,45 @@ order = [0, 1, 2, 4, 3]
 for (x, y), n in zip(spots, order):
     c = COL[n][1]; k = 1.25 if x == 0 else 1.0
     tube((x, y, 0), 0.85, 0.22, pale, n=8, bevel=0.03); tube((x, y, 0.22), 0.55, 0.75, pale, n=8, top=0.4, bevel=0.03); ring((x, y, 0.98), 0.42, 0.05, gold)
-    stone = crystal(c)
-    tube((x, y, 1.25), 0.05, 0.85 * k, stone, top=0.42 * k, n=6, group='live'); tube((x, y, 1.25 + 0.85 * k), 0.42 * k, 1.25 * k, stone, top=0.0, n=6, group='live')
+    stone, edge = cut(c), plain((0, 0, 0), 1, glow=tuple(0.25 + 0.75 * v for v in c), k=0.42)
+    gem((x, y, 1.2), 0.42 * k, 0.75 * k, 1.35 * k, stone, edge, group='live')
+    for i in range(5):  # smaller ones that grew at its foot
+        a = i * 1.26 + x; gem((x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), 0.95), 0.1 + 0.03 * (i % 2), 0.12, 0.4 + 0.16 * (i % 3), stone, edge, (-0.6 * math.sin(a), 0.6 * math.cos(a), 0), 'live')
     for i in range(3):
-        a = i * 2.1 + x; tube((x + 0.75 * math.cos(a), y + 0.75 * math.sin(a), 1.7 + 0.3 * i), 0.04, 0.3, stone, top=0.1, n=6, group='live')
+        a = i * 2.1 + x; gem((x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), 1.7 + 0.3 * i), 0.09, 0.14, 0.24, stone, edge, group='live')
     ring((x, y, 2.0), 0.78 * k, 0.025, gold, rot=(0.5, 0.3 * (1 if x > 0 else -1), 0)); ring((x, y, 2.0), 0.92 * k, 0.02, gold, rot=(-0.6, 0.5, 0))
     lamp((x * 0.93, y - 0.9, 2.1), 165, c, 'live', 0.35)
-    mark('pulse', (x - 1.5, y, 0.6), (x + 1.5, y, 0.6), (x + 1.5, y, 3.8), (x - 1.5, y, 3.8), color=[0.5 * v for v in c], speed=0.4 + 0.07 * n)
+    mark('crystal', (x - 1.5, y, 0.6), (x + 1.5, y, 0.6), (x + 1.5, y, 3.8), (x - 1.5, y, 3.8), color=[0.5 * v for v in c], speed=n)
+def book(at, turn, tip, size, color):
+    """an open book: pages that swell from the spine, one of them turning, lines of writing, a ribbon and corners of gold"""
+    page, inkm, hide, silk = plain((0.72, 0.62, 0.43), 0.85), plain((0.09, 0.05, 0.04), 0.9), plain(color, 0.45), plain((0.4, 0.02, 0.03), 0.5)
+    swell = lambda u: 0.012 + 0.105 * math.sin(math.pi * min(1, u) ** 0.55) * (1 - 0.5 * u) + 0.03 * u
+
+    def sheet(f, xs, ys, m):  # a soft surface through f(x, y)
+        g = bpy.data.meshes.new('sheet'); n = len(xs); g.from_pydata([f(x, y) for y in ys for x in xs], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(ys) - 1) for i in range(n - 1)]); g.materials.append(m)
+        [setattr(q, 'use_smooth', True) for q in g.polygons]; o = bpy.data.objects.new('sheet', g); bpy.context.scene.collection.objects.link(o); return o
+    with placed(at, (tip, 0, turn), size):
+        us = np.linspace(0, 1, 15)
+        for k in (-1, 1):
+            sheet(lambda u, y: (k * 0.4 * u, y, swell(u)), us, (-0.29, 0.29), page); o = sheet(lambda u, y: (k * (0.44 * u + 0.012), y, 0.03 * u - 0.012), us, (-0.32, 0.32), hide); m = o.modifiers.new('t', 'SOLIDIFY'); m.thickness = 0.022
+            for e in (-0.29, 0.29):  # the cut edges: many thin leaves
+                for i in range(5):
+                    pipe([(k * 0.4 * u, e, 0.03 * u + (swell(u) - 0.03 * u) * (i + 0.5) / 5) for u in us[1:]], 0.0085, page)
+            for i in range(5):
+                pipe([(k * 0.402, -0.29, 0.032 + i * 0.012), (k * 0.402, 0.29, 0.032 + i * 0.012)], 0.0075, page)
+            for i in range(8):  # what is written there
+                if k > 0 and i in (2, 3, 4):
+                    continue
+                y, a, b = 0.21 - i * 0.06, 0.16, 0.86 - 0.3 * (i == 7) - 0.07 * r.random(); sheet(lambda u, q: (k * 0.4 * u, y + q, swell(u) + 0.003), np.linspace(a, b, 9), (-0.009, 0.009), inkm)
+            for y in (-0.31, 0.31):
+                box((k * 0.43, y, 0.006), (0.05, 0.05, 0.03), gold, bevel=0.008)
+        with placed((0.2, 0.0, swell(0.5) + 0.004)):  # a drawing in a ring of gold
+            ring((0, 0, 0), 0.085, 0.006, gold); ring((0.012, 0, 0.001), 0.05, 0.005, inkm)
+        sheet(lambda u, y: (0.33 * math.sin(1.0 * u - 0.75) + 0.225, y, 0.02 + 0.33 * u * (1 - 0.25 * u)), np.linspace(0, 1, 10), (-0.285, 0.285), page).location = (-0.0, 0, 0)
+        tube((0, 0, -0.03), 0.03, 0.66, hide, rot=(math.pi / 2, 0, 0), n=12).location = (0, 0, -0.012)
+        sheet(lambda x, u: (x + 0.03 * math.sin(4 * u), -0.27 - 0.3 * u, 0.05 - 0.02 * math.sin(5 * u) - 0.28 * u * u), (-0.014, 0.014), np.linspace(0, 1, 10), silk).modifiers.new('t', 'SOLIDIFY').thickness = 0.004
+
+
 # ---- pillars that stand free, broken arches between them
 for k in (-1, 1):
     for x, y, h in ((6.3, 4.6, 4.6), (9.0, 3.5, 3.4), (9.3, -3.4, 1.7)):
@@ -69,15 +80,14 @@ model('wooden_table_02', (-7.9, -2.4, 0), 1.35, width=2.0, tint=(0.5, 0.38, 0.4)
 model('ArmChair_01', (8.0, -1.9, 0), -2.0, 1.5, tint=(0.4, 0.3, 0.6)); model('book_encyclopedia_set_01', (8.3, -3.4, 0), 2.0, width=0.9)
 for x, y, z, t in ((-5.9, 3.6, 2.2, 0.3), (-6.7, 0.2, 2.5, 1.0), (6.5, 3.2, 2.5, -0.4), (6.9, -0.4, 2.1, -1.2), (-1.9, 6.4, 3.3, 0.4), (1.8, 6.5, 3.6, -0.3)):
     c = r.choice([(0.3, 0.04, 0.07), (0.05, 0.09, 0.3), (0.05, 0.2, 0.12)])
-    for k in (-1, 1):
-        box((x + k * 0.2 * math.cos(t), y + k * 0.2 * math.sin(t), z), (0.42, 0.56, 0.05), plain(c, 0.6), turn=t, tilt=(0.25, k * -0.3), bevel=0.01); box((x + k * 0.19 * math.cos(t), y + k * 0.19 * math.sin(t), z + 0.05), (0.38, 0.5, 0.05), plain((0.75, 0.68, 0.52), 0.8), turn=t, tilt=(0.25, k * -0.3), bevel=0.01)
+    book((x, y, z), t * 0.5, 0.75, 1.15, c); lamp((x, y - 0.5, z + 0.7), 9, (1, 0.8, 0.5), 'steady', 0.2)  # open toward the table, in a little light of its own
 # ---- the paths of five colored moons in the floor, around a crescent
 Y = -0.6
 for q in (3.6, 2.95, 2.3, 1.65):
     ring((0, Y, 0.0), q, 0.05 if q > 3.5 else 0.022, gold)
 for q, a, n in ((3.6, 2.55, 0), (2.95, 0.5, 1), (2.3, 3.75, 2), (2.95, 5.05, 3), (3.6, 5.85, 4)):
     x, y, c = q * math.cos(a), q * math.sin(a) + Y, COL[n][1]
-    tube((x, y, -0.02), 0.27, 0.035, plain(tuple(v * 0.3 for v in c), 0.3, glow=c, k=0.7), group='live'); ring((x, y, 0), 0.3, 0.035, gold); ring((x, y, 0), 0.42, 0.014, gold)
+    ball((x, y, -0.02), 0.27, cut(c, 0.8), 0.45, 'live'); ring((x, y, 0), 0.3, 0.035, gold); ring((x, y, 0), 0.42, 0.014, gold)
 arc = lambda q, ox, a0, a1: [(ox + q * math.cos(a), q * math.sin(a) + Y, 0.0) for a in np.linspace(a0, a1, 40)]
 pipe(arc(1.0, 0.0, 0.72, 2 * math.pi - 0.72), 0.04, gold); pipe(arc(0.76, 0.27, 1.06, 2 * math.pi - 1.06), 0.04, gold)
 for i in range(48):

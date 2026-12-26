@@ -97,23 +97,117 @@ def plain(color, rough=0.5, metal=0.0, glow=None, k=0.0, clear=0.0):
     return _mats[key]
 
 
-def lava():
-    """dark crust over a red glow"""
-    m = bpy.data.materials.new('lava')
+def shine(name, wire):
+    """a material that only gives light, its color and strength made by `wire(nodes, links, emission)`"""
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
-    t = m.node_tree
-    b = t.nodes['Principled BSDF']
-    g, n, r = t.nodes.new('ShaderNodeNewGeometry'), t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeValToRGB')
-    n.inputs['Scale'].default_value, n.inputs['Detail'].default_value, n.inputs['Distortion'].default_value = 1.1, 7, 1.6
-    e = r.color_ramp.elements
-    e[0].position, e[0].color, e[1].position, e[1].color = 0.4, (0.05, 0.006, 0.002, 1), 0.62, (0.09, 0.01, 0.003, 1)
-    e.new(0.505).color = (0.17, 0.018, 0.0015, 1)
-    t.links.new(g.outputs['Position'], n.inputs['Vector'])
-    t.links.new(n.outputs[0], r.inputs[0])
-    t.links.new(r.outputs[0], b.inputs['Emission Color'])
-    b.inputs['Emission Strength'].default_value = 1
-    b.inputs['Base Color'].default_value = (0.02, 0.01, 0.01, 1)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    n.clear()
+    e, out = n.new('ShaderNodeEmission'), n.new('ShaderNodeOutputMaterial')
+    l.new(e.outputs[0], out.inputs[0])
+    wire(n, l, e)
     return m
+
+
+def _ramp(n, stops):
+    r = n.new('ShaderNodeValToRGB')
+    for i, (where, c) in enumerate(stops):
+        stop = r.color_ramp.elements[i] if i < 2 else r.color_ramp.elements.new(where)
+        stop.position, stop.color = where, (*c, 1)
+    return r
+
+
+def _span(n, l, source, a, b, c=0.0, d=1.0, soft=False):
+    r = n.new('ShaderNodeMapRange')
+    if soft:
+        r.interpolation_type = 'SMOOTHSTEP'
+    for k, v in zip(('From Min', 'From Max', 'To Min', 'To Max'), (a, b, c, d)):
+        r.inputs[k].default_value = v
+    l.new(source, r.inputs[0])
+    return r.outputs[0]
+
+
+def _noise(n, l, scale, detail, bend, stretch=(1, 1, 1)):
+    at, put, q = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeMapping'), n.new('ShaderNodeTexNoise')
+    put.inputs['Scale'].default_value = stretch
+    q.inputs['Scale'].default_value, q.inputs['Detail'].default_value, q.inputs['Roughness'].default_value, q.inputs['Distortion'].default_value = scale, detail, 0.6, bend
+    l.new(at.outputs['Position'], put.inputs[0])
+    l.new(put.outputs[0], q.inputs['Vector'])
+    return at, q
+
+
+def sky(stops, scale, bend, stretch=(1, 1, 1), haze=None):
+    """drifts of light: soft noise read through a row of colors; `haze`: (axis, from, to, color) where they melt into one color"""
+    def wire(n, l, e):
+        at, q = _noise(n, l, scale, 12, bend, stretch)
+        r = _ramp(n, stops)
+        l.new(q.outputs[0], r.inputs[0])
+        l.new(r.outputs[0], e.inputs[0])
+        if haze:
+            part, mix = n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMixRGB')
+            mix.inputs[2].default_value = (*haze[3], 1)
+            l.new(at.outputs['Position'], part.inputs[0])
+            l.new(_span(n, l, part.outputs[haze[0]], haze[1], haze[2], soft=True), mix.inputs[0])
+            l.new(r.outputs[0], mix.inputs[1])
+            l.new(mix.outputs[0], e.inputs[0])
+    return shine('sky', wire)
+
+
+def night(z0, z1, low=(0.02, 0.036, 0.095), high=(0.003, 0.006, 0.022), clouds=0.6):
+    """the sky behind a window: lighter near the ground, with thin clouds"""
+    def wire(n, l, e):
+        at, q = _noise(n, l, 0.9, 8, 0.8, (1, 1, 2.6))
+        part, r = n.new('ShaderNodeSeparateXYZ'), _ramp(n, ((0, low), (1, high)))
+        l.new(at.outputs['Position'], part.inputs[0])
+        l.new(_span(n, l, part.outputs['Z'], z0, z1), r.inputs[0])
+        l.new(r.outputs[0], e.inputs[0])
+        l.new(_span(n, l, q.outputs[0], 0.42, 0.68, 1.0 - clouds * 0.5, 1.0 + clouds, True), e.inputs['Strength'])
+    return shine('night', wire)
+
+
+def stars(n, spot, r, size=0.011):
+    """`spot()` gives a place for each"""
+    for _ in range(n):
+        k = r.random() ** 3
+        ball(spot(), size * (0.6 + k), plain((0, 0, 0), 1, glow=(0.8, 0.88, 1), k=round(0.6 + 2.2 * k, 1)))
+
+
+def moon(at, r, side=False):
+    """a disk with its seas, on a window in the back wall or (`side`) the left one"""
+    def wire(n, l, e):
+        _, q = _noise(n, l, 1.1 / r, 6, 0.2)
+        c = _ramp(n, ((0.4, (0.2, 0.23, 0.3)), (0.62, (0.72, 0.76, 0.82))))
+        l.new(q.outputs[0], c.inputs[0])
+        l.new(c.outputs[0], e.inputs[0])
+        e.inputs['Strength'].default_value = 0.9
+    tube(at, r, 0.012, shine('moon', wire), rot=(0, math.pi / 2, 0) if side else (math.pi / 2, 0, 0))
+
+
+def cut(c, k=1.0):
+    """a stone lit from inside, every face by the way it is turned, so its cut can be seen"""
+    def wire(n, l, e):
+        at, dot = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath')
+        dot.operation, dot.inputs[1].default_value = 'DOT_PRODUCT', (-0.62, -0.55, 0.56)
+        l.new(at.outputs['True Normal'], dot.inputs[0])
+        l.new(_span(n, l, dot.outputs['Value'], -0.5, 1.0, 0.035 * k, 0.62 * k), e.inputs['Strength'])
+        e.inputs[0].default_value = (*c, 1)
+    return shine('cut', wire)
+
+
+def gem(at, w, low, high, stone, edge, tilt=(0, 0, 0), group=None):
+    """a cut stone: its point, a wide belt, a long crown, and light along its edges"""
+    with placed(at, tilt):
+        for m in (stone, edge):
+            for o in (tube((0, 0, 0), 0.04, low, m, top=w, n=6, group=group), tube((0, 0, low), w, high * 0.45, m, top=w * 0.86, n=6, group=group), tube((0, 0, low + high * 0.45), w * 0.86, high * 0.55, m, top=0.0, n=6, group=group)):
+                for p in o.data.polygons:
+                    p.use_smooth = False
+                if m is edge:
+                    o.modifiers.new('w', 'WIREFRAME').thickness = 0.008 + 0.014 * w
+
+
+def lava():
+    """dark crust with deep red pools; the client draws the bright seams that move over it"""
+    return sky([(0.4, (0.004, 0.0015, 0.001)), (0.54, (0.016, 0.002, 0.0008)), (0.64, (0.1, 0.009, 0.001)), (0.78, (0.5, 0.07, 0.006))], 0.9, 1.4)
 
 
 def mushroom(x, y, z, h, color, r):
@@ -227,6 +321,9 @@ def model(name, at, turn=0.0, height=None, width=None, tilt=(0, 0), tint=None):
         old = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=f'{ASSETS}/{name}/{name}.gltf')
         new = [o for o in bpy.data.objects if o not in old]
+        for o in [o for o in new if any(c.name.startswith('glTF_not_exported') for c in o.users_collection)]:  # what the importer adds for bones
+            new.remove(o)
+            bpy.data.objects.remove(o)
         bpy.context.view_layer.update()
         pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
         if tint:
@@ -296,6 +393,21 @@ def screen(p):
 def mark(kind, *points, **more):
     """tells the client where something moves: the points as parts of the picture's width and height"""
     live.append({'kind': kind, 'at': [screen(p) for p in points], **more})
+
+
+arms = []  # parts that turn by themselves: their things, where they are in the picture
+
+
+def swing(parts, at, x, z, raised, **more):
+    """parts that turn around `at` in the plane of x and z: the 2D picture gets them as one of their own (<name>-c.webp)"""
+    s = bpy.context.scene
+    bpy.context.view_layer.update()
+    q = [world_to_camera_view(s, s.camera, o.matrix_world @ Vector(c)) for o in parts for c in o.bound_box]
+    m = 0.02
+    crop = [min(p.x for p in q) - m, 1 - max(p.y for p in q) - m, max(p.x for p in q) + m, 1 - min(p.y for p in q) + m]
+    crop = [round(min(1, max(0, c)), 4) for c in crop]
+    arms.append((parts, crop))
+    mark('swing', at, x, z, crop=crop, raised=raised, **more)
 
 
 def candle(at, watts=14, size=0.16):
@@ -557,7 +669,7 @@ def pile(x, y, z, n, r):
         box((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z + i * 0.1), (r.uniform(0.42, 0.56), 0.36, 0.095), plain(r.choice([(0.18, 0.03, 0.03), (0.03, 0.08, 0.05), (0.04, 0.06, 0.15), (0.18, 0.11, 0.05)]), 0.6), turn=r.uniform(0, 3), bevel=0.012)
 
 
-def _shoot(path, w, h, samples):
+def _shoot(path, w, h, samples, alpha=False):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     c = s.cycles
@@ -574,7 +686,7 @@ def _shoot(path, w, h, samples):
     a = np.empty(w * h * 4, np.float32)
     i.pixels.foreach_get(a)
     os.remove(path)
-    return a.reshape(h, w, 4)[::-1, :, :3]
+    return a.reshape(h, w, 4)[::-1, :, :4 if alpha else 3]
 
 
 def tone(x):  # the same curve as in the client (arena/live.ts)
@@ -591,6 +703,8 @@ def save(name, out, gain=1.0):
     s = bpy.context.scene
     bg = s.world.node_tree.nodes['Background'].inputs[1]
     keep = bg.default_value
+    for o in (o for parts, _ in arms for o in parts):
+        o.hide_render = True
     for o in lamps['live']:
         o.hide_render = True
     a = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
@@ -609,4 +723,16 @@ def save(name, out, gain=1.0):
     put((np.minimum(a, 4) / 4) ** (1 / 2.2), f'{out}/{name}-a.webp', 88)
     put((np.minimum(b, 4) / 4) ** (1 / 2.2), f'{out}/{name}-b.webp', 84)
     json.dump(live, open(f'{out}/{name}.json', 'w'))
+    for parts, (x0, y0, x1, y1) in arms:  # in all its light, on nothing
+        for o in lamps['steady']:
+            o.hide_render = False
+        for o in s.objects:
+            o.visible_camera = o in parts
+            o.hide_render = o.hide_render and o not in parts
+        r = s.render
+        r.film_transparent, r.use_border, r.use_crop_to_border = True, True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
+        c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
+        c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2)
+        put(c, f'{out}/{name}-c.webp', 90)
     print(name, 'saved', len(live), 'live')

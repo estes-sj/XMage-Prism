@@ -152,28 +152,34 @@ const HOLD_MS = 350
 const HOLD_SLOP = 10
 
 /**
- * A touch screen has no hover and no Z key: holding a finger on a card shows it large, as holding Z does, until the
- * finger lifts. The tap that ends a hold does not also click the card.
+ * A touch screen has no hover and no Z key: holding a finger on a card shows it large, as holding Z does. It stays when the
+ * finger lifts, so that a long text can be scrolled; the next tap puts it away and does nothing else.
  */
 export function useTouchZoom() {
   useEffect(() => {
     let timer = 0
     let start: { x: number; y: number } | null = null
     let held = false
+    // the finger that is down may be the tap that puts the card away; a scroll of its text is not
+    let closing = false
     const hover = useHover.getState
     const cancel = () => {
       clearTimeout(timer)
       start = null
+      closing = false
     }
     const onDown = (e: PointerEvent) => {
       held = false
       if (e.pointerType !== 'touch' || !(e.target instanceof Element)) return
       cancel()
-      // a card held open (or left open by a two-finger touch): any tap puts it away and does nothing else
       if (hover().zoom) {
+        if (document.querySelector('.zoom-overlay')) {
+          start = { x: e.clientX, y: e.clientY }
+          closing = held = true
+          return
+        }
+        // the card left the game while it was open
         hover().setZoom(false)
-        held = true
-        return
       }
       // a second finger is a pinch or a scroll, not a hold
       if (!e.isPrimary) return
@@ -190,8 +196,8 @@ export function useTouchZoom() {
       if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLOP) cancel()
     }
     const onUp = () => {
+      if (closing) hover().setZoom(false)
       cancel()
-      if (held) hover().setZoom(false)
     }
     // the click and the long-press menu that follow a hold belong to it, not to the card
     const swallow = (e: Event) => {
@@ -201,7 +207,7 @@ export function useTouchZoom() {
       if (e.type === 'click') held = false
     }
     const onCancel = () => {
-      onUp()
+      cancel()
       held = false
     }
     document.addEventListener('pointerdown', onDown, { passive: true })

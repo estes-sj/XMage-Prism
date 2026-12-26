@@ -7,6 +7,7 @@ import com.j256.ormlite.dao.DaoManager;
 import com.j256.ormlite.jdbc.JdbcConnectionSource;
 import com.j256.ormlite.stmt.DeleteBuilder;
 import com.j256.ormlite.stmt.SelectArg;
+import com.j256.ormlite.table.TableUtils;
 import mage.cards.repository.DatabaseUtils;
 import mage.db.EntityManager;
 import mage.db.model.Feedback;
@@ -128,6 +129,8 @@ final class AccountData {
     static void deleteFeedback(String feedbackDb, String user) throws SQLException {
         JdbcConnectionSource db = new JdbcConnectionSource(feedbackDb);
         try {
+            // the engine makes the table with the first message, and many servers never get one
+            TableUtils.createTableIfNotExists(db, Feedback.class);
             Dao<Feedback, Object> dao = DaoManager.createDao(db, Feedback.class);
             DeleteBuilder<Feedback, Object> delete = dao.deleteBuilder();
             delete.where().eq("username", new SelectArg(user));

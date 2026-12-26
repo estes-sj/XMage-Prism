@@ -66,8 +66,9 @@ for x in (-1.75, 1.75):
     candles((x, B - 0.65, 2.46), 0.35, 3, 0.2, gold, 4, 0.22)
 # ---- the window with the moon, on the left wall
 W = -S
-glass = plain((0.02, 0.05, 0.12), 0.1, glow=(0.16, 0.32, 0.85), k=0.14)
+glass = night(0.9, 4.5)
 box((W - 0.05, 2.0, 0.9), (0.1, 2.5, 3.6), glass, bevel=0).visible_shadow = False
+_n = __import__('random').Random(4); stars(30, lambda: (W + 0.005, _n.uniform(0.8, 3.2), _n.uniform(1.6, 4.4)), _n); moon((W + 0.005, 2.3, 3.4), 0.3, True)
 for y in (0.7, 1.35, 2.0, 2.65, 3.3):
     box((W + 0.02, y, 0.9), (0.12, 0.07, 3.6), iron)
 for z in (0.9, 1.8, 2.7, 3.6, 4.4):
@@ -79,7 +80,8 @@ pipe([(W + 0.35, -0.2, 4.72), (W + 0.35, 4.2, 4.72)], 0.05, gold)
 # the moon falls through the bars onto the floor
 lamp((-17, 4.6, 9.5), 2600, (0.42, 0.6, 1), 'steady', 0.12, 'SPOT', to=(-6.4, 1.0, 0), spread=0.36)
 lamp((W + 0.5, 2, 2.7), 60, (0.35, 0.52, 1), 'steady', 2.2, 'AREA', to=(-4, 1, 0))
-mark('window', (W + 0.05, 0.75, 0.95), (W + 0.05, 3.25, 0.95), (W + 0.05, 3.25, 4.45), (W + 0.05, 0.75, 4.45))
+mark('storm', (W + 0.05, 0.75, 0.95), (W + 0.05, 3.25, 0.95), (W + 0.05, 3.25, 4.45), (W + 0.05, 0.75, 4.45), color=[0.35, 0.5, 0.95])
+mark('flash', (-8.2, 0.9, 0.06), (-3.6, -0.6, 0.06), (-3.6, 2.4, 0.06), (-8.2, 3.1, 0.06), color=[0.5, 0.62, 1.0])
 # ---- furniture along the walls: nothing stands where cards lie
 model('large_castle_door', (6.6, B - 0.12, 0), 0, 4.0)
 model('wooden_bookshelf_worn', (-6.9, B - 0.5, 0), 0, 3.3)

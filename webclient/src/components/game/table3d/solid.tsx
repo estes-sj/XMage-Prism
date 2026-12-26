@@ -1,11 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
-import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
 import { playingNow } from '../../../lib/sound/bard'
 import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
-import { KINDS, LIB, MARK_F, type Mark } from '../arena/live'
+import type { Mark } from '../arena/live'
+import { KINDS, LIB, markShader } from '../arena/looks'
+import { armNow, leanNow } from '../arena/smith'
 import { stirNow } from '../arena/stir'
 
 type P3 = [number, number, number]
@@ -24,6 +26,33 @@ export function readRoom(data: ArrayBuffer): { head: Head; place: Uint16Array; u
   at += Math.ceil(place.byteLength / 4) * 4
   const uv = new Uint16Array(data, at, head.verts * 2)
   return { head, place, uv, index: new Uint32Array(data, at + uv.byteLength, head.tris * 3) }
+}
+
+/** The spots of the floor, in fifths, where something stands: [how far from the middle line, how far to the front]. */
+export function standing(place: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): [number, number][] {
+  const spots = new Set<number>()
+  for (let i = 0; i < place.length; i += 3) {
+    const y = lo[1] + (place[i + 1] / 65535) * size[1]
+    // lower than this is the floor and what lies on it, higher hangs from the ceiling
+    if (y < 0.25 || y > 2.5) continue
+    const x = Math.abs(lo[0] + (place[i] / 65535) * size[0])
+    const z = lo[2] + (place[i + 2] / 65535) * size[2]
+    if (x < 10 && Math.abs(z) < 8) spots.add(Math.floor(x * 5) * 100 + Math.floor((z + 8) * 5))
+  }
+  return [...spots].map((n) => [Math.floor(n / 100) / 5, (n % 100) / 5 - 8])
+}
+
+/** The smallest room, and the line its back seats end at, in which nothing stands on a table of this size. */
+export function fitRoom(spots: [number, number][], wide: number, deep: number, clear: { w: number; h: number; back: number }): { k: number; back: number } {
+  const least = Math.max(wide / clear.w, deep / clear.h)
+  for (let more = 1; more < 1.8; more += 0.04) {
+    const k = least * more
+    const [half, long] = [wide / 2 / k, deep / k]
+    for (let back = clear.back; back <= clear.back + 2.4 && back + long <= clear.back + clear.h + 0.01; back += 0.2) {
+      if (!spots.some(([x, z]) => x < half && z + 0.2 > back && z < back + long)) return { k, back }
+    }
+  }
+  return { k: least, back: clear.back }
 }
 
 /** The room of an arena once it is loaded; null where only its picture exists. */
@@ -63,10 +92,15 @@ export function useSolid(arena: string): SolidData | null {
   return got?.arena === arena ? got.room : null
 }
 
+/** the last line toward your seat where every room still has a whole floor: its mirror image begins here */
+const CUT = 6.7
 /** what stands up and turns to the camera; everything else lies or hangs where the room has it */
-const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc'])
+const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag'])
 /** from this height a flame burns in a bowl, not on a candle */
 const BOWL = 0.5
+
+/** how many things may sway in one room */
+const SWAYS = 18
 
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const mid = (a: P3, b: P3): P3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
@@ -80,9 +114,10 @@ export function markQuads(marks: SolidMark[]) {
   const s: number[] = []
   const col: number[] = []
   const add = (m: SolidMark, i: number, kind: Mark['kind'], wide: number, corners: [P3, number, number][]) => {
+    if (corners.every(([p]) => p[2] > CUT)) return
     const uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
     for (const j of [0, 1, 2, 0, 2, 3]) {
-      base.push(...corners[j][0])
+      base.push(corners[j][0][0], corners[j][0][1], Math.min(CUT, corners[j][0][2]))
       off.push(corners[j][1], corners[j][2])
       w.push(uv[j][0], uv[j][1], 1)
       s.push(KINDS.indexOf(kind), (i * 0.618) % 1, wide, m.speed ?? 1)
@@ -90,7 +125,7 @@ export function markQuads(marks: SolidMark[]) {
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'bard' || !m.at.length) return
+    if (m.kind === 'sway' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -116,18 +151,40 @@ export function markQuads(marks: SolidMark[]) {
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
 const CLEAR_VIEW = 'if (at.y > .15 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6]; in vec3 position; in vec2 uv; out vec2 u; out vec3 at; out float far;
+const ROOM_V = `#define SWAYS ${SWAYS}
+precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean; uniform vec3 table, foot[SWAYS], side[SWAYS], up[SWAYS]; uniform float pace[SWAYS]; uniform int sways; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
 // the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall || d.y < 0. || d.y > tall * 2.) return;
-  vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 3.14159;
+  vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)); float h = d.y / tall, b = song.y * 1.5708;
   float before = smoothstep(.03, .055, dot(at - bard[4], face)); at += normalize(cross(neck, face)) * cos(song.z * 3.14159) * .05 * song.x * before * smoothstep(.42, .1, distance(at, bard[2]));
   at += neck * .035 * sin(floor(song.z / 6.) * 2.4) * song.x * smoothstep(.2, .1, distance(at, bard[3]));
-  at += (side * sin(b) * .05 * h * h - vec3(0, abs(sin(b)) * .02 * h, 0) + side * sin(b * .5) * .05 * smoothstep(.75, 1.05, h) + face * .035 * abs(sin(b)) * smoothstep(.8, 1.1, h)) * song.x; }
-void main() { at = lo + position * size; play(); u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
-const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at; in float far; out vec4 o; uniform float arcs, reach;
-void main() { ${CLEAR_VIEW}
+  at += (side * sin(b) * .028 * h * h + face * .02 * (.5 - .5 * cos(b * 4.)) * smoothstep(.75, 1.05, h)) * song.x; }
+// a sleeper's head rises and sinks with its breath, and comes up when it wakes: foot, top, cheek, both eyes, the edge of a lid
+void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
+  at.y += tall * w * (.02 * (.5 + .5 * sin(t * .9)) + .09 * omen.x); at.z += tall * .1 * omen.x * w; }
+// an arm, held up in the model, turns around its shoulder: the shoulder, a step to the side, one up
+void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
+  if (lean > -1.) { // the smith: his bent arm and the hammer turn, and then all of him from the hips up leans back for the blow
+    bool armed = length(p) < .385 || (along > .12 && along < 2.4 && off > -.85 && off < (along > .6 ? 1.05 : .36) && abs(p.z) < .5), body = p.x > -2.7 && p.x < .45 && p.y > -1.02 && p.y < 1.3 && abs(p.z) < .85; if (!armed && !body) return;
+    vec2 q = p.xy; if (armed) q = vec2(q.x * cos(smith.x) - q.y * sin(smith.x), q.x * sin(smith.x) + q.y * cos(smith.x)); float w = lean * (armed ? 1. : smoothstep(-1., -.1, p.y)); q += vec2(.86, 1.02);
+    q = vec2(q.x * cos(w) - q.y * sin(w), q.x * sin(w) + q.y * cos(w)) - vec2(.86, 1.02); at += X * (q.x - p.x) + Z * (q.y - p.y); return; }
+  bool hand = along > 1.2; // slim at the shoulder, wide where it holds something
+  if ((length(p) > .385 || abs(p.z) > .405) && (along < -tail || along > 2.9 || off > (hand ? .85 : .36) || -off > (hand ? .85 : along > .25 ? .54 : .36) || abs(p.z) > (hand ? .5 : .405))) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
+// a sleeper's flank swells as it breathes: foot, top, one end
+void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
+// cloth, weeds and what comes over a rail: they move more, the farther from where they are held
+void drift() { for (int i = 0; i < sways; i++) { vec3 d = was - foot[i]; float tall = length(up[i]), wide = length(side[i]), h = dot(d, up[i]) / (tall * tall); if (h < .02 || h > 1.25) continue; vec3 S = side[i] / wide, N = normalize(cross(side[i], up[i])); float x = dot(d, S) / wide, n = dot(d, N) / wide;
+  float w = smoothstep(1.15, .85, abs(x)) * smoothstep(.75, .5, abs(n)) * h * h * (1. + .9 * omen.x), b = t * pace[i] + h * 2.2 + float(i) * 1.9; at += (S * sin(b) * .13 + N * sin(b * .73 + x) * .09) * min(wide, 1.3) * w; } }
+void main() { at = was = lo + position * size; drift(); if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
+  // a kerb or a rug under the seats is pressed flat, or it would cover the cards: half the table's width, its back and its front
+  if (was.y > .07 && was.y < .25 && abs(was.x) < table.x && was.z > table.y && was.z < table.z) at.y = .07;
+  u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
+const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
+void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
-  vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k), c = a + b; float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+  vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k);
+  if (beast > .5 && beast < 1.5) { vec3 e = was - (was.x < bard[0].x ? bard[3] : bard[4]); float R = bard[5].y - bard[3].y; if (length(e) < R * 1.3) b = mix(b * (1. + 1.2 * omen.x), vec3(.1, .011, .008), ss(-.12, .12, e.y / R - 2. * lids() + 1.) * ss(.12, .4, b.r - 1.6 * b.b)); }
+  vec3 c = a + b; float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1.); }`
 const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach;
 in vec3 position; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
@@ -140,22 +197,31 @@ void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
 
 const target = new Vector3()
 
-export function SolidRoom({ room, position, scale }: { room: SolidData; position: P3; scale: number }) {
+export function SolidRoom({ room, position, scale, table }: { room: SolidData; position: P3; scale: number; table: P3 }) {
   const invalidate = useThree((s) => s.invalidate)
   const live = useLive()
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
-    const bard = head.marks.find((m) => m.kind === 'bard')
+    const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'nap')
+    const arm = head.marks.find((m) => m.kind === 'swing')
+    const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
+    const swaying = head.marks.filter((m) => m.kind === 'sway').sort((a, b) => len(sub(b.at[2], b.at[0])) - len(sub(a.at[2], a.at[0]))).slice(0, SWAYS).map((m) => {
+      const [a, b, c, d] = m.at.map((p) => new Vector3(p[0], p[2], -p[1]))
+      const foot = a.clone().add(b).multiplyScalar(0.5)
+      return { foot, side: b.clone().sub(a).multiplyScalar(0.5), up: c.clone().add(d).multiplyScalar(0.5).sub(foot), pace: m.speed ?? 1 }
+    })
+    const all = <T,>(of: (one: (typeof swaying)[number]) => T, none: T) => Array.from({ length: SWAYS }, (_, i) => (swaying[i] ? of(swaying[i]) : none))
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, bard: { value: Array.from({ length: 6 }, (_, i) => new Vector3(...(bard?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y)) },
-      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 },
+      sways: { value: swaying.length }, foot: { value: all((s) => s.foot, new Vector3()) }, side: { value: all((s) => s.side, new Vector3()) }, up: { value: all((s) => s.up, new Vector3()) }, pace: { value: all((s) => s.pace, 0) },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 6) },
+      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })
     const marks = new RawShaderMaterial({
-      glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: MARK_F.replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
+      glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
     })
-    return { uniforms, walls, marks, quads: markQuads(head.marks) }
+    return { uniforms, walls, marks, arm, quads: markQuads(head.marks) }
   }, [head, steady, moving])
   useEffect(() => () => (made.walls.dispose(), made.marks.dispose(), made.quads.dispose()), [made])
   useEffect(() => {
@@ -167,9 +233,13 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
   }, [live, invalidate, made])
   useFrame(({ camera }, delta) => {
     const u = made.uniforms
-    const { flare, zap, wash } = stirNow()
+    const { flare, zap, wash, omen, spell } = stirNow()
     if (live) u.t.value = performance.now() / 1000
-    u.song.value.fromArray(live && u.bard.value[1].y > 0 ? playingNow() : [0, 0, 0])
+    u.song.value.fromArray(live && !u.beast.value && u.bard.value[1].y > 0 ? playingNow() : [0, 0, 0])
+    u.omen.value.fromArray(omen)
+    u.spell.value = spell
+    if (live) u.smith.value.fromArray(armNow(made.arm?.speed, performance.now() / 1000, omen[0]))
+    if (live && u.lean.value > -1) u.lean.value = leanNow(u.smith.value.x)
     u.flare.value = flare
     u.zap.value = zap
     u.wash.value.set(wash[0], wash[1], wash[2])
@@ -177,6 +247,7 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
     const goal = Math.max(0.45, 1 - 0.55 * (players.filter((p) => p.left).length / Math.max(1, players.length - 1)))
     u.low.value += (goal - u.low.value) * Math.min(1, delta / 1.5)
     u.unit.value = scale
+    u.table.value.fromArray(table)
     // how far it is to the middle of the table
     u.reach.value = target.set(position[0], 0, position[2]).sub(camera.position).length()
   })
@@ -184,7 +255,7 @@ export function SolidRoom({ room, position, scale }: { room: SolidData; position
   return (
     <group name="stage" position={position} scale={scale}>
       {[1, -1].map((z) => (
-        <group key={z} position-z={z < 0 ? 2 * head.front : 0} scale-z={z}>
+        <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}>
           <mesh geometry={mesh} material={made.walls} frustumCulled={false} raycast={() => null} />
           <mesh geometry={made.quads} material={made.marks} frustumCulled={false} renderOrder={1} raycast={() => null} />
         </group>

@@ -1,6 +1,8 @@
 """A lord's hall in the far north: long fires in the floor, a stone seat under the beams, snow behind the windows."""
 import random
 from kit import *
+from heraldry import arms  # after kit, which has a name like it
+from wolf import wolf
 reset()
 world((0.2, 0.3, 0.45), 0.35)
 r = random.Random(8)
@@ -28,15 +30,19 @@ for k in (-1, 1):
         lamp((k * 7.3, y, 1.2), 135, (1, 0.46, 0.16), 'live', 0.4)
     # benches with furs
     model('painted_wooden_bench', (k * 9.4, 0.4, 0), k * -math.pi / 2, width=2.2, tint=(0.4, 0.33, 0.28)); model('painted_wooden_bench', (k * 9.4, -3.4, 0), k * -math.pi / 2, width=2.2, tint=(0.4, 0.33, 0.28))
-for x in (-7.1, -3.75, 3.75, 7.1):  # tall windows, the night and the snow behind
-    box((x, B + 0.02, 1.7), (1.1, 0.12, 3.4), plain((0.02, 0.03, 0.05), 1, glow=(0.32, 0.55, 0.95), k=1.1), bevel=0); tube((x, B + 0.03, 5.1), 0.55, 0.12, plain((0.02, 0.03, 0.05), 1, glow=(0.32, 0.55, 0.95), k=1.1), rot=(math.pi / 2, 0, 0))
+_dusk, _far, _near = night(1.7, 5.6, (0.17, 0.26, 0.42), (0.012, 0.025, 0.07)), plain((0, 0, 0), 1, glow=(0.035, 0.06, 0.11), k=1.0), plain((0, 0, 0), 1, glow=(0.012, 0.022, 0.04), k=1.0)
+for x in (-7.1, -3.75, 3.75, 7.1):  # tall windows: dusk over the mountains, firs in the snow
+    plate([(x - 0.55, 1.7), (x - 0.55, 2.9 + 0.3 * math.sin(x)), (x - 0.25, 3.35 + 0.2 * math.sin(x * 3)), (x + 0.05, 2.95), (x + 0.3, 3.2 - 0.2 * math.sin(x)), (x + 0.55, 2.8), (x + 0.55, 1.7)][::-1], 0.004, _far, B - 0.042)
+    for i in range(4):
+        fx, fh = x - 0.45 + 0.3 * i, 0.75 + 0.3 * abs(math.sin(x * 5 + i * 2)); plate([(fx - 0.2, 1.75), (fx - 0.06, 1.75 + fh * 0.45), (fx - 0.12, 1.75 + fh * 0.45), (fx, 1.75 + fh), (fx + 0.12, 1.75 + fh * 0.45), (fx + 0.06, 1.75 + fh * 0.45), (fx + 0.2, 1.75)][::-1], 0.004, _near, B - 0.048)
+    box((x, B + 0.02, 1.7), (1.1, 0.12, 3.4), _dusk, bevel=0); tube((x, B + 0.03, 5.1), 0.55, 0.12, _dusk, rot=(math.pi / 2, 0, 0))
     for d in (-0.62, 0.62):
         box((x + d, B - 0.05, 1.6), (0.18, 0.3, 3.6), stone, bevel=0.03)
     box((x, B - 0.1, 1.5), (1.6, 0.5, 0.2), stone, bevel=0.03); box((x, B - 0.12, 1.69), (1.4, 0.42, 0.09), snow, bevel=0.04)
     for z in (2.5, 3.3, 4.1):
         box((x, B - 0.06, z), (1.1, 0.06, 0.05), iron, bevel=0)
     box((x, B - 0.06, 1.7), (0.05, 0.06, 3.7), iron, bevel=0); lamp((x, B - 0.7, 3.2), 70, (0.5, 0.72, 1), 'steady', 1.2, 'AREA', to=(x * 0.7, 0, 0))
-    mark('window', (x - 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 5.4), (x - 0.55, B - 0.05, 5.4))
+    mark('snow', (x - 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 1.8), (x + 0.55, B - 0.05, 5.4), (x - 0.55, B - 0.05, 5.4), color=[0.5, 0.72, 1.0])
 # ---- the seat: raw stone, antlers of iron, furs over it, plain banners beside
 for i, (w, d) in enumerate(((5.0, 2.4), (4.0, 1.9), (3.0, 1.5))):
     box((0, 5.3 + 0.15 * i, 0.22 * i), (w, d, 0.22), stone, bevel=0.05)
@@ -50,6 +56,11 @@ for k in (-1, 1):
     bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.87, radius2=0.87, depth=0.07, location=(k * 5.42, B - 0.12, 1.62), rotation=(math.pi / 2, math.pi, 0)); bpy.context.object.data.materials.append(grey)
     candles((k * 2.9, 5.0, 0), 1.5, 6, 0.36)
 box((0, 5.45, 1.24), (1.35, 1.0, 0.12), fur, bevel=0.05); box((0, 5.0, 0.95), (1.3, 0.14, 0.45), fur, bevel=0.05)
+# ---- the lord's wolf, asleep by the end of the fire
+box((-4.75, 4.3, 0), (2.9, 1.9, 0.05), plain((0.085, 0.014, 0.014), 0.95), turn=0.12, bevel=0.02)
+with placed((-4.75, 4.35, 0.04), (0, 0, 0.12), 1.35):
+    wolf()
+mark('nap', (-4.75, 4.35, 0.04), (-4.75, 4.35, 1.05), (-3.7, 4.35, 0.04)); lamp((-5.6, 3.0, 1.9), 30, (1, 0.7, 0.42), 'live', 0.4)
 # ---- the floor: a runner of wool with a border of iron, a star of eight points let into the stone
 box((0, -0.6, 0.0), (11.4, 7.6, 0.03), grey, bevel=0.01)
 for w, h in ((11.1, 7.3), (10.8, 7.0)):
@@ -77,59 +88,6 @@ model('wooden_axe', (6.4, -6.0, 0.08), 0.6, 1.4, tilt=(math.pi / 2, 0)); model('
 for i in range(9):  # snow blown in by the walls
     k = r.choice((-1, 1)); o = ball((k * r.uniform(9.6, 10.1), r.uniform(-7, 5), 0), r.uniform(0.4, 0.8), snow, 0.22)
 # ---- coats of arms of houses that never were
-TINT = {'blue': (0.02, 0.06, 0.2), 'red': (0.24, 0.02, 0.02), 'green': (0.02, 0.11, 0.05), 'black': (0.012, 0.013, 0.016), 'white': (0.62, 0.64, 0.68), 'gold': (0.62, 0.38, 0.09), 'violet': (0.1, 0.03, 0.18)}
-paint = lambda c: plain(TINT[c], 0.42, 0.75 if c == 'gold' else 0.1)
-half = [(0.5, 1.2), (0.5, 0.66), (0.46, 0.42), (0.36, 0.22), (0.2, 0.07), (0, 0)]
-SHIELD = [(-x, z) for x, z in half[::-1]][1:][::-1]; SHIELD = [(x, z) for x, z in half] + [(-x, z) for x, z in half[-2::-1]]
-
-
-def charge(kind, m):
-    """what a shield shows, inside -0.4..0.4 by 0.1..1.1"""
-    y, t = -0.05, 0.035
-    if kind == 'pine':
-        for z, w, h in ((0.78, 0.17, 0.3), (0.56, 0.24, 0.34), (0.34, 0.31, 0.38)):
-            plate([(-w, z), (w, z), (0, z + h)], t, m, y)
-        plate([(-0.045, 0.2), (0.045, 0.2), (0.045, 0.36), (-0.045, 0.36)], t, m, y)
-    elif kind == 'peaks':
-        plate([(-0.4, 0.38), (0.4, 0.38), (0.24, 0.66), (0.15, 0.56), (-0.05, 0.96), (-0.22, 0.62), (-0.29, 0.7)], t, m, y); ball((0.24, y - 0.02, 0.95), 0.075, m, 1)
-    elif kind == 'tower':
-        plate([(-0.2, 0.25), (0.2, 0.25), (0.17, 0.78), (0.25, 0.84), (0.25, 1.02), (0.13, 1.02), (0.13, 0.93), (0.06, 0.93), (0.06, 1.02), (-0.06, 1.02), (-0.06, 0.93), (-0.13, 0.93), (-0.13, 1.02), (-0.25, 1.02), (-0.25, 0.84), (-0.17, 0.78)], t, m, y)
-        plate([(-0.06, 0.25), (0.06, 0.25), (0.06, 0.42), (0, 0.5), (-0.06, 0.42)], t + 0.012, paint('black'), y)
-    elif kind == 'axes':
-        for k in (-1, 1):
-            pipe([(k * 0.3, y - 0.03 - 0.02 * k, 0.25), (-k * 0.27, y - 0.03 - 0.02 * k, 1.03)], 0.024, m)
-            plate([(-k * 0.16, 0.83), (-k * 0.25, 0.97), (-k * 0.41, 0.93), (-k * 0.4, 0.72), (-k * 0.31, 0.68)][::k], t + 0.03, m, y)
-    elif kind == 'flake':
-        for i in range(6):
-            a = math.pi / 2 + i * math.pi / 3; f = lambda u, w: (u * math.cos(a) - w * math.sin(a), y - 0.02, 0.66 + u * math.sin(a) + w * math.cos(a)); pipe([f(0, 0), f(0.34, 0)], 0.022, m)
-            for u in (0.17, 0.26):
-                pipe([f(u + 0.07, 0.085), f(u, 0), f(u + 0.07, -0.085)], 0.017, m)
-    elif kind == 'key':
-        ring((0, y - 0.02, 0.92), 0.12, 0.03, m, rot=(math.pi / 2, 0, 0)); pipe([(0, y - 0.02, 0.8), (0, y - 0.02, 0.26)], 0.03, m)
-        for z in (0.29, 0.41):
-            plate([(0, z), (0.17, z), (0.17, z + 0.07), (0, z + 0.07)], t, m, y)
-    else:  # a hammer over an anvil
-        plate([(-0.32, 0.6), (0.2, 0.6), (0.36, 0.55), (0.2, 0.47), (0.08, 0.45), (0.07, 0.36), (0.18, 0.28), (-0.18, 0.28), (-0.07, 0.36), (-0.08, 0.45), (-0.32, 0.47)], t, m, y)
-        pipe([(-0.24, y - 0.02, 0.72), (0.12, y - 0.02, 0.92)], 0.022, m); plate([(0.04, 0.98), (0.12, 0.8), (0.24, 0.86), (0.16, 1.04)], t + 0.02, m, y)
-
-
-def arms(at, turn, high, field, second, kind, mark_, split='none', crossed=False):
-    with placed(at, (0.06, 0, turn), high / 1.2):
-        if crossed:
-            for k in (-1, 1):
-                with placed((-k * 0.62, 0.0, -0.12), (0, k * 0.72, 0)):
-                    pipe([(0, 0.03, 0), (0, 0.03, 1.75)], 0.02, plain((0.55, 0.58, 0.64), 0.3, 1)); pipe([(-0.13, 0.03, 0.3), (0.13, 0.03, 0.3)], 0.024, paint('gold')); ball((0, 0.03, -0.02), 0.045, paint('gold'))
-        plate(SHIELD, 0.05, paint(field))
-        if split == 'pale':
-            plate([(x, z) for x, z in SHIELD if x >= 0] + [(0, 1.2)], 0.056, paint(second))
-        elif split == 'chief':
-            plate([(-0.5, 0.8), (0.5, 0.8), (0.5, 1.2), (-0.5, 1.2)], 0.056, paint(second))
-        elif split == 'bend':
-            plate([(-0.5, 1.2), (-0.5, 0.98), (0.3, 0.16), (0.42, 0.33), (-0.28, 1.2)][::-1], 0.056, paint(second))
-        pipe([(x, -0.03, z) for x, z in SHIELD] + [(0.5, -0.03, 1.2), (0.5, -0.03, 1.1)], 0.032, plain((0.4, 0.42, 0.47), 0.32, 1))
-        charge(kind, paint(mark_))
-
-
 arms((-5.42, B - 0.2, 1.75), 0, 1.75, 'blue', 'white', 'pine', 'white', crossed=True); arms((5.42, B - 0.2, 1.75), 0, 1.75, 'red', 'black', 'tower', 'gold', crossed=True)
 arms((-2.05, B - 0.1, 1.95), 0, 1.35, 'green', 'black', 'peaks', 'white', 'pale'); arms((2.05, B - 0.1, 1.95), 0, 1.35, 'black', 'violet', 'axes', 'gold', 'pale')
 for k, row in ((-1, ('flake', 'key', 'anvil', 'pine')), (1, ('anvil', 'peaks', 'flake', 'key'))):

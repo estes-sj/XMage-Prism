@@ -265,6 +265,7 @@ export function startGlow(out: HTMLCanvasElement, src: HTMLCanvasElement): (() =
   }
   const lost = () => {
     gone = true
+    wake = running.glow = null
     stats.state = 'not supported'
   }
   out.addEventListener('webglcontextlost', lost)

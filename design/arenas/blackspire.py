@@ -3,9 +3,9 @@ import random
 from kit import *
 from mathutils import noise
 reset()
-world((0.2, 0.07, 0.05), 0.6)
+world((0.1, 0.05, 0.07), 0.5)
 r = random.Random(5)
-ash, slab = tex('rock_face_03', 0.2, (0.2, 0.17, 0.17), bump=2), tex('monastery_stone_floor', 0.24, (0.3, 0.26, 0.27), bump=2.2)
+ash, slab = tex('rock_face_03', 0.2, (0.13, 0.125, 0.145), bump=2.4), tex('monastery_stone_floor', 0.24, (0.27, 0.26, 0.3), bump=2.2)
 black, iron = tex('rock_wall_10', 0.3, (0.13, 0.12, 0.14), 0.5, bump=1.6), plain((0.035, 0.032, 0.04), 0.35, 0.9)
 hot, RED = lava(), (1, 0.27, 0.05)
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=220, y_subdivisions=200, size=1, location=(0, 4, -0.1))
@@ -79,7 +79,8 @@ for i in range(34):
 for i in range(16):
     k = r.choice((-1, 1)); model('moon_rock_01', (k * r.uniform(6.6, 7.1), r.uniform(-6.5, 5), -0.15), r.random() * 6, width=r.uniform(0.35, 0.8), tint=(0.3, 0.26, 0.26))
 model('kite_shield', (-6.3, 1.6, 0.0), 0.7, 1.1, tilt=(1.25, 0.2), tint=(0.4, 0.35, 0.35)); model('ornate_war_hammer', (6.6, 0.4, 0.1), 0.4, 1.5, tilt=(math.pi / 2, 0), tint=(0.5, 0.45, 0.45)); model('antique_estoc', (6.5, -3.2, 0.05), -0.3, 1.8, tilt=(math.pi / 2, 0), tint=(0.6, 0.55, 0.55))
-lamp((3, 20, 14), 3.2, (1, 0.33, 0.14), 'steady', 0.1, 'SUN', to=(0, 0, 0)); lamp((0, -4, 10), 900, (0.72, 0.62, 0.74), 'steady', 9, 'AREA', to=(0, 0, 0))
+lamp((3, 20, 14), 3.2, (1, 0.33, 0.14), 'steady', 0.1, 'SUN', to=(0, 0, 0)); lamp((0, -4, 10), 900, (0.62, 0.64, 0.86), 'steady', 9, 'AREA', to=(0, 0, 0))
 for x, y, s in ((-3.5, 8.6, 0.3), (3.6, 8.4, 0.24)):
     mark('pulse', (x - 3, y, 0), (x + 3, y, 0), (x + 3, y, 5), (x - 3, y, 5), color=[0.16, 0.035, 0.01], speed=s)
+mark('beast', (-10, -7, 0.05), (10, -7, 0.05), (10, 6, 0.05), (-10, 6, 0.05))
 save('blackspire', '/w/rooms')

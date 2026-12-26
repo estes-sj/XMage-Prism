@@ -82,6 +82,11 @@
   --edge: #744c28;
   --edge-hi: #eab062;
 }
+.in-room[data-room='galleon'] {
+  --glass: #080d14b8;
+  --edge: #6e5030;
+  --edge-hi: #f0c070;
+}
 .in-room[data-room='sanctum'] {
   --glass: #0b0918b4;
   --edge: #6a5a8c;

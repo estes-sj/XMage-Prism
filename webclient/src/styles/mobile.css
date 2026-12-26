@@ -53,6 +53,49 @@
   top: auto;
   bottom: 3px;
 }
+/* a creature's bottom line: its counters at the left, its power and toughness at the right, never over each other */
+.game.phone .card-tile.compact:has(.pt-box) .counter-chip > :not(.counter-short) {
+  display: none;
+}
+.game.phone .card-tile.compact:has(.pt-box) .counter-short {
+  display: inline;
+}
+.game.phone .card-tile.compact :is(.pt-box, .counter-chip) {
+  min-width: 0;
+  padding: 0 min(3px, 4cqw);
+}
+.game.phone .card-tile.compact .counter-stack {
+  left: 2%;
+}
+.game.phone .card-tile.compact .pt-box {
+  right: 2%;
+}
+/* how many a pile holds, marks such as a copy's, and what the bottom line has no room for get the line above it; the name
+   gives up its second line for them */
+.game.phone .card-tile.compact {
+  --above: calc(3% + max(11px, 11.5cqw) * 1.35 + 4px);
+}
+.game.phone .card-tile.compact:has(.pt-box) .stack-count,
+.game.phone .card-tile.compact .corner-badges {
+  top: auto;
+  bottom: var(--above);
+}
+.game.phone .card-tile.compact:is(:has(.corner-badges > *), :has(.pt-box):is(:has(.stack-count), :has(.counter-chip + .counter-chip), :has(.sick-glass):has(.counter-chip))) .tile-name {
+  display: block;
+  white-space: nowrap;
+}
+/* the hourglass keeps off the name: in the free corner, or between the marks above the counters */
+.game.phone .card-tile.compact .sick-glass {
+  inset: auto auto 3% 4%;
+}
+.game.phone .card-tile.compact .sick-glass svg {
+  width: 15px;
+  height: 15px;
+}
+.game.phone .card-tile.compact:has(.counter-chip) .sick-glass {
+  bottom: var(--above);
+  left: 34%;
+}
 /* the gold frame says whose turn it is; the tab only covered cards */
 .game.phone .seat[data-turn]::before {
   display: none;

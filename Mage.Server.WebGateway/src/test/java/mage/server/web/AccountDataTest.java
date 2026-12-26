@@ -65,6 +65,11 @@ class AccountDataTest {
     }
 
     @Test
+    void anAccountGoesOnAServerThatNeverGotFeedback() throws Exception {
+        AccountData.deleteFeedback("jdbc:h2:mem:nofeedback;DB_CLOSE_DELAY=-1", "ann");
+    }
+
+    @Test
     void theNameLeavesEveryFriendList() throws Exception {
         FriendStore.dir = tmp;
         FriendStore.ask("ann", "bob");

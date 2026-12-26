@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { markQuads, readRoom } from './solid'
+import { fitRoom, markQuads, readRoom, standing } from './solid'
 
 test('a room file gives back its places and corners, and a page in its place is no room', () => {
   const head = { verts: 3, tris: 1, lo: [0, 0, 0], size: [1, 1, 1], front: 7.4, marks: [] }
@@ -23,4 +23,19 @@ test('a flame stands on its foot, and a swaying cloth needs no picture of its ow
   expect(g.getAttribute('position').count).toBe(6)
   // Blender's z is up here
   expect([...g.getAttribute('position').array.slice(0, 3)]).toEqual([1, 3, -2])
+})
+
+test('a room grows until its bench stands beside the seats, and a rug or a lamp is not in the way', () => {
+  const room = { lo: [-10, 0, -8] as [number, number, number], size: [20, 5, 16] as [number, number, number] }
+  const at = (x: number, y: number, z: number) => [(x + 10) / 20, y / 5, (z + 8) / 16].map((v) => Math.round(v * 65535))
+  const clear = { w: 15.4, h: 11, back: -4.3 }
+  expect(standing([...at(0, 0.1, 0), ...at(0, 4, 0)], room)).toEqual([])
+  expect(fitRoom([], 30.8, 11, clear).k).toBeCloseTo(2)
+  const { k } = fitRoom(standing(at(6.5, 0.5, 0), room), 30.8, 11, clear)
+  expect(15.4 / k).toBeLessThan(6.5)
+  expect(15.4 / k).toBeGreaterThan(6)
+})
+
+test('a sleeper is part of the room, not a picture before it', () => {
+  expect(markQuads([{ kind: 'nap', at: [[0, 0, 0], [0, 0, 1], [1, 0, 0]] }]).getAttribute('position')?.count ?? 0).toBe(0)
 })
