@@ -299,3 +299,59 @@ piece('library-18', 'The Dictionary Goes Dancing', 'aardvark, ballroom, cha-cha,
   B+3 : violins+flute / gu mb k2 / bass=bass:0,3,6 pad=low
   A+3 : violins+clarinet / gu mb cl k2 / bass=bass:0,3,6 pad=low ans=horn:52-64
   A+3 : flute+clarinet-1 / gu k2 / bass=bass:0,3,6 dyn=.8''', end='piano', roll=.03)
+
+piece('library-19', 'Bookmarks of the Drowned Poet', 'pressed flowers, a ticket, half a sentence he was sure he would remember',
+  speed=.33, size=9, beat=3, key='F minor', cut=3, hall=(2.3, .95), sway=.07, orn=0., slow=1.5, air=1.,
+  A='c5:6 ab4:3 | bb4:3 ab4:3 g4:3 | f4:6 ab4:3 | c5:9 | db5:6 c5:3 | bb4:3 ab4:3 f4:3 | g4:3 bb4:3 e4:3 | f4:9',
+  B='f5:6 eb5:3 | db5:3 c5:3 ab4:3 | eb5:6 db5:3 | c5:9 | ab4:3 c5:3 f5:3 | eb5:3 db5:3 bb4:3 | g4:3 c5:3 bb4:3 | c5:9',
+  a='Fm Eb/Fm/Eb Fm Fm Bbm Bbm/Fm/Fm C Fm', b='Fm Bbm/Fm/Fm Ab Ab Fm Bbm/Bbm/Gb C C'.replace('Gb', 'Bbm'), i='Fm Db Bbm C',
+  pn='arp piano 41-72 r4 | 0:0 1:1 2:2 3:3 4:2 5:1 6:2 | 0:0 2:2 3:3 5:4 6:3', hp='arp harp 41-77 r5 | 0:0 3:2 6:4 | 0:0 2:2 4:3 7:5', vb='arp vibes 60-82 r5 | 3:1 6:3 | - | 2:2 | -',
+  k='kit triangle 6:.06 | -', k2='kit mallet 0:.25 ; shake 3:.09 6:.1',
+  form='''
+  i : - / pn / dyn=.55
+  A : ~viola / pn / 
+  A : ~oboe-1 / pn vb k / bass
+  B : ~cello / hp vb k / bass pad=high
+  A : ~clarinet / pn / bass pad=soft with=B@~cello-1
+  B : ~violins / hp pn k2 / bass pad=low ans=bassoon:48-60
+  A : ~viola / pn / dyn=.6'''.replace(' with=B@~cello-1', ''), end='piano', roll=.18)
+
+piece('library-20', 'The Mouse Who Read Footnotes First', 'and so knew how everything ended, and why, and who disagreed',
+  speed=.185, size=8, beat=2, key='G major', lilt=(0, .13), hall=(1.3, 1.), orn=.15,
+  A='b4 d5 g5 f#5 e5 d5 b4:2 | c5 e5 a5 g5 f#5:4 | b4 d5 g5 b5 a5 g5 e5:2 | f#5 e5 c#5 e5 d5:4 | c5 e5 g5 e5 c5:2 e5:2 | b4 d5 g5 d5 b4:4 | a4 c5 b4 d5 c5 e5 f#5 a5 | g5:4 -:4',
+  B='e5:2 g5:2 b5:2 g5:2 | a5 g5 f#5 e5 d#5:4 | e5:2 g5:2 c6:2 a5:2 | b5 a5 g5 a5 b5:4 | c6:2 b5 a5 g5:2 e5:2 | b5:2 a5 g5 d5:4 | a5 g5 e5 c#5 a4 c#5 e5 g5 | f#5:4 d5:4',
+  a='G Am/D G A/D C G Am/D G', b='Em B Am/C Em C G A7 D', i='G Em C D',
+  pn='arp piano 43-62 r1 | 0:0 2:1 4:2 6:1 | 0:0 2:1 3:2 4:0 6:2', pz='arp vpizz 60-79 r1 | 1:1 3:2 5:3 7:1 | - | 1:2 3:3 5:1 7:2 | -', bn='arp bassoon 38-55 r1 | 0:0 4:1', vb='arp vibes 59-79 r2 | 2:1 6:2 | 2:3 5:2',
+  k='kit block 0:.15 3:.12 6:.15 ; tap 2:.12 4:.15', k2='kit tap 0:.28 2:.25 4:.28 6:.3 7:.14 ; shake 0:.2 1:.1 2:.18 3:.1 4:.2 5:.1 6:.2 7:.12 ; frame 0:.45 4:.35 ; block 3:.13',
+  form='''
+  i : - / pn k / dyn=.6
+  A : piccolo-1 / pn k / 
+  A : clarinet+pizz / pn bn k / 
+  B : ~flute-1 / pn vb k2 / bass=bass:0,4 pad=soft
+  A : xylo / bn k / orn=0
+  B : ~viola / vb pz k2 / bass=bass:0,4
+  A : bassoon>recorder>tuba-1>vpizz / k pn / orn=.05
+  A+2 : fiddle+flute-1 / pn pz k2 / bass=bass:0,4 pad=soft
+  B+2 : ~violins+clarinet / pn vb k2 / walk pad=low ans=horn:52-64
+  A+2 : piccolo-1+clarinet / pn pz bn k2 / bass=bass:0,4
+  A : piano / k / dyn=.75''', end='piano', roll=.03)
+
+piece('library-21', 'Chess Against the Stairwell', 'its openings are weak but it has all the time in the world',
+  speed=.255, size=8, beat=2, key='C minor', hall=(1.9, .9), sway=.03, orn=.05,
+  A='c4:2 g4:2 eb4:2 f4:2 | d4:4 g3:4 | c4:2 g4:2 ab4:2 bb4:2 | g4:8 | c5:2 bb4:2 ab4:2 f4:2 | g4:2 eb4:2 c4:4 | f4:2 d4:2 b3:2 d4:2 | c4:8',
+  B='eb5:4 d5:2 c5:2 | bb4:2 c5:2 d5:4 | c5:4 bb4:2 ab4:2 | g4:8 | ab4:2 c5:2 eb5:4 | d5:2 bb4:2 g4:4 | ab4:2 f4:2 d4:2 b4:2 | c5:8',
+  F='-:8 | -:8 | g4:2 d5:2 bb4:2 c5:2 | a4:4 d4:4 | f4:2 ab4:2 c5:2 ab4:2 | eb5:4 c5:4 | ab4:2 b4:2 g4:2 b4:2 | g4:8'.replace('g4:2 d5:2 bb4:2 c5:2 | a4:4 d4:4', 'c5:2 eb5:2 c5:2 d5:2 | b4:4 d5:4'),
+  a='Cm G Cm/Ab G Fm Cm Fm/G Cm', b='Cm Bb Ab G Ab Gm/Eb Fm/G Cm', i='Cm Ab Fm G',
+  tk='arp piano 36-55 r1 | 0:0 2:1 4:2 6:1', pz='arp apizz 50-67 r1 | 2:1 6:2 | 0:1 4:2', hs='arp harpsi 60-82 r1.5 | 1:1 3:2 5:3 | 1:2 3:3 7:1', vb='arp vibes 55-77 r4 | 0:1 4:3 | 0:2',
+  k='kit block 0:.16 4:.13', k2='kit stick 0:.2 2:.15 4:.2 6:.18 7:.1 ; frame 0:.4 4:.3 ; block 0:.13 4:.13',
+  form='''
+  i : - / tk k / dyn=.55
+  A : bassoon / tk k / 
+  A : clarinet-1 / tk k / with=F@viola
+  B : ~cello-1 / vb pz k2 / pad=high bass
+  A : piano / k pz / with=F@~flute-1 bass
+  B : ~oboe / tk hs k2 / bass pad=soft
+  A : horn-1 / tk vb k2 / with=F@clarinet
+  B : ~violins / hs vb tk k2 / bass pad=low ans=bassoon:47-59
+  A+12 : violins / tk pz hs k2 / with=F@cello bass pad=low
+  A : bassoon / tk k / dyn=.6'''.replace('A+12 : violins', 'A+12 : violins-1'), end='piano', roll=.1)

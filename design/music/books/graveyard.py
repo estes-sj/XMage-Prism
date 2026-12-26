@@ -295,3 +295,40 @@ piece('graveyard-18', 'Seventeen Black Umbrellas', 'it has not rained since; the
   B+2 : ~violins+horn-1 / hp hs k2 / bass pad=low ans=clarinet:56-68
   A2+2 : ~violins+fiddle / om pa hs hp k2 / bass pad=low
   A : bassoon / om pa k / dyn=.65''', end='harpsi', roll=.08)
+
+piece('graveyard-19', 'The Undertaker’s Holiday Photographs', 'here is the sea; here is a very nice cemetery by the sea',
+  speed=.2, size=8, beat=2, key='F minor', lilt=(0, .17), hall=(1.5, .95), orn=.25,
+  A='c5 -:1 ab4 c5 f5:2 eb5:2 | db5 c5 bb4 ab4 g4:4 | bb4 -:1 g4 bb4 eb5:2 db5:2 | c5 bb4 ab4 g4 ab4:4 | f4 ab4 db5 f5 ab5:2 g5:2 | f5 eb5 c5 ab4 c5:4 | bb4 db5 g4 bb4 e4 g4 c5 bb4 | ab4:2 f4:2 f4:4',
+  B='ab5:2 g5 f5 eb5:2 c5:2 | db5:2 eb5 f5 eb5:4 | g5:2 f5 eb5 db5:2 bb4:2 | c5:2 d5 e5 f5:4 | f5:2 gb5 f5 db5:2 bb4:2 | ab4:2 c5 f5 ab5:4 | g5 f5 db5 bb4 g4 c5 e5 g5 | f5:4 f4:4',
+  a='Fm Bbm/C Eb Ab/Fm Db Ab Bbm/C Fm', b='Fm/Ab Db/Ab Eb C/Fm Bbm Fm Bbm/C Fm', i='Fm Db Bbm C',
+  ty='arp bspic 29-46 r1 | 0:0 4:1', hs='stab vpizz:60-72 kstac:58-70 | 2:.6 6:.6 | 2:.6 5:.4 6:.6', og='arp organ 60-77 r1 | 1:1 3:2 5:3 | 2:2 7:1', hn='arp harpsi 53-77 r1 | - | - | - | 4:1 5:2 6:3 7:4',
+  k='kit tap 2:.22 6:.27 7:.13 ; block 0:.18 4:.18', k2='kit frame 0:.55 4:.42 ; tap 2:.32 6:.37 7:.18 ; shake 0:.2 2:.15 4:.2 6:.2 ; slot 3:.15 7:.15',
+  form='''
+  i : - / ty hs k / dyn=.6
+  A : bassoon / ty hs k / 
+  A : oboe+clarinet-1 / ty hs k / 
+  B : fiddle / ty og k2 / pad=soft
+  A : tuba+pizz / hs k / orn=.05 dyn=.9
+  B : ~clarinet / ty hs og k / bass
+  A : vpizz>bassoon>xylo-1>clarinet-1 / ty k / orn=.05
+  A+2 : fiddle+oboe / ty hs hn k2 / bass pad=soft
+  B+2 : violins+clarinet / ty hs og k2 / bass pad=low ans=horn:52-64
+  A+2 : fiddle+bassoon / ty hs hn k2 / bass pad=low
+  A : bassoon / ty hs k / dyn=.7''', end='harpsi', roll=.03)
+
+piece('graveyard-20', 'Unfinished, by the Late Composer', 'he comes back every full moon to change one note',
+  speed=.36, size=6, beat=2, key='C# minor', hall=(2.7, .9), sway=.1, orn=.05, slow=1.7, air=1.,
+  A='g#4:2 c#5:2 e5:2 | d#5:3 c#5 g#4:2 | a4:2 c#5:2 f#5:2 | e5:6 | f#5:2 e5:2 c#5:2 | b4:3 a4 e5:2 | d#5:2 c#5:2 c5:2 | c#5:6',
+  B='g#5:4 f#5:2 | e5:3 d#5 c#5:2 | f#5:4 e5:2 | d#5:6 | e5:4 c#5:2 | a4:3 b4 c#5:2 | d#5:2 f#5:2 c5:2 | g#4:6',
+  a='C#m G#/C#m/C#m F#m A F#m E G# C#m', b='C#m A F#m G# C#m A G# G#', i='C#m A F#m G#',
+  pn='arp piano 37-68 r5 | 0:0 1:1 2:2 3:3 5:4 | 0:0 2:2 4:3', og='arp organ 61-79 r5 | 0:1 | -', hp='arp concert 37-76 r5 | 0:0 1:1 2:2 3:3 4:4 | 0:0 3:3 5:5', bl='arp chime 64-76 r8 | - | - | - | 2:0', ps='arp psaltery 71-90 r5 | 4:1 | - | 2:2 5:3 | -',
+  k='kit block 0:.09 | -', k2='kit mallet 0:.3 ; triangle 2:.07',
+  form='''
+  i : - / pn / dyn=.5
+  A : piano+12 / pn / 
+  A : ~cello / pn ps k / bass
+  B : ~viola / hp bl k / bass pad=high
+  A : ~flute-1 / pn og / bass dyn=.85
+  B : ~violins / hp pn k2 / bass pad=low ans=bassoon:49-61
+  A : ~oboe+cello / hp ps bl k2 / bass pad=soft
+  A : piano+12 / pn / dyn=.65'''.replace('piano+12', 'piano'), end='piano', roll=.2)

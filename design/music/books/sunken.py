@@ -266,3 +266,40 @@ piece('sunken-18', 'The Anchor’s Long Way Down', 'it sees everything once, pol
   B : ~violins / ds mb k2 / bass pad=low ans=horn:50-62 sea
   A : ~horn-1+cello-1 / ds vb gl k2 / bass pad=soft swell
   A : ~bassoon / tu ds / sea dyn=.6''', end='concert', roll=.2)
+
+piece('sunken-19', 'The Clam Will Consider It', 'please come back in forty years, and bring the form again',
+  speed=.24, size=8, beat=2, key='Bb mixo', lilt=(0, .2), hall=(1.6, .95), orn=.1,
+  A='f4:2 bb4 d5 c5:2 ab4:2 | g4:2 bb4 g4 f4:4 | f4:2 bb4 d5 eb5:2 d5:2 | c5:6 -:2 | f5:2 d5 bb4 c5:2 ab4:2 | g4 bb4 eb5 d5 c5:4 | bb4 ab4 g4 f4 eb4 g4 bb4 c5 | bb4:6 -:2',
+  B='d5:3 eb5 f5:4 | eb5:3 d5 bb4:4 | c5:3 d5 eb5:4 | f5:8 | ab5:3 g5 f5:2 d5:2 | eb5:3 d5 c5:4 | bb4:2 c5:2 a4:2 c5:2 | bb4:8',
+  a='Bb Eb/Bb Bb F Bb/Ab Eb/F Eb/F Bb', b='Bb Eb Ab Bb Bb Cm/F Gm/F Bb', i='Bb Ab Eb F',
+  ma='arp marimba 46-69 r1.5 | 0:0 3:1 4:2 6:3 | 0:0 2:1 5:3 6:2', kb='arp mbira 58-79 r2 | 1:1 4:3 7:2 | 2:2 5:4', gu='hand gut | 0b 3s 6s | 0b 3s 4f 6s', gl='arp bowed 65-79 r6 | 0:1 | -', tu='arp tuba 27-44 r1.5 | 0:0 4:1',
+  k='kit tumba 0:.5 6:.35 ; block 3:.2 5:.13 ; shake 2:.15 6:.18', k2='kit tumba 0:.6 3:.3 6:.5 7:.25 ; quinto 2:.3 4:.25 5:.3 ; shake 0:.25 1:.12 2:.22 3:.12 4:.25 5:.12 6:.25 7:.14',
+  form='''
+  i : - / ma k / dyn=.6
+  A : bassoon / ma k / bass=bass:0,3,6
+  A : ~mute+bassoon / ma gu k / bass=bass:0,3,6
+  B : ~clarinet / gu kb k2 / bass=bass:0,3,6 pad=soft
+  A : kalimba+pizz / tu k / orn=0
+  B : ~flute-1 / ma gl kb k / bass=bass:0,3,6 pad=glass
+  A : tuba+ocarina-1 / ma k / dyn=.9
+  A+2 : clarinet+viola / gu ma kb k2 / bass=bass:0,3,6
+  B+2 : ~violins+mute-1 / gu ma kb k2 / bass=bass:0,3,6 pad=low ans=horn:51-63
+  A : bassoon / ma k / bass=bass:0,3,6 dyn=.7''', end='marimba', roll=.05)
+
+piece('sunken-20', 'Echo Returns a Lost Song', 'three hundred fathoms, one small box, all the notes still in it',
+  speed=.31, size=8, beat=2, key='E minor', hall=(3., .9), sway=.06, orn=0., slow=1.6, air=1.,
+  A='b4:3 g4 e4:4 | -:4 a4:2 b4:2 | c5:3 b4 g4:4 | -:8 | d5:3 b4 g4:4 | -:4 a4:2 c5:2 | b4:3 a4 f#4:4 | e4:8',
+  R='-:4 b5:3 g5 | e5:4 -:4 | -:4 c6:3 b5 | g5:4 e5:4 | -:4 d6:3 b5 | g5:4 -:4 | -:4 b5:3 a5 | g5:4 e5:4',
+  B='e5:4 g5:4 | f#5:3 e5 d5:4 | c5:4 e5:4 | b4:8 | a4:4 c5:4 | b4:3 d5 g5:4 | f#5:2 e5:2 d#5:2 b4:2 | e5:8',
+  a='Em Am C Em G Am B Em', b='Em D Am Em Am G B Em', i='Em C Am B',
+  kb='arp kalimba 52-76 r4 | 0:0 1:1 3:2 6:3 | 0:0 2:2 5:4', hp='arp concert 40-79 r6 | 0:0 2:2 4:4 | 0:1 3:3 6:5', vb='arp vibes 59-79 r6 | - | 4:2 | 2:1 | -', gl='arp glass 71-88 r7 | 6:1 | - | - | 4:3',
+  k='kit shack 0:.13 | -', k2='kit mallet 0:.3 5:.13 ; shack 0:.13 4:.1',
+  form='''
+  i : - / kb / sea dyn=.55
+  A : ~cello / kb k / with=R@glock-1
+  A : ~viola / kb hp k / with=R@~flute-1 bass
+  B : ~clarinet / hp vb k2 / bass pad=glass
+  A : ~horn-1 / kb gl k / with=R@~mute-1 pad=soft bass
+  B : ~violins / hp kb k2 / bass pad=low
+  A : ~low_rec+cello / hp vb k2 / with=R@vibes-1 bass pad=soft sea
+  A : ~cello / kb / with=R@glock-1 dyn=.6 sea''', end='kalimba', roll=.17)
