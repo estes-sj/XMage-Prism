@@ -90,7 +90,7 @@ for i in range(7):
     box((3.0 + 0.3 * (i % 4) + 0.15 * (i // 4), 4.55, 0.02 + 0.13 * (i // 4)), (0.25, 0.6, 0.12), ember if i in (1, 4, 6) else iron, group='live' if i in (1, 4, 6) else None, bevel=0.025)
 lamp((3.5, 4.1, 0.6), 24, RED, 'live', 0.2)
 box((-2.5, 5.2, 0), (0.95, 0.6, 0.5), wood, bevel=0.04); box((-2.5, 5.2, 0.47), (0.8, 0.46, 0.04), plain((0.01, 0.02, 0.03), 0.04))
-model('wooden_barrels_01', (5.0, 5.3, 0), 0.4, width=1.3); model('wooden_crate_01', (-5.0, -5.9, 0), 0.4, 0.8)
+model('wooden_barrels_01', (5.0, 5.3, 0), 0.4, width=1.3); model('wine_barrel_01', (-5.0, -5.9, 0), 0.4, 0.95)
 for x, y in ((4.9, -5.8), (-4.0, 5.35)):
     for i in range(26):
         ball((x + r.gauss(0, 0.3), y + r.gauss(0, 0.22), 0.05 + 0.2 * r.random()), r.uniform(0.07, 0.14), hot if i % 7 == 0 else plain((0.02, 0.018, 0.018), 0.9), 0.8)

@@ -82,6 +82,8 @@ def seen(tris, co):
     """which faces some camera can see, and which of them from behind (a cloth, a leaf)"""
     r = random.Random(5)
     eyes = [Vector((x, y, z)) for x in (-7, -2.5, 2.5, 7) for y in (-18, -11, -5, 0, 4) for z in (1.2, 4, 9)]
+    if getattr(kit, 'BACK', 11) > 11:  # under the open sky the camera also gets beside the floor, and looks at the ground there
+        eyes += [Vector((x, y, z)) for x in (-11, 11) for y in (-6.5, -2, 3) for z in (0.8, 3)]
     r.shuffle(eyes)
     tree = BVHTree.FromPolygons(co, tris, epsilon=0.0)
     front, back = [], []
@@ -109,6 +111,14 @@ def seen(tris, co):
                     g = True
                 if f and g:
                     break
+        if not f and len(spots) > 1:  # a strip of it may still show in a gap between two things
+            k = min(7, math.ceil(max((a - b).length, (b - c).length, (c - a).length) / 0.18))
+            for u in ((i_ + 1 / 3) / k for i_ in range(k)):
+                for w in ((j_ + 1 / 3) / k for j_ in range(k)):
+                    if f or u + w > 1:
+                        break
+                    q = a + (b - a) * u + (c - a) * w + n * 0.004
+                    f = any((e - q).dot(n) > 0 and tree.ray_cast(q, (e - q).normalized(), (e - q).length)[0] is None for e in eyes)
         if f:
             front.append(i)
         if g:
