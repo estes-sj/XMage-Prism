@@ -353,7 +353,7 @@ piece('blackspire-21', 'The Headsman Knits', 'a scarf, with room for a very tall
   A : bassoon / bs k / dyn=.7''', end='concert', roll=.1)
 
 piece('blackspire-22', 'Bats Leave at Seven, Sharp', 'and are never late, whatever they are elsewhere',
-  speed=.148, size=8, beat=2, key='A harm', hall=(1.6, .95), orn=.15,
+  speed=.153, size=8, beat=2, key='A harm', hall=(1.6, .95), orn=.15,
   A='a4 b4 c5 e5 d5 c5 b4 d5 | c5:2 a4 e4 a4:4 | a4 b4 c5 e5 f5 e5 d5 f5 | e5:4 -:4 | e5 f5 e5 d5 c5 d5 e5 c5 | d5 e5 d5 c5 b4 c5 d5 b4 | c5 b4 a4 g#4 b4 a4 g#4 f4 | a4:4 -:4',
   B='e5:3 c5 a5:4 | g#5:3 b5 e5:4 | f5:3 d5 a5:4 | e5:6 -:2 | c5:3 e5 a5:2 c6:2 | b5:3 a5 g#5:4 | f5:2 e5:2 d5:2 b4:2 | a4:6 -:2',
   a='Am Am Dm E Am E Am/E Am', b='Am E Dm Am Am E Dm/E Am', i='Am Dm E Am',

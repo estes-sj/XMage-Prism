@@ -371,7 +371,7 @@ piece('manor-22', 'A Draft from the Sealed Room', 'warm, and smelling faintly of
   A : ~viola / pi gl / dyn=.6''', end='piano', roll=.18)
 
 piece('manor-23', 'The Maid Dances with the Broom, the Broom Leads', 'it has had lessons',
-  speed=.18, size=6, beat=3, key='G minor', lilt=(0, .04, .03), hall=(1.5, 1.), orn=.3,
+  speed=.2, size=6, beat=3, key='G minor', lilt=(0, .04, .03), hall=(1.5, 1.), orn=.3,
   A='g4 bb4 d5 g5:2 d5 | eb5 d5 c5 bb4:3 | a4 c5 eb5 f#5:2 eb5 | d5:3 g4:3 | g4 bb4 d5 bb5:2 a5 | g5 f5 eb5 d5:3 | c5 d5 eb5 d5 a4 f#4 | g4:3 -:3',
   B='bb4:2 c5 d5:3 | f5:2 eb5 d5:3 | c5:2 d5 eb5 f5 g5 | f5:3 bb4:3 | g5:2 f5 eb5:3 | d5:2 c5 bb4:3 | a4:2 bb4 c5 d5 f#5 | g5:3 -:3',
   C='b4:3 d5:3 | g5:5 f#5 | e5:3 c5:3 | b4:6 | a4:3 c5:3 | b4:3 g5:3 | f#5:3 a4:3 | g4:6',
