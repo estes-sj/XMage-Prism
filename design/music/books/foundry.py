@@ -105,3 +105,105 @@ piece('foundry-9', 'Slow Gears, Deep Oil', 'the oldest wheel, the one nobody dar
   B : ~violins / gear bs rat k2 / pad=low bass ans=bone:47-59 swell
   A : ~violins+clarinet-1+bassoon-1 / gear bs ch rat k2 / pad=low bass=bass:0,6
   i : - / gear gl k / dyn=.6''', end='marimba', roll=.06)
+
+piece('foundry-10', 'The Apprentice Oils Everything', 'the wheels, the stairs, the cat; for one day the whole foundry whispers',
+  speed=.18, size=8, beat=2, key='Eb major', lilt=(0, .09), hall=(1.2, 1.), orn=.2,
+  A='eb5 g5 bb5 g5 ab5:2 f5:2 | d5 f5 ab5 f5 g5:2 eb5:2 | c5 eb5 g5 eb5 f5 g5 ab5 f5 | bb5 ab5 g5 f5 eb5:2 bb4:2 | eb5 g5 bb5 g5 c6:2 ab5:2 | g5 bb5 g5 eb5 f5:2 d5:2 | c5 eb5 ab5 g5 f5 d5 bb4 d5 | eb5:2 g5:2 eb5:4',
+  B='g5:3 f5 eb5:2 c5:2 | ab5:3 g5 f5:4 | f5:3 eb5 d5:2 bb4:2 | g5:3 f5 eb5:4 | c5:3 d5 eb5:2 ab5:2 | g5:3 eb5 c5:4 | a4:2 c5:2 f5:2 eb5:2 | d5:6 -:2',
+  a='Eb/Ab Bb/Eb Cm/F Bb/Eb Eb/Ab Eb/Bb Ab/Bb Eb'.replace('Cm/F', 'Cm/Fm'), b='Cm Fm Bb Eb Ab Cm F7 Bb', i='Eb Ab Bb Eb',
+  ox='arp marimba 53-77 r1 | 0:0 1:2 2:1 3:3 4:2 5:4 6:3 7:1', pz='arp vpizz 62-80 r1 | 2:1 6:2 | 2:2 3:1 6:3', bs='arp gstac 39-56 r1 | 0:0 4:1 | 0:0 3:0 4:1 6:2', gt='hand gut | 0b 2s 3s.5 4f 6s 7s.5', cl='arp glock 79-101 r1.5 | - | 6:3 7:2 | - | 2:1 3:2', hp='arp harp 47-82 r2.5 | 0:0 1:1 2:2 3:3 4:4 5:3 6:5 7:4',
+  k='kit block 0:.25 3:.2 6:.25 ; cabasa 0:.25 2:.3 4:.25 6:.3', k2='kit cajon 0:.8 3:.35 4:.6 ; slap 2:.45 6:.55 ; cabasa 0:.3 1:.15 2:.3 3:.15 4:.3 5:.15 6:.35 7:.2 ; brake 6:.12', k3='kit cajon 0:.9 3:.5 4:.7 7:.4 ; slap 2:.5 6:.6 ; anvil 4:.12 ; tamb 2:.35 6:.45 ; cabasa 0:.35 1:.2 2:.35 3:.2 4:.35 5:.2 6:.4 7:.25',
+  form='''
+  i : - / ox k / dyn=.6
+  A : clarinet / ox bs k / 
+  A : clarinet+pluck / gt bs k / bass
+  B : ~cello-1 / gt ox k2 / pad=soft bass=bass:0,4
+  A : flute / bs pz cl k2 / bass
+  B : fiddle / gt hp k2 / bass=bass:0,4 pad=soft
+  A : ostac>gstac-1>kalimba>pluck / ox k / walk orn=0
+  A : ~horn-1 / hp / pad=glass dyn=.75
+  B : violins / gt ox hp k3 / bass=bass:0,4 pad=low
+  A : trumpet-1+clarinet / gt bs pz k3 / bass=bass:0,4 pad=soft
+  B+2 : violins+oboe / gt hp ox k3 / bass=bass:0,4 pad=low ans=horn:51-63
+  A+2 : violins+flute / gt bs pz cl k3 / bass=bass:0,4 pad=low 2nd=clarinet
+  A+2 : clarinet / ox bs k / dyn=.7''', end='gut', roll=.03)
+
+piece('foundry-11', 'Night Shift Hymnal', 'sung under the breath, so as not to wake the boilers',
+  speed=.36, size=8, beat=2, key='F major', hall=(2.3, .9), sway=.05, orn=.05, air=1.,
+  A='c5:4 a4:2 f4:2 | bb4:3 c5 d5:4 | c5:4 f5:2 e5:2 | d5:4 c5:4 | bb4:4 d5:2 g5:2 | f5:3 e5 d5:4 | c5:2 a4:2 g4:2 e4:2 | f4:8',
+  B='a5:4 g5:2 f5:2 | e5:3 f5 g5:4 | f5:4 d5:2 bb4:2 | c5:8 | d5:4 f5:2 a5:2 | g5:3 f5 e5:4 | d5:2 g5:2 f5:2 b4:2 | c5:8',
+  T='f4:4 e4:4 | d4:4 bb3:4 | a3:4 c4:4 | bb3:4 a3:4 | g3:4 bb3:4 | a3:4 d4:4 | f4:4 c4:4 | c4:8',
+  a='F Bb F Bb/F Gm Dm C F'.replace('Dm C', 'Dm F/C'), b='F C Bb F Dm C G C', i='F Bb C F',
+  og='arp organ 55-70 r5 | 0:0 | 0:1', hp='arp harp 41-79 r5 | 0:0 1:2 2:3 4:4 6:3 | 0:0 2:3 3:4 5:5', dr='arp glock 82-101 r3 | - | 5:2 | - | 3:1', pi='arp pizz 34-53 r2 | 0:0 4:1', an='arp chime 62-74 r6 | 0:0 | - | - | -',
+  k='kit slit 0:.2 4:.15 ; anvil 4:.06', k2='kit mallet 0:.4 ; frame 4:.3 6:.2 ; shack 2:.2 6:.25 ; anvil 4:.08',
+  form='''
+  i : - / og / dyn=.5
+  A : ~bassoon / og k / dyn=.75
+  A : ~horn / hp pi k / with=T@~bone pad=soft
+  B : ~violins / hp pi k2 / pad=low bass
+  A : ~clarinet / og dr / pad=glass with=T@~cello dyn=.8
+  B : ~cello-1 / hp an / pad=high with=B@~viola-1 swell
+  A : ~violins+horn-1 / hp pi k2 / pad=organ bass with=T@~bone
+  B+2 : ~trumpet-1+violins / hp an pi k2 / pad=wide bass=bass:0,4 ans=horn:51-63
+  A+2 : ~bassoon / og k / dyn=.6'''.replace('with=B@~viola-1', 'ans=clarinet:56-68'), end='harp', roll=.14)
+
+piece('foundry-12', 'Escapement', 'seven teeth, eleven teeth, one long argument about when noon is',
+  speed=.17, size=11, beat=2, key='D dorian', cut=2, hall=(1.4, 1.), sway=.01, orn=.05, drift=.005,
+  A='d5 a4 d5 f5 e5 d5 c5 a4 g4 a4 c5 | d5:2 f5:2 a5:2 g5:2 e5:3 | f5 c5 f5 a5 g5 f5 e5 c5 b4 c5 e5 | d5:2 b4:2 g4:2 a4:5 | a5 e5 a5 c6 b5 a5 g5 e5 d5 e5 g5 | f5:2 d5:2 a4:2 b4:2 d5:3 | c5 e5 g5 e5 c5 a4 c5 e5 d5 c5 g4 | d5:6 -:5',
+  B='a5:4 f5:2 d5:5 | g5:4 e5:2 c5:5 | f5:4 d5:2 b4:5 | e5:6 a4:5 | c5:4 e5:2 a5:5 | b5:4 g5:2 d5:5 | c5:4 a4:2 e5:5 | d5:11',
+  a='Dm Dm/C F/C G/Am Am Dm/G C Dm'.replace('C Dm', 'C/Am Dm').replace('C/Am Dm', 'C Dm'), b='Dm C G Am Am G Am Dm', i='Dm C G Dm',
+  t7='arp marimba 50-74 r1.5 | 0:0 2:1 4:2 6:3 8:2 9:1', t11='arp vspic 60-79 r1 | 0:0 1:1 2:2 3:1 4:2 5:3 6:0 7:1 8:2 9:1 10:3', bs='arp cspic 40-57 r1 | 0:0 2:0 4:1 6:0 8:1', bl='arp glock 80-101 r1.5 | 6:2 | - | 0:1 8:3 | -', bb='arp gstac 38-55 r1 | 0:0 6:1', hp='arp concert 45-85 r2.5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3 8:4 9:5 10:6',
+  k='kit block 0:.3 2:.15 4:.2 6:.3 8:.2', k2='kit frame 0:.7 6:.55 ; tap 2:.3 4:.35 8:.4 10:.2 ; block 0:.25 6:.25 ; cabasa 1:.15 3:.15 5:.2 7:.15 9:.2', k3='kit cajon 0:.9 6:.7 ; slap 4:.45 8:.5 9:.3 ; block 0:.25 2:.2 6:.25 8:.2 ; brake 6:.15 ; shake 0:.3 2:.3 4:.3 6:.35 8:.3 10:.3 ; tamb 4:.3 8:.4',
+  form='''
+  i : - / t7 k / dyn=.6
+  A : clarinet / t7 k / 
+  A : ostac+clarinet / t7 bb k / bass=bass:0,6
+  B : ~viola / hp bs k2 / pad=soft bass=bass:0,6
+  A : xylo-1 / t11 bb k2 / bass=bass:0,6 orn=0
+  B : ~horn / hp bl / pad=glass dyn=.8
+  A : pluck>gstac>glock-1>kalimba / k / orn=0 bass
+  B : ~violins / t7 bs hp k3 / pad=low bass=bass:0,6
+  A : violins+flute / t11 t7 bs bl k3 / pad=soft bass=bass:0,6
+  B+2 : ~trumpet-1+violins / hp t7 bs k3 / pad=brass bass=bass:0,6 ans=bone:46-58
+  A+2 : violins+clarinet / t11 t7 bs bl k3 / pad=low bass=bass:0,6
+  A : ostac / t7 k / dyn=.6''', end='marimba', roll=.03)
+
+piece('foundry-13', 'Lunch on the Cooling Slab', 'bread, onion, and a view of the river of iron',
+  speed=.25, size=6, beat=3, key='C mixo', lilt=(0, .09, .03), hall=(1.4, .95), orn=.35, sway=.05,
+  A='g4:2 c5 e5:2 d5 | c5:2 bb4 g4:3 | a4:2 c5 f5:2 e5 | d5:3 g4:3 | e5:2 g5 e5:2 c5 | d5:2 bb4 f4:3 | g4 bb4 d5 f5 d5 bb4 | c5:6',
+  B='e5:3 g5:2 e5 | f5:3 d5:3 | bb4:2 d5 f5:2 bb5 | a5:3 f5:3 | g5:2 e5 c5:2 e5 | d5:2 f5 e5:3 | f5:2 d5 bb4:2 d5 | g4:6',
+  a='C Gm F G C Bb Gm C'.replace('F G C', 'F Gm C'), b='C Bb Bb F C G Bb Gm', i='C Bb F C',
+  gt='arp gut 43-65 r2.5 | 0:0 1:2 2:3 3:1 4:3 5:2', l='hand lute | 0b 2s.7 3f 5s.7', bx='arp pipes 57-73 r1.5 | 2:1 5:2', kl='arp kalimba 60-80 r3 | 1:2 2:3 4:1 | 0:1 2:2 5:3', hp='arp harp 46-81 r3 | 0:0 1:1 2:2 3:3 4:4 5:3',
+  k='kit tap 2:.25 5:.3 ; frame 0:.45', k2='kit frame 0:.7 3:.5 ; tap 2:.35 5:.45 ; shake 0:.25 2:.25 3:.25 5:.3 ; anvil 3:.07', k3='kit frame 0:.8 3:.6 ; tap 2:.4 5:.5 ; tamb 3:.4 5:.25 ; shake 0:.3 1:.15 2:.3 3:.3 4:.15 5:.35',
+  form='''
+  i : - / gt / dyn=.65
+  A : clarinet / gt k / 
+  A : tenor+clarinet / gt bx k / bass
+  B : fiddle / l gt k2 / bass=bass:0,3 pad=soft
+  A : ~horn-1 / gt kl k / bass
+  B : ~cello / hp / pad=high dyn=.8
+  A : recorder / l kl k2 / bass=bass:0,3
+  A : pluck>gstac-1>kalimba>tenor / gt k / walk orn=.1
+  B : violins+clarinet-1 / l hp k3 / bass=bass:0,3 pad=low
+  A : fiddle+flute-1 / l gt bx k3 / bass=bass:0,3 pad=soft
+  B+2 : violins+recorder / l hp kl k3 / bass=bass:0,3 pad=low ans=horn:51-63
+  A+2 : pipes+clarinet / gt k2 / bass dyn=.85
+  A+2 : tenor / gt / dyn=.65''', end='gut', roll=.05)
+
+piece('foundry-14', 'What the Steam Was For', 'nobody remembers; it still goes up, and it still means it',
+  speed=.33, size=9, beat=3, key='G minor', cut=3, hall=(2.5, .9), sway=.05, orn=0., air=1.,
+  A='d4:3 g4:3 bb4:3 | a4:6 f4:3 | g4:3 bb4:3 eb5:3 | d5:9 | f5:3 d5:3 bb4:3 | c5:6 g4:3 | a4:3 bb4:3 f#4:3 | g4:9',
+  B='g5:6 f5:3 | eb5:3 d5:3 c5:3 | f5:6 eb5:3 | d5:3 c5:3 bb4:3 | eb5:6 g5:3 | f5:3 d5:3 g4:3 | c5:3 eb5:3 a4:3 | d5:9',
+  a='Gm Dm/Dm/F Eb Gm Bb Cm D/Gm/D Gm'.replace('Dm/Dm/F', 'F'), b='Gm Cm F Bb Cm Gm Cm/Cm/D Gm', i='Gm Eb F Gm',
+  st='arp concert 43-84 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:7 | 0:0 2:2 4:4 6:5', mb='arp marimba 46-67 r2 | 0:0 3:1 5:2 6:3 | 0:0 2:1 3:2 8:1', ps='arp shiver 55-75 r3 | 6:2 | - | 3:1 | -', gl='arp vibes 62-86 r5 | 0:1 | 6:3 | 3:2 | -', cs='arp cspic 40-57 r1 | 0:0 3:0 5:1 6:0 8:2',
+  k='kit shack 0:.2 3:.12 6:.18', k2='kit mallet 0:.45 6:.3 ; shack 0:.3 3:.25 6:.3 ; anvil 6:.07 ; frame 3:.3 5:.2', k3='kit giant 0:.65 6:.4 ; frame 3:.4 5:.3 8:.35 ; shack 0:.35 2:.2 3:.3 5:.2 6:.35 8:.25 ; anvil 3:.08 ; cymbal 0:.03'.replace(' ; cymbal 0:.03', ''),
+  form='''
+  i : - / gl ps / wind dyn=.5
+  A : ~viola / mb k / 
+  A : ~clarinet-1+viola / mb st k / pad=soft
+  B : ~horn / st mb k2 / pad=low bass
+  A : ~low_rec / gl ps / pad=trem dyn=.75
+  B : ~violins / st cs k3 / pad=low bass=bass:0,6 ans=bone:46-58 swell
+  A+12 : ~trumpet-1+viola-1 / st mb cs k3 / pad=brass bass=bass:0,6
+  B : ~cello-0 / st gl / pad=glass dyn=.8
+  A : ~clarinet-1 / mb ps k / dyn=.6'''.replace('cello-0', 'cello'), end='concert', roll=.14)
