@@ -223,6 +223,7 @@ def save(name, out, gain=1.0):
                     o.hide_render = k != group
             bg.default_value = light if group == 'steady' else 0
             bpy.ops.object.bake(type='COMBINED', use_clear=True)
+        say('traced', 'color' if color else group)
         a = np.empty(SIZE * SIZE * 4, np.float32)
         i.pixels.foreach_get(a)
         bpy.data.images.remove(i)
