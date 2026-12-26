@@ -217,3 +217,65 @@ piece('sanctum-14', 'Stars Kept in a Drawer', 'labelled; some have started label
   B : ~violins / s3 s2 lo k2 / pad=low bass ans=clarinet:56-68 swell
   A : ~oboe+cello-1 / s3 s1 k2 / pad=soft bass
   i : - / s2 s1 / dyn=.4''', end='concert', roll=.2)
+
+piece('sanctum-15', 'The Broom Files a Complaint', 'in triplicate, and swept into a neat pile',
+  speed=.163, size=8, beat=2, key='G harm', lilt=(0, .05), hall=(1.4, 1.), orn=.1,
+  A='d5 bb4 g4 bb4 d5:2 g5:2 | f#5 eb5 d5 c5 d5:4 | eb5 c5 g4 c5 eb5:2 g5:2 | f#5 g5 a5 f#5 d5:4 | g5 f5 eb5 d5 c5:2 eb5:2 | d5 c5 bb4 a4 g4:4 | a4 c5 eb5 c5 f#4 a4 d5 a4 | g4:4 g4:4',
+  B='bb4:2 d5 f5 bb5:2 f5:2 | a5 g5 f5 eb5 f5:4 | g5:2 eb5 c5 g4:2 c5:2 | d5 eb5 f5 d5 bb4:4 | c5:2 eb5 g5 c6:2 g5:2 | bb5 a5 g5 d5 bb4:4 | c5 eb5 a5 g5 f#5 eb5 d5 c5 | d5:4 d5:4',
+  a='Gm D Cm D Cm Gm Cm/D Gm', b='Bb F Cm Bb Cm Gm Cm/D D', i='Gm Cm D Gm',
+  hs='arp harpsi 50-75 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2', pz='arp pizz 38-55 r1 | 0:0 4:1 | 0:0 2:1 4:2 6:1', cl='arp glock 79-98 r2 | - | - | - | 4:3 5:2 6:1 7:0', bn='arp gstac 38-56 r1 | 0:0 3:1 6:2', vb='arp vibes 55-77 r2 | 1:1 4:3 | 2:2 5:1',
+  k='kit block 0:.25 1:.12 2:.18 4:.25 6:.2 7:.12 ; shake 2:.15 6:.2', k2='kit tap 0:.35 2:.3 3:.15 4:.35 6:.35 7:.2 ; shake 0:.25 1:.15 2:.25 3:.15 4:.25 5:.15 6:.3 7:.15 ; frame 0:.5 4:.4 ; block 2:.2 6:.25',
+  form='''
+  i : - / pz k / dyn=.6
+  A : bassoon / pz k / 
+  A : clarinet+bassoon / hs pz k / 
+  B : violins / hs pz k2 / bass=bass:0,4 pad=soft
+  A : piano / k pz / orn=.1 dyn=.9
+  B : flute / vb bn k2 / bass=bass:0,4
+  A : tuba-1>piccolo>pizz>xylo / k / orn=0 dyn=.85
+  B : ~cello-1 / vb hs / bass=bass:0,4 pad=glass dyn=.85
+  A : violins / hs bn cl k2 / bass=bass:0,4 pad=soft
+  A+2 : violins+clarinet / hs pz cl k2 / bass=bass:0,4 pad=low
+  B+2 : violins+flute / hs bn vb k2 / bass=bass:0,4 pad=low ans=horn:53-65
+  A+2 : bassoon / pz cl k / dyn=.7''', end='harpsi', roll=.03)
+
+piece('sanctum-16', 'Mercury Will Not Be Told', 'you may ask it to form a circle; it will form a remark',
+  speed=.26, size=5, beat=1, key='B lydian', hall=(2.2, .95), sway=.03, orn=0., cut=3,
+  A='f#5:3 d#5:2 | c#5:2 b4:3 | g#4:3 b4:2 | c#5:5 | d#5:3 g#5:2 | f#5:2 d#5:3 | f5:3 c#5:2 | d#5:5',
+  B='b5:3 a#5:2 | g#5:2 f#5:3 | d#5:3 g#5:2 | f#5:5 | e5:3 g#5:2 | b5:2 g#5:3 | f#5:3 c#5:2 | f#5:5'.replace('e5:3', 'd#5:3'),
+  a='B B G#m C# G#m B C# B', b='B G#m G#m B G#m G#m C# F#', i='B C# G#m F#',
+  gl='arp glass 70-87 r4 | 0:1 3:2 | 0:2 | 2:3', vb='arp vibes 54-78 r3 | 0:0 1:2 3:3 | 0:1 2:3 4:4', pn='arp piano 47-78 r2 | 0:0 1:1 2:2 3:3 4:4 | 0:0 2:2 3:4 4:3', hp='arp harp 47-83 r3 | 0:0 1:2 2:3 3:4 4:5', cl='arp glock 82-99 r2 | - | - | 3:1 4:2 | -', cb='arp cspic 42-58 r1 | 0:0 3:1',
+  k='kit triangle 0:.12 3:.1', k2='kit tap 0:.3 3:.25 ; shake 0:.18 1:.1 2:.1 3:.18 4:.1 ; frame 0:.4 3:.25 ; triangle 4:.1',
+  form='''
+  i : - / vb gl / dyn=.55
+  A : ~flute-1 / vb k / 
+  A : ~viola / pn gl k / bass
+  B : ~clarinet / pn vb k / bass pad=soft
+  A : vibes / pn cl k / bass
+  B : ~cello / hp gl k2 / bass pad=high
+  A : ~oboe / pn cb k2 / bass pad=soft
+  B : ~violins / hp vb cb k2 / bass pad=low ans=horn:51-63
+  A : harp / gl cl / dyn=.75
+  A+2 : ~violins+flute / hp pn cb k2 / bass pad=low
+  B+2 : ~violins+horn-1 / hp pn vb k2 / bass pad=wide swell
+  A : ~flute-1 / vb gl k / dyn=.65''', end='vibes', roll=.14)
+
+piece('sanctum-17', 'Lecture on a Door to Elsewhere', 'please do not lean on it; the last class is still leaning on it',
+  speed=.24, size=6, beat=2, key='A minor', hall=(2.1, .9), sway=.04, orn=.05,
+  A='a4:2 e5:2 d5 c5 | b4:2 f5:2 e5:2 | c5:2 a4:2 d5 c5 | b4:6 | g#4:2 b4:2 e5 d5 | c5:2 f5:2 a4:2 | d5:2 c5:2 b4 g#4 | a4:6',
+  B='c5:4 e5:2 | f5:4 c5:2 | bb4:4 d5:2 | a4:6 | db5:4 f5:2 | e5:4 b4:2 | c5:2 d5:2 b4:2 | e5:6',
+  a='Am E/F/F Am E E F Dm/Dm/E Am', b='Am F Bb F Db E Am/Dm/E E'.replace('F Db', 'Dm Db'), i='Am F Bb E',
+  ck='arp harpsi 57-81 r1 | 0:0 1:2 2:1 3:3 4:2 5:4', pn='arp piano 45-69 r2.5 | 0:0 2:2 3:3 | 0:0 2:1 4:3', vb='arp bowed 64-80 r6 | 0:1 | -', gl='arp glock 83-98 r3 | - | 5:2 | - | 1:1', hp='arp concert 45-81 r4 | 0:0 1:1 2:2 3:3 4:4 5:5',
+  k='kit block 0:.18 2:.1 4:.14', k2='kit tap 0:.3 2:.2 4:.28 5:.13 ; frame 0:.45 3:.2 ; triangle 4:.12 ; block 0:.15 2:.1 4:.14',
+  form='''
+  i : - / pn k / dyn=.55
+  A : clarinet-1 / pn k / 
+  A : viola / pn gl k / bass
+  B : ~flute-1 / hp vb k / bass pad=soft
+  A : piano / ck k / bass dyn=.85
+  B : ~cello / hp gl k2 / bass pad=glass
+  A : ~horn-1 / ck pn k2 / bass pad=trem
+  B : ~violins / hp ck k2 / bass pad=low ans=bassoon:49-61
+  A : harpsi>bassoon>kalimba>oboe-1 / k pn / 
+  A+3 : violins+clarinet / ck hp k2 / bass pad=soft with=B@~cello-1
+  A : clarinet-1 / pn gl / dyn=.65''', end='piano', roll=.1)

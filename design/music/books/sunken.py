@@ -192,3 +192,77 @@ piece('sunken-14', 'The Lighthouse Seen from Below', 'a slow white wing going ov
   A : ~oboe / vb lt / pad=glass sea dyn=.75
   A : ~violins+horn-1 / sw gl lo k2 / pad=wide bass=bass:0,6
   i : - / vb lt / sea dyn=.45''', end='concert', roll=.16)
+
+piece('sunken-15', 'The Sea Horse Is Late Again', 'and arrives sideways, with a very long excuse',
+  speed=.18, size=8, beat=2, key='C dorian', lilt=(0, .1), hall=(1.7, 1.), orn=.15,
+  A='g4 c5 eb5 d5 c5:2 g4:2 | bb4 c5 d5 bb4 f4:4 | g4 c5 eb5 f5 g5:2 eb5:2 | d5 c5 bb4 c5 d5:4 | f5 eb5 d5 c5 a4:2 c5:2 | bb4 a4 g4 f4 g4:4 | eb4 g4 bb4 d5 c5 bb4 a4 f4 | g4:2 eb4:2 c4:4',
+  B='c5:3 eb5 g5:4 | f5:3 d5 bb4:4 | eb5:3 g5 bb5:4 | a5 g5 f5 eb5 f5:4 | g5:3 f5 eb5:2 c5:2 | d5:3 c5 bb4:2 g4:2 | a4 c5 eb5 c5 d5 b4 g4 b4 | c5:6 -:2',
+  a='Cm Bb Cm Gm F Gm Eb/F Cm', b='Cm Bb Eb F Cm Gm F/G Cm', i='Cm Bb F Gm',
+  mb='arp mbira 60-81 r2 | 0:0 1:2 3:1 4:3 6:2 7:4 | 0:1 2:2 3:4 5:3 7:2', ma='arp marimba 48-69 r1 | 0:0 3:1 4:2 6:3 | 0:0 2:1 3:3 6:2', gt='hand gut | 0b 3s 4f 6s 7s.5', gl='arp glass 72-86 r5 | 0:1 | - | - | -', cl='arp clarinet 55-72 r1 | 2:1 3:2 7:3 | 2:2 5:1 6:2',
+  k='kit tumba 0:.55 3:.35 6:.45 ; shake 2:.2 4:.2 6:.25', k2='kit tumba 0:.7 3:.45 6:.6 7:.3 ; quinto 2:.35 4:.3 5:.35 ; cabasa 0:.3 1:.15 2:.3 3:.15 4:.3 5:.15 6:.3 7:.15 ; block 2:.25 5:.25', f='kit quinto 0:.5 1:.4 2:.5 3:.6 5:.7 6:.7 7:.5 ; tumba 0:.6 4:.7 7:.8',
+  form='''
+  i : - / mb k / sea dyn=.6
+  A : flute-1 / mb k / bass=bass:0,3,6
+  A : clarinet+flute-1 / mb ma k / bass=bass:0,3,6 fill=f
+  B : ~mute / gt ma k2 / bass=bass:0,3,6
+  A : kalimba+marimba / gl k / bass=bass:0,3,6 orn=0
+  B : ~viola / gt cl k2 / bass=bass:0,3,6 pad=glass
+  A : bassoon>ocarina>pizz>tuba / k mb / orn=.05 fill=f
+  A+2 : flute+clarinet-1 / gt mb k2 / bass=bass:0,3,6
+  B+2 : ~violins+mute-1 / gt ma cl k2 / bass=bass:0,3,6 pad=soft ans=horn:51-63
+  A+2 : flute+pluck / gt mb ma k2 / bass=bass:0,3,6
+  A : flute-1 / mb k / sea dyn=.7''', end='kalimba', roll=.04)
+
+piece('sunken-16', 'Coral Takes the Statue’s Side', 'an argument with the current, now in its ninth century',
+  speed=.35, size=6, beat=2, key='F# minor', hall=(2.7, .9), sway=.08, orn=0., air=1.,
+  A='c#5:3 b4 a4:2 | f#4:4 a4:2 | b4:3 c#5 d5:2 | c#5:6 | e5:3 d5 c#5:2 | a4:4 b4:2 | g#4:2 b4:2 e#4:2 | f#4:6'.replace('e#4', 'f4'),
+  B='f#5:4 e5:2 | c#5:4 a4:2 | d5:3 e5 f#5:2 | g#5:6 | a5:4 f#5:2 | e5:4 c#5:2 | d5:2 b4:2 g#4:2 | f4:6',
+  a='F#m F#m Bm F#m A F#m C# F#m', b='F#m A D E D A Bm C#', i='F#m D Bm C#',
+  mb='arp marimba 50-74 r4 | 0:0 2:2 3:3 | 0:0 1:1 3:2 5:4', kb='arp kalimba 61-81 r3 | 1:1 4:3 | 0:2 2:3 5:4', hp='arp concert 42-78 r5 | 0:0 1:1 2:2 3:4 5:5 | 0:0 2:3 4:5', gl='arp bowed 66-81 r7 | 0:2 | -', wh='arp cello 50-66 r3 | - | - | - | 2:2 4:1',
+  k='kit mallet 0:.25 ; shake 3:.12', k2='kit mallet 0:.4 3:.2 ; tumba 2:.25 4:.2 5:.25 ; shake 0:.16 3:.16', 
+  form='''
+  i : - / mb / sea dyn=.55
+  A : ~horn-1 / mb k / sea
+  A : ~viola / mb kb k / bass
+  B : ~cello / hp gl k2 / bass pad=glass
+  A : ~clarinet / mb wh k / pad=dark bass
+  B : ~violins / hp kb k2 / bass pad=low ans=bassoon:46-58
+  A : ~mute+cello / hp mb k2 / bass pad=trem swell sea
+  B : ~low_rec+viola / hp gl k / bass pad=high dyn=.85
+  A : ~horn-1 / mb / sea dyn=.6''', end='concert', roll=.18)
+
+piece('sunken-17', 'Bubble Orchestra, First Rehearsal', 'the conductor is a turtle; everybody has time to look at the notes again',
+  speed=.205, size=10, beat=2, key='G lydian', lilt=(0, .08), hall=(1.7, .95), cut=2, orn=.1,
+  A='d4 g4 b4:2 a4:2 b4 d5 c#5:2 | b4:4 g4:2 e4:4 | e4 g4 b4:2 a4:2 e5 d5 b4:2 | a4:6 -:4 | c#5 d5 e5:2 d5:2 b4 a4 g4:2 | b4:4 f#4:2 d4:4 | e4 g4 a4:2 b4:2 c#5 b4 a4:2 | g4:6 -:4',
+  B='g5:4 f#5:2 d5:4 | e5:4 b4:2 d5:4 | c#5:4 e5:2 a5:4 | f#5:10 | e5:4 g5:2 b5:4 | a5:4 f#5:2 d5:4 | e5:4 c#5:2 a4:4 | d5:10',
+  a='G Em/Em Em D A/G Bm A G', b='G Em A D Em Bm A D', i='G A Em D',
+  bu='arp block 60-62 r1 | 0:0 6:0', xy='arp xylo 67-88 r1 | 1:1 4:2 7:3 | 2:2 5:1 8:3', mb='arp mbira 55-76 r2 | 0:0 2:1 3:2 5:3 6:1 8:4 | 0:0 1:2 4:3 6:2 7:4 9:1', pz='arp pizz 43-59 r1 | 0:0 4:1 6:2', vb='arp vibes 59-81 r3 | - | 2:1 6:3 8:4',
+  k='kit block 2:.2 5:.25 8:.2 ; shack 0:.2 6:.15', k2='kit slit 0:.4 3:.25 6:.4 8:.25 ; shake 0:.25 2:.2 4:.25 6:.25 8:.25 9:.12 ; block 2:.2 5:.25 8:.2 ; tumba 0:.4 6:.35',
+  form='''
+  i : - / mb k / dyn=.6
+  A : tuba+1 / pz k / dyn=.85
+  A : ocarina+tuba / mb pz k / 
+  B : ~clarinet / mb vb k2 / bass=bass:0,6 pad=soft
+  A : xylo / pz k / orn=0 bass=bass:0,6
+  B : ~cello / vb mb k / pad=high bass=bass:0,6 dyn=.85
+  A : pizz>glock>bassoon>kalimba / k / orn=0
+  A+2 : violins+ocarina / mb pz xy k2 / bass=bass:0,6 pad=soft
+  B+2 : ~violins+flute / mb vb pz k2 / bass=bass:0,6 pad=low ans=horn:52-64
+  A : tuba+1 / mb k / dyn=.7''', end='marimba', roll=.05)
+
+piece('sunken-18', 'The Anchor’s Long Way Down', 'it sees everything once, politely, and keeps going',
+  speed=.37, size=8, beat=2, key='D minor', hall=(2.8, .85), sway=.07, orn=0., slow=1.6, air=1.,
+  A='f5:6 e5:2 | d5:6 c5:2 | bb4:6 a4:2 | a4:8 | g4:4 bb4:4 | f4:4 a4:4 | e4:4 g4:2 c#4:2 | d4:8',
+  B='a4:4 d5:4 | c5:4 f5:4 | e5:6 d5:2 | c5:8 | bb4:4 d5:4 | a4:4 f5:4 | g4:4 bb4:4 | a4:8',
+  a='Dm Dm Gm Dm Gm Dm A Dm', b='Dm F C F Gm Dm Gm A', i='Dm Bb Gm A',
+  ds='arp concert 38-82 r5 | 0:7 1:6 2:5 3:4 4:3 5:2 6:1 7:0 | 0:6 2:4 4:2 6:1', vb='arp vibes 57-81 r6 | 0:3 4:1 | 2:2', tu='arp tuba 26-41 r5 | 0:0 | -', gl='arp glass 74-89 r7 | - | 3:2 | - | 5:1', mb='arp mbira 57-77 r3 | 2:2 5:1 | 1:3 4:2 6:1',
+  k='kit gong 0:.1 | - | - | -', k2='kit mallet 0:.35 5:.18 ; shack 2:.14 6:.14',
+  form='''
+  i : - / ds / sea dyn=.55
+  A : ~cello / ds k / sea
+  A : ~clarinet / ds mb k / bass
+  B : ~viola / vb mb k2 / bass pad=high
+  A : ~mute / tu gl vb / pad=dark dyn=.85
+  B : ~violins / ds mb k2 / bass pad=low ans=horn:50-62 sea
+  A : ~horn-1+cello-1 / ds vb gl k2 / bass pad=soft swell
+  A : ~bassoon / tu ds / sea dyn=.6''', end='concert', roll=.2)

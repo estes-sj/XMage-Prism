@@ -171,3 +171,78 @@ piece('icehall-11', 'Bells for a Horse That Was Never Caught', 'only the bells c
   A+2 : fiddle+recorder / gt pz cs k2 / bass=bass:0,3 pad=soft fill=f
   B : ~cello-1 / hp / dyn=.75
   i : - / sl bl / dyn=.45''', end='glock', roll=.05)
+
+piece('icehall-12', 'The Ferryman of the Frozen Lake', 'he still charges, though everybody can walk',
+  speed=.34, size=6, beat=2, key='B minor', hall=(2.5, .9), sway=.07, orn=.05, air=1.,
+  A='f#4:2 b4:2 c#5:2 | d5:4 c#5:2 | b4:3 a4 f#4:2 | a4:6 | g4:2 b4:2 e5:2 | d5:4 b4:2 | c#5:2 b4:2 a#4:2 | b4:6',
+  B='f#5:4 e5:2 | d5:3 e5 f#5:2 | a5:4 f#5:2 | e5:6 | g5:4 f#5:2 | e5:3 d5 b4:2 | c#5:2 e5:2 d5:2 | c#5:6',
+  a='Bm Bm Em/D D Em G F# Bm', b='Bm Bm D A Em G/E A F#', i='Bm G Em F#',
+  gl='arp glass 71-86 r6 | 0:0 3:2 | 1:1 4:3', hp='arp concert 47-86 r5 | 0:0 1:2 2:3 3:4 4:6 | 0:0 2:3 3:5 5:4', vb='arp vibes 59-83 r5 | 2:1 5:2 | 3:3', ps='arp psaltery 62-83 r4 | 0:0 2:1 4:2 | 0:1 3:3',
+  k='kit triangle 0:.18 | -', k2='kit mallet 0:.4 ; sleigh 2:.18 4:.22 ; glint 0:.12',
+  form='''
+  i : - / gl ps / wind dyn=.55
+  A : ~cello / ps k / 
+  A : ~clarinet / ps vb k / bass pad=glass
+  B : ~viola / hp k2 / bass pad=high
+  A : vibes / gl ps / drone=cello:b2,f#3 dyn=.75
+  B : ~violins / hp vb k2 / bass pad=low ans=horn:50-62
+  A : ~flute-1+cello / hp gl k2 / bass pad=soft swell
+  A : ~cello / ps / dyn=.65 wind''', end='concert', roll=.18)
+
+piece('icehall-13', 'Skaters in a Snow Globe', 'someone keeps shaking it',
+  speed=.19, size=6, beat=3, key='E major', lilt=(.03, 0, .06), hall=(1.7, .95), orn=.2,
+  A='b4 e5 g#5 f#5 e5 c#5 | b4 e5 g#5 b5:3 | a5 g#5 f#5 e5 f#5 g#5 | f#5:3 b4:3 | b4 e5 g#5 f#5 e5 c#5 | d#5 f#5 b5 a5:3 | g#5 f#5 e5 d#5 f#5 b4 | e5:6',
+  B='c#6:3 b5:2 g#5 | a5:3 e5:3 | f#5 g#5 a5 c#6 b5 a5 | g#5:6 | c#6:3 b5:2 g#5 | a5 g#5 f#5 e5:3 | d#5 f#5 a5 g#5 f#5 d#5 | e5:6',
+  a='E E A B C#m B E/B E', b='A F#m B E C#m A B E', i='E A E B',
+  pz='arp vpizz 56-76 r1 | 0:0 2:1 3:2 5:1 | 0:0 3:2 4:1', gk='arp glock 76-95 r2 | - | 3:1 4:2 5:3 | - | 1:2 2:3', bw='arp kalimba 59-80 r2 | 0:0 1:2 2:3 3:4 4:3 5:2', cs='arp cspic 40-56 r1 | 0:0 3:1', hp='arp harp 52-88 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:5 1:4 2:3 3:2 4:1 5:0',
+  k='kit sleigh 0:.35 3:.3 ; tap 2:.2 5:.25', k2='kit sleigh 0:.45 1:.15 2:.25 3:.4 4:.15 5:.3 ; frame 0:.6 3:.4 ; triangle 3:.25 ; block 5:.25',
+  form='''
+  i : - / bw k / dyn=.6
+  A : xylo / pz k / orn=0
+  A : flute / pz cs k / bass=bass:0,3
+  B : ~violins / hp gk k2 / bass=bass:0,3 pad=soft
+  A : clarinet / bw gk k / bass=bass:0,3
+  B : ~cello-1 / hp / pad=high dyn=.8
+  A : glock>flute>vpizz>piccolo / k cs / orn=0 dyn=.85
+  B : ~horn / bw cs k2 / bass=bass:0,3 pad=glass ans=flute:71-83
+  A : zither / gk k / drone=cello:e2,b2 orn=.05 dyn=.85
+  B : ~clarinet+viola / hp k2 / bass=bass:0,3 pad=soft
+  A+3 : flute+clarinet / pz bw k2 / bass=bass:0,3 pad=soft
+  B+3 : violins+flute / hp cs gk k2 / bass=bass:0,3 pad=low ans=horn:53-65
+  A+3 : violins+piccolo-1 / pz bw hp k2 / bass=bass:0,3 pad=low
+  A : xylo-1 / bw k / orn=0 dyn=.7''', end='glock', roll=.04)
+
+piece('icehall-14', 'Etiquette for Snowmen', 'never mention the carrot; never, ever, offer soup',
+  speed=.235, size=8, beat=2, key='F minor', lilt=(0, .12), hall=(1.5, .95), orn=.2,
+  A='c5:2 -:1 c5 ab4:2 f4:2 | g4:2 -:1 g4 e4:2 c4:2 | f4 g4 ab4 c5 f5:2 eb5:2 | db5:3 c5 c5:4 | bb4:2 -:1 bb4 g4:2 eb4:2 | ab4:2 -:1 ab4 f4:2 db4:2 | g4 ab4 bb4 g4 e4:2 g4:2 | f4:4 -:4',
+  B='f5:3 g5 ab5:2 c5:2 | bb5:3 ab5 g5:4 | eb5:3 f5 g5:2 bb4:2 | ab5:3 g5 f5:4 | db5:3 eb5 f5:2 ab5:2 | g5:3 f5 eb5:2 c5:2 | db5:2 bb4:2 g4:2 e5:2 | f5:4 -:4',
+  a='Fm C Fm Db/C Eb Db C Fm', b='Fm Eb Eb Fm Db C/Cm Bbm/C Fm', i='Fm C Db C',
+  bn='arp gstac 41-56 r1 | 0:0 4:1 | 0:0 3:1 4:2', hs='arp harpsi 53-77 r1 | 2:1 6:2 | 2:2 5:1 6:3', gl='arp glock 84-99 r3 | - | - | - | 5:1 6:2 7:3', kb='arp mbira 56-76 r2 | 0:0 1:1 2:2 3:3 5:2 6:1', vb='arp vibes 56-80 r4 | 0:1 3:2 | 0:2 4:3',
+  k='kit block 0:.25 4:.25 ; tap 2:.2 6:.25 7:.15', k2='kit tap 0:.4 2:.3 4:.35 6:.35 7:.2 ; sleigh 2:.2 6:.25 ; frame 0:.5 4:.35 ; triangle 4:.15',
+  form='''
+  i : - / bn gl / dyn=.6
+  A : bassoon / bn k / 
+  A : clarinet-1 / bn hs k / bass
+  B : ~viola / vb kb k2 / bass pad=soft
+  A : pizz / hs gl k / orn=0 bass
+  B : ~flute-1 / vb kb k / pad=glass bass dyn=.85
+  A : bassoon>glock-1>tuba>vpizz / k / orn=0 dyn=.85
+  A+2 : violins / bn hs kb k2 / bass=bass:0,4 pad=soft
+  B+2 : violins+clarinet / hs vb kb k2 / walk pad=low ans=horn:51-63
+  A : bassoon / bn gl k / dyn=.7''', end='vibes', roll=.04)
+
+piece('icehall-15', 'An Aurora, Folded Neatly', 'green on the outside, violet where the crease is',
+  speed=.29, size=10, beat=2, key='A lydian', hall=(3., .9), sway=.08, orn=0., slow=1.5, air=1., cut=2,
+  A='e5:6 d#5:4 | c#5:6 b4:4 | a4:4 b4:2 c#5:4 | b4:10 | f#5:6 e5:4 | c#5:4 d#5:2 e5:4 | b4:6 g#4:4 | a4:10',
+  B='c#5:4 e5:6 | b5:6 g#5:4 | f#5:4 d#5:6 | e5:10 | a5:6 g#5:4 | e5:6 c#5:4 | d#5:4 f#5:6 | e5:10',
+  a='A F#m/B F#m E D#m/B A E A', b='A E B C#m F#m A B E', i='A E F#m B',
+  w1='arp concert 45-88 r6 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 8:4', w2='arp bowed 69-85 r8 | 0:1 5:2 | 0:2', w3='arp harp 57-88 r5 | 0:3 2:4 4:5 6:4 8:3 | 1:2 3:4 5:6 7:5', gl='arp glass 74-90 r6 | 3:1 8:2 | 5:3',
+  k='kit triangle 5:.13 | -', k2='kit mallet 0:.3 5:.18 ; cymbal 0:.06',
+  form='''
+  i : - / w1 / wind dyn=.55
+  A : ~violins / w1 k / 
+  B : ~horn-1 / w1 w2 k / bass pad=glass
+  A : ~flute-1 / w3 gl k2 / bass pad=soft
+  B : ~cello / w1 w3 k2 / bass pad=high swell
+  A : ~warm+violins / w1 w2 k2 / bass pad=low ans=clarinet:56-68
+  A : ~viola / w3 gl / dyn=.7 wind'''.replace('~warm+violins', '~violins+flute'), end='concert', roll=.2)

@@ -220,3 +220,58 @@ piece('blackspire-14', 'Red Dawn, No Birds', 'the lava makes its own morning',
   A : ~trumpet-1+horn / rs cs k3 / pad=brass bass=bass:0,4
   B : ~violins+trumpet-1 / rs cs ch k3 / pad=wide bass=bass:0,4 ans=bone:46-58
   A : ~low_rec / tr ch / pad=dark dyn=.6 wind''', end='concert', roll=.16)
+
+piece('blackspire-15', 'The Seneschal Dusts the Throne', 'every day at four, and once he sat on it, for a moment, in the war',
+  speed=.258, size=6, beat=2, key='C minor', lilt=(.03, 0), hall=(2., .9), sway=.05, orn=.2,
+  A='g4:2 c5:3 d5 | eb5:2 d5:2 c5:2 | ab4:2 c5:3 bb4 | g4:6 | f4:2 ab4:3 c5 | eb5:2 d5:2 g4:2 | ab4:2 g4:2 b3:2 | c4:6',
+  B='eb5:4 f5:2 | g5:3 f5 eb5:2 | d5:4 bb4:2 | c5:6 | ab5:4 g5:2 | f5:3 eb5 c5:2 | d5:2 eb5:2 b4:2 | c5:6',
+  a='Cm Cm Fm Cm Fm Cm/G/G Fm/G/G Cm', b='Cm Eb Bb Ab Fm Ab G Cm', i='Cm Ab G Cm',
+  hs='arp harpsi 48-75 r1 | 2:1 4:2 | 2:2 3:1 4:3', bn='arp tuba 31-43 r1.5 | 0:0', ps='arp pizz 43-60 r1 | 0:0 2:1 4:1', og='arp organ 60-76 r2.5 | - | 3:1 4:2 5:3 | - | -', hp='arp concert 48-80 r4 | 0:0 1:1 2:2 3:3 4:4 5:3',
+  k='kit tap 2:.18 4:.22 | tap 2:.18 4:.22 5:.15', k2='kit mallet 0:.4 ; rope 2:.22 4:.28 5:.15 ; triangle 0:.12',
+  form='''
+  i : - / bn hs / dyn=.55
+  A : bassoon / bn hs k / 
+  A : ~viola / ps hs k / bass
+  B : ~clarinet+cello-1 / hp k2 / bass pad=soft
+  A : ~mute-1 / ps og k / bass dyn=.85
+  B : ~violins / hp hs k2 / bass pad=low
+  A : harpsi>bassoon-1>pizz>oboe-1 / bn k / orn=.1 dyn=.85
+  A+2 : ~horn+cello / hs ps k2 / bass pad=trem with=B@~violins
+  B+2 : ~violins+trumpet-1 / hp hs og k2 / bass pad=wide ans=bone:46-58
+  A : bassoon / bn hs / dyn=.65''', end='harpsi', roll=.08)
+
+piece('blackspire-16', 'Wolves Hired by the Hour', 'they howl professionally, and take a short break at nine',
+  speed=.175, size=10, beat=2, key='F# minor', cut=2, hall=(1.9, .9), orn=.1,
+  A='f#4:2 a4 b4 c#5:4 a4:2 | b4:2 a4 g#4 f#4:4 -:2 | f#4:2 a4 b4 d5:4 c#5:2 | c#5:8 -:2 | e5:2 d5 c#5 b4:4 d5:2 | c#5:2 b4 a4 f#4:4 a4:2 | g#4 a4 b4 a4 g#4:2 f4:2 c#4:2 | f#4:8 -:2',
+  B='c#5:6 f#5:4 | e5:4 c#5:6 | d5:6 b4:4 | c#5:10 | a5:6 g#5:4 | f#5:4 d5:6 | b4:4 d5:2 g#4:4 | c#5:10',
+  a='F#m F#m/D D F#m Bm F#m C# F#m', b='F#m A Bm F#m F#m Bm G#m/C# C#'.replace('G#m', 'Bm'), i='F#m D Bm C#',
+  o='arp cspic 42-58 r1 | 0:0 2:1 3:0 4:2 6:0 8:1 | 0:0 2:0 3:1 6:0 8:2 9:1', bp='arp bspic 30-43 r1 | 0:0 4:0 | 0:0 6:1', br='stab hstac:54-66 bstac:46-58 | - | 6:.7 8:.6', vs='arp vspic 61-78 r1 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:3 8:2 9:1', hp='arp harp 42-78 r4 | 0:0 2:2 3:3 5:4 6:5 8:3',
+  k='kit giant 0:.5 6:.3 ; rim 2:.25 4:.3 8:.35 9:.2', k2='kit giant 0:.75 4:.4 6:.5 ; rope 0:.45 1:.2 2:.4 3:.25 4:.45 5:.2 6:.45 7:.25 8:.5 9:.35 ; tamb 4:.3 8:.4', f='kit rope 0:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.7 8:.85 9:.85 ; giant 0:.8 4:.7 8:.8',
+  form='''
+  i : - / o k / dyn=.65 wind
+  A : bassoon / o k / 
+  A : horn / o bp k / fill=f
+  B : ~cello / hp o k2 / bass=bass:0,4 pad=high
+  A : clarinet+viola / o br k2 / bass=bass:0,4
+  B : ~violins / vs o k2 / bass=bass:0,4 pad=low ans=horn:54-66 fill=f
+  A : gstac>pizz>ostac>cello / k / drone=cello:f#2,c#3 orn=0 dyn=.8
+  A+3 : violins+horn / o vs br k2 / bass=bass:0,4 pad=low
+  B+3 : ~violins+trumpet-1 / vs o br hp k2 / bass=bass:0,4 pad=brass
+  A : bassoon / o k / dyn=.65 wind''', end='concert', roll=.09)
+
+piece('blackspire-17', 'A Lamp in the Deserted Wing', 'nobody lights it; everybody has stopped mentioning it',
+  speed=.39, size=8, beat=2, key='D harm', hall=(2.8, .85), sway=.09, orn=.05, slow=1.6, air=1.,
+  A='a4:4 bb4:4 | g4:3 f4 e4:4 | f4:4 a4:2 d5:2 | c#5:8 | d5:4 bb4:4 | g4:2 bb4:2 a4:4 | e4:3 f4 c#4:4 | d4:8',
+  B='f5:6 e5:2 | d5:4 bb4:4 | c5:6 bb4:2 | a4:8 | bb4:4 g5:4 | f5:3 e5 d5:4 | e5:4 c#5:4 | a4:8',
+  a='Dm C/C Dm A Bb Gm/Dm A Dm', b='Bb Gm F F Gm Dm A A', i='Dm Bb Gm A',
+  pn='arp piano 38-69 r6 | 0:0 2:2 4:3 | 0:0 3:2 6:4', gl='arp glass 72-88 r8 | 0:1 | - | 4:2 | -', hp='arp concert 38-77 r6 | 0:0 1:1 2:2 3:3 4:5 | 0:0 2:2 5:4', cl='arp chime 62-74 r8 | - | - | - | 4:0', ps='arp psaltery 65-83 r5 | 4:2 | - | 6:1 | 2:3',
+  k='kit mallet 0:.2 | - | - | -', k2='kit mallet 0:.4 5:.2 | gong 0:.08 | mallet 0:.35 | -',
+  form='''
+  i : - / pn gl / dyn=.5
+  A : ~viola / pn / 
+  A : ~oboe-1 / pn ps k / bass
+  B : ~cello / hp gl / pad=high bass
+  A : ~clarinet / pn cl k / pad=organ dyn=.8
+  B : ~violins / hp ps k2 / pad=low bass ans=bassoon:46-58 swell
+  A : ~horn-1+cello / hp pn gl k2 / pad=trem bass
+  A : ~viola / pn / dyn=.6''', end='piano', roll=.2)
