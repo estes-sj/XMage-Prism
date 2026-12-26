@@ -12,6 +12,7 @@ from notes on recorded instruments, all CC0 1.0:
 | `fetch.py` | Downloads the needed recordings (640 MB) into `raw/`, from the file lists of both repositories in `lists/` |
 | `index.py` | Measures the pitch, start and loudness of each recording into `index.json` |
 | `rooms.py` | The music of the other rooms, two pieces each: `MUSIC=/m:/more python rooms.py hoard-1 /m/out`. They need more recordings of the same two libraries, `python fetch.py rooms` and `python index.py /more` in a folder of their own |
+| `rooms2.py`, `rooms3.py`, `rooms4.py` | The other rooms, in the same way: manor, library, grove, winterhold; foundry, icehall, skytemple, desert; sunken, blackspire, sanctum. The title of each piece stands under its name |
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |

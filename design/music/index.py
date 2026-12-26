@@ -30,7 +30,7 @@ if __name__=='__main__':
             a,sr=load(os.path.join(d,f)); x=a.mean(1); e=np.abs(x); pk=float(e.max())
             on=int(np.argmax(e>pk*.06)); r=dict(sr=sr,sec=round(len(x)/sr,2),peak=round(pk,3),on=round(on/sr,3),ch=a.shape[1])
             body=x[on:on+sr]; r['rms']=round(float(np.sqrt((body**2).mean())),4)
-            m=re.search(r'_([A-G]#?)(\d)(?=_|\.)',f)
+            m=re.search(r'(?:^|_)([A-G]#?)(\d)(?=_|\.)',f)
             if m:
                 g=S[m[1][0]]+('#' in m[1])+12*(int(m[2])+1); s,mm,c=pitch(x[on:],sr,g); r.update(name=g,midi=mm,cents=c)
             out[os.path.join(d,f)[len(base)+5:]]=r

@@ -97,6 +97,51 @@ class Room(Score):
     def ring_out(self, bar, notes, vel, who='harp', roll=.09):
         self.strum(who, bar * self.size, notes, vel, long=14, roll=roll)
 
+    def answer(self, who, bar, harmony, line, vel, lo, hi):
+        """A second singer: long notes of the chord that the tune leaves free, by the smallest step."""
+        rows, was = [], (lo + hi) / 2
+        for b, row in enumerate(harmony):
+            part = self.size / len(row)
+            groups = [[0, 1]]
+            for h in range(1, len(row)):
+                if row[h] == row[h - 1] and (len(row) > 2 or b % 2):
+                    groups[-1][1] += 1
+                else:
+                    groups.append([h, h + 1])
+            new = []
+            for a, z in groups:
+                taken = {m % 12 for at, m, long in line[b] if m is not None and at < z * part and at + long > a * part}
+                notes = row[a][1]
+                free = [n for n in notes if n not in taken] or notes
+                m = min((x for x in range(lo, hi + 1) if x % 12 in free), key=lambda x: (abs(x - was) + (1.5 if x == was else 0), x))
+                was = m
+                new.append((a * part, m, (z - a) * part))
+            rows.append(new)
+        self.sing(who, bar, rows, vel)
+
+    def play(self, bar, harmony, *leads, bed=None, figure=(), bass=None, hits=(), answer=None):
+        """One part of a piece. leads: (who, line, vel, octaves up); figure: dicts for `broken`; returns the next bar."""
+        for who, line, vel, up in leads:
+            self.sing(who, bar, line, vel, up=12 * up)
+        if answer:
+            who, vel, lo, hi = answer
+            self.answer(who, bar, harmony, leads[0][1], vel, lo, hi)
+        if bed:
+            self.bed(bar, harmony, *bed)
+        for f in figure:
+            self.broken(bar, harmony, **f)
+        if bass:
+            self.bass(bar, harmony, bass[0], beats=bass[1])
+        for vel, *places in hits:
+            self.hits(bar, len(harmony), vel, *places)
+        return bar + len(harmony)
+
+
+def run(pieces):
+    name, folder = sys.argv[1:3]
+    score, length, made = pieces[name](folder)
+    report(name, score, length, *made)
+
 
 # ---------------------------------------------------------------- graveyard: B minor, in three
 GA = '''f#4:4 b4:2 | d5:3 c#5 b4:2 | c#5:4 a4:2 | f#4:6 | g4:4 b4:2 | e5:3 d5 b4:2 | d5:2 b4:2 a#4:2 | b4:6'''
@@ -530,6 +575,4 @@ def hoard2(out):
 ROOMS = {'graveyard-1': graveyard1, 'graveyard-2': graveyard2, 'lavahall-1': lavahall1, 'lavahall-2': lavahall2, 'hoard-1': hoard1, 'hoard-2': hoard2}
 
 if __name__ == '__main__':
-    name, folder = sys.argv[1:3]
-    score, length, made = ROOMS[name](folder)
-    report(name, score, length, *made)
+    run(ROOMS)

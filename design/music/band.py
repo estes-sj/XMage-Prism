@@ -151,6 +151,16 @@ GUESTS = dict(
     violins=lambda: Voice(S + 'Violin Section/susVib', ('_v1',), ('_v2', '_v1'), skip=.15, attack=.12, release=.35),
     organ=lambda: Voice(RE + 'Pipe Organ/Quiet', skip=.03, attack=.12, release=.6),
     clarinet=lambda: Voice(WW + 'Clarinet/susLong', ('_v1_',), ('_v2_',), skip=.06, attack=.06, release=.2),
+    oboe=lambda: Voice(WW + 'Oboe/Vib', ('_v1_',), ('_v3_',), skip=.04, attack=.05, release=.18),
+    harpsi=lambda: Voice(CH + 'Zithers/Harpsichord, English/Sustains/Normal', release=.25),
+    piano=lambda: Voice(CH + 'Zithers/Grand Piano, Kawai - Legacy/Sustains', ('_v1_',), ('_v2_',), release=.5),
+    zither=lambda: Voice(CH + 'Zithers/Dan Tranh/Normal', ('_mf_',), ('_f_', '_mf_'), release=.5),
+    vibes=lambda: Voice(ID + 'Vibraphone/Soft Mallets', ('_v1_',), attack=.006, release=.9),
+    bowed=lambda: Voice(ID + 'Vibraphone/Bowed', attack=.5, release=1.2),
+    glass=lambda: Voice('VCSL/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow', skip=.4, attack=.6, release=1.),
+    marimba=lambda: Voice(ID + 'Marimba', ('soft',), ('med',), attack=.004, release=.5),
+    glock=lambda: Voice(ID + 'Glockenspiel', ('soft',), attack=.006, release=1.),
+    brake=lambda: Hit(ID + 'Brake Drum', 'YarnM_v1', 'Susp_v1'),
     giant=lambda: Hit(GI + 'hand', 'hit_p_', 'hit_mp_'),
     mallet=lambda: Hit(GI + 'mallet', 'hit_pp', 'hit_mf'),
     boom=lambda: Hit(MB + 'Bass Drum 2', 'hit_pp', 'hit_mp'),
@@ -159,13 +169,15 @@ GUESTS = dict(
     gong=lambda: Hit(ID + 'Gong 1', 'gong_p', 'gong_2_mp'),
     glint=lambda: Hit(ID + 'Finger Cymbals', 'Fing_Cymb'),
 )
-UNPITCHED = {'frame', 'tap', 'rim', 'drum', 'tamb', 'clap', 'giant', 'mallet', 'boom', 'roll', 'anvil', 'gong', 'glint'}
+UNPITCHED = {'frame', 'tap', 'rim', 'drum', 'tamb', 'clap', 'giant', 'mallet', 'boom', 'roll', 'anvil', 'gong', 'glint', 'brake'}
 
 # where each one sits: left to right, how loud, how much of the hall
 STAGE = dict(
     lead=(-.08, 1.15, .24), lute=(-.38, .56, .24), gut=(.4, .5, .24), harp=(.34, .8, .34), fiddle=(-.22, 1.22, .34), bow=(-.34, .62, .3),
     recorder=(.24, .96, .36), tenor=(.16, .95, .4), flute=(.42, .72, .42), cello=(.22, .8, .42),
     viola=(-.34, .46, .48), bass=(.04, .82, .16), deep=(.06, .6, .3), frame=(-.06, 1.5, .28), tap=(-.24, .85, .28),
+    oboe=(.12, 1., .45), harpsi=(.24, .76, .35), piano=(.12, .95, .35), zither=(-.2, .9, .35), vibes=(.3, .62, .55), bowed=(-.35, .6, .7), glass=(.4, .9, .8),
+    marimba=(-.25, .68, .5), glock=(.4, .8, .8), brake=(-.35, 1.1, .6),
     violins=(-.42, .7, .5), organ=(.1, .5, .7), clarinet=(.2, 1., .45),
     horn=(-.3, 1.3, .6), bone=(.26, 1.35, .5), tuba=(.1, 1.1, .4), bassoon=(-.06, 1.4, .45), trem=(.2, .6, .5), pizz=(.14, 1.7, .4),
     chime=(.36, 1.5, .7), giant=(-.12, 2.2, .4), mallet=(0, 2.1, .45), boom=(.05, 1.3, .45), roll=(0, .9, .5), anvil=(.55, 2.2, 1.3), gong=(-.4, .8, .9),
@@ -210,6 +222,8 @@ EQ = dict(
     bass=lambda f: under(f, 38) + bell(f, 90, 1.5, .6) + bell(f, 900, 2, .8),
     frame=lambda f: under(f, 45) + bell(f, 85, 2, .6) + bell(f, 350, -3, .7),
     drum=lambda f: under(f, 35) + bell(f, 300, -4, .8),
+    oboe=lambda f: under(f, 200) + bell(f, 3000, -4, .9), harpsi=lambda f: under(f, 70) + bell(f, 5000, -7, 1.3), piano=lambda f: under(f, 45) + bell(f, 3500, -2, 1), zither=lambda f: under(f, 80) + bell(f, 4000, -4, 1),
+    glock=lambda f: bell(f, 6000, -5, 1), brake=lambda f: under(f, 90) + bell(f, 5000, -8, 1.3),
     violins=lambda f: under(f, 170) + bell(f, 3200, -4, 1), organ=lambda f: under(f, 60) + bell(f, 3000, -4, 1.2), clarinet=lambda f: under(f, 120) + bell(f, 2500, -2, .8),
     horn=lambda f: under(f, 70) + bell(f, 2500, -4, 1), bone=lambda f: under(f, 60) + bell(f, 2500, -5, 1), tuba=lambda f: under(f, 40) + bell(f, 250, -2, .7),
     bassoon=lambda f: under(f, 60) + bell(f, 3000, -3, .8), trem=lambda f: under(f, 60) + bell(f, 3500, -5, 1.2), anvil=lambda f: under(f, 500) + bell(f, 5000, -8, 1.2),
