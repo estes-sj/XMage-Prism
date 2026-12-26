@@ -51,6 +51,26 @@ test('switch to the 3D table, play a land from the scene hand, read a card, swit
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 })
 
+test('while paying, the untapped land of a pile lies on top of the tapped ones, also when the pointer comes over those', async ({ page }) => {
+  await open(page)
+  type Store = { getState: () => any; setState: (s: object) => void }
+  const [free, spent] = await page.evaluate(() => {
+    const S = (globalThis as unknown as { __xmageStore: Store }).__xmageStore
+    const { game } = S.getState()
+    const forests = game.state.players.find((p: any) => p.you).battlefield.filter((c: any) => c.name === 'Forest')
+    const [first, ...rest] = forests.map((c: any) => c.id) as string[]
+    const players = game.state.players.map((p: any) => (!p.you ? p : { ...p, battlefield: p.battlefield.map((c: any) => (c.name === 'Forest' ? { ...c, playable: c.id === first, permanent: { ...c.permanent, tapped: c.id !== first } } : { ...c, playable: false })) }))
+    S.setState({ game: { ...game, state: { ...game.state, players }, prompt: { type: 'GAME_PLAY_MANA', event: { message: 'Pay {G}' } } } })
+    return [first, rest.at(-1)!]
+  })
+  await page.waitForTimeout(1500)
+  const [a, b] = [await at(page, spent), await at(page, free)]
+  await page.mouse.move(a.x + (a.x - b.x), a.y + (a.y - b.y))
+  await page.mouse.move(b.x, b.y, { steps: 6 })
+  await expect(page.getByTestId('inspector')).toContainText('Forest')
+  await expect(page.getByTestId('inspector')).not.toContainText('Tapped')
+})
+
 test('aim Lightning Bolt at the opponent through their life plate', async ({ page }) => {
   await open(page)
   const bolt = (await page.locator('.hand .card-tile[data-name="Lightning Bolt"].hl-playable').first().getAttribute('data-card-id'))!

@@ -52,6 +52,7 @@ export const CHANGES: Version[] = [
       fix('On a tablet the buttons over the table are no longer cut off at the top'),
       fix('In Settings the percent of each volume stands beside its slider again'),
       fix('On the 3D table, the camera no longer gets stuck when a card you hold goes away or the browser takes a touch back'),
+      fix('On the 3D table, an untapped land no longer hides under the tapped ones of its pile while you pay'),
       feature('A top card played revealed (Oracle of Mul Daya, Courser of Kruphix) lies face up on the library, and you play it from there'),
     ],
   },

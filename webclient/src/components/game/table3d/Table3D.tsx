@@ -334,8 +334,8 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
   const lies = fine && tilt === 0
   // a card that arrives drops onto its place from above, coming from its owner's edge where the hand is
   const place = useGlide({ x, y: leaving && !fine ? -0.5 : y + (lies ? THICK : 0) + (leaving ? 0.08 : 0), z, turn: flip + (tapped ? -Math.PI / 2 : 0) }, glide, leaving ? { y } : (from ?? { y: y + 1.6, z: z + 1.4 }))
-  // the card under the pointer lifts a little
-  const lift = useLift(useHover((s) => s.cardId === card.id && !leaving))
+  // the card under the pointer lifts a little; one that cannot be clicked stays below those of its pile that can (0.06, see Seat)
+  const lift = useLift(useHover((s) => s.cardId === card.id && !leaving), uuid || pointer ? undefined : 0.04)
   const shadow = useRef<MeshBasicMaterial>(null)
   // a lunge or hop the page effects asked for, in the seat's frame so a tapped card still lunges forwards
   const nudged = useNudge((s) => s.at[card.id])
@@ -598,6 +598,8 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         placedAt.set(card.id, at)
         placed.push([card.id, at.x, at.z])
         const i = cardInteraction(prompt, card, mine, step)
+        // what can be clicked lies on top of its pile, as on the flat board: an untapped land would hide under a tapped one
+        if (i?.highlight && i.highlight !== 'weak' && !lane) at.y += 0.06
         const badges = !covered.has(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
         const props = { card, sleeve: look.sleeve, flip, ...at, badges, aside: !!fight && !lane, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
