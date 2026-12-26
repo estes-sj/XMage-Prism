@@ -42,6 +42,50 @@ export function standing(place: ArrayLike<number>, { lo, size }: Pick<Head, 'lo'
   return [...spots].map((n) => [Math.floor(n / 100) / 5, (n % 100) / 5 - 8])
 }
 
+/**
+ * For each point the middle of the thing it belongs to, and whether that thing goes as a whole when it stands between the
+ * camera and the table: whatever hangs together, rises over the cards and is no larger than a statue.
+ */
+export function piecesOf(place: ArrayLike<number>, index: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): Uint16Array {
+  const n = place.length / 3
+  const up = new Uint32Array(n)
+  const root = (i: number) => {
+    while (up[i] !== i) i = up[i] = up[up[i]]
+    return i
+  }
+  // points at the same place are one point, whatever part of the picture they carry
+  const seen = new Map<number, number>()
+  for (let i = 0; i < n; i++) {
+    const key = place[i * 3] + place[i * 3 + 1] * 65536 + place[i * 3 + 2] * 4294967296
+    const first = seen.get(key)
+    if (first === undefined) seen.set(key, i)
+    up[i] = first ?? i
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const a = root(index[i])
+    up[root(index[i + 1])] = a
+    up[root(index[i + 2])] = a
+  }
+  const box = new Map<number, number[]>()
+  for (let i = 0; i < n; i++) {
+    const r = root(i)
+    const b = box.get(r) ?? [65535, 65535, 65535, 0, 0, 0]
+    if (!box.has(r)) box.set(r, b)
+    for (let k = 0; k < 3; k++) {
+      b[k] = Math.min(b[k], place[i * 3 + k])
+      b[k + 3] = Math.max(b[k + 3], place[i * 3 + k])
+    }
+  }
+  const out = new Uint16Array(n * 4)
+  for (let i = 0; i < n; i++) {
+    const b = box.get(root(i))!
+    const small = [0, 1, 2].every((k) => ((b[k + 3] - b[k]) / 65535) * size[k] < 4)
+    const rises = lo[1] + (b[4] / 65535) * size[1] > 0.4
+    out.set([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, small && rises ? 65535 : 0], i * 4)
+  }
+  return out
+}
+
 /** The smallest room, and the line its back seats end at, in which nothing stands on a table of this size. */
 export function fitRoom(spots: [number, number][], wide: number, deep: number, clear: { w: number; h: number; back: number }): { k: number; back: number } {
   const least = Math.max(wide / clear.w, deep / clear.h)
@@ -77,6 +121,7 @@ export function useSolid(arena: string): SolidData | null {
       const mesh = new BufferGeometry()
       mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
       mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
+      mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
       swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
       mesh.setIndex(new BufferAttribute(read.index, 1))
       room = { head: read.head, mesh, steady, moving }
@@ -181,8 +226,9 @@ export function markQuads(marks: SolidMark[]) {
 
 // what is much nearer to the camera than the table would only hide it, so it is left out, with a grainy edge
 // (the floor never does)
-const CLEAR_VIEW = 'if (at.y > .6 && far < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
-const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 swayA, swayB; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far;
+// a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
+const CLEAR_VIEW = 'if ((whole > -.5 || at.y > .6) && (whole > -.5 ? whole : far) < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
+export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[6], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 float h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h3(i), h3(i + vec2(1, 0)), f.x), mix(h3(i + vec2(0, 1)), h3(i + 1.), f.x), f.y); }
 // the bard leans and nods to his tune, one hand on the strings and one along the neck: seat, head, both hands, the rose, and a point before it
@@ -208,13 +254,15 @@ void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoo
 void cheer() { vec2 p = vec2(at.x, -at.z + .6); if (at.y < 1.44) return; float q = 3., a = 0.; for (int i = 0; i < 3; i++) { a = atan(p.y / (7.7 + q), p.x / (9.4 + q)); vec2 d = vec2(cos(a), sin(a)); q = dot(p, d) - 9.4 * d.x * d.x - 7.7 * d.y * d.y; }
   float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
   float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .3 * omen.x * (.35 + w)); }
-void main() { at = was = lo + position * size; if (crowd > .5) cheer();
-  if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); } // cloth, weeds, what comes over a rail if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
+void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; if (crowd > .5) cheer();
+  if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); }
+  // above: cloth, weeds, what comes over a rail
+  if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
   // a kerb, a rug or a wave in the ground under the seats is pressed flat, or it would cover the cards: half the table's width and its back;
   // and so is the ground from there to where the mirror image begins, over which a low camera looks
   if (was.y > .07 && was.y < (was.z > table.z ? 1.3 : .6) && was.z > table.y) at.y = mix(.07, was.y, smoothstep(table.x, table.x + 1.5, abs(was.x)));
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
-const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
+const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[6];
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
   vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k);

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fitRoom, markQuads, readRoom, standing, swayOf } from './solid'
+import { fitRoom, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf } from './solid'
 
 test('a room file gives back its places and corners, and a page in its place is no room', () => {
   const head = { verts: 3, tris: 1, lo: [0, 0, 0], size: [1, 1, 1], front: 7.4, marks: [] }
@@ -47,4 +47,21 @@ test('a banner moves at its lower edge, not where it hangs, and the wall beside 
   expect([far(0), far(2)]).toEqual([0, 0])
   expect(far(1)).toBeCloseTo(0.13)
   expect(swayOf([], [0, 0, 0], [0, 0, 0], [1, 1, 1])).toBeNull()
+})
+
+test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
+  const main = ROOM_V.replace(/\/\/.*/g, '').split('void main()')[1]
+  for (const f of ['cheer()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
+})
+
+test('a jar before the camera goes as a whole, a wall and a rug do not', () => {
+  const [lo, size] = [[0, 0, 0], [65.535, 65.535, 65.535]] as [[number, number, number], [number, number, number]]
+  // a thousand to one: a jar in two parts that share an edge under different numbers, a wall 20 long, a rug on the floor
+  const jar = [0, 0, 0, 1000, 0, 0, 0, 1000, 0, 1000, 0, 0, 0, 1000, 0, 1000, 1000, 0]
+  const wall = [5000, 0, 0, 25000, 0, 0, 5000, 3000, 0]
+  const rug = [0, 100, 9000, 1000, 100, 9000, 0, 100, 10000]
+  const out = piecesOf([...jar, ...wall, ...rug], Array.from({ length: 12 }, (_, i) => i), { lo, size })
+  expect([...out.slice(0, 4)]).toEqual([500, 500, 0, 65535])
+  expect([...out.slice(20, 24)]).toEqual([500, 500, 0, 65535])
+  expect([out[27], out[39]]).toEqual([0, 0])
 })
