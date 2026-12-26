@@ -1,6 +1,7 @@
 """A garden before a shrine at night: a red gate, cherry trees in bloom, a pond with carp under an arched bridge, a tea house with paper walls."""
 import random
 from kit import *
+import kit
 from mathutils import noise
 reset()
 world((0.045, 0.06, 0.13), 0.75)
@@ -11,6 +12,7 @@ red, black, gold = plain((0.42, 0.03, 0.015), 0.32), plain((0.012, 0.011, 0.014)
 rope, bark = plain((0.6, 0.5, 0.33), 0.9), tex('japanese_cedar_bark', 0.8, (0.3, 0.22, 0.2), rough=0.9)
 WARM, MOON = (1, 0.58, 0.24), (0.5, 0.66, 1)
 B = 5.7
+kit.BACK = 26
 petals = {}
 
 
@@ -23,8 +25,8 @@ def leaf(at, size, m, q):
 box((0, 4, -0.5), (60, 44, 0.42), gravel, bevel=0)
 # ---- behind the garden: dark hills in mist, and the moon over them
 box((0, 34, -2), (130, 0.2, 60), sky([(0.38, (0.004, 0.008, 0.03)), (0.55, (0.012, 0.022, 0.07)), (0.7, (0.05, 0.06, 0.14)), (0.84, (0.16, 0.14, 0.26))], 0.08, 0.7, (1, 1, 2.6), ('Z', 10, 0, (0.07, 0.09, 0.17))), bevel=0)
-stars(240, lambda: (r.uniform(-38, 38), 33.6, r.uniform(8, 34)), r, 0.05); moon((-9, 33.5, 12), 3.4)
-for d, c, h0 in ((30, (0.035, 0.05, 0.1), 5.5), (24, (0.02, 0.032, 0.065), 3.6), (18, (0.01, 0.018, 0.034), 2.0)):
+stars(240, lambda: (r.uniform(-38, 38), 33.6, r.uniform(8, 34)), r, 0.05); moon((9.2, 25.6, 9.6), 1.55)
+for d, c, h0 in ((25, (0.05, 0.07, 0.135), 6.4), (21.5, (0.028, 0.043, 0.088), 4.4), (18, (0.013, 0.023, 0.044), 2.6)):
     n = 90; top = [(-45 + i, d, h0 * (0.6 + 0.9 * noise.noise((i * 0.09, d, 0)) + 0.25 * noise.noise((i * 0.31, d, 4)))) for i in range(n + 1)]
     g = bpy.data.meshes.new('hill'); g.from_pydata([(x, y, -1) for x, y, _ in top] + top, [], [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]); g.materials.append(plain((0, 0, 0), 1, glow=c, k=1.0)); bpy.context.scene.collection.objects.link(bpy.data.objects.new('hill', g))
 # ---- the stage of cedar where the table lies, edged with black lacquer, and its ring of waves
@@ -71,10 +73,27 @@ def beam(x0, x1, y, z, d, h, mat, lift, lean=0.0, n=24):
 for i in range(3):
     box((0, B + 0.55 + i * 0.4, -0.1 + i * 0.16), (6.4 - i * 0.5, 1.6 - i * 0.2, 0.16), stone, bevel=0.04)
 for k in (-1, 1):
-    tube((k * 2.35, B + 0.3, 0), 0.42, 0.34, black, top=0.36); tube((k * 2.35, B + 0.3, 0.3), 0.25, 3.6, red, top=0.21, rot=(0, -k * 0.035, 0))
+    tube((k * 2.35, B + 0.3, 0), 0.42, 0.34, black, top=0.36); tube((k * 2.35, B + 0.3, 2.08), 0.25, 3.6, red, top=0.21, rot=(0, -k * 0.035, 0))
+    ring((k * 2.4, B + 0.3, 0.36), 0.262, 0.03, gold); ring((k * 2.31, B + 0.3, 3.5), 0.225, 0.028, gold); box((k * 2.29, B + 0.3, 3.76), (0.62, 0.5, 0.08), black, bevel=0.02)
+    for s in (-1, 1):  # wedges hold the lower beam
+        box((k * 2.33 + s * 0.3, B + 0.3, 2.68), (0.14, 0.16, 0.36), black, bevel=0.02)
+    box((k * 2.98, B + 0.3, 2.69), (0.05, 0.28, 0.34), gold, bevel=0.01)
 beam(-2.95, 2.95, B + 0.3, 2.72, 0.24, 0.28, red, 0.0); beam(-3.5, 3.5, B + 0.3, 3.55, 0.4, 0.26, red, 0.16, 0.1); beam(-3.75, 3.75, B + 0.3, 3.83, 0.56, 0.16, black, 0.2, 0.16)
 box((0, B + 0.26, 3.0), (0.56, 0.12, 0.56), black, bevel=0.02); box((0, B + 0.19, 3.06), (0.4, 0.02, 0.43), gold, bevel=0.01)
-pipe(smooth([(-2.3, B + 0.1, 2.6), (-1.1, B + 0.05, 2.28), (0, B + 0.03, 2.16), (1.1, B + 0.05, 2.28), (2.3, B + 0.1, 2.6)]), 0.09, rope)
+for q in range(5):  # a blossom on its board
+    a = q * 1.2566 + 1.571; ball((0.09 * math.cos(a), B + 0.175, 3.27 + 0.09 * math.sin(a)), 0.05, red, 1.0)
+ball((0, B + 0.165, 3.27), 0.035, black)
+hang = smooth([(-2.33, B - 0.0, 2.56), (-1.1, B + 0.02, 2.3), (0, B + 0.02, 2.2), (1.1, B + 0.02, 2.3), (2.33, B - 0.0, 2.56)], 40)
+for s in range(3):  # three strands laid around each other, thickest in the middle
+    pipe([(x, y + 0.075 * w * math.cos(i * 0.21 + s * 2.094), z + 0.075 * w * math.sin(i * 0.21 + s * 2.094)) for i, (x, y, z) in enumerate(hang) for w in (0.55 + 0.45 * math.cos(x / 2.33 * 1.45),)], 0.072, rope)
+for k in (-1, 1):
+    for i in range(4):
+        ring((k * 2.335, B + 0.3, 2.44 + 0.075 * i), 0.275, 0.042, rope)
+for x in (-1.0, 0.0, 1.0):  # tassels of straw
+    z = 2.2 + 0.07 * x * x
+    tube((x, B + 0.02, z - 0.14), 0.05, 0.1, red); tube((x, B + 0.02, z - 0.56), 0.13, 0.44, rope, top=0.045, n=18)
+    for i in range(12):
+        a = i * 0.5236; pipe([(x + 0.05 * math.cos(a), B + 0.02 + 0.05 * math.sin(a), z - 0.16), (x + 0.142 * math.cos(a), B + 0.02 + 0.142 * math.sin(a), z - 0.6)], 0.012, rope)
 for x in (-1.5, -0.5, 0.5, 1.5):
     z = 2.18 + 0.09 * x * x
     for i in range(4):
@@ -82,6 +101,112 @@ for x in (-1.5, -0.5, 0.5, 1.5):
     mark('sway', (x - 0.2, B, z), (x + 0.2, B, z), (x + 0.2, B, z - 0.8), (x - 0.2, B, z - 0.8), speed=1.1)
 for k in (-1, 1):  # two stone cats keep the gate
     box((k * 3.55, B - 0.35, 0), (0.95, 0.95, 0.6), stone, bevel=0.05); model('concrete_cat_statue', (k * 3.55, B - 0.35, 0.6), -k * 0.45, height=1.15, tint=(0.8, 0.82, 0.86))
+
+
+# ---- behind the gate: a path of slabs, lanterns beside it, and the main hall with its doors lit
+def roof(x, y, z, w, d, h, ridge, lift, mat, ribs=0):
+    """four slopes that swing up to their corners; `ribs` rows of round tiles run down them"""
+    rim = [(-1 + 2 * i / 24, -1) for i in range(24)] + [(1, -1 + 2 * i / 12) for i in range(12)] + [(1 - 2 * i / 24, 1) for i in range(24)] + [(-1, 1 - 2 * i / 12) for i in range(12)]
+    def spot(u, v, t, up=0.0):
+        s = 1 - t; corner = (abs(u) * abs(v)) ** 5
+        return (x + (u * w * s + max(-ridge, min(ridge, u * w)) * t), y + v * d * s, z + h * (0.35 * t + 0.65 * t ** 2.2) + lift * corner * s ** 2 + up)
+    rows = [[spot(u, v, t / 8) for u, v in rim] for t in range(9)]
+    n = len(rim); g = bpy.data.meshes.new('roof'); g.from_pydata([p for q in rows for p in q], [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(8) for i in range(n)]); g.materials.append(mat)
+    o = bpy.data.objects.new('roof', g); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = 0.13; m.offset = -1
+    pipe([spot(u, v, 0, 0.02) for u, v in rim + rim[:1]], 0.05, gold)
+    for i in range(ribs):
+        u = -1 + 2 * (i + 0.5) / ribs; pipe([spot(u, -1, t / 8, 0.03) for t in range(9)], 0.045, mat)
+    for i in range(ribs // 2 if ribs else 0):
+        for k in (-1, 1):
+            pipe([spot(k, -1 + 4 * (i + 0.5) / ribs, t / 8, 0.03) for t in range(9)], 0.045, mat)
+    for u in (-1, 1):
+        for v in (-1, 1):
+            pipe([spot(u, v, t / 8, 0.06) for t in range(9)], 0.09 if ribs else 0.05, black)
+    if ribs:
+        box((x, y, z + h - 0.03), (2 * ridge + 0.5, 0.26, 0.3), black, bevel=0.04)
+        for k in (-1, 1):  # horns of gold at both ends
+            pipe(smooth([(x + k * (ridge + 0.2), y, z + h + 0.1), (x + k * (ridge + 0.38), y, z + h + 0.42), (x + k * (ridge + 0.22), y, z + h + 0.72)], 6), 0.07, gold)
+
+
+tiles, lacquer = plain((0.085, 0.125, 0.185), 0.4), plain((0.045, 0.02, 0.012), 0.45)
+glow = plain((0.5, 0.36, 0.2), 0.9, glow=(1, 0.58, 0.24), k=1.15)
+for i in range(8):
+    for j in (-1, 0, 1):
+        box((j * 0.92 + r.uniform(-0.03, 0.03), 7.45 + i * 0.52, 0.02), (0.86, 0.47, 0.22 + r.uniform(-0.015, 0.015)), stone, turn=r.uniform(-0.02, 0.02), bevel=0.03)
+H = 14.2
+box((0, H, -0.1), (9.0, 4.6, 0.85), stone, bevel=0.05); box((0, H, 0.75), (8.6, 4.2, 0.12), stage, bevel=0.02)
+for i in range(4):
+    box((0, H - 2.2 - 0.3 * (3 - i), -0.1), (3.4, 0.32, 0.22 * (i + 1)), stone, bevel=0.03)
+for i, x in enumerate((-4.0, -2.4, -1.15, 1.15, 2.4, 4.0)):
+    tube((x, H - 1.9, 0.87), 0.15, 2.6, wood, n=24); tube((x, H - 1.9, 0.87), 0.19, 0.14, black, n=24); box((x, H - 1.9, 3.3), (0.62, 0.34, 0.12), gold if abs(x) < 2 else lacquer, bevel=0.02); box((x, H - 1.9, 3.42), (0.95, 0.4, 0.12), lacquer, bevel=0.02)
+box((0, H - 1.9, 3.08), (8.5, 0.16, 0.2), wood, bevel=0.02); box((0, H - 1.9, 3.54), (9.0, 0.26, 0.2), lacquer, bevel=0.02)
+box((0, H - 1.1, 0.87), (8.2, 0.06, 2.7), glow, bevel=0)  # paper doors, light behind them
+for i in range(9):
+    box((-4.0 + i, H - 1.16, 0.87), (0.13, 0.1, 2.7), lacquer, bevel=0.01)
+for i in range(8):
+    x = -3.5 + i; box((x, H - 1.15, 0.87), (0.9, 0.06, 0.6), lacquer, bevel=0)
+    for d in (-0.22, 0, 0.22):
+        box((x + d, H - 1.15, 1.45), (0.025, 0.03, 2.1), wood, bevel=0)
+    for j in range(6):
+        box((x, H - 1.15, 1.7 + j * 0.3), (0.9, 0.03, 0.022), wood, bevel=0)
+for k in (-1, 1):  # a railing with gold caps on both sides of the steps
+    for z in (1.15, 1.42):
+        pipe([(k * 1.75, H - 2.0, z), (k * 4.25, H - 2.0, z), (k * 4.25, H + 1.5, z)], 0.035, red)
+    for x in (1.75, 2.6, 3.4, 4.25):
+        tube((k * x, H - 2.0, 0.87), 0.055, 0.66, red, n=14); ball((k * x, H - 2.0, 1.57), 0.075, gold, 1.25)
+    ball((k * 1.78, H - 2.25, 2.62), 0.27, plain((0.5, 0.1, 0.04), 0.7, glow=(1, 0.3, 0.1), k=0.6), 1.25, 'live'); tube((k * 1.78, H - 2.25, 2.94), 0.13, 0.06, black); tube((k * 1.78, H - 2.25, 2.24), 0.13, 0.06, black); pipe([(k * 1.78, H - 2.25, 3.0), (k * 1.78, H - 2.25, 3.4)], 0.012, black)
+    lamp((k * 1.78, H - 2.6, 2.4), 26, WARM, 'live', 0.25); lamp((k * 3.4, H - 2.7, 1.2), 22, WARM, 'steady', 0.5)
+# the box for coins, and the bell with its rope
+box((0, H - 1.95, 0.87), (1.1, 0.5, 0.5), wood, bevel=0.03); [box((-0.42 + i * 0.14, H - 1.95, 1.36), (0.05, 0.46, 0.04), wood, bevel=0.005) for i in range(7)]
+ball((0, H - 2.2, 2.92), 0.2, gold, 0.95); ring((0, H - 2.2, 2.9), 0.2, 0.02, gold); pipe([(0, H - 2.2, 2.75), (0.02, H - 2.22, 1.6)], 0.05, plain((0.5, 0.04, 0.03), 0.8)); pipe([(0.035, H - 2.24, 2.75), (0.055, H - 2.26, 1.6)], 0.03, plain((0.75, 0.72, 0.66), 0.8))
+roof(0, H, 3.55, 5.6, 3.3, 2.5, 2.6, 0.5, tiles, 34); box((0, H, 3.4), (8.6, 4.0, 0.2), black, bevel=0)
+# a small gable over the steps
+roof(0, H - 2.6, 3.5, 2.1, 1.05, 0.95, 0.9, 0.24, tiles, 14)
+
+
+def pagoda(x, y, k):
+    """five floors, each smaller than the one below, under a spire of rings"""
+    with placed((x, y, -0.2), (0, 0, 0.2), k):
+        z = 0.0; lit = plain((0.3, 0.16, 0.06), 0.9, glow=(1, 0.55, 0.22), k=0.9)
+        for i in range(5):
+            w = 1.5 - 0.2 * i; box((0, 0, z), (2 * w, 2 * w, 1.15), lacquer, bevel=0); [box((q * w * 0.62, -w - 0.01, z + 0.25), (w * 0.42, 0.03, 0.62), lit, bevel=0) for q in (-1, 0, 1)]
+            [box((q * w, -w, z), (0.1, 0.1, 1.15), black, bevel=0) for q in (-1, -0.33, 0.33, 1)]
+            roof(0, 0, z + 1.1, w + 0.85, w + 0.85, 0.62, 0.12, 0.26, tiles); z += 1.45
+        tube((0, 0, z), 0.07, 1.9, gold, n=12); [ring((0, 0, z + 0.4 + 0.17 * i), 0.2 - 0.016 * i, 0.025, gold) for i in range(8)]
+
+
+pagoda(-9.6, 16.5, 0.95)
+
+
+def cedar(x, y, h, seed):
+    """a tall dark tree, its boughs in drooping layers"""
+    q = random.Random(seed); tube((x, y, -0.2), 0.05 * h, h * 0.95, bark, top=0.03, n=12); m = plain((0.012, 0.04 + 0.012 * q.random(), 0.026), 0.95)
+    for i in range(11):
+        u = i / 10; w = h * (0.23 - 0.19 * u); z = h * (0.2 + 0.78 * u); n = 13; v = [(x, y, z + w * 0.75)]
+        for j in range(2 * n):
+            a = math.pi * j / n + i; s = w * (1.12 if j % 2 else 0.68) * q.uniform(0.85, 1.12); v.append((x + s * math.cos(a), y + s * math.sin(a), z - (0.16 * w if j % 2 else -0.02) + q.uniform(-0.04, 0.04)))
+        g = bpy.data.meshes.new('bough'); g.from_pydata(v, [], [(0, 1 + j, 1 + (j + 1) % (2 * n)) for j in range(2 * n)]); g.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('bough', g))
+
+
+for i, (x, y, h) in enumerate(((-6.6, 12.2, 7.4), (-8.6, 10.4, 6.0), (6.9, 12.6, 7.9), (9.4, 11.2, 6.6), (-11.8, 12.5, 7.2), (12.4, 13.5, 8.2), (-5.4, 16.0, 6.6), (5.6, 16.4, 7.0), (10.0, 16.8, 7.6), (-13.6, 16.0, 8.4), (15.0, 17.0, 8.0))):
+    cedar(x, y, h, i)
+# ---- wooden tablets with wishes on a rack, and a basin of stone with a bamboo spout
+with placed((-4.95, 5.55, -0.1), (0, 0, 0.35)):
+    for x in (-0.75, 0.75):
+        box((x, 0, 0), (0.09, 0.09, 1.65), wood, bevel=0.01)
+    for z in (0.62, 1.02, 1.42):
+        box((0, 0, z), (1.6, 0.05, 0.06), wood, bevel=0.01)
+    for k in (-1, 1):
+        box((0, k * 0.17, 1.66), (1.95, 0.4, 0.05), tiles, tilt=(-k * 0.5, 0), bevel=0.01)
+    for z in (0.62, 1.02, 1.42):
+        for i in range(6):
+            x = -0.6 + i * 0.24 + r.uniform(-0.02, 0.02); q = 0.1; a = r.uniform(-0.12, 0.12)
+            with placed((x, -0.05, z - 0.04), (0, a, 0)):
+                plate([(-q, -0.2), (q, -0.2), (q, -0.06), (0, 0.0), (-q, -0.06)], 0.015, plain((0.6, 0.42, 0.24), 0.8)); [box((0, -0.022, -0.17 + 0.045 * j), (0.12 - 0.02 * j, 0.004, 0.01), black if j else red, bevel=0) for j in range(3)]
+with placed((4.95, 5.6, -0.1), (0, 0, -0.3)):
+    tube((0, 0, 0), 0.52, 0.55, stone, top=0.58, n=10, bevel=0.04); tube((0, 0, 0.552), 0.44, 0.012, plain((0.02, 0.07, 0.09), 0.04), n=28); bamboo = plain((0.32, 0.4, 0.14), 0.45)
+    tube((0.05, 0.72, 0), 0.07, 1.15, bamboo, n=14); [ring((0.05, 0.72, 0.3 * i + 0.2), 0.072, 0.012, bamboo) for i in range(4)]; pipe([(0.05, 0.8, 1.06), (0.0, 0.12, 0.86)], 0.055, bamboo); pipe(smooth([(0.0, 0.12, 0.84), (0.0, 0.03, 0.74), (0.0, 0.0, 0.57)], 5), 0.014, plain((0.6, 0.75, 0.85), 0.08))
+    pipe([(-0.5, -0.1, 0.6), (0.52, -0.22, 0.6)], 0.018, bamboo); tube((-0.36, -0.12, 0.6), 0.075, 0.09, bamboo, n=16)
 
 
 def lantern(x, y, k=1.0):
@@ -134,8 +259,8 @@ def cherry(x, y, h, lean, seed):
         a = p + d * l * 0.5 + Vector((q.uniform(-0.1, 0.1), q.uniform(-0.1, 0.1), 0)) * l; e = p + d * l
         pipe([tuple(p), tuple(a), tuple(e)], w, bark)
         if n <= 2:
-            for _ in range(110 if n else 170):
-                c = p.lerp(e, q.uniform(0.2, 1.15)) + Vector((q.gauss(0, 0.3), q.gauss(0, 0.3), q.gauss(0, 0.17))); leaf(tuple(c), 0.13, q.choice(bloom), q)
+            for _ in range((110 if n else 170) // (3 if getattr(kit, 'WHOLE', False) else 1)):
+                c = p.lerp(e, q.uniform(0.2, 1.15)) + Vector((q.gauss(0, 0.3), q.gauss(0, 0.3), q.gauss(0, 0.17))); leaf(tuple(c), 0.23 if getattr(kit, 'WHOLE', False) else 0.13, q.choice(bloom), q)
         if n:
             for i in range(3 if n > 1 else 2):
                 b = i * 2.1 + q.uniform(0, 1.5); t = Vector((d.x * 0.6 + 0.75 * math.cos(b), d.y * 0.6 + 0.6 * math.sin(b), d.z * 0.55 + q.uniform(0.0, 0.35))).normalized(); grow(e, t, l * q.uniform(0.62, 0.8), w * 0.62, n - 1)
@@ -189,7 +314,7 @@ for i in range(520):
     if abs(x) > 5.4 or y > 3.4 or (abs(x) > 4.2 and r.random() < 0.3):
         leaf((x, y, 0.06 if abs(x) < 6.4 and y < 4 else -0.05), 0.085, r.choice(bloom), r)
 for m, all_ in petals.items():
-    k = len(all_); g = bpy.data.meshes.new('petals'); g.from_pydata(np.concatenate(all_).tolist(), [], [(4 * i, 4 * i + a, 4 * i + a + 1) for i in range(k) for a in (1, 2)]); g.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('petals', g))
+    k = len(all_); g = bpy.data.meshes.new('petals'); g.from_pydata(np.concatenate(all_).tolist(), [], [(4 * i, 4 * i + a, 4 * i + a + 1) for i in range(k) for a in (1, 2)]); g.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('coins petals', g))  # real.py thins what is not named so
 print('petals', sum(len(a) for a in petals.values()))
 # ---- moonlight from behind the gate, a soft light over the stage
 lamp((-6, 15, 13), 2.2, MOON, 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -2.5, 9), 250, (0.72, 0.78, 1), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, B - 0.6, 1.4), 60, (1, 0.4, 0.2), 'steady', 1.2, 'AREA', to=(0, B + 1, 2.6))

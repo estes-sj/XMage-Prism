@@ -4,9 +4,9 @@ A room is rendered twice: once by its steady light, once only by what flickers (
 two, so a flame lights the whole room as it moves. `live` lists where the client draws the flames and the like.
 """
 import json, math, os, sys
-import bpy, numpy as np
+import bpy, bmesh, numpy as np
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ASSETS = os.environ.get('ASSETS', '/w/assets')
 live, lamps = [], {'steady': [], 'live': []}
@@ -252,12 +252,28 @@ def crack(at, turn, length, mat, r, thick=0.045, group='live', forks=2):
         crack((p[0], p[1], z), turn + r.choice((-1, 1)) * r.uniform(0.5, 1.1), length * r.uniform(0.25, 0.5), mat, r, thick * 0.6, group, 0)
 
 
+def _solid(make, at, rot=(0, 0, 0), size=(1, 1, 1)):
+    """a new object from what `make` puts into a bmesh; Blender's own operators walk the whole scene for each one, which took minutes in a room of 2000 things"""
+    b = bmesh.new()
+    make(b)
+    g = bpy.data.meshes.new('solid')
+    b.to_mesh(g)
+    b.free()
+    if size != (1, 1, 1):
+        g.transform(Matrix.Diagonal((*size, 1)))
+    o = bpy.data.objects.new('solid', g)
+    o.location, o.rotation_euler = at, rot
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    return o
+
+
 def _done(mat, group=None, smooth=False, bevel=0.0):
     o = bpy.context.object
     o.data.materials.clear()
     o.data.materials.append(mat)
     if smooth:
-        bpy.ops.object.shade_smooth()
+        o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
     if bevel:
         m = o.modifiers.new('b', 'BEVEL')
         m.width, m.segments = bevel, 2
@@ -268,14 +284,12 @@ def _done(mat, group=None, smooth=False, bevel=0.0):
 
 def box(at, size, mat, turn=0.0, bevel=0.03, tilt=(0, 0), group=None):
     """`at` is the middle of its foot"""
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(at[0], at[1], at[2] + size[2] / 2), rotation=(tilt[0], tilt[1], turn))
-    bpy.context.object.scale = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _solid(lambda b: bmesh.ops.create_cube(b, size=1), (at[0], at[1], at[2] + size[2] / 2), (tilt[0], tilt[1], turn), tuple(size))
     return _done(mat, group, bevel=bevel)
 
 
 def tube(at, r, h, mat, top=None, rot=(0, 0, 0), n=48, group=None, bevel=0.0):
-    bpy.ops.mesh.primitive_cone_add(vertices=n, radius1=r, radius2=r if top is None else top, depth=h, location=(at[0], at[1], at[2] + (h / 2 if rot == (0, 0, 0) else 0)), rotation=rot)
+    _solid(lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=n, radius1=r, radius2=r if top is None else top, depth=h), (at[0], at[1], at[2] + (h / 2 if rot == (0, 0, 0) else 0)), rot)
     o = _done(mat, group, bevel=bevel)
     for p in o.data.polygons:
         p.use_smooth = len(p.vertices) == 4
@@ -283,7 +297,7 @@ def tube(at, r, h, mat, top=None, rot=(0, 0, 0), n=48, group=None, bevel=0.0):
 
 
 def ball(at, r, mat, squash=1.0, group=None):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=at, segments=48, ring_count=24)
+    _solid(lambda b: bmesh.ops.create_uvsphere(b, u_segments=48, v_segments=24, radius=r), at)
     bpy.context.object.scale = (1, 1, squash)
     return _done(mat, group, smooth=True)
 
@@ -317,7 +331,12 @@ WHOLE = False  # true while a room is built to be walked around: then it also ne
 
 
 def ring(at, r, thick, mat, rot=(0, 0, 0), group=None):
-    bpy.ops.mesh.primitive_torus_add(location=at, major_radius=r, minor_radius=thick, rotation=rot, major_segments=72, minor_segments=14)
+    def torus(b):
+        v = [[b.verts.new(((r + thick * math.cos(j * math.pi / 7)) * math.cos(i * math.pi / 36), (r + thick * math.cos(j * math.pi / 7)) * math.sin(i * math.pi / 36), thick * math.sin(j * math.pi / 7))) for j in range(14)] for i in range(72)]
+        for i in range(72):
+            for j in range(14):
+                b.faces.new((v[i][j], v[(i + 1) % 72][j], v[(i + 1) % 72][(j + 1) % 14], v[i][(j + 1) % 14]))
+    _solid(torus, at, rot)
     return _done(mat, group, smooth=True)
 
 
@@ -704,11 +723,26 @@ def pile(x, y, z, n, r):
         box((x + r.uniform(-0.04, 0.04), y + r.uniform(-0.04, 0.04), z + i * 0.1), (r.uniform(0.42, 0.56), 0.36, 0.095), plain(r.choice([(0.18, 0.03, 0.03), (0.03, 0.08, 0.05), (0.04, 0.06, 0.15), (0.18, 0.11, 0.05)]), 0.6), turn=r.uniform(0, 3), bevel=0.012)
 
 
+def device():
+    """the graphics card when GPU names its kind (OPTIX or CUDA), otherwise the processor"""
+    kind = os.environ.get('GPU')
+    if not kind:
+        return 'CPU'
+    p = bpy.context.preferences.addons['cycles'].preferences
+    p.compute_device_type = kind
+    p.get_devices()
+    for d in p.devices:
+        d.use = d.type == kind
+    if not p.has_active_device():  # without this Blender would quietly use the processor
+        sys.exit(f'Error: no {kind} device that Blender can use; its driver may be too old')
+    return 'GPU'
+
+
 def _shoot(path, w, h, samples, alpha=False):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     c = s.cycles
-    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = 'CPU', samples, True, True
+    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = device(), samples, True, True
     c.adaptive_threshold, c.max_bounces, c.sample_clamp_indirect = 0.03, 6, 6
     c.caustics_reflective = c.caustics_refractive = False
     s.render.threads_mode, s.render.threads = 'FIXED', int(os.environ.get('CORES', '3'))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Player } from '../../../protocol/messages'
-import { STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, tableBounds, toSeatFrame, turnPiles } from './seats'
+import { STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, layoutSeat, seatOrder, seatPose, seatBounds, seatRadius, spreadPile, tableBounds, toSeatFrame, turnPiles } from './seats'
 
 const player = (name: string, you = false) => ({ id: name, name, you }) as Player
 const land = (id: string, tapped = false) =>
@@ -161,5 +161,24 @@ describe('the piles of a seat across the table', () => {
     expect(y(after, pile[2])).toBe(y(before, pile[0]))
     expect(y(after, pile[0])).toBe(y(before, pile[2]))
     expect(Math.sign(y(after, 'aura') - y(after, 'host'))).toBe(-Math.sign(y(before, 'aura') - y(before, 'host')))
+  })
+})
+
+describe('a spread pile', () => {
+  it('shows every card beside the next, over its neighbors, within the width it may use', () => {
+    const layout = centerRows(layoutSeat(['a', 'b', 'c', 'd'].map((id) => ({ ...land(id), name: 'Forest' }) as Card), false))
+    const ids = layout.stacks.find((s) => s.ids.length === 4)!.ids
+    const { layout: after, box } = spreadPile(layout, ids, 1660)!
+    const xs = ids.map((id) => after.placed.get(id)!.x).sort((a, b) => a - b)
+    xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBeGreaterThan(layout.cardWidth * 0.5))
+    expect(xs[0]).toBeGreaterThanOrEqual(270)
+    expect(xs[3] + layout.cardWidth).toBeLessThanOrEqual(1930)
+    // the top card stays under the pointer, and the box covers where the pile was
+    expect(after.placed.get(ids[3])!.x).toBe(layout.placed.get(ids[3])!.x)
+    for (const id of ids) {
+      const at = cardPose(layout, land(id))!
+      expect(at.x > box.minX && at.x < box.maxX && at.z > box.minZ && at.z < box.maxZ).toBe(true)
+      expect(cardPose(after, land(id))!.y).toBeGreaterThan(at.y + 0.06)
+    }
   })
 })

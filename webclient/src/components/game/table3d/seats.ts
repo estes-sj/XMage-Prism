@@ -4,6 +4,7 @@
  * The table lies in the x/z plane with y up. Every seat has its own frame: x to the owner's right, z towards the owner
  * (away from the centre). Each battlefield is laid out by the 2D layout in pixels, then scaled into the seat's frame.
  */
+import { fanPile } from '../../../lib/pileFan'
 import type { Card, Player } from '../../../protocol/messages'
 import { layoutBattlefield, CARD_ASPECT, type Layout } from '../../../layout/battlefield'
 
@@ -207,6 +208,30 @@ export function turnPiles(layout: Layout, cards: Card[]): Layout {
 
 /** The cards that lie under another of their pile, which shows the badges for all of them: from above theirs would show through it. */
 export const coveredCards = (layout: Layout) => new Set(layout.stacks.flatMap((s) => s.ids.slice(0, -1)))
+
+/**
+ * The layout with one pile spread out over its neighbors, and the box it then takes in the seat's frame, its old place
+ * included. `width`: the layout pixels the rows may use, in the middle of the battlefield. Null when there is no room.
+ */
+export function spreadPile(layout: Layout, ids: string[], width = AREA_W) {
+  const top = layout.placed.get(ids[ids.length - 1])
+  const left = (AREA_W - width) / 2
+  const fan = top && fanPile(ids, top.x - left, top.y, layout.cardWidth, width)
+  if (!fan) return null
+  const placed = new Map(layout.placed)
+  const old = ids.map((id) => layout.placed.get(id)!)
+  // high enough to lie over the cards beside it, and over those lifted because they can be clicked
+  for (const [id, x] of fan.x) placed.set(id, { ...placed.get(id)!, x: x + left, y: fan.y, z: placed.get(id)!.z + SPREAD_Z })
+  const side = layout.cardWidth * CARD_ASPECT
+  const box = {
+    minX: Math.min(fan.left + left, ...old.map((p) => p.x)) * PX - areaW / 2,
+    maxX: (Math.max(fan.left + left, fan.right + left - layout.cardWidth, ...old.map((p) => p.x)) + side) * PX - areaW / 2,
+    minZ: Math.min(fan.y, ...old.map((p) => p.y)) * PX - areaD / 2,
+    maxZ: (Math.max(fan.y, ...old.map((p) => p.y)) + side) * PX - areaD / 2,
+  }
+  return { layout: { ...layout, placed }, box }
+}
+const SPREAD_Z = 80
 
 /** A placed card in the seat's frame. Matches Battlefield.tsx: the layout gives the top left corner of the untapped card. */
 export function cardPose(layout: Layout, card: Card): CardPose | null {

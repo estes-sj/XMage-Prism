@@ -8,9 +8,10 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { create } from 'zustand'
 import CameraControls from 'camera-controls'
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { AdditiveBlending, RepeatWrapping, Box3, DoubleSide, Matrix4, MeshBasicMaterial, type MeshStandardMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Object3D, type PerspectiveCamera, type Texture } from 'three'
+import { AdditiveBlending, RepeatWrapping, Box3, DoubleSide, Matrix4, MeshBasicMaterial, type MeshStandardMaterial, Plane, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4, type EventDispatcher, type Group, type Mesh, type Object3D, type PerspectiveCamera, type Texture } from 'three'
 import type { Card, Player, Prompt, Toy } from '../../../protocol/messages'
 import { useHover } from '../../../lib/hover'
+import { playKey } from '../../../lib/sounds'
 import { CARD_CRACKS, woundLevel } from '../../../lib/shield'
 import { nudgeOffset, useNudge } from '../../../lib/fx/nudge'
 import { useSettings } from '../../../lib/useSettings'
@@ -23,7 +24,8 @@ import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
 import { ease, useGlide, useLift, useTurnOver, type Pose } from './motion'
-import { FINE_STRIPS, fineWidth, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
+import type { Layout } from '../../../layout/battlefield'
+import { AREA_W, FINE_STRIPS, fineWidth, STRIP_D, areaD, areaW, cardPose, centerRows, coveredCards, spreadPile, turnPiles, layoutSeat, seatBounds, seatOrder, seatPose, tableBounds, type Bounds, type SeatPose } from './seats'
 import { useTableArena } from '../../../lib/tableArena'
 import { Stage, inRoom, roomTilt } from './stage'
 import { LEAN, fitBox, keepCamera, keptCamera, followSeat, useCamera, viewAngle, type View } from './camera'
@@ -448,6 +450,64 @@ const BackCard = memo(function BackCard({ x, z, sleeve, from }: { x: number; z: 
   )
 })
 
+/**
+ * A pile spreads while the pointer rests on it, as on the flat board, until the pointer has left the whole spread.
+ * `ids`: the piles, without cards that were moved elsewhere by hand.
+ */
+function useSpread(layout: Layout, arranged: Record<string, Spot>, width: number) {
+  const piles = useMemo(() => {
+    const map = new Map<string, string[]>()
+    for (const s of layout.stacks) {
+      const ids = s.ids.filter((id) => !arranged[id])
+      if (ids.length > 1) ids.forEach((id) => map.set(id, ids))
+    }
+    return map
+  }, [layout, arranged])
+  const [open, setOpen] = useState<string | null>(null)
+  // the pointer is in the spread but on none of its cards
+  const [inside, setInside] = useState(false)
+  const pile = open ? piles.get(open) : undefined
+  const over = useHover((s) => (s.cardId && piles.has(s.cardId) ? s.cardId : null))
+  const stays = !!pile && (inside || (!!over && pile.includes(over)))
+  useEffect(() => {
+    if (stays) return
+    // leaving waits a moment: the cards pass under the pointer while they move
+    const t = setTimeout(() => {
+      setInside(false)
+      setOpen(over)
+      if (over) playKey('fan')
+    }, open && !over ? 180 : 260)
+    return () => clearTimeout(t)
+  }, [stays, over, open])
+  const spread = useMemo(() => (pile ? spreadPile(layout, pile, width) : null), [layout, pile, width])
+  return { spread, ids: spread ? pile : undefined, setInside }
+}
+
+/** Feels the pointer between the cards of a spread pile, and keeps the preview clear of all of it. */
+function SpreadArea({ box, onInside }: { box: Bounds; onInside: (on: boolean) => void }) {
+  const ref = useRef<Mesh>(null)
+  const get = useThree((s) => s.get)
+  const { minX, maxX, minZ, maxZ } = box
+  useEffect(() => {
+    const { camera, gl } = get()
+    const m = ref.current
+    if (!m?.parent) return
+    m.parent.updateWorldMatrix(true, false)
+    const r = gl.domElement.getBoundingClientRect()
+    const at = [[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ]].map(([x, z]) => new Vector3(x, 0, z).applyMatrix4(m.parent!.matrixWorld).project(camera))
+    const xs = at.map((p) => r.left + ((p.x + 1) / 2) * r.width)
+    const ys = at.map((p) => r.top + ((1 - p.y) / 2) * r.height)
+    useHover.setState({ fan: new DOMRect(Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) })
+    return () => useHover.setState({ fan: null })
+  }, [get, minX, maxX, minZ, maxZ])
+  return (
+    <mesh ref={ref} position={[(minX + maxX) / 2, 0.16, (minZ + maxZ) / 2]} rotation-x={FLAT} onPointerOver={() => onInside(true)} onPointerOut={() => onInside(false)}>
+      <planeGeometry args={[maxX - minX, maxZ - minZ]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+    </mesh>
+  )
+}
+
 interface SeatProps {
   /** the side of the table the camera looks from, see viewAngle */
   face: number
@@ -520,12 +580,14 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const turn = face - pose.angle
   // across the table the cards are turned to read the right way up; around a circle they would not fit their rows
   const flip = fine && Math.cos(turn) < -0.99 ? Math.PI : 0
-  const layout = useMemo(() => {
+  const rows = useMemo(() => {
     const cards = placedAs(player.battlefield, held)
     if (!fine) return layoutSeat(cards, shareRows, artifactsWithLands)
     const centered = centerRows(layoutSeat(cards, shareRows, artifactsWithLands, 300, fineWidth(pose.w)))
     return flip ? turnPiles(centered, cards) : centered
   }, [player.battlefield, held, shareRows, artifactsWithLands, fine, flip, pose.w])
+  const { spread, ids: spreadIds, setInside } = useSpread(rows, arranged, fine ? fineWidth(pose.w) : AREA_W)
+  const layout = spread?.layout ?? rows
   const openZone = useUi((s) => s.openZone)
   const openLibrary = () => openZone({ playerId: player.id, zone: 'library' })
   const mine = player.you
@@ -567,7 +629,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
   const handX = (i: number) => (handLeft + handRight) / 2 + (i - (handCount - 1) / 2) * step_
 
   const gone = useDeparted(player, layout, fine ? BURN_MS : LEAVING_MS)
-  const covered = useMemo(() => coveredCards(layout), [layout])
+  const covered = useMemo(() => coveredCards(rows), [rows])
   const look = useSeatLook()(player).look
 
   // where each permanent ends up, for the toys that sit on one
@@ -584,6 +646,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         {fine ? <meshStandardMaterial color="#000" transparent opacity={player.left ? 0.6 : dropHint ? 0.05 : player.active ? 0.14 : 0.24} roughness={1} /> : <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />}
       </mesh>
       {look.mat && <Mat id={look.mat} w={pose.w + 0.3} h={areaD + 0.3} />}
+      {spread && <SpreadArea box={spread.box} onInside={setInside} />}
       {player.battlefield.map((card) => {
         const at = cardPose(layout, card)
         if (!at) return null
@@ -600,7 +663,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         const i = cardInteraction(prompt, card, mine, step)
         // what can be clicked lies on top of its pile, as on the flat board: an untapped land would hide under a tapped one
         if (i?.highlight && i.highlight !== 'weak' && !lane) at.y += 0.06
-        const badges = !covered.has(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
+        const badges = !covered.has(card.id) || !!spreadIds?.includes(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
         const props = { card, sleeve: look.sleeve, flip, ...at, badges, aside: !!fight && !lane, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
         return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { playingNow, SONGS } from '../../../lib/sound/bard'
 import { fitRoom, limbsOf, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf } from './solid'
 
 test('a room file gives back its places and corners, and a page in its place is no room', () => {
@@ -82,4 +83,23 @@ test('the hand of the bard goes along with his arm as one, and the lute under it
   const out = limbsOf(marks, [...finger, ...rose, ...belly], [0, 1, 2, 3, 4, 5, 6, 7, 8], { lo, size })!
   expect([...out]).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0])
   expect(limbsOf([{ kind: 'bard', at: marks[0].at.slice(0, 6) }], finger, [0, 1, 2], { lo, size })).toBeNull()
+})
+
+test('the bard never jumps: his hands follow waves that go on over every bar of every song', () => {
+  // the only pace of song.z that is smooth where a bar ends
+  const paces = [...ROOM_V.replace(/\/\/.*/g, '').matchAll(/song\.z \* ([\d.]+)/g)].map((m) => m[1])
+  expect(paces.length).toBeGreaterThan(2)
+  expect(new Set(paces)).toEqual(new Set(['3.14159']))
+  const step = 1 / 120
+  const quick = Math.min(...SONGS.tavern.map((t) => t.eighth))
+  let last: number | null = null
+  let worst = 0
+  // all songs of an evening, bar by bar
+  for (let t = 0; t < 1200; t += step) {
+    const [soft, , z] = playingNow(t, 1)
+    const now = soft * Math.cos(z * Math.PI)
+    if (last !== null) worst = Math.max(worst, Math.abs(now - last))
+    last = now
+  }
+  expect(worst).toBeLessThan((Math.PI * step) / quick + 0.02)
 })
