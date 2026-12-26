@@ -27,6 +27,7 @@ const Demo = lazy(() => import('./demo/Demo').then((m) => ({ default: m.Demo }))
 const Learn = lazy(() => import('./demo/Learn'))
 const Legal = lazy(() => import('./screens/Legal'))
 const Gallery = lazy(() => import('./screens/Gallery').then((m) => ({ default: m.Gallery })))
+const Songs = lazy(() => import('./screens/Songs'))
 
 /** how Chrome, Firefox and Safari word a file that did not come */
 const NOT_LOADED = /dynamically imported module|module script|preload CSS/i
@@ -85,7 +86,7 @@ function useScreenTransition(screen: Screen): Screen {
 
 export default function App() {
   const hash = useHash()
-  // `#/demo/<fixture>` shows a saved game with no server, see demo/Demo.tsx; `#/gallery` shows the original client's screenshots
+  // `#/demo/<fixture>` shows a saved game with no server, see demo/Demo.tsx; `#/gallery` shows the original client's screenshots; `#/music` plays the songs of the rooms
   const demo = /^#\/demo\/([\w-]+)/.exec(hash)?.[1] ?? null
   const status = useStore((s) => s.status)
   const reconnecting = useStore((s) => s.reconnecting)
@@ -99,7 +100,7 @@ export default function App() {
   const signedInNow = (status === 'open' || reconnecting) && username !== ''
   useEffect(() => {
     // after sign-in, once; never on #/demo or #/gallery (those return before this matters, the flag is only read here)
-    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && hash !== '#/learn' && !setupDone()) useUi.getState().setSetupOpen(true)
+    if (signedInNow && !inGame && !demo && hash !== '#/gallery' && hash !== '#/music' && hash !== '#/learn' && !setupDone()) useUi.getState().setSetupOpen(true)
   }, [signedInNow, inGame, demo, hash])
   const error = useStore((s) => s.error)
   const recoveryCode = useStore((s) => s.recoveryCode)
@@ -126,7 +127,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [signedInNow])
 
-  useMusic(!demo && hash !== '#/gallery')
+  useMusic(!demo && hash !== '#/gallery' && hash !== '#/music')
   useAmbience()
   // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
   const opening = useStore((s) => s.opening)
@@ -145,6 +146,7 @@ export default function App() {
 
   if (demo) return <Part><Demo name={demo} /></Part>
   if (hash === '#/gallery') return <Part><Gallery /></Part>
+  if (hash === '#/music') return <Part><Songs /></Part>
   if (hash === '#/learn') return <Part><Learn /></Part>
   if (hash === '#/terms' || hash === '#/privacy') return <Part><Legal key={hash} page={hash === '#/terms' ? 'terms' : 'privacy'} /></Part>
 

@@ -19,7 +19,7 @@ These parts come from XMage, by the magefree community, under the MIT license:
 - The deck formats and the legality checks.
 - The original sounds, avatars and backgrounds. The fifteen rooms are Prism's own, with models and textures from
   [Poly Haven](https://polyhaven.com) (CC0).
-  The bard's two tunes are Prism's own too, played on recordings from the
+  The music of the bard and the rooms is Prism's own too, played on recordings from the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and
   [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (both CC0).
 

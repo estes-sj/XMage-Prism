@@ -1,19 +1,22 @@
 """The band: plays notes on recorded instruments, sets them on a stage in a wooden hall, and evens the level.
 
-Needs /m/raw (fetch.py) and /m/index.json (index.py)."""
+Needs raw/ (fetch.py) and index.json (index.py) in /m, or in every folder that MUSIC names ("/m:/more")."""
 import collections, json, os
 import numpy as np
 from index import load
 
 SR = 44100
 rng = np.random.default_rng(7)
-INDEX = json.load(open('/m/index.json'))
+INDEX, HOME = {}, {}
+for _base in os.environ.get('MUSIC', '/m').split(':'):
+    for _p, _r in json.load(open(_base + '/index.json')).items():
+        INDEX[_p], HOME[_p] = _r, _base + '/raw/'
 _cache = {}
 
 
 def _sound(path):
     if path not in _cache:
-        a, sr = load('/m/raw/' + path)
+        a, sr = load(HOME[path] + path)
         x = a.mean(1)
         r = INDEX[path]
         _cache[path] = (x[max(0, int((r['on'] - .004) * sr)):], sr)
@@ -29,7 +32,7 @@ class Voice:
         for p, r in INDEX.items():
             name = os.path.basename(p)
             # a recording that was heard as another octave or badly off pitch is left out
-            if os.path.dirname(p) != folder or 'midi' not in r or abs(r['cents']) > 40 or pick not in name:
+            if os.path.dirname(p) != folder or 'midi' not in r or r['on'] > 2 or abs(r['cents']) > 40 or pick not in name:
                 continue
             for k, marks in ((0, soft), (1, loud)):
                 if not marks or any(m in name for m in marks):
@@ -43,7 +46,9 @@ class Voice:
                     del l[m]
         self.turn = collections.Counter()
 
-    def play(self, midi, seconds, vel, skip=None, attack=None, release=None):
+    def play(self, midi, seconds, vel, skip=None, attack=None, release=None, curve=None, bend=0.):
+        """`curve`: how loud at the start, in the middle and at the end; a softer place is darker too.
+        `bend`: half steps away from which the note slides into its pitch, as a finger or a lip does."""
         layer = self.notes[int(vel > .62)] or self.notes[0]
         near = min(layer, key=lambda m: (abs(m - midi), m))
         self.turn[near] += 1
@@ -55,6 +60,9 @@ class Voice:
         step = 2 ** ((midi - near - INDEX[path]['cents'] / 100) / 12) * sr / SR
         n = min(int((seconds + release) * SR), int((len(x) - skip * sr - 4) / step))
         at = skip * sr + np.arange(n) * step
+        if bend:
+            slide = bend * np.exp(-np.arange(n) / (.035 * SR))
+            at = np.minimum(skip * sr + np.cumsum(step * 2 ** (slide / 12)), len(x) - 3)
         i = at.astype(int)
         f = (at - i).astype(np.float32)
         a, b, c, d = x[np.maximum(i - 1, 0)], x[i], x[i + 1], x[i + 2]
@@ -62,6 +70,10 @@ class Voice:
         # every recording is brought to one loudness, measured where the note stands
         body = x[int(skip * sr):int(skip * sr) + int(.6 * sr)]
         y = y * (.08 / (np.sqrt((body ** 2).mean()) + 1e-6))
+        if curve:
+            c = np.interp(np.linspace(0, 1, n), (0, .45, 1), curve).astype(np.float32)
+            dark = shape(y, lambda f: -np.maximum(0, np.log2(f / 700)) * 5)
+            y = (dark + (y - dark) * np.minimum(1, c)) * c
         env = np.ones(n, np.float32)
         k = max(1, min(n, int(attack * SR)))
         env[:k] = np.sin(np.linspace(0, np.pi / 2, k)) ** 2
@@ -86,6 +98,14 @@ class Hit(Voice):
         at = np.arange(int((len(x) - 2) / step)) * step
         y = np.interp(at, np.arange(len(x)), x).astype(np.float32)
         return y * vel * .5 / (np.abs(x).max() + 1e-6)
+
+
+class Swell(Hit):
+    """A drum roll: comes and goes over its length."""
+
+    def play(self, _, seconds, vel, **__):
+        y = super().play(_, seconds, vel)[:int(seconds * SR)]
+        return y * np.sin(np.linspace(0, np.pi, len(y))) ** 1.5
 
 
 V, S = 'VCSL/', 'VSCO-2-CE/Strings/'
@@ -117,11 +137,51 @@ def band():
     )
 
 
+BR, WW, GI = 'VSCO-2-CE/Brass/', 'VSCO-2-CE/Woodwinds/', 'VSCO-2-CE/VSCO 1 Percussion/drums/other/ethnic/giant/'
+
+# the players of the other rooms (fetch.py rooms): each is called in only where a piece asks for him
+GUESTS = dict(
+    horn=lambda: Voice(BR + 'F Horn/sus', ('_v1_',), ('_v2_', '_v1_'), skip=.05, attack=.1, release=.4),
+    bone=lambda: Voice(BR + 'Tenor Trombone/sus', ('_v1_',), ('_v2_',), skip=.04, attack=.09, release=.35),
+    tuba=lambda: Voice(BR + 'Tuba/sus', ('A#0_v1_', 'A#1_v1_', 'A#2_v1_', 'D#1_v1_', 'D2_v1_', 'F1_v1_', 'F2_v1_'), skip=.04, attack=.1, release=.35),
+    bassoon=lambda: Voice(WW + 'Bassoon/vib', ('_v1_',), ('_v2_',), skip=.05, attack=.07, release=.25),
+    trem=lambda: Voice(S + 'Cello Section/trem', ('_v1_',), skip=.1, attack=.5, release=.6),
+    pizz=lambda: Voice(S + 'Cello Section/pizzT', release=.4),
+    chime=lambda: Voice(ID + 'Hand Chimes', attack=.03, release=1.6),
+    violins=lambda: Voice(S + 'Violin Section/susVib', ('_v1',), ('_v2', '_v1'), skip=.15, attack=.12, release=.35),
+    organ=lambda: Voice(RE + 'Pipe Organ/Quiet', skip=.03, attack=.12, release=.6),
+    clarinet=lambda: Voice(WW + 'Clarinet/susLong', ('_v1_',), ('_v2_',), skip=.06, attack=.06, release=.2),
+    oboe=lambda: Voice(WW + 'Oboe/Vib', ('_v1_',), ('_v3_',), skip=.04, attack=.05, release=.18),
+    harpsi=lambda: Voice(CH + 'Zithers/Harpsichord, English/Sustains/Normal', release=.25),
+    piano=lambda: Voice(CH + 'Zithers/Grand Piano, Kawai - Legacy/Sustains', ('_v1_',), ('_v2_',), release=.5),
+    zither=lambda: Voice(CH + 'Zithers/Dan Tranh/Normal', ('_mf_',), ('_f_', '_mf_'), release=.5),
+    vibes=lambda: Voice(ID + 'Vibraphone/Soft Mallets', ('_v1_',), attack=.006, release=.9),
+    bowed=lambda: Voice(ID + 'Vibraphone/Bowed', attack=.5, release=1.2),
+    glass=lambda: Voice('VCSL/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow', skip=.4, attack=.6, release=1.),
+    marimba=lambda: Voice(ID + 'Marimba', ('soft',), ('med',), attack=.004, release=.5),
+    glock=lambda: Voice(ID + 'Glockenspiel', ('soft',), attack=.006, release=1.),
+    brake=lambda: Hit(ID + 'Brake Drum', 'YarnM_v1', 'Susp_v1'),
+    giant=lambda: Hit(GI + 'hand', 'hit_p_', 'hit_mp_'),
+    mallet=lambda: Hit(GI + 'mallet', 'hit_pp', 'hit_mf'),
+    boom=lambda: Hit(MB + 'Bass Drum 2', 'hit_pp', 'hit_mp'),
+    roll=lambda: Swell(MB + 'Bass Drum 2', 'roll_pp.', 'roll_mp.'),
+    anvil=lambda: Hit(ID + 'Anvil', 'Hit1_v2', 'Hit2_v2', 'Hit3_v1'),
+    gong=lambda: Hit(ID + 'Gong 1', 'gong_p', 'gong_2_mp'),
+    glint=lambda: Hit(ID + 'Finger Cymbals', 'Fing_Cymb'),
+)
+UNPITCHED = {'frame', 'tap', 'rim', 'drum', 'tamb', 'clap', 'giant', 'mallet', 'boom', 'roll', 'anvil', 'gong', 'glint', 'brake'}
+
 # where each one sits: left to right, how loud, how much of the hall
 STAGE = dict(
     lead=(-.08, 1.15, .24), lute=(-.38, .56, .24), gut=(.4, .5, .24), harp=(.34, .8, .34), fiddle=(-.22, 1.22, .34), bow=(-.34, .62, .3),
     recorder=(.24, .96, .36), tenor=(.16, .95, .4), flute=(.42, .72, .42), cello=(.22, .8, .42),
     viola=(-.34, .46, .48), bass=(.04, .82, .16), deep=(.06, .6, .3), frame=(-.06, 1.5, .28), tap=(-.24, .85, .28),
+    oboe=(.12, 1., .45), harpsi=(.24, .76, .35), piano=(.12, .95, .35), zither=(-.2, .9, .35), vibes=(.3, .62, .55), bowed=(-.35, .6, .7), glass=(.4, .9, .8),
+    marimba=(-.25, .68, .5), glock=(.4, .8, .8), brake=(-.35, 1.1, .6),
+    violins=(-.42, .7, .5), organ=(.1, .5, .7), clarinet=(.2, 1., .45),
+    horn=(-.3, 1.3, .6), bone=(.26, 1.35, .5), tuba=(.1, 1.1, .4), bassoon=(-.06, 1.4, .45), trem=(.2, .6, .5), pizz=(.14, 1.7, .4),
+    chime=(.36, 1.5, .7), giant=(-.12, 2.2, .4), mallet=(0, 2.1, .45), boom=(.05, 1.3, .45), roll=(0, .9, .5), anvil=(.55, 2.2, 1.3), gong=(-.4, .8, .9),
+    glint=(-.5, 1.8, 1.1),
     rim=(.3, .42, .3), drum=(0, 1.3, .34), tamb=(.5, .4, .34), clap=(-.5, .5, .5),
 )
 
@@ -162,6 +222,12 @@ EQ = dict(
     bass=lambda f: under(f, 38) + bell(f, 90, 1.5, .6) + bell(f, 900, 2, .8),
     frame=lambda f: under(f, 45) + bell(f, 85, 2, .6) + bell(f, 350, -3, .7),
     drum=lambda f: under(f, 35) + bell(f, 300, -4, .8),
+    oboe=lambda f: under(f, 200) + bell(f, 3000, -4, .9), harpsi=lambda f: under(f, 70) + bell(f, 5000, -7, 1.3), piano=lambda f: under(f, 45) + bell(f, 3500, -2, 1), zither=lambda f: under(f, 80) + bell(f, 4000, -4, 1),
+    glock=lambda f: bell(f, 6000, -5, 1), brake=lambda f: under(f, 90) + bell(f, 5000, -8, 1.3),
+    violins=lambda f: under(f, 170) + bell(f, 3200, -4, 1), organ=lambda f: under(f, 60) + bell(f, 3000, -4, 1.2), clarinet=lambda f: under(f, 120) + bell(f, 2500, -2, .8),
+    horn=lambda f: under(f, 70) + bell(f, 2500, -4, 1), bone=lambda f: under(f, 60) + bell(f, 2500, -5, 1), tuba=lambda f: under(f, 40) + bell(f, 250, -2, .7),
+    bassoon=lambda f: under(f, 60) + bell(f, 3000, -3, .8), trem=lambda f: under(f, 60) + bell(f, 3500, -5, 1.2), anvil=lambda f: under(f, 500) + bell(f, 5000, -8, 1.2),
+    chime=lambda f: bell(f, 4000, -4, 1), glint=lambda f: bell(f, 7000, -6, 1),
 )
 
 
@@ -190,12 +256,14 @@ def spread(x, room):
     return np.stack([np.fft.irfft(np.fft.rfft(a, n) * np.fft.rfft(b, n), n)[:len(x)] for a, b in zip(x.T, room.T)], 1).astype(np.float32)
 
 
-def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2.):
+def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2., stage={}):
     """parts: {instrument: [(at, midi, seconds, vel, extra)]}. Gives stereo, `loud` LUFS or close to it."""
     players = band()
     n = int(seconds * SR)
     dry, wet, stems = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32), {}
     for name, notes in parts.items():
+        if name not in players:
+            players[name] = GUESTS[name]()
         x = np.zeros(n + SR * 12, np.float32)
         for at, midi, long, vel, extra in notes:
             y = players[name].play(midi, long, vel, **extra)
@@ -205,7 +273,7 @@ def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2.):
         x = x[:n]
         if name in EQ:
             x = shape(x, EQ[name])
-        pan, gain, send = STAGE[name]
+        pan, gain, send = {**STAGE, **stage}[name]
         angle = (pan + 1) * np.pi / 4
         two = np.stack([x * np.cos(angle), x * np.sin(angle)], 1) * gain * 1.41
         stems[name] = two

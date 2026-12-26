@@ -1,7 +1,8 @@
 # The bard's music
 
-Two tunes composed for XMage Prism: "The Last Barrel" (a jig) and "Snow on the Old Road" (a ballad). They are rendered
-from notes in `tunes.py` on recorded instruments, all CC0 1.0:
+Songs composed for XMage Prism: "The Last Barrel" (a jig), "Snow on the Old Road" (a ballad), "Lanterns on the Ferry"
+(a waltz), "The Goat at the Gate" (a dance over a drone) and "The Empty Chair at Supper" (a lament). They are rendered
+from notes on recorded instruments, all CC0 1.0:
 
 - [Versilian Community Sample Library](https://github.com/sgossner/VCSL)
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
@@ -10,9 +11,16 @@ from notes in `tunes.py` on recorded instruments, all CC0 1.0:
 |---|---|
 | `fetch.py` | Downloads the needed recordings (640 MB) into `raw/`, from the file lists of both repositories in `lists/` |
 | `index.py` | Measures the pitch, start and loudness of each recording into `index.json` |
+| `rooms.py` | The music of the other rooms, two pieces each: `MUSIC=/m:/more python rooms.py hoard-1 /m/out`. They need more recordings of the same two libraries, `python fetch.py rooms` and `python index.py /more` in a folder of their own |
+| `rooms2.py`, `rooms3.py`, `rooms4.py` | The other rooms, in the same way: manor, library, grove, winterhold; foundry, icehall, skytemple, desert; sunken, blackspire, sanctum. The title of each piece stands under its name |
+| `rooms5.py`, `rooms6.py` | A third piece for every room |
 | `band.py` | The players, their places on the stage, the hall and the final level |
-| `tunes.py` | The two tunes and their arrangements; prints balance, clashing notes and tone for each |
+| `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
+| `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
+| `songs2.py` | The same: `cook` ("Nobody Pays the Cook", a reel), `donkey` ("The Donkey Knows the Way", an amble), `rope` ("Salt in the Rope", a work song) |
+| `songs3.py` | The same: `dice` ("The Widow's Dice", in five), `fire` ("Put the Fire to Bed", a lullaby), `fingers` ("Ten Fingers and a Thumb", for the lute), `hat` ("The King Who Lost His Hat", a march) |
+| `songs4.py` | The same: `around` ("Once Around the Table", a round for four), `magpie` ("The Magpie Has a Spoon", in seven), `barley` ("Barefoot in the Barley", for the flute) |
 
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
-`ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a tune changes its tempo or
-length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.
+`ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a song changes its tempo,
+meter or length, change the numbers in `webclient/src/lib/sound/bard.ts` too: the bard's hands follow them.

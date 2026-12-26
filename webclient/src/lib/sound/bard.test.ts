@@ -1,22 +1,92 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { lasts, playingNow, songAt, TUNES } from './bard'
+import { isRoom } from '../looks'
+import { lasts, playingNow, songAt, SONGS } from './bard'
 
-test('he plays, rests, and plays the other tune', () => {
-  const first = lasts(TUNES[0])
-  expect(songAt(1)).toEqual({ tune: 0, at: 1 })
-  expect(songAt(first + 10)).toBeNull()
-  expect(playingNow(first + 10)[0]).toBe(0)
-  expect(songAt(first + 46)?.tune).toBe(1)
-  expect(playingNow(first + 60)[0]).toBe(1)
+const TUNES = SONGS.tavern
+const ROUND = TUNES.reduce((s, t) => s + lasts(t) + 45, 0)
+
+/** The songs of the first rounds, in the order they are heard. */
+function heard(seed: number, rounds: number) {
+  const files: string[] = []
+  let s = 1
+  while (files.length < rounds * TUNES.length) {
+    const now = songAt(s, 'tavern', seed)!
+    files.push(now.tune.file)
+    s += lasts(now.tune) + 45
+  }
+  return files
+}
+
+test('he plays, rests, and plays another song', () => {
+  const first = songAt(1, 'tavern', 5)!
+  expect(first.at).toBe(1)
+  const end = lasts(first.tune)
+  expect(songAt(end + 10, 'tavern', 5)).toBeNull()
+  expect(playingNow(end + 10, 5)[0]).toBe(0)
+  expect(songAt(end + 46, 'tavern', 5)?.tune).not.toBe(first.tune)
+  expect(playingNow(end + 60, 5)[0]).toBe(1)
 })
 
-test('his hands stop with the recording', () => {
+test('every round has each song once, and none twice in a row', () => {
+  for (let seed = 1; seed < 200; seed++) {
+    const files = heard(seed, 6)
+    for (let r = 0; r < 6; r++) expect(new Set(files.slice(r * TUNES.length, (r + 1) * TUNES.length)).size).toBe(TUNES.length)
+    files.forEach((f, i) => i && expect(f).not.toBe(files[i - 1]))
+  }
+})
+
+test('any song may be the first, about as often', () => {
+  const firsts = Array.from({ length: 1000 }, (_, k) => songAt(1, 'tavern', 1 + k * 7654321)!.tune.file)
+  for (const t of TUNES) expect(firsts.filter((f) => f === t.file).length).toBeGreaterThan(600 / TUNES.length)
+})
+
+test('the picture and the sound are at the same place in the same song', () => {
+  for (let s = 0; s < ROUND * 2; s += 7.3) {
+    const now = songAt(s)
+    const [soft, nods] = playingNow(s)
+    if (now) expect(nods).toBeCloseTo(now.at / now.tune.eighth / now.tune.nod!)
+    else expect(soft).toBe(0)
+  }
+})
+
+test('his left hand moves at each bar and his right one keeps the eighths, in any meter', () => {
   for (const t of TUNES) {
-    // 128 kbit a second; a tune rings a few seconds after its last bar, and before his next one
-    const seconds = readFileSync(`public${t.file}`).length / 16000
-    expect(seconds).toBeGreaterThan(lasts(t) + 2)
-    expect(seconds).toBeLessThan(lasts(t) + 8)
+    let start = 0
+    while (songAt(start, 'tavern', 1)?.tune !== t) start += 0.5
+    start -= songAt(start, 'tavern', 1)!.at
+    for (let e = 0.25; e < t.size * 5; e += 0.5) {
+      const z = playingNow(start + e * t.eighth, 1)[2]
+      expect(Math.floor(z / 6)).toBe(Math.floor(e / t.size))
+      expect(Math.cos(z * Math.PI)).toBeCloseTo(Math.cos(e * Math.PI), 4)
+    }
+  }
+})
+
+test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
+
+test('two songs of a room take turns', () => {
+  const [a, b] = SONGS.hoard
+  const first = songAt(1, 'hoard', 3)!.tune
+  const other = first === a ? b : a
+  const round = lasts(a) + lasts(b) + 90
+  for (let r = 0; r < 4; r++) {
+    expect(songAt(r * round + 1, 'hoard', 3)?.tune).toBe(first)
+    expect(songAt(r * round + lasts(first) + 46, 'hoard', 3)?.tune).toBe(other)
+  }
+})
+
+test('every song of a room is as long as its recording', () => {
+  for (const [room, songs] of Object.entries(SONGS)) {
+    expect(isRoom(room), room).toBe(true)
+    for (const t of songs) {
+      // the newest songs are not in the repository
+      if (!existsSync(`public${t.file}`)) continue
+      // the tavern's have 128 kbit a second, the others 96; a song rings a few seconds after its last bar
+      const seconds = readFileSync(`public${t.file}`).length / (room === 'tavern' ? 16000 : 12000)
+      expect(seconds, t.file).toBeGreaterThan(lasts(t) + 2)
+      expect(seconds, t.file).toBeLessThan(lasts(t) + 8)
+    }
   }
 })

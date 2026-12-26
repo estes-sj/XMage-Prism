@@ -24,6 +24,19 @@ const feature = (text: string): Change => ({ kind: 'feature', text })
 
 export const CHANGES: Version[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-25',
+    items: [
+      feature('High detail, a new choice in Settings and in the first-time setup, for computers with a good graphics card: the page tests yours and recommends one'),
+      feature('Fifteen rooms to play in, such as a tavern, a dragon’s hoard and a sunken temple. In 3D you can look around in them, and they react to the game'),
+      feature('The host picks the room for the whole table, or leaves it to chance, so everybody sits in the same one'),
+      feature('On the High detail 3D table your hand is one large fan, creatures meet in the middle in a fight, and piles have signs you can read'),
+      feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
+      feature('The bard in the tavern knows twelve songs, and plays them in a new order at every visit'),
+      feature('Every room has quiet music of its own, two pieces each; The room under Settings, Sound and motion, has its volume'),
+    ],
+  },
+  {
     version: '0.9.5',
     date: '2026-12-25',
     items: [
