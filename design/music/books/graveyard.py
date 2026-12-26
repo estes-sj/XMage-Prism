@@ -240,7 +240,7 @@ piece('graveyard-15', 'Moonrise over the Ink Merchants', 'they paid for black ma
 
 piece('graveyard-16', 'The Gravestone Misspelled Him', 'he has written to the mason eleven times, in frost',
   speed=.21, size=8, beat=2, key='A harm', lilt=(0, .15), hall=(1.7, .95), orn=.3,
-  A='e4 a4 c5 b4 a4:2 e4:2 | f4 a4 d5 c5 b4:4 | e4 g#4 b4 d5 c5:2 a4:2 | b4 c5 b4 a4 g#4:4 | a4 c5 e5 d5 c5:2 a4:2 | f4 a4 d5 f5 e5:4 | d5 c5 b4 a4 g#4 b4 e4 g#4 | a4:4 -:4',
+  A='e5:3 d5 c5 b4 a4:2 | f5:3 e5 d5 b4 g#4:2 | e4 g#4 b4 e5 c5:2 a4 c5 | b4:3 a4 g#4:4 | c5:3 e5 a5 g#5 a5:2 | f5:3 d5 c5 e5 a4:2 | d5 f5 a5 f5 e5 d5 b4 g#4 | a4:4 -:4',
   B='c5:2 e5 g5 e5:2 c5:2 | d5 e5 d5 b4 g4:4 | a4:2 c5 e5 a5:2 g5:2 | f5 e5 d5 c5 b4:4 | d5:2 f5 a5 f5:2 d5:2 | c5 e5 a5 e5 c5:4 | b4 d5 f5 e5 d5 c5 b4 g#4 | a4:4 a4:4',
   a='Am Dm/E E/Am E Am Dm/A Dm/E Am', b='C G Am Dm/E Dm Am E Am', i='Am Dm E Am',
   om='arp tuba 28-45 r1 | 0:0 4:1', pa='stab gstac:48-60 vpizz:60-72 | 2:.6 6:.6 | 2:.6 5:.35 6:.6', og='arp organ 57-74 r1 | 2:1 3:2 6:2 7:3 | 2:2 6:1', xy='arp xylo 74-94 r1 | - | - | - | 4:1 5:2 6:3 7:1', hs='arp harpsi 52-76 r1 | 1:1 3:2 5:3 7:2',

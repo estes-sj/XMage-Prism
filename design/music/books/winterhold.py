@@ -102,7 +102,7 @@ piece('winterhold-8', 'The Bear Dance', 'nobody has seen the bear dance; everybo
 
 piece('winterhold-9', 'Milk for the House Spirit', 'a saucer by the door, and nobody looks',
   speed=.26, size=6, beat=2, key='F major', hall=(1.5, 1.), sway=.05, orn=.3, slow=1.2,
-  A='c5:2 f5:2 a5:2 | g5:3 f5 d5:2 | c5:2 a4:2 f4:2 | g4:6 | bb4:2 d5:2 f5:2 | e5:3 d5 c5:2 | a4:2 bb4:2 g4:2 | f4:6',
+  A='f4:3 a4 c5:2 | d5:2 bb4:4 | a4:3 c5 f5:2 | e5:2 g4:4 | d5:3 f5 bb5:2 | g5:2 e5:2 c5:2 | f5:2 c5:2 e5:2 | f5:6',
   B='d5:4 f5:2 | e5:3 f5 g5:2 | a5:4 f5:2 | d5:6 | bb4:4 d5:2 | c5:3 bb4 a4:2 | g4:2 bb4:2 d5:2 | c5:6',
   a='F Gm F C Bb C F/F/C F', b='Dm C F Bb Bb F Gm C', i='F C Bb C',
   ps='arp psaltery 60-82 r4 | 0:0 2:2 4:3 | 0:1 3:3 4:2', kl='arp kalimba 60-81 r3 | 1:1 3:2 5:3 | 2:2 4:1', hp='arp harp 41-77 r4 | 0:0 2:2 4:3 | 0:0 3:2 5:3', fs='arp fstac 72-89 r1 | - | - | 4:2 5:3 | 2:3 3:2',
@@ -280,7 +280,7 @@ piece('winterhold-17', 'Nine Men Push the Sledge', 'eight push; one tells them h
 
 piece('winterhold-18', 'The Beard Contest', 'the winner has not been seen since; the beard has',
   speed=.18, size=8, beat=2, key='A minor', lilt=(0, .16), hall=(1.3, 1.), orn=.3,
-  A='a4 b4 c5 a4 e5:2 c5:2 | d5 e5 f5 d5 b4:4 | c5 d5 e5 c5 g5:2 e5:2 | f5 e5 d5 c5 b4:4 | a4 b4 c5 a4 e5:2 a5:2 | g5 f5 e5 d5 c5:4 | b4 d5 c5 b4 a4 g#4 b4 g#4 | a4:4 a4:4',
+  A='e5:2 a4 c5 e5 d5 c5:2 | f5:2 d5 a4 d5:2 b4:2 | g5:2 e5 c5 g4 c5 e5:2 | d5 f5 a5 f5 e5:4 | c6:2 b5 a5 e5 c5 a4:2 | g4 c5 e5 g5 e5:4 | g#4 b4 e5 d5 b4 g#4 e4 g#4 | a4:4 a4:4',
   B='e5:2 a5 g5 e5:2 c5:2 | d5:2 g5 f5 d5:2 b4:2 | c5:2 f5 e5 c5:2 a4:2 | b4 c5 d5 b4 g#4:4 | a5:2 a5 g5 e5:2 g5:2 | f5:2 f5 e5 d5:2 f5:2 | e5 d5 c5 b4 a4 c5 b4 g#4 | a4:4 a4:4',
   a='Am Dm/G C Dm/E Am C E Am', b='Am G F E Am Dm Am/E Am', i='Am Dm E Am',
   l='hand lute | 0b 2s 4f 6s', bs='arp bstac 40-57 r1 | 0:0 4:1 | 0:0 4:1 6:2', gs='arp gstac 45-62 r1 | 2:1 6:2 | 2:2 5:1 6:2', ps='arp psaltery 64-86 r2 | - | 4:1 5:2 6:3 7:4 | - | 4:4 5:3 6:2 7:1',
@@ -360,7 +360,7 @@ piece('winterhold-21', 'The Longship Sleeps in the Barn', 'upside down, full of 
 piece('winterhold-22', 'Axe-Throwing, Ladies’ Final', 'the beam above the door has never recovered',
   speed=.16, size=8, beat=2, key='E dorian', lilt=(0, .08), hall=(1.4, 1.), orn=.35,
   A='e5 g5 f#5 e5 b4:2 e5:2 | d5 e5 f#5 d5 a4:4 | e5 g5 f#5 e5 b5:2 a5:2 | g5 f#5 e5 d5 e5:4 | b5 a5 g5 f#5 g5:2 e5:2 | a5 g5 f#5 e5 f#5:2 d5:2 | c#5 d5 e5 c#5 a4 b4 c#5 d5 | e5:4 b4:4',
-  B='g5:2 g5 a5 b5:2 g5:2 | f#5:2 f#5 g5 a5:2 f#5:2 | e5:2 e5 f#5 g5 e5 d5 b4 | c#5 e5 a5 e5 c#5:4 | g5:2 b5 g5 e5:2 g5:2 | f#5:2 a5 f#5 d5:2 f#5:2 | e5 c#5 a4 c#5 b4 d5 f#5 d5 | e5:4 e5:4',
+  B='b4 e5 g5 b5 a5 g5 f#5 e5 | a4 d5 f#5 a5 g5 f#5 e5 d5 | b5:3 a5 g5:2 e5:2 | c#5:3 e5 a5:4 | b5:2 b5 a5 g5 a5 b5 g5 | a5:2 a5 g5 f#5 g5 a5 f#5 | e5:2 c#5 e5 d5:2 f#5:2 | e5:4 b4:4',
   a='Em D Em Em Em D A Em', b='Em D Em A Em D A/Bm Em', i='Em D A Em',
   l='hand lute | 0b 2s 3s.4 4f 6s 7s.4', cs='arp cspic 40-55 r1 | 0:0 3:0 4:1 6:0', pl='arp gut 52-74 r1.5 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:2', br='stab hstac:52-64 bstac:47-59 | - | - | - | 4:.7 6:.6',
   k='kit frame 0:.55 3:.3 4:.4 6:.3', k2='kit giant 0:.7 4:.5 ; frame 2:.4 3:.25 6:.45 7:.25 ; clap 2:.3 6:.4 ; tamb 0:.17 2:.2 4:.17 6:.25', f='kit frame 0:.6 1:.4 2:.6 3:.5 4:.7 5:.6 6:.8 7:.8 ; clap 4:.4 6:.5',

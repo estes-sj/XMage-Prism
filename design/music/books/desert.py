@@ -222,7 +222,7 @@ piece('desert-14', 'The Well at the End of the Map', 'the water is real; the map
 piece('desert-15', 'Brass Pots Falling Downstairs, Beautifully', 'the merchant has practiced; it always sells three',
   speed=.15, size=9, beat=2, key='G hijaz', cut=2, hall=(1.3, 1.), orn=.25,
   A='d5 c5 b4 ab4 g4:2 ab4:3 | b4 c5 d5 c5 b4:2 ab4:3 | c5 d5 eb5 d5 c5:2 b4:3 | d5:6 -:3 | f5 eb5 d5 c5 b4:2 d5:3 | c5 b4 ab4 g4 f4:2 ab4:3 | b4 ab4 g4 ab4 b4:2 ab4 g4 f4 | g4:6 -:3',
-  B='g5:4 f5:2 eb5:3 | d5:2 eb5:2 c5:2 d5:3 | f5:4 eb5:2 c5:3 | b4:4 d5:5 | g5:4 ab5:2 g5:3 | f5:2 eb5:2 d5:2 c5:3 | b4:2 d5:2 c5 b4 ab4:3 | g4:9',
+  B='eb5:2 g5:2 c5:2 d5 eb5 f5 | d5:2 b4:2 g4:2 b4:3 | c5:2 f5:2 ab5:2 g5 f5 eb5 | d5:6 g4:3 | c5:2 eb5:2 g5:2 ab5 g5 eb5 | f5:2 c5:2 ab4:2 c5:3 | b4 c5 d5 eb5 d5 c5 b4 ab4 f4 | g4:9',
   a='G Ab/G Cm G G Fm/Fm Ab/G G'.replace('Ab/G G', 'G/G G'), b='Cm G Fm G Cm/Ab Fm G G', i='G Ab Fm G',
   l='hand lute | 0b 2s 4b 6s 7s.6 8s.5', zt='arp zither 55-79 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:4 7:3 8:2', mb='arp marimba 43-62 r1 | 0:0 2:1 4:0 6:2 7:1', cs='arp gstac 43-58 r1 | 0:0 4:1 6:0 | 0:0 2:1 6:2 8:1',
   k='kit tumba 0:.6 4:.4 6:.5 ; quinto 2:.35 7:.35 8:.25', k2='kit frame 0:.8 4:.45 6:.65 ; quinto 1:.2 2:.45 3:.25 5:.3 7:.4 8:.45 ; brake 2:.2 6:.25 ; tamb 2:.3 4:.3 6:.4 8:.3', f='kit brake 0:.25 1:.2 3:.25 5:.25 6:.3 8:.35 ; quinto 0:.5 2:.5 4:.6 6:.7 7:.7 8:.7 ; frame 0:.7 6:.7',

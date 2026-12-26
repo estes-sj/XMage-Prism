@@ -213,7 +213,7 @@ piece('galleon-10', 'Home Port by Candlelight', 'they come in slowly, so that ev
 
 piece('galleon-11', 'The Cook Steers When It Is Foggy', 'by smell, and he has never yet hit anything edible',
   speed=.205, size=8, beat=2, key='D dorian', lilt=(0, .2), hall=(1.2, 1.), orn=.25,
-  A='d4:2 f4 g4 a4:2 a4:2 | c5 a4 g4 f4 g4:4 | d4:2 f4 g4 a4:2 c5:2 | b4 g4 e4 g4 a4:4 | d5:2 c5 a4 c5:2 a4:2 | g4 f4 e4 g4 f4:4 | e4 f4 g4 a4 g4 e4 c4 e4 | d4:6 -:2',
+  A='a4 a4 d4:2 f4 e4 d4:2 | e4 a4 c5 a4 g4:4 | a4 a4 d5:2 f5 e5 d5:2 | b4 d5 g4 b4 a4:4 | f5:2 e5 d5 a4 f4 a4:2 | g4 c5 e5 c5 d5:4 | c5 g4 e4 g4 c5 b4 g4 e4 | d4:6 -:2',
   B='f5:3 e5 d5:2 a4:2 | c5:3 b4 a4:4 | d5:3 c5 b4:2 g4:2 | a4 b4 c5 b4 a4:4 | f5:3 g5 a5:2 f5:2 | e5:3 d5 c5:4 | b4 d5 g5 f5 e5 d5 c5 e5 | d5:6 -:2',
   a='Dm Am/C Dm G/Am Dm C/Dm C Dm', b='Dm Am G Am Dm C G/C Dm', i='Dm C G Dm',
   l='hand gut | 0b 2s 4f 6s | 0b 2s 3s.4 4f 6s', sq='arp clarinet 57-70 r1 | 2:1 6:2 | 2:2 6:1', tu='arp bassoon 38-52 r1 | 0:0 4:1 | 0:0 4:1 6:2', mb='arp marimba 50-71 r1 | 1:1 3:2 5:1 7:3',

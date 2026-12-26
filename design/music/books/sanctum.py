@@ -64,7 +64,7 @@ piece('sanctum-6', 'The Wrong Potion Is Also Interesting', 'it fizzes; the assis
 
 piece('sanctum-7', 'Nine Candles, Eight Shadows', 'he counts them again and asks the ninth, politely, to come in',
   speed=.37, size=6, beat=2, key='Eb minor', hall=(2.5, .85), sway=.08, orn=0., air=1.,
-  A='bb4:4 gb4:2 | ab4:3 bb4 eb4:2 | gb4:4 db5:2 | bb4:6 | b4:4 eb5:2 | db5:3 bb4 gb4:2 | ab4:2 b4:2 f4:2 | bb4:6',
+  A='eb5:3 d5 eb5:2 | b4:2 ab4:2 gb4:2 | bb4:3 ab4 gb4:2 | eb4:6 | gb4:2 b4:2 eb5:2 | db5:2 bb4:4 | ab4:2 b4:2 d5:2 | f5:6',
   B='eb5:4 gb5:2 | f5:3 eb5 db5:2 | b4:4 eb5:2 | db5:6 | ab4:4 b4:2 | bb4:3 db5 gb5:2 | f5:2 eb5:2 d5:2 | f5:6',
   a='Ebm Abm/Abm/Ebm Gb Ebm B Gb Abm/Abm/Bb Bb', b='Ebm Db B Gb Abm Gb Bb Bb', i='Ebm B Abm Bb',
   hp='arp harpsi 46-75 r4 | 0:0 1:2 3:3 | 0:0 2:2 3:4 5:3', bl='arp chime 66-87 r6 | 0:2 | - | 3:1 | -', vb='arp vibes 58-82 r6 | 0:0 3:3 | 2:2', pn='arp piano 39-70 r5 | 0:0 2:2 4:3 | 0:0 1:2 3:3', gl='arp bowed 64-82 r7 | 0:1 | -',
