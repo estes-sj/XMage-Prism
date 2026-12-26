@@ -168,8 +168,35 @@ GUESTS = dict(
     anvil=lambda: Hit(ID + 'Anvil', 'Hit1_v2', 'Hit2_v2', 'Hit3_v1'),
     gong=lambda: Hit(ID + 'Gong 1', 'gong_p', 'gong_2_mp'),
     glint=lambda: Hit(ID + 'Finger Cymbals', 'Fing_Cymb'),
+    # colors of one room (fetch.py colors)
+    vspic=lambda: Voice(S + 'Violin Section/Spic', ('_v1_',), release=.15), aspic=lambda: Voice(S + 'Viola Section/spic', ('_v1_',), ('_v2_',), release=.15),
+    cspic=lambda: Voice(S + 'Cello Section/spic', ('_v1_',), ('_v2_',), release=.15), bspic=lambda: Voice(S + 'Solo Contrabass/Spic', ('_v1_',), ('_v3_', '_v1_'), release=.15),
+    vpizz=lambda: Voice(S + 'Violin Section/Pizz', ('_v1_',), release=.3), apizz=lambda: Voice(S + 'Viola Section/pizz', ('_v1_',), ('_v2_',), release=.3), pluck=lambda: Voice(S + 'Solo Violin/Pizz', ('_p_',), ('_f_',), release=.3),
+    vtrem=lambda: Voice(S + 'Violin Section/Trem', ('_v1',), skip=.1, attack=.5, release=.6), atrem=lambda: Voice(S + 'Viola Section/trem', ('_v1_',), skip=.1, attack=.5, release=.6), btrem=lambda: Voice(S + 'Solo Contrabass/Trem', ('_v1_',), skip=.1, attack=.4, release=.6),
+    mute=lambda: Voice(BR + 'F Horn/mute', ('_v1_', '_v2_'), skip=.05, attack=.07, release=.35), hstac=lambda: Voice(BR + 'F Horn/stac', ('_v1_',), ('_v2_',), release=.2), bstac=lambda: Voice(BR + 'Tenor Trombone/stac', ('_v1_', '_v2_'), ('_v3_', '_v2_'), release=.2),
+    trumpet=lambda: Voice(BR + 'Trumpet/sus', ('_v1_',), skip=.04, attack=.06, release=.25), tin=lambda: Voice(BR + 'Trumpet/straightM-sus', ('_v1_',), ('_v3_', '_v1_'), skip=.04, attack=.05, release=.2),
+    fstac=lambda: Voice(WW + 'Flute/stac', ('_v1_',), ('_v2_',), release=.12), ostac=lambda: Voice(WW + 'Oboe/Stacc', ('_v1_', '_v2_'), ('_v3_', '_v2_'), release=.12), kstac=lambda: Voice(WW + 'Clarinet/stac', ('_v1_',), ('_v2_',), release=.12), gstac=lambda: Voice(WW + 'Bassoon/stac', ('_v1_',), ('_v2_',), release=.12),
+    warm=lambda: Voice(WW + 'Flute/expvib', skip=.05, attack=.05, release=.2), piccolo=lambda: Voice(WW + 'Piccolo/Sus', skip=.05, attack=.04, release=.15),
+    ocarina=lambda: Voice(RE + 'Ocarina, Typical/Sustains/SusVib', skip=.02, attack=.025, release=.12), low_rec=lambda: Voice(RE + 'Baroque Bass Recorder/SusVib', skip=.02, attack=.03, release=.15),
+    pipes=lambda: Voice(RE + "Renaissance Organ/8'", skip=.03, attack=.06, release=.4), pedal=lambda: Voice(RE + 'Pipe Organ/Quiet Pedal', skip=.03, attack=.12, release=.6),
+    concert=lambda: Voice(CH + 'Composite Chordophones/Concert Harp', ('_mf',), ('_f', '_mf'), release=.8), french=lambda: Voice(CH + 'Zithers/Harpsichord, French/Sustains', release=.25), psaltery=lambda: Voice(CH + 'Zithers/Psaltery, Bowed and Plucked/Pluck', release=.6),
+    shiver=lambda: Voice(CH + 'Zithers/Dan Tranh/Tremolo', skip=.1, attack=.2, release=.6), wail=lambda: Voice(CH + 'Zithers/Dan Tranh/Vibrato', release=.6),
+    kalimba=lambda: Voice('VCSL/Idiophones/Plucked Idiophones/Kalimba, Kenya', release=.5), mbira=lambda: Voice('VCSL/Idiophones/Plucked Idiophones/Mbira dzaVadzimu Nyamaropa, Zimbabwe, Low B', release=.5),
+    balafon=lambda: Voice(ID + 'Balafon/Traditional Mallet', release=.3), xylo=lambda: Voice(ID + 'Xylophone/Soft Mallets', ('_pp_',), ('_ff_', '_pp_'), release=.3),
+    kettle=lambda: Voice(MB + 'Timpani 1/Hit', ('_v2_', '_v3_'), ('_v3_', '_v4_'), release=.5), drone=lambda: Voice('VCSL/Aerophones/Lip Aerophones/Didgeridoo', skip=.3, attack=.6, release=1., pick='_Sus'),
+    conga=lambda: Hit(MB + 'Conga', 'Conga_HitN_v2', 'Conga_HitN_v3'), tumba=lambda: Hit(MB + 'Conga', 'Tumba_HitN_v3', 'Tumba_HitN_v4'), quinto=lambda: Hit(MB + 'Conga', 'Quinto_HitN_v2', 'Quinto_HitFM1_v2'),
+    cajon=lambda: Hit(ID + 'Cajon', 'hit3_p_', 'hit3_mp'), slap=lambda: Hit(ID + 'Cajon', 'hit1_mp', 'hit1_f_'), slit=lambda: Hit(ID + 'Slit Drum', 'Lo_MedM_v2', 'Lo_MedM_v1'), slot=lambda: Hit(ID + 'Slit Drum', 'Hi_MedM_v2', 'Hi_MedM_v1'),
+    shake=lambda: Hit(ID + 'Shaker, Small', 'LowFaster_Down', 'HighFaster_Down'), shack=lambda: Hit(ID + 'Shaker, Large', 'Shake1D'), cabasa=lambda: Hit(ID + 'Cabasa', 'Rub_v2', 'Rub_v1'), block=lambda: Hit(ID + 'Woodblock', 'click_mp', 'click2_mp', 'click_f_rr1'),
+    sticks=lambda: Hit(GI + 'sticks', 'hit_p_', 'hit_mp_'), rope=lambda: Hit(MB + 'Snare Drum, Rope Tension/Low', 'tsn_Main_vl2', 'tsn_Main_vl1'), sleigh=lambda: Hit(ID + 'Sleigh Bells', 'Sleighbells_Hit'), triangle=lambda: Hit(ID + 'Triangles', 'Triangle1_Hit_v2', 'Triangle3_Hit_v1'),
+    cymbal=lambda: Swell(ID + 'Suspended Cymbal 1', 'roll_mp1_nloop'), sea=lambda: Swell('VCSL/Membranophones/Other Membranophones/Ocean Drum', 'OceanDrum'), wind=lambda: Hit(ID + 'Mark Trees/Legacy', 'slowDesc', '_desc1', '_asc1'),
 )
-UNPITCHED = {'frame', 'tap', 'rim', 'drum', 'tamb', 'clap', 'giant', 'mallet', 'boom', 'roll', 'anvil', 'gong', 'glint', 'brake'}
+UNPITCHED = {'frame', 'tap', 'rim', 'drum', 'tamb', 'clap', 'giant', 'mallet', 'boom', 'roll', 'anvil', 'gong', 'glint', 'brake', 'conga', 'tumba', 'quinto', 'cajon', 'slap', 'slit', 'slot', 'shake', 'shack', 'cabasa', 'block',
+             'sticks', 'rope', 'sleigh', 'triangle', 'cymbal', 'sea', 'wind'}
+# drums and a wooden horn that have a pitch, but not in their names
+for _part, _midi, _cents in (('Timpani1_Hit', 42, -31), ('Timpani2_Hit', 47, -19), ('Timpani3_Hit', 49, 31), ('Timpani4_Hit', 52, 25), ('Timpani5_Hit', 55, -40), ('Didgeridoo1_Sus2', 37, -2), ('Didgeridoo1_Sus3', 37, -8)):
+    for _p, _r in INDEX.items():
+        if _part in _p:
+            _r.update(name=_midi, midi=_midi, cents=_cents)
 
 # where each one sits: left to right, how loud, how much of the hall
 STAGE = dict(
@@ -182,6 +209,13 @@ STAGE = dict(
     horn=(-.3, 1.3, .6), bone=(.26, 1.35, .5), tuba=(.1, 1.1, .4), bassoon=(-.06, 1.4, .45), trem=(.2, .6, .5), pizz=(.14, 1.7, .4),
     chime=(.36, 1.5, .7), giant=(-.12, 2.2, .4), mallet=(0, 2.1, .45), boom=(.05, 1.3, .45), roll=(0, .9, .5), anvil=(.55, 2.2, 1.3), gong=(-.4, .8, .9),
     glint=(-.5, 1.8, 1.1),
+    vspic=(-.4, .5, .4), aspic=(-.25, .5, .4), cspic=(.2, .4, .36), bspic=(.05, .8, .3), vpizz=(-.4, .5, .45), apizz=(-.2, .5, .4), pluck=(-.22, .7, .4),
+    vtrem=(-.42, .5, .6), atrem=(-.25, .45, .6), btrem=(.05, .5, .5), mute=(-.3, 1., .65), hstac=(-.3, .95, .5), bstac=(.28, .95, .45), trumpet=(.3, .8, .6), tin=(.3, 1.05, .5),
+    fstac=(.42, .7, .45), ostac=(.12, .5, .45), kstac=(.24, .8, .4), gstac=(-.1, .52, .4), warm=(.3, .9, .5), piccolo=(.4, .5, .6), ocarina=(.14, .8, .45), low_rec=(-.1, .95, .4),
+    pipes=(.1, .5, .55), pedal=(0, .6, .5), concert=(.34, .8, .4), french=(.24, .6, .35), psaltery=(-.3, .6, .5), shiver=(-.2, .5, .5), wail=(-.2, .7, .4),
+    kalimba=(-.24, .5, .35), mbira=(-.24, .58, .4), balafon=(.3, .55, .4), xylo=(.36, .58, .5), kettle=(-.1, .8, .5), drone=(0, .7, .35),
+    conga=(-.2, .8, .3), tumba=(-.1, .95, .3), quinto=(-.3, .6, .3), cajon=(0, 1.1, .28), slap=(.06, 1., .3), slit=(.2, .9, .35), slot=(.3, .75, .35), shake=(.42, .62, .25), shack=(.42, .75, .3), cabasa=(-.42, .9, .3), block=(-.3, .95, .4),
+    sticks=(-.1, 1.1, .4), rope=(-.14, .7, .4), sleigh=(.45, .3, .5), triangle=(-.5, .24, .7), cymbal=(-.3, .3, .7), sea=(.2, .4, .5), wind=(-.4, .3, .9),
     rim=(.3, .42, .3), drum=(0, 1.3, .34), tamb=(.5, .4, .34), clap=(-.5, .5, .5),
 )
 
@@ -227,6 +261,7 @@ EQ = dict(
     violins=lambda f: under(f, 170) + bell(f, 3200, -4, 1), organ=lambda f: under(f, 60) + bell(f, 3000, -4, 1.2), clarinet=lambda f: under(f, 120) + bell(f, 2500, -2, .8),
     horn=lambda f: under(f, 70) + bell(f, 2500, -4, 1), bone=lambda f: under(f, 60) + bell(f, 2500, -5, 1), tuba=lambda f: under(f, 40) + bell(f, 250, -2, .7),
     bassoon=lambda f: under(f, 60) + bell(f, 3000, -3, .8), trem=lambda f: under(f, 60) + bell(f, 3500, -5, 1.2), anvil=lambda f: under(f, 500) + bell(f, 5000, -8, 1.2),
+    mbira=lambda f: under(f, 60) + bell(f, 5000, -6, 1.2), kalimba=lambda f: under(f, 90) + bell(f, 5000, -5, 1.2), concert=lambda f: under(f, 60) + bell(f, 5000, -4, 1.2), cspic=lambda f: under(f, 60) + bell(f, 3500, -4, 1), tin=lambda f: under(f, 150) + bell(f, 3500, -5, 1),
     chime=lambda f: bell(f, 4000, -4, 1), glint=lambda f: bell(f, 7000, -6, 1),
 )
 
