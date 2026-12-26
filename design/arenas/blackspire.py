@@ -23,9 +23,11 @@ for v in g.data.vertices:
     d = abs(abs(x) - river(y))
     v.co.z = noise.noise((x * 0.5, y * 0.5, 0)) * 0.25 - 0.25 + min(6, far * 3.2) * (0.6 + abs(noise.noise((x * 0.28, y * 0.28, 9))) * 1.6) - 1.5 * max(0, 1 - d / 1.25) ** 0.6
     if d > 1.0:
-        v.co.z += crag(x, y) * min(1, far * 3 + (0.85 if abs(x) > river(y) else 0.12)) * min(1, (d - 1.0) * 1.5)
+        v.co.z += crag(x, y) * min(1, far * 3 + (0.85 if abs(x) > river(y) else 0)) * min(1, (d - 1.0) * 1.5)
     if d > 1.0:  # the banks stand over the lava, so that it shows only in its bed
         v.co.z = max(v.co.z, -0.95 + min(0.6, (d - 1.0) * 1.6))
+    if math.hypot(x, y + 0.6) < 7.2:  # nothing comes through the floor
+        v.co.z = min(v.co.z, -0.25)
 g.data.materials.append(ash)
 for k in (-1, 1):
     box((k * 8.3, 1, -1.15), (4.2, 26, 0.1), hot, group='live', bevel=0)
