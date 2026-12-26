@@ -39,8 +39,6 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
 const LOUDEST = 0.22
 /** and under a song, so that a deep hum or a lava lake does not cover it */
 const UNDER_SONG = 0.4
-/** a song is meant to be heard, but from the corner of the room */
-const MUSIC = 0.55
 const SECONDS: Record<Layer, number> = { fire: 9, wind: 13, water: 7, leaves: 11, deep: 12, lava: 10 }
 
 /** One layer, `rate` samples a second. Its end runs into its beginning, so it can be played in a loop. */
@@ -180,7 +178,7 @@ function minstrel() {
     source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(MUSIC, ctx.currentTime, 0.25)
+    out.gain.setTargetAtTime(1, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(0, song.at)
     on = { room, file, source, out }
