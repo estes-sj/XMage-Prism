@@ -155,7 +155,7 @@ def slope(a, u):  # a point on the mountain: `a` around it, `u` from the crater 
     return VX + q * math.cos(a), VY + q * 0.42 * math.sin(a), VH * (1 - u) ** 1.12 + 0.35 * noise.noise((a * 1.5, 0, 9)) * (1 - u) - 0.8
 n, m = 120, 34; v = [slope(i * 2 * math.pi / n, j / m) for j in range(m + 1) for i in range(n)]
 g = bpy.data.meshes.new('volcano'); g.from_pydata(v, [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)[::-1] for j in range(m) for i in range(n)]); g.materials.append(far); bpy.context.scene.collection.objects.link(bpy.data.objects.new('land', g))
-glow = plain((0.05, 0, 0), 0.9, glow=(1, 0.12, 0.012), k=1.5)
+glow = plain((0.05, 0, 0), 0.9, glow=(1, 0.09, 0.008), k=0.55)  # brighter turns flat yellow in 3D
 tube((VX, VY, VH - 1.15), 0.95, 0.1, glow, n=24, group='live')
 for a0, end, w in ((-1.9, 0.75, 0.13), (-1.3, 0.95, 0.17), (-0.7, 0.5, 0.09)):  # streams that part on their way down
     def down(a, u0, u1, w):
