@@ -52,6 +52,8 @@ def flat(o, dg):
     have = len(m.loop_triangles)
     if o.name.startswith('fused'):  # a face is small, but it is what one looks at
         return n, have, min(have, 3000)
+    if o.name.startswith('land'):  # the ground a whole room stands on
+        return n, have, min(have, 45000)
     return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
 
 
@@ -187,7 +189,7 @@ def save(name, out, gain=1.0):
     say('unwrapped')
     c = s.cycles
     s.render.engine = 'CYCLES'
-    c.device, c.samples, c.use_adaptive_sampling, c.max_bounces, c.sample_clamp_indirect = 'CPU', SAMPLES, False, 5, 5
+    c.device, c.samples, c.use_adaptive_sampling, c.max_bounces, c.sample_clamp_indirect = kit.device(), SAMPLES, False, 5, 5
     c.caustics_reflective = c.caustics_refractive = False
     s.render.threads_mode, s.render.threads = 'FIXED', int(os.environ.get('CORES', '2'))
     s.render.bake.view_from = 'ACTIVE_CAMERA'
