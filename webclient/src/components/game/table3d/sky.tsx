@@ -71,7 +71,7 @@ export function Sky({ arena }: { arena: string }) {
   })
   // after the room, so only what shows past it is worked out
   return made ? (
-    <mesh material={made} frustumCulled={false} renderOrder={0.5} raycast={() => null}>
+    <mesh material={made} frustumCulled={false} renderOrder={-2} raycast={() => null}>
       <sphereGeometry args={[1, 24, 16]} />
     </mesh>
   ) : null

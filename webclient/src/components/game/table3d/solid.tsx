@@ -9,10 +9,11 @@ import type { Mark } from '../arena/live'
 import { KINDS, LIB, markShader } from '../arena/looks'
 import { armNow, leanNow } from '../arena/smith'
 import { stirNow } from '../arena/stir'
+import { CUT, useRichRoom } from './rich'
 
 type P3 = [number, number, number]
 type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
-type Head = { verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[] }
+type Head = { verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[]; /** [x, y, z, r, g, b, whether it flickers], in Blender's axes; only with the surfaces of rich.tsx */ lamps?: number[][] }
 export type SolidData = { head: Head; mesh: BufferGeometry; steady: Texture; moving: Texture }
 
 /** Reads a room file: a line of JSON, then places, places on the picture and corners. Null when it is something else. */
@@ -189,8 +190,6 @@ export function useSolid(arena: string): SolidData | null {
   return got?.arena === arena ? got.room : null
 }
 
-/** the last line toward your seat where every room still has a whole floor: its mirror image begins here */
-const CUT = 6.7
 /** what stands up and turns to the camera; everything else lies or hangs where the room has it */
 const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag'])
 /** from this height a flame burns in a bowl, not on a candle */
@@ -284,6 +283,9 @@ export function markQuads(marks: SolidMark[]) {
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
 const CLEAR_VIEW = 'if ((whole > -.5 || at.y > .6) && (whole > -.5 ? whole : far) < reach * (.5 + .06 * h1(floor(gl_FragCoord.xy)))) discard;'
 export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
+#ifdef RICH
+uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;
+#endif
 float h3(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h3(i), h3(i + vec2(1, 0)), f.x), mix(h3(i + vec2(0, 1)), h3(i + 1.), f.x), f.y); }
 // the bard leans and nods to his tune: seat, head, the hand that plucks, the one on the neck, the rose, a point before it, both elbows
@@ -320,14 +322,22 @@ void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelVie
   // a kerb, a rug or a wave in the ground under the seats is pressed flat, or it would cover the cards: half the table's width and its back;
   // and so is the ground from there to where the mirror image begins, over which a low camera looks
   if (was.y > .07 && was.y < (was.z > table.z ? 1.3 : .6) && was.z > table.y) at.y = mix(.07, was.y, smoothstep(table.x, table.x + 1.5, abs(was.x)));
+#ifdef RICH
+  eye = (cameraPosition - modelMatrix[3].xyz) / vec3(modelMatrix[0][0], modelMatrix[1][1], modelMatrix[2][2]); // a room is never turned
+#endif
   u = uv; vec4 v = modelViewMatrix * vec4(at, 1.); far = -v.z; gl_Position = projectionMatrix * v; }`
-const ROOM_F = `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
+/** `more`, `light` and `end` are what a richer room adds (rich.tsx) */
+export const roomF = (more = '', light = '', end = 'o = vec4(tone(c) * dim, 1.);') => `${LIB.replace('#version 300 es', '')} in vec2 u; in vec3 at, was; in float far; flat in float whole; out vec4 o; uniform float arcs, reach, beast; uniform vec3 bard[8];
+${more}
 void main() { if (was.z > ${CUT}) discard; ${CLEAR_VIEW}
   vec2 p = at.xz * .05; float k = arcs > .5 ? .7 + .5 * flare + .5 * zap : (.8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3))) * (1. + 1.1 * flare) * low;
   vec3 a = lin(texture(A, u).rgb), b = lin(texture(B, u).rgb) * max(.2, k);
   if (beast > .5 && beast < 1.5) { vec3 e = was - (was.x < bard[0].x ? bard[3] : bard[4]); float R = bard[5].y - bard[3].y; if (length(e) < R * 1.3) b = mix(b * (1. + 1.2 * omen.x), vec3(.1, .011, .008), ss(-.12, .12, e.y / R - 2. * lids() + 1.) * ss(.12, .4, b.r - 1.6 * b.b)); }
-  vec3 c = a + b; float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
-  o = vec4(tone(c) * dim, 1.); }`
+  vec3 c = a + b;
+${light}
+  float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+${end}
+}`
 const MARK_V = `precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float unit, reach;
 in vec3 position, middle; in vec2 off; in vec3 q; in vec4 a; in vec3 c; out vec3 w; flat out vec4 s; flat out vec3 col;
 void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
@@ -339,7 +349,7 @@ void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
 
 const target = new Vector3()
 
-export function SolidRoom({ room, position, scale, table }: { room: SolidData; position: P3; scale: number; table: P3 }) {
+export function SolidRoom({ room, arena, position, scale, table }: { room: SolidData; arena: string; position: P3; scale: number; table: P3 }) {
   const invalidate = useThree((s) => s.invalidate)
   const live = useLive()
   const { head, mesh, steady, moving } = room
@@ -351,7 +361,7 @@ export function SolidRoom({ room, position, scale, table }: { room: SolidData; p
       A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
       lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
-    const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: ROOM_F })
+    const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF() })
     const marks = new RawShaderMaterial({
       glslVersion: GLSL3, uniforms, vertexShader: MARK_V, fragmentShader: markShader(head.marks).replace('#version 300 es', ''), side: DoubleSide, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
@@ -386,15 +396,18 @@ export function SolidRoom({ room, position, scale, table }: { room: SolidData; p
     // how far it is to the middle of the table
     u.reach.value = target.set(position[0], 0, position[2]).sub(camera.position).length()
   })
+  const rich = useRichRoom(room, arena, made.uniforms, position, scale)
   // the half behind your seat is the same room again in a mirror
   return (
     <group name="stage" position={position} scale={scale}>
       {[1, -1].map((z) => (
         <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}>
-          <mesh geometry={mesh} material={made.walls} frustumCulled={false} raycast={() => null} />
+          <mesh geometry={mesh} material={rich?.walls ?? made.walls} frustumCulled={false} renderOrder={-3} raycast={() => null} />
+          {rich?.on.plants && <mesh geometry={rich.tufts} material={rich.grass} frustumCulled={false} renderOrder={-3} raycast={() => null} />}
           <mesh geometry={made.quads} material={made.marks} frustumCulled={false} renderOrder={1} raycast={() => null} />
         </group>
       ))}
+      {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>
   )
 }

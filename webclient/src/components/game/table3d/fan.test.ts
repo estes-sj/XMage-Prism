@@ -46,4 +46,13 @@ describe('a fight', () => {
     expect(w('b').x).toBeCloseTo(four[0].x)
     expect(w('b').z).toBeGreaterThan(0)
   })
+  it('stays clear of the portraits between two neighbors, however many attack', () => {
+    const four = [0, 1, 2, 3].map((i) => seatPose(i, 4, true))
+    for (const count of [1, 3, 6]) {
+      const attackers = Array.from({ length: count }, (_, i) => `a${i}`)
+      const at = fightSpots([{ defenderId: 'p1', attackers, blockers: [] }] as unknown as Game['combat'], (id) => four[id === 'p1' ? 1 : 0], 9)
+      // a portrait stands at 0.4 in its seat and is about 1 deep
+      for (const s of at.values()) expect(four[0].z + s.z + s.h / 2).toBeLessThan(four[0].z + 0.4 - 0.9)
+    }
+  })
 })

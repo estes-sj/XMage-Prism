@@ -23,7 +23,7 @@ const sections = [
 // one list for the lightbox, in page order
 const all = sections.flatMap((s) => s.shots)
 
-/** Screenshots of this client in real games, and of the original client for comparing. Needs no sign-in. */
+/** Screenshots of this client, and of the original client for comparing. Needs no sign-in. */
 export function Gallery() {
   const [open, setOpen] = useState<number | null>(null)
   return (

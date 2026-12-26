@@ -13,14 +13,16 @@ computer, on a flat board or a 3D table, with no Java on your machine.
 | ![Three players at the 3D table](webclient/src/gallery/web/04-three-players-3D-table.jpg) | ![Six players at the 3D table](webclient/src/gallery/web/08-six-players-3D-table.jpg) |
 | Three players at the 3D table | Six players at the 3D table |
 
-In motion, with cards from real Commander decks:
+In motion:
 
 | | |
 |---|---|
+| ![A flight through five of the rooms](docs/media/rooms-in-3d.webp) | ![Attackers and blockers meet in the middle of the table](docs/media/fight-in-3d.webp) |
+| Eighteen rooms to play in, shared by the whole table | Attackers and blockers meet in the middle |
+| ![The Ur-Dragon enters the battlefield](docs/media/commander-entrance.webp) | ![Lightning Bolt and Counterspell](docs/media/spells.webp) |
+| Commanders make an entrance | Spells hit what they are aimed at |
 | ![Avenger of Zendikar makes forty Plant tokens](docs/media/01-token-burst.gif) | ![Village Rites sets off Blood Artist and Grave Pact](docs/media/03-aristocrats.gif) |
-| Forty Plants at once, on the Nebula arena | A sacrifice chain, on the Carbon fiber arena and theme |
-| ![Three dragons knock a player out of a four player game](docs/media/07-dragon-attack.gif) | ![Board layout, arena, theme and the 3D table changed mid-game](docs/media/11-change-the-look.gif) |
-| Dragons knock a player out of a four player game | Layouts, arenas, theme and the 3D table, changed mid-game |
+| Forty Plants at once, on a flat background | A sacrifice chain, with the Carbon fiber theme |
 
 How they are recorded: [`docs/media`](docs/media).
 

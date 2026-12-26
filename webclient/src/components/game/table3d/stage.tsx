@@ -110,7 +110,7 @@ function Solid({ room, arena, bounds }: { room: SolidData; arena: string; bounds
     <>
       <Sky arena={arena} />
       {/* a rug and the metal let into the floor are a little higher than the floor: all of it lies below the cards */}
-      <SolidRoom room={room} position={[cx, -0.02 - 0.075 * k, bounds.minZ - back * k]} scale={k} table={[wide / 2 / k, back, back + deep / k]} />
+      <SolidRoom room={room} arena={arena} position={[cx, -0.02 - 0.075 * k, bounds.minZ - back * k]} scale={k} table={[wide / 2 / k, back, back + deep / k]} />
       <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
         <planeGeometry args={[CLEAR.w * k, 13 * k]} />
         <shadowMaterial opacity={0.5} />

@@ -21,6 +21,9 @@ export function fanSlot(i: number, n: number, hw: number, hh: number): FanSlot {
   return { x: off * step, y: -hh + w * 1.4 * (0.2 - 0.09 * arc * bend * bend), turn: -0.1 * arc * bend, w }
 }
 
+/** how far from the middle of the table the space between two neighbors is free: their portraits stand beyond it */
+const CLEAR = 3.2
+
 type Lane = { attacker: string; blockers: string[] }
 
 /**
@@ -52,9 +55,11 @@ export function fightSpots(combat: Game['combat'], seatOf: (id: string) => SeatP
     const beside = from.angle === to.angle
     const across = !beside && from.x !== to.x
     const mx = across && Math.abs(from.x + to.x) < 1 ? to.x * 0.45 : (from.x + to.x) / 2
-    const mz = ((from.z + to.z) / 2) * (beside ? 0.45 : 1)
     const wide = lanes.reduce((n, l) => n + Math.max(1, l.blockers.length), 0)
-    const room = Math.min(3.4, reach / wide)
+    const room = Math.min(3.4, (beside ? Math.min(reach, 2 * CLEAR) : reach) / wide)
+    // neighbors' lanes run towards the edge, where the portraits stand
+    const end = CLEAR - (wide * room) / 2
+    const mz = beside ? Math.max(-end, Math.min(end, from.z * 0.45)) : (from.z + to.z) / 2
     const w = Math.min(2.1, room * 0.68)
     const put = (id: string, along: number, ahead: number) => {
       const p = seatOf(id)

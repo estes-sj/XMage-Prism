@@ -201,6 +201,8 @@ def save(name, out, gain=1.0):
         p = next((q for q in x.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None) if x and x.node_tree else None
         if p:
             glowing[x.name] = p.inputs['Emission Strength'].default_value
+    # where its light comes from: [x, y, z, r, g, b (watts), 1 when it flickers], for highlights; an area light has no spot to shine from
+    lights = [[*(round(v, 3) for v in o.location), *(round(o.data.energy * v, 2) for v in o.data.color), int(o not in steady)] for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'POINT']
     lit = {'steady': steady, 'live': []}
     lit['live'] = [o for o in bpy.data.objects if o.type == 'LIGHT' and o not in lit['steady']]
 
@@ -223,6 +225,7 @@ def save(name, out, gain=1.0):
                     o.hide_render = k != group
             bg.default_value = light if group == 'steady' else 0
             bpy.ops.object.bake(type='COMBINED', use_clear=True)
+        say('traced', 'color' if color else group)
         a = np.empty(SIZE * SIZE * 4, np.float32)
         i.pixels.foreach_get(a)
         bpy.data.images.remove(i)
@@ -235,6 +238,8 @@ def save(name, out, gain=1.0):
         a = clean(bake(group) / paint) * paint  # only the light has grain; the stone keeps its detail
         Image.fromarray((np.clip((np.clip(a, 0, 4) / 4) ** (1 / 2.2), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out_dir}/{name}-{f}.webp', quality=82, method=5)
         say('baked', group)
+    if os.environ.get('SURFACE'):
+        surface(m, f'{out_dir}/{name}')
     m.calc_loop_triangles()
     uv, spots, co, at, idx = m.uv_layers['bake'].data, {}, [], [], []
     for t in m.loop_triangles:
@@ -248,13 +253,53 @@ def save(name, out, gain=1.0):
     co = np.array(co)
     co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)  # the client's axes: y up, z toward the seat
     lo = co.min(0); size = np.maximum(co.max(0) - lo, 1e-6)
-    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks}).encode()
+    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks, **({'lamps': lights} if os.environ.get('SURFACE') else {})}).encode()
     head += b' ' * (-(len(head) + 1) % 4) + b'\n'
     with open(f'{out_dir}/{name}.room', 'wb') as f:
         f.write(head)
         q = np.round((co - lo) / size * 65535).astype('<u2'); f.write(q.tobytes()); f.write(b'\0' * (-q.nbytes % 4))
         f.write(np.array(at, '<u2').tobytes()); f.write(np.array(idx, '<u4').tobytes())
     say(name, 'saved', len(co), 'corners', len(idx) // 3, 'faces')
+
+
+def surface(m, file):
+    """what the client needs to light a room by itself: which way each spot faces (-3n), and how rough, how much of metal and how bright by itself it is (-3m)"""
+    from PIL import Image
+    c = bpy.context.scene.cycles
+    c.samples = 8
+    side = SIZE * 2 // 3
+
+    def bake(kind, **more):
+        i = bpy.data.images.new(kind, SIZE, SIZE, float_buffer=True)
+        i.colorspace_settings.name = 'Non-Color'
+        for x in m.materials:
+            t = x.node_tree.nodes.new('ShaderNodeTexImage')
+            t.image = i
+            for q in x.node_tree.nodes:
+                q.select = False
+            t.select = True
+            x.node_tree.nodes.active = t
+        bpy.ops.object.bake(type=kind, use_clear=True, **more)
+        a = np.empty(SIZE * SIZE * 4, np.float32)
+        i.pixels.foreach_get(a)
+        bpy.data.images.remove(i)
+        say('traced', kind)
+        return a.reshape(SIZE, SIZE, 4)[::-1, :, :3]
+
+    def write(a, f, q):
+        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((side, side), Image.LANCZOS).save(f'{file}-{f}.webp', quality=q, method=5)
+
+    write(bake('NORMAL', normal_space='OBJECT', normal_r='POS_X', normal_g='POS_Z', normal_b='NEG_Y'), '3n', 88)  # the client's axes
+    rough, glow = bake('ROUGHNESS')[..., 0], bake('EMIT').max(2)
+    for x in m.materials:  # metal has no bake of its own: it is written as light
+        t = x.node_tree
+        p = next((q for q in t.nodes if q.type == 'BSDF_PRINCIPLED'), None)
+        e = t.nodes.new('ShaderNodeEmission')
+        v = p.inputs['Metallic'].default_value if p else 0
+        e.inputs['Color'].default_value = (v, v, v, 1)
+        o = next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL' and q.is_active_output)
+        t.links.new(e.outputs[0], o.inputs['Surface'])
+    write(np.stack([rough, bake('EMIT')[..., 0], glow / 4], 2), '3m', 88)
 
 
 def share(m):

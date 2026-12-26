@@ -60,3 +60,15 @@ test('the demo seats as many players as chosen, and keeps them when an effect pl
   await page.locator('[data-players="2"]').click()
   await expect.poll(players).toBe(2)
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  test('the log and chat open whole in a room, though the log starts folded beside a wide board', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { highDetail: true, arena: 'library', view: '2d' }, engine: {} })))
+    await page.goto('/#/demo/board?noprompt')
+    await page.getByTestId('ph-log').tap()
+    const tab = page.locator('aside.ph-log').getByRole('tab', { name: 'Rules' })
+    await expect(tab).toBeVisible()
+    expect((await tab.boundingBox())!.height).toBeLessThan(60)
+  })
+})
