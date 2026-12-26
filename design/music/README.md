@@ -16,6 +16,7 @@ from notes on recorded instruments, all CC0 1.0:
 | `band.py` | The players, their places on the stage, the hall and the final level |
 | `tunes.py` | The two tunes and their arrangements, and the score (any meter) that all songs use; prints balance, clashing notes and tone for each |
 | `songs.py` | More songs for the bard, on the same score: `python songs.py ferry /m/out` |
+| `songs2.py` | The same: `cook` ("Nobody Pays the Cook", a reel), `donkey` ("The Donkey Knows the Way", an amble), `rope` ("Salt in the Rope", a work song) |
 
 The folder with `raw/` and `index.json` is `/m`; `python tunes.py jig /m/out` writes a WAV file, and
 `ffmpeg -i jig.wav -b:a 128k bard-jig.mp3` makes the file in `webclient/public/music`. If a song changes its tempo,
