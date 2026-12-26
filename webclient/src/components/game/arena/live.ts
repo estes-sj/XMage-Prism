@@ -26,7 +26,7 @@ void main() { vec2 p = uv; float near = 0., shut = 0., eye = 0.;
     else if (K[i].x > 5.5) { if (length(d) < 1.) { eye = 1.; shut = ss(-.12, .12, up - 2. * lids() + 1.); } }
     else if (K[i].x > 4.5) { float w = ss(1.5, .7, abs(d.x)) * ss(-.25, .2, up) * ss(1.5, .8, up); p.y += Z[i].w * w * (.022 * breath() + .05 * omen.x); p.x -= d.x * Z[i].z * .012 * w * breath(); }
     else if (K[i].x > 3.5) p.y -= cos(song.z * 3.14159) * Z[i].w * .42 * exp(-dot(d, d) * 1.4) * song.x;
-    else if (K[i].x > 2.5) { float w = ss(1.2, .7, abs(d.x)) * ss(0., .12, up) * ss(1.4, 1.1, up) * song.x, b = song.y * 3.14159; p.x -= sin(b) * up * up * Z[i].z * .1 * w; p.y += abs(sin(b)) * up * Z[i].w * .022 * w; }
+    else if (K[i].x > 2.5) { float w = ss(1.2, .7, abs(d.x)) * ss(0., .12, up) * ss(1.4, 1.1, up) * song.x, b = song.y * 1.5708; p.x -= sin(b) * up * up * Z[i].z * .06 * w; p.y += (.5 - .5 * cos(b * 4.)) * Z[i].w * .012 * w * ss(.75, 1.05, up); }
     else { float w = ss(1.15, .5, length(d * vec2(1., 1.) + vec2(0, .5))) * quake(r); p += (vec2(h1(vec2(floor(t * 28.), r)), h1(vec2(r, floor(t * 28.)))) - .5) * vec2(.004, .006) * w; p.y += Z[i].w * .1 * w * (.6 + .4 * sin(t * 9.)); } }
   float k = arcs > .5 ? .55 + 1.5 * max(arc(1.), arc(2.)) + .5 * flare : (flick(uv) + .55 * near) * LIVE; vec3 a = lin(texture(A, p).rgb), b = lin(texture(B, p).rgb) * max(.2, k); b = mix(b * (1. + 1.2 * omen.x * eye), vec3(.1, .011, .008), shut * ss(.12, .4, b.r - 1.6 * b.b)); float w = max(wash.r, max(wash.g, wash.b)); vec3 c = a + b; c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
   o = vec4(tone(c) * dim, 1); }`

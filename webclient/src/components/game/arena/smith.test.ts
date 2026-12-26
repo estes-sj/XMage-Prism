@@ -1,16 +1,19 @@
 import { expect, test } from 'vitest'
-import { DROP, FALL, hammerNow, LOW, smithNow, toastNow } from './smith'
+import { BACK, DROP, FALL, hammerNow, leanNow, LOW, smithNow, toastNow } from './smith'
 
 test('the hammer never jumps, and the work glows when it lands', () => {
   let [last] = smithNow(0)
   for (let t = 0; t < 40; t += 0.01) {
     const [angle] = smithNow(t)
-    expect(Math.abs(angle - last)).toBeLessThan(0.2)
+    expect(Math.abs(angle - last)).toBeLessThan(0.25)
     last = angle
   }
-  const [angle, heat] = smithNow(1.7 * 0.62 + 0.001)
+  const [angle, heat] = smithNow(2.3 * 0.65 + 0.001)
   expect(angle).toBeCloseTo(FALL, 1)
   expect(heat).toBeGreaterThan(0.95)
+  // he swings far back for it, and stands straight when it lands
+  expect(smithNow(2.3 * 0.559)[0]).toBeCloseTo(BACK, 1)
+  expect(leanNow(FALL)).toBe(0)
 })
 
 test('the guest sips, sets his mug down, and holds it high when something great happens', () => {

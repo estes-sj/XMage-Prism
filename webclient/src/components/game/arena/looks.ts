@@ -78,20 +78,20 @@ const LOOKS = {
   shaft: `// shafts of light that slowly turn
     float n = ns(vec2(u.x * 7. + t * .05, t * .04 + r * 9.)) * ns(vec2(u.x * 17. - t * .04, 4. + r)); c = col * pow(n * 1.8, 2.) * ss(1., .1, u.y) * ss(0., .22, min(u.x, 1. - u.x));
 `,
-  spout: `// lava that swells, throws up a pillar and falls back in heavy drops
+  spout: `// lava that swells, wells up in a thick gout and falls back in heavy drops
     float w = t * .15 * s.w + r * 7., f = fract(w), e = f / .5; if (e > 1.) discard; float a = floor(w) + r * 13., F = 0.; vec2 p = vec2((u.x - .5) * s.z, 1. - u.y), G = vec2(0);
     // heavy blobs that melt into one body where they touch: a swelling dome, a column behind it, a crown of splashes at its foot
     float dome = ss(0., .16, e) * ss(1., .72, e), lean = (h1(vec2(a, 5.)) - .5) * .34; vec2 d = (p - vec2(0, .012)) / vec2(2.1, 1.); float R = .045 * dome, q = R * R / (dot(d, d) + 1e-5); F += q; G += d * q / (dot(d, d) + 1e-5);
-    float old = ss(.42, .9, e); vec2 torn = p + (vec2(fbm(p * vec2(13., 7.) - vec2(0., t * 1.5) + a), fbm(p * 9. - vec2(0., t * 1.2) + a + 9.)) - .5) * vec2(.13, .1) * ss(.0, .25, p.y);
-    for (float i = 0.; i < 3.; i++) { float b = h1(vec2(a, i + 40.)), up = (i < 1. ? .62 + .2 * b : .3 + .24 * b) * ss(.03 + .05 * i, .34 + .04 * i, e) * (1. - .98 * ss(.42 + .05 * b, .92, e)); // three jets: one high, two that lean away
-      float v = clamp(torn.y / max(up, .001), 0., 1.), out_ = lean + (i < 1. ? 0. : (i - 1.5) * (.9 + .5 * b)); vec2 c0 = vec2(out_ * v * v * up, up * v); d = torn - c0;
-      float R_ = mix(i < 1. ? .07 : .045, .006, pow(v, .75)) * (.55 + .95 * ns(vec2(v * 4. * up / .6 - t * 2.4, a + i * 3.))) * ss(0., .12, up) * (1. - .4 * old); q = R_ * R_ / (dot(d, d) + 1e-5); F += q; G += d * q / (dot(d, d) + 1e-5); }
-    for (float i = 0.; i < 15.; i++) { float b = h1(vec2(a, i)), b2 = h1(vec2(i, a)), T = (e - .2 - .026 * i) * 2.1; if (T < 0.) continue; // clots that tear loose and fall in their own arcs
-      vec2 V = vec2(lean + (b - .5) * 1.1, 1.15 + .62 * b2 - .5 * abs(b - .5)), c0 = V * T - vec2(0., 1.72 * T * T); if (c0.y < -.03) continue; d = p - c0; vec2 g = normalize(V - vec2(0., 3.44 * T)); d = vec2(dot(d, vec2(-g.y, g.x)) * 1.25, dot(d, g) * .62);
-      float R_ = .006 + .014 * b2 * b2; q = R_ * R_ / (dot(d, d) + 1e-5); q *= min(1., q / .12); F += q; G += d * q / (dot(d, d) + 1e-5); }
+    float old = ss(.42, .9, e); vec2 torn = p + (vec2(ns(p * vec2(9., 6.) - vec2(0., t * 1.3) + a), ns(p * 7. - vec2(0., t) + a + 9.)) - .5) * vec2(.05, .04) * ss(.0, .12, p.y);
+    for (float i = 0.; i < 2.; i++) { float b = h1(vec2(a, i + 40.)), up = (i < 1. ? .34 + .16 * b : .15 + .1 * b) * ss(.05 + .1 * i, .34 + .06 * i, e) * (1. - ss(.4 + .05 * b, .86, e)); // a thick gout with a round head, and a lower one that wells up beside it
+      float v = clamp(torn.y / max(up, .001), 0., 1.); vec2 c0 = vec2(i * sign(lean + .001) * -.075 + lean * .07 * v * v * up, up * v); d = torn - c0;
+      float R_ = (i < 1. ? .056 : .044) * (1.75 * pow(1. - v, 2.6) + .62 + .42 * ss(.55, .95, v)) * (.82 + .36 * ns(vec2(v * 3. - t * 2., a + i * 3.))) * ss(0., .1, up) * (1. - .45 * old); q = R_ * R_ / (dot(d, d) + 1e-5); F += q; G += d * q / (dot(d, d) + 1e-5); }
+    for (float i = 0.; i < 9.; i++) { float b = h1(vec2(a, i)), b2 = h1(vec2(i, a)), T = (e - .15 - .03 * i) * 2.; if (T < 0.) continue; // heavy drops, round, each in its own low arc
+      vec2 V = vec2(lean * .5 + (b - .5) * 1.15, 1. + .5 * b2 - .5 * abs(b - .5)), c0 = V * T - vec2(0., 1.72 * T * T); if (c0.y < -.03) continue; d = p - c0; vec2 g = normalize(V - vec2(0., 3.44 * T)); d = vec2(dot(d, vec2(-g.y, g.x)), dot(d, g) * .82);
+      float R_ = .013 + .018 * b2 * b2; q = R_ * R_ / (dot(d, d) + 1e-5); q *= min(1., q / .3); F += q; G += d * q / (dot(d, d) + 1e-5); }
     float in_ = ss(.92, 1.12, F); vec2 n = normalize(G + 1e-5) * sqrt(clamp(1. / max(F, 1.), 0., 1.)); float nz = sqrt(max(0., 1. - dot(n, n))); vec2 on = p * vec2(17., 8.) - vec2(0., t * 1.5) + a;
     // white-hot where it is thick, a dark skin that tears as it cools
-    float skin = fbm(on + 1.6 * fbm(on * .7 + 4.)), hot = clamp(.42 + .75 * nz - .5 * e + 1.5 * (skin - .46) - .35 * ss(.1, .75, p.y), 0., 1.3);
+    float skin = fbm(on + 1.6 * fbm(on * .7 + 4.)), hot = clamp(.3 + .7 * nz - .55 * e + 2.3 * (skin - .47) - .35 * ss(.1, .75, p.y), 0., 1.3);
     vec3 body = mix(vec3(.05, .012, .008), vec3(1., .085, .006), ss(.12, .42, hot)); body = mix(body, vec3(3., .72, .06), ss(.38, .8, hot)); body = mix(body, vec3(4.2, 2., .5), ss(.82, 1.2, hot));
     body += vec3(1.5, .3, .03) * .35 * max(0., -n.y) * ss(.5, 0., p.y); c = body * in_; al = in_;
     // its light on the air, and the ring that runs over the pool
