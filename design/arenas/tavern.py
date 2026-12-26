@@ -188,13 +188,11 @@ for w, h in ((11.4, 7.4), (11.0, 7.0)):
     pipe([(-w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 - h / 2, 0.035), (w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 + h / 2, 0.035), (-w / 2, -0.6 - h / 2, 0.035)], 0.018, trim)
 ring((0, -0.6, 0.035), 2.9, 0.025, trim)
 p = lambda q, t: (q * math.cos(t), q * math.sin(t) - 0.6, 0.035)
-for i in range(6):  # a die of twenty sides, seen from above: a hexagon around a triangle
-    pipe([p(2.6, math.pi / 2 + i * math.pi / 3), p(2.6, math.pi / 2 + (i + 1) * math.pi / 3)], 0.022, trim)
-for i in range(3):
-    a = math.pi / 2 + i * 2 * math.pi / 3
-    pipe([p(1.65, a), p(1.65, a + 2 * math.pi / 3)], 0.022, trim)
-    for d in (-math.pi / 3, 0, math.pi / 3):
-        pipe([p(1.65, a), p(2.6, a + d)], 0.022, trim)
+ring((0, -0.6, 0.035), 2.75, 0.012, trim)
+for i in range(8):  # a rosette of eight linked rings, as woven on inn rugs
+    a = (i + 0.5) * math.pi / 4
+    ring(p(1.45, a), 1.12, 0.02, trim)
+ring((0, -0.6, 0.035), 0.42, 0.02, trim)
 for x, y in ((-9.0, -5.9), (6.2, -6.6)):
     candles((x, y, 0), 1.3, 5, 0.32)
 lamp((0, -2, 9), 520, (1, 0.82, 0.62), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, 0.8, 6), 190, (1, 0.6, 0.3), 'live', 1.0)
