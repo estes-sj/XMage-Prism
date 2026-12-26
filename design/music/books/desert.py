@@ -318,3 +318,126 @@ piece('desert-19', 'The Mirage Runs a Restaurant', 'excellent reviews; nobody ha
   B+2 : violins+oboe / l zt cl k2 / bass=bass:0,4 pad=low ans=horn:53-65 fill=f
   A+2 : violins+clarinet / l cs zt k2 / bass=bass:0,4 pad=low
   A : clarinet / l k / bass=bass:0,4 dyn=.7''', end='lute', roll=.02)
+
+piece('desert-20', 'Eleven Cushions, Twelve Guests', 'the poet stands, and makes sure that everyone knows it',
+  speed=.165, size=11, beat=2, key='A hijaz', hall=(1.4, 1.), orn=.35,
+  A='a4:2 bb4 c#5:2 d5:2 e5:2 d5 c#5 | bb4:2 c#5 bb4:2 a4:4 -:2 | e5:2 f5 e5:2 d5:2 c#5:2 d5 bb4 | c#5:7 -:4 | a5:2 g5 f5:2 e5:2 d5:2 e5 f5 | e5:2 d5 c#5:2 d5:2 bb4:4 | c#5:2 d5 c#5:2 bb4:2 g4:2 bb4 g4 | a4:7 -:4',
+  B='e5:3 a5:2 g5:2 f5:4 | e5:3 d5:2 c#5:2 e5:4 | d5:3 f5:2 a5:2 g5:4 | f5:3 e5:2 d5:2 e5:4 | g5:3 bb5:2 a5:2 g5:4 | f5:3 e5:2 f5:2 d5:4 | c#5:3 e5:2 d5:2 bb4:4 | a4:7 -:4',
+  a='A Gm A A Dm Gm A A', b='A A Dm A Gm Dm A A', i='A Gm Dm A',
+  l='hand lute | 0b 2s 3b.7 5s 7b 9s 10s.4', zt='arp zither 57-81 r1.5 | 0:0 2:1 3:2 5:3 7:4 9:3 10:2 | 0:4 2:3 3:2 5:1 7:0 9:1 10:2', cs='arp cspic 38-55 r1 | 0:0 3:0 5:1 7:0 9:1', gt='arp gut 57-76 r1 | 2:1 5:2 7:3 9:4 10:3',
+  k='kit tumba 0:.6 7:.4 ; quinto 3:.35 5:.3 9:.3 10:.2', k2='kit frame 0:.7 3:.35 5:.3 7:.55 ; quinto 2:.2 3:.35 5:.4 9:.45 10:.3 ; tamb 3:.25 5:.2 7:.3 9:.25 ; clap 5:.2', f='kit quinto 0:.4 1:.3 2:.4 3:.5 4:.4 5:.5 6:.5 7:.6 8:.6 9:.7 10:.75 ; tumba 0:.6 7:.6',
+  form='''
+  i : - / cs k / dyn=.65
+  A : pluck / cs k / drone=cello:a2,e3
+  A : fiddle / l cs k / 
+  B : ~clarinet / l zt k / fill=f
+  A : recorder+pluck / l gt k2 / bass=bass:0,3,7
+  B : ~viola+cello-1 / zt cs k / pad=high dyn=.9
+  A : oboe>gstac>tuba-1>recorder / k cs / orn=.1 fill=f
+  B+2 : fiddle+clarinet-1 / l zt k2 / bass=bass:0,3,7
+  A+2 : violins+recorder / l cs gt k2 / bass=bass:0,3,7 pad=soft fill=f
+  A : pluck+fiddle / l cs k2 / bass=bass:0,3,7''', end='lute', roll=.03)
+
+piece('desert-21', 'The Carpet Refuses to Fly Economy', 'negotiations at four hundred feet',
+  speed=.162, size=8, beat=2, key='D phrygian', lilt=(0, .07), hall=(1.3, 1.), orn=.3,
+  A='d5 eb5 f5 g5 a5:2 g5 f5 | eb5 f5 g5 f5 eb5:2 d5:2 | f5 g5 a5 bb5 a5 g5 f5 eb5 | d5:4 -:4 | a4 d5 eb5 f5 g5:2 f5 eb5 | f5 eb5 d5 c5 d5:4 | c5 d5 eb5 f5 eb5 d5 c5 bb4 | d5:4 a4:4',
+  B='a5:3 bb5 a5:2 f5:2 | g5:3 a5 g5:2 eb5:2 | f5:3 g5 f5:2 d5:2 | eb5 f5 eb5 c5 d5:4 | bb5:3 a5 bb5:2 g5:2 | a5:3 g5 a5:2 f5:2 | g5 f5 eb5 g5 f5 eb5 d5 c5 | d5:8',
+  a='Dm Eb Dm Dm Gm Dm Cm Dm', b='Dm Eb Dm Cm/Dm Gm Dm Cm Dm', i='Dm Eb Cm Dm',
+  gt='arp gstac 38-55 r1 | 0:0 3:1 4:0 6:1 7:2', l='hand gut | 0b 2s 3s.5 4f 6s 7s.5', hp='arp harp 50-79 r2 | 0:0 1:1 2:2 3:3 4:4 6:5', kb='arp kalimba 62-84 r1.5 | 1:2 3:4 6:3 7:1 | 0:3 2:2 5:1', br='stab bstac:50-62 | - | 6:.5 7:.4',
+  k='kit conga 0:.5 3:.35 6:.45 ; tap 2:.2 4:.25 7:.2', k2='kit cajon 0:.75 3:.4 6:.5 ; conga 2:.3 4:.45 5:.25 7:.35 ; shake 0:.2 1:.12 2:.2 3:.14 4:.22 5:.12 6:.2 7:.16 ; tamb 4:.3', f='kit conga 0:.5 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; clap 6:.4 7:.5',
+  form='''
+  i : - / gt k / dyn=.7
+  A : zither / gt k / 
+  A : zither+flute / l gt k / fill=f
+  B : fiddle / l hp k2 / bass=bass:0,3,6
+  A : clarinet / gt kb k / bass=bass:0,3,6
+  B : ~horn / l kb k2 / bass=bass:0,3,6 pad=soft fill=f
+  A : bassoon-1>piccolo>pluck>gstac / k gt / orn=.1
+  B : ~cello / hp k / bass=bass:0,3,6 pad=high dyn=.85
+  A : recorder+tin / l gt k2 / bass=bass:0,3,6 fill=f
+  B+2 : fiddle+tin / l hp kb k2 / bass=bass:0,3,6 pad=soft
+  A+2 : violins+recorder / l gt br k2 / bass=bass:0,3,6 pad=low fill=f
+  B+2 : violins+clarinet / l hp gt k2 / bass=bass:0,3,6 pad=low
+  A : zither+flute / l gt k / bass=bass:0,3,6 dyn=.8''', end='gut', roll=.02)
+
+piece('desert-22', 'Cold Night, Many Stars, One Blanket', 'the desert gives the heat back, but not to you',
+  speed=.36, size=7, beat=2, key='B phrygian', hall=(2.7, .9), sway=.08, orn=.2, slow=1.6, air=1.,
+  A='b4:4 c5:3 | d5:2 c5:2 b4:3 | a4:2 b4:2 d5:3 | b4:7 | e5:4 f#5:3 | g5:2 f#5:2 d5:3 | c5:2 d5:2 a4:3 | b4:7',
+  B='e5:3 g5 f#5:3 | e5:2 d5:2 e5:3 | c5:3 e5 d5:3 | b4:7 | g5:3 a5 b5:3 | a5:2 g5:2 e5:3 | f#5:2 d5:2 c5:3 | b4:7',
+  a='Bm Am/Bm/Bm Am Bm Em G Am Bm', b='Em Em C Bm G Am D/D/C Bm', i='Bm C Am Bm',
+  hp='arp concert 35-66 r5 | 0:0 2:1 4:2 | 0:0 2:2 4:3 5:4', zt='arp zither 59-81 r4 | - | 3:1 4:2 6:3 | - | 1:4 3:2', vb='arp vibes 59-78 r6 | 2:1 | - | 4:2 | -', gt='arp gut 47-69 r4 | 0:0 2:1 4:2 5:3 | 0:0 2:2 4:1',
+  k='kit frame 0:.15 | - | frame 0:.12 4:.1 | -', k2='kit frame 0:.35 4:.2 ; tumba 2:.12 6:.14 ; shake 4:.08',
+  form='''
+  i : - / hp / wind dyn=.5
+  A : ~low_rec / hp k / wind
+  A : ~viola / gt k / drone=cello:b2
+  B : ~clarinet / hp zt k / bass
+  A : ~cello / gt vb k / pad=glass dyn=.9
+  B : ~violins / hp k2 / bass pad=soft
+  A : ~warm / hp zt / pad=dark
+  B : ~violins+horn-1 / hp gt k2 / bass pad=low ans=bassoon:47-59
+  A : ~low_rec / hp / wind dyn=.65''', end='concert', roll=.18)
+
+piece('desert-23', 'The Snake Charmer’s Understudy', 'he knows the tune; the snake knows a better one',
+  speed=.19, size=8, beat=2, key='E hijaz', lilt=(0, .09), hall=(1.5, 1.), orn=.45,
+  A='e5:3 f5 g#5 f5 e5:2 | f5 e5 d5 c5 b4:4 | c5 d5 e5 f5 e5:2 d5 c5 | b4 a4 g#4 a4 b4:4 | e5:3 f5 g#5 a5 b5:2 | a5 g#5 f5 e5 f5:4 | e5 d5 c5 b4 c5 b4 a4 g#4 | e4:6 -:2',
+  B='b5:2 a5 g#5 a5:4 | g#5 f5 e5 f5 g#5:4 | a5:2 g#5 f5 e5:4 | f5 e5 d5 c5 b4:4 | c5:2 e5 a5 c6:2 b5 a5 | g#5:2 b5 g#5 f5:2 e5:2 | f5 e5 d5 f5 e5 d5 c5 b4 | e5:6 -:2',
+  a='E Dm/E Am E E Dm Am/E E', b='Am E Am Dm/E Am E Dm/Am E', i='E F Dm E',
+  cs='arp cspic 40-56 r1 | 0:0 3:0 4:1 6:0', wd='arp bassoon 45-60 r1 | 2:1 3:2 6:1 7:2', ap='arp apizz 56-72 r1 | 2:1 4:2 6:3 | 1:1 3:2 6:1', hp='arp harpsi 52-74 r1.5 | 0:0 2:1 3:2 4:3 6:2 7:1',
+  k='kit tumba 0:.55 4:.4 ; quinto 2:.3 3:.2 6:.35', k2='kit frame 0:.7 4:.55 ; quinto 1:.18 2:.4 3:.25 5:.2 6:.45 7:.3 ; tamb 0:.2 2:.15 4:.25 6:.2 7:.15', f='kit quinto 0:.4 1:.4 2:.5 3:.5 4:.6 5:.6 6:.7 7:.8 ; frame 0:.7 4:.6',
+  form='''
+  i : - / cs k / drone=cello:e2,b2 dyn=.65
+  A : oboe / cs k / drone=cello:e2,b2
+  A : oboe+recorder / cs ap k / drone=cello:e2,b2 fill=f
+  B : clarinet / hp k2 / bass=bass:0,4
+  A : fiddle / cs wd k / drone=cello:e2,b2
+  B : ~viola / hp ap k / bass=bass:0,4 pad=high dyn=.9
+  A : recorder>tuba-1>piccolo-1>bassoon / cs k / orn=.25 fill=f
+  B : pluck+flute / hp wd k2 / bass=bass:0,4
+  A+3 : fiddle+oboe / cs ap k2 / bass=bass:0,4 pad=soft
+  B+3 : violins+recorder / hp cs wd k2 / bass=bass:0,4 pad=low fill=f
+  A : oboe / cs k / drone=cello:e2,b2 dyn=.75''', end='harpsi', roll=.03)
+
+piece('desert-24', 'Taxes on the Morning Wind', 'the collector holds out his hat, and for a moment it is full',
+  speed=.24, size=9, beat=3, key='F# minor', cut=3, hall=(1.8, .95), orn=.25,
+  A='f#4:2 a4 c#5:3 b4:2 a4 | b4:2 c#5 a4:3 f#4:3 | a4:2 b4 c#5:3 e5:2 d5 | c#5:6 -:3 | d5:2 e5 f#5:3 e5:2 d5 | c#5:2 d5 b4:3 a4:3 | b4:2 a4 g4:3 b4:2 g4 | f#4:6 -:3',
+  B='c#5:3 f#5:3 e5:3 | d5:2 c#5 b4:3 d5:3 | a4:3 d5:3 f#5:3 | e5:6 c#5:3 | f#5:3 a5:3 g#5:3 | f#5:2 e5 d5:3 b4:3 | c#5:2 b4 a4:3 g4:3 | f#4:9',
+  a='F#m Bm/F#m/F#m F#m/F#m/A F#m D Bm/Bm/A G F#m', b='F#m Bm D A F#m/F#m/E Bm A/A/G F#m', i='F#m D Bm G',
+  gt='arp gut 42-69 r2.5 | 0:0 2:1 3:2 5:3 6:4 8:3 | 0:0 2:2 3:3 6:2', bl='arp balafon 54-76 r1 | - | 6:1 7:2 8:3 | - | 6:4 7:3 8:1', hp='arp harp 42-76 r3 | 0:0 1:1 2:2 3:3 5:4 6:5 | 0:0 3:3 4:4 6:2', pz='arp pizz 42-57 r1 | 0:0 3:1 6:0',
+  k='kit frame 0:.4 3:.2 6:.25 8:.12', k2='kit frame 0:.6 3:.35 6:.4 8:.2 ; conga 2:.25 5:.3 7:.15 8:.25 ; shake 0:.15 2:.15 3:.18 5:.15 6:.18 8:.18',
+  form='''
+  i : - / gt k / dyn=.6
+  A : tenor / gt k / 
+  A : low_rec+pizz / gt bl k / 
+  B : ~cello / hp k / bass=bass:0,6 pad=soft
+  A : fiddle / gt pz k2 / bass=bass:0,6
+  B : ~oboe / hp bl k2 / bass=bass:0,6
+  A : clarinet>pluck>bassoon>recorder / pz k / orn=.1
+  A+3 : ~viola+recorder / gt bl k2 / bass=bass:0,6 pad=soft
+  B+3 : ~violins / hp gt k2 / bass=bass:0,6 pad=low ans=horn:51-63
+  A : tenor / gt k / dyn=.7''', end='gut', roll=.06)
+
+piece('desert-25', 'Everyone at the Well Is a Cousin', 'the bucket comes up with gossip; then with water',
+  speed=.17, size=6, beat=3, key='G mixo', lilt=(0, .05, .03), hall=(1.3, 1.), orn=.35,
+  A='g4 b4 d5 f5:2 e5 | d5 e5 d5 b4:3 | c5 d5 e5 g5:2 e5 | d5:3 b4:3 | g4 b4 d5 g5:2 f5 | e5 f5 e5 c5:3 | d5 c5 b4 a4 b4 f4 | g4:3 -:3',
+  B='g5:2 f5 e5:3 | f5:2 e5 d5:3 | e5:2 d5 c5 d5 e5 | d5 b4 g4 d5:3 | g5:2 a5 b5:3 | a5:2 g5 f5 e5 d5 | c5 e5 g5 f5 d5 a4 | g4:3 -:3',
+  C='b4:4 d5:2 | c5:3 a4:3 | b4:4 g5:2 | f5:6 | e5:4 g5:2 | d5:3 b4:3 | c5:3 a4:3 | g4:6',
+  a='G G C G G C Dm/F G', b='C/C G C G G F C/Dm G', c='G F G Dm C G F G', i='G F C G',
+  l='hand lute | 0b 1s.5 2s.7 3f 5s.6', mb='arp marimba 55-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:1 2:3 3:2 5:1', kb='arp kalimba 62-83 r1.5 | 1:1 2:3 4:2 | 0:4 2:2 3:3 5:1', pz='arp pizz 43-60 r1 | 0:0 3:1 5:0',
+  k='kit conga 0:.45 2:.3 3:.4 5:.3 ; shake 0:.15 3:.15', k2='kit frame 0:.7 3:.5 ; conga 1:.2 2:.4 4:.25 5:.4 ; shake 0:.22 1:.13 2:.18 3:.22 4:.13 5:.18 ; clap 3:.3', f='kit conga 0:.5 1:.5 2:.5 3:.6 4:.7 5:.8 ; clap 3:.4 5:.5',
+  form='''
+  i : - / pz k / dyn=.7
+  A : fiddle / l k / 
+  A : fiddle+recorder / l pz k / fill=f
+  B : tin / l mb k2 / bass=bass:0,3
+  C : ~clarinet / kb pz k / bass=bass:0,3
+  A : pluck / l kb k2 / bass=bass:0,3
+  B : violins / l pz mb k2 / bass=bass:0,3 fill=f
+  C : ~cello+viola / l kb / pad=high dyn=.9
+  A : bassoon>tin>gstac>ocarina / k pz / orn=.1
+  B : recorder+clarinet-1 / l mb k2 / bass=bass:0,3
+  C+3 : ~violins+horn-1 / l kb pz k2 / bass=bass:0,3 pad=soft
+  A+3 : fiddle+tin / l mb k2 / bass=bass:0,3 fill=f
+  B+3 : violins+recorder / l mb pz k2 / bass=bass:0,3 pad=low
+  A+3 : fiddle+recorder+clarinet-1 / l kb k2 / bass=bass:0,3
+  A : fiddle / l k / dyn=.8''', end='lute', roll=.02)

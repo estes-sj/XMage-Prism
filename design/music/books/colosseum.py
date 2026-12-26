@@ -356,4 +356,4 @@ piece('colosseum-18', 'The Seamstress of the Purple Banners', 'she signs each on
   A : ~flute-1 / gt ps / bass pad=high dyn=.9
   B : ~violins / hp gt k2 / bass pad=low ans=horn:52-64
   A : ~cello+oboe / hp ps vb k2 / bass pad=soft
-  A : ~horn-1 / gt / dyn=.7'''.replace("e5:4 c#5:2 | f#5:6 | g5", "e5:4 c#5:2 | f#5:6 | g5"), end='harp', roll=.14)
+  A : ~horn-1 / gt / dyn=.7''', end='harp', roll=.14)
