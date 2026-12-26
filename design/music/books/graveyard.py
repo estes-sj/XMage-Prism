@@ -237,3 +237,61 @@ piece('graveyard-15', 'Moonrise over the Ink Merchants', 'they paid for black ma
   A : ~violins+oboe / mo ce vb k3 / pad=wide bass=bass:0,4 swell
   B : ~warm / vb gl / pad=glass dyn=.7
   i : - / mo gl / dyn=.45''', end='concert', roll=.16)
+
+piece('graveyard-16', 'The Gravestone Misspelled Him', 'he has written to the mason eleven times, in frost',
+  speed=.21, size=8, beat=2, key='A harm', lilt=(0, .15), hall=(1.7, .95), orn=.3,
+  A='e4 a4 c5 b4 a4:2 e4:2 | f4 a4 d5 c5 b4:4 | e4 g#4 b4 d5 c5:2 a4:2 | b4 c5 b4 a4 g#4:4 | a4 c5 e5 d5 c5:2 a4:2 | f4 a4 d5 f5 e5:4 | d5 c5 b4 a4 g#4 b4 e4 g#4 | a4:4 -:4',
+  B='c5:2 e5 g5 e5:2 c5:2 | d5 e5 d5 b4 g4:4 | a4:2 c5 e5 a5:2 g5:2 | f5 e5 d5 c5 b4:4 | d5:2 f5 a5 f5:2 d5:2 | c5 e5 a5 e5 c5:4 | b4 d5 f5 e5 d5 c5 b4 g#4 | a4:4 a4:4',
+  a='Am Dm/E E/Am E Am Dm/A Dm/E Am', b='C G Am Dm/E Dm Am E Am', i='Am Dm E Am',
+  om='arp tuba 28-45 r1 | 0:0 4:1', pa='stab gstac:48-60 vpizz:60-72 | 2:.6 6:.6 | 2:.6 5:.35 6:.6', og='arp organ 57-74 r1 | 2:1 3:2 6:2 7:3 | 2:2 6:1', xy='arp xylo 74-94 r1 | - | - | - | 4:1 5:2 6:3 7:1', hs='arp harpsi 52-76 r1 | 1:1 3:2 5:3 7:2',
+  k='kit block 0:.25 2:.2 4:.25 6:.25 7:.12 ; tap 2:.2 6:.25', k2='kit frame 0:.6 4:.45 ; tap 2:.35 3:.15 6:.4 7:.2 ; tamb 2:.2 6:.3 ; slot 0:.2 4:.2',
+  form='''
+  i : - / om pa k / dyn=.6
+  A : clarinet / om pa k / 
+  A : clarinet+bassoon-1 / om pa k / 
+  B : fiddle / om pa og k2 / pad=soft
+  A : wail / hs k / bass dyn=.85
+  B : ~oboe / hs om k / bass pad=organ
+  A : xylo / om pa k2 / orn=0 ans=bassoon:48-60
+  A : tuba-1>fiddle>pizz>piccolo-1 / k / orn=.05
+  B+2 : fiddle+clarinet / om pa hs k2 / bass pad=low
+  A+2 : violins+fiddle / om pa xy hs k2 / bass pad=low ans=horn:51-63
+  A : clarinet / om pa k / dyn=.7'''.replace('  A : wail', '  A : viola'), end='harpsi', roll=.03)
+
+piece('graveyard-17', 'Candle, Bread, a Little Salt', 'the things one leaves; the things that are gone in the morning',
+  speed=.38, size=8, beat=2, key='B minor', hall=(2.7, .9), sway=.09, orn=.1, slow=1.6, air=1.,
+  A='f#4:3 g4 f#4:2 b4:2 | d5:4 c#5:4 | b4:3 a4 g4:2 e4:2 | f#4:8 | e4:3 f#4 g4:2 b4:2 | a4:4 d5:4 | c#5:2 b4:2 a#4:2 c#5:2 | b4:8',
+  B='d5:4 f#5:4 | e5:3 d5 c#5:4 | d5:4 b4:4 | a4:8 | g4:4 b4:2 e5:2 | d5:3 c#5 b4:4 | g4:2 e4:2 f#4:2 a#4:2 | b4:8',
+  a='Bm Bm/F# Em Bm Em D F# Bm', b='D A Bm D/D Em Bm Em/F# Bm', i='Bm G Em F#',
+  og='arp organ 59-76 r5 | 0:0 4:2 | 2:1 6:3', gt='arp gut 42-66 r4 | 0:0 2:2 3:3 6:2 | 0:0 1:1 4:3', hp='arp concert 47-83 r6 | 0:0 1:2 2:3 4:4 | 0:1 3:3 6:5', bl='arp chime 62-74 r8 | 0:0 | - | - | -', ps='arp psaltery 71-88 r5 | - | 5:2 | - | 3:1',
+  k='kit mallet 0:.2 | - | - | -', k2='kit frame 0:.3 ; triangle 4:.1 | mallet 0:.3',
+  form='''
+  i : - / gt bl / dyn=.55 wind
+  A : ~viola / gt / 
+  A : ~clarinet / gt ps k / bass
+  B : ~cello / hp k / bass pad=organ
+  A : ~fiddle-1 / og bl k / bass dyn=.85
+  B : ~violins / hp gt k2 / bass pad=low ans=bassoon:47-59
+  A : ~oboe-1+cello / hp og ps k2 / bass pad=soft
+  A : ~viola / gt bl / dyn=.6 wind''', end='gut', roll=.2)
+
+piece('graveyard-18', 'Seventeen Black Umbrellas', 'it has not rained since; they are simply attached to them',
+  speed=.225, size=6, beat=2, key='D minor', lilt=(.02, 0), hall=(1.9, .9), sway=.06, orn=.25,
+  A='a4:2 d5:2 e5:2 | f5:3 e5 d5:2 | c#5:2 d5:2 bb4:2 | a4:6 | g4:2 bb4:2 d5:2 | f5:3 e5 d5:2 | c#5:2 e5:2 g4:2 | f4:6',
+  A2='a4:2 d5:2 e5:2 | f5:3 g5 a5:2 | bb5:2 a5:2 g5:2 | f5:6 | e5:2 g5:2 bb4:2 | a4:3 d5 f5:2 | e5:2 g4:2 c#5:2 | d5:6',
+  B='bb4:2 d5:2 f5:2 | f5:3 g5 f5:2 | e5:2 c5:2 g4:2 | a4:6 | bb4:2 d5:2 g5:2 | f5:3 e5 d5:2 | b4:2 d5:2 g#4:2 | a4:6',
+  a='Dm Dm A/A/Gm Dm/Dm/A Gm Dm A Dm', a2='Dm Dm Gm Dm Gm/Gm/Gm Dm A Dm', b='Bb Bb C F Gm Dm E A', i='Dm Gm A Dm',
+  om='arp pizz 38-55 r1.5 | 0:0 | 0:1', pa='stab harpsi:57-70 | 2:.6 4:.6 | 2:.6 4:.6 5:.3'.replace('harpsi', 'kstac'), hs='arp harpsi 57-81 r1.5 | 2:1 4:2 | 2:2 3:3 4:4', hp='arp harp 45-79 r3 | 0:0 1:1 2:2 3:3 4:4 5:3', gl='arp glock 81-98 r3 | - | - | - | 2:1 4:2',
+  k='kit tap 2:.2 4:.25', k2='kit mallet 0:.35 ; tap 2:.3 4:.35 5:.15 ; triangle 2:.13 ; tamb 4:.2',
+  form='''
+  i : - / om pa k / dyn=.6
+  A : bassoon / om pa k / 
+  A2 : clarinet / om pa hs k / 
+  B : ~viola / hp k2 / bass pad=soft
+  A : ~oboe / om hs gl k / bass
+  A2 : ~violins / hp pa k2 / bass pad=soft
+  B : ~cello-1 / hp gl / bass pad=organ dyn=.8
+  A : tuba / om k / orn=.05 dyn=.85
+  B+2 : ~violins+horn-1 / hp hs k2 / bass pad=low ans=clarinet:56-68
+  A2+2 : ~violins+fiddle / om pa hs hp k2 / bass pad=low
+  A : bassoon / om pa k / dyn=.65''', end='harpsi', roll=.08)

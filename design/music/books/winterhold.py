@@ -218,3 +218,62 @@ piece('winterhold-14', 'Drums Under the Snow', 'nobody knows who plays them, but
   A+12 : ~trumpet-1+horn-1 / o1 o2 br k3 / pad=brass bass=bass:0,6 swell
   B : ~violins+trumpet-1 / o1 o2 hp br k3 / pad=wide bass=bass:0,6 ans=horn:50-62
   A : ~bone / k / wind dyn=.6''', end='harp', roll=.1)
+
+piece('winterhold-15', 'Knitting for a Troll', 'four sleeves; nobody dares to ask',
+  speed=.2, size=8, beat=2, key='D minor', lilt=(0, .18), hall=(1.4, 1.), orn=.3,
+  A='d4 f4 a4:2 a4 g4 f4 g4 | a4:2 f4:2 d4:4 | e4 g4 bb4:2 bb4 a4 g4 a4 | bb4:2 g4:2 e4:4 | f4 a4 d5:2 d5 c5 a4 c5 | bb4 a4 g4 f4 e4:2 c4:2 | d4 e4 f4 g4 a4 g4 e4 c#4 | d4:2 a4:2 d4:4',
+  B='d5:2 c5 a4 f4:2 a4:2 | c5:2 bb4 g4 e4:4 | f4:2 a4 c5 f5:2 e5:2 | d5:2 c5 bb4 a4:4 | bb4:2 d5 f5 d5:2 bb4:2 | a4:2 c5 e5 c5:2 a4:2 | g4 bb4 d5 bb4 a4 c#5 e5 c#5 | d5:4 d5:4',
+  a='Dm Dm Gm/C C Dm Gm/C Dm/A Dm', b='Dm C F Bb/F Bb Am Gm/A Dm', i='Dm C Bb A',
+  l='hand lute | 0b 2s 4f 6s 7s.4', gs='arp gstac 38-55 r1 | 0:0 2:1 4:2 6:1', ps='arp psaltery 62-81 r2 | 1:1 3:2 5:3 7:1 | 1:2 4:3 6:1', bs='arp bstac 43-58 r1 | 2:1 6:2 | 2:2 5:1 6:2',
+  k='kit tap 0:.35 2:.25 4:.35 6:.3 7:.15 ; stick 3:.15', k2='kit frame 0:.75 4:.55 7:.25 ; stick 2:.3 3:.15 6:.35 ; sleigh 2:.2 6:.25 ; clap 2:.2 6:.3', f='kit stick 0:.4 1:.4 2:.5 3:.5 4:.6 5:.5 6:.7 7:.6 ; frame 0:.7 4:.7',
+  form='''
+  i : - / gs k / dyn=.65
+  A : bassoon / gs k / 
+  A : fiddle-1+bassoon / l gs k / fill=f
+  B : fiddle / l ps k2 / bass=bass:0,4
+  A : pluck+clarinet-1 / bs k / bass=bass:0,4
+  B : ~horn / l ps k2 / bass=bass:0,4 pad=high dyn=.85
+  A : recorder / ps bs k / walk
+  A : gstac>ostac>kstac>tuba-1 / k / orn=0 dyn=.85 fill=f
+  B+2 : fiddle+recorder / l ps gs k2 / bass=bass:0,4 pad=soft
+  A+2 : fiddle+tin / l gs bs k2 / walk pad=low
+  B+2 : violins+fiddle / l ps bs k2 / bass=bass:0,4 pad=low ans=horn:52-64 fill=f
+  A : bassoon / l k / dyn=.7''', end='lute', roll=.03)
+
+piece('winterhold-16', 'What the Snow Fell On', 'a cart, a gate, a name on a gate, the road to anywhere else',
+  speed=.4, size=6, beat=2, key='E minor', hall=(2.4, .95), sway=.1, orn=.1, slow=1.6, air=1.,
+  A='e4:2 g4:2 b4:2 | a4:4 f#4:2 | g4:2 b4:2 d5:2 | b4:6 | c5:2 b4:2 g4:2 | a4:3 b4 e4:2 | f#4:2 g4:2 d4:2 | e4:6',
+  B='b4:2 e5:2 g5:2 | f#5:4 d5:2 | e5:2 c5:2 a4:2 | b4:6 | c5:2 e5:2 g5:2 | f#5:3 e5 b4:2 | d5:2 c5:2 a4:2 | b4:6',
+  a='Em D G Em C Am D Em', b='Em D Am G C Em Am B', i='Em C G D',
+  gt='arp gut 40-64 r4 | 0:0 2:2 3:3 4:4 | 0:0 1:1 2:2 4:3', hp='arp harp 40-79 r5 | 0:0 1:2 2:3 3:4 4:5 | 0:0 2:3 4:5', ps='arp psaltery 71-88 r5 | - | 2:2 | - | 4:1', bl='arp chime 64-79 r7 | 0:1 | - | - | -',
+  k='kit frame 0:.25 | -', k2='kit frame 0:.4 4:.2 ; sleigh 2:.12 4:.14',
+  form='''
+  i : - / gt / wind dyn=.55
+  A : ~viola / gt / 
+  A : ~low_rec+viola / gt ps k / bass
+  B : ~cello / hp k / bass pad=high
+  A : ~fiddle-1 / gt bl k / pad=soft bass with=B@~horn-1
+  B : ~violins / hp ps k2 / pad=low bass ans=clarinet:52-64
+  A : ~oboe-1+cello / hp gt k2 / pad=soft bass swell
+  A : ~viola / gt / dyn=.6 wind''', end='gut', roll=.18)
+
+piece('winterhold-17', 'Nine Men Push the Sledge', 'eight push; one tells them how his grandfather pushed it',
+  speed=.17, size=9, beat=3, key='G mixo', cut=3, lilt=(0, .04, .02), hall=(1.7, .95), orn=.2,
+  A='d4:2 g4 g4:2 b4 d5:3 | c5:2 b4 a4:2 g4 a4:3 | b4:2 d5 d5:2 e5 f5:3 | d5:6 b4:3 | c5:2 e5 e5:2 d5 c5:3 | b4:2 d5 d5:2 b4 g4:3 | f4:2 a4 c5:2 a4 f4:3 | g4:9',
+  B='g5:3 f5:2 d5 e5:3 | d5:3 c5:2 a4 b4:3 | e5:3 d5:2 b4 c5:3 | a4:6 d5:3 | g5:3 f5:2 d5 e5:3 | f5:3 e5:2 c5 d5:3 | c5:2 a4 f4:2 a4 c5:3 | b4:9',
+  a='G F/F/D G G C G F G', b='G/F/C D/F/G Em/Em/C D G/F/C F/C/G F G', i='G F C G',
+  dr='arp cspic 43-55 r1 | 0:0 2:0 3:1 5:0 6:0 8:1', l='hand lute | 0b 2s.6 3f 5s.6 6b 8s.6', ho='stab horn:55-67 bone:47-59 | - | 6:.6 8:.4', hp='arp harp 43-79 r3 | 0:0 1:1 2:2 3:3 5:4 6:5 8:3', bp='arp pipes 62-79 r1 | - | - | - | 3:1 5:2 6:3',
+  k='kit frame 0:.7 3:.4 6:.5 8:.3 ; rim 2:.2 5:.2', k2='kit giant 0:.6 6:.4 ; frame 0:.7 2:.3 3:.5 5:.3 6:.6 8:.4 ; clap 3:.3 6:.35 ; sleigh 0:.25 3:.2 6:.25', f='kit frame 0:.6 1:.4 2:.5 3:.6 4:.5 5:.6 6:.8 7:.6 8:.8 ; giant 0:.6 6:.7',
+  form='''
+  i : - / dr k / dyn=.7
+  A : tenor / dr k / 
+  A : tenor+horn-1 / dr l k / drone=cello:g2,d3 fill=f
+  B : fiddle / l dr k2 / bass=bass:0,3,6 
+  A : bassoon+clarinet / dr k / bass=bass:0,3,6
+  B : tin / hp dr k2 / bass=bass:0,3,6 pad=soft
+  A : horn / l ho dr k2 / bass=bass:0,3,6 pad=low fill=f
+  B : ~cello+viola / hp k / bass=bass:0,3,6 dyn=.8
+  A+2 : violins+pipes / l dr k2 / bass=bass:0,3,6 fill=f
+  B+2 : fiddle+tin / l hp dr k2 / bass=bass:0,3,6 pad=low ans=horn:53-65
+  A+2 : violins+trumpet-1+horn-1 / l dr ho k2 / bass=bass:0,3,6 pad=low
+  A : tenor / dr k / dyn=.7''', end='lute', roll=.04)

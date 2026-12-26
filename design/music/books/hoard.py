@@ -221,3 +221,82 @@ piece('hoard-14', 'The Smallest Coin', 'copper, a hole in the middle; it is the 
   B : ~violins+oboe / hp kl k2 / pad=low bass=bass:0,4 swell
   A : ~warm / kl mb pz k / pad=glass dyn=.85
   A2 : ~kalimba / mb / dyn=.6''', end='glock', roll=.1)
+
+piece('hoard-15', 'Do Not Wake', 'the thief counts his own heartbeats, and there is one too many',
+  speed=.27, size=8, beat=2, key='C# phrygian', hall=(2.1, .85), sway=.04, orn=.05,
+  A='c#4:2 -:2 d4:2 c#4:2 | e4:2 -:2 d4:2 b3:2 | c#4:2 -:2 f#4:2 e4:2 | g#4:4 -:4 | a4:2 -:2 g#4:2 e4:2 | f#4:2 -:2 e4:2 d4:2 | e4:2 d4:2 c#4:2 b3:2 | c#4:6 -:2',
+  B='g#4:4 a4:4 | c#5:4 b4:2 a4:2 | g#4:4 e4:4 | f#4:8 | a4:4 b4:4 | d5:4 c#5:2 b4:2 | a4:4 d4:4 | c#4:8',
+  a='C#m Bm F#m C#m A D Bm/D C#m', b='C#m A C#m D A Bm D C#m', i='C#m D C#m Bm',
+  ht='arp bspic 25-38 r1 | 0:0 1:0:.6 | 0:0 1:0:.6 7:0:.4', tk='arp apizz 49-66 r1 | 2:1 6:2 | 3:2', cn='arp glock 85-99 r4 | - | - | 5:2 | -', hp='arp concert 40-76 r5 | 0:0 2:2 4:4 | 0:1 3:3 6:5', wd='arp clarinet 52-66 r2 | 0:0 4:1 | 0:1 4:0',
+  k='kit glint 5:.15 | - | - | tap 6:.12 7:.15', k2='kit mallet 0:.45 1:.25 ; shake 3:.15 7:.2 ; glint 5:.15 | mallet 0:.45 1:.25 ; tap 6:.2 7:.2',
+  form='''
+  i : - / ht cn / dyn=.55
+  A : pizz / ht k / 
+  A : bassoon / ht tk k / 
+  B : ~cello-1 / wd ht k2 / pad=trem
+  A : ~mute-1 / tk ht k2 / bass pad=dark dyn=.85
+  B : ~viola / hp wd k2 / bass pad=low ans=tuba:35-47
+  A : zither-1 / ht cn / dyn=.7
+  A : ~horn+cello / hp tk ht k2 / bass pad=trem with=B@~violins swell
+  A : pizz / ht k / dyn=.55''', end='concert', roll=.12)
+
+piece('hoard-16', 'Seven Crowns, One Head', 'she tries them all, and each time a different kingdom bows',
+  speed=.2, size=6, beat=2, key='Bb major', lilt=(.02, -.02), hall=(1.8, .95), orn=.3,
+  A='f5:3 eb5 d5:2 | bb4:2 c5:2 d5:2 | eb5:3 d5 c5:2 | f4:6 | g4:2 bb4:2 eb5:2 | d5:3 c5 bb4:2 | c5:2 d5 c5 a4:2 | bb4:6',
+  B='bb5:3 a5 g5:2 | f5:2 d5:2 bb4:2 | g5:3 f5 eb5:2 | c5:6 | a4:2 c5:2 f5:2 | eb5:3 d5 c5:2 | bb4:2 c5:2 e5:2 | f5:6',
+  C='d5:2 g5:2 f#5:2 | g5:3 a5 bb5:2 | a5:2 g5:2 d5:2 | eb5:6 | c5:2 f5:2 e5:2 | f5:3 g5 a5:2 | g5:2 f5:2 c5:2 | d5:6',
+  a='Bb Bb Eb/Cm F Eb Bb F7 Bb', b='Gm Bb Eb F F F7 C7 F', c='D/D/D7 Gm D Cm C/C/C7 F C Bb', i='Bb Eb F Bb',
+  cb='arp harpsi 46-77 r1.5 | 0:0 2:2 3:3 4:4 | 0:0 1:1 2:3 4:2', bn='arp gstac 34-53 r1 | 0:0 2:1 4:1', br='stab horn:53-65 bone:46-58 | 0:.7 | 2:.5 4:.5', hp='arp harp 46-82 r3 | 0:0 1:1 2:2 3:3 4:4 5:3', cn='arp glock 82-98 r3 | - | 4:2 5:3 | - | -',
+  k='kit tap 0:.4 2:.25 4:.3 ; tamb 0:.25', k2='kit mallet 0:.5 ; rope 0:.4 2:.3 3:.2 4:.35 5:.25 ; tamb 2:.3 4:.4', f='kit rope 0:.4 1:.4 2:.5 3:.6 4:.7 5:.8 ; mallet 0:.7 4:.6',
+  form='''
+  i : - / bn k / dyn=.65
+  A : oboe / cb k / 
+  A : trumpet-1+oboe / cb bn k2 / bass fill=f
+  B : ~violins / hp k2 / bass pad=soft
+  A : tuba / cn k / dyn=.85 orn=.05
+  C : clarinet / cb k / bass pad=high
+  C : fiddle+viola-1 / hp cb k2 / bass pad=soft
+  A : recorder>bassoon>harpsi>horn-1 / bn k / orn=.15
+  B : ~cello-1 / hp cn / pad=high bass dyn=.85 with=A@~flute
+  C+2 : violins+oboe / cb hp k2 / bass pad=low ans=horn:54-66 fill=f
+  A+2 : violins+trumpet-1 / cb br bn k2 / bass pad=low
+  B+2 : violins+horn / hp br cn k2 / bass pad=brass
+  A : oboe / cb k / dyn=.7''', end='harpsi', roll=.05)
+
+piece('hoard-17', 'The Dragon Learned the Lute', 'one string at a time, and always the same mistake, now a feature',
+  speed=.215, size=7, beat=2, key='D dorian', hall=(1.8, .95), orn=.2,
+  A='d3:2 a3:2 d4 e4 f4 | e4 d4 c4 a3 c4:3 | f3:2 c4:2 f4 g4 a4 | g4:4 e4:3 | d4:2 f4:2 a4 g4 f4 | e4 f4 g4 e4 c4:3 | a3 c4 e4 d4 c4 a3 b3 | d4:7',
+  B='a4:4 c5:3 | b4:2 g4:2 e4:3 | f4:4 a4:3 | g4 a4 b4 d5 e5:3 | f5:4 e5:3 | d5:2 b4:2 g4:3 | a4:2 g4:2 f4 e4 c4 | d4:7',
+  a='Dm Am F C Dm C Am/G Dm', b='Am Em F G Dm G Am/C Dm', i='Dm C F G',
+  gu='arp gut 38-62 r3 | 0:0 2:1 4:2 5:3 | 0:0 2:2 4:3 6:1', bn='arp bspic 26-41 r1 | 0:0 4:0 | 0:0 3:0 4:1', cn='arp psaltery 74-91 r3 | - | - | 4:1 5:2 6:3 | -', mb='arp marimba 45-65 r1 | 0:0 2:1 3:2 4:1 6:3', hp='arp concert 38-79 r4 | 0:0 1:1 2:2 3:3 4:4 5:5',
+  k='kit frame 0:.5 4:.35 ; glint 6:.12', k2='kit giant 0:.55 4:.35 ; frame 2:.35 5:.3 6:.4 ; shake 0:.3 1:.15 2:.3 3:.15 4:.35 5:.15 6:.25', k3='kit giant 0:.75 4:.5 ; conga 2:.45 3:.25 5:.35 6:.5 ; tamb 2:.3 4:.4 6:.35 ; glint 0:.2',
+  form='''
+  i : - / bn k / dyn=.6
+  A : lute+12 / k / drone=cello:d2,a2
+  A : lute+12 / bn cn k / bass=bass:0,4
+  B : ~cello / gu k2 / bass=bass:0,4 pad=high
+  A : bassoon+gut / bn mb k2 / bass=bass:0,4
+  A : tuba+pizz / mb cn k / dyn=.85
+  B : ~horn+cello / hp gu k2 / bass=bass:0,4 pad=soft
+  A+12 : fiddle / gu mb k3 / bass=bass:0,4 pad=soft
+  B+5 : ~violins+horn / hp mb k3 / bass=bass:0,4 pad=low ans=clarinet:57-69
+  A+17 : ~violins+clarinet / hp gu bn k3 / bass=bass:0,4 pad=low
+  A : lute+12 / bn k / dyn=.65 drone=cello:d2,a2'''.replace('lute+12', 'lute+1'), end='lute', roll=.1)
+
+piece('hoard-18', 'A Small Fire, for Reading', 'she keeps one book among the gold, and it is about a village',
+  speed=.36, size=8, beat=2, key='G major', hall=(2.2, .95), sway=.08, orn=.05, slow=1.5, air=1.,
+  A='b4:3 a4 g4:4 | d4:2 g4:2 b4:4 | c5:3 b4 a4:2 e4:2 | d4:8 | e4:2 g4:2 c5:3 b4 | b4:2 a4:2 f#4:4 | g4:2 b4:2 a4:2 c#5:2 | d5:8',
+  A2='b4:3 a4 g4:4 | d4:2 g4:2 b4:4 | c5:3 d5 e5:2 c5:2 | b4:8 | e5:3 d5 c5:2 a4:2 | b4:2 g4:2 e4:4 | a4:2 c5:2 b4:2 f#4:2 | g4:8',
+  B='d5:4 g5:4 | f#5:3 e5 b4:4 | c5:4 e5:4 | d5:8 | bb4:4 eb5:4 | d5:3 c5 g4:4 | a4:4 c5:4 | b4:8',
+  a='G G Am G C D G/A D', a2='G G Am G C Em Am/D G', b='G Em C G Eb Cm D G', i='G Em C D',
+  hp='arp harp 43-76 r4 | 0:0 1:2 2:3 4:4 5:3 6:2 | 0:0 2:2 3:3 4:4 6:3', gt='arp gut 43-67 r4 | 0:0 2:2 3:3 5:1 6:2 | 0:0 1:1 2:3 4:2 6:3', vb='arp vibes 59-81 r5 | - | 2:1 6:3 | - | 4:2', wm='arp glass 71-84 r7 | 0:1 | - | - | -',
+  k='kit frame 0:.25 | -', k2='kit frame 0:.35 4:.2 ; shake 2:.12 6:.15 ; glint 0:.1',
+  form='''
+  i : - / gt / dyn=.6
+  A : ~horn-1 / gt / 
+  A2 : ~horn-1+cello-1 / gt hp k / bass
+  B : ~clarinet / hp vb k / pad=high bass
+  A : ~cello / gt vb / pad=soft bass
+  A2 : ~violins / hp gt k2 / pad=low bass ans=bassoon:46-58
+  B : ~oboe+viola / hp vb wm k2 / pad=low bass swell
+  A2 : ~horn-1 / gt hp / bass dyn=.75''', end='harp', roll=.16)

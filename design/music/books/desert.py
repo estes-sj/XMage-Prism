@@ -201,3 +201,62 @@ piece('desert-13', 'The Sultan’s Second-Best Musicians', 'the best are at the 
   A+12 : violins / ud un qa cs k3 / bass=bass:0,4 pad=low
   B : violins+fiddle+oboe / hp ud qa cs k3 / bass=bass:0,4 pad=low 2nd=clarinet fill=f
   A : oboe+gut / ud k / dyn=.7'''.replace('gut+12', 'gut'), end='zither', roll=.03)
+
+piece('desert-14', 'The Well at the End of the Map', 'the water is real; the map was a guess',
+  speed=.37, size=8, beat=2, key='D hijaz', hall=(2.4, .95), sway=.08, orn=.35, slow=1.5, air=1.,
+  A='a4:3 bb4 a4:2 g4:2 | f#4:2 g4:2 a4:4 | bb4:3 c5 bb4:2 a4:2 | g4:8 | c5:3 bb4 a4:2 f#4:2 | g4:2 a4:2 eb4:4 | f#4:2 g4:2 f#4:2 eb4:2 | d4:8',
+  B='d5:4 eb5:2 d5:2 | c5:3 bb4 a4:4 | bb4:2 c5:2 d5:4 | a4:8 | g5:3 f5 eb5:2 d5:2 | c5:2 d5:2 bb4:4 | a4:2 bb4:2 g4:2 f#4:2 | a4:8',
+  a='D D Gm Gm Cm/D Eb D D', b='D Cm/D Gm D Cm Gm Gm/D D', i='D Eb Cm D',
+  ld='arp lute 38-62 r4 | 0:0 3:1 4:2 | 0:0 2:1 3:2 6:1', zt='arp zither 57-81 r4 | 4:1 5:2 6:3 | - | 2:2 3:3 7:4 | -', hp='arp concert 38-76 r5 | 0:0 1:1 2:2 4:4 | 0:0 3:2 6:3',
+  k='kit frame 0:.35 5:.18 | frame 0:.3 3:.18 6:.2', k2='kit frame 0:.45 3:.2 4:.3 ; quinto 2:.2 6:.25 7:.13 ; tamb 6:.12',
+  form='''
+  i : - / ld / drone=cello:d2,a2 dyn=.55 wind
+  A : ~low_rec / ld k / drone=cello:d2,a2
+  A : ~clarinet / ld zt k / drone=cello:d2,a2
+  B : ~viola / hp k2 / bass pad=high
+  A : ~oboe / ld zt k2 / drone=cello:d2,a2 dyn=.9
+  B : ~violins / hp zt k2 / bass pad=low ans=bassoon:48-60
+  A : ~cello+low_rec / hp ld k2 / bass pad=soft
+  A : ~low_rec / ld / drone=cello:d2,a2 dyn=.6 wind''', end='lute', roll=.18)
+
+piece('desert-15', 'Brass Pots Falling Downstairs, Beautifully', 'the merchant has practiced; it always sells three',
+  speed=.15, size=9, beat=2, key='G hijaz', cut=2, hall=(1.3, 1.), orn=.25,
+  A='d5 c5 b4 ab4 g4:2 ab4:3 | b4 c5 d5 c5 b4:2 ab4:3 | c5 d5 eb5 d5 c5:2 b4:3 | d5:6 -:3 | f5 eb5 d5 c5 b4:2 d5:3 | c5 b4 ab4 g4 f4:2 ab4:3 | b4 ab4 g4 ab4 b4:2 ab4 g4 f4 | g4:6 -:3',
+  B='g5:4 f5:2 eb5:3 | d5:2 eb5:2 c5:2 d5:3 | f5:4 eb5:2 c5:3 | b4:4 d5:5 | g5:4 ab5:2 g5:3 | f5:2 eb5:2 d5:2 c5:3 | b4:2 d5:2 c5 b4 ab4:3 | g4:9',
+  a='G Ab/G Cm G G Fm/Fm Ab/G G'.replace('Ab/G G', 'G/G G'), b='Cm G Fm G Cm/Ab Fm G G', i='G Ab Fm G',
+  l='hand lute | 0b 2s 4b 6s 7s.6 8s.5', zt='arp zither 55-79 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:4 7:3 8:2', mb='arp marimba 43-62 r1 | 0:0 2:1 4:0 6:2 7:1', cs='arp gstac 43-58 r1 | 0:0 4:1 6:0 | 0:0 2:1 6:2 8:1',
+  k='kit tumba 0:.6 4:.4 6:.5 ; quinto 2:.35 7:.35 8:.25', k2='kit frame 0:.8 4:.45 6:.65 ; quinto 1:.2 2:.45 3:.25 5:.3 7:.4 8:.45 ; brake 2:.2 6:.25 ; tamb 2:.3 4:.3 6:.4 8:.3', f='kit brake 0:.25 1:.2 3:.25 5:.25 6:.3 8:.35 ; quinto 0:.5 2:.5 4:.6 6:.7 7:.7 8:.7 ; frame 0:.7 6:.7',
+  form='''
+  i : - / cs k / dyn=.65
+  A : clarinet / l k / bass=bass:0,4,6
+  A : clarinet+oboe / l cs k / bass=bass:0,4,6 fill=f
+  B : fiddle / l zt k2 / bass=bass:0,4,6
+  A : zither / k mb / orn=.1 bass=bass:0,4,6 dyn=.85
+  A : recorder+oboe-1 / l mb k2 / bass=bass:0,4,6 fill=f
+  B : ~viola / zt k / bass=bass:0,4,6 pad=high dyn=.85
+  A : xylo>gstac>marimba>vpizz / k / orn=0 drone=cello:g2,d3
+  B : violins / l zt cs k2 / bass=bass:0,4,6 pad=soft
+  A+2 : fiddle+clarinet / l zt mb k2 / bass=bass:0,4,6 fill=f
+  B+2 : violins+oboe / l zt cs k2 / bass=bass:0,4,6 pad=low ans=bone:48-60
+  A+2 : violins+recorder / l zt mb k2 / bass=bass:0,4,6 pad=low
+  A : clarinet / l k / bass=bass:0,4,6 dyn=.7''', end='lute', roll=.02)
+
+piece('desert-16', 'Sixty Donkeys at the Customs House', 'two of them have the right papers',
+  speed=.19, size=8, beat=2, key='E phrygian', lilt=(0, .2), hall=(1.3, 1.), orn=.3,
+  A='e4:2 g4 a4 b4:2 b4:2 | c5 b4 a4 g4 b4:4 | a4:2 b4 c5 d5:2 b4:2 | a4 g4 f4 g4 e4:4 | b4:2 d5 e5 f5:2 e5:2 | d5 c5 b4 a4 g4:4 | a4 c5 b4 a4 g4 f4 d4 f4 | e4:6 -:2',
+  B='e5:3 f5 e5:2 d5:2 | c5:3 d5 b4:4 | a4:3 c5 e5:2 d5:2 | b4 c5 b4 a4 g4:4 | f5:3 e5 d5:2 c5:2 | b4:3 d5 g5:4 | a5 g5 f5 e5 d5 c5 a4 f4 | e4:2 b4:2 e5:4',
+  a='Em Am/Em Am/G Dm/Em Em G Dm Em', b='Em Am/G Am Em Dm G F Em', i='Em F Dm Em',
+  l='hand lute | 0b 3s 4f 6s', tu='arp bassoon 38-55 r1 | 0:0 3:1 4:0 | 0:0 4:1 6:2', zt='arp zither 55-76 r2 | 1:1 3:2 5:3 7:2', cl='arp clarinet 57-72 r1 | - | 5:1 6:2 7:1',
+  k='kit tumba 0:.6 3:.35 4:.5 ; quinto 2:.3 6:.4 7:.2 ; block 0:.2 4:.2', k2='kit frame 0:.8 4:.6 ; quinto 2:.4 3:.3 6:.5 7:.3 ; tamb 2:.3 6:.4 ; block 0:.25 1:.15 4:.25 5:.15', f='kit quinto 0:.4 1:.4 2:.5 4:.6 5:.5 6:.8 ; frame 0:.7 3:.6 6:.8',
+  form='''
+  i : - / tu k / dyn=.65
+  A : oboe / tu k / 
+  A : oboe+pluck / l tu k / bass=bass:0,4 fill=f
+  B : fiddle / l zt k2 / bass=bass:0,4
+  A : tuba+bassoon / k zt / orn=.1 dyn=.9
+  B : ~clarinet / l zt k / bass=bass:0,4 pad=high
+  A : trumpet-1 / l cl k2 / bass=bass:0,4
+  A : gstac>pluck>tuba-1>recorder / k / orn=0 drone=cello:e2,b2 fill=f
+  B+2 : fiddle+recorder / l zt tu k2 / bass=bass:0,4 pad=soft
+  A+2 : violins+oboe / l zt cl k2 / bass=bass:0,4 pad=low ans=bone:48-60
+  A : oboe / l tu k / bass=bass:0,4 dyn=.75''', end='lute', roll=.03)

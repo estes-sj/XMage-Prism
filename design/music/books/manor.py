@@ -216,3 +216,59 @@ piece('manor-14', 'Good Night, Portraits', 'a candle goes along the corridor, an
   A : ~cello-1 / vb hp / pad=glass dyn=.8
   A : ~warm / cd pz k / pad=soft
   i : - / cd vb / dyn=.45''', end='piano', roll=.15)
+
+piece('manor-15', 'A Chandelier Holds Its Breath', 'dinner for twelve; eleven chairs are pulled out by nobody',
+  speed=.35, size=6, beat=2, key='E minor', hall=(2.2, .9), sway=.09, orn=.15, slow=1.5, air=1.,
+  A='b4:4 g4:2 | f#4:3 g4 e4:2 | c5:4 b4:2 | a4:6 | d5:4 c5:2 | b4:3 a4 g4:2 | f#4:2 a4:2 d#4:2 | e4:6',
+  B='e5:4 g5:2 | f#5:3 e5 d5:2 | c5:4 e5:2 | d5:6 | a5:4 g5:2 | f#5:3 e5 b4:2 | c5:2 a4:2 d#5:2 | e5:6',
+  a='Em Em Am D Am/D/D Em B Em', b='Em D C G Am Em Am/Am/B Em', i='Em C Am B',
+  hs='arp harpsi 40-71 r3 | 0:0 2:2 4:3 | 0:0 1:1 2:2 4:4', gl='arp glass 71-88 r6 | 0:1 4:2 | -', ps='arp psaltery 71-91 r4 | - | 3:1 4:2 5:3 | - | 2:2', pn='arp piano 40-71 r5 | 0:0 2:2 3:3 5:4', cl='arp block 60-61 r1 | 0:0 | 0:0',
+  k='kit block 0:.14 2:.08 4:.08', k2='kit mallet 0:.25 ; triangle 2:.12 4:.12 ; block 0:.12',
+  form='''
+  i : - / hs gl / dyn=.55
+  A : ~viola / hs k / 
+  A : ~flute-1 / hs ps k / bass
+  B : ~cello / pn gl k / bass pad=high
+  A : harpsi+12 / gl / dyn=.75 drone=cello:e2,b2
+  B : ~violins / pn hs k2 / bass pad=low ans=clarinet:54-66
+  A : ~oboe / hs ps k2 / bass pad=soft with=B@~viola
+  A : ~viola / hs / dyn=.6'''.replace('harpsi+12', 'harpsi+1'), end='harpsi', roll=.12)
+
+piece('manor-16', 'Croquet with the Vicar’s Ghost', 'he cheats, but he is so pleased about it',
+  speed=.178, size=8, beat=2, key='G major', lilt=(0, .1), hall=(1.2, 1.), orn=.35,
+  A='d5 b4 g4 b4 d5:2 g5:2 | f#5 e5 d5 c5 b4:4 | c5 a4 f#4 a4 c5:2 e5:2 | d5 c5 b4 a4 g4:4 | d5 b4 g4 b4 d5:2 g5:2 | a5 g5 f#5 e5 d5 c5 b4 a4 | b4 d5 c5 a4 g4 b4 a4 f#4 | g4:2 b4:2 g4:4',
+  B='b4:2 e5 f#5 g5:2 e5:2 | f#5 g5 a5 f#5 d#5:4 | e5 f#5 g5 e5 b4:2 g4:2 | a4 b4 c5 a4 b4:4 | c5:2 e5 g5 a5:2 g5:2 | f#5 e5 d5 f#5 a5:4 | g5 e5 c#5 e5 a4 c#5 e5 g5 | f#5:2 a4:2 d5:4',
+  a='G D/G D G G D/D G/D G', b='Em B Em Am/Em C D A7 D', i='G C D G',
+  hs='hand harpsi | 0b 2s 4f 6s', pz='arp pizz 43-59 r1 | 0:0 2:1 4:2 6:1', vp='arp vpizz 62-81 r1 | - | 4:1 5:2 6:3 7:2', bn='arp gstac 43-58 r1 | 0:0 4:1', rc='arp recorder 67-83 r1 | 2:1 6:2 | 2:2 6:1',
+  k='kit block 0:.25 4:.2 ; tap 2:.2 6:.25', k2='kit tap 0:.35 2:.3 4:.35 6:.35 7:.2 ; tamb 2:.2 6:.3 ; frame 0:.5 4:.35 ; block 3:.2 7:.2',
+  form='''
+  i : - / hs k / dyn=.65
+  A : flute / hs k / 
+  A : flute+pizz / hs pz k / 
+  B : ~clarinet / hs vp k2 / bass pad=soft
+  A : harpsi / pz k / orn=.45
+  B : oboe / hs bn k2 / bass ans=bassoon:48-60
+  A : tuba-1>piccolo-1>bassoon>recorder / k bn / orn=.1 dyn=.85
+  A+2 : fiddle / hs vp k2 / walk pad=soft
+  B+2 : violins+flute / hs pz rc k2 / bass=bass:0,4 pad=soft
+  A+2 : violins+recorder / hs pz vp k2 / walk pad=low
+  A : flute / hs k / dyn=.7''', end='harpsi', roll=.03)
+
+piece('manor-17', 'The Portrait’s Eyes Need Glasses', 'it squints at every guest, and gets the names wrong',
+  speed=.26, size=7, beat=2, key='C minor', hall=(1.7, .9), sway=.04, orn=.2,
+  A='c4:2 eb4 g4 ab4:3 | g4:2 f4 d4 eb4:3 | f4:2 ab4 c5 d5:3 | b4:4 g4:3 | c5:2 bb4 ab4 g4:3 | ab4:2 g4 f4 eb4:3 | d4:2 f4 ab4 g4 f4 d4 | c4:7',
+  B='g5:4 eb5:3 | f5:2 eb5:2 d5:3 | eb5:4 c5:3 | bb4:7 | ab4:4 c5:3 | f5:2 g5:2 ab5:3 | g5:2 f5:2 d5 eb5 b4 | c5:7',
+  a='Cm Bb/Cm Fm G Cm Fm G Cm', b='Cm Bb/G Cm Eb Fm Fm G Cm', i='Cm Ab Fm G',
+  tk='arp apizz 48-65 r1 | 0:0 2:1 4:2 | 0:0 3:2 5:1', hs='arp harpsi 55-79 r1.5 | 1:1 3:2 5:3 | 2:3 4:2 6:1', cl='arp clarinet 53-69 r2 | 0:0 2:1 4:2', gl='arp glock 84-98 r3 | - | - | - | 4:1 6:2', og='arp organ 60-77 r2 | 0:1 4:2 | 2:3',
+  k='kit block 0:.2 2:.13 4:.17 ; tap 6:.15', k2='kit tap 0:.35 2:.25 4:.35 5:.15 ; frame 0:.5 4:.3 ; triangle 2:.13 ; block 6:.2',
+  form='''
+  i : - / tk k / dyn=.55
+  A : bassoon / tk k / 
+  A : clarinet-1+pizz / tk hs k / bass
+  B : ~viola / cl hs k2 / bass pad=soft
+  A : ~cello / og k / bass dyn=.85
+  B : ~flute-1 / cl gl k / bass pad=glass
+  A : vpizz / hs tk gl k / with=B@~horn-1
+  A+2 : ~violins+bassoon / tk hs k2 / bass pad=trem
+  B+2 : ~violins+clarinet / cl hs og k2 / bass pad=low ans=bone:47-59
+  A : bassoon / tk gl k / dyn=.6''', end='harpsi', roll=.09)

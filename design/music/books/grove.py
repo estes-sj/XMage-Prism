@@ -203,3 +203,63 @@ piece('grove-14', 'Four Seasons of One Leaf', 'green; green; gold; gone',
   C : ~viola / hp wn / pad=trem dyn=.75
   C : ~low_rec+viola / hp lo wn / pad=dark dyn=.7 wind
   A : ~oboe / hp / pad=glass dyn=.6'''.replace('A : ~oboe / hp / pad=glass', 'i : - / ps hp / pad=glass'), end='harp', roll=.16)
+
+piece('grove-15', 'Mushrooms, in Order of Politeness', 'the red one speaks last and says the most',
+  speed=.205, size=8, beat=2, key='F major', lilt=(0, .16), hall=(1.5, 1.), orn=.3,
+  A='c5 -:1 a4 c5 f5:2 c5:2 | d5 -:1 bb4 d5 c5:4 | bb4 -:1 g4 bb4 e5:2 bb4:2 | a4 bb4 c5 a4 f4:4 | c5 -:1 a4 c5 f5:2 a5:2 | g5 f5 e5 d5 c5:4 | bb4 c5 d5 bb4 g4 a4 bb4 e4 | f4:4 -:4',
+  B='a5:3 g5 f5:2 c5:2 | d5:3 e5 f5:4 | g5:3 f5 e5:2 bb4:2 | a4:3 c5 f5:4 | d5:3 e5 f5:2 a5:2 | g5:3 e5 c5:4 | b4:2 d5:2 g5:2 f5:2 | e5:6 -:2',
+  a='F Bb/F C F F C Gm/C F', b='F Bb C F Bb C G C', i='F Dm Bb C',
+  kb='arp kalimba 53-77 r2 | 0:0 1:2 3:1 4:3 6:2 7:4 | 0:0 2:2 3:3 5:1 6:4', gt='hand gut | 0b 2s 4f 6s', oc='arp slit 60-61 r1 | 0:0', bn='arp gstac 41-58 r1 | 0:0 2:1 4:2 | 0:0 3:1 4:0 6:2', mb='arp marimba 53-72 r1 | 1:1 3:2 5:1 7:3 | 1:2 3:1 5:3 7:2',
+  k='kit slit 0:.4 3:.3 6:.35 ; shake 2:.2 6:.2', k2='kit frame 0:.6 4:.4 ; slit 0:.4 3:.35 5:.25 6:.4 ; shake 0:.25 1:.12 2:.25 3:.12 4:.25 5:.12 6:.3 7:.15 ; stick 2:.25 6:.3',
+  form='''
+  i : - / kb k / dyn=.6
+  A : ocarina / kb k / 
+  A : ocarina+pluck / kb bn k / 
+  B : ~clarinet / gt kb k2 / bass=bass:0,4 pad=soft
+  A : bassoon / bn mb k / orn=.15
+  B : fiddle / gt mb k2 / bass=bass:0,4
+  A : piccolo-1>recorder>clarinet>tuba-1 / k kb / orn=.05
+  A+2 : recorder+fiddle-1 / gt bn k2 / bass=bass:0,4 pad=soft
+  B+2 : fiddle+recorder / gt kb mb k2 / bass=bass:0,4 pad=low ans=horn:53-65
+  A+2 : ocarina+tin+clarinet-1 / gt kb bn k2 / walk
+  A : ocarina / kb k / dyn=.7''', end='kalimba', roll=.03)
+
+piece('grove-16', 'The River Forgets Its Lines', 'so it says the same one again, a little differently, all the way to the sea',
+  speed=.19, size=12, beat=3, key='D major', cut=2, hall=(2.3, .95), sway=.06, orn=.1, slow=1.4, air=1.,
+  A='f#5:6 e5:3 d5:3 | a4:9 b4:3 | d5:6 b4:3 a4:3 | f#4:12 | g4:6 b4:3 d5:3 | c#5:6 a4:3 e4:3 | g4:6 f#4:3 e4:3 | d4:12',
+  B='a5:6 g5:3 f#5:3 | e5:9 f#5:3 | g5:6 e5:3 b4:3 | d5:12 | b4:6 d5:3 g5:3 | f#5:6 e5:3 d5:3 | e5:6 c#5:3 a4:3 | d5:12',
+  a='D D/G G/A D G A Em/A D', b='D A Em G G Bm A D', i='D G Em A',
+  r1='arp gut 50-76 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:4 7:3 8:2 9:3 10:2 11:1', r2='arp harp 38-79 r4 | 0:0 3:2 6:4 9:5 | 0:0 2:2 5:4 8:5 10:3', r3='arp mbira 62-81 r2 | 2:1 5:2 8:3 11:1 | 1:2 4:3 7:1 10:4', fl='arp ocarina 74-90 r2 | - | - | - | 6:1 7:2 8:3 9:4',
+  k='kit shack 0:.18 6:.14', k2='kit frame 0:.4 6:.25 ; shack 0:.18 3:.1 6:.15 9:.1 ; tap 4:.12 10:.16', k3='kit frame 0:.55 3:.2 6:.4 9:.25 ; tamb 6:.2 ; shake 0:.2 2:.12 3:.16 5:.12 6:.2 8:.12 9:.16 11:.12',
+  form='''
+  i : - / r1 / dyn=.6
+  A : ~low_rec+recorder-1 / r1 k / 
+  A : ~viola / r1 r2 k / bass=bass:0,6
+  B : ~flute-1 / r1 r3 k2 / bass=bass:0,6 pad=soft
+  A : ~cello / r2 r3 fl k / pad=high bass
+  B : ~violins / r1 r2 k3 / bass=bass:0,6 pad=low ans=horn:54-66
+  A+3 : ~fiddle+cello-1 / r1 r2 r3 k3 / bass=bass:0,6 pad=low
+  B+3 : ~violins+clarinet / r1 r2 fl k3 / bass=bass:0,6 pad=wide swell
+  A : ~low_rec+recorder-1 / r1 / dyn=.7''', end='harp', roll=.14)
+
+piece('grove-17', 'Woodpecker, Telegraph Office', 'three short, one long: the ants are moving, stop, bring everybody, stop',
+  speed=.148, size=8, beat=2, key='A mixo', lilt=(0, .05), hall=(1.2, 1.), orn=.25,
+  A='a4 a4 a4 c#5 e5:2 c#5:2 | b4 b4 b4 d5 g4:4 | a4 a4 a4 c#5 e5:2 a5:2 | g5 e5 d5 b4 a4:4 | f#5 f#5 f#5 a5 d5:2 f#5:2 | e5 e5 e5 g5 c#5:4 | d5 c#5 b4 a4 g4 b4 d5 b4 | a4:3 a4 a4:4',
+  B='e5:2 a5:2 g5 f#5 e5:2 | d5:2 g5:2 f#5 e5 d5:2 | c#5:2 e5:2 a5 g5 e5:2 | f#5 e5 d5 e5 f#5:4 | e5:2 a5:2 g5 f#5 e5:2 | d5:2 b5:2 a5 g5 f#5:2 | e5 d5 c#5 b4 g4 b4 d5 g5 | e5:4 a5:4',
+  a='A G A G/A D A G A', b='A G A D A G G A', i='A G D A',
+  l='hand lute | 0b 2s 4f 6s 7s.5', mb='arp marimba 57-76 r1 | 0:0 2:1 3:2 5:1 6:3', kb='arp kalimba 64-85 r2 | 1:2 3:3 5:4 7:2 | 1:3 2:4 5:2 6:3', cb='arp cspic 45-60 r1 | 0:0 1:0 3:0 4:1 6:0 7:2',
+  wp='kit block 0:.35 1:.35 2:.4 3:.5 | - | block 4:.35 5:.35 6:.4 7:.5 | -', k='kit slit 0:.4 2:.25 4:.35 6:.3 ; shake 2:.25 6:.3', k2='kit frame 0:.7 3:.4 4:.5 ; slit 0:.4 1:.2 2:.3 3:.3 4:.4 5:.2 6:.35 7:.3 ; clap 2:.25 6:.35 ; shake 0:.25 1:.15 2:.3 3:.15 4:.25 5:.15 6:.3 7:.2', f='kit slit 0:.5 1:.5 2:.5 3:.7 4:.5 5:.5 6:.5 7:.8 ; frame 0:.7 4:.7 7:.8',
+  form='''
+  i : - / wp k / dyn=.65
+  A : tin / wp k / drone=cello:a2,e3
+  A : tin+fiddle-1 / l wp k / bass=bass:0,4 fill=f
+  B : fiddle / l mb k2 / bass=bass:0,4
+  A : pluck+kalimba / mb k / walk orn=0
+  A : clarinet / l kb wp k2 / bass=bass:0,4
+  B : recorder / kb cb k / bass=bass:0,4 pad=soft
+  A : xylo>gstac>vpizz>piccolo-1 / k / orn=0 dyn=.85
+  B : ~viola+cello / l mb k2 / bass=bass:0,4 pad=high ans=flute:71-83
+  A : fiddle+recorder / l cb kb k2 / bass=bass:0,4 fill=f
+  B+2 : fiddle+tin / l mb cb k2 / bass=bass:0,4 pad=low
+  A+2 : fiddle+tin+clarinet / l mb kb wp k2 / bass=bass:0,4 pad=low fill=f
+  A : tin / wp k / drone=cello:a2,e3 dyn=.7''', end='lute', roll=.02)

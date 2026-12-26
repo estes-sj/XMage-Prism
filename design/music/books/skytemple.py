@@ -213,3 +213,77 @@ piece('skytemple-14', 'What the Old Kite Knows', 'height is mostly a matter of b
   B : ~violins / ft cs lo k2 / pad=low bass ans=horn:51-63 swell
   A+2 : ~violins+flute / ft cs vb k2 / pad=wide bass=bass:0,4
   A+2 : ~low_rec / vb tl / wind dyn=.65'''.replace('clarinet-0', 'clarinet'), end='concert', roll=.17)
+
+piece('skytemple-15', 'The Stair That Goes On After the Top', 'most people stop at the top; the view is excellent; that is how they are caught',
+  speed=.2, size=8, beat=2, key='F# dorian', hall=(2., .95), orn=.2,
+  A='c#5:2 f#5:2 e5 c#5 b4:2 | a4 b4 c#5:2 f#4:4 | b4:2 d#5:2 e5 d#5 b4:2 | c#5:8 | c#5:2 f#5:2 g#5 f#5 e5:2 | d#5 e5 f#5:2 b4:4 | a4:2 b4 c#5 e5 c#5 b4 a4 | f#4:6 -:2',
+  B='a5:4 g#5:2 f#5:2 | g#5:4 e5:4 | f#5:4 e5:2 d#5:2 | b4:4 c#5:4 | a5:4 b5:2 c#6:2 | b5:4 g#5:4 | f#5:2 e5:2 d#5:2 b4:2 | c#5:8',
+  a='F#m F#m B C#m F#m B A/E F#m', b='A E B E/C#m F#m E B C#m', i='F#m E B C#m',
+  up='arp harp 42-78 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:7', pz='arp pizz 42-61 r1 | 0:0 3:1 6:2 | 0:0 2:1 5:2', vs='arp gut 54-75 r2 | 0:0 1:2 3:1 4:3 6:2 7:4', ch='arp chime 66-79 r5 | 0:1 | - | - | -', oc='arp ocarina 66-85 r1 | - | - | - | 2:0 3:1 4:2 5:3',
+  k='kit frame 0:.5 3:.3 ; tap 2:.2 6:.25', k2='kit frame 0:.8 3:.45 4:.5 ; conga 2:.4 5:.3 6:.45 7:.25 ; shake 0:.3 1:.15 2:.3 3:.15 4:.3 5:.15 6:.3 7:.2 ; triangle 4:.2',
+  form='''
+  i : - / vs ch / wind dyn=.6
+  A : flute-1 / vs k / 
+  A : recorder+flute-1 / vs pz k / bass
+  B : ~violins / up k2 / bass=bass:0,4 pad=soft
+  A : zither / pz oc k / orn=.1 bass
+  B : ~cello / up ch / pad=pipes dyn=.8
+  A : ocarina>tin>recorder>piccolo / vs k / drone=cello:f#2,c#3
+  A+2 : violins+tin / vs pz oc k2 / bass=bass:0,4 pad=soft
+  B+2 : ~violins+horn-1 / up vs k2 / bass=bass:0,4 pad=low ans=flute:73-85
+  A+2 : fiddle+recorder / up vs pz k2 / bass=bass:0,4 pad=low
+  A : flute-1 / vs ch / dyn=.65 wind''', end='harp', roll=.09)
+
+piece('skytemple-16', 'Cloud Shepherds', 'they whistle, and a whole valley of weather turns its head',
+  speed=.4, size=6, beat=2, key='D mixo', hall=(2.8, .9), sway=.09, orn=.2, slow=1.5, air=1.,
+  A='a4:2 d5:4 | e5:2 f#5:3 e5 | d5:2 c5:4 | a4:6 | b4:2 d5:2 g5:2 | f#5:3 e5 d5:2 | e5:2 c5:2 e5:2 | d5:6',
+  B='f#5:2 a5:4 | g5:2 e5:4 | c5:2 e5:2 g5:2 | f#5:6 | b5:3 a5 g5:2 | f#5:2 d5:4 | e5:2 g5:2 c5:2 | a4:6',
+  a='D D C D/F#m G Bm C D', b='D C C D G Bm C D', i='D C G D',
+  dr='arp lute 38-62 r6 | 0:0 3:2 | 0:0 2:1 4:3', hp='arp concert 50-86 r5 | 0:0 1:2 2:4 3:5 4:6 | 0:1 2:3 4:5', vb='arp chime 69-83 r6 | - | 3:1 | - | 2:2', kb='arp kalimba 62-83 r3 | 1:1 3:3 5:2 | 2:4 4:3',
+  k='kit frame 0:.3 | - | sleigh 2:.12 5:.15 | -', k2='kit mallet 0:.35 ; frame 3:.2 ; sleigh 2:.12 5:.15',
+  form='''
+  i : - / dr vb / wind dyn=.55
+  A : ~tin-1 / dr k / drone=cello:d2,a2
+  A : ~low_rec+tin-1 / dr kb k / drone=cello:d2,a2 ans=horn:50-62
+  B : ~cello / hp vb / pad=high bass
+  A : ~horn-1 / hp kb k2 / pad=pipes bass
+  B : ~violins / hp dr k2 / pad=low bass ans=flute:69-81 swell
+  A : ~oboe / dr kb vb / drone=cello:d2,a2 dyn=.8
+  A : ~tin-1 / dr / drone=cello:d2,a2 dyn=.6 wind''', end='lute', roll=.2)
+
+piece('skytemple-17', 'Sweeping the Sky Court', 'a broom, a rhythm, and leaves that have climbed all this way',
+  speed=.17, size=10, beat=2, key='G major', cut=2, hall=(1.7, .95), orn=.25,
+  A='d5 e5 g5:2 b4:2 d5:2 b4:2 | a4 b4 d5:2 a4:2 g4:4 | e4 g4 a4:2 b4:2 d5:2 e5:2 | d5:6 -:4 | g5 a5 b5:2 g5:2 e5:2 d5:2 | e5 g5 a5:2 e5:2 d5:4 | b4 d5 e5:2 d5:2 b4:2 a4:2 | g4:6 -:4',
+  B='b5:4 a5:2 g5:4 | a5:4 e5:2 d5:4 | g5:4 e5:2 c5:4 | d5:10 | b5:4 d6:2 b5:4 | a5:4 g5:2 e5:4 | f#5:4 e5:2 a4:4 | b4:10',
+  a='G D/G Em G/D G C/G Em/D G', b='G D/G C G Em C D G', i='G Em C D',
+  hp='arp harp 43-79 r3 | 0:0 1:1 2:2 3:3 4:4 6:3 7:5 8:4 | 0:0 2:2 4:4 5:3 6:5 8:3', pz='arp vpizz 59-79 r1 | 2:1 6:2 9:1 | 3:2 6:1 8:3', mb='arp marimba 47-67 r1 | 0:0 3:1 6:2 8:1 | 0:0 4:1 6:2', bl='arp glock 79-98 r3 | - | 8:1 9:2 | - | 6:3 8:2',
+  k='kit shack 0:.4 2:.2 6:.35 8:.2 ; block 4:.2', k2='kit shack 0:.4 2:.25 6:.4 8:.25 ; frame 0:.7 6:.5 ; tap 3:.25 4:.35 8:.35 9:.25 ; cabasa 1:.2 3:.2 5:.2 7:.2 9:.25',
+  form='''
+  i : - / k mb / dyn=.6
+  A : recorder / mb k / 
+  A : recorder+pluck / mb pz k / bass=bass:0,6
+  B : ~clarinet / hp k2 / bass=bass:0,6 pad=soft
+  A : ocarina / pz bl k / bass=bass:0,6
+  B : ~viola / hp / pad=pipes dyn=.8 bass
+  A : xylo>flute>vpizz>oboe / mb k / orn=.05
+  A+2 : fiddle / hp mb k2 / bass=bass:0,6 pad=soft
+  B+2 : ~violins+recorder / hp pz bl k2 / bass=bass:0,6 pad=low ans=horn:53-65
+  A+2 : fiddle+tin / hp mb pz k2 / bass=bass:0,6 pad=low
+  A : recorder / k mb / dyn=.65''', end='harp', roll=.06)
+
+piece('skytemple-18', 'Bell Without a Rope', 'it rings when it agrees with something',
+  speed=.33, size=7, beat=2, key='Eb major', hall=(2.7, .9), sway=.06, orn=0., air=1.,
+  A='bb4:4 eb5:3 | d5:2 c5:2 bb4:3 | g4:4 ab4:3 | bb4:7 | c5:4 f5:3 | eb5:2 d5:2 c5:3 | ab4:4 c5:3 | bb4:7',
+  B='g5:4 f5:3 | eb5:2 f5:2 g5:3 | c5:4 eb5:3 | d5:7 | ab5:4 g5:3 | f5:2 eb5:2 c5:3 | d5:4 f5:3 | eb5:7',
+  a='Eb Bb Ab Eb/Gm F/Bb Cm Ab Eb/Bb', b='Eb Cm Ab Bb Ab F/Bb Bb Eb', i='Eb Ab Cm Bb',
+  ch='arp chime 63-82 r6 | 0:0 4:2 | 3:1 | 0:2 5:3 | -', hp='arp concert 39-82 r5 | 0:0 1:2 2:3 4:4 5:5 | 0:0 2:3 3:4 5:6', vb='arp vibes 55-79 r5 | 2:1 6:2 | 4:3', og='arp pipes 63-80 r4 | - | 4:1 5:2 6:3 | - | -',
+  k='kit mallet 0:.25 | -', k2='kit mallet 0:.4 4:.25 ; frame 2:.2 6:.2 ; triangle 4:.12',
+  form='''
+  i : - / ch / dyn=.6 wind
+  A : ~viola / ch k / 
+  A : ~oboe-1 / hp ch k / bass
+  B : ~violins / hp vb k2 / bass pad=soft
+  A : ~horn-1 / hp og k / pad=organ bass dyn=.85
+  B : ~flute-1+cello / vb hp k2 / pad=high bass ans=clarinet:56-68
+  A : ~violins+horn-1 / hp ch og k2 / pad=wide bass swell
+  A : ~viola / ch vb / dyn=.65''', end='chime', roll=.18)
