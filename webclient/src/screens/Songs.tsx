@@ -16,8 +16,10 @@ export default function Songs() {
       </header>
       <p className="muted">In a game these play much more quietly, with a rest after each.</p>
       {ARENAS.filter((a) => SONGS[a.id]).map((room) => (
-        <section key={room.id} className="gallery-section">
-          <h2>{room.name}</h2>
+        <details key={room.id} className="gallery-section">
+          <summary>
+            <h2>{room.name}</h2>
+          </summary>
           <div className="gallery-grid">
             {SONGS[room.id].map((t) => (
               <figure key={t.file} className="song">
@@ -26,7 +28,7 @@ export default function Songs() {
               </figure>
             ))}
           </div>
-        </section>
+        </details>
       ))}
     </div>
   )

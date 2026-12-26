@@ -925,6 +925,16 @@ kbd {
   object-fit: cover;
   border-radius: 3px;
 }
+.gallery-section summary {
+  padding-block: 10px;
+  cursor: pointer;
+}
+.gallery-section summary h2 {
+  display: inline;
+}
+.gallery-section + details.gallery-section {
+  margin-top: 0;
+}
 .song {
   margin: 0;
 }
