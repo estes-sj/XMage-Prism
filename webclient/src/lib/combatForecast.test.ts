@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Game } from '../protocol/messages'
-import { forecast, forecastLine, swingBack } from './combatForecast'
+import { forecast, forecastLine, lastFight, swingBack } from './combatForecast'
 
 const c = (id: string, pt: string, ...rules: string[]) => ({ id, name: id, power: pt.split('/')[0], toughness: pt.split('/')[1], rules, colors: [] as string[], permanent: { damage: 0 } }) as unknown as Card
 const fight = (attackers: Card[], blockers: Card[], blocks: Record<string, string[]>, life = 20) =>
@@ -56,5 +56,24 @@ describe('what can hit me', () => {
     const players = (life: number) => [{ id: 'me', name: 'Me', you: true, life, battlefield: [] }, { id: 'foe', name: 'Foe', you: false, life: 20, battlefield: foe.map((x) => ({ ...x, types: x.types ?? ['Artifact'] })) }] as unknown as Game['players']
     expect(swingBack(players(20))).toEqual([{ id: 'foe', name: 'Foe', damage: 7, poison: 1, lethal: false }])
     expect(swingBack(players(7))[0].lethal).toBe(true)
+  })
+})
+
+describe('the last fight', () => {
+  const at = (id: string, life: number, power = 0, rest = {}) => ({ id, name: id, life, battlefield: power ? [{ ...c('Ogre', `${power}/3`), types: ['Creature'] }] : [], ...rest })
+  const on = (...players: object[]) => lastFight(players as unknown as Game['players'])
+  it('is on when one of the last two could fall to the next attack, whoever watches', () => {
+    expect(on(at('a', 5), at('b', 20, 5))).toBe(true)
+    expect(on(at('a', 20, 5, { you: true }), at('b', 5))).toBe(true)
+    expect(on(at('a', 6), at('b', 20, 5))).toBe(false)
+  })
+  it('waits until only two are left', () => {
+    expect(on(at('a', 5), at('b', 20, 5), at('c', 20))).toBe(false)
+    expect(on(at('a', 5), at('b', 20, 5), at('c', 0, 0, { left: true }))).toBe(true)
+  })
+  it('knows 21 damage from a commander', () => {
+    const lord = (damage: number) => ({ battlefield: [{ ...c('Lord', '7/7'), types: ['Creature'], commander: true, commanderInfo: { castCount: 1, tax: 0, damage: { a: damage } } }] })
+    expect(on(at('a', 40), at('b', 40, 0, lord(14)))).toBe(true)
+    expect(on(at('a', 40), at('b', 40, 0, lord(13)))).toBe(false)
   })
 })

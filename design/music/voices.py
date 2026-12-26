@@ -107,6 +107,8 @@ def index(home):
 
 class Choir:
     """`who`: 'female' or 'male'. `vowels`: what is sung, 'ao' open, 'u' closed. Every note is sung by up to `many` of them, each a person of their own."""
+    # shared: women and maids of every song in a run are the same people, and measuring them is half the work
+    held = {}
 
     def __init__(self, who, vowels, many=10, wide=.75, attack=.16, release=.45):
         self.home = os.environ.get('VOICES', os.environ.get('MUSIC', '/m').split(':')[0] + '/songs/voices')
@@ -119,7 +121,6 @@ class Choir:
                 self.people[name].append((path, a, b, midi, wobble, 'forte' in how or how in ('messa', 'straight')))
         assert self.people, who
         self.place = {n: (i / max(1, len(self.people) - 1) - .5) * 2 * wide for i, n in enumerate(self.rng.permutation(sorted(self.people)))}
-        self.held = {}
 
     def tone(self, path, a, b):
         """A held note, with its wandering pitch and its swells mostly taken out."""
