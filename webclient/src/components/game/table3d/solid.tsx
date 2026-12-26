@@ -291,7 +291,7 @@ float ns3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); 
 void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (song.x < .001 || length(d.xz) > tall * .78 || d.y < 0. || d.y > tall * 2.) return;
   vec3 neck = normalize(bard[3] - bard[2]), face = normalize(bard[5] - bard[4]), side = normalize(cross(vec3(0, 1, 0), face)), over = normalize(cross(neck, face)); float one = tall / .9, h = d.y / tall, b = song.y * 1.5708;
   if (limb > 0.) { vec3 q = at - bard[2]; float tip = smoothstep(-.02, .04, abs(dot(q, over)) / one) * step(.9, limb) * smoothstep(.13, .08, length(q) / one);
-    at += cross(face, at - bard[6]) * .05 * cos(song.z * 1.5708) * limb * song.x; at += over * one * .009 * sin(song.z * 3.14159 + dot(q, neck) / one * 60.) * tip * song.x; }
+    at += cross(face, at - bard[6]) * .085 * cos(song.z * 1.5708) * limb * song.x; at += over * one * .009 * sin(song.z * 3.14159 + dot(q, neck) / one * 60.) * tip * song.x; }
   if (limb < 0.) { vec3 q = at - bard[3]; float bar = floor(song.z / 6.), way = smoothstep(0., .36, fract(song.z / 6.)), tip = smoothstep(.02, .05, dot(at - bard[4], face) / one) * smoothstep(-.8, -.95, limb);
     at -= neck * one * .034 * mix(sin(bar * 2.4 - 2.4), sin(bar * 2.4), way) * limb * song.x; at += face * one * .008 * max(0., sin(song.z * 1.5708 + dot(q, neck) / one * 50.)) * tip * song.x; }
   at += (side * sin(b) * .028 * h * h + face * .02 * (.5 - .5 * cos(b * 4.)) * smoothstep(.75, 1.05, h)) * song.x; }

@@ -50,6 +50,8 @@ def flat(o, dg):
     diag = math.dist([min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)])
     m.calc_loop_triangles()
     have = len(m.loop_triangles)
+    if o.name.startswith('fused'):  # a face is small, but it is what one looks at
+        return n, have, min(have, 3000)
     return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
 
 
@@ -256,12 +258,15 @@ def share(m):
     """more of the picture for the floor the cards lie on, less for what is far off or behind the seat"""
     from bpy_extras.mesh_utils import mesh_linked_uv_islands
     uv = m.uv_layers['bake'].data
+    him = next((q['at'] for q in marks if q['kind'] == 'bard'), None)  # his head and both hands
     for island in mesh_linked_uv_islands(m):
         faces = [m.polygons[i] for i in island]
         all_ = sum(f.area for f in faces) or 1
         x, y, z = (sum(f.center[k] * f.area for f in faces) / all_ for k in range(3))
         up = sum(f.normal.z * f.area for f in faces) / all_
         k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.7 if y < -8 or y > 9 or z > 7 else 1
+        if him and (math.dist((x, y, z), him[1]) < 0.42 or min(math.dist((x, y, z), q) for q in him[2:4]) < 0.24):
+            k = 3
         for f in faces:
             for l in f.loop_indices:
                 uv[l].uv = uv[l].uv * k
