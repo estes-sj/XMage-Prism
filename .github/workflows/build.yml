@@ -69,6 +69,8 @@ jobs:
           cache-dependency-path: webclient/package-lock.json
       - run: npm ci
       - run: npm test
+      # the release writes its notes with it
+      - run: node scripts/release-notes.mjs "$(jq -r .version package.json)"
       - run: npm run lint
 
   play:
@@ -145,6 +147,13 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "$GITHUB_REF_NAME is released already, use the next version"; exit 1
           fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # before anything is published: a version without its What's Changed stops here
+      - name: Write the release notes
+        run: node webclient/scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - name: Publish the tested image
         run: |
           docker load -i "$RUNNER_TEMP/image.tar"
@@ -155,4 +164,4 @@ jobs:
       - name: Make the release
         run: |
           case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes $pre
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file "$RUNNER_TEMP/notes.md" --generate-notes $pre
