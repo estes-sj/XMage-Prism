@@ -228,7 +228,7 @@ def quick(n):
 def shape(x, gain):
     """Weighs the spectrum with `gain(hz)`, in decibels."""
     n = quick(len(x))
-    g = 10 ** (gain(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)) / 20)
+    g = (10 ** (gain(np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)) / 20)).astype(np.float32)
     one = lambda y: np.fft.irfft(np.fft.rfft(y, n) * g, n)[:len(x)].astype(np.float32)
     return one(x) if x.ndim == 1 else np.stack([one(y) for y in x.T], 1)
 
@@ -306,14 +306,18 @@ def mix(parts, seconds, room=(1.1, 1.), loud=-17., air=2., stage={}):
             y = y[:len(x) - i]
             x[i:i + len(y)] += y
         x = x[:n]
+        # only the stretch where it plays, with a little room for what the filter rings
+        first, last = (int(min(o[0] for o in notes) * SR), int(max(o[0] + o[2] for o in notes) * SR) + 13 * SR) if notes else (0, 1)
+        first, last = max(0, first - SR // 2), min(n, last)
+        x = x[first:last]
         if name in EQ:
             x = shape(x, EQ[name])
         pan, gain, send = {**STAGE, **stage}[name]
         angle = (pan + 1) * np.pi / 4
         two = np.stack([x * np.cos(angle), x * np.sin(angle)], 1) * gain * 1.41
-        stems[name] = two
-        dry += two
-        wet += two * send
+        stems[name] = (first, two)
+        dry[first:last] += two
+        wet[first:last] += two * send
     out = dry + spread(wet, hall(*room))
     out = shape(out, lambda f: under(f, 32) + bell(f, 280, -1.2, .8) + bell(f, 9000, air, 1.3))
     # the desk: leans on the loud places slowly, then a ceiling
