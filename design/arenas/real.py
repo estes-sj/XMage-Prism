@@ -157,7 +157,8 @@ def save(name, out, gain=1.0):
             break
         bmesh.ops.subdivide_edges(b, edges=long, cuts=1, use_grid_fill=True)
     bmesh.ops.triangulate(b, faces=b.faces[:])
-    far = [f for f in b.faces if f.calc_center_median().y < FRONT or abs(f.calc_center_median().x) > REACH or f.calc_center_median().y > 11]
+    back = getattr(kit, 'BACK', 11)  # a room under the open sky may show what lies behind it, wider the farther off
+    far = [f for f in b.faces for q in (f.calc_center_median(),) if q.y < FRONT or abs(q.x) > REACH + max(0, q.y - 11) * 1.3 or q.y > back]
     bmesh.ops.delete(b, geom=far, context='FACES')
     b.verts.ensure_lookup_table(); b.faces.ensure_lookup_table(); b.verts.index_update()
     front, back = seen([tuple(v.index for v in f.verts) for f in b.faces], [v.co.copy() for v in b.verts])
@@ -264,7 +265,7 @@ def share(m):
         all_ = sum(f.area for f in faces) or 1
         x, y, z = (sum(f.center[k] * f.area for f in faces) / all_ for k in range(3))
         up = sum(f.normal.z * f.area for f in faces) / all_
-        k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.7 if y < -8 or y > 9 or z > 7 else 1
+        k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
         if him and (math.dist((x, y, z), him[1]) < 0.42 or min(math.dist((x, y, z), q) for q in him[2:4]) < 0.24):
             k = 3
         for f in faces:
