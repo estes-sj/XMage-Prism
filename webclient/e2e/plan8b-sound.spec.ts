@@ -101,12 +101,15 @@ test('with sound off nothing starts; switched off in the middle, no new sound co
   expect((await heard(page)).started).toBe(0)
 })
 
-test('music plays in the lobby when asked for, and stops with the sound', async ({ page }) => {
+test('a song plays in the lobby when asked for, and stops with the sound', async ({ page }) => {
   await setup(page, { musicInLobby: true, musicVolume: 0.25 })
+  const songs: string[] = []
+  page.on('request', (r) => r.url().endsWith('.mp3') && songs.push(r.url()))
   await login(page, uniqueName('mus'))
   await page.waitForTimeout(3000)
   test.skip(!(await heard(page)).states.includes('running'), 'no loudspeaker here')
-  await expect.poll(async () => (await heard(page)).started, { timeout: 20_000 }).toBeGreaterThan(5)
+  await expect.poll(() => songs.length, { timeout: 20_000 }).toBeGreaterThan(0)
+  await expect.poll(async () => (await heard(page)).live, { timeout: 20_000 }).toBeGreaterThan(0)
   await page.getByTestId('settings-button').click()
   await page.getByRole('button', { name: 'Sound & motion' }).click()
   await page.getByTestId('sound-on').uncheck()

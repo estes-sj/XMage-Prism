@@ -55,11 +55,10 @@ export interface UiSettings {
   sfxVolume: number
   uiVolume: number
   voiceVolume: number
-  /** music made in the browser, in the lobby and in games, and how loud it is */
+  /** songs in the lobby, and how loud all songs are */
   musicInLobby: boolean
-  gameMusic: boolean
   musicVolume: number
-  /** the songs of the room the board stands in, in High detail; as loud as the music */
+  /** the songs of the table's room, in games; off at first on phones and tablets, where a song is a few megabytes of data */
   roomSongs: boolean
   /** the quiet sound of the room the board stands in, in High detail: its fire, wind or water */
   roomVolume: number
@@ -138,7 +137,7 @@ export type HandSort = 'dealt' | 'cost' | 'type' | 'name'
 /** a mouse and a wide window: artifacts sit with the lands there and the creatures keep their rows to themselves */
 const DESKTOP = typeof matchMedia === 'undefined' || matchMedia('(pointer: fine) and (min-width: 1001px)').matches
 
-export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', showRooms: true, avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, gameMusic: false, roomSongs: true, musicVolume: 0.25, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, showFps: false, cardTint: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
+export const DEFAULT_UI: UiSettings = { battlefieldScale: 1, boardSplit: 0, handScale: 1, handView: 'whole', arrows: true, seatColors: true, combatSummary: true, rowSharing: !DESKTOP, boardRows: true, artifactRow: DESKTOP, autoTapLands: false, cardLook: 'auto', boardLayout: 'arena', followActive: true, logStyle: 'visual', logFolded: false, roomLogFolded: true, arena: 'felt', showRooms: true, avatar: '', sound: true, soundPack: 'modern', volume: 0.8, sfxVolume: 1, uiVolume: 0.6, voiceVolume: 1, musicInLobby: false, roomSongs: DESKTOP, musicVolume: 0.25, roomVolume: 0.3, priorityCue: 'idle', notify: false, vibrate: true, theme: 'gold', copyArt: true, rollToys: true, autoPass: false, view: '2d', handSort: 'dealt', listSort: 'dealt', animations: true, calm: false, highDetail: false, showFps: false, cardTint: false, animSpeed: 1, screenShake: true, restKeywords: true, choiceMarks: true, sleeve: '', mat: '', frame: '', livingMats: true, seasonal: true, foils: [], foilCommander: false, blackBorders: true, textSize: 1, contrast: false, keys: {}, cleanChat: true, tips: true }
 
 export const DEFAULT_ENGINE: Settings = {
   autoPayMana: true,
@@ -191,13 +190,15 @@ interface SettingsStore {
 }
 
 /** a choice saved before art tiles could switch by themselves: tiles stay tiles, whole cards now switch when crowded */
-export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean; lobbyMusic?: boolean; artifactsWithLands?: boolean; shareRows?: boolean; artifactRow?: boolean; rowSharing?: boolean }>(ui: T): T {
+export function migrateUi<T extends { cardLook: CardLook; cardStyle?: string; cardRollToys?: boolean; lobbyMusic?: boolean; gameMusic?: boolean; artifactsWithLands?: boolean; shareRows?: boolean; artifactRow?: boolean; rowSharing?: boolean }>(ui: T): T {
   if (ui.cardStyle === 'compact') ui.cardLook = 'compact'
   delete ui.cardStyle
   // was off by default; on by default now, for those who never chose
   delete ui.cardRollToys
   // was on by default; off by default now, for everyone who has not asked for it
   delete ui.lobbyMusic
+  // the music made in the browser, which the songs replaced
+  delete ui.gameMusic
   // desktops got new defaults for both rows: whoever had changed one keeps that choice
   if (ui.artifactsWithLands === true) ui.artifactRow = true
   if (ui.shareRows === false) ui.rowSharing = false

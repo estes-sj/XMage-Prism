@@ -780,19 +780,15 @@ export function MotionSoundSection() {
           <label className="check-row">
             <input type="checkbox" checked={ui.roomSongs} disabled={!ui.sound} onChange={() => setUi({ roomSongs: !ui.roomSongs })} data-testid="room-songs" />
             <span>
-              Songs in rooms
-              <small>With High detail graphics, every room plays its own songs.</small>
+              Songs in games
+              <small>Every room has its own songs, also with Regular graphics. In the last fight they turn tense.</small>
             </span>
           </label>
           <label className="check-row">
             <input type="checkbox" checked={ui.musicInLobby} disabled={!ui.sound} onChange={() => setUi({ musicInLobby: !ui.musicInLobby })} data-testid="lobby-music" />
-            <span>Music in the lobby</span>
-          </label>
-          <label className="check-row">
-            <input type="checkbox" checked={ui.gameMusic} disabled={!ui.sound} onChange={() => setUi({ gameMusic: !ui.gameMusic })} data-testid="game-music" />
             <span>
-              Music that follows the game
-              <small>It takes its scale from your deck's colors and changes with your turn, combat and low life. It rests where a room plays songs.</small>
+              Songs in the lobby
+              <small>Those of the bard in the tavern.</small>
             </span>
           </label>
           <label className="row-field">

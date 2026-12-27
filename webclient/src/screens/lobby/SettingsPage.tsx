@@ -95,7 +95,7 @@ const RESETS: Partial<Record<(typeof IDS)[number], (keyof UiSettings)[]>> = {
   board: ['view', 'battlefieldScale', 'boardSplit', 'boardLayout', 'followActive', 'cardLook', 'choiceMarks', 'boardRows', 'artifactRow', 'rowSharing', 'copyArt', 'rollToys', 'arrows', 'combatSummary', 'seatColors'],
   look: ['theme', 'arena', 'handView', 'handScale', 'sleeve', 'mat', 'livingMats', 'foilCommander', 'blackBorders', 'seasonal'],
   comfort: ['textSize', 'contrast', 'cleanChat', 'choiceMarks', 'animations', 'calm', 'screenShake', 'tips'],
-  sound: ['animations', 'calm', 'animSpeed', 'screenShake', 'restKeywords', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'roomVolume', 'musicVolume', 'musicInLobby', 'gameMusic', 'roomSongs', 'priorityCue', 'notify', 'vibrate'],
+  sound: ['animations', 'calm', 'animSpeed', 'screenShake', 'restKeywords', 'sound', 'soundPack', 'volume', 'sfxVolume', 'uiVolume', 'voiceVolume', 'roomVolume', 'musicVolume', 'musicInLobby', 'roomSongs', 'priorityCue', 'notify', 'vibrate'],
 }
 function restore(id: (typeof IDS)[number]) {
   useSettings.getState().setUi(Object.fromEntries((RESETS[id] ?? []).map((k) => [k, DEFAULT_UI[k]])))

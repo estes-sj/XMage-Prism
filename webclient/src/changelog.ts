@@ -44,6 +44,7 @@ export const CHANGES: Version[] = [
       feature('Settings say what works where: the flat board, the 3D table and phones each show their own choices, and Graphics (Regular or High detail) has a place of its own'),
       feature('Watch the trailer from the sign-in page'),
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
+      feature('The songs of the rooms now play with Regular graphics too, and in the lobby if you ask for it. They replace the music that followed your turn and your deck’s colors. On phones and tablets they stay off until you turn them on in Settings, Sound and motion'),
       feature('When two players are left and the next attack could end the game, the room changes to tense music with drums, strings and a choir. Every room has its own'),
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
       feature('Pick the room from pictures in the settings of a game, or leave it to chance'),
