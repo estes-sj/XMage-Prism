@@ -4,7 +4,7 @@ import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
 import { onWake } from '../../components/game/arena/stir'
 import { playAnswer } from './answers'
-import { BREATH, lastFight as finale, lasts, songAt, songTitle, songUrl } from './bard'
+import { FINALES, HUSH, lastFight as finale, lasts, songAt, songTitle, songUrl } from './bard'
 import { lastFight } from '../combatForecast'
 import { musicBus, roomBus } from '../sounds'
 import { loadMusicUrl } from '../useDocs'
@@ -145,22 +145,26 @@ const play = player()
 
 /** how loud a song is at full Music volume: something faint behind the game, also for who saved a volume when the songs were louder */
 const SONG_LEVEL = 0.4
+/** the last fight comes to the front */
+const FIGHT_LEVEL = 0.7
 
-/** The song of a room, over its quiet sound; says whether one is heard. It is fetched and set a breath ahead, so its first note is heard; else it starts wherever the clock is by now, which the bard's hands follow too. */
+/** The song of a room, over its quiet sound; says whether one is heard. It is fetched and set some seconds ahead, so its first note is heard; else it starts wherever the clock is by now, which the bard's hands follow too. */
 function minstrel() {
   // only the song that plays now: decoded, one takes some 60 MB
   let had: { file: string; sound: AudioBuffer | null } | null = null
   let on: { room: string; file: string; /** when its last bar is over */ ends: number; source: AudioBufferSourceNode; out: GainNode } | null = null
   return (room: string | null): boolean => {
     const now = performance.now() / 1000
-    const next = room ? songAt(now + BREATH, room) : null
-    const song = (room && songAt(now, room)) || (next && { tune: next.tune, at: next.at - BREATH })
+    const next = room ? songAt(now + HUSH, room) : null
+    const song = (room && songAt(now, room)) || (next && { tune: next.tune, at: next.at - HUSH })
     if (on && (on.room !== room || on.file !== song?.tune.file)) {
       // left the room, or the last fight begins: the music stops; the end of a song rings out by itself
       if (on.room !== room || now < on.ends) {
         const { source, out } = on
-        out.gain.setTargetAtTime(0, out.context.currentTime, 0.3)
-        setTimeout(() => source.stop(), 1500)
+        // before the last fight it fades slowly, into a silence
+        const slow = on.room === room
+        out.gain.setTargetAtTime(0, out.context.currentTime, slow ? 1.1 : 0.3)
+        setTimeout(() => source.stop(), slow ? 5000 : 1500)
       }
       on = null
     }
@@ -184,7 +188,7 @@ function minstrel() {
     source.buffer = had.sound
     const out = ctx.createGain()
     out.gain.value = 0
-    out.gain.setTargetAtTime(SONG_LEVEL, ctx.currentTime, 0.25)
+    out.gain.setTargetAtTime(FINALES[room]?.includes(song.tune) ? FIGHT_LEVEL : SONG_LEVEL, ctx.currentTime, 0.25)
     source.connect(out).connect(bus.out)
     source.start(ctx.currentTime + Math.max(0, -song.at), Math.max(0, song.at))
     on = { room, file, ends: now + lasts(song.tune) - song.at, source, out }
