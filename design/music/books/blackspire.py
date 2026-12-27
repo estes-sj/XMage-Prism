@@ -503,3 +503,21 @@ piece('blackspire-28', 'Toccata for a Tower with No Stairs', 'the organ is at th
   C : ~women+~violins / orp k2 bas low mid / pad=low+organ with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f
   C+2 : ~women+~violins / orp k2 bas low mid / pad=low+organ with=E@~men-1+~cello-1 dyn=1.3>1.45 fill=f rit=.55 hold=4
   z+2 : - / bl far / pad=organ dyn=.8>.5 tempo=.7''', end='pedal:e2 pipes:e3,b3,e4,g#4,b4 men:e3,b3 women:g#4,b4 tamtam:', roll=.01)
+
+piece('blackspire-29', 'The Countess Dines Alone, as Always', 'forty chairs, one candle, a quartet that has not aged; she claps after every movement, slowly, and they do not dare to stop',
+  film=True, speed=.21, size=6, beat=2, key='C# harm', hall=(2.8, .95), orn=.1, sway=.05, slow=1.7, air=1.5,
+  A='g#4:4 c#5:2 | e5:4 d#5:2 | c#5:2 b#4:2 a4:2 | g#4:6 | f#4:4 a4:2 | c#5:4 b4:2 | a4:2 g#4:2 f#4:2 | g#4:6 | g#4:4 c#5:2 | e5:4 f#5:2 | g#5:2 f#5:2 e5:2 | f#5:6 | e5:4 c#5:2 | d#5:4 b#4:2 | a4:2 g#4:2 b#4:2 | c#5:6',
+  B='g#5:4 e5:2 | f#5:4 c#5:2 | e5:4 d#5:2 | c#5:6 | a4:2 c#5:2 e5:2 | g#4:2 c#5:2 e5:2 | f#4:2 a4:2 d#5:2 | b#4:6 | g#5:4 a5:2 | f#5:4 d#5:2 | e5:4 g#5:2 | a5:6 | g#5:2 e5:2 c#5:2 | f#5:2 d#5:2 b#4:2 | c#5:2 d#5:2 b#4:2 | c#5:6',
+  E='e4:6 | g#4:6 | a4:6 | e4:6 | c#4:6 | f#4:6 | f#4:6 | d#4:6 | e4:6 | g#4:6 | c#5:6 | a4:6 | g#4:6 | f#4:6 | d#4:6 | e4:6',
+  i='C#m A F#m G#', a='C#m C#m A C#m F#m F#m F#m G# C#m C#m C#m F#m C#m G# G# C#m', b='C#m F#m G# C#m A C#m D#dim G# C#m D#dim C#m A C#m G# G# C#m', z='C#m A C#m C#m',
+  oom='arp cello 37-52 r3 | 0:0', pah='stab vpizz:62-74 apizz:55-66 | 2:.65 4:.55', hc='arp harpsi 56-79 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 | 0:0 2:2 3:1 4:3', bas='arp bspic 28-43 r1 | 0:0 3:0 4:1', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', orp='arp pipes 56-76 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', bl='arp toll 57-69 r9 | 0:0 | - | - | -',
+  tick='kit clack 0:.1 | -', k='kit frame 0:.6 ; tap 2:.25 4:.22 | frame 0:.6 ; tap 2:.25 4:.22 5:.18', k2='kit war 0:1 3:.35 ; sub 0:.65 ; tenors 2:.4 4:.45 ; clack 2:.25 4:.25 | war 0:1 4:.45 ; sub 0:.65 ; tenors 2:.4 3:.4 4:.45 5:.55 ; clack 2:.25', f='kit war 0:1 2:.8 4:1 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / bl tick hc / wind dyn=.4>.55
+  A : ~viola / oom pah / dyn=.65>.8
+  A : fiddle / oom pah hc / dyn=.8>.9
+  B : ~violins-1 / oom pah hc k / pad=soft dyn=.9>1.05 fill=f rit=.3 hold=3
+  A : harpsi / tick bl / wind pad=glass dyn=.5>.65 tempo=.85 swell=scrape
+  B : ~women+~violins / k2 bas mid pah / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.08
+  A : ~violins+~cello-1 / k2 bas mid orp pah / pad=low+organ with=E@~women dyn=1.2>1.35 fill=f tempo=1.08 rit=.5 hold=5
+  z : fiddle-1 / tick hc / wind dyn=.45>.3 tempo=.75''', end='harpsi:c#3,g#3,c#4,e4 cello:c#2 toll:c#4', roll=.1)

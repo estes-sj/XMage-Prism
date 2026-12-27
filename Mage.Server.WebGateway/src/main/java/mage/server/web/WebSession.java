@@ -200,8 +200,9 @@ final class WebSession {
         UUID playing = toyPlayer ? inGame : null;
         if (playing != null && !bot && remote == null) Metrics.lost(playing);
         leaveToys();
+        // also after a sign-in that failed: its name was already taken
+        if (botKind != null) BotRegistry.BOTS.remove(this);
         if (bot) {
-            BotRegistry.BOTS.remove(this);
             closeSim();
             // shortcut: a bot that drops concedes at once, add a grace period if bots learn to reconnect
             UUID game = playing;
@@ -398,10 +399,9 @@ final class WebSession {
                         throw new IllegalArgumentException("Wrong bot key.");
                     }
                     Attempts.PASSWORDS.success("bot key " + ip, ip);
-                    // names of bots signed in now; a name left by a bot that dropped (its user lingers a few minutes) is taken over
-                    Set<String> taken = new HashSet<>(BotRegistry.BOTS.names(WebSession::userName));
+                    // a name left by a bot that dropped (its user lingers a few minutes) is taken over
                     botKind = BotRegistry.kindOf(user);
-                    user = BotRegistry.botName(user, taken);
+                    user = BotRegistry.BOTS.name(this, user);
                     password = "";
                     // a registered name is refused below, so its player is never signed out by a bot
                     if (AuthorizedUserRepository.getInstance().getByName(user) == null) {

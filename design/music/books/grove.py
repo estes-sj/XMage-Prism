@@ -493,3 +493,24 @@ piece('grove-28', 'Nine Steps and Then You Are Theirs', 'the ring in the clearin
   A : fiddle+recorder+tin / k2 bas cs asp gt / with=C@~women dyn=1.1>1.2 fill=f tempo=1.1
   B+2 : fiddle+recorder+vspic / k2 bas cs asp gt / with=C@~men-1+~women pad=low dyn=1.2>1.35 fill=f tempo=1.14
   z+2 : - / one kal / wind dyn=.4>.25 tempo=.7''', end='kalimba:a4,e5 gut:a2,e3,a3,c#4 maids:e5', roll=.1)
+
+piece('grove-29', 'What the Old Oak Said, Written Down in Moss', 'it took all summer and is one sentence long; the owls think it is about them',
+  film=True, speed=.3, size=8, beat=2, key='D lydian', hall=(2.8, 1.), orn=.35, sway=.06, slow=1.8, air=1.5,
+  A='a4:3 b4 d5:4 | c#5:2 b4:2 a4:4 | f#4:3 g#4 a4:2 b4:2 | e4:8 | a4:3 b4 d5:2 f#5:2 | e5:4 c#5:4 | b4:2 a4:2 g#4:2 e4:2 | d4:8',
+  B='f#5:4 e5:4 | d5:6 b4:2 | c#5:4 e5:4 | a4:8 | g#4:4 b4:4 | d5:4 f#5:4 | e5:2 c#5:2 b4:2 a4:2 | f#4:8',
+  E='f#4:8 | e4:8 | d4:8 | c#4:8 | f#4:8 | a4:8 | e4:8 | f#4:8',
+  F='d5:8 | b4:8 | a4:8 | f#4:8 | e4:8 | f#4:8 | c#5:4 e4:4 | d4:8',
+  i='D E D A', a='D A Bm A D A E D', b='Bm Bm A D E Bm A D', z='D E D D5',
+  hp='arp harp 43-79 r7 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3 | 0:0 2:2 3:3 5:5 6:4', gt='arp gut 43-67 r5 | 0:0 2:2 3:3 5:1 6:3 | 0:0 1:1 3:2 4:3 6:2', kal='arp kalimba 66-88 r4 | 3:4 | 1:2 6:3 | - | 4:5 5:3', bas='arp bass 31-48 r6 | 0:0 4:1 | 0:0',
+  far='kit shake 0:.06 4:.05 | -', k='kit frame 0:.4 4:.22 ; tap 3:.12 6:.15 ; shake 0:.08 2:.06 4:.08 6:.06',
+  form='''
+  i : - / kal hp / wind drone=viola:d4 dyn=.4>.55
+  A : ~low_rec / hp / wind dyn=.6>.7
+  A : ~clarinet / hp kal / with=E@~viola-1 dyn=.7>.8 rit=.2
+  B : ~viola / gt hp / bass=bass:0 dyn=.75>.9
+  A : ~low_rec+~maids / gt hp k bas / dyn=.85>.95 with=E@~cello-1 rit=.25 hold=2
+  B : ~cello-1 / hp kal / pad=hum dyn=.6>.75 tempo=.92
+  A : ocarina / gt kal / drone=viola:d4 dyn=.6>.7
+  B : ~violins-1+~maids / hp gt k bas / pad=soft with=F@~cello-1 dyn=.95>1.1
+  A : ~violins-1+~low_rec / hp gt k bas / pad=soft with=E@~maids dyn=1.1>.9 rit=.4 hold=4
+  A : ~low_rec / hp kal / wind dyn=.55>.35 tempo=.88 rit=.5''', end='harp:d2,a2,d3,f#3,a3,e4 kalimba:a5 maids:a4', roll=.2)

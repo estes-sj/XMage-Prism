@@ -495,3 +495,26 @@ piece('manor-28', 'Lullaby in an Empty Nursery', 'the music box was wound this m
   B : ~women+~violins / k2 bas low mid hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f tempo=1.15
   A+2 : ~women+~violins / k2 bas low mid hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.3>1.4 fill=f tempo=1.15 rit=.55 hold=5
   A : glock / tick / wind dyn=.4>.3 tempo=.7 rit=.6''', end='glock:f#5,c#6 bowed:a5 cello:f#2', roll=.2)
+
+piece('manor-29', 'Tango with the Portrait on the Stairs', 'he steps down at midnight, frame and all; she has been dead longer than he has, and she always leads',
+  film=True, speed=.19, size=8, beat=2, key='B harm', hall=(2., .9), orn=.2, sway=.03, slow=1.5, air=2.,
+  A='f#4:3 g4 f#4 e4 d4 c#4 | d4:3 f#4 b4:4 | b4:3 c#5 b4 a4 g4 f#4 | g4:3 b4 e5:4 | e5:3 f#5 e5 d5 c#5 b4 | d5:3 c#5 b4:4 | a#4:3 c#5 e5 d5 c#5 a#4 | b4:4 -:4',
+  B='f#5:3 e5 d5:2 b4:2 | g5:3 f#5 e5:4 | e5:3 d5 c#5:2 a#4:2 | f#5:3 e5 d5:4 | d5:2 -:1 c#5 b4:2 g4:2 | e5:2 -:1 d5 c#5:2 a#4:2 | b4 c#5 d5 e5 f#5 g5 f#5 e5 | d5:3 c#5 b4:4',
+  E='d4:8 | f#4:8 | g4:8 | b4:8 | g4:8 | f#4:8 | f#4:8 | f#4:8',
+  F='b4:8 | b4:8 | c#5:8 | b4:8 | b4:8 | a#4:8 | f#4:8 | f#4:8',
+  i='B5 B5 G F#', a='Bm Bm G Em Em Bm F# Bm', b='Bm Em F# Bm G F# Bm F#/Bm', z='Bm G B5 B5',
+  hab='arp bass 28-47 r2 | 0:0 3:1 4:0 6:1 | 0:0 3:0 4:1 6:1', pi='stab piano:50-66 | 0:.7 3:.5 4:.6 6:.6 | 0:.7 2:.4 4:.6 6:.6 7:.5', pz='stab vpizz:62-74 apizz:55-66 | 2:.5 6:.55', cs='arp cspic 43-60 r1 | 0:0 3:0 4:1 6:2 7:1', asp='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2', bas='arp bspic 28-43 r1 | 0:0 3:0 4:1 6:0', mb='arp glock 74-93 r4 | - | 2:2 5:3 | - | 3:1 6:4',
+  tick='kit sticks 0:.12 3:.08 4:.12 6:.1', k='kit frame 0:.75 3:.35 4:.5 6:.45 ; sticks 2:.15 5:.1 7:.2 | frame 0:.75 3:.35 4:.5 6:.45 ; sticks 1:.1 2:.15 5:.15 6:.15 7:.25',
+  k2='kit war 0:1 3:.55 4:.7 6:.65 ; sub 0:.6 ; tenors 7:.5 ; clack 0:.3 3:.3 4:.35 6:.35 | war 0:1 3:.55 4:.7 6:.65 ; sub 0:.6 ; tenors 5:.45 7:.6 ; clack 0:.3 3:.3 4:.35 6:.35 7:.3', f='kit war 0:1 3:.8 4:.8 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 5:.8 6:.9 7:1 ; sub 0:.7',
+  form='''
+  i : - / tick mb / wind dyn=.45>.55
+  A : ~cello / tick hab / dyn=.65>.8
+  A : fiddle-1 / hab pi tick / dyn=.75>.9
+  B : fiddle / hab pi k / dyn=.85>1 fill=f
+  A : piano+~cello / hab pz k / dyn=.9>1 fill=f rit=.3 hold=3
+  B : ~maids / mb hab / pad=hum dyn=.5>.65 tempo=.85
+  A : clarinet-1 / tick pi / dyn=.6>.8 swell=scrape
+  B : ~violins / k2 bas cs pi / pad=low with=F@~viola dyn=1.05>1.15 fill=f
+  A : ~violins+~cello / k2 bas cs pi pz / with=F@~women dyn=1.1>1.2 fill=f rit=.35 hold=4
+  B+2 : ~women+~violins / k2 bas cs asp pi / pad=low with=F@~men-1+~cello-1 dyn=1.2>1.35 fill=f
+  z+2 : - / tick mb / wind dyn=.45>.25 tempo=.75''', end='piano:c#2,g#2,c#3,e3,g#3 vpizz:e5 war:', roll=.01)

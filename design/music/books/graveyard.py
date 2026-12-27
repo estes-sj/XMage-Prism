@@ -493,3 +493,23 @@ piece('graveyard-28', 'Midnight, by the Bones', 'on the twelfth stroke they put 
   B : vspic+aspic+xylo / k2 bas cs / dyn=1.15>1.2 fill=f tempo=1.1
   A : ~violins+fiddle / k2 bas cs asp pah / pad=low with=C@~women+~men-1 dyn=1.25>1.4 fill=f tempo=1.12 rit=.35
   z : - / bl tock / wind dyn=.45>.25 tempo=.7''', end='toll:a3 fiddle:a4 xylo:a5 cello:a2,e3', roll=.05)
+
+piece('graveyard-29', 'The Gravedigger Sings to the New Ones', 'low, so the old ones do not get jealous; it is mostly about the weather, and who is feeding their cats',
+  film=True, speed=.27, size=6, beat=3, key='E minor', hall=(2.6, .95), orn=.2, sway=.06, slow=1.8, air=1.,
+  A='b4:2 e5 d5:2 b4 | a4:2 b4 g4:3 | f#4:2 a4 d5:2 c5 | b4:6 | b4:2 e5 f#5:2 g5 | f#5:2 d5 e5:3 | c5:2 a4 b4:2 f#4 | e4:6',
+  B='g5:3 f#5:2 e5 | d5:3 b4:3 | c5:2 d5 e5:2 c5 | b4:6 | a4:3 c5:2 e5 | d5:2 b4 g4:3 | a4:2 g4 f#4:2 b4 | e4:6',
+  E='g4:6 | e4:3 d4:3 | f#4:6 | g4:6 | e4:6 | a4:3 g4:3 | e4:3 d#4:3 | g4:6',
+  i='Em C G B', a='Em Am/G D Em Em D/Em Am/B Em', b='C G Am Em Am G Am/B Em', z='Em C E5 E5',
+  gt='arp gut 40-66 r5 | 0:0 1:2 2:3 3:1 4:3 5:2 | 0:0 1:1 2:2 3:3 4:2 5:1', hp='arp harp 40-76 r6 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 2:2 3:4 5:3', bl='arp toll 57-69 r9 | 0:0 | - | - | -', ce='arp cello 38-55 r5 | 0:0 3:1', vb='arp vibes 62-81 r5 | - | 2:3 5:1 | - | 1:2 4:3',
+  k='kit frame 0:.4 3:.22 ; tap 2:.12 5:.14', k2='kit frame 0:.65 3:.4 ; sub 0:.35 ; tap 1:.14 2:.2 4:.14 5:.22',
+  form='''
+  i : - / gt bl / wind dyn=.45>.55
+  A : tenor-1 / gt / wind dyn=.6>.7
+  A : ~cello-1 / gt vb / dyn=.7>.8 rit=.2
+  B : ~viola / hp gt ce / dyn=.75>.9
+  A : tenor-1 / hp gt k / bass dyn=.85>.95 with=E@~viola-1
+  B : ~monks-1+~cello-1 / gt k / bass dyn=.85>1 rit=.3 hold=3
+  A : ~low_rec / vb bl / wind pad=hum dyn=.45>.6 tempo=.92
+  B : ~maids+~viola / hp gt k2 / bass pad=soft dyn=.95>1.1 with=E@~monks-1
+  A : ~violins-1+~cello-1 / hp gt k2 / bass pad=soft dyn=1.1>.95 with=E@~maids rit=.35 hold=3
+  A : tenor-1 / gt bl / wind dyn=.6>.35 tempo=.88 rit=.5''', end='gut:e2,b2,e3,g3,b3 toll:e4 maids:b4', roll=.18)

@@ -581,3 +581,24 @@ piece('galleon-28', 'Fair Wind and a Fiddle on the Capstan', 'three weeks of fla
   B : fiddle+tin / k2 bas cs gt / dyn=1>1.1 fill=f tempo=1.05
   A : fiddle+recorder+vspic / k2 bas cs asp gt / with=C@~men-1+~women dyn=1.15>1.25 fill=f tempo=1.1
   B+2 : fiddle+tin+vspic / k2 bas cs asp gt / with=C@~men-1+~women pad=low dyn=1.25>1.35 fill=f tempo=1.16''', end='war: clap: gut:e2,b2,e3,g#3,b3,e4 fiddle:e5 men:e3,b3 women:g#4,b4', roll=.02)
+
+piece('galleon-29', 'Third Watch, Flat Sea, Too Many Stars', 'the wheel is lashed, the captain snores, and the one at the rail is counting home in lullabies',
+  film=True, speed=.27, size=6, beat=3, key='G major', hall=(2.4, .95), orn=.3, sway=.06, slow=1.8, air=1.,
+  A='d4:2 g4 b4:2 a4 | g4:2 e4 d4:3 | e4:2 g4 c5:2 b4 | a4:6 | d4:2 g4 b4:2 d5 | e5:2 d5 b4:3 | c5:2 b4 a4:2 f#4 | g4:6',
+  B='b4:3 d5:3 | e5:2 d5 b4:3 | c5:2 b4 a4:2 g4 | d5:6 | e5:3 g5:2 e5 | d5:2 b4 g4:3 | a4:2 b4 c5:2 a4 | g4:6',
+  E='g4:6 | g4:6 | e4:6 | f#4:6 | c5:6 | b4:6 | f#4:6 | d4:6',
+  i='G C G D', a='G C Am/C D G Em C/D G', b='G C Am D C G D G', z='G C G5 G5',
+  gt='arp gut 43-67 r5 | 0:0 1:2 2:3 3:1 4:3 5:2 | 0:0 1:1 2:2 3:3 4:2 5:1', hp='arp harp 43-79 r6 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 2:2 3:4 5:3', st='arp glock 79-98 r6 | - | 2:3 | - | 1:2 5:4', ce='arp cello 38-55 r5 | 0:0 3:1',
+  k='kit frame 0:.4 3:.22 ; tap 2:.12 5:.14', k2='kit frame 0:.65 3:.4 ; sub 0:.35 ; tap 1:.14 2:.2 4:.14 5:.22',
+  form='''
+  i : - / gt st / sea dyn=.45>.55
+  A : lead-1 / gt / sea dyn=.6>.7
+  A : tenor / gt ce / sea dyn=.7>.8 rit=.2
+  B : ~low_rec / hp gt ce / dyn=.75>.9
+  A : fiddle-1 / hp gt k / bass dyn=.85>.95 with=E@~viola-1
+  B : ~men-1 / gt k / bass sea dyn=.85>1 rit=.3 hold=3
+  A : ~glass / st gt / sea pad=glass dyn=.45>.6 tempo=.92
+  B : ~cello+~maids / hp gt k2 / bass pad=soft dyn=.95>1.1 with=E@~monks-1
+  A : fiddle+~violins-1 / hp gt k2 / bass pad=soft dyn=1.1>.95 with=E@~monks-1 rit=.35 hold=3
+  B : tenor / gt st / sea dyn=.65>.5 tempo=.92
+  A : ~low_rec / gt / sea dyn=.5>.35 tempo=.85 rit=.5''', end='gut:g2,d3,g3,b3,d4 maids:d5 glock:g6', roll=.18)

@@ -506,3 +506,27 @@ piece('icehall-28', 'A Waltz on Black Ice', 'you can see straight down through i
   A : ~violins / k2 bas mid hi / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.08
   B : ~women+~violins / k2 bas mid hi / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f tempo=1.08 rit=.5 hold=4
   z : - / ce gl far / wind dyn=.5>.25 tempo=.7''', end='bowed:b4,f#5 glock:b5,d6 maids:f#4 cello:b2', roll=.14)
+
+piece('icehall-29', 'The Palace Footmen Race on Trays', 'the queen sleeps till ten; between six and nine there is a ballroom, forty silver trays, and a very long polished floor',
+  film=True, speed=.14, size=8, beat=2, key='E major', lilt=(0, .04), hall=(2., .9), orn=.1, sway=.015, slow=1.4, air=2.5,
+  A='b4 e5 g#5 e5 f#5 e5 c#5 b4 | c#5 b4 g#4 b4 e5:2 -:2 | b4 d#5 f#5 d#5 a5 f#5 d#5 b4 | g#5 f#5 e5 d#5 e5:2 -:2 | b4 e5 g#5 e5 f#5 e5 c#5 b4 | c#5 e5 a5 e5 c#5:2 a4:2 | b4 c#5 d#5 f#5 a5 f#5 d#5 b4 | e5:2 g#5:2 e5:2 -:2',
+  B='c#5:2 e5 c#5 g#5:2 e5 c#5 | b4:2 d#5 b4 f#5:2 d#5 b4 | a4:2 c#5 a4 e5:2 c#5 a4 | g#4 a4 b4 c#5 b4:4 | c#5:2 e5 c#5 g#5:2 e5 c#5 | b4:2 d#5 b4 f#5:2 d#5 b4 | a4 c#5 e5 a5 g#5 f#5 e5 c#5 | b4:2 d#5:2 f#5:4',
+  C='g#4:6 b4:2 | e5:8 | d#5:6 c#5:2 | b4:8 | c#5:6 e5:2 | a4:4 c#5:4 | b4:4 a4:2 f#4:2 | g#4:8',
+  E='e4:8 | g#4:8 | a4:8 | g#4:8 | e4:8 | e4:8 | d#4:8 | e4:8',
+  i='E5 E5 A B', a='E C#m/E B B/E E A B E', b='C#m B A E C#m B A B', c='E E B E A A B E', z='E A E5 E5',
+  oom='arp pizz 36-52 r2 | 0:0 4:1', pah='stab vpizz:62-74 apizz:55-66 | 2:.7 6:.65', gl='arp glock 76-95 r2 | 0:0 2:1 4:2 6:3 | 1:3 3:2 5:1', cs='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', asp='arp aspic 57-74 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2', bas='arp bspic 28-43 r1 | 0:0 4:1 6:0', hp='arp concert 45-81 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:5',
+  one='kit sleigh 0:.14 2:.1 4:.14 6:.1 ; block 7:.1', k='kit frame 0:.7 4:.5 ; sticks 2:.25 3:.15 6:.28 7:.18 ; sleigh 0:.18 2:.12 4:.18 6:.12 | frame 0:.7 3:.3 4:.5 ; sticks 2:.25 6:.28 7:.18 ; sleigh 0:.18 2:.12 4:.18 6:.12 ; block 5:.15',
+  k2='kit war 0:.95 4:.7 ; tenors 3:.4 7:.5 ; clap 2:.35 6:.4 ; sleigh 0:.22 2:.16 4:.22 6:.16 ; tamb 2:.2 6:.25 | war 0:.95 3:.45 4:.7 ; tenors 5:.45 6:.45 7:.55 ; clap 2:.35 6:.4 ; sleigh 0:.22 2:.16 4:.22 6:.16', f='kit war 0:1 4:.85 6:.95 ; tenors 0:.4 1:.5 2:.5 3:.6 4:.7 5:.8 6:.9 7:1 ; sleigh 0:.25 4:.25 6:.3',
+  form='''
+  i : - / one gl / dyn=.5>.6
+  A : glock+vpizz / one / dyn=.65>.75
+  A : clarinet / one oom pah / dyn=.75>.85
+  B : xylo+vpizz / k oom / dyn=.85>.95 fill=f
+  A : vspic+recorder / k oom pah gl / dyn=.95>1.05 fill=f
+  C : ~violins / k2 bas cs / pad=low with=E@~viola-1 dyn=1.05>1.15 fill=f rit=.3 hold=4
+  C : ~glass+~maids / hp gl / pad=glass tempo=.65 dyn=.45>.6
+  B : bassoon-1 / one oom / dyn=.6>.8
+  B : vspic+oboe / k2 bas cs / dyn=1.05>1.15 fill=f tempo=1.05
+  A : vspic+recorder+glock / k2 bas cs asp pah / with=C@~cello-1 dyn=1.15>1.2 fill=f tempo=1.1 hold=4
+  A+2 : vspic+recorder+xylo / k2 bas cs asp pah / pad=low with=C@~women+~men-1 dyn=1.2>1.35 fill=f tempo=1.18
+  z+2 : - / one gl / dyn=.45>.3 tempo=.85''', end='pizz:f#2,c#3 vpizz:a#4,c#5 glock:f#6 sleigh:', roll=.01)
