@@ -1,4 +1,4 @@
-import { tableArenaNow } from '../tableArena'
+import { tableArenaNow, tableRoom } from '../tableArena'
 import { useEffect } from 'react'
 import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
@@ -207,26 +207,34 @@ function heardRoom(): string | null {
 /** where the songs are; empty until the server says so, and on one without songs */
 let songsAt = ''
 
-/** The room whose songs are on in this game, or null. */
+/** whether the page shows the lobby or the deck editor, not a demo or the page with all the songs */
+let lobby = false
+
+/** The room whose songs are on, or null. A game without High detail plays those of the room its table has, the lobby those of the tavern. */
 export function songRoom(): string | null {
   const { ui } = useSettings.getState()
-  return songsAt && ui.roomSongs && ui.musicVolume > 0 ? heardRoom() : null
+  const { game, demo, status, username } = useStore.getState()
+  if (!songsAt || !ui.sound || !ui.musicVolume) return null
+  if (!game) return lobby && ui.musicInLobby && status === 'open' && username ? 'tavern' : null
+  if (!ui.roomSongs || !game.state) return null
+  return heardRoom() ?? (demo || game.replay ? null : (tableRoom(game.gameId, game.arena) ?? 'tavern'))
 }
 
-/** "Now playing: …" for the room of this game, or nothing. */
+/** "Now playing: …" for the room whose songs are on, or nothing. */
 export function roomSong(): string {
   const room = songRoom()
   return room ? songTitle(performance.now() / 1000, room) : ''
 }
 
-/** Plays the sound of the room a game stands in, while the page is in front. */
-export function useAmbience() {
+/** Plays the sound and the songs of the room a game stands in, while the page is in front; `inLobby`: the lobby may have its songs. */
+export function useAmbience(inLobby: boolean) {
+  useEffect(() => void (lobby = inLobby), [inLobby])
   useEffect(() => {
     void loadMusicUrl().then((url) => (songsAt = url))
     const look = () => {
       const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
       const { game } = useStore.getState()
-      finale(game?.state && !game.over ? lastFight(game.state.players) : null, tableArenaNow())
+      finale(game?.state && !game.over ? lastFight(game.state.players) : null, songs ?? '')
       play(useSettings.getState().ui.roomVolume > 0 ? here : null, sing(songs))
     }
     // a slow look also starts it after the first click

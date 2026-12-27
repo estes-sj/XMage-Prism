@@ -91,7 +91,7 @@ export const TIPS: [text: string, when?: When][] = [
   ['Settings, Board has several layouts for the table. Pick another and the cards fly to their new places.', (r) => !r.phone],
   ['Text too small? Settings, Comfort makes it larger.', (r) => r.ui.textSize === 1],
   ['Too much movement? Choose Calm in Settings, Comfort.', (r) => r.ui.animations && !r.ui.calm],
-  ['There is music for the lobby and for games. Turn it on in Settings, Sound & motion.', (r) => !r.ui.musicInLobby && !r.ui.gameMusic],
+  ['There are songs for games and for the lobby. Turn them on in Settings, Sound & motion.', (r) => !r.ui.musicInLobby || !r.ui.roomSongs],
   ['Settings, Sound & motion can notify you when it is your move and the page is in the background.', (r) => r.canNotify && !r.ui.notify],
   ['Settings, Game can tap your lands for you when you pay a cost.', (r) => !r.ui.autoTapLands],
   ['Auto-pass their turn in Settings, Basics says Done for you, except where you have a choice to make.', (r) => !r.ui.autoPass],

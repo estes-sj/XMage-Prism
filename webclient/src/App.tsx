@@ -9,7 +9,6 @@ import { RecoveryCodeDialog } from './screens/Account'
 import { useUi } from './lib/useUi'
 import { useInvite } from './lib/invite'
 import { useAmbience } from './lib/sound/ambience'
-import { useMusic } from './lib/sound/music'
 import { GAME_GONE, NO_RECONNECT, useStore } from './state/store'
 import { ReconnectBanner } from './components/ReconnectBanner'
 import { InstallTip } from './components/InstallTip'
@@ -133,8 +132,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [signedInNow])
 
-  useMusic(!demo && hash !== '#/gallery' && hash !== '#/music')
-  useAmbience()
+  useAmbience(!demo && hash !== '#/gallery' && hash !== '#/music')
   // every hook sits above the early returns below: a hook after them broke the switch from sign-in to a demo
   const opening = useStore((s) => s.opening)
   const signIn = useStore((s) => s.signIn)
