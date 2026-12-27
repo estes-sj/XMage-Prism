@@ -107,10 +107,13 @@ function MatLife({ id, w, h }: { id: string; w: number; h: number }) {
 
 let sheen: Texture | null = null
 /** The light over a foil card: one picture for all of them, which slides with the camera and the pointer. */
-function Sheen({ w, h }: { w: number; h: number }) {
+function Sheen({ w, h, fine }: { w: number; h: number; fine: boolean }) {
   sheen ??= canvasTexture((ctx, cw, ch) => {
-    const g = ctx.createLinearGradient(0, ch, cw, 0)
-    ;['#ff6a6a00', '#ffd76a77', '#7affa877', '#6ac8ff77', '#d58aff77', '#ff6a6a00'].forEach((c, i, all) => g.addColorStop(i / (all.length - 1), c))
+    // a band from corner to corner that goes on at every edge of the picture, or its edge would run over the card as it slides
+    const far = 2 / (1 / cw ** 2 + 1 / ch ** 2)
+    const g = ctx.createLinearGradient(0, 0, far / cw, far / ch)
+    const band = ['#ff8a7a00', '#ffd76a66', '#7affa866', '#6ac8ff66', '#d58aff66', '#d58aff00']
+    for (const turn of [0, 1]) band.forEach((c, i) => g.addColorStop((turn + 0.24 + i * 0.104) / 2, c))
     ctx.fillStyle = g
     ctx.fillRect(0, 0, cw, ch)
   })
@@ -118,8 +121,9 @@ function Sheen({ w, h }: { w: number; h: number }) {
   useFrame(({ camera }) => sheen?.offset.set(light.x * 0.8 + camera.position.x * 0.04, camera.position.z * 0.02 + light.y * 0.3))
   return (
     <mesh position-y={0.0025} rotation-x={FLAT} raycast={() => null}>
-      <planeGeometry args={[w, h]} />
-      <meshBasicMaterial map={sheen} transparent opacity={0.55} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      {fine ? <primitive object={cardShape(w, h).face} attach="geometry" dispose={null} /> : <planeGeometry args={[w, h]} />}
+      {/* pulled forward in depth, or from far above it would flicker through the card */}
+      <meshBasicMaterial map={sheen} transparent opacity={0.42} blending={AdditiveBlending} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-4} />
     </mesh>
   )
 }
@@ -243,7 +247,7 @@ function Badges({ card, w, h, turn, follow, stacked, exiled }: { card: Card; w: 
     <>
       {marks && <Label lines={[marks]} x={-w / 2 + mw / 2 + 0.02} z={h * 0.02} y={0.005} w={mw} h={lh} bg="#0d0b08e8" fg="#f3d68a" border="#8a6420" turn={turn} follow={follow} />}
       {exiled && <Label lines={[`${exiled.count} exiled`]} x={0} z={h * 0.02 + lh * 1.15} y={0.012} w={lh * 3} h={lh * 1.1} bg="#141a2af2" fg="#c9dcff" border="#7ba7e8" turn={turn} follow={follow} onClick={exiled.open} />}
-      {foil && <Sheen w={w} h={h} />}
+      {foil && <Sheen w={w} h={h} fine={fine} />}
       {rest.map((k) => k !== 'flying' && <Gleam key={k} kind={k} w={w} h={h} />)}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
