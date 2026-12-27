@@ -57,7 +57,7 @@ test('a banner moves at its lower edge, not where it hangs, and the wall beside 
 
 test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
   const main = ROOM_V.replace(/\/\/.*/g, '').split('void main()')[1]
-  for (const f of ['cheer()', 'turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
+  for (const f of ['turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
 })
 
 test('a jar before the camera goes as a whole, a wall and a rug do not', () => {
@@ -123,4 +123,9 @@ test('a tentacle holds on at its root and moves most at its tip', () => {
   // a plank under its tip is near it with one end only
   const [plank] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 65535, 0, 65535, 65535, 0, 65535, 65535, 65535], [0, 1, 2], [0, 0, 0], [3, 2, 1])!
   expect([...plank].every((v) => v === 0)).toBe(true)
+})
+
+test('who and what moves by itself is not drawn as a mark too', () => {
+  const at = [[0, 0, 0], [1, 0, 0], [0, 0, 1]]
+  for (const kind of ['smith', 'swing', 'turn', 'crowd', 'bard'] as const) expect(markQuads([{ kind, at }] as never).getAttribute('position')?.count ?? 0).toBe(0)
 })

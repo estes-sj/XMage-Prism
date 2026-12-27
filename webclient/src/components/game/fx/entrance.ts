@@ -110,7 +110,23 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
   const g = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' })
   if (!g) return false
   busy = true
+  let ended = false
+  // a click ends it early; one on the painting does nothing else, as nobody sees what is behind it
+  const shield = Object.assign(document.createElement('div'), { className: 'entrance-shield' })
+  let skipped = false
+  let calm = () => {}
+  const skip = () => {
+    if (skipped) return
+    skipped = true
+    calm()
+    for (const e of [canvas, words]) e.animate({ opacity: 0 }, { duration: 220, fill: 'forwards' })
+    setTimeout(end, 220)
+  }
   const end = () => {
+    if (ended) return
+    ended = true
+    removeEventListener('pointerdown', skip, true)
+    shield.remove()
     busy = false
     canvas.remove()
     words.remove()
@@ -186,7 +202,9 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
     const list = mine.length === 1 ? [mine[0], mine[0]] : mine
     // the whole room takes its first color, a little lighter so that black and blue still light it
     const first = RGB[mine[0]]
-    washed(first.map((v) => 0.25 + (0.75 * v) / Math.max(...first)) as [number, number, number], t0, ms + 600)
+    const tint = first.map((v) => 0.25 + (0.75 * v) / Math.max(...first)) as [number, number, number]
+    washed(tint, t0, ms + 600)
+    calm = () => washed(tint, performance.now() - 700, 1200)
     const has = (c: string) => (mine.includes(c) ? 1 / Math.sqrt(mine.length) : 0)
     const dur = 4
     const passes = ([[smoke, buffer, ...coarse], [painting, null, canvas.width, canvas.height]] as const).map(([p, to, w, h]) => {
@@ -204,11 +222,18 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
     let shown = false
     const draw = () => {
       const u = (performance.now() - t0) / ms
-      if (u >= 1 || !busy || g.isContextLost()) return end()
+      if (u >= 1 || ended || g.isContextLost()) return end()
       if (u >= 0) {
         if (!shown) {
           shown = true
           document.body.append(canvas)
+          // not at once: a click already on its way was meant for the table
+          setTimeout(() => {
+            if (ended) return
+            Object.assign(shield.style, { width: `${size * ratio * innerHeight}px`, height: `${size * innerHeight}px` })
+            document.body.append(shield)
+            addEventListener('pointerdown', skip, true)
+          }, 350)
           say()
         }
         for (const { p, to, w, h, t } of passes) {

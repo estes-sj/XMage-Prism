@@ -142,7 +142,7 @@ export function Trial() {
           </section>
           <section>
             <h4>Commander entrances</h4>
-            {COMMANDERS.map(([name, colors]) => <button type="button" key={name} data-commander={name} onClick={() => { if (innerWidth < 700) setOpen(false); playEntrance({ name } as Card, colors, 0, 3800) }}>{name.split(',')[0]}</button>)}
+            {COMMANDERS.map(([name, colors]) => <button type="button" key={name} data-commander={name} onClick={() => { if (innerWidth < 700) setOpen(false); playEntrance({ name } as Card, colors, 0, 2800) }}>{name.split(',')[0]}</button>)}
           </section>
           {groups.map((g) => (
             <section key={g.title}>

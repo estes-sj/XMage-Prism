@@ -139,6 +139,13 @@ def save(name, out, gain=1.0):
         for x in o.modifiers:
             if x.type == 'BEVEL':  # too many corners for what it shows
                 x.show_viewport = x.show_render = False
+    for parts, _, bend, poses, _, _ in kit.flips:  # his light is caught with the arm half up: where skin lies on skin it would be black
+        top = max(poses, key=lambda p: abs(p[3]))
+        bend([0.6 * v for v in top])
+        up = [np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices], np.float32) for o in parts]
+        bend(None)
+        for o, q in zip(parts, up):
+            o.data.attributes.new('up', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', q.ravel())
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     glow = {o.name for o in kit.lamps['live'] if o.type != 'LIGHT'}
@@ -243,6 +250,11 @@ def save(name, out, gain=1.0):
 
     from PIL import Image
     os.makedirs(out_dir := OUT, exist_ok=True)
+    rest = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', rest)
+    if 'up' in m.attributes:
+        up = np.empty_like(rest); m.attributes['up'].data.foreach_get('vector', up); up = up.reshape(-1, 3)
+        m.vertices.foreach_set('co', np.where(np.abs(up).sum(1, keepdims=True) > 0.01, up, rest.reshape(-1, 3)).ravel()); m.update()
+        say('half up', int((np.abs(up).sum(1) > 0.01).sum()))
     paint = bake('color', True) + 0.03
     for f, group in (('3a', 'steady'), ('3b', 'live')):
         a = clean(bake(group) / paint) * paint  # only the light has grain; the stone keeps its detail
@@ -250,6 +262,7 @@ def save(name, out, gain=1.0):
         say('baked', group)
     if os.environ.get('SURFACE'):
         surface(m, f'{out_dir}/{name}')
+    m.vertices.foreach_set('co', rest); m.update()
     m.calc_loop_triangles()
     uv, spots, co, at, idx = m.uv_layers['bake'].data, {}, [], [], []
     for t in m.loop_triangles:

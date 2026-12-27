@@ -1963,6 +1963,14 @@ button.chip.action:hover {
   height: 100%;
   pointer-events: none;
 }
+.entrance-shield {
+  position: fixed;
+  top: 46%;
+  left: 50%;
+  z-index: 902;
+  max-width: 100%;
+  translate: -50% -50%;
+}
 .entrance-name {
   position: fixed;
   left: 0;

@@ -228,6 +228,13 @@ test('high detail: a room stands around the table, and a commander steps out of 
   await page.locator('[data-commander="Krenko, Mob Boss"]').click()
   await expect(page.locator('.entrance-name')).toContainText('Krenko', { timeout: 20_000 })
   await expect(page.locator('.entrance')).toHaveCount(0, { timeout: 40_000 })
+  // a click on the painting ends the next one early, and reaches nothing behind it
+  await page.locator('[data-commander="Krenko, Mob Boss"]').click()
+  await expect(page.locator('.entrance-shield')).toBeAttached({ timeout: 20_000 })
+  await page.evaluate(() => addEventListener('click', (e) => ((window as any).hit = (e.target as Element).className)))
+  await page.mouse.click(page.viewportSize()!.width / 2, page.viewportSize()!.height * 0.46)
+  await expect(page.locator('.entrance')).toHaveCount(0, { timeout: 1_000 })
+  expect(await page.evaluate(() => (window as any).hit)).toBe('entrance-shield')
 })
 
 test('high detail: a room fills the whole screen, and the pointer still meets the cards and the panels', async ({ page }) => {

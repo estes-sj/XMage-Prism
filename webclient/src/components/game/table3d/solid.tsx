@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Lin
 import { roofless } from './sky'
 import { Plumes } from './plumes'
 import { Flyers } from './flyers'
+import { Crowd } from './crowd'
 import { Ships } from './ships'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
@@ -12,7 +13,7 @@ import { useStore } from '../../../state/store'
 import { useLive } from '../arena/LiveArena'
 import type { Mark } from '../arena/live'
 import { KINDS, LIB, markShader } from '../arena/looks'
-import { armNow, leanNow } from '../arena/smith'
+import { armNow, poseAt } from '../arena/smith'
 import { stirNow } from '../arena/stir'
 import { CUT, useRichRoom } from './rich'
 
@@ -117,6 +118,32 @@ export function limbsOf(marks: SolidMark[], place: ArrayLike<number>, index: Arr
   return out
 }
 
+/** What belongs to the smith: 1 for his right arm and the hammer, -1 for the rest of him and his tongs. Whole things only. Null in a room without him. */
+export function smithOf(marks: SolidMark[], place: ArrayLike<number>, index: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): Float32Array | null {
+  const him = marks.find((m) => m.kind === 'smith')
+  if (!him?.rig) return null
+  const [o, x, z] = him.at.map((p) => new Vector3(p[0], p[2], -p[1]))
+  const one = x.distanceTo(o)
+  const axes = [x.clone().sub(o), z.clone().sub(o).cross(x.clone().sub(o)).divideScalar(one), z.clone().sub(o)]
+  const [sx, sy, sz, inward] = him.rig
+  const root = joined(place, index)
+  const things = new Map<number, [boolean, boolean]>()
+  const n = place.length / 3
+  const p = new Vector3()
+  for (let i = 0; i < n; i++) {
+    p.set(...([0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3)).sub(o)
+    const [a, b, c] = axes.map((v) => p.dot(v) / one ** 2)
+    const ahead = (a - sx) * Math.sin(inward) - (b - sy) * Math.cos(inward)
+    const out = -(a - sx) * Math.cos(inward) - (b - sy) * Math.sin(inward)
+    const t = things.get(root(i)) ?? [true, true]
+    things.set(root(i), [t[0] && out > -0.3 && out < 0.5 && ahead > -0.5 && ahead < 1.2 && c - sz > -0.5 && c - sz < 1.4, t[1] && Math.abs(a) < 1.35 && b > -1.75 && b < 0.62 && c > -0.05 && c < 3.2])
+  }
+  return Float32Array.from({ length: n }, (_, i) => {
+    const [arm, body] = things.get(root(i))!
+    return arm ? 1 : body ? -1 : 0
+  })
+}
+
 /** finds one point for all that hang together */
 function joined(place: ArrayLike<number>, index: ArrayLike<number>) {
   const n = place.length / 3
@@ -192,7 +219,7 @@ async function fetchRoom(arena: string): Promise<SolidData | null> {
   mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
   swayOf(read.head.marks, read.place, read.index, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
   turnsOf(read.head.marks, read.place, read.index, read.head)?.forEach((a, i) => mesh.setAttribute(['turnA', 'turnB'][i], new BufferAttribute(a, 4)))
-  const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
+  const limbs = limbsOf(read.head.marks, read.place, read.index, read.head) ?? smithOf(read.head.marks, read.place, read.index, read.head)
   if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
   mesh.setIndex(new BufferAttribute(read.index, 1))
   return { head: read.head, mesh, steady, moving }
@@ -357,7 +384,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'smith' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -385,7 +412,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
 const CLEAR_VIEW = 'float there = whole > -.5 || at.y > .6 ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
-export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
+export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, pose[6], rig[8]; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 #ifdef RICH
 uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;
 #endif
@@ -405,27 +432,28 @@ void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (son
 void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
   at.y += tall * w * (.02 * (.5 + .5 * sin(t * .9)) + .09 * omen.x); at.z += tall * .1 * omen.x * w; }
 // an arm, held up in the model, turns around its shoulder: the shoulder, a step to the side, one up
-void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
-  if (lean > -1.) { // the smith: his bent arm and the hammer turn, and then all of him from the hips up leans back for the blow
-    bool armed = length(p) < .385 || (along > .12 && along < 2.4 && off > -.85 && off < (along > .6 ? 1.05 : .36) && abs(p.z) < .5), body = p.x > -2.7 && p.x < .45 && p.y > -1.02 && p.y < 1.3 && abs(p.z) < .85; if (!armed && !body) return;
-    vec2 q = p.xy; if (armed) q = vec2(q.x * cos(smith.x) - q.y * sin(smith.x), q.x * sin(smith.x) + q.y * cos(smith.x)); float w = lean * (armed ? 1. : smoothstep(-1., -.1, p.y)); q += vec2(.86, 1.02);
-    q = vec2(q.x * cos(w) - q.y * sin(w), q.x * sin(w) + q.y * cos(w)) - vec2(.86, 1.02); at += X * (q.x - p.x) + Z * (q.y - p.y); return; }
+void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6 || rig[0] != 0.) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
   bool hand = along > 1.2; // slim at the shoulder, wide where it holds something
   if ((length(p) > .385 || abs(p.z) > .405) && (along < -tail || along > 2.9 || off > (hand ? .85 : .36) || -off > (hand ? .85 : along > .25 ? .54 : .36) || abs(p.z) > (hand ? .5 : .405))) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
+// the smith (design/arenas/smith.py, bent): elbow, wrist and shoulder of his right arm, and all of him from the hips up
+void rotate(inout vec2 p, float a, vec2 o) { float c = cos(a), n = sin(a); p -= o; p = o + vec2(p.x * c - p.y * n, p.x * n + p.y * c); }
+void forge() { if (abs(limb) < .5 || rig[0] == 0.) return; bool armed = limb > 0.; vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], Y = cross(Z, X) / length(X), d = at - arm[0]; float s = dot(X, X); vec3 p = vec3(dot(d, X), dot(d, Y), dot(d, Z)) / s, was_ = p;
+  if (armed) { vec3 S = vec3(rig[0], rig[1], rig[2]), F = vec3(sin(rig[3]), -cos(rig[3]), 0), N = vec3(-cos(rig[3]), -sin(rig[3]), 0); vec2 E = vec2(rig[4], rig[5]), W = vec2(rig[6], rig[7]), up = normalize(E), fore = normalize(W - E); d = p - S; vec2 q = vec2(dot(d, F), d.z); float n = dot(d, N);
+    bool head = q.y > .3 && q.x < .45; float ws = head ? 1. : smoothstep(-.26, .14, q.x), we = head ? 1. : smoothstep(-.15, .15, dot(q - E, normalize(up + fore))), ww = head ? 1. : smoothstep(-.05, .05, dot(q - W, fore));
+    rotate(q, pose[5] * ww, W); rotate(q, pose[4] * we, E); rotate(q, pose[3] * ws, vec2(0)); p = S + F * q.x + N * n + vec3(0, 0, q.y); }
+  float z = was_.z, w = armed ? 1. : smoothstep(.95, 1.8, z) * (1. - .85 * smoothstep(.35, .65, -was_.y) * smoothstep(.1, .5, was_.x) * step(z, 1.7));
+  if (!armed) { float h = smoothstep(2.2, 2.42, z) * smoothstep(.45, .3, abs(was_.x)); rotate(p.xy, -.8 * pose[1] * h, vec2(0, -.1)); rotate(p.yz, -.55 * pose[0] * h, vec2(-.1, 2.3)); }
+  rotate(p.yz, pose[0] * w, vec2(.04, 1)); rotate(p.xy, pose[1] * w, vec2(0, .04)); p.z -= pose[2] * (armed ? 1. : smoothstep(.3, 1., z)); if (!armed) p.y -= pose[2] * 1.1 * smoothstep(.1, .55, z) * smoothstep(1., .6, z);
+  at = arm[0] + X * p.x + Y * p.y * length(X) + Z * p.z; }
 // a sleeper's flank swells as it breathes: foot, top, one end
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
-// the people on the tiers of the arena (design/arenas/colosseum.py: the oval, the rows and their steps) never sit still, and all jump up after a great hit;
-// nobody sits in the emperor's box, and his throne stands still
-void cheer() { vec2 p = vec2(at.x, -at.z + .6); if (at.y < 1.44) return; float q = 3., a = 0.; for (int i = 0; i < 3; i++) { a = atan(p.y / (7.7 + q), p.x / (9.4 + q)); vec2 d = vec2(cos(a), sin(a)); q = dot(p, d) - 9.4 * d.x * d.x - 7.7 * d.y * d.y; }
-  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (abs(a - 1.5708) < .34 || row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
-  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .46 * omen.x * (.35 + w)); }
 // rings around a crystal; a page rises from the right, falls to the left and begins again under the next one; without a turn the axis is nought
 void turning() { if (dot(turnB.xyz, turnB.xyz) < .5) return; float a = t * turnA.w; if (turnB.w > .5) a = mix(-.8, 2.35, smoothstep(.45, .95, fract(a + turnA.x * .37)));
   vec3 d = at - turnA.xyz, n = turnB.xyz; at = turnA.xyz + d * cos(a) + cross(n, d) * sin(a) + n * dot(n, d) * (1. - cos(a)); }
-void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; if (crowd > .5) cheer(); turning();
+void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; turning();
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); }
   // above: cloth, weeds, what comes over a rail
-  if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();
+  if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing(); forge();
   // a kerb, a rug or a wave in the ground under the seats is pressed flat, or it would cover the cards: half the table's width and its back;
   // and so is the ground from there to where the mirror image begins, over which a low camera looks
   if (was.y > .07 && was.y < (was.z > table.z ? 1.3 : .6) && was.z > table.y) at.y = mix(.07, was.y, smoothstep(table.x, table.x + 1.5, abs(was.x)));
@@ -467,11 +495,11 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
   const { head, mesh, steady, moving } = room
   const made = useMemo(() => {
     const bard = head.marks.find((m) => m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'nap')
-    const arm = head.marks.find((m) => m.kind === 'swing')
+    const arm = head.marks.find((m) => m.kind === 'swing' || m.kind === 'smith')
     const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
     const uniforms = {
-      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, dusk: { value: roofless(arena) ? 0 : 0.96 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, lean: { value: arm && !arm.speed ? 0 : -9 }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
-      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
+      A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, dusk: { value: roofless(arena) ? 0 : 0.96 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, pose: { value: arm?.poses?.[0] ?? [0, 0, 0, 0, 0, 0] }, rig: { value: arm?.rig ?? [0, 0, 0, 0, 0, 0, 0, 0] }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
+      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF(), ...THIN })
     const marks = new RawShaderMaterial({
@@ -484,8 +512,8 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
   useEffect(() => {
     invalidate()
     if (!live) return
-    // thirty a second is enough for a fire
-    const beat = setInterval(() => document.hidden || useOpening.getState().circle || invalidate(), 33)
+    // thirty a second is enough for a fire, but not for the blow of a hammer
+    const beat = setInterval(() => document.hidden || useOpening.getState().circle || invalidate(), made.arm?.poses ? 16 : 33)
     return () => clearInterval(beat)
   }, [live, invalidate, made])
   useFrame(({ camera }, delta) => {
@@ -496,7 +524,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     u.omen.value.fromArray(omen)
     u.spell.value = spell
     if (live) u.smith.value.fromArray(armNow(made.arm?.speed, performance.now() / 1000, omen[0]))
-    if (live && u.lean.value > -1) u.lean.value = leanNow(u.smith.value.x)
+    if (live && made.arm?.poses) u.pose.value = poseAt(made.arm.times!, made.arm.poses, u.smith.value.x)
     u.flare.value = flare
     u.zap.value = zap
     u.wash.value.set(wash[0], wash[1], wash[2])
@@ -523,6 +551,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
       {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
+      {head.marks.some((m) => m.kind === 'crowd') && [1, -1].map((z) => <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}><Crowd uniforms={made.uniforms} clear={CLEAR_VIEW} /></group>)}
       {arena === 'stardeck' && <Ships uniforms={made.uniforms} live={live} />}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>

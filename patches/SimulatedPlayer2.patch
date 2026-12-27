@@ -1,12 +1,14 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d58..0f00e6a 100644
+index 26c5d584..d8721548 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-@@ -9,12 +9,14 @@ import mage.abilities.costs.mana.ManaCost;
+@@ -9,12 +9,16 @@ import mage.abilities.costs.mana.ManaCost;
  import mage.abilities.costs.mana.ManaCostsImpl;
  import mage.abilities.costs.mana.VariableManaCost;
  import mage.abilities.effects.Effect;
++import mage.abilities.effects.common.AttachEffect;
 +import mage.cards.Card;
++import mage.constants.Outcome;
  import mage.game.Game;
  import mage.game.combat.Combat;
  import mage.game.events.GameEvent;
@@ -17,7 +19,7 @@ index 26c5d58..0f00e6a 100644
  import mage.players.Player;
  import mage.players.PlayerImpl;
  import mage.target.Target;
-@@ -33,6 +35,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -33,6 +37,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
  
@@ -28,7 +30,7 @@ index 26c5d58..0f00e6a 100644
      private boolean isSimulatedPlayer;
      private Player originalPlayer; // copy of the original player, source of choices/results in tests
  
-@@ -71,6 +77,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -71,6 +79,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
      public List<Ability> simulatePriority(Game game) {
          Game sim = game.createSimulationForAI();
          List<Ability> allActions = simulateOptions(sim);
@@ -38,7 +40,7 @@ index 26c5d58..0f00e6a 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,6 +107,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,6 +109,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -74,10 +76,36 @@ index 26c5d58..0f00e6a 100644
      private List<Ability> simulateOptions(Game game) {
          List<Ability> allActions = new ArrayList<>();
          List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
-@@ -116,6 +154,26 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -106,9 +146,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+                 continue;
+             }
+             List<Ability> options = game.getPlayer(playerId).getPlayableOptions(ability, game);
++            boolean hadOptions = !options.isEmpty();
+             options = optimizeOptions(game, options, ability);
+             if (options.isEmpty()) {
+-                allActions.add(ability);
++                // without a target the card would still be cast, and then choose from the wrong side
++                if (!hadOptions || !isOnlyForOneSide(ability)) {
++                    allActions.add(ability);
++                }
+             } else {
+                 allActions.addAll(options);
+             }
+@@ -116,6 +160,37 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
++    /** An aura or a boost for one creature, good for its controller or bad: held while only the wrong side has a target. */
++    private static boolean isOnlyForOneSide(Ability ability) {
++        // "creature an opponent controls": the card itself says whose, whatever its outcome says
++        if (ability.getTargets().stream().anyMatch(target -> target.getDescription().contains("opponent")
++                || target.getDescription().contains("you control") || target.getDescription().contains("you don't control"))) {
++            return false;
++        }
++        return ability.getEffects().stream().anyMatch(effect -> effect instanceof AttachEffect
++                || effect.getOutcome() == Outcome.BoostCreature || effect.getOutcome() == Outcome.AddAbility);
++    }
++
 +    @Override
 +    public List<Ability> getPlayableOptions(Ability ability, Game game) {
 +        optionsLeft = MAX_OPTIONS;
@@ -101,7 +129,7 @@ index 26c5d58..0f00e6a 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -347,7 +405,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -347,7 +422,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          }
          sim.applyEffects();
          SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);

@@ -47,9 +47,9 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
     room!.draw(now / 1000, dim, low)
     drawn?.()
   }
-  void roomFiles(arena).then(async ([a, b, marks, arm]) => {
+  void roomFiles(arena).then(async ([a, b, marks, arm, deep]) => {
     if (gone) return
-    room = await makeRoom(canvas, a, b, marks, arm)
+    room = await makeRoom(canvas, a, b, marks, arm, deep)
     if (!room) return
     if (gone) return room.free()
     canvas.addEventListener('webglcontextlost', stop)
@@ -59,14 +59,14 @@ export function runRoom(arena: string, dim: number, every: number, ready: (canva
   return stop
 }
 
-let kept: { arena: string; files: Promise<[HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined]> } | null = null
+let kept: { arena: string; files: Promise<[HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined, HTMLImageElement | undefined]> } | null = null
 
 /** The pictures and marks of a room, asked for once: the loading screen asks before the board is there. */
 export function roomFiles(arena: string) {
   if (kept?.arena === arena) return kept.files
   const file = arenaUrl(arena).replace('.webp', '')
   const files = Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) =>
-    [a, b, marks, marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined] as [HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined])
+    [a, b, marks, marks.some((m) => m.kind === 'swing' || m.kind === 'smith') ? await picture(`${file}-c.webp`) : undefined, marks.some((m) => m.kind === 'crowd' && m.view) ? await picture(`${file}-d.webp`) : undefined] as [HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined, HTMLImageElement | undefined])
   kept = { arena, files }
   // asked again next time
   files.catch(() => kept?.files === files && (kept = null))

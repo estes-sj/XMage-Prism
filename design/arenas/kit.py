@@ -449,6 +449,27 @@ def mark(kind, *points, **more):
     live.append({'kind': kind, 'at': [screen(p) for p in points], **more})
 
 
+still = []  # things only the still picture shows: the client draws them itself where the room moves
+
+
+def crowd(near, far):
+    """people the client seats (webclient/src/components/game/arena/crowd.ts): it gets this camera, and how far away everything is from `near` to `far` (<name>-d.webp)"""
+    s = bpy.context.scene; bpy.context.view_layer.update()
+    view = s.camera.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=1920, y=1080) @ s.camera.matrix_world.inverted()
+    mark('crowd', view=[round(view[r][c], 6) for c in range(4) for r in range(4)], deep=[near, far])
+
+
+def _depth(path, w, h, near, far):
+    m = bpy.data.materials.new('deep'); m.use_nodes = True; t = m.node_tree; t.nodes.clear()
+    e, o, c, k = (t.nodes.new('ShaderNode' + n) for n in ('Emission', 'OutputMaterial', 'CameraData', 'MapRange'))
+    k.inputs['From Min'].default_value, k.inputs['From Max'].default_value = near, far
+    t.links.new(c.outputs['View Z Depth'], k.inputs['Value']); t.links.new(k.outputs['Result'], e.inputs['Color']); t.links.new(e.outputs[0], o.inputs['Surface'])
+    l = bpy.context.view_layer; l.material_override = m
+    a = _shoot(path, w, h, 1, clean=False)[..., 0]
+    l.material_override = None
+    return a
+
+
 arms = []  # parts that turn by themselves: their things, where they are in the picture
 
 
@@ -462,6 +483,20 @@ def swing(parts, at, x, z, raised, **more):
     crop = [round(min(1, max(0, c)), 4) for c in crop]
     arms.append((parts, crop))
     mark('swing', at, x, z, crop=crop, raised=raised, **more)
+
+
+flips = []  # someone who moves: his parts, what stands before him, where he is in the picture, the poses and what puts him in one
+
+
+def flip(kind, parts, before, bend, times, poses, points, **more):
+    """someone who is bent into many poses: the 2D picture gets one small picture of each (<name>-c.webp), 3D bends him itself"""
+    s = bpy.context.scene; q = []
+    for p in poses:
+        bend(p); bpy.context.view_layer.update()
+        q += [world_to_camera_view(s, s.camera, o.matrix_world @ v.co) for o in parts for v in list(o.data.vertices)[::60]]
+    crop = [min(p.x for p in q) - 0.006, 1 - max(p.y for p in q) - 0.01, max(p.x for p in q) + 0.006, 1 - min(p.y for p in q) + 0.01]
+    crop = [round(min(1, max(0, c)), 4) for c in crop]; grid = [8, math.ceil(len(poses) / 8)]
+    bend(None); flips.append((parts, before, bend, poses, crop, grid)); mark(kind, *points, crop=crop, grid=grid, times=times, poses=[[round(v, 4) for v in p] for p in poses], **more)
 
 
 def candle(at, watts=14, size=0.16):
@@ -738,11 +773,11 @@ def device():
     return 'GPU'
 
 
-def _shoot(path, w, h, samples, alpha=False):
+def _shoot(path, w, h, samples, alpha=False, clean=True):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     c = s.cycles
-    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = device(), samples, True, True
+    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = device(), samples, clean, clean
     c.adaptive_threshold, c.max_bounces, c.sample_clamp_indirect = 0.03, 6, 6
     c.caustics_reflective = c.caustics_refractive = False
     s.render.threads_mode, s.render.threads = 'FIXED', int(os.environ.get('CORES', '3'))
@@ -774,8 +809,18 @@ def save(name, out, gain=1.0):
     keep = bg.default_value
     for o in (o for parts, _ in arms for o in parts):
         o.hide_render = True
+    for parts, _, bend, poses, _, _ in flips:  # the room gets his shadow only
+        bend(poses[0])
+        for o in parts:
+            o.visible_camera = False
     for o in lamps['live']:
         o.hide_render = True
+    if still:  # everything in all its light
+        for o in lamps['live']:
+            o.hide_render = False
+        whole = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
+        for o in lamps['live'] + still:
+            o.hide_render = True
     a = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
     for o in lamps['live']:
         o.hide_render = False
@@ -787,11 +832,14 @@ def save(name, out, gain=1.0):
 
     def put(x, f, q):
         Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f, quality=q, method=6)
-    put(tone(a + b), f'{out}/{name}.webp', 86)
+    put(tone(whole if still else a + b), f'{out}/{name}.webp', 86)
     # light up to 4, kept as its square root of 2.2
     put((np.minimum(a, 4) / 4) ** (1 / 2.2), f'{out}/{name}-a.webp', 88)
     put((np.minimum(b, 4) / 4) ** (1 / 2.2), f'{out}/{name}-b.webp', 84)
     json.dump(live, open(f'{out}/{name}.json', 'w'))
+    for m in live:
+        if m['kind'] == 'crowd':
+            Image.fromarray((np.clip(_depth(f'{out}/{name}-d.exr', w, h, *m['deep']), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}/{name}-d.webp', lossless=True, method=6)
     for parts, (x0, y0, x1, y1) in arms:  # in all its light, on nothing
         for o in lamps['steady']:
             o.hide_render = False
@@ -804,4 +852,16 @@ def save(name, out, gain=1.0):
         c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
         c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2)
         put(c, f'{out}/{name}-c.webp', 90)
+    for parts, before, bend, poses, (x0, y0, x1, y1), (cols, rows) in flips:
+        for o in lamps['steady']:
+            o.hide_render = False
+        for o in s.objects:
+            o.visible_camera = o in parts or o in before; o.is_holdout = o in before
+        r = s.render; r.film_transparent, r.use_border, r.use_crop_to_border = True, True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
+        X0, X1, Y0, Y1 = round(x0 * w), round(x1 * w), round(y0 * h), round(y1 * h); all_ = np.zeros(((Y1 - Y0) * rows, (X1 - X0) * cols, 4), np.float32)
+        for i, p in enumerate(poses):
+            bend(p); c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[Y0:Y1, X0:X1]
+            c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2); y, x = i // cols * (Y1 - Y0), i % cols * (X1 - X0); all_[y:y + Y1 - Y0, x:x + X1 - X0] = c
+        put(all_, f'{out}/{name}-c.webp', 86)
     print(name, 'saved', len(live), 'live')

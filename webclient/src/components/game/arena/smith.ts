@@ -2,36 +2,34 @@
 const BEAT = 2.3
 const BLOWS = 5
 const PAUSE = 4.5
-/** when in a beat the hammer starts to fall, and when it lands */
-const DROPS = 0.56
+/** when in a beat the hammer lands (design/arenas/smith.py) */
 const LANDS = 0.65
-/** how far it falls from where it is modeled (design/arenas/smith.py), in radians, and how far he swings it back above that */
-export const FALL = -1.4
-export const BACK = 0.6
 
 const ease = (u: number) => u * u * (3 - 2 * u)
 
-/** Where the arm is, in radians from where it is modeled, and how hot the blow still glows (0 to 1). */
+/** How far through a blow the smith is (0: his hammer lies on the work), and how hot the last one still glows (0 to 1). */
 export function smithNow(seconds: number): [number, number] {
   const s = seconds % (BEAT * BLOWS + PAUSE)
   const beat = Math.floor(s / BEAT)
-  // between two rounds the hammer rests on the anvil
-  if (beat >= BLOWS) return [FALL, Math.exp(-(s - (BLOWS - 1 + LANDS) * BEAT) * 3)]
+  if (beat >= BLOWS) return [0, Math.exp(-(s - (BLOWS - 1 + LANDS) * BEAT) * 3)]
   const u = (s % BEAT) / BEAT
   const since = u >= LANDS ? (u - LANDS) * BEAT : beat || seconds > BEAT ? (u + 1 - LANDS) * BEAT + (beat ? 0 : PAUSE) : 9
-  const heat = Math.exp(-since * 4)
-  const top = BACK - 0.12
-  // a heavy lift, a breath at the top while it still goes back, and then all his weight
-  if (u < 0.42) return [FALL + (top - FALL) * ease(u / 0.42), heat]
-  if (u < DROPS) return [top + 0.12 * ease((u - 0.42) / (DROPS - 0.42)), heat]
-  if (u < LANDS) return [BACK + (FALL - BACK) * ((u - DROPS) / (LANDS - DROPS)) ** 2, heat]
-  // it springs back a little and settles
-  const v = (u - LANDS) / (1 - LANDS)
-  return [FALL + 0.13 * Math.abs(Math.sin(v * Math.PI * 2)) * (1 - v) ** 3, heat]
+  return [u, Math.exp(-since * 4)]
 }
 
-/** how far he leans away from the anvil, in radians: not at all when the hammer lands */
-export const leanNow = (arm: number) => 0.24 * ease(Math.max(0, Math.min(1, (arm - FALL) / (BACK - FALL))))
+/** Which of his poses that is: a whole number is one of `times`, a part lies between two; after the last comes the first again. */
+export function frameAt(times: number[], u: number) {
+  let i = times.length - 1
+  while (i > 0 && times[i] > u) i--
+  return i + (u - times[i]) / ((times[i + 1] ?? 1) - times[i])
+}
+
+/** the pose itself: how far he leans, turns and sinks, and the angles of shoulder, elbow and wrist */
+export function poseAt(times: number[], poses: number[][], u: number) {
+  const f = frameAt(times, u)
+  const [a, b] = [poses[Math.floor(f)], poses[Math.ceil(f) % poses.length]]
+  return a.map((v, k) => v + (b[k] - v) * (f % 1))
+}
 
 /** how far a guest's arm is lowered from where it is modeled (design/arenas/guest.py), in radians */
 export const LOW = -0.95
