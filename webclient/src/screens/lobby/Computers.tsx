@@ -3,6 +3,7 @@ import type { BotDeck, Bracket, DeckEntry, SavedDeck } from '../../protocol/dto'
 import type { SeatOptions } from '../../state/store'
 import { useStore } from '../../state/store'
 import { botName } from '../../lib/botSeats'
+import { thinkSeconds } from '../../lib/plainWords'
 import { BUILT_IN, presetData, usePresets, type BotSetup, type PresetData } from '../../lib/presets'
 import type { Deck } from '../../lib/deckModel'
 import { ExportDialog } from '../deck/DeckDialogs'
@@ -112,7 +113,7 @@ export function ComputerRows({ rows, setRows, commander, deckType, kinds, saved,
           </select>
           <select aria-label={`Computer ${i + 1} skill`} value={r.skill} onChange={(e) => change(i, { skill: Number(e.target.value) })} title="Skill">
             {Array.from({ length: 11 - minSkill(r.kind) }, (_, k) => k + minSkill(r.kind)).map((n) => (
-              <option key={n} value={n}>Skill {n}</option>
+              <option key={n} value={n}>Skill {n}{thinkSeconds(r.kind, n) ? `, up to ${thinkSeconds(r.kind, n)} s` : ''}</option>
             ))}
           </select>
           <select

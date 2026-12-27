@@ -1,0 +1,64 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CrowdedBoardAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CrowdedBoardAITest.java
+new file mode 100644
+index 0000000..b2cf41e
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CrowdedBoardAITest.java
+@@ -0,0 +1,58 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++import java.util.Arrays;
++import java.util.List;
++
++/**
++ * Fork: the computer finds a move in time on boards with more moves, or more pairs of attacker and blocker, than it can
++ * look at one by one.
++ */
++public class CrowdedBoardAITest extends CardTestPlayerBaseAI {
++
++    @Override
++    public List<String> getFullSimulatedPlayers() {
++        return Arrays.asList("PlayerA", "PlayerB");
++    }
++
++    @Test
++    public void test_FindsTheWinningMoveAmongHundreds() {
++        for (String land : new String[]{"Island", "Mountain", "Plains", "Forest", "Swamp"}) {
++            addCard(Zone.BATTLEFIELD, playerA, land, 4);
++        }
++        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Serra Angel", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Llanowar Elves", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Serra Angel", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Goblin Piker", 4);
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion", 4);
++        addCard(Zone.HAND, playerA, "Cryptic Command");
++        addCard(Zone.HAND, playerA, "Electrolyze");
++        addCard(Zone.HAND, playerA, "Hex");
++        addCard(Zone.HAND, playerA, "Beast Within");
++        addCard(Zone.HAND, playerA, "Lightning Bolt");
++        setLife(playerB, 3);
++
++        setStopAt(1, PhaseStep.BEGIN_COMBAT);
++        execute();
++
++        assertLife(playerB, 0);
++    }
++
++    @Test
++    public void test_ChoosesBlocksForTwoArmies() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant", 40);
++        addCard(Zone.BATTLEFIELD, playerB, "Grizzly Bears", 40);
++
++        setStopAt(1, PhaseStep.END_COMBAT);
++        long start = System.nanoTime();
++        execute();
++
++        Assert.assertTrue("took " + (System.nanoTime() - start) / 1_000_000_000 + " s", System.nanoTime() - start < 12_000_000_000L);
++    }
++}

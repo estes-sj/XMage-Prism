@@ -1,8 +1,29 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
-index 09af732d42..17c1f2baea 100644
+index 09af732..659f2c5 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/ComputerPlayer7.java
-@@ -125,8 +125,9 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+@@ -104,6 +104,7 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+             case END_TURN:
+             case CLEANUP:
+                 actionCache.clear();
++                root = null; // the plan holds several copies of the game, and it ends with the turn
+                 pass(game);
+                 return false;
+         }
+@@ -114,19 +115,20 @@ public class ComputerPlayer7 extends ComputerPlayer6 {
+         if (!getNextAction(game)) {
+             currentScore = GameStateEvaluator2.evaluate(playerId, game).getTotalScore();
+             Game sim = createSimulation(game);
+-            SimulationNode2.resetCount();
+-            root = new SimulationNode2(null, sim, maxDepth, playerId);
++            root = new SimulationNode2(new Look(new java.util.concurrent.atomic.AtomicReference<>()), sim, maxDepth, playerId);
+             addActionsTimed(); // TODO: root can be null again after addActionsTimed O_o need to research (it's a CPU AI problem?)
+             if (root != null && root.children != null && !root.children.isEmpty()) {
+                 logger.trace("After add actions timed: root.children.size = " + root.children.size());
+                 root = root.children.get(0);
++                root.parent = null;
+ 
+                 // prevent repeating always the same action with no cost
                  boolean doThis = true;
                  if (root.abilities.size() == 1) {
                      for (Ability ability : root.abilities) {

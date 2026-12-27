@@ -1,8 +1,8 @@
 diff --git a/Mage/src/main/java/mage/players/PlayerImpl.java b/Mage/src/main/java/mage/players/PlayerImpl.java
-index 3fcd001620..16f6e633a9 100644
+index 2481272..122fa0d 100644
 --- a/Mage/src/main/java/mage/players/PlayerImpl.java
 +++ b/Mage/src/main/java/mage/players/PlayerImpl.java
-@@ -869,7 +869,7 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -852,7 +852,7 @@ public abstract class PlayerImpl implements Player, Serializable {
      @Override
      public Cards discard(int amount, boolean random, boolean payForCost, Ability source, Game game) {
          if (random) {
@@ -11,7 +11,7 @@ index 3fcd001620..16f6e633a9 100644
          }
          return discard(amount, amount, payForCost, source, game);
      }
-@@ -881,6 +881,11 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -864,6 +864,11 @@ public abstract class PlayerImpl implements Player, Serializable {
  
      @Override
      public Cards discard(Cards cards, boolean payForCost, Ability source, Game game) {
@@ -23,7 +23,7 @@ index 3fcd001620..16f6e633a9 100644
          Cards discardedCards = new CardsImpl();
          if (cards == null) {
              return discardedCards;
-@@ -891,7 +896,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -874,7 +879,9 @@ public abstract class PlayerImpl implements Player, Serializable {
              }
          }
          if (!discardedCards.isEmpty()) {
@@ -34,7 +34,28 @@ index 3fcd001620..16f6e633a9 100644
          }
          return discardedCards;
      }
-@@ -2019,6 +2026,10 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -1544,7 +1551,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+         if (game.getState().isActivatingManaAbility(ability)) {
+             return false;
+         }
+-        int bookmark = game.bookmarkState();
++        // fork: one that only taps has nothing to take back when it fails, see GameImpl.setLightSearch (0 is no bookmark)
++        boolean light = game instanceof GameImpl && ((GameImpl) game).isLightSearch() && ability.getManaCosts().isEmpty();
++        int bookmark = light ? 0 : game.bookmarkState();
+         String activatingKey = game.getState().startActivatingManaAbility(ability);
+         try {
+             // 20260116 - 109.4a
+@@ -1555,6 +1564,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+             if (ability.activate(game, false)) {
+                 fireActivatedAbilityEvent(ability, game);
+                 if (ability.resolve(game)) {
++                    if (light) {
++                        return true;
++                    }
+                     if (ability.isUndoPossible()) {
+                         if (storedBookmark == -1 || storedBookmark > bookmark) { // e.g. useful for undo Nykthos, Shrine to Nyx
+                             setStoredBookmark(bookmark);
+@@ -1981,6 +1993,10 @@ public abstract class PlayerImpl implements Player, Serializable {
              sb.append(CardUtil.getSourceLogName(game, source));
              game.informPlayers(sb.toString());
          }
@@ -45,7 +66,7 @@ index 3fcd001620..16f6e633a9 100644
      }
  
      @Override
-@@ -2490,7 +2501,7 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -2452,7 +2468,7 @@ public abstract class PlayerImpl implements Player, Serializable {
  
      private int checkProtectionAbilities(GameEvent event, UUID attackerId, Ability source, Game game) {
          MageObject attacker = game.getObject(attackerId);
@@ -54,7 +75,7 @@ index 3fcd001620..16f6e633a9 100644
              GameEvent preventEvent = new PreventDamageEvent(playerId, attackerId, source, playerId, event.getAmount(), ((DamageEvent) event).isCombatDamage());
              if (!game.replaceEvent(preventEvent)) {
                  int preventedDamage = event.getAmount();
-@@ -3236,6 +3247,9 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -3211,6 +3227,9 @@ public abstract class PlayerImpl implements Player, Serializable {
              game.fireEvent(event.createFlippedEvent());
              results.add(event.isWinnable() ? event.getResult() == event.getChosen() : event.getResult());
          }
@@ -64,7 +85,7 @@ index 3fcd001620..16f6e633a9 100644
          return results;
      }
  
-@@ -3642,10 +3656,24 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -3617,10 +3636,24 @@ public abstract class PlayerImpl implements Player, Serializable {
       * @param originalGame
       * @return
       */
@@ -90,7 +111,7 @@ index 3fcd001620..16f6e633a9 100644
  
          ManaOptions availableMana = new ManaOptions();
          availableMana.addMana(manaPool.getMana());
-@@ -4381,7 +4409,18 @@ public abstract class PlayerImpl implements Player, Serializable {
+@@ -4403,7 +4436,18 @@ public abstract class PlayerImpl implements Player, Serializable {
              return playable;
          }
  

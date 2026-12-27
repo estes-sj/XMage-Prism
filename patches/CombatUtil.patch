@@ -1,0 +1,98 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatUtil.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatUtil.java
+index 32bc78c..459e5f5 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatUtil.java
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatUtil.java
+@@ -6,6 +6,7 @@ import mage.abilities.keyword.DoubleStrikeAbility;
+ import mage.abilities.keyword.InfectAbility;
+ import mage.counters.CounterType;
+ import mage.game.Game;
++import mage.game.GameImpl;
+ import mage.game.combat.Combat;
+ import mage.game.combat.CombatGroup;
+ import mage.game.events.GameEvent;
+@@ -18,6 +19,8 @@ import mage.players.Player;
+ import org.apache.log4j.Logger;
+ 
+ import java.util.*;
++import java.util.concurrent.TimeUnit;
++import java.util.stream.Collectors;
+ 
+ /**
+  * Base helper methods for combat.
+@@ -30,9 +33,28 @@ public final class CombatUtil {
+ 
+     private static final Logger log = Logger.getLogger(CombatUtil.class);
+ 
++    /** blocks are chosen in the game's own thread, so everybody at the table waits for them */
++    private static final long MAX_BLOCK_NANOS = TimeUnit.SECONDS.toNanos(4);
++
+     private CombatUtil() {
+     }
+ 
++    /**
++     * Two permanents with the same text are as good as each other: one of five equal tokens stands for all five.
++     */
++    // shortcut: what a permanent remembers (the card it exiled, a chosen color) is not compared, add it if mad picks the wrong twin
++    public static String looksOf(Permanent permanent, Game game) {
++        if (!permanent.getAttachments().isEmpty() || permanent.getAttachedTo() != null || permanent.getPairedMOR() != null) {
++            return permanent.getId().toString();
++        }
++        return String.join(",", permanent.getName(), permanent.getControllerId().toString(), permanent.getOwnerId().toString(),
++                permanent.isTapped() + "", permanent.wasControlledFromStartOfControllerTurn() + "",
++                permanent.isTransformed() + "", permanent.isFaceDown(game) + "",
++                permanent.getPower().getValue() + "", permanent.getToughness().getValue() + "", permanent.getDamage() + "",
++                permanent.getCounters(game).values().stream().map(c -> c.getName() + c.getCount()).sorted().collect(Collectors.joining("+")),
++                permanent.getAbilities(game).size() + "");
++    }
++
+     public static List<Permanent> canKillOpponent(Game game, List<Permanent> attackersList, List<Permanent> blockersList,
+                                                   Player defender) {
+         List<Permanent> blockableAttackers = new ArrayList<>(attackersList);
+@@ -171,10 +193,19 @@ public final class CombatUtil {
+         // TODO: implement full game simulations of all possible combinations (e.g. multiblockers support)
+ 
+         CombatInfo combatInfo = new CombatInfo();
++        // each pair is tried on its own copy of the game: thousands of them with two armies of tokens
++        Game base = game.createSimulationForAI();
++        ((GameImpl) base).setLightSearch();
++        Map<String, SurviveInfo> known = new HashMap<>();
++        long ends = System.nanoTime() + MAX_BLOCK_NANOS;
+         for (Permanent attacker : attackers) {
++            if (System.nanoTime() > ends) {
++                log.info("AI ran out of time to choose blocks, attackers: " + attackers.size() + ", blockers left: " + blockers.size());
++                break;
++            }
+             // simple combat simulation (1 vs 1)
+             List<Permanent> allBlockers = getPossibleBlockers(game, attacker, blockers);
+-            List<SurviveInfo> blockerStats = getBlockersThatWillSurvive2(game, attackerId, defenderId, attacker, allBlockers);
++            List<SurviveInfo> blockerStats = getBlockersThatWillSurvive2(base, attackerId, defenderId, attacker, allBlockers, known, ends);
+             Map<Permanent, Integer> blockingDiffScore = new HashMap<>();
+             Map<Permanent, Integer> nonBlockingDiffScore = new HashMap<>();
+             blockerStats.forEach(s -> {
+@@ -263,14 +294,24 @@ public final class CombatUtil {
+     /**
+      * Game simulations to find all survived/killer blocker
+      */
+-    private static List<SurviveInfo> getBlockersThatWillSurvive2(Game game, UUID attackerId, UUID defenderId, Permanent attacker, List<Permanent> possibleBlockers) {
++    private static List<SurviveInfo> getBlockersThatWillSurvive2(Game game, UUID attackerId, UUID defenderId, Permanent attacker, List<Permanent> possibleBlockers,
++                                                                 Map<String, SurviveInfo> known, long ends) {
+         List<SurviveInfo> res = new ArrayList<>();
++        String attackerLooks = looksOf(attacker, game);
+         for (Permanent blocker : possibleBlockers) {
+             // TODO: enable willItSurviveSimulation and check stability
+-            SurviveInfo info = willItSurviveSimple(game, attackerId, defenderId, attacker, blocker);
++            String key = attackerLooks + '>' + looksOf(blocker, game);
++            if (!known.containsKey(key)) {
++                if (System.nanoTime() > ends) {
++                    break;
++                }
++                known.put(key, willItSurviveSimple(game, attackerId, defenderId, attacker, blocker));
++            }
++            SurviveInfo info = known.get(key);
+             if (info == null) {
+                 continue;
+             }
++            info = new SurviveInfo(info.isAttackerDied(), info.isBlockerDied(), info.getDiffBlockingScore(), info.getDiffNonblockingScore());
+             info.setBlocker(blocker);
+             res.add(info);
+         }

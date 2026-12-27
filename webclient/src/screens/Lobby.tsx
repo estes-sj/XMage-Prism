@@ -16,7 +16,7 @@ import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, bareName, folderOf, inFolder, useDecks } from '../lib/savedDecks'
 import { useUi } from '../lib/useUi'
-import { SKILL_WORDS, formatName } from '../lib/plainWords'
+import { SKILL_WORDS, formatName, thinkText } from '../lib/plainWords'
 import { deckFix } from '../lib/deckFit'
 import { liftDeckArt } from '../lib/deckLift'
 import type { DeckEntry, DeckPreview, GeneratedDeck, SetInfo } from '../protocol/dto'
@@ -766,6 +766,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
             </select>
           </label>
         )}
+          {vsAi && !each && thinkText(aiKind, Math.max(options.skill, minSkill), computers) && (
+            <p className="muted small-text think-time" data-testid="think-time">{thinkText(aiKind, Math.max(options.skill, minSkill), computers)}</p>
+          )}
           {vsAi && !each && (
             <label>
             Computer deck

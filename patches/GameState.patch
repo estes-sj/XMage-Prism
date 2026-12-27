@@ -1,5 +1,5 @@
 diff --git a/Mage/src/main/java/mage/game/GameState.java b/Mage/src/main/java/mage/game/GameState.java
-index 4a863f0d20..2bf0efd184 100644
+index 27e78cc..d842a43 100644
 --- a/Mage/src/main/java/mage/game/GameState.java
 +++ b/Mage/src/main/java/mage/game/GameState.java
 @@ -22,6 +22,7 @@ import mage.game.events.*;
@@ -84,3 +84,15 @@ index 4a863f0d20..2bf0efd184 100644
      public MageObjectAttribute getCreateMageObjectAttribute(MageObject mageObject, Game game) {
          MageObjectAttribute mageObjectAtt = mageObjectAttribute.computeIfAbsent(mageObject.getId(), k -> new MageObjectAttribute(mageObject, game));
          return mageObjectAtt;
+@@ -1774,6 +1814,11 @@ public class GameState implements Serializable, Copyable<GameState> {
+         activatingManaAbilities.remove(key);
+     }
+ 
++    /** Fork: any mana ability at all, see GameImpl.setLightSearch */
++    boolean isActivatingManaAbility() {
++        return !activatingManaAbilities.isEmpty();
++    }
++
+     public boolean isActivatingManaAbility(Ability ability) {
+         if (activatingManaAbilities.isEmpty()) {
+             return false;

@@ -1,0 +1,112 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
+index 26c5d58..0f00e6a 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
+@@ -9,12 +9,14 @@ import mage.abilities.costs.mana.ManaCost;
+ import mage.abilities.costs.mana.ManaCostsImpl;
+ import mage.abilities.costs.mana.VariableManaCost;
+ import mage.abilities.effects.Effect;
++import mage.cards.Card;
+ import mage.game.Game;
+ import mage.game.combat.Combat;
+ import mage.game.events.GameEvent;
+ import mage.game.match.MatchPlayer;
+ import mage.game.permanent.Permanent;
+ import mage.game.stack.StackAbility;
++import mage.player.ai.util.CombatUtil;
+ import mage.players.Player;
+ import mage.players.PlayerImpl;
+ import mage.target.Target;
+@@ -33,6 +35,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+ 
+     private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
+ 
++    /** ways to use one ability that are listed at most: a spell with four targets has over 100,000 on a full board */
++    private static final int MAX_OPTIONS = 1000;
++    private int optionsLeft;
++
+     private boolean isSimulatedPlayer;
+     private Player originalPlayer; // copy of the original player, source of choices/results in tests
+ 
+@@ -71,6 +77,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+     public List<Ability> simulatePriority(Game game) {
+         Game sim = game.createSimulationForAI();
+         List<Ability> allActions = simulateOptions(sim);
++        Map<UUID, String> looks = new HashMap<>();
++        Set<String> seen = new HashSet<>();
++        allActions.removeIf(action -> !seen.add(sameMoveKey(action, sim, looks)));
+ 
+         if (logger.isTraceEnabled()) {
+             for (Ability a : allActions) {
+@@ -98,6 +107,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+         return allActions;
+     }
+ 
++    /** Moves with the same key come to the same: which of five equal tokens is the target, which of two Forests is played. */
++    private String sameMoveKey(Ability action, Game game, Map<UUID, String> looks) {
++        StringBuilder key = new StringBuilder(looksOf(action.getSourceId(), game, looks))
++                .append('|').append(action.getClass().getName()).append(action.getRule())
++                .append('|').append(action.getManaCostsToPay().getText());
++        for (UUID modeId : action.getModes().getSelectedModes()) {
++            key.append('|').append(modeId);
++            for (Target target : action.getModes().get(modeId).getTargets()) {
++                key.append('/');
++                target.getTargets().stream()
++                        .map(id -> looksOf(id, game, looks) + 'x' + target.getTargetAmount(id))
++                        .sorted().forEach(key::append);
++            }
++        }
++        return key.toString();
++    }
++
++    private String looksOf(UUID id, Game game, Map<UUID, String> looks) {
++        return looks.computeIfAbsent(id, k -> {
++            Permanent permanent = game.getPermanent(id);
++            if (permanent != null) {
++                return permanent.isAttacking() || permanent.getBlocking() > 0
++                        ? id.toString() : CombatUtil.looksOf(permanent, game);
++            }
++            Card card = game.getStack().getSpell(id) == null ? game.getCard(id) : null;
++            return card == null ? String.valueOf(id) : card.getName() + card.getOwnerId() + game.getState().getZone(id);
++        });
++    }
++
+     private List<Ability> simulateOptions(Game game) {
+         List<Ability> allActions = new ArrayList<>();
+         List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
+@@ -116,6 +154,26 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+         return allActions;
+     }
+ 
++    @Override
++    public List<Ability> getPlayableOptions(Ability ability, Game game) {
++        optionsLeft = MAX_OPTIONS;
++        return super.getPlayableOptions(ability, game);
++    }
++
++    @Override
++    protected void addTargetOptions(List<Ability> options, Ability option, int targetNum, Game game) {
++        // a search that is out of time must not go on listing
++        if (optionsLeft <= 0 || Thread.currentThread().isInterrupted()) {
++            return;
++        }
++        int before = options.size();
++        super.addTargetOptions(options, option, targetNum, game);
++        // only the calls for the last target add options themselves
++        if (targetNum + 1 >= option.getTargets().size()) {
++            optionsLeft -= options.size() - before;
++        }
++    }
++
+     @Override
+     protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
+         // calculate the mana that can be used for the x part
+@@ -347,7 +405,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+         }
+         sim.applyEffects();
+         SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);
+-        logger.debug("simulating -- node #:" + SimulationNode2.getCount() + " triggered ability option");
++        logger.debug("simulating -- triggered ability option");
+         for (Target target : ability.getTargets()) {
+             for (UUID targetId : target.getTargets()) {
+                 newNode.getTargets().add(targetId); // save for info only (real targets in newNode.game.stack already)
