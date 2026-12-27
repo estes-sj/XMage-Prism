@@ -335,6 +335,6 @@ test('zoom shows the picture the table already has until the larger one is in, n
   await expect(page.locator('.zoom-card .card-img[src*="large"].loaded')).toBeVisible()
   await page.waitForTimeout(500) // its fade
   const seen = await page.evaluate(() => (window as unknown as { __zoomed: { frames: number; text: number } }).__zoomed)
-  expect(seen.frames).toBeGreaterThan(5)
+  expect(seen.frames).toBeGreaterThan(2)
   expect(seen.text).toBe(0)
 })

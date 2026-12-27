@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Game, Prompt } from '../../protocol/messages'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
-import { dragged, isDefenderPrompt, pressCard, sendAttackers, stepAttackQueue } from './declare'
+import { dragged, isDefenderPrompt, pressAhead, pressCard, sendAttackers, stepAttackQueue } from './declare'
 
 const game = { step: 'DECLARE_ATTACKERS', activePlayerId: 'me', myPlayerId: 'me', players: [{ id: 'me', battlefield: [] }, { id: 'them', battlefield: [{ id: 'walker', types: ['Planeswalker'] }, { id: 'bear', types: ['Creature'] }] }] } as unknown as Game
 const ask = (...targets: string[]) => ({ type: 'GAME_TARGET', event: { targets } }) as unknown as Prompt
@@ -53,6 +53,19 @@ describe('a click or a drop while attackers are declared', () => {
     pressCard('a', { declares: true, pile: ['a', 'b', 'c'] }, key({ shiftKey: true }))
     expect(useUi.getState().attackQueue).toEqual({ ids: ['b', 'c'], defender: null })
     pressCard('a', { pile: ['a', 'b'] }, key({ shiftKey: true }))
+    expect(useUi.getState().attackQueue).toBeNull()
+  })
+  it('queues creatures clicked before the server answered the last one, but not after Done', () => {
+    const [a, b, c, other] = [1, 2, 3, 4].map((n) => `${String(n).repeat(8)}-1111-1111-1111-111111111111`)
+    const answered = { type: 'GAME_SELECT', event: { options: { possibleAttackers: `[${a}, ${b}, ${c}]` } } } as unknown as Prompt
+    useStore.setState({ game: { state: { ...game, combat: [] }, prompt: null, answered } } as never)
+    pressCard(a, { declares: true }, key())
+    for (const id of [a, b, c, other]) pressAhead(id)
+    expect(useUi.getState().attackQueue).toEqual({ ids: [b, c], defender: null })
+    pressAhead(b)
+    expect(useUi.getState().attackQueue).toEqual({ ids: [c], defender: null })
+    useUi.setState({ attackPick: null, attackQueue: null })
+    pressAhead(b)
     expect(useUi.getState().attackQueue).toBeNull()
   })
 })

@@ -35,10 +35,10 @@ export function boardSet(ok: boolean, message: string) {
   if (now) setNow(ok ? { ...now, at: 'playing' } : { puzzle: { ...now.puzzle, goal: message }, at: 'failed' })
 }
 
-/** What a look at the game says about the puzzle being played. */
-export function judge(g: { over: boolean; won: boolean; myTurn: boolean }): Now['at'] {
+/** What a look at the game says about the puzzle being played. `begun`: your turn has shown since the board went down. */
+export function judge(g: { over: boolean; won: boolean; myTurn: boolean; begun: boolean }): Now['at'] {
   if (g.over) return g.won ? 'solved' : 'failed'
-  return g.myTurn ? 'playing' : 'failed'
+  return g.myTurn || !g.begun ? 'playing' : 'failed'
 }
 
 export function noteSolved(id: string) {

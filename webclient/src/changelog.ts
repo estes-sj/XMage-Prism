@@ -64,6 +64,8 @@ export const CHANGES: Version[] = [
       fix('On a phone, counters, the number of a pile and the hourglass no longer cover power and toughness or the name of a card'),
       fix('On the 3D table, an untapped land no longer hides under the tapped ones of its pile while you pay'),
       fix('On a small screen with many tokens the cards of the flat board grow smaller, instead of pushing your lands out of view'),
+      fix('On a busy server, a puzzle no longer counts as failed the moment its board is set'),
+      fix('Attackers you click quickly one after another all attack, also on a slow connection'),
     ],
   },
   {

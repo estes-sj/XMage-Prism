@@ -6,7 +6,7 @@ import { useShortScreen } from '../../lib/useShortScreen'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
-import { ATTACK_DRAG, dragged, pressCard } from './declare'
+import { ATTACK_DRAG, dragged, pressAhead, pressCard } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { playKey } from '../../lib/sounds'
 import { placedAs, usePaying } from '../../lib/autoTap'
@@ -39,6 +39,8 @@ interface CellProps {
   compact: boolean
   /** your creature while you declare attackers */
   declares: boolean
+  /** your creature while the server takes in the attacker before it */
+  ahead: boolean
   /** the active player's untap: cards stand up one after another across the board */
   ripple: boolean
   /** cards exiled with this permanent, opened in a window from its chip (primitives, for the memo) */
@@ -48,7 +50,7 @@ interface CellProps {
 }
 
 /** One placed card. Memoized on primitives and the card object, so an update touches only cards that changed. */
-const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, compact, declares, ripple, exiledCount, exiledZone, playerId }: CellProps) {
+const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacking, blocking, stacked, pile, compact, declares, ahead, ripple, exiledCount, exiledZone, playerId }: CellProps) {
   const grouped = useUi((s) => declares && s.attackGroup.includes(card.id))
   const tapped = !!card.permanent?.tapped
   // a card turned 90 degrees about its centre sticks out to the left by half the difference of its sides, move it back in;
@@ -72,7 +74,9 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       onClick={
         uuid
           ? (e: MouseEvent) => pressCard(uuid, { declares, attacking, pile }, e)
-          : undefined
+          : ahead
+            ? () => pressAhead(card.id)
+            : undefined
       }
       // an attacker can be dragged onto the player it should attack
       drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: dragged(uuid).join(',') } : null}
@@ -190,6 +194,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
   }
 
   const declaring = useStore((s) => player.you && s.game?.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id && s.game.prompt?.type === 'GAME_SELECT')
+  const waiting = useStore((s) => player.you && !!s.game && !s.game.prompt && s.game.answered?.type === 'GAME_SELECT' && s.game.state?.step === 'DECLARE_ATTACKERS' && s.game.state.activePlayerId === player.id)
 
   const untapping = useStore((s) => player.active && (s.game?.state?.step === 'UNTAP' || s.game?.state?.step === 'UPKEEP'))
 
@@ -258,6 +263,7 @@ export const Battlefield = memo(function Battlefield({ player, top, attackers, b
                 compact={tiles}
                 ripple={untapping}
                 declares={declaring && card.types.includes('Creature') && i?.highlight === 'playable'}
+                ahead={waiting && card.types.includes('Creature')}
                 exiledZone={zoneOf(card)?.name ?? ''}
                 exiledCount={zoneOf(card)?.cards.length ?? 0}
                 playerId={player.id}

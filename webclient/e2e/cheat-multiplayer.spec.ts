@@ -89,13 +89,13 @@ test('three players: two attackers go at two different players, and a player who
 
   // one Bears at each opponent: the engine asks which player each attacker attacks
   await passUntil(page, () => atMyAttack(page))
-  for (const target of [loser, other]) {
+  for (const [i, target] of [loser, other].entries()) {
     await page.locator('.seat.mine .battlefield .card-tile[data-name="Grizzly Bears"]:not(.attacking)').first().dispatchEvent('click')
     await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_TARGET')
     await page.locator(`.player-panel[data-player-id="${target}"] .pp-head`).click()
-    await page.waitForTimeout(800)
+    await expect(page.locator('.seat.mine .card-tile.attacking')).toHaveCount(i + 1)
+    await expect.poll(async () => (await snapshot(page)).type).toBe('GAME_SELECT')
   }
-  await expect(page.locator('.seat.mine .card-tile.attacking')).toHaveCount(2)
   const defenders = new Set(((await gameState(page)).combat as { defenderId: string }[]).map((g) => g.defenderId))
   expect([...defenders].sort()).toEqual([loser, other].sort())
   await page.getByTestId('done').click()
