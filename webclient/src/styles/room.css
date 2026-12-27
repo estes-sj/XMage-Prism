@@ -87,6 +87,16 @@
   --edge: #86582c;
   --edge-hi: #f6c274;
 }
+.in-room[data-room='stardeck'] {
+  --glass: #070d12b8;
+  --edge: #3c6470;
+  --edge-hi: #8fe8e0;
+}
+.in-room[data-room='skyline'] {
+  --glass: #0b0b14b8;
+  --edge: #6b5548;
+  --edge-hi: #f4bd7c;
+}
 .in-room[data-room='shrine'] {
   --glass: #100a12b8;
   --edge: #7a2f28;
@@ -194,7 +204,7 @@
   pointer-events: none;
 }
 .in-room .table3d.wide > *,
-.in-room .table-wrap:has(.wide) > :not(.table3d-wrap) {
+.in-room .table-wrap:has(.wide) > :not(.table3d-wrap, .combat-call, .turn-banner) {
   pointer-events: auto;
 }
 .in-room .table3d.wide .table3d-full {
@@ -218,12 +228,6 @@
 }
 .in-room.hand3d:has(.log-panel.folded) .stack-panel {
   align-self: flex-end;
-}
-.in-room.hand3d:has(.log-panel.folded) .stack-panel:not(:focus-within) .stack-list {
-  height: 0;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
 }
 /* the page's own color would cover what lies behind the board */
 html:has(.in-room) {
@@ -566,7 +570,7 @@ html:has(.in-room) :is(body, #root) {
   text-shadow: 0 1px 2px #000, 0 0 6px #000;
   mask-image: linear-gradient(#0000, #000 55%);
 }
-:is(.in-room, .in-flat):not(.phone, .hand3d) .log-panel.folded .log-line {
+:is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-line {
   display: block;
   border-color: #0000;
   background: none;
@@ -639,9 +643,9 @@ html:has(.in-room) :is(body, #root) {
   zoom: 1.94;
 }
 
-/* in 3D the hand lies under the folded log: only its tabs at the very bottom, and the last line on a dark strip */
+/* in 3D the hand lies under the folded log: only its tabs at the very bottom, and the last lines on a dark strip */
 .in-room.hand3d .log-panel.folded .log-lines {
-  max-height: 44px;
+  max-height: 118px;
   margin-bottom: 4px;
   padding: 3px 8px;
   border-radius: 6px;
@@ -649,6 +653,13 @@ html:has(.in-room) :is(body, #root) {
   background: #0a0b0db0;
   box-shadow: 0 0 12px 8px #0a0b0db0;
   mask-image: none;
+}
+/* the cards behind the lines stay in reach */
+.in-room.hand3d .sidebar .log-panel.folded {
+  pointer-events: none;
+}
+.in-room.hand3d .log-panel.folded :is(.tabs, .log-lines :is(a, button, .card-link)) {
+  pointer-events: auto;
 }
 :is(.in-room, .in-flat):not(.phone) .log-panel.folded .log-lines:not(:has(.log-line, .chat-line)) {
   display: none;
