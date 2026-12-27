@@ -33,7 +33,7 @@ export interface PresetData {
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
 const COMMANDER_DECK = 'Variant Magic - Commander'
-const pod = (bracket: number): PresetData => ({ gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, computers: 3, aiKind: 'COMPUTER_MAD', skill: 2, aiDeck: 'precon', bracket, each: null })
+const pod = (bracket: number): PresetData => ({ gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, computers: 3, aiKind: 'COMPUTER_MAD', skill: 4, aiDeck: 'precon', bracket, each: null })
 
 /** the presets every player has */
 export const BUILT_IN: { name: string; data: PresetData }[] = [
@@ -41,7 +41,7 @@ export const BUILT_IN: { name: string; data: PresetData }[] = [
   { name: 'Upgraded pod (bracket 3)', data: pod(3) },
   { name: 'Optimized pod (bracket 4)', data: pod(4) },
   { name: 'cEDH pod (bracket 5)', data: pod(5) },
-  { name: 'Duel practice (my bracket)', data: { gameType: COMMANDER_GAME, deckType: COMMANDER_DECK, computers: 1, aiKind: 'COMPUTER_MAD', skill: 3, aiDeck: 'precon', bracket: -1, each: null } },
+  { name: 'Duel practice (my bracket)', data: { gameType: COMMANDER_GAME, deckType: COMMANDER_DECK, computers: 1, aiKind: 'COMPUTER_MAD', skill: 4, aiDeck: 'precon', bracket: -1, each: null } },
 ]
 
 const KEY = 'xmage.presets.v1'

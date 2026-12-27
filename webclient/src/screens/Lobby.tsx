@@ -375,7 +375,7 @@ const DEFAULT_OPTIONS = {
   quitRatio: 100,
   minRating: 0,
   edhPowerLevel: 100,
-  skill: 2,
+  skill: 4,
   /** the brackets a commander table allows, as the classifier tells them (2 for 1-2, 3, 4 for 4-5); none is any */
   brackets: [] as number[],
   /** the room for everyone at the table: 'random', 'own' or one of the rooms */
