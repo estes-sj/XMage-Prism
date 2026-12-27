@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { roofless } from './sky'
+import { Flyers } from './flyers'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
 import { playingNow } from '../../../lib/sound/bard'
@@ -218,7 +219,7 @@ export function useSolid(arena: string): SolidData | null {
 }
 
 /** what stands up and turns to the camera; everything else lies or hangs where the room has it */
-const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag'])
+const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag', 'rumble'])
 /** from this height a flame burns in a bowl, not on a candle */
 const BOWL = 0.5
 
@@ -336,7 +337,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -431,8 +432,10 @@ void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
   // no flame without its candle, see CLEAR_VIEW; by its middle, or a sheet with one corner near would be drawn askew
   if (-(viewMatrix * modelMatrix * vec4(middle, 1.)).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // upright from the side, and leaning back a little toward a camera above it
+  float tall = s.x == ${KINDS.indexOf('fire')}. || s.x == ${KINDS.indexOf('flame')}. ? 1. - .3 * smoothstep(.5, .95, normalize(cameraPosition - p.xyz).y) : 1.; // from above a fire is low and round
   vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55)) * sign(modelMatrix[1][1]); // upside down in a mirror
-  p.xyz += (side * off.x + up * off.y) * unit; gl_Position = projectionMatrix * viewMatrix * p; gl_Position.z -= .0006 * gl_Position.w; }`
+  p.xyz += (side * off.x + up * off.y * tall + to * (1. - tall) * 2.4) * unit; // and it stands clear of its bowl's edge
+  gl_Position = projectionMatrix * viewMatrix * p; if (s.x != ${KINDS.indexOf('under')}.) gl_Position.z -= .0006 * gl_Position.w; }`
 
 const target = new Vector3()
 /** Edges that thin out: drawn on some samples of a pixel only. The canvas behind them stays opaque. */
@@ -498,6 +501,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
           <mesh geometry={made.quads} material={made.marks} frustumCulled={false} renderOrder={1} raycast={() => null} />
         </group>
       ))}
+      {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>
   )
