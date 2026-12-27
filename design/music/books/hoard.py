@@ -477,3 +477,25 @@ piece('hoard-27', 'One Coin, Just One, Who Would Notice', 'on tiptoe in, past th
   B : vspic+~violins / cb bb vb k2 / bass=bass:0,4 with=G@~women pad=low tempo=1.06 dyn=1.15>1.25 fill=f
   B+2 : vspic+~violins+clarinet / cb bb vb k2 / bass=tuba:0,4 with=G@~women+~men-1 pad=low tempo=1.08 dyn=1.25>1.4 fill=f rit=.35
   A+2 : pizz / q coin / tempo=.85 dyn=.5>.4''', end='pizz:d2,d3 glock:d6 sub:', roll=.06)
+
+piece('hoard-28', 'Do Not Count the Breaths', 'in, and the coins slide down the heap; out, and they slide back; on the hundredth it stops, and so should you',
+  film=True, speed=.21, size=8, beat=2, key='F minor', hall=(3.4, 1.), orn=0, sway=.02, slow=1.7, air=2.,
+  A='f4:6 g4:2 | ab4:4 f4:4 | db5:6 c5:2 | c5:8 | f4:4 ab4:4 | eb5:4 db5:2 c5:2 | bb4:4 g4:4 | f4:8',
+  B='c5:4 f5:4 | eb5:6 db5:2 | c5:4 ab4:4 | bb4:8 | db5:4 f5:4 | g5:4 eb5:4 | f5:2 eb5:2 db5:2 eb5:2 | c5:8',
+  C='f4 f4 -:2 ab4 f4 bb4:2 | c5 bb4 ab4:2 f4 eb4 f4:2 | f4 f4 -:2 ab4 bb4 c5:2 | eb5 db5 c5 bb4 ab4 g4 f4:2',
+  E='ab4:8 | ab4:4 bb4:4 | ab4:4 f4:4 | f4:4 g4:4 | f4:8 | bb4:8 | bb4:4 g4:4 | g4:8',
+  i='F5 Db F5 Eb', a='Fm Fm Db Ab Fm Ab Eb Fm', b='Fm Ab Fm Bbm/Eb Db Eb Bbm/Eb C5', c='F5 Fm Fm Cm/F5', z='Fm Db F5 F5',
+  coin='arp kalimba 65-88 r2 | 3:4 5:2 | - | 1:3 2:5 6:1 | 7:2', gl='arp glock 77-93 r4 | - | 2:3 5:1 | - | 4:2', br='arp bowed 60-75 r12 | 0:1 | - | 0:2 | -', bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 4:1 6:0', low='arp cspic 40-58 r1 | 0:0 1:0 2:1 3:0 4:0 5:1 6:2 7:1', mid='arp aspic 55-72 r1 | 0:0 1:2 2:1 3:3 4:0 5:2 6:1 7:3', hp='arp concert 41-77 r5 | 0:0 2:2 3:3 4:4 6:5 | 0:0 1:1 3:3 4:5 6:4',
+  bre='kit sub 0:.6 1:.35 | -', k='kit war 0:.8 6:.4 ; sub 0:.5 ; mallet 3:.3 4:.35 | war 0:.8 3:.45 ; mallet 4:.35 6:.3', k2='kit war 0:1 3:.65 6:.8 ; sub 0:.8 ; tenors 1:.4 2:.5 4:.55 5:.5 7:.6 ; clack 4:.4 | war 0:1 3:.65 4:.6 6:.8 ; sub 0:.8 ; tenors 1:.4 2:.5 5:.6 7:.7 ; clack 4:.4 7:.3', f='kit war 0:1 2:.7 3:.8 5:.8 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.85 6:.9 7:1 ; sub 0:.8',
+  form='''
+  i : - / bre coin br / drone=ground:f1 dyn=.4>.55
+  A : ~monks-1 / bre coin / drone=ground:f1 dyn=.55>.7 tempo=.85
+  A : ~cello-1 / k coin hp / pad=dark dyn=.7>.85
+  B : ~maids>~viola / k hp gl / bass=bass:0,4 pad=soft dyn=.8>.95 every=4 rit=.25 hold=2
+  i : - / bre coin / dyn=.4>.45 tempo=.8
+  C : cspic-1 / k bas / dyn=.9>1.05 swell=dread
+  C : cspic-1+aspic / k2 bas / dyn=1.05>1.15 fill=f
+  A : ~men-1+~cello-1 / k2 bas low / pad=low dyn=1.1>1.2 fill=f tempo=1.12 swell=thunder
+  B : ~women+~violins / k2 bas low mid / pad=low with=E@~men-1 dyn=1.2>1.3 fill=f tempo=1.12
+  A+2 : ~men-1+~violins+~cello-1 / k2 bas low mid / pad=low+choir with=B@~women dyn=1.3>1.4 fill=f tempo=1.12 rit=.55 hold=6
+  A : ~low_rec / bre coin gl / drone=ground:f1 dyn=.4>.3 tempo=.75 rit=.4''', end='sub: tamtam: ground:f1 monks:f3,c4 kalimba:f5,c6', roll=.12)

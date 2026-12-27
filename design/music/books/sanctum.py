@@ -499,6 +499,6 @@ piece('sanctum-28', 'The Spell with No Last Page', 'she has been reading it alou
   B : ~women+~violins / k2 bas low mid / pad=low+organ with=E@~men-1 dyn=1.15>1.3 fill=f rit=.5 hold=6
   A : ~low_rec / tick hp / pad=glass tempo=.75 dyn=.4>.55
   i : - / k low or1 / dyn=.6>1.1 fill=f swell=thunder
-  A+2 : ~violins+~women-1 / k2 bas low mid run / pad=low dyn=1.15>1.25 fill=f
+  A+2 : ~violins+~women / k2 bas low mid run / pad=low dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas low mid run / pad=low+organ with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.55 hold=4
   z+2 : - / far tick / pad=glass dyn=.5>.3 tempo=.85''', end='pedal:f#2 organ:f#3,c#4,f#4,a#4 men:f#3,c#4 women:a#4,c#5 glock:f#6', roll=.03)

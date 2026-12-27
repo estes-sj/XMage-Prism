@@ -557,3 +557,27 @@ piece('galleon-27', 'She Went Round the Cape Sideways', 'the storm had her for a
   A : ~men-1+~cello-1 / k2 bas wave mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas wave mid / pad=low+choir with=E@~men-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
   z+2 : - / far gt / sea pad=hum dyn=.5>.3 tempo=.75''', end='war: sub: ground:a1 men:a3,e4 women:c5 fiddle:a4 cello:a2', roll=.03)
+
+piece('galleon-28', 'Fair Wind and a Fiddle on the Capstan', 'three weeks of flat water, and then at breakfast every sail went crack and the cook began to dance',
+  film=True, speed=.15, size=8, beat=2, key='D major', lilt=(0, .06), hall=(1.7, .9), orn=.25, sway=.02, slow=1.3, air=2.5,
+  A='d5 c#5 d5 a4 f#4 a4 d5 e5 | f#5 e5 f#5 d5 a4:2 d5 f#5 | g5 f#5 e5 d5 c#5 b4 a4 g4 | f#4 a4 d5 f#5 e5:2 a4:2 | d5 c#5 d5 a4 f#4 a4 d5 e5 | f#5 e5 f#5 d5 a4:2 a5:2 | g5 f#5 e5 d5 c#5 a4 b4 c#5 | d5:2 f#5:2 d5:4',
+  B='a5:2 f#5 a5 g5 f#5 e5 d5 | b5:2 g5 b5 a5 g5 f#5 e5 | f#5:2 d5 f#5 e5 d5 c#5 b4 | a4 b4 c#5 d5 e5:4 | a5:2 f#5 a5 g5 f#5 e5 d5 | b5:2 g5 b5 a5 g5 f#5 e5 | f#5 a5 g5 f#5 e5 c#5 a4 c#5 | d5:2 f#5:2 d5:4',
+  C='d4:4 f#4:4 | a4:6 b4:2 | g4:4 b4:4 | a4:8 | f#4:4 a4:4 | d5:6 c#5:2 | b4:4 a4:2 g4:2 | a4:8',
+  E='f#4:8 | d4:8 | d4:8 | e4:8 | a4:8 | f#4:8 | g4:4 e4:4 | e4:8',
+  i='D5 G D5 A', a='D D Em/A D/A D D G/A D', b='D G Bm A D G D/A D', c='D D G A D D G/Em A', z='D G D5 D5',
+  gt='hand gut | 0b 2s.6 3s.3 4f.8 6s.6 7s.3 | 0b 2s.6 4f.8 5s.3 6s.6', bas='arp bass 33-50 r2 | 0:0 4:1 | 0:0 3:0 4:1 6:1', cs='arp cspic 45-62 r1 | 0:0 2:1 3:0 4:2 6:1 7:0', asp='arp aspic 57-74 r1 | 0:0 1:1 2:2 3:1 4:3 5:1 6:2 7:1', pz='arp vpizz 62-81 r1 | 2:1 6:2 | 2:3 3:2 6:1',
+  one='kit tap 0:.35 4:.3 ; clap 2:.2 6:.25', k='kit frame 0:.9 4:.6 7:.35 ; clap 2:.4 6:.45 ; tap 3:.25 5:.25 ; shake 0:.15 2:.12 4:.15 6:.12 | frame 0:.9 3:.4 4:.6 ; clap 2:.4 6:.45 ; tap 5:.25 7:.3 ; shake 0:.15 2:.12 4:.15 6:.12',
+  k2='kit war 0:1 4:.7 ; frame 3:.5 7:.5 ; clap 2:.6 6:.65 ; tenors 5:.4 7:.45 ; tamb 2:.35 4:.2 6:.35 | war 0:1 3:.5 4:.7 ; clap 2:.6 6:.65 ; tenors 5:.45 6:.4 7:.6 ; tamb 2:.35 4:.2 6:.35', f='kit war 0:1 2:.7 4:.9 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.7 5:.8 6:.9 7:1 ; clap 0:.5 2:.5 4:.6 6:.7',
+  form='''
+  i : - / one / sea dyn=.5>.65
+  A : fiddle / one / sea dyn=.7>.8
+  A : fiddle+tin / gt k bas / dyn=.85>.95 fill=f
+  B : tin / gt k bas pz / dyn=.9>1
+  B : fiddle+tin / gt k bas cs / dyn=1>1.05 fill=f
+  C : ~men-1 / gt k2 bas / with=E@~cello dyn=1.05>1.1 fill=f
+  A : fiddle+recorder / gt k2 bas cs / with=C@~men-1 dyn=1.1>1.15 fill=f
+  C : ~maids / one / sea pad=soft tempo=.68 dyn=.55>.75 rit=.35 hold=3
+  A : fiddle / one / dyn=.75>.85 tempo=.9
+  B : fiddle+tin / k2 bas cs gt / dyn=1>1.1 fill=f tempo=1.05
+  A : fiddle+recorder+vspic / k2 bas cs asp gt / with=C@~men-1+~women dyn=1.15>1.25 fill=f tempo=1.1
+  B+2 : fiddle+tin+vspic / k2 bas cs asp gt / with=C@~men-1+~women pad=low dyn=1.25>1.35 fill=f tempo=1.16''', end='war: clap: gut:e2,b2,e3,g#3,b3,e4 fiddle:e5 men:e3,b3 women:g#4,b4', roll=.02)

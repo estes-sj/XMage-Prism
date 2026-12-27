@@ -471,3 +471,25 @@ piece('graveyard-27', 'The Bell-Ringer Is Late, So They Dance', 'an hour with no
   A : fiddle+vspic / cs pz bones k2 / with=H@~cello-1 tempo=1.05 dyn=.95>1.05 orn=0 fill=f
   B : ~women+~violins / cs hc bones k2 / bass=bass:0,3 with=E@~men-1 pad=low tempo=1.08 dyn=1.1>1.2 fill=f
   A+2 : fiddle+vspic+~violins / cs hc bones k2 / bass=bass:0,3 pad=low with=H@~men tempo=1.12 dyn=1.2>1.35 orn=0 fill=f rit=.3''', end='war: clack: pizz:a2 cspic:a2,e3 vspic:a4,c5,e5 toll:a4', roll=.01)
+
+piece('graveyard-28', 'Midnight, by the Bones', 'on the twelfth stroke they put on their good hats; the fiddler tunes one string flat, for old times’ sake',
+  film=True, speed=.165, size=6, beat=2, key='A harm', hall=(2., .9), orn=.15, sway=.03, slow=1.5, air=2.,
+  A='e5:2 c5:2 a4:2 | b4:2 c5:2 d5:2 | e5:2 f5:2 e5:2 | b4:6 | d5:2 b4:2 g#4:2 | a4:2 b4:2 c5:2 | b4:2 a4:2 g#4:2 | a4:4 -:2 | e5:2 c5:2 a4:2 | b4:2 c5:2 d5:2 | e5:2 g#5:2 a5:2 | f5:6 | e5:2 d5:2 c5:2 | b4:2 e5:2 g#4:2 | a4:2 b4:2 g#4:2 | a4:4 -:2',
+  B='a4 b4 c5 d5 e5 f5 | e5 d5 c5 b4 a4 c5 | b4 c5 d5 e5 f5 g#5 | a5:2 e5:2 c5:2 | d5 e5 f5 d5 a4 d5 | c5 d5 e5 c5 a4 c5 | b4 d5 c5 b4 a4 g#4 | a4:2 e5:2 a4:2',
+  C='c5:6 | b4:4 a4:2 | f4:6 | e4:6 | f4:4 a4:2 | c5:4 e5:2 | d5:4 b4:2 | c5:6 | e5:6 | d5:4 c5:2 | a4:6 | f5:6 | e5:4 c5:2 | b4:4 g#4:2 | a4:6 | a4:6',
+  i='A5 A5 E A5', a='Am E Am E E Am E Am Am E Am Dm Am E E Am', b='Am Am E Am Dm Am E Am', c='Am E Dm Am Dm Am Bdim Am Am Dm Dm Dm Am E Am Am', z='Am E A5 A5',
+  oom='arp bass 31-48 r3 | 0:0 | 0:1', pah='stab vpizz:62-74 apizz:55-66 | 2:.7 4:.6', bo='arp xylo 67-86 r1 | 2:1 3:2 4:3 | - | 1:3 2:2 4:1 | -', bl='arp toll 57-69 r9 | 0:0', cs='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:1', bas='arp bspic 28-43 r1 | 0:0 2:1 4:1 | 0:0 4:1', asp='arp aspic 55-72 r1 | 0:0 1:1 2:2 3:3 4:2 5:1',
+  tock='kit block 0:.2 ; slit 2:.12 4:.1', k='kit frame 0:.8 ; clack 2:.4 4:.35 ; block 3:.15 5:.2 | frame 0:.8 3:.3 ; clack 2:.4 4:.35', k2='kit war 0:1 ; sub 0:.5 ; clack 1:.25 2:.5 4:.45 5:.3 ; tenors 3:.4 5:.5 ; tamb 2:.3 4:.3 | war 0:1 4:.5 ; sub 0:.5 ; clack 2:.5 4:.45 ; tenors 1:.35 3:.5 5:.55 ; tamb 2:.3 4:.3', f='kit war 0:1 2:.8 4:.95 ; tenors 0:.5 1:.55 2:.65 3:.75 4:.85 5:1 ; clack 0:.5 2:.5 4:.6',
+  form='''
+  i : - / bl / wind dyn=.5>.6 tempo=.7
+  B : fiddle-1 / tock / dyn=.6>.7
+  A : fiddle / oom pah tock / dyn=.75>.85
+  A : xylo+fiddle / oom pah k / dyn=.85>.95 fill=f
+  B : vspic+xylo / k bas cs / dyn=.95>1.05 fill=f
+  C : ~men-1 / k bas cs bo / pad=low dyn=1>1.1 fill=f rit=.3 hold=3
+  C : ~maids / tock bl / wind pad=hum tempo=.7 dyn=.45>.6
+  B : fiddle+xylo / oom pah k / dyn=.8>1 fill=f swell=scrape
+  A : ~violins+fiddle / k2 bas cs pah / pad=low dyn=1.1>1.2 fill=f tempo=1.06
+  B : vspic+aspic+xylo / k2 bas cs / dyn=1.15>1.2 fill=f tempo=1.1
+  A : ~violins+fiddle / k2 bas cs asp pah / pad=low with=C@~women+~men-1 dyn=1.25>1.4 fill=f tempo=1.12 rit=.35
+  z : - / bl tock / wind dyn=.45>.25 tempo=.7''', end='toll:a3 fiddle:a4 xylo:a5 cello:a2,e3', roll=.05)
