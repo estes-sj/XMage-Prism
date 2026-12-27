@@ -3,7 +3,7 @@ import type { FxEvent } from '../../../lib/fx/diff'
 import { useStore } from '../../../state/store'
 import { useFx } from '../../../lib/fx/useFx'
 import { settled } from '../../../lib/useGrow'
-import { cardAt, stackAt } from './where'
+import { cardAt, in3d, playerAt, stackAt } from './where'
 import { lightAt } from './glow'
 
 const GLOW: Record<string, string> = { W: '#fff2c4', U: '#5aa6ff', B: '#b58bd6', R: '#ff6a3d', G: '#5fd17a', C: '#cfc8b8' }
@@ -31,7 +31,8 @@ export function manaPips(e: Extract<FxEvent, { kind: 'mana' }>, you: boolean, k:
     pip.style.cssText = `left:${from.x - size / 2}px;top:${from.y - size / 2}px;width:${size}px;height:${size}px;--g:${GLOW[p.sym] ?? GLOW.C}`
     document.body.append(pip)
     const r = slot && settled(() => slot.getBoundingClientRect())
-    const t = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : p.pooled ? null : spell
+    // the pool is folded away at the 3D table: its mana goes to the player
+    const t = r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : p.pooled ? (in3d() ? playerAt(e.playerId) : null) : spell
     const dx = t ? t.x - from.x : 0
     const dy = t ? t.y - from.y : -60
     const frames: Keyframe[] = t

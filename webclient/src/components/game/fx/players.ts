@@ -219,7 +219,9 @@ function body(g: CanvasRenderingContext2D, x: number, y: number, moon: boolean, 
 export function cmdDamageBeat(id: string, name: string, to: string, delta: number, total: number, k: number): Beat {
   const badge = () => {
     const el = document.querySelector(`[data-player-id="${CSS.escape(to)}"] .cmdr-badge[data-commander="${CSS.escape(name)}"]`)
-    return el ? spotOf(el.getBoundingClientRect()) : null
+    const r = el?.getBoundingClientRect()
+    // the badge is folded away at the 3D table
+    return r?.width ? spotOf(r) : playerAt(to)
   }
   const red = total >= 18
   const color = red ? '#ff5a3a' : '#ffb347'

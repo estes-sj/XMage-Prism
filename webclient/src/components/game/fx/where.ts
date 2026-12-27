@@ -57,6 +57,14 @@ const isPlayer = (id: string) => !!useStore.getState().game?.state?.players.some
 
 export const playerAt = (id: string): Spot | null => (in3d() ? (isPlayer(id) ? at3d(id, 1.7, 1.05) : null) : rectSpot(q(`[data-player-id="${esc(id)}"] .pp-avatar`) ?? q(`[data-player-id="${esc(id)}"]`)))
 
+/** the opponent whose picture or side of the board this point of the screen is on */
+export function opponentUnder(x: number, y: number): string | null {
+  const inside = (s: Spot | null, grow: number) => !!s && Math.abs(x - s.x) < (s.w / 2) * grow && Math.abs(y - s.y) < (s.h / 2) * grow
+  const others = (useStore.getState().game?.state?.players ?? []).filter((p) => !p.you && !p.left)
+  // the pictures stand in front of the boards behind them
+  return (others.find((p) => inside(playerAt(p.id), 1.4)) ?? others.find((p) => inside(seatAt(p.id), 1.8)))?.id ?? null
+}
+
 /** where a word about a player goes: past the edge of their panel on the flat board, above their plate on the table */
 export function besidePlayer(id: string, gap = 80): { x: number; y: number } | null {
   const d = playerAt(id)

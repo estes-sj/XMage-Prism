@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Game, Prompt } from '../../protocol/messages'
-import { isDefenderPrompt, stepAttackQueue } from './declare'
+import { useStore } from '../../state/store'
+import { useUi } from '../../lib/useUi'
+import { dragged, isDefenderPrompt, pressCard, sendAttackers, stepAttackQueue } from './declare'
 
 const game = { step: 'DECLARE_ATTACKERS', activePlayerId: 'me', myPlayerId: 'me', players: [{ id: 'me', battlefield: [] }, { id: 'them', battlefield: [{ id: 'walker', types: ['Planeswalker'] }, { id: 'bear', types: ['Creature'] }] }] } as unknown as Game
 const ask = (...targets: string[]) => ({ type: 'GAME_TARGET', event: { targets } }) as unknown as Prompt
@@ -30,5 +32,27 @@ describe('a shift-clicked pile', () => {
   })
   it('stops at any other prompt', () => {
     expect(stepAttackQueue({ ids: [t3], defender: null }, declaring([]), { type: 'GAME_ASK', event: {} } as unknown as Prompt).queue).toBeNull()
+  })
+})
+
+describe('a click or a drop while attackers are declared', () => {
+  const key = (k: Partial<{ ctrlKey: boolean; shiftKey: boolean }> = {}) => ({ ctrlKey: false, metaKey: false, shiftKey: false, ...k })
+  const answerUuid = vi.fn(async () => undefined)
+  useStore.setState({ answerUuid } as never)
+
+  it('groups with Ctrl and sends the group to whoever it is dropped on', () => {
+    for (const id of ['a', 'b']) pressCard(id, { declares: true }, key({ ctrlKey: true }))
+    expect(answerUuid).not.toHaveBeenCalled()
+    expect(dragged('b')).toEqual(['b', 'a'])
+    expect(dragged('c')).toEqual(['c'])
+    sendAttackers(dragged('b'), 'them')
+    expect(answerUuid).toHaveBeenLastCalledWith('b')
+    expect(useUi.getState()).toMatchObject({ attackPick: { attacker: 'b', defender: 'them' }, attackQueue: { ids: ['a'], defender: 'them' }, attackGroup: [] })
+  })
+  it('queues the rest of a pile with Shift, only while declaring', () => {
+    pressCard('a', { declares: true, pile: ['a', 'b', 'c'] }, key({ shiftKey: true }))
+    expect(useUi.getState().attackQueue).toEqual({ ids: ['b', 'c'], defender: null })
+    pressCard('a', { pile: ['a', 'b'] }, key({ shiftKey: true }))
+    expect(useUi.getState().attackQueue).toBeNull()
   })
 })

@@ -21,7 +21,7 @@ import { PortraitButton } from './SeatTalk'
 import { useSeatAvatar, useSeatColor } from '../../lib/seats'
 import { useSeatLook } from '../../lib/seatLook'
 import { SeatFrame } from '../SeatFrame'
-import { ATTACK_DRAG } from './declare'
+import { ATTACK_DRAG, sendAttackers } from './declare'
 import { imageCandidates } from '../../images/resolver'
 
 /** The original's picture for a zone or counter. */
@@ -169,11 +169,10 @@ export const PlayerPanel = memo(function PlayerPanel({ player, everyone, focus }
         player.you
           ? undefined
           : (e) => {
-              const [attacker, ...rest] = e.dataTransfer.getData(ATTACK_DRAG).split(',')
-              if (!attacker) return
+              const ids = e.dataTransfer.getData(ATTACK_DRAG)
+              if (!ids) return
               e.preventDefault()
-              useUi.setState({ attackPick: { attacker, defender: player.id }, attackQueue: rest.length ? { ids: rest, defender: player.id } : null, attackGroup: [] })
-              void answerUuid(attacker)
+              sendAttackers(ids.split(','), player.id)
             }
       }
     >

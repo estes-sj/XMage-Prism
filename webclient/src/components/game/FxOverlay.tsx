@@ -787,9 +787,9 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     }
     case 'counter': {
-      const el = boardEl(e.target) ?? document.querySelector<HTMLElement>(`[data-player-id="${CSS.escape(e.target)}"] [data-testid=life]`)
+      const el = boardEl(e.target)
       // a permanent on the 3D table is not in the page: float from where the table puts it
-      const spot = el ? null : cardAt(e.target)
+      const spot = el ? null : (cardAt(e.target) ?? lifeAt(e.target))
       if (!el && !spot) return true
       const r = el ? el.getBoundingClientRect() : new DOMRect(spot!.x - spot!.w / 2, spot!.y - spot!.h / 2, spot!.w, spot!.h)
       const kind = e.name.toLowerCase()
@@ -820,10 +820,9 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // life drained from others shows as it arrives
       const late = out.drained === e.playerId ? 560 * k : 0
       if (!out.busy) addBeat(lifeBeat(() => lifeAt(e.playerId), e.delta, hash(e.playerId) + e.life, late), k)
-      if (!el) return true
-      if (!out.busy) jolt(el, e.delta, late, k)
-      const r = el.getBoundingClientRect()
-      out.floats.push({ key: key(), x: r.left + r.width / 2, y: r.top, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: late })
+      if (el && !out.busy) jolt(el, e.delta, late, k)
+      const at = lifeAt(e.playerId)
+      if (at) out.floats.push({ key: key(), x: at.x, y: at.y - at.h / 2, text: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`, tone: e.delta > 0 ? 'gain' : 'loss', ms: 1200 * k, delay: late })
       return true
     }
     case 'mana': {
@@ -837,15 +836,14 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       return true
     case 'draw': {
       // yours fly from the library to their place in the hand, an opponent's only flick from library to hand count
-      const library = zoneEl(e.playerId, 'library')
+      const library = zoneAt(e.playerId, 'library')
       if (!library) return true
+      const start: Box = { cx: library.x, cy: library.y, w: library.w, h: library.h, rot: 0 }
       if (out.wheel) {
         // the wheel brings them: they show as it stops
         for (const id of e.ids) document.querySelector(`.hand [data-card-id="${CSS.escape(id)}"]`)?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration: 2000 * k })
         return true
       }
-      // on the 3D table the cards leave the pile on the table
-      const pile = out.flat ? null : zoneAt(e.playerId, 'library')
       // a searched card: the word once, on a path that does not wait for the hand
       const searched = () => e.tutor && addBeat(riffleBeat(e.playerId, () => zoneAt(e.playerId, 'library')), k)
       const found = e.tutor ? FOUND_S * 1000 * k : 0
@@ -856,23 +854,23 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
       // hidden, or a busy moment: card backs and the count, so the draw is never lost
       if (!e.ids.length || missing || out.busy) {
         searched()
-        const hand = zoneEl(e.playerId, 'hand')
+        const hand = zoneAt(e.playerId, 'hand')
         if (hand) {
-          const from = rectBox(library.getBoundingClientRect())
-          const to = rectBox(hand.getBoundingClientRect())
-          out.floats.push(...floatOn(key(), hand, `+${e.ids.length || e.count}`, k).map((f) => ({ ...f, delay: found })))
+          const from = start
+          const to: Box = { cx: hand.x, cy: hand.y, w: hand.w, h: hand.h, rot: 0 }
+          out.floats.push({ key: key(), x: hand.x, y: hand.y - hand.h / 2, text: `+${e.ids.length || e.count}`, tone: 'note', ms: 900 * k, delay: found })
           // a back for each card, up to five
           const backs = out.busy ? 1 : Math.min(5, e.ids.length || e.count)
           for (let i = 0; i < backs; i++)
-            out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), { ...at({ ...from, cy: from.cy - 26, w: 34, rot: -6 }, 30), offset: 0.4 }, at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 440 * k, 'ease-in-out', null), delay: found + i * 130 * k, late: found + i > 0, land: hand, sleeve: sleeveUrl(lookOfId(e.playerId).sleeve) })
+            out.flights.push({ ...flight(key(), null, 30, 42, [at({ ...from, w: 30, rot: 0 }, 30), { ...at({ ...from, cy: from.cy - 26, w: 34, rot: -6 }, 30), offset: 0.4 }, at({ ...to, w: 18, rot: 12 }, 30, 0.4)], 440 * k, 'ease-in-out', null), delay: found + i * 130 * k, late: found + i > 0, land: zoneEl(e.playerId, 'hand') ?? undefined, sleeve: sleeveUrl(lookOfId(e.playerId).sleeve) })
         }
         return true
       }
       searched()
-      const from = pile ? ({ cx: pile.x, cy: pile.y, w: pile.w, h: pile.h, rot: 0 } as Box) : rectBox(library.getBoundingClientRect())
+      const from = { ...start }
       if (e.tutor) {
         // it comes out of the pile where that is held, and shows its face a moment
-        const held = riffleAt(pile ?? spotOf(library.getBoundingClientRect()))
+        const held = riffleAt(library)
         Object.assign(from, { cx: held.x, cy: held.y, w: held.w, h: held.h })
         // not in the hand before it is found (it can be clicked all the same)
         for (const { el } of cards) el?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: found })
@@ -940,13 +938,13 @@ function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () 
         const held = useFx.getState().held[hit.target]
         if (held !== undefined) {
           const life = findLife(game, hit.target)
-          const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
+          const at = lifeAt(hit.target)
           // the last attacker on a player shows the whole loss
           const last = e.hits.findLastIndex((h) => h.target === hit.target) === i
           if (last) {
             setTimeout(() => useFx.getState().release(hit.target), impact)
-            if (lifeBox && life !== null && life !== held)
-              out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+            if (at && life !== null && life !== held)
+              out.floats.push({ key: key(), x: at.x, y: at.y - at.h / 2, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
           }
         }
       })
@@ -998,9 +996,9 @@ function strike3d(e: Extract<FxEvent, { kind: 'strike' }>, k: number, out: Playe
     if (e.hits.findLastIndex((h) => h.target === hit.target) !== i) return
     setTimeout(() => useFx.getState().release(hit.target), impact)
     const life = findLife(game, hit.target)
-    const lifeBox = lifeEl(hit.target)?.getBoundingClientRect()
-    if (lifeBox && life !== null && life !== held)
-      out.floats.push({ key: key(), x: lifeBox.left + lifeBox.width / 2, y: lifeBox.top, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
+    const at = lifeAt(hit.target)
+    if (at && life !== null && life !== held)
+      out.floats.push({ key: key(), x: at.x, y: at.y - at.h / 2, text: `${life > held ? '+' : '−'}${Math.abs(life - held)}`, tone: life > held ? 'gain' : 'loss', ms: 1200 * k, delay: impact })
   })
   setTimeout(() => useFx.getState().release(), e.hits.length * gap + lunge)
   return true
@@ -1021,11 +1019,6 @@ function dying(key: number, card: Card, from: Box, to: Box, k: number, wait: num
     { ...at(gone, w, 0), boxShadow: none },
   ]
   return flight(key, card, w, (w * 7) / 5, frames, ms, 'cubic-bezier(.4,0,.2,1)', null)
-}
-
-const floatOn = (key: number, el: Element, text: string, k: number): Float[] => {
-  const r = el.getBoundingClientRect()
-  return [{ key, x: r.left + r.width / 2, y: r.top, text, tone: 'note', ms: 900 * k, delay: 0 }]
 }
 
 /** a player's zone: your pile at the bottom of the table when it is there, else the chip on their panel */
@@ -1074,10 +1067,9 @@ function centre(): Box {
 }
 
 function panelBox(playerId: string): Box | null {
-  const el = panelEl(playerId)
-  if (!el) return null
-  const r = el.getBoundingClientRect()
-  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: 60, h: 84, rot: 0 }
+  const r = panelEl(playerId)?.getBoundingClientRect()
+  const at = r?.width ? spotOf(r) : playerAt(playerId)
+  return at && { cx: at.x, cy: at.y, w: 60, h: 84, rot: 0 }
 }
 
 /** a player's life total, or their plate on the 3D table */
