@@ -23,6 +23,10 @@ describe('changelog', () => {
     expect(CHANGES[0].version).toBe(pkg.version)
   })
 
+  it('sums up every version from 0.10.0 on', () => {
+    for (const v of CHANGES) if (newer(v.version, '0.10.0') >= 0) expect(v.summary?.length, v.version).toBeGreaterThan(0)
+  })
+
   it('marks every change as a bug fix or a new feature', () => {
     for (const v of CHANGES) for (const c of v.items) expect(['fix', 'feature'], c.text).toContain(c.kind)
   })
