@@ -529,5 +529,5 @@ piece('winterhold-29', 'Beacon to Beacon, All Night Long', 'a spark on the far r
   i : - / k bas low / dyn=.6>1.05 fill=f swell=thunder
   C : fiddle+vspic / k2 bas low mid / dyn=1.05>1.15 fill=f
   A : ~men-1+~cello-1 / k2 bas low mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
-  B+2 : ~women+~violins / k2 bas low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
-  z+2 : - / far / wind dyn=.55>.35 tempo=.85''', end='war: sub: ground:b1 men:b3,f#4 women:b4,d5 cello:b2 fiddle:b4', roll=.02)
+  B+2 : ~women+~violins / k2 bas low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45
+  z+2 : - / far zi / wind drone=ground:b1 pad=hum dyn=.6>.35 tempo=.85''', end='war: sub: ground:b1 men:b3,f#4 women:b4,d5 cello:b2 fiddle:b4', roll=.02)

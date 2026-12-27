@@ -69,7 +69,7 @@ export const SONGS: Record<string, Tune[]> = {
   lavahall: [
     { file: '/music/lavahall-27.mp3', title: 'Nine Hundred Steps, All of Them Down', eighth: 0.2482, bars: 74, size: 8 },
     { file: '/music/lavahall-26.mp3', title: 'What the Mountain Counts In', eighth: 0.2719, bars: 82, size: 6 },
-    { file: '/music/lavahall-3.mp3', title: 'Sparks Go Up', eighth: 0.28, bars: 79, size: 6 },
+    { file: '/music/lavahall-28.mp3', title: 'The Mountain Clears Its Throat', eighth: 0.1653, bars: 74, size: 12 },
     { file: '/music/lavahall-4.mp3', title: 'The Salamander’s Wedding', eighth: 0.168, bars: 98, size: 8 },
     { file: '/music/lavahall-5.mp3', title: 'Basalt', eighth: 0.44, bars: 58, size: 6 },
     { file: '/music/lavahall-6.mp3', title: 'Hammers of the Under-Smiths', eighth: 0.2, bars: 102, size: 8 },
@@ -168,7 +168,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/foundry-18.mp3', title: 'The Clerk Counts the Bolts Again', eighth: 0.203, bars: 86, size: 7 },
     { file: '/music/foundry-19.mp3', title: 'Copper Remembers the Mountain', eighth: 0.37, bars: 62, size: 6 },
     { file: '/music/foundry-20.mp3', title: 'Overtime Boogie', eighth: 0.17, bars: 94, size: 8 },
-    { file: '/music/foundry-21.mp3', title: 'The Bellows Take a Breath', eighth: 0.29, bars: 78, size: 6 },
+    { file: '/music/foundry-28.mp3', title: 'The Night Shift Does Not Clock Out', eighth: 0.181, bars: 86, size: 7 },
     { file: '/music/foundry-22.mp3', title: 'A Kettle among Cauldrons', eighth: 0.175, bars: 94, size: 8 },
     { file: '/music/foundry-23.mp3', title: 'Union Meeting of the Hammers', eighth: 0.18, bars: 78, size: 10 },
     { file: '/music/foundry-24.mp3', title: 'Molten, Poured, Forgiven', eighth: 0.33, bars: 62, size: 8 },
@@ -283,7 +283,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/library-25.mp3', title: 'Everything Filed under Q', eighth: 0.188, bars: 94, size: 7 },
   ],
   sunken: [
-    { file: '/music/sunken-1.mp3', title: 'The Bell Below the Tide', eighth: 0.375, bars: 57, size: 8 },
+    { file: '/music/sunken-28.mp3', title: 'Tide-Bells of the Lower City', eighth: 0.2459, bars: 82, size: 6 },
     { file: '/music/sunken-26.mp3', title: 'The Statue Breathes Once a Day', eighth: 0.2831, bars: 55, size: 10 },
     { file: '/music/sunken-27.mp3', title: 'What the Leviathan Hums', eighth: 0.2965, bars: 66, size: 8 },
     { file: '/music/sunken-4.mp3', title: 'The Market Under the Water', eighth: 0.232, bars: 86, size: 8 },
@@ -364,7 +364,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/blackspire-25.mp3', title: 'The Lullaby the Dragon Skull Hums', eighth: 0.3, bars: 78, size: 8 },
   ],
   winterhold: [
-    { file: '/music/winterhold-1.mp3', title: 'The Long Table', eighth: 0.365, bars: 56, size: 8 },
+    { file: '/music/winterhold-29.mp3', title: 'Beacon to Beacon, All Night Long', eighth: 0.1802, bars: 74, size: 12 },
     { file: '/music/winterhold-27.mp3', title: 'An Oath over the Long Fire', eighth: 0.2353, bars: 82, size: 8 },
     { file: '/music/winterhold-26.mp3', title: 'The Sword on the Empty Throne', eighth: 0.3204, bars: 70, size: 8 },
     { file: '/music/winterhold-4.mp3', title: 'Boots Before the Fire', eighth: 0.19, bars: 86, size: 8 },
@@ -391,7 +391,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/winterhold-25.mp3', title: 'The Hearth Goes Down to One Red Eye', eighth: 0.37, bars: 62, size: 8 },
   ],
   sanctum: [
-    { file: '/music/sanctum-1.mp3', title: 'The Orrery', eighth: 0.33, bars: 74, size: 6 },
+    { file: '/music/sanctum-28.mp3', title: 'The Spell with No Last Page', eighth: 0.1935, bars: 86, size: 8 },
     { file: '/music/sanctum-26.mp3', title: 'A Candle for Every Name', eighth: 0.238, bars: 78, size: 8 },
     { file: '/music/sanctum-27.mp3', title: 'The Orrery Runs Ahead of the Sky', eighth: 0.2403, bars: 82, size: 6 },
     { file: '/music/sanctum-4.mp3', title: 'The Homunculus Learns Scales', eighth: 0.2, bars: 98, size: 8 },
