@@ -511,3 +511,30 @@ piece('desert-28', 'The Well That Remembers Rain', 'lean over it after dark and 
   B : ~cello-1 / hp far / pad=hum tempo=.85 dyn=.55>.75 with=E@~maids rit=.2
   B+2 : ~women+~violins / k2 bas low hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f rit=.45 hold=3
   z+2 : - / dr far / wind pad=hum dyn=.45>.25 tempo=.8''', end='gut:b2,f#3,b3,d4,f#4 maids:b4 ground:b1', roll=.16)
+
+piece('desert-29', 'The Night Market Closes When the Moon Does', 'saffron, brass lamps, a parrot that insults in six languages; by midnight nobody is selling and everybody is dancing',
+  film=True, speed=.17, size=8, beat=2, key='D hijaz', lilt=(0, .04), hall=(1.8, .85), orn=.35, sway=.015, slow=1.4, air=2.5,
+  A='d5:2 eb5 d5 c5:2 bb4 a4 | bb4:2 c5 bb4 a4:2 g4 f#4 | g4 a4 bb4 a4 g4 f#4 eb4 f#4 | a4:6 -:2 | d5:2 eb5 d5 f#5:2 eb5 d5 | c5:2 d5 c5 bb4:2 a4 g4 | f#4 g4 a4 bb4 a4 g4 f#4 eb4 | d4:6 -:2',
+  B='g5:3 f#5 eb5:2 d5:2 | c5:3 d5 eb5:4 | d5:3 c5 bb4:2 a4:2 | bb4:2 a4:2 g4:4 | g5:3 f#5 eb5:2 d5:2 | c5:3 d5 eb5:2 f#5:2 | g5 f#5 eb5 d5 c5 bb4 a4 g4 | a4:6 -:2',
+  C='d4 d4 -:2 f#4 g4 a4:2 | bb4 a4 g4 f#4 g4:2 -:2 | d4 d4 -:2 f#4 g4 a4:2 | c5 bb4 a4 g4 a4:2 -:2',
+  E='bb4:8 | g4:8 | f#4:8 | g4:8 | bb4:8 | g4:4 eb4:4 | g4:4 eb4:4 | f#4:8',
+  i='D5 D5 Eb D5', a='D Gm Gm/Eb D D Cm/Gm D/Eb D', b='Gm Cm D Gm Gm Cm Gm/Cm D', c='D Gm D Cm/D', z='D Eb D5 D5',
+  gu='arp gut 45-69 r2 | 0:0 1:2 3:3 4:1 6:2 7:3 | 0:0 1:1 3:2 4:0 5:3 6:2', bas='arp bass 31-50 r2 | 0:0 1:0 4:0 6:1 | 0:0 3:1 4:0 6:0', sp='arp bspic 28-43 r1 | 0:0 1:0 4:0 6:1', cs='arp cspic 45-62 r1 | 0:0 1:1 2:0 3:2 4:0 5:1 6:2 7:0', asp='arp aspic 57-74 r1 | 0:0 1:1 2:2 3:3 4:2 5:3 6:1 7:2',
+  one='kit frame 0:.5 4:.45 ; rim 1:.25 3:.25 6:.3', k='kit frame 0:.9 4:.7 ; rim 1:.4 3:.4 6:.45 ; tap 2:.2 5:.2 7:.25 ; shake 0:.15 2:.12 4:.15 6:.12 | frame 0:.9 4:.7 ; rim 1:.4 3:.4 6:.45 7:.35 ; tap 2:.2 5:.25 ; tamb 6:.25',
+  k2='kit war 0:1 4:.8 ; frame 1:.5 3:.5 6:.55 ; rim 1:.4 3:.4 6:.5 7:.35 ; clap 2:.3 6:.5 ; tamb 0:.25 2:.2 4:.25 6:.35 | war 0:1 3:.45 4:.8 ; frame 1:.5 6:.55 ; tenors 5:.45 7:.55 ; rim 1:.4 3:.4 6:.5 ; clap 2:.3 6:.5 ; tamb 0:.25 2:.2 4:.25 6:.35',
+  solo='kit frame 0:.9 4:.7 ; rim 1:.4 2:.25 3:.45 5:.3 6:.5 7:.35 | frame 0:.8 3:.5 4:.7 6:.5 ; rim 1:.45 2:.35 5:.45 7:.5 ; clap 6:.4 | tenors 0:.6 3:.5 4:.6 ; rim 1:.4 2:.4 5:.4 6:.5 7:.5 ; frame 0:.8 6:.6 | war 0:1 3:.8 6:.9 ; frame 1:.6 2:.6 4:.7 5:.7 7:.9 ; clap 0:.5 3:.5 6:.6',
+  f='kit war 0:1 3:.8 6:1 ; frame 0:.6 1:.6 2:.7 3:.7 4:.8 5:.8 6:.9 7:1 ; clap 3:.5 6:.6',
+  form='''
+  i : - / one gu / drone=ground:d2 dyn=.5>.65
+  A : lead / one gu / drone=ground:d2 dyn=.7>.8
+  A : lead+fiddle / k bas gu / dyn=.85>.95 fill=f
+  B : ~viola+tin / k bas gu / dyn=.9>1 fill=f
+  C : chant-1 / k bas / dyn=.95>1
+  C : chant-1+shout / k2 bas cs / dyn=1.05>1.1 fill=f
+  A : fiddle+tin / k2 bas cs gu / dyn=1.1>1.15 fill=f rit=.3 hold=4
+  B : ~low_rec / gu / drone=ground:g1 wind tempo=.68 dyn=.45>.6
+  i : - / solo / dyn=.65>1.1
+  A : lead+fiddle / k2 sp cs gu / dyn=1.05>1.15 fill=f tempo=1.05
+  B : ~women+~violins / k2 sp cs asp gu / pad=low with=E@~men-1 dyn=1.15>1.25 fill=f tempo=1.05
+  A+2 : ~violins+fiddle+lead / k2 sp cs asp gu / pad=low with=C@chant-1 dyn=1.25>1.35 fill=f tempo=1.12
+  z+2 : - / one gu / drone=ground:e2 wind dyn=.5>.3 tempo=.85''', end='war: clap: gut:e2,b2,e3,g#3,b3,e4 lead:e5 men:e3,b3', roll=.03)

@@ -531,3 +531,24 @@ piece('winterhold-29', 'Beacon to Beacon, All Night Long', 'a spark on the far r
   A : ~men-1+~cello-1 / k2 bas low mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45
   z+2 : - / far zi / wind drone=ground:b1 pad=hum dyn=.6>.35 tempo=.85''', end='war: sub: ground:b1 men:b3,f#4 women:b4,d5 cello:b2 fiddle:b4', roll=.02)
+
+piece('winterhold-30', 'Last One Awake Banks the Fire', 'boots in a row, dogs in a heap, snow at the shutters; somebody plays the old one, very low, so as not to wake a single snore',
+  film=True, speed=.27, size=6, beat=3, key='D dorian', hall=(2.4, .95), orn=.3, sway=.05, slow=1.8, air=1.,
+  A='a4:2 d5 c5:2 a4 | g4:2 a4 f4:3 | e4:2 g4 c5:2 b4 | a4:6 | a4:2 d5 e5:2 f5 | e5:2 c5 d5:3 | c5:2 a4 g4:2 e4 | d4:6',
+  B='f5:3 e5:2 d5 | c5:3 a4:3 | b4:2 c5 d5:2 b4 | a4:6 | f5:3 g5:2 f5 | e5:2 c5 a4:3 | b4:2 a4 g4:2 e4 | d4:6',
+  E='a4:6 | f4:3 e4:3 | g4:6 | e4:6 | a4:6 | g4:3 f4:3 | d4:3 e4:3 | f4:6',
+  i='Dm C G Dm', a='Dm F C Am Dm C/Dm F/C Dm', b='Dm F G Am Dm C/Am G/C Dm', z='Dm C D5 D5',
+  gt='arp gut 45-67 r5 | 0:0 1:2 2:3 3:1 4:3 5:2 | 0:0 1:1 2:2 3:3 4:2 5:1', hp='arp harp 43-76 r6 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 2:2 3:3 5:4', ce='arp cello 38-55 r5 | 0:0 3:1', zi='arp zither 60-79 r5 | - | 2:3 4:2 | - | 1:2 5:4',
+  one='kit tap 0:.16 3:.1', k='kit frame 0:.5 3:.3 ; tap 2:.15 5:.18', k2='kit frame 0:.75 3:.5 ; sub 0:.4 ; tap 1:.18 2:.22 4:.18 5:.25',
+  form='''
+  i : - / gt / dyn=.45>.55
+  A : ~low_rec / gt / dyn=.6>.7
+  A : fiddle-1 / gt ce / dyn=.7>.8 rit=.2
+  B : ~viola / gt hp ce one / dyn=.75>.9
+  A : fiddle-1+~low_rec / hp gt k / bass with=E@~viola-1 dyn=.85>.95
+  B : ~maids / hp k / bass pad=soft with=E@~monks-1 dyn=.9>1.05 rit=.35 hold=3
+  A : tenor / gt / dyn=.6>.7 tempo=.92
+  B : ~cello-1+~maids / hp gt k2 / bass pad=soft with=E@~monks-1 dyn=1>1.15
+  A : ~violins-1+fiddle-1 / hp gt k2 / bass pad=soft with=E@~monks-1 dyn=1.1>.95 rit=.35 hold=3
+  B : ~low_rec / gt zi / dyn=.6>.5 tempo=.9
+  A : fiddle-1 / gt / dyn=.5>.35 tempo=.85 rit=.5''', end='gut:d2,a2,d3,f3,a3 maids:a4 cello:d2', roll=.18)

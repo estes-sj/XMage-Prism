@@ -487,3 +487,24 @@ piece('skytemple-28', 'The Bell below the Clouds', 'it fell a hundred years ago 
   A+2 : ~women+~violins / k2 low mid run / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.3 fill=f tempo=1.12
   B+2 : ~women+~violins / k2 low mid run / pad=low+choir with=E@~men-1+~cello-1 dyn=1.3>1.4 fill=f tempo=1.12 rit=.55 hold=5
   z+2 : - / bl ch wat / wind pad=hum dyn=.45>.25 tempo=.9''', end='toll:a3 concert:a2,e3,a3,c#4,e4,b4 maids:e5 monks:a3', roll=.15)
+
+piece('skytemple-29', 'The Tea Is Poured for the Wind First', 'then for the mountain, then for the guests; nobody speaks until the steam has finished what it was saying',
+  film=True, speed=.28, size=8, beat=2, key='A dorian', hall=(3.2, 1.), orn=.35, sway=.06, slow=1.8, air=1.5,
+  A='e5:3 d5 b4:4 | a4:2 b4:2 d5:4 | e5:3 g5 e5:2 d5:2 | b4:8 | a4:3 b4 d5:2 e5:2 | g5:4 e5:4 | d5:2 b4:2 a4:2 g4:2 | a4:8',
+  B='g4:4 a4:4 | b4:6 d5:2 | e5:4 d5:4 | b4:4 a4:4 | c5:4 e5:4 | d5:6 b4:2 | a4:4 b4:4 | e4:8',
+  E='c5:8 | f#4:8 | g4:8 | d4:8 | c5:8 | b4:8 | g4:4 d4:4 | c5:8',
+  F='e4:8 | g4:8 | g4:8 | f#4:8 | g4:8 | a4:8 | e4:8 | b3:8',
+  i='Am Em Am G', a='Am D Em G Am G G/D Am', b='C Em C D C D Am Em', z='Am G Am A5',
+  zi='arp zither 57-81 r6 | 0:0 1:2 3:3 4:4 6:5 | 0:0 2:2 3:4 5:3', ps='arp concert 45-81 r7 | 0:0 1:2 2:3 3:5 4:6 | 0:0 2:3 4:5 6:4', dr='arp kalimba 69-88 r5 | 5:2 | 3:4 | - | 1:3 6:2', bl='arp toll 57-69 r9 | 0:0 | - | - | -', bas='arp bass 31-48 r6 | 0:0 4:1 | 0:0',
+  far='kit block 0:.1 | -', k='kit sub 0:.35 ; tap 2:.12 4:.18 7:.1 | tap 0:.2 3:.12 6:.15',
+  form='''
+  i : - / bl dr zi / wind drone=viola:a3 dyn=.4>.5
+  A : ~low_rec / dr zi / wind dyn=.55>.65
+  A : zither / dr bl / pad=hum dyn=.65>.75 rit=.2
+  B : ~viola / zi ps / bass=bass:0 dyn=.7>.85
+  A : ~low_rec+zither / ps k / pad=soft with=E@~viola dyn=.8>.95 rit=.25 hold=2
+  B : ~maids / ps dr k bas / pad=soft with=F@~monks dyn=.85>1.05
+  A : ~cello-1 / zi bl / wind dyn=.6>.7 tempo=.92
+  B : ~violins-1+~maids / ps zi k bas / pad=soft with=F@~cello dyn=.95>1.15 swell=scrape
+  A : ~low_rec+~violins / ps zi k bas / pad=soft with=E@~maids dyn=1.1>.9 rit=.4 hold=4
+  A : zither / bl dr / wind drone=viola:a3 dyn=.5>.35 tempo=.88 rit=.5''', end='toll:a3 zither:a3,e4,a4,b4,e5 maids:e5', roll=.2)

@@ -497,3 +497,25 @@ piece('foundry-28', 'The Night Shift Does Not Clock Out', 'their names are still
   A : ~men-1+~cello-1 / k2 bas mill mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas mill mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
   z+2 : - / far cog / drone=ground:d2 dyn=.55>.3 tempo=.85''', end='anvil: war: sub: ground:d2 men:d3,a3 women:f4,a4 cello:d2', roll=.02)
+
+piece('foundry-29', 'Song for the Long Pour', 'one voice at the ladle, thirty at the ropes; nobody wrote it down, because everybody who needs it has their hands full',
+  film=True, speed=.23, size=8, beat=2, key='D dorian', lilt=(0, .08), hall=(2.8, .95), orn=0, sway=.03, slow=1.7, air=1.5,
+  A='d4:3 f4 g4:2 a4:2 | c5:3 a4 g4:4 | a4:3 g4 f4:2 g4:2 | d4:6 -:2 | d4:3 f4 g4:2 a4:2 | c5:3 d5 c5:2 a4:2 | g4:2 a4:2 f4:2 e4:2 | d4:6 -:2',
+  B='-:4 a4 a4 g4:2 | -:4 c5 b4 g4:2 | -:4 a4 a4 g4:2 | -:4 f4 e4 d4:2 | -:4 a4 a4 c5:2 | -:4 d5 c5 a4:2 | -:4 g4 a4 f4:2 | -:4 e4 e4 d4:2',
+  C='f5:6 e5:2 | d5:4 c5:4 | b4:4 d5:4 | a4:8 | f5:6 g5:2 | e5:4 c5:4 | d5:4 b4:4 | a4:8',
+  E='a4:8 | f4:4 g4:4 | g4:8 | e4:8 | a4:8 | g4:8 | g4:8 | f4:4 e4:4',
+  i='D5 D5 C D5', a='Dm F/C F/G Dm Dm F/C G/Am Dm', c='F Dm/C G Am F C G F/Am', z='Dm G D5 D5',
+  bas='arp bass 28-45 r4 | 0:0 4:1 | 0:0 3:0 4:1', sp='arp bspic 28-43 r1 | 0:0 2:0 4:1 6:0', low='arp cspic 40-58 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', cog='arp marimba 50-69 r2 | 0:0 3:1 6:2 | 0:0 3:2 5:1 6:3', hp='arp concert 41-77 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3',
+  far='kit sub 0:.5 ; anvil 4:.16 | sub 0:.5 ; slit 6:.2', k='kit war 0:.8 ; clap 2:.35 6:.4 ; anvil 4:.22 ; clack 3:.25 7:.25 | war 0:.8 3:.4 ; clap 2:.35 6:.4 ; anvil 4:.22 ; clack 7:.3',
+  k2='kit war 0:1 4:.8 ; sub 0:.75 ; tenors 3:.45 5:.4 7:.55 ; clap 2:.45 6:.5 ; anvil 4:.28 | war 0:1 3:.5 4:.8 ; sub 0:.75 ; tenors 5:.45 6:.5 7:.6 ; clap 2:.45 6:.5 ; anvil 4:.28 ; clack 1:.3 3:.3', f='kit war 0:1 2:.6 4:.9 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.85 6:.9 7:1 ; brake 4:.3 6:.35 ; sub 0:.7',
+  form='''
+  i : - / far / drone=ground:d2 dyn=.4>.55
+  A : ~men-1 / far / drone=ground:d2 dyn=.6>.75
+  A : ~men-1 / k / drone=ground:d2 with=B@chant-1 dyn=.75>.9 fill=f
+  A : ~cello-1 / k bas cog / with=B@chant-1 dyn=.9>1 fill=f
+  C : ~women / k bas cog / pad=low with=E@~men-1 dyn=.95>1.1 fill=f rit=.35 hold=4
+  A : ~maids / cog far / pad=hum tempo=.85 dyn=.5>.65
+  A : ~men-1+~cello-1 / k2 sp low / with=B@shout+chant-1 dyn=1.05>1.15 fill=f tempo=1.08 swell=thunder
+  C : ~women+~violins / k2 sp low hp / pad=low with=E@~men-1+~cello-1 dyn=1.15>1.25 fill=f tempo=1.08
+  A+2 : ~men-1+~violins+~cello-1 / k2 sp low / pad=low+choir with=B@shout+chant-1 dyn=1.25>1.4 fill=f tempo=1.1 rit=.5 hold=5
+  A : ~monks-1 / far / drone=ground:d2 dyn=.5>.35 tempo=.85 rit=.4''', end='anvil: sub: ground:d2 monks:d3,a3 maids:f4', roll=.1)
