@@ -1,28 +1,28 @@
 diff --git a/Mage.Server/src/main/java/mage/server/game/GameController.java b/Mage.Server/src/main/java/mage/server/game/GameController.java
-index 69ab32f..b0271ab 100644
+index abe9716f..be20c239 100644
 --- a/Mage.Server/src/main/java/mage/server/game/GameController.java
 +++ b/Mage.Server/src/main/java/mage/server/game/GameController.java
-@@ -502,7 +502,18 @@ public class GameController implements GameCallback {
+@@ -510,7 +510,18 @@ public class GameController implements GameCallback {
+             return false;
          }
-         managerFactory.userManager().getUser(userId).ifPresent(user -> {
-             GameSessionWatcher gameWatcher = new GameSessionWatcher(managerFactory.userManager(), userId, game, false);
--            gameWatcher.startWithGameView(this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID));
-+            // fork fix: the default view was built when the game started, so a watcher who came later saw turn 1 and an
-+            // empty board until the next update. Build the view now, as sendFreshGameViews does, and fall back to the
-+            // default one if the game thread changed the state under us
-+            GameView now;
-+            try {
-+                // else the clocks are those of the last update, minutes ago when someone thinks for long
-+                updatePriorityTimers();
-+                now = GameSessionWatcher.generateDefaultGameViewForWatcher(game);
-+            } catch (RuntimeException e) {
-+                now = this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID);
-+            }
-+            gameWatcher.startWithGameView(now);
-             final Lock w = gameWatchersLock.writeLock();
-             w.lock();
-             try {
-@@ -559,6 +570,8 @@ public class GameController implements GameCallback {
+         GameSessionWatcher gameWatcher = new GameSessionWatcher(managerFactory.userManager(), userId, game, false);
+-        gameWatcher.startWithGameView(this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID));
++        // fork fix: the default view was built when the game started, so a watcher who came later saw turn 1 and an
++        // empty board until the next update. Build the view now, as sendFreshGameViews does, and fall back to the
++        // default one if the game thread changed the state under us
++        GameView now;
++        try {
++            // else the clocks are those of the last update, minutes ago when someone thinks for long
++            updatePriorityTimers();
++            now = GameSessionWatcher.generateDefaultGameViewForWatcher(game);
++        } catch (RuntimeException e) {
++            now = this.defaultGameViews.get(WATCHER_SESSION_FAKE_PLAYER_ID);
++        }
++        gameWatcher.startWithGameView(now);
+         final Lock w = gameWatchersLock.writeLock();
+         w.lock();
+         try {
+@@ -566,6 +577,8 @@ public class GameController implements GameCallback {
          switch (playerAction) {
              case UNDO:
                  game.undo(getPlayerId(userId));
@@ -31,7 +31,7 @@ index 69ab32f..b0271ab 100644
                  break;
              case ROLLBACK_TURNS: // basic request of a player to rollback
                  if (data instanceof Integer) {
-@@ -859,6 +872,13 @@ public class GameController implements GameCallback {
+@@ -866,6 +879,13 @@ public class GameController implements GameCallback {
          }
      }
  
@@ -45,7 +45,7 @@ index 69ab32f..b0271ab 100644
      private synchronized void updateGame() {
          updatePriorityTimers();
          for (final GameSessionPlayer gameSession : getGameSessions()) {
-@@ -1054,7 +1074,27 @@ public class GameController implements GameCallback {
+@@ -1061,7 +1081,27 @@ public class GameController implements GameCallback {
      }
  
      public boolean saveGame() {

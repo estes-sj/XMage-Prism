@@ -12,7 +12,7 @@ Keep the real name and set code when sharing decks.
 
 ## Active implementations
 
-Prism implements **186 cards**.
+Prism implements **181 cards**.
 
 The **Engine patch** column links the patches in `patches/` that a card needs beyond its own source, each with a few words on what it is for. Most cards need none (—). A card that lists one only works with those engine changes applied, so keep them when updating upstream.
 
@@ -29,7 +29,7 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Null Summoner](https://scryfall.com/card/fra/142/null-summoner) | FRA 142 | Creature — Human Warlock | — |
 | [Loot, the Anomaly](https://scryfall.com/card/fra/232/loot-the-anomaly) | FRA 232 | Legendary Creature — Beast Horror | [`AssignsCombatDamageAsThoughPowerPositiveAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/AssignsCombatDamageAsThoughPowerPositiveAbility.patch) negative power marker<br>[`CombatGroup.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CombatGroup.patch) damage despite negative power |
 
-### Star Trek (TRK): 51 cards
+### Star Trek (TRK): 48 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -48,14 +48,12 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Lt. Cmdr. Geordi La Forge](https://scryfall.com/card/trk/70) | TRK 70 | Legendary Creature — Human Artificer | — |
 | [Marooned](https://scryfall.com/card/trk/72) | TRK 72 | Enchantment — Aura | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
 | [Nyota Uhura, Communications](https://scryfall.com/card/trk/75) | TRK 75 | Legendary Creature — Human Officer | — |
-| [Rules of Acquisition](https://scryfall.com/card/trk/78) | TRK 78 | Sorcery | — |
 | [Scotty, Miracle Worker](https://scryfall.com/card/trk/79) | TRK 79 | Legendary Creature — Human Artificer | [`BeamMeUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/BeamMeUpAbility.patch) filtered beam me up<br>[`CantBeBeamedUpAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CantBeBeamedUpAbility.patch) can't be beamed up |
 | [Those Old Scientists](https://scryfall.com/card/trk/86) | TRK 86 | Enchantment — Saga | — |
 | [Vulcan Mind-Meld](https://scryfall.com/card/trk/88) | TRK 88 | Sorcery | — |
 | [Zefram Cochrane, Warp Pioneer](https://scryfall.com/card/trk/90) | TRK 90 | Legendary Creature — Human Pilot | — |
 | [Blastoneuron](https://scryfall.com/card/trk/96) | TRK 96 | Creature — Jellyfish Leech | — |
 | [Kai Winn, Faithless Leader](https://scryfall.com/card/trk/118) | TRK 118 | Legendary Creature — Bajoran Cleric | — |
-| [Khan, Vengeful Heart](https://scryfall.com/card/trk/119) | TRK 119 | Legendary Creature — Human Warrior | — |
 | [Overflow Submatrix](https://scryfall.com/card/trk/122) | TRK 122 | Artifact Creature — Borg | — |
 | [Brazen Bluff](https://scryfall.com/card/trk/140) | TRK 140 | Instant | — |
 | [Dominion Infiltration](https://scryfall.com/card/trk/147) | TRK 147 | Sorcery | — |
@@ -64,7 +62,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Lwaxana Troi, Charming Guest](https://scryfall.com/card/trk/157) | TRK 157 | Legendary Creature — Betazoid Advisor | — |
 | [Q, Stacking the Deck](https://scryfall.com/card/trk/165) | TRK 165 | Legendary Creature — Q | — |
 | [Quark, Humble Proprietor](https://scryfall.com/card/trk/166) | TRK 166 | Legendary Creature — Ferengi Rogue | — |
-| [Targ Wrangler](https://scryfall.com/card/trk/175) | TRK 175 | Creature — Klingon Warrior | — |
 | [Tasha Yar, Out of Time](https://scryfall.com/card/trk/176) | TRK 176 | Legendary Creature — Human Officer | — |
 | [Will Riker, First in the Field](https://scryfall.com/card/trk/179) | TRK 179 | Legendary Creature — Human Officer | — |
 | [The Wrath of Khan](https://scryfall.com/card/trk/181) | TRK 181 | Enchantment — Saga | — |
@@ -85,7 +82,7 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [The Holodeck](https://scryfall.com/card/trk/265) | TRK 265 | Legendary Artifact | — |
 | [Isolinear Processor](https://scryfall.com/card/trk/266) | TRK 266 | Artifact | — |
 
-### Star Trek Commander (TRC): 39 cards
+### Star Trek Commander (TRC): 37 cards
 
 | Card | Printing | Type | Engine patch |
 | --- | --- | --- | --- |
@@ -106,7 +103,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [Grilka, Widowed Warrior](https://scryfall.com/card/trc/70) | TRC 70 | Legendary Creature — Klingon Warrior | — |
 | [Kang, Suspicious Captain](https://scryfall.com/card/trc/71) | TRC 71 | Legendary Creature — Klingon Warrior Officer | — |
 | [Qo'noS Quartermaster](https://scryfall.com/card/trc/74) | TRC 74 | Creature — Klingon Warrior | — |
-| [Janice Rand, Essential Aide](https://scryfall.com/card/trc/79) | TRC 79 | Legendary Creature — Human Advisor | — |
 | [Alexander, Ship's Fool](https://scryfall.com/card/trc/81) | TRC 81 | Legendary Creature — Klingon Human | — |
 | [B'Elanna Torres, Scrapper](https://scryfall.com/card/trc/82) | TRC 82 | Legendary Creature — Klingon Human Artificer | — |
 | [Chief Montgomery Scott](https://scryfall.com/card/trc/88) | TRC 88 | Legendary Creature — Human Artificer | — |
@@ -123,7 +119,6 @@ Ghostly Flame makes black and red sources deal colorless damage for protection o
 | [U.S.S. Enterprise-C, Time-Tossed](https://scryfall.com/card/trc/126) | TRC 126 | Legendary Artifact — Spacecraft | — |
 | [U.S.S. Farragut, Bold Explorer](https://scryfall.com/card/trc/127) | TRC 127 | Legendary Artifact — Spacecraft | — |
 | [U.S.S. Stargazer, Here and There](https://scryfall.com/card/trc/129) | TRC 129 | Legendary Artifact — Spacecraft | — |
-| [Spock, Voice of Reason](https://scryfall.com/card/trc/181) | TRC 181 | Legendary Creature — Vulcan Human Scientist | — |
 | [Chekov and McCoy](https://scryfall.com/card/trc/183) | TRC 183 | Legendary Creature — Human Pilot Doctor | — |
 | [Sulu, Heroic Helmsman](https://scryfall.com/card/trc/185) | TRC 185 | Legendary Creature — Human Pilot | [`CrewAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CrewAbility.patch) tripled crew power<br>[`CrewTripledPowerAbility.patch`](https://github.com/estes-sj/xmage-prism/blob/master/patches/CrewTripledPowerAbility.patch) tripled crew ability |
 | [Q, Your Illustrious Host](https://scryfall.com/card/trc/187) | TRC 187 | Legendary Creature — Q | — |

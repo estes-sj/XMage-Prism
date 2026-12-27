@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
 
+export interface RemoteServer {
+  name: string
+  host: string
+  port: number
+  /** its XMage version when that is not ours: nobody can sign in there then */
+  otherVersion?: string | null
+}
+
 interface ServerConfig {
   docsUrl?: string
   notice?: string
   contact?: string
   hostedUrl?: string
-  remoteServers?: { name: string; host: string; port: number }[]
+  remoteServers?: RemoteServer[]
+  xmageVersion?: string
   remoteCustom?: boolean
   turnstileSiteKey?: string
   musicUrl?: string
@@ -15,15 +24,17 @@ interface ServerConfig {
 /** Where else a player may sign in: another XMage Prism (a link) and the XMage servers this one connects to. */
 export interface SignInPlaces {
   hostedUrl: string
-  remoteServers: { name: string; host: string; port: number }[]
+  remoteServers: RemoteServer[]
+  /** the XMage version of this server */
+  xmageVersion: string
   remoteCustom: boolean
 }
 
 export function useSignInPlaces(): SignInPlaces {
-  const [places, setPlaces] = useState<SignInPlaces>({ hostedUrl: '', remoteServers: [], remoteCustom: false })
+  const [places, setPlaces] = useState<SignInPlaces>({ hostedUrl: '', remoteServers: [], xmageVersion: '', remoteCustom: false })
   useEffect(() => {
     let live = true
-    void loadConfig().then((c) => live && setPlaces({ hostedUrl: c.hostedUrl ?? '', remoteServers: c.remoteServers ?? [], remoteCustom: !!c.remoteCustom }))
+    void loadConfig().then((c) => live && setPlaces({ hostedUrl: c.hostedUrl ?? '', remoteServers: c.remoteServers ?? [], xmageVersion: c.xmageVersion ?? '', remoteCustom: !!c.remoteCustom }))
     return () => {
       live = false
     }

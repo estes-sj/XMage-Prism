@@ -346,7 +346,7 @@ final class WebSession {
 
     static String safeMessage(String message, String fallback) {
         String text = message == null ? "" : message;
-        // mage.xdhs.net is a server a player picked, not a class
+        // the address of a server a player picked, like mage.example.org, is no class
         for (RemoteServers.Server listed : RemoteServers.listed()) text = text.replace(listed.host(), "");
         return text.isEmpty() || JAVA_TEXT.matcher(text).find() ? fallback : message;
     }
