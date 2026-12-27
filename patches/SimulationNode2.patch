@@ -1,0 +1,56 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulationNode2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulationNode2.java
+index 3d11365..d682682 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulationNode2.java
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulationNode2.java
+@@ -15,8 +15,6 @@ import mage.game.combat.Combat;
+  */
+ public class SimulationNode2 implements Serializable {
+ 
+-    protected static int nodeCount;
+-
+     protected Game game;
+     protected int gameValue; // game state hash to monitor changes
+     protected int score;
+@@ -28,14 +26,26 @@ public class SimulationNode2 implements Serializable {
+     protected List<String> choices = new ArrayList<>(); // TODO: un-used at all, maybe same history as targets above
+     protected UUID playerId;
+     protected Combat combat;
++    protected final Look look;
++
++    /** The first node of a tree. */
++    public SimulationNode2(Look look, Game game, int depth, UUID playerId) {
++        this.look = look;
++        this.game = game;
++        this.depth = depth;
++        this.playerId = playerId;
++        game.setCustomData(this);
++        look.nodes++;
++    }
+ 
+     public SimulationNode2(SimulationNode2 parent, Game game, int depth, UUID playerId) {
+         this.parent = parent;
+         this.game = game;
+         this.depth = depth;
+         this.playerId = playerId;
++        this.look = parent.look;
+         game.setCustomData(this);
+-        nodeCount++;
++        look.nodes++;
+     }
+ 
+     public SimulationNode2(SimulationNode2 parent, Game game, List<Ability> abilities, int depth, UUID playerId) {
+@@ -49,14 +59,6 @@ public class SimulationNode2 implements Serializable {
+         abilities.add(ability);
+     }
+ 
+-    public static void resetCount() {
+-        nodeCount = 0;
+-    }
+-
+-    public static int getCount() {
+-        return nodeCount;
+-    }
+-
+     public Game getGame() {
+         return this.game;
+     }

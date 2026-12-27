@@ -1,0 +1,42 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java
+new file mode 100644
+index 0000000..b05b486
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/Look.java
+@@ -0,0 +1,36 @@
++package mage.player.ai;
++
++import mage.abilities.Ability;
++
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.atomic.AtomicReference;
++
++/**
++ * One look at the moves of a decision, shared by all nodes of its tree. A search that ran out of time may still wind down
++ * while the next decision is made, so nothing here may live in the player or in a static field.
++ */
++class Look {
++
++    /** nodes made in this tree */
++    int nodes;
++    /** the first look: each move is made, resolved and scored, nothing deeper */
++    boolean quick;
++    /** no further move is started after this time (System.nanoTime) */
++    long ends = Long.MAX_VALUE;
++    /** when the time of the current move is over */
++    long moveEnds = Long.MAX_VALUE;
++    /** a move used up its time, so this tree is too wide to be seen whole */
++    boolean cut;
++    /** the moves to look at, best first; null to list them */
++    List<Ability> ranked;
++    /** what the quick look gave each move, in the order of the list: the last of equal moves is the likely pick */
++    final Map<Ability, Integer> scores = new LinkedHashMap<>();
++    /** the best move so far, for the game to take when time is up */
++    final AtomicReference<SimulationNode2> best;
++
++    Look(AtomicReference<SimulationNode2> best) {
++        this.best = best;
++    }
++}

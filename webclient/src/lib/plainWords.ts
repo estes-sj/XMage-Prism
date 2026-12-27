@@ -5,6 +5,15 @@ export const formatName = (deckType: string) => deckType.replace(/^(?:Variant Ma
 
 export const SKILL_WORDS = ['', 'gentle', 'easy', 'steady', 'steady', 'sharp', 'sharp', 'hard', 'hard', 'fierce', 'fierce']
 
+/** The longest a computer of this kind thinks about one decision, in seconds, as the engine sets it; 0 for an outside bot, which keeps its own time. */
+export const thinkSeconds = (kind: string, skill: number) => (kind === 'COMPUTER_MAD' ? skill : kind === 'COMPUTER_MONTE_CARLO' ? skill * 2 : 0)
+
+/** "Worst case 4 seconds per decision, 12 when all 3 computers think in turn" */
+export function thinkText(kind: string, skill: number, computers: number): string {
+  const s = thinkSeconds(kind, skill)
+  return s ? `Worst case ${s} second${s === 1 ? '' : 's'} per decision${computers > 1 ? `, ${s * computers} when all ${computers} computers think in turn` : ''}. Most take less.` : ''
+}
+
 /** the bar has one line: a pass is what both of these come down to */
 export function promptText(message: string): string {
   if (/^play instants and activated abilities\.?$/i.test(message.trim())) return 'Respond or pass'

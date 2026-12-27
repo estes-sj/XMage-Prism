@@ -2554,6 +2554,10 @@ kbd {
 .preset-name input {
   width: 180px;
 }
+.think-time {
+  margin: 0;
+}
+
 .bot-rows {
   display: grid;
   gap: 6px;

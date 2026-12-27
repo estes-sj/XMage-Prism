@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatName, matchLine, matchPlayers, playerDoing, promptText, quitDetail } from './plainWords'
+import { formatName, matchLine, matchPlayers, playerDoing, promptText, quitDetail, thinkText } from './plainWords'
 
 const line = (players: string, result: string, me = 'Ann') => matchLine(matchPlayers(players, result), me)
 
@@ -26,4 +26,10 @@ test('what a player online is doing', () => {
   expect(playerDoing('Match: 2 Watch: 1 ')).toBe('In a match (2), Watching')
   expect(quitDetail('170 (T:1 Q:5)')).toBe('Of 170 matches: 1 ran out of time, 5 quit')
   expect(quitDetail('0')).toBeUndefined()
+})
+
+test('says how long the computers can think', () => {
+  expect(thinkText('COMPUTER_MAD', 4, 1)).toBe('Worst case 4 seconds per decision. Most take less.')
+  expect(thinkText('COMPUTER_MAD', 2, 3)).toBe('Worst case 2 seconds per decision, 6 when all 3 computers think in turn. Most take less.')
+  expect(thinkText('BOT:OxideV2', 4, 3)).toBe('')
 })

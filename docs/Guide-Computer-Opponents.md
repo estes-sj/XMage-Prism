@@ -42,6 +42,8 @@ Mad (`ComputerPlayer6` / `ComputerPlayer7` in `Mage.Server.Plugins/Mage.Player.A
   on a copy of the game, scores the board at the end of the line with a fixed formula, and takes the best line. It uses
   alpha-beta pruning, which skips lines that cannot beat one already found.
 - Hand-written code adds rules for attacks, blocks and some kinds of cards.
+- It looks at every move once first (make it, resolve it, score it), then deeper at the best ones. When the time runs out it
+  plays the best move found so far. Moves that come to the same, such as which of five equal tokens to hit, count as one.
 - A search stops at 5,000 simulated positions, at the search depth, or when the think time runs out, whichever comes first.
 - Strengths: fast, and steady in combat and on simple boards.
 - Weaknesses: it plays toward the formula's opinion of a board, not toward winning the game. It cannot see a combo or a plan
@@ -72,23 +74,24 @@ original client: 2). Monte Carlo has a lower limit of 4: the lobby offers it fro
 
 | Skill | Mad search depth | Mad longest think time | Monte Carlo longest think time |
 |---|---|---|---|
-| 1 | 4 | 3 s | not offered |
-| 2 | 4 | 6 s | not offered |
-| 3 | 4 | 9 s | not offered |
-| 4 (default) | 4 | 12 s | 8 s |
-| 5 | 5 | 15 s | 10 s |
-| 6 | 6 | 18 s | 12 s |
-| 7 | 7 | 21 s | 14 s |
-| 8 | 8 | 24 s | 16 s |
-| 9 | 9 | 27 s | 18 s |
-| 10 | 10 | 30 s | 20 s |
+| 1 | 4 | 1 s | not offered |
+| 2 | 4 | 2 s | not offered |
+| 3 | 4 | 3 s | not offered |
+| 4 (default) | 4 | 4 s | 8 s |
+| 5 | 5 | 5 s | 10 s |
+| 6 | 6 | 6 s | 12 s |
+| 7 | 7 | 7 s | 14 s |
+| 8 | 8 | 8 s | 16 s |
+| 9 | 9 | 9 s | 18 s |
+| 10 | 10 | 10 s | 20 s |
 
 - **Mad:** the search depth is the skill, but never less than 4, so skills 1 to 4 differ only in think time. The think time is
-  skill × 3 seconds. The 5,000-position limit is the same at every skill, so on a busy board a higher skill mostly means more
-  waiting. A higher skill helps most on small boards.
+  the skill in seconds for each decision. After three decisions that took the full time in one turn, the rest of that turn's
+  get a fifth of it. With more searches at once than the server has threads for (5), each thinks shorter. Choosing blocks
+  takes 4 seconds at most. On a very busy server the first move may need up to 5 seconds more.
 - **Monte Carlo:** the skill only sets the think time, skill × 2 seconds. More time means more playouts and steadier choices.
 - The think times are upper limits. Mad usually finishes earlier on simple decisions, and Monte Carlo skips many small ones.
 
-For the strongest upstream opponent, try Mad at skill 5 to 7: a deeper search without long waits. Monte Carlo
+For a stronger Mad, try skill 5 to 7: a deeper search without long waits. Monte Carlo
 is the fairer player about hidden cards. Mad and Monte Carlo have not been measured against each other;
 `Mage.Server.WebGateway/tools/bot-vs-mad.mjs` plays Commander precon duels between an outside bot and Mad.
