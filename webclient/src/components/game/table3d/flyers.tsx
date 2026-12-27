@@ -81,7 +81,7 @@ void main() { vec3 n = normalize(cross(dFdx(seen), dFdy(seen))), moon = mat3(vie
     if (of > 1.5) { c = vec3(.8, .7, .52); float row = smoothstep(.25, .1, abs(fract(q.y * 11.) - .5)) * step(.12, q.x) * step(q.x, .8) * step(abs(q.y), .46); c *= 1. - .45 * row; c *= .55 + .45 * smoothstep(0., .16, q.x); }
     else { c = r < .33 ? vec3(.34, .07, .05) : r < .66 ? vec3(.06, .16, .22) : vec3(.12, .2, .08); float gold = smoothstep(.035, .015, abs(max(q.x, abs(q.y) * 1.5) - .84)); c = mix(c, vec3(.75, .52, .2), gold); }
   } else if (of > .5) { vec2 q = vec2(abs(own.x), own.z), w = vec2(${WRIST}, -.34); float bone = min(line(q, vec2(0, -.1), w), min(min(line(q, w, vec2(.3, .4)), line(q, w, vec2(.56, .42))), min(line(q, w, vec2(.8, .34)), line(q, w, vec2(1., .14)))));
-    c = mix(vec3(.045, .036, .05), vec3(.15, .12, .135), smoothstep(.03, .008, bone)); c *= .8 + .4 * smoothstep(.0, .2, bone);
+    c = mix(vec3(.045, .036, .05), vec3(.075, .058, .064), smoothstep(.03, .008, bone)); c *= .8 + .4 * smoothstep(.0, .2, bone);
   } else c = vec3(.075, .058, .06) * (.8 + .4 * fract(sin(dot(floor(own.xz * 60.), vec2(12.9, 78.2))) * 43758.5));
   c *= light * 1.5; o = vec4(pow(clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.), vec3(1. / 2.2)) * dim, 1.); }`
 
