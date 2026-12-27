@@ -37,8 +37,7 @@ for (const size of SIZES) {
     })
 
     test('the game screen keeps its prompt, hand and menu on the screen', async ({ page }) => {
-      await page.goto('/#/demo/board')
-      await page.reload()
+      await page.goto(`/?${Date.now()}#/demo/board`) // a new query, as a new address after the # alone loads nothing
       await expect(page.getByTestId('board')).toBeVisible()
       await noSidewaysScroll(page, 'game')
       await onScreen(page, '.prompt', 'game')

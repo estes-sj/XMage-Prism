@@ -5,8 +5,7 @@ import { concede, skip } from './helpers'
 // The offline demo is playable: a local stand-in answers the game's commands. Refreshing starts over.
 
 async function open(page: Page, fixture: string, query = '?noprompt') {
-  await page.goto(`/#/demo/${fixture}${query}`)
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/${fixture}${query}`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 }

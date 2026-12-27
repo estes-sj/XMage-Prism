@@ -6,8 +6,7 @@ import { expect, test } from './test'
 const fxCount = (page: Page) => page.evaluate(() => (window as unknown as { __fx: () => { count: number } }).__fx().count)
 
 async function open(page: Page) {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 }
 
@@ -112,8 +111,7 @@ async function openView(page: Page, view: '2d' | '3d') {
     const s = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...s, ui: { ...s.ui, view: '3d' } }))
   })
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible({ timeout: 30_000 })
   // the table is drawn and its places can be found on screen
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __table3d?: { screenOf: (n: string) => unknown } }).__table3d?.screenOf('table:middle'))).toBe(true)
