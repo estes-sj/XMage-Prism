@@ -151,6 +151,8 @@ def _again(o, at, size, turn):
 
 def tentacle(points, thick, inner, seed):
     """a body that thins to its tip, two rows of suckers along the side toward `inner`"""
+    if WHOLE:  # a slow wave runs along it to the tip
+        mark('curl', *points, speed=0.62 + 0.09 * seed, thick=thick)
     c = smooth(points, 14); n = len(c); w = [thick * (1 - 0.93 * (i / (n - 1)) ** 0.8) for i in range(n)]
     loft([(*p, q, q * 0.92) for p, q in zip(c, w)], skin, 26)
     for i in range(3, n - 2, 2):
@@ -162,8 +164,9 @@ def tentacle(points, thick, inner, seed):
 tentacle([(10.4, -1.3, -3.2), (9.6, -1.7, -0.4), (8.8, -1.9, 1.5), (7.6, -2.1, 2.0), (6.75, -2.4, 1.35), (6.35, -2.9, 0.5), (5.75, -3.35, 0.22), (5.1, -3.2, 0.2), (4.95, -2.75, 0.18), (5.3, -2.6, 0.15)], 0.56, lambda u: (-0.5, 0, -1), 1)
 tentacle([(-11.0, 2.6, -3.2), (-10.2, 2.2, 0.4), (-9.5, 1.7, 2.6), (-8.5, 1.4, 3.7), (-7.6, 1.5, 3.6), (-7.2, 1.8, 2.9), (-7.55, 2.0, 2.45), (-7.95, 1.9, 2.7)], 0.5, lambda u: (0.8, -0.1, -0.6), 2)
 tentacle([(11.2, 5.6, -3.2), (10.6, 5.2, 0.6), (10.0, 4.8, 2.8), (9.6, 4.6, 4.2), (9.0, 4.5, 4.8), (8.5, 4.4, 4.5), (8.6, 4.4, 4.05)], 0.44, lambda u: (-1, -0.3, 0), 3)
-for x0, x1, y, z in ((7.4, 10.0, -2.1, 2.7), (-10.8, -7.0, 1.7, 4.0), (8.2, 11.0, 4.7, 5.0)):  # they feel their way about
-    mark('sway', (x0, y, 1.0), (x1, y, 1.0), (x1, y, z), (x0, y, z), speed=0.55)
+if not WHOLE:
+    for x0, x1, y, z in ((7.4, 10.0, -2.1, 2.7), (-10.8, -7.0, 1.7, 4.0), (8.2, 11.0, 4.7, 5.0)):  # they feel their way about
+        mark('sway', (x0, y, 1.0), (x1, y, 1.0), (x1, y, z), (x0, y, z), speed=0.55)
 # ---- light: the moon over the left side, a soft fill for the deck
 lamp((-14, 16, 17), 3.4, MOON, 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -3, 9), 330, (0.72, 0.8, 1), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, 0, 6), 150, (1, 0.66, 0.36), 'live', 1.5)
 save('galleon', '/w/rooms')

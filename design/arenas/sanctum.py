@@ -33,6 +33,11 @@ for (x, y), n in zip(spots, order):
         a = i * 2.1 + x; gem((x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), 1.7 + 0.3 * i), 0.09, 0.14, 0.24, stone, edge, group='live')
     ring((x, y, 2.0), 0.78 * k, 0.025, gold, rot=(0.5, 0.3 * (1 if x > 0 else -1), 0)); ring((x, y, 2.0), 0.92 * k, 0.02, gold, rot=(-0.6, 0.5, 0))
     lamp((x * 0.93, y - 0.9, 2.1), 165, c, 'live', 0.35)
+    if WHOLE:  # walked around, the rings and the small stones circle the crystal: middle, axis, from how far to how far out
+        for a, b, v in ((0.73, 0.83, 0.5), (0.87, 0.97, -0.36)):
+            mark('turn', (x, y, 2.0), (x, y, 3.0), (x + a * k, y, 2.0), (x + b * k, y, 2.0), speed=v)
+        for i in range(3):
+            a = i * 2.1 + x; q = (x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), 1.88 + 0.3 * i); mark('turn', (x, y, q[2]), (x, y, q[2] + 1), q, (q[0], q[1], q[2] + 0.3), speed=0.22, thing=1)
     mark('crystal', (x - 1.5, y, 0.6), (x + 1.5, y, 0.6), (x + 1.5, y, 3.8), (x - 1.5, y, 3.8), color=[0.5 * v for v in c], speed=n)
 def book(at, turn, tip, size, color):
     """an open book: pages that swell from the spine, one of them turning, lines of writing, a ribbon and corners of gold"""
@@ -42,6 +47,9 @@ def book(at, turn, tip, size, color):
     def sheet(f, xs, ys, m):  # a soft surface through f(x, y)
         g = bpy.data.meshes.new('sheet'); n = len(xs); g.from_pydata([f(x, y) for y in ys for x in xs], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(ys) - 1) for i in range(n - 1)]); g.materials.append(m)
         [setattr(q, 'use_smooth', True) for q in g.polygons]; o = bpy.data.objects.new('sheet', g); bpy.context.scene.collection.objects.link(o); return o
+    if WHOLE:  # the page that turns: a point of the spine, its axis, the middle of the page, its outer corner
+        from mathutils import Euler
+        f = lambda p: tuple(Vector(at) + Euler((tip, 0, turn)).to_matrix() @ (Vector(p) * size)); mark('turn', f((0, 0, 0.02)), f((0, -1, 0.02)), f((0.17, 0, 0.17)), f((0.307, 0.285, 0.268)), speed=0.16 + 0.05 * r.random(), page=1)
     with placed(at, (tip, 0, turn), size):
         us = np.linspace(0, 1, 15)
         for k in (-1, 1):

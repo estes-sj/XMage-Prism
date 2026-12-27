@@ -8,7 +8,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
+export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -135,7 +135,8 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
       zones.push([seat[0], seat[1], (tall * 0.75) / ratio, tall, 3, seed, 1], [hand[0], hand[1], (tall * 0.16) / ratio, tall * 0.16, 4, seed, 1])
       return
     }
-    if (m.kind === 'swing') return
+    // these two move in 3D only
+    if (m.kind === 'swing' || m.kind === 'turn' || m.kind === 'curl') return
     if (m.kind === 'nap') {
       // the foot and the top of its back, and one end of it
       const [foot, top, end] = m.at

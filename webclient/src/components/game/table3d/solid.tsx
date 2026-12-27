@@ -188,6 +188,7 @@ async function fetchRoom(arena: string): Promise<SolidData | null> {
   mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
   mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
   swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
+  turnsOf(read.head.marks, read.place, read.index, read.head)?.forEach((a, i) => mesh.setAttribute(['turnA', 'turnB'][i], new BufferAttribute(a, 4)))
   const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
   if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
   mesh.setIndex(new BufferAttribute(read.index, 1))
@@ -238,14 +239,36 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, siz
     const N: P3 = [S[1] * U[2] - S[2] * U[1], S[2] * U[0] - S[0] * U[2], S[0] * U[1] - S[1] * U[0]]
     return { foot, tall, wide, S, U, N, pace: m.speed ?? 1 }
   })
-  if (!all.length) return null
+  // a tentacle: a slow wave runs along it, wider toward its tip
+  const curls = marks.filter((m) => m.kind === 'curl').map((m) => {
+    const at = m.at.map(([x, y, z]) => new Vector3(x, z, -y))
+    return { bones: at.slice(1).map((p, i) => new Line3(at[i], p)), thick: m.thick ?? 0.5, pace: m.speed ?? 0.6 }
+  })
+  if (!all.length && !curls.length) return null
+  const [here, near] = [new Vector3(), new Vector3()]
   const n = place.length / 3
   const [A, B] = [new Float32Array(n * 4), new Float32Array(n * 4)]
   const dot = (p: P3, q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]
   const ease = (from: number, to: number, x: number) => ((u) => u * u * (3 - 2 * u))(Math.max(0, Math.min(1, (x - from) / (to - from))))
   for (let i = 0; i < n; i++) {
     const p = [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
-    all.forEach((s, j) => {
+    here.set(...p)
+    let taken = false
+    for (const { bones, thick, pace } of curls) {
+      let [best, along] = [thick * 1.25, -1]
+      bones.forEach((b, j) => {
+        const f = b.closestPointToPointParameter(here, true)
+        const d = b.at(f, near).distanceTo(here)
+        if (d < best) [best, along] = [d, (j + f) / bones.length]
+      })
+      // where it comes over the rail it holds on; ship's parts near its root stay put with it
+      const w = ease(0.22, 1, along)
+      if (along < 0 || !w) continue
+      A.set([0.34 * w, 0.05 * w, 0.2 * w, -along * 5], i * 4)
+      B.set([-0.1 * w, 0.2 * w, 0.12 * w, pace], i * 4)
+      taken = true
+    }
+    if (!taken) all.forEach((s, j) => {
       const d = sub(p, s.foot)
       const h = dot(d, s.U) / s.tall
       if (h < 0.02 || h > 1.25) return
@@ -254,6 +277,39 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, siz
       A.set([...s.S.map((v) => v * w * 0.13), h * 2.2 + j * 1.9], i * 4)
       B.set([...s.N.map((v) => v * w * 0.09), s.pace], i * 4)
     })
+  }
+  return [A, B]
+}
+
+/**
+ * What turns in a room: for each point the middle and the speed, then the axis and how it goes (0: around and around, 1: a page
+ * that is leafed over). Whole things only: a ring or a stone by how far out all of it lies, a page by its outer corner.
+ */
+export function turnsOf(marks: SolidMark[], place: ArrayLike<number>, index: ArrayLike<number>, { lo, size }: Pick<Head, 'lo' | 'size'>): [Float32Array, Float32Array] | null {
+  const all = marks.filter((m) => m.kind === 'turn').map((m) => {
+    const [mid, tip, a, b] = m.at.map(([x, y, z]) => new Vector3(x, z, -y))
+    return { ...m, mid, axis: tip.sub(mid).normalize(), a, b }
+  })
+  if (!all.length) return null
+  const root = joined(place, index)
+  const n = place.length / 3
+  const [A, B] = [new Float32Array(n * 4), new Float32Array(n * 4)]
+  const p = new Vector3()
+  const at = (i: number) => p.set(...([0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3))
+  const things = new Map<number, number[]>()
+  for (let i = 0; i < n; i++) things.set(root(i), [...(things.get(root(i)) ?? []), i])
+  for (const m of all) {
+    const [from, to] = m.page || m.thing ? [0, m.a.distanceTo(m.b) * (m.page ? 1.35 : 1)] : [m.a.distanceTo(m.mid), m.b.distanceTo(m.mid)]
+    const around = m.page || m.thing ? m.a : m.mid
+    for (const points of things.values()) {
+      if (!points.every((i) => ((d) => d >= from && d <= to)(at(i).distanceTo(around)))) continue
+      // a page by its outer corner, which is up in the air: the writing, the covers and the other pages lie flat
+      if (m.page && !points.some((i) => at(i).distanceTo(m.b) < 0.05)) continue
+      for (const i of points) {
+        A.set([m.mid.x, m.mid.y, m.mid.z, m.speed ?? 0.3], i * 4)
+        B.set([m.axis.x, m.axis.y, m.axis.z, m.page ? 1 : 0], i * 4)
+      }
+    }
   }
   return [A, B]
 }
@@ -280,7 +336,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -308,7 +364,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
 const CLEAR_VIEW = 'float there = whole > -.5 || at.y > .6 ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
-export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
+export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, lean, crowd; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 #ifdef RICH
 uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;
 #endif
@@ -337,11 +393,15 @@ void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; f
   if ((length(p) > .385 || abs(p.z) > .405) && (along < -tail || along > 2.9 || off > (hand ? .85 : .36) || -off > (hand ? .85 : along > .25 ? .54 : .36) || abs(p.z) > (hand ? .5 : .405))) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
 // a sleeper's flank swells as it breathes: foot, top, one end
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
-// the people on the tiers of the arena (design/arenas/colosseum.py: the oval, the rows and their steps) never sit still, and all jump up after a great hit
+// the people on the tiers of the arena (design/arenas/colosseum.py: the oval, the rows and their steps) never sit still, and all jump up after a great hit;
+// nobody sits in the emperor's box, and his throne stands still
 void cheer() { vec2 p = vec2(at.x, -at.z + .6); if (at.y < 1.44) return; float q = 3., a = 0.; for (int i = 0; i < 3; i++) { a = atan(p.y / (7.7 + q), p.x / (9.4 + q)); vec2 d = vec2(cos(a), sin(a)); q = dot(p, d) - 9.4 * d.x * d.x - 7.7 * d.y * d.y; }
-  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
-  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .3 * omen.x * (.35 + w)); }
-void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; if (crowd > .5) cheer();
+  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (abs(a - 1.5708) < .34 || row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
+  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .46 * omen.x * (.35 + w)); }
+// rings around a crystal; a page rises from the right, falls to the left and begins again under the next one; without a turn the axis is nought
+void turning() { if (dot(turnB.xyz, turnB.xyz) < .5) return; float a = t * turnA.w; if (turnB.w > .5) a = mix(-.8, 2.35, smoothstep(.45, .95, fract(a + turnA.x * .37)));
+  vec3 d = at - turnA.xyz, n = turnB.xyz; at = turnA.xyz + d * cos(a) + cross(n, d) * sin(a) + n * dot(n, d) * (1. - cos(a)); }
+void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; if (crowd > .5) cheer(); turning();
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); }
   // above: cloth, weeds, what comes over a rail
   if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing();

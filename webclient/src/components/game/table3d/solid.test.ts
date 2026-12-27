@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { playingNow, SONGS } from '../../../lib/sound/bard'
-import { fitRoom, limbsOf, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf } from './solid'
+import { fitRoom, limbsOf, markQuads, piecesOf, readRoom, ROOM_V, standing, swayOf, turnsOf } from './solid'
 
 test('a room file gives back its places and corners, and a page in its place is no room', () => {
   const head = { verts: 3, tris: 1, lo: [0, 0, 0], size: [1, 1, 1], front: 7.4, marks: [] }
@@ -57,7 +57,7 @@ test('a banner moves at its lower edge, not where it hangs, and the wall beside 
 
 test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
   const main = ROOM_V.replace(/\/\/.*/g, '').split('void main()')[1]
-  for (const f of ['cheer()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
+  for (const f of ['cheer()', 'turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
 })
 
 test('a jar before the camera goes as a whole, a wall and a rug do not', () => {
@@ -102,4 +102,22 @@ test('the bard never jumps: his hands follow waves that go on over every bar of 
     last = now
   }
   expect(worst).toBeLessThan((Math.PI * step) / quick + 0.02)
+})
+
+test('a ring turns around its crystal and the crystal does not', () => {
+  // two triangles: one all at 1 from the middle, one close to it
+  const place = [65535, 0, 32768, 0, 0, 32768, 32768, 0, 65535, 32768, 0, 32768, 36000, 0, 32768, 32768, 0, 36000]
+  const [mid, axis] = turnsOf([{ kind: 'turn', at: [[0, 0, 0], [0, 0, 1], [0.9, 0, 0], [1.1, 0, 0]], speed: 0.5 }], place, [0, 1, 2, 3, 4, 5], { lo: [-1, 0, -1], size: [2, 1, 2] })!
+  expect([...axis.slice(0, 4)]).toEqual([0, 1, 0, 0].map((v) => expect.closeTo(v)))
+  expect(mid[3]).toBeCloseTo(0.5)
+  expect([...axis.slice(12)]).toEqual(Array(12).fill(0))
+  expect(turnsOf([], place, [], { lo: [0, 0, 0], size: [1, 1, 1] })).toBeNull()
+})
+
+test('a tentacle holds on at its root and moves most at its tip', () => {
+  const [way] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 0, 0, 0, 32768, 0, 0, 65535, 0, 65535, 65535, 0], [0, 0, 0], [3, 2, 1])!
+  const far = [0, 1, 2, 3].map((i) => Math.hypot(...way.slice(i * 4, i * 4 + 3)))
+  expect(far[0]).toBe(0)
+  expect(far[2]).toBeGreaterThan(far[1])
+  expect(far[3]).toBe(0)
 })

@@ -58,6 +58,16 @@ export function answer(kind: Answer, rate: number, random = Math.random): Float3
     }
   }
   if (kind === 'roar') {
+    // thousands of feet on the stands: two stomps and a pause, and the sand hums under them
+    for (let beat = 0; beat < 9; beat++) {
+      if (beat % 3 === 2) continue
+      for (let k = 0; k < 5; k++) {
+        const at = 0.12 + beat * 0.34 + random() * 0.05
+        const g = 0.5 * Math.min(1, 0.5 + beat * 0.12)
+        voice((t) => 44 + 46 * Math.exp(-Math.max(0, t - at) * 26) + k * 3, [1, 0.35, 0.12], ((s) => (t) => g * s(t))(swell(0.006, 0.09, at)))
+      }
+      band(() => 210, 0.9, ((s) => (t) => 0.55 * s(t))(swell(0.004, 0.05, 0.14 + beat * 0.34)))
+    }
     // the vowels of a crowd, and single voices that rise out of it
     const up = swell(0.5, 1.1)
     for (const [hz, wide, g] of [[480, 0.35, 0.5], [760, 0.3, 0.6], [1150, 0.3, 0.35], [2500, 0.4, 0.1]]) band((t) => hz * (1 + 0.06 * up(t)), wide, (t) => g * up(t) * (0.85 + 0.15 * Math.sin(TAU * (2.1 + hz / 900) * t)))
