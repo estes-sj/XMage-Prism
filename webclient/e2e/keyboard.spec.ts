@@ -187,8 +187,7 @@ test('Peek and rise: Tab onto a hand card raises the hand, Escape lowers it', as
 })
 
 test('a letter moved to another key works there and not on its old one, and goes back', async ({ page }) => {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.keyboard.press('?')
   await page.getByTestId('key-l').click()

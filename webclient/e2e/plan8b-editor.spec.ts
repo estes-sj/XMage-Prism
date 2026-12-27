@@ -23,7 +23,7 @@ async function openWith(page: Page, size: number) {
 const SIZES = [[1280, 720], [1920, 1080], [2560, 1440], [820, 1180], [390, 844], [844, 390], [360, 640]] as const
 for (const [width, height] of SIZES) {
   test(`decks of 1, 100 and about 250 cards fit every view at ${width}x${height}`, async ({ page }) => {
-    test.setTimeout(100_000)
+    test.setTimeout(240_000) // Firefox on a busy server takes two minutes
     await page.setViewportSize({ width, height })
     for (const size of [1, 100, 250]) {
       await login(page, uniqueName('edit'))

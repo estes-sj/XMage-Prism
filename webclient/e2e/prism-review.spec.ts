@@ -303,8 +303,7 @@ test('E3: on a phone the hand is one stop for the keyboard, and Enter opens it',
 })
 
 test('E4: Order opens the automatic ordering by keyboard; arrows move, Escape closes it untouched and returns the focus', async ({ page }) => {
-  await page.goto('/#/demo/swarm')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/swarm`) // a new query, as a new address after the # alone loads nothing
   const dialog = page.getByTestId('card-list-dialog')
   await expect(dialog).toContainText('Use Order, or right-click one')
   const order = dialog.getByRole('button', { name: /^Order .* automatically$/ }).first()
@@ -328,8 +327,7 @@ test('E4: Order opens the automatic ordering by keyboard; arrows move, Escape cl
 test('E4: a tap on Order opens the menu on a touch screen', async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 800, height: 900 } })
   const page = await context.newPage()
-  await page.goto('/#/demo/swarm')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/swarm`) // a new query, as a new address after the # alone loads nothing
   const dialog = page.getByTestId('card-list-dialog')
   await dialog.getByRole('button', { name: /^Order .* automatically$/ }).first().tap()
   await expect(page.getByTestId('order-menu').getByRole('menuitem', { name: 'Always put this ability first' })).toBeVisible()
@@ -404,8 +402,7 @@ test('G1: Show the result and Escape bring up the result during the effects tail
   let n = 0
   const board = async () => {
     await page.clock.resume()
-    await page.goto('/#/demo/board?noprompt')
-    await page.reload()
+    await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
     await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
     // a paused clock holds the effects settle open: the result exists, the last effects have not finished
     await page.clock.pauseAt(Date.now() + 600_000 * ++n)
@@ -699,8 +696,7 @@ test('C6: invite copy answers beside the link; a refused copy leaves it selected
 
 test('E8: dialogs are named by their heading; a floating window keeps its title bar and Close on screen, and Close returns the focus', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   const chip = page.locator('.seat.mine [data-testid=graveyard-chip]')
   await chip.focus()
@@ -737,8 +733,7 @@ test('E8: dialogs are named by their heading; a floating window keeps its title 
 })
 
 test('E6: stop coins expose the current step, pressed state and whose turn a press changes; Steps opens the two-column panel', async ({ page }) => {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   const rail = page.getByTestId('phases')
   const current = rail.locator('[aria-current=step]')
@@ -767,8 +762,7 @@ test('E6: stop coins expose the current step, pressed state and whose turn a pre
 })
 
 test('E5: lit cards carry a shaped mark and a verb; Pass priority only for a plain pass; one polite prompt line', async ({ page }) => {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   const set = (type: string, edit: string) =>
     page.evaluate(
@@ -811,8 +805,7 @@ test('E5: lit cards carry a shaped mark and a verb; Pass priority only for a pla
 
 test('E9: a stack target traces once then holds still; focus and hover isolate the same source; reduced motion is static', async ({ page }) => {
   await motionOn(page)
-  await page.goto('/#/demo/target')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/target`) // a new query, as a new address after the # alone loads nothing
   const arrow = page.locator('.arrow.target').first()
   await expect(arrow).toBeAttached({ timeout: 10_000 })
   await page.waitForTimeout(600)
@@ -833,8 +826,7 @@ test('E9: a stack target traces once then holds still; focus and hover isolate t
 })
 
 test('G2: sideboarding says where a copy goes and whether the newest change is saved; old replies never claim newer ones, Retry resends', async ({ page }) => {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.evaluate(() => {
     const w = window as any
@@ -872,8 +864,7 @@ test('G2: sideboarding says where a copy goes and whether the newest change is s
 test.describe('F1 and F3 on the demo board', () => {
   test.beforeEach(async ({ page }) => {
     await motionOn(page)
-    await page.goto('/#/demo/board?noprompt')
-    await page.reload()
+    await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
     await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
     await expect(page.locator('.fx-layer .fx-card')).toHaveCount(0, { timeout: 10_000 })
   })
@@ -1001,8 +992,7 @@ test('H2: release notes open short, expand per release, and keep the chosen page
 test('E7: the 3D table lists its permanents for the keyboard, hides face-down names, and a stale entry sends nothing', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'headless Firefox cannot draw 3D')
   await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   await page.getByTestId('view-toggle').click()
   await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()

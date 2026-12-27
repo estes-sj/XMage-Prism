@@ -9,8 +9,7 @@ for (const { layout, players, size } of CASES) {
   test(`land counts: ${layout}, ${players} players, ${size.join('x')}`, async ({ page }) => {
     await page.setViewportSize({ width: size[0], height: size[1] })
     await page.addInitScript((boardLayout) => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { boardLayout } })), layout)
-    await page.goto(`/#/demo/board?noprompt&players=${players}`)
-    await page.reload()
+    await page.goto(`/?${Date.now()}#/demo/board?noprompt&players=${players}`) // a new query, as a new address after the # alone loads nothing
     await expect(page.getByTestId('board')).toBeVisible()
     // a long game: twelve lands, ten of them untapped
     await page.evaluate(() => {

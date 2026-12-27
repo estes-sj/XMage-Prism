@@ -2,8 +2,7 @@ import { expect, test } from './test'
 
 // a looked-at card stays in its window after the engine cleared it from the game state: it must still open large
 test('a card in a looked-at window shows large on hover and with Z', async ({ page }) => {
-  await page.goto('/#/demo/board')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   await page.evaluate(() => {
     const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
@@ -58,8 +57,7 @@ test('a card in a looked-at window shows large on hover and with Z', async ({ pa
 })
 
 test('cards zoom in the deck list, a sideboard and a companion window too', async ({ page }) => {
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   await page.evaluate(() => {
     const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore

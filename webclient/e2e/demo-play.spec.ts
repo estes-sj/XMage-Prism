@@ -5,8 +5,7 @@ import { concede, skip } from './helpers'
 // The offline demo is playable: a local stand-in answers the game's commands. Refreshing starts over.
 
 async function open(page: Page, fixture: string, query = '?noprompt') {
-  await page.goto(`/#/demo/${fixture}${query}`)
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/${fixture}${query}`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 }
@@ -126,7 +125,7 @@ test('resolving the whole swarm stack applies the triggers, and forty drains win
   await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text first').click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 20_000 }) // Firefox orders the eighty slower
+  await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 45_000 }) // Firefox and WebKit order the eighty slower
   expect(Number(await life(page, 'theirs').textContent())).toBe(20)
 
   await skip(page, /Skip stack/)

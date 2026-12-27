@@ -57,8 +57,7 @@ for (const name of ['iPhone 13 landscape', 'iPhone 13']) {
     })
 
     test('your priority with a spell on the stack: the bar keeps its text inside and the fan its width', async ({ page }) => {
-      await page.goto('/#/demo/board')
-      await page.reload()
+      await page.goto(`/?${Date.now()}#/demo/board`) // a new query, as a new address after the # alone loads nothing
       const fan = () => page.getByTestId('ph-fan').evaluate((e) => Math.round(e.getBoundingClientRect().width))
       await expect(page.getByTestId('ph-fan')).toBeVisible()
       const before = await fan()

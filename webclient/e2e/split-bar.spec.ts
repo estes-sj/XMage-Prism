@@ -51,8 +51,7 @@ test('the Compact layout has the line too, on a large window and on a phone', as
   })
   for (const [width, height] of [[1880, 940], [390, 844], [844, 390]] as const) {
     await page.setViewportSize({ width, height })
-    await page.goto('/#/demo/target?noprompt')
-    await page.reload()
+    await page.goto(`/?${Date.now()}#/demo/target?noprompt`) // a new query, as a new address after the # alone loads nothing
     const bar = page.getByTestId('split-bar')
     await expect(page.locator('.ph-boards')).toBeVisible()
     await bar.dblclick()

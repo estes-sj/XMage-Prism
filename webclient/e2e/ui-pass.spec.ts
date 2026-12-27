@@ -6,8 +6,7 @@ import { expect, test } from './test'
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 async function open(page: Page, fixture = 'board') {
-  await page.goto(`/#/demo/${fixture}?noprompt`)
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/${fixture}?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
 }
 

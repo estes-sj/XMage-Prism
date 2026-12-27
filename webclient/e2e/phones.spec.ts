@@ -82,8 +82,7 @@ test('the printing, token art and whole-hand windows fit the screen and can be t
   await expect(page.getByTestId('my-token-art')).toBeVisible()
   await fits('the Token art window', 'my-token-art')
 
-  await page.goto('/#/demo/board?noprompt')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt`) // a new query, as a new address after the # alone loads nothing
   await expect(page.getByTestId('board')).toBeVisible()
   const showAll = page.getByTestId('hand-show-all')
   if (await showAll.isVisible()) {
@@ -174,8 +173,7 @@ test('a whole game by touch: cards are pushed up out of the fan, lands and targe
 
 test('the grid button shows every board of a pod, and a tap on one brings it forward', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/demo/board?noprompt&players=4')
-  await page.reload()
+  await page.goto(`/?${Date.now()}#/demo/board?noprompt&players=4`) // a new query, as a new address after the # alone loads nothing
   await expect(page.locator('.battlefield .card-tile').first()).toBeVisible()
   await page.getByTestId('ph-pod').click()
   await expect(page.getByTestId('ph-pod-tap')).toHaveCount(4)
