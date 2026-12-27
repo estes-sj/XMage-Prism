@@ -1,0 +1,94 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java
+new file mode 100644
+index 00000000..c916652e
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AuraSideAITest.java
+@@ -0,0 +1,88 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * The computer keeps an aura or a boost that could only go to the wrong side.
++ */
++public class AuraSideAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_KeepsGoodAuraWithoutOwnCreature() {
++        // Whenever enchanted creature attacks, put a +1/+1 counter on it.
++        addCard(Zone.HAND, playerA, "Ordeal of Thassa");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertHandCount(playerA, "Ordeal of Thassa", 1);
++    }
++
++    @Test
++    public void test_GoodAuraGoesOnOwnCreature() {
++        addCard(Zone.HAND, playerA, "Ordeal of Thassa");
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Grizzly Bears");
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.PRECOMBAT_MAIN);
++        execute();
++
++        assertAttachedTo(playerA, "Ordeal of Thassa", "Grizzly Bears", true);
++    }
++
++    @Test
++    public void test_KeepsBadAuraWithoutEnemyCreature() {
++        // Enchanted creature can't attack or block.
++        addCard(Zone.HAND, playerA, "Pacifism");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertHandCount(playerA, "Pacifism", 1);
++    }
++
++    @Test
++    public void test_BadAuraGoesOnEnemyCreature() {
++        addCard(Zone.HAND, playerA, "Pacifism");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertAttachedTo(playerB, "Pacifism", "Silvercoat Lion", true);
++    }
++
++    @Test
++    public void test_KeepsBoostWithoutOwnCreature() {
++        addCard(Zone.HAND, playerA, "Giant Growth");
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 1);
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertHandCount(playerA, "Giant Growth", 1);
++    }
++
++    @Test
++    public void test_AuraForEnemiesOnlyIsStillCast() {
++        // Enchant creature an opponent controls
++        addCard(Zone.HAND, playerA, "Dead Man's Chest");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Silvercoat Lion");
++
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++
++        assertAttachedTo(playerB, "Dead Man's Chest", "Silvercoat Lion", true);
++    }
++}
