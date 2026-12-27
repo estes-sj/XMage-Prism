@@ -697,3 +697,28 @@ html:has(.in-room) :is(body, #root) {
 .layout-pick:disabled {
   opacity: 0.5;
 }
+
+/* ---------- moving to another room: over the whole table, under Settings and other windows ---------- */
+.room-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 340;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #0b0906;
+}
+.room-veil.gone {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-out);
+}
+.room-veil-art {
+  position: absolute;
+  inset: -40px;
+  background: center / cover;
+  filter: blur(18px) brightness(0.45);
+}
+.room-veil .loading-block {
+  position: relative;
+}

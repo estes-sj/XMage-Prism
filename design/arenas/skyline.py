@@ -189,4 +189,6 @@ for i in range(-5, 5):
     for s in (-1, 1):
         pipe([(s * 4.8, i * 1.6 + 0.2, -0.004), (s * 9.8, i * 1.6 + 0.2, -0.004)], 0.018, seam_)
 ring((0, Y, -0.01), 4.25, 0.03, seam_); ring((0, Y, 0), 4.55, 0.03, brass)
+age(0.4, 0.65, (0.24, 0.26, 0.32))
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('hangar_concrete_floor', 0.2)
 save('skyline', '/w/rooms')

@@ -274,4 +274,6 @@ for i in range(48):
 for x, y in ((-5.7, -6.1), (5.7, -6.1)):
     candles((x, y, 0), 1.4, 3, 0.26, gold, color=(0.5, 0.7, 1))
 lamp((0, -3, 10), 520, (0.76, 0.74, 1), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((-8, 14, 12), 1.2, (0.7, 0.72, 1), 'steady', 0.05, 'SUN', to=(1, 0, 0))
+age(0.4, 0.5, (0.26, 0.24, 0.32))
+sys.modules['kit'].CLOSE = 2.2
 save('sanctum', '/w/rooms')

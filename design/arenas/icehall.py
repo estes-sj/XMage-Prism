@@ -127,4 +127,6 @@ for x, y, u in ((-7.1, 3.0, 0.4), (7.2, 4.0, 2.2), (-7.0, -3.6, 1.1), (8.0, -4.2
     model('antique_estoc', (x, y, 0.05), u, 1.4, tilt=(math.pi / 2, 0), tint=(0.6, 0.72, 0.95))
 for x, y, h, w in ((-7.2, -6.2, 0.9, 0.2), (7.0, -3.4, 0.7, 0.16), (-6.95, 0.0, 0.55, 0.13), (8.9, -1.9, 1.1, 0.22), (-8.9, 5.6, 1.3, 0.26)):
     crystal(x, y, h, w)
+age(0.3, 0.45, (0.26, 0.34, 0.44))
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('marble_tiles', 0.22)
 save('icehall', '/w/rooms')

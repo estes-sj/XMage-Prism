@@ -210,4 +210,6 @@ for i in range(260):
         leaf((x, y, ground(x, y) + 0.07), 0.17, plain(q.choice([(0.2, 0.11, 0.05), (0.13, 0.09, 0.05), (0.26, 0.12, 0.03)]), 0.9), q)
 for k in (-1, 1):  # moonlight between the trees
     lamp((k * 10.5, -1, 7), 150, (0.5, 0.72, 1), 'steady', 5, 'AREA', to=(k * 9.8, -0.6, 0))
+age(0.45, 0.65, (0.24, 0.28, 0.24))
+sys.modules['kit'].CLOSE = 2.2
 save('graveyard', '/w/rooms')

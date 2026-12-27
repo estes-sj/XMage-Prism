@@ -169,4 +169,6 @@ if not WHOLE:
         mark('sway', (x0, y, 1.0), (x1, y, 1.0), (x1, y, z), (x0, y, z), speed=0.55)
 # ---- light: the moon over the left side, a soft fill for the deck
 lamp((-14, 16, 17), 3.4, MOON, 'steady', 0.03, 'SUN', to=(0, 0, 0)); lamp((0, -3, 9), 330, (0.72, 0.8, 1), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, 0, 6), 150, (1, 0.66, 0.36), 'live', 1.5)
+age(0.5, 0.6)
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('wood_floor_deck', 0.34)
 save('galleon', '/w/rooms')

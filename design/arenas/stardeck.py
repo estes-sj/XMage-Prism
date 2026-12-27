@@ -156,11 +156,34 @@ for i in range(48):  # seams of the plates, out to the wall
     a = i * math.pi / 24; any(u <= a + v <= w for u, w in PANES for v in (0, -2 * math.pi)) or pipe([at(4.7, a), at(6.8, a)], 0.011, dark); pipe([at(8.0, a), at(10.0, a)], 0.011, dark)
 for w in (4.7, 9.2):
     ring((0, C, 0), w, 0.012, dark)
+def robot(x, y, t):
+    """a service robot that waters the plants: an egg on three wheels, one round eye, a can in its hand"""
+    with placed((x, y, 0), (0, 0, t - math.pi / 2 + math.pi + 0.5)):
+        for i in range(3):
+            a = i * 2.094 + 0.5; X, Y = 0.3 * math.cos(a), 0.3 * math.sin(a); tube((X, Y, 0.11), 0.11, 0.07, dark, rot=(math.pi / 2, 0, a), n=24); pipe([(X, Y, 0.12), (X * 0.6, Y * 0.6, 0.3)], 0.035, brass)
+        loft(smooth([(0, 0, 0.24, 0.2, 0.2), (0, 0, 0.4, 0.34, 0.32), (0, 0, 0.7, 0.36, 0.34), (0, 0, 0.98, 0.27, 0.26), (0, 0, 1.04, 0.2, 0.19)], 5), pale, 36); ring((0, 0, 0.5), 0.36, 0.022, brass); ring((0, 0, 1.05), 0.17, 0.03, dark)
+        ball((0, 0, 1.24), 0.25, pale, 0.86); tube((0, -0.2, 1.25), 0.14, 0.09, dark, rot=(math.pi / 2, 0, 0), n=32); ring((0, -0.245, 1.25), 0.125, 0.014, brass, rot=(math.pi / 2, 0, 0)); ball((0, -0.225, 1.25), 0.075, teal, 1, 'live')
+        pipe([(0.08, 0.04, 1.44), (0.11, 0.06, 1.68)], 0.01, brass); ball((0.11, 0.06, 1.7), 0.028, amber, 1, 'live')
+        for i in range(3):
+            box((-0.1 + 0.1 * i, -0.345, 0.66), (0.055, 0.03, 0.03), (teal, amber, teal)[i], bevel=0.006, group='live')
+        for k_ in (-1, 1):
+            ball((k_ * 0.35, 0, 0.84), 0.075, brass)
+        pipe(smooth([(-0.35, 0, 0.84), (-0.52, -0.04, 0.62), (-0.44, -0.24, 0.5)], 5), 0.034, dark); pipe(smooth([(0.35, 0, 0.84), (0.54, -0.12, 0.72), (0.5, -0.36, 0.76)], 5), 0.034, dark)
+        tube((0.5, -0.46, 0.62), 0.1, 0.2, brass, top=0.085, n=24); pipe([(0.5, -0.54, 0.68), (0.5, -0.76, 0.86)], 0.018, brass); ring((0.5, -0.42, 0.84), 0.07, 0.012, brass, rot=(0, math.pi / 2, 0))
+
+
 for k in (-1, 1):
     # a bench in a bow round a low table, on a rug
     m = -0.2 if k > 0 else math.pi + 0.2; x, y, _ = at(9.1, m); tube((x, y, 0.0), 1.15, 0.02, rug, n=48); ring((x, y, 0.02), 1.12, 0.02, brass)
-    b = [(x + 0.92 * math.cos(m + a), y + 0.92 * math.sin(m + a), 0.3, 0.26, 0.17) for a in np.linspace(-1.25, 1.25, 14)]; loft(b, soft, 14); loft([(x + 1.14 * math.cos(m + a), y + 1.14 * math.sin(m + a), 0.6, 0.09, 0.3) for a in np.linspace(-1.25, 1.25, 14)], soft, 14)
-    tube((x - 0.1 * k, y, 0.02), 0.12, 0.36, dark, n=18); tube((x - 0.1 * k, y, 0.38), 0.42, 0.05, pale, n=36, bevel=0.015); ring((x - 0.1 * k, y, 0.43), 0.4, 0.014, brass); model('tea_set_01' if k > 0 else 'brass_goblets', (x - 0.1 * k, y, 0.43), 0.5, width=0.42); lamp((x - 0.3 * k, y, 1.9), 34, AMBER, 'live', 0.3)
+    if k < 0:
+        b = [(x + 0.92 * math.cos(m + a), y + 0.92 * math.sin(m + a), 0.3, 0.26, 0.17) for a in np.linspace(-1.25, 1.25, 14)]; loft(b, soft, 14); loft([(x + 1.14 * math.cos(m + a), y + 1.14 * math.sin(m + a), 0.6, 0.09, 0.3) for a in np.linspace(-1.25, 1.25, 14)], soft, 14)
+        tube((x - 0.1 * k, y, 0.02), 0.12, 0.36, dark, n=18); tube((x - 0.1 * k, y, 0.38), 0.42, 0.05, pale, n=36, bevel=0.015); ring((x - 0.1 * k, y, 0.43), 0.4, 0.014, brass); model('tea_set_01' if k > 0 else 'brass_goblets', (x - 0.1 * k, y, 0.43), 0.5, width=0.42); lamp((x - 0.3 * k, y, 1.9), 34, AMBER, 'live', 0.3)
+    else:  # a small world of light, with its clouds, over a round plinth
+        tube((x, y, 0.02), 0.62, 0.3, hull, top=0.5, n=40, bevel=0.03); tube((x, y, 0.32), 0.42, 0.06, dark, n=40); ring((x, y, 0.38), 0.4, 0.02, teal, group='live')
+        for a in (0.5, 2.6, 4.7):
+            pipe(smooth([(x + 0.55 * math.cos(a), y + 0.55 * math.sin(a), 0.2), (x + 0.92 * math.cos(a), y + 0.92 * math.sin(a), 0.75), (x + 0.86 * math.cos(a), y + 0.86 * math.sin(a), 1.25)], 5), 0.035, brass)
+        ring((x, y, 1.28), 0.86, 0.03, brass); ball((x, y, 1.28), 0.6, sky([(0.38, (0.004, 0.03, 0.1)), (0.5, (0.015, 0.13, 0.26)), (0.56, (0.05, 0.17, 0.07)), (0.66, (0.16, 0.2, 0.09)), (0.76, (0.6, 0.68, 0.72))], 1.5, 1.4), 1, 'live')
+        ring((x, y, 1.28), 0.98, 0.008, teal, rot=(0.4, 0.2, 0), group='live'); ball((x + 0.7, y - 0.62, 1.5), 0.07, pale); lamp((x - 0.4, y - 0.5, 1.9), 30, TEAL, 'live', 0.4)
     # beds with plants under a lamp
     for a in (-0.42, 0.27):
         t = a if k > 0 else math.pi - a; x, y, _ = at(9.45 if a < 0 else 9.75, t)
@@ -172,8 +195,12 @@ for k in (-1, 1):
                 [leaf((X, Z, 0.5 + h), 0.15, plain(((0.85, 0.35, 0.6), (0.95, 0.75, 0.4))[i % 2], 0.6), q) for _ in range(5)]
         lamp((x * 0.97, y, 1.7), 26, (0.85, 1, 0.8), 'steady', 0.4)
     # samples from other worlds in tubes of glass, on a rack
-    t = -0.72 if k > 0 else math.pi + 0.72; x, y, _ = at(7.6, t); box((x, y, 0), (0.6, 1.7, 0.5), hull, turn=t, bevel=0.04)
-    for i in range(4):
+    t = -0.72 if k > 0 else math.pi + 0.72; x, y, _ = at(7.6, t)
+    if k > 0:
+        robot(x, y, t)
+    else:
+        box((x, y, 0), (0.6, 1.7, 0.5), hull, turn=t, bevel=0.04)
+    for i in range(4 if k < 0 else 0):
         v = -0.6 + 0.4 * i; X, Z = x - v * math.sin(t), y + v * math.cos(t); tube((X, Z, 0.5), 0.17, 0.05, brass, n=24); tube((X, Z, 0.55), 0.14, 0.5, glassy, n=24, group='steady'); tube((X, Z, 1.05), 0.16, 0.05, brass, n=24)
         ball((X, Z, 0.75), 0.09, (amber, plain((0.4, 0.1, 0.3), 0.4), plain((0.1, 0.3, 0.5), 0.4), amber)[i], 1.1)
     lamp((k * 8.6, -1.2, 6.5), 210, (0.85, 0.9, 1), 'steady', 4, 'AREA', to=(k * 8.4, -1.2, 0))
@@ -184,4 +211,6 @@ if not WHOLE:  # the panes that show passing ships in the picture: between the b
                 u, v = a0 + (a1 - a0) * (i + 0.03) / 6, a0 + (a1 - a0) * (i + 0.97) / 6; mark('ships', at(q0, u), at(q1, u), at(q1, v), at(q0, v))
     for p in (((648, 88), (955, 88), (955, 0), (648, 0)), ((965, 88), (1272, 88), (1272, 0), (965, 0)), ((372, 225), (612, 128), (545, 14), (325, 92)), ((1308, 128), (1548, 225), (1595, 92), (1375, 14))):
         live.append({'kind': 'ships', 'at': [[round(x / 1920, 4), round(y / 1080, 4)] for x, y in p]})
+age(0.18, 0.35, (0.24, 0.26, 0.32))
+sys.modules['kit'].CLOSE = 2.2
 save('stardeck', '/w/rooms')

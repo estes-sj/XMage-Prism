@@ -95,8 +95,17 @@ for k in (-1, 1):
     cloth((k * 5.7, B - 0.25, 5.0), (k * 8.1, B - 0.25, 5.0), 0.9, silk, 6, 0.09, sag=0.5, air=1.1); cloth((k * 8.75, 1.0, 4.9), (k * 8.75, -1.6 if k < 0 else 0.4, 4.9), 0.8, silk, 5, 0.08, sag=0.4, air=1.1)
     for x, y, h in ((k * 5.2, B - 0.72, 3.6), (k * 8.35, -6.0, 3.0)):
         vine([(x + 0.4 * math.sin(i * 1.5), y - 0.25 + 0.2 * abs(math.sin(i * 1.5)), h * i / 5) for i in range(6)], stem, green, r, 0.22, 16)
-    box((k * 7.1, 2.4, 0), (0.7, 2.0, 0.12), white, turn=0); box((k * 7.1, 2.4, 0.42), (0.75, 2.2, 0.12), white, bevel=0.03); [box((k * 7.1, 2.4 + d, 0.1), (0.5, 0.2, 0.34), white) for d in (-0.8, 0.8)]
+    if k < 0:
+        box((k * 7.1, 2.4, 0), (0.7, 2.0, 0.12), white, turn=0); box((k * 7.1, 2.4, 0.42), (0.75, 2.2, 0.12), white, bevel=0.03); [box((k * 7.1, 2.4 + d, 0.1), (0.5, 0.2, 0.34), white) for d in (-0.8, 0.8)]
     model('antique_ceramic_vase_01', (k * 2.35, 5.0, 0), k, 1.2, tint=(0.95, 0.75, 0.6)); model('brass_vase_03', (k * 7.4, -2.6, 0), 0, 1.0); model('brass_pot_01', (k * 7.8, 4.4, 0), 0, 0.5)
+# a globe of the heavens in place of the right bench: hoops of gold on a marble foot, the sun in the middle
+ax, ay = 7.15, 2.4
+tube((ax, ay, 0), 0.72, 0.14, white, n=48, bevel=0.03); tube((ax, ay, 0.14), 0.56, 0.12, white, n=48, bevel=0.03); tube((ax, ay, 0.26), 0.2, 0.62, white, top=0.14, n=28); ring((ax, ay, 0.9), 0.17, 0.05, gold)
+for i in range(3):
+    a = i * 2.094; pipe(smooth([(ax + 0.12 * math.cos(a), ay + 0.12 * math.sin(a), 0.9), (ax + 0.5 * math.cos(a), ay + 0.5 * math.sin(a), 1.0), (ax + 0.86 * math.cos(a), ay + 0.86 * math.sin(a), 1.62)], 5), 0.035, gold)
+for q, thick, rot in ((0.88, 0.045, (0, 0, 0)), (0.86, 0.03, (math.pi / 2, 0, 0.3)), (0.84, 0.03, (math.pi / 2, 0, 1.87)), (0.8, 0.04, (0.42, 0.1, 0)), (0.56, 0.018, (0.5, -0.4, 0)), (0.36, 0.015, (-0.3, 0.6, 0))):
+    ring((ax, ay, 1.64), q, thick, gold, rot=rot)
+pipe([(ax - 0.36, ay, 0.76), (ax + 0.36, ay, 2.52)], 0.018, gold); ball((ax, ay, 1.64), 0.15, plain((0.9, 0.55, 0.15), 0.25, 1, glow=(1, 0.6, 0.2), k=0.4)); ball((ax + 0.5, ay - 0.2, 1.8), 0.06, blue); ball((ax - 0.3, ay + 0.18, 1.53), 0.045, silk)
 model('brass_goblets', (-1.4, 3.0, 0), 0.4, width=0.8); model('brass_vase_01', (1.3, 2.75, 0), 0.4, 0.7)
 for i in range(130):  # petals the wind left
     x, y = r.uniform(-9, 9), r.uniform(-7, 5)
@@ -160,4 +169,6 @@ for i in range(90):
     x, y = q.uniform(-12.2, 12.2), q.uniform(-7, 5)
     if abs(x) > 7.4:
         leaf((x, y, 0.02), 0.11, plain((0.8, 0.45, 0.5), 0.7), q)
+age(0.35, 0.5, (0.42, 0.33, 0.32))
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('marble_01', 0.22)
 save('skytemple', '/w/rooms')

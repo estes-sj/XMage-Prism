@@ -136,4 +136,6 @@ for x, y, w, h in ((-8.2, 4.4, 0.9, 5.0), (8.4, -1.0, 0.9, 4.6), (1.5, 5.2, 0.7,
 for x, y, z, c, s in JELLY:
     mark('jelly', (x - s * 0.62, y, z - s / 2), (x + s * 0.62, y, z - s / 2), (x + s * 0.62, y, z + s / 2), (x - s * 0.62, y, z + s / 2), color=[round(0.95 * v, 3) for v in c], speed=round(r.uniform(0.8, 1.3), 2))
 mark('under', (-9.4, -6.6, 0.04), (9.4, -6.6, 0.04), (9.4, 5.0, 0.04), (-9.4, 5.0, 0.04), speed=0.8)
+age(0.35, 0.6, (0.2, 0.32, 0.3))
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('mossy_cobblestone', 0.16)
 save('sunken', '/w/rooms')

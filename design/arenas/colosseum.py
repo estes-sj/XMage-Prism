@@ -2,6 +2,7 @@
 import random
 from kit import *
 from mathutils import noise
+import roman
 reset()
 world((0.3, 0.22, 0.24), 0.55)
 r = random.Random(31)
@@ -51,7 +52,7 @@ oval(0, 0.55, -0.1, 1.75, stone, skip=front); oval(-0.08, 0.63, 1.65, 0.16, trim
 for i in range(8):
     oval(0.6 + i * 0.72, 1.4 + i * 0.72, 0.9 + i * 0.5, 0.52, stone, skip=lambda a: front(a) or box_(a))
 # ---- the people of the still picture; those who move are the client's (webclient/src/components/game/arena/crowd.ts, with the same rows)
-CLOTH = [plain(c, 0.95) for c in ((0.24, 0.07, 0.045), (0.32, 0.22, 0.11), (0.1, 0.11, 0.18), (0.42, 0.36, 0.27), (0.15, 0.17, 0.1), (0.22, 0.1, 0.14), (0.48, 0.44, 0.38), (0.2, 0.13, 0.08))]; SKIN = [plain(c, 0.7) for c in ((0.42, 0.24, 0.15), (0.26, 0.14, 0.08), (0.5, 0.32, 0.22), (0.13, 0.07, 0.045))]; HAIR = [plain(c, 0.8) for c in ((0.02, 0.014, 0.01), (0.08, 0.04, 0.02), (0.2, 0.13, 0.07), (0.3, 0.29, 0.27))]
+CLOTH = [plain(c, 0.95) for c in ((0.55, 0.5, 0.42), (0.55, 0.5, 0.42), (0.5, 0.44, 0.34), (0.46, 0.4, 0.3), (0.3, 0.1, 0.05), (0.38, 0.22, 0.07), (0.3, 0.03, 0.035), (0.1, 0.13, 0.2))]; SKIN = [plain(c, 0.7) for c in ((0.42, 0.24, 0.15), (0.26, 0.14, 0.08), (0.5, 0.32, 0.22), (0.13, 0.07, 0.045))]; HAIR = [plain(c, 0.8) for c in ((0.02, 0.014, 0.01), (0.08, 0.04, 0.02), (0.2, 0.13, 0.07), (0.3, 0.29, 0.27))]
 heads = {}
 # rings of (how far forward, half width, half depth, height): a seated body with a lap, shoulders and a neck; a head; hair
 BODY = [(0.1, 0.16, 0.22, 0.0), (0.12, 0.17, 0.25, 0.14), (0.02, 0.135, 0.13, 0.22), (0.0, 0.15, 0.115, 0.38), (0.0, 0.2, 0.11, 0.5), (0.0, 0.17, 0.09, 0.56), (0.0, 0.055, 0.055, 0.6), (0.01, 0.05, 0.05, 0.66)]
@@ -74,6 +75,8 @@ def seated(x, y, z):
         person(BODY, m, at_, face, b)
     person(HEAD, s, at_, face, b); person(CAP, r.choice(HAIR), at_, face, b)
     c, k = math.cos(face), math.sin(face); f = lambda u, w, h: (x + b * (u * c - w * k), y + b * (u * k + w * c), at_[2] + b * h)
+    if m in CLOTH[:4]:  # a toga: folds from the hip over the left shoulder, in white, purple or red
+        t = r.choice((CLOTH[3], CLOTH[6], crimson, purple)); pipe([f(-0.06, 0.17, 0.52), f(0.11, 0.1, 0.44), f(0.14, -0.06, 0.32), f(0.05, -0.17, 0.24)], 0.034, t)
     for d in (-1, 1):
         pipe([f(0, d * 0.19, 0.5), f(0.05, d * 0.27, 0.68), f(0.1, d * 0.2, 0.95)] if up else [f(0, d * 0.19, 0.5), f(0.06, d * 0.23, 0.3), f(0.24, d * 0.1, 0.22)], 0.034, s if up else m)
 
@@ -135,22 +138,53 @@ model('bull_head', (0, E_ - 0.4, 0.65), 0, height=0.95, tint=(0.95, 0.8, 0.62))
 # ---- fires on pillars, racks of arms, a chest of prizes, what a fight left behind
 for x, y in ((-6.6, 4.3), (6.6, 4.3), (-8.0, -4.4), (8.0, -4.4)):
     tube((x, y, -0.1), 0.42, 0.2, trim, n=28, bevel=0.03); tube((x, y, 0.1), 0.24, 1.15, trim, top=0.2, n=28); ring((x, y, 1.22), 0.24, 0.06, gold); bowl((x, y, 1.5), 0.46, gold, None, 95, 2.2, x)
-for k in (-1, 1):
-    x, y = k * 8.1, 1.7
-    for d in (-0.9, 0.9):
-        box((x, y + d, 0), (0.12, 0.12, 1.35), wood); box((x, y + d, 0), (0.7, 0.12, 0.1), wood)
-    for z in (0.45, 1.2):
-        box((x, y, z), (0.1, 2.0, 0.08), wood)
-    for i, (n, h) in enumerate((('antique_estoc', 1.5), ('ornate_medieval_mace', 1.15), ('antique_estoc', 1.5), ('wooden_axe', 1.1))):
-        model(n, (x - k * 0.16, y - 0.68 + i * 0.45, 0.02), 0, height=h, tilt=(0, -k * 0.12))
-    model('kite_shield', (x - k * 0.45, y - 1.35, 0.05), -k * 1.2, 1.25, tilt=(-0.25, 0)); model('wine_barrel_01', (k * 8.3, -2.2, 0), 0, 0.95)
+x, y = -8.1, 1.7  # on the left a rack of arms
+for d in (-0.9, 0.9):
+    box((x, y + d, 0), (0.12, 0.12, 1.35), wood); box((x, y + d, 0), (0.7, 0.12, 0.1), wood)
+for z in (0.45, 1.2):
+    box((x, y, z), (0.1, 2.0, 0.08), wood)
+for i, (n, h) in enumerate((('antique_estoc', 1.5), ('ornate_medieval_mace', 1.15), ('antique_estoc', 1.5), ('wooden_axe', 1.1))):
+    model(n, (x + 0.16, y - 0.68 + i * 0.45, 0.02), 0, height=h, tilt=(0, 0.12))
+model('kite_shield', (x + 0.45, y - 1.35, 0.05), 1.2, 1.25, tilt=(-0.25, 0)); model('wine_barrel_01', (-8.3, -2.2, 0), 0, 0.95); model('wine_barrel_01', (-8.75, -3.1, 0), 1, 0.95)
+# on the right the armorer's bench: helmets waiting for their fighters, a leaning shield, tridents in a jar, a bucket
+W = roman.stuff(); box((8.35, 1.5, 0.72), (0.7, 2.6, 0.1), wood, bevel=0.02)
+for d in (-1.1, 1.1):
+    box((8.35, 1.5 + d, 0), (0.6, 0.12, 0.72), wood)
+for y, m, c, g, t in ((0.55, 'bronze', 'red', True, -1.3), (1.35, 'steel', 'blue', True, -1.7), (2.2, 'bronze', 'linen', False, -1.45)):
+    with placed((8.3, y, 1.07), (0, 0, t), 1.15):
+        roman.helmet((0, 0, 0), W[m], W[c], W['gold'], g, 'fin' if g else 'hair')
+with placed((7.85, 0.0, 0.02), (0, 0, -1.35)):
+    roman.scutum((0, 0, 0), 0, W['blue'], W['gold'], W['bronze'], (-0.24, 0))
+tube((8.5, 3.3, 0), 0.27, 0.62, W['leather'], top=0.33, n=24)
+for i in range(4):
+    a = 1.57 * i + 0.4; p = Vector((8.5 + 0.17 * math.cos(a), 3.3 + 0.17 * math.sin(a), 0.05)); q = Vector((8.5 + 0.34 * math.cos(a), 3.3 + 0.34 * math.sin(a), 1.75)); pipe([tuple(p), tuple(q)], 0.02, wood)
+    for d in (-0.09, 0, 0.09):
+        pipe([tuple(q), tuple(q + Vector((d, 0, 0.07))), tuple(q + Vector((d, 0, 0.36)))], 0.013, W['steel'])
+tube((7.6, 2.9, 0), 0.2, 0.34, wood, top=0.24, n=20); ring((7.6, 2.9, 0.3), 0.235, 0.014, iron); tube((7.6, 2.9, 0.27), 0.21, 0.02, plain((0.02, 0.035, 0.04), 0.08), n=20)
 model('treasure_chest', (-5.2, 5.4, 0), 0.25, 0.85); model('brass_vase_01', (-4.4, 5.65, 0), 0, 0.75); model('antique_ceramic_vase_01', (5.0, 5.5, 0), 1, 1.05, tint=(1, 0.72, 0.5)); model('antique_ceramic_vase_01', (5.65, 5.2, 0), 2.4, 0.8, tint=(1, 0.72, 0.5))
-model('kite_shield', (7.2, -6.2, 0.06), 0.6, 1.3, tilt=(-1.35, 0)); model('antique_estoc', (-7.0, -6.3, 0.05), 0.9, 1.5, tilt=(1.45, 0.3)); model('ornate_war_hammer', (-7.9, -2.0, 0.05), 0.3, 1.2, tilt=(0.0, 1.3))
+model('antique_estoc', (-7.0, -6.3, 0.05), 0.9, 1.5, tilt=(1.45, 0.3)); model('ornate_war_hammer', (-7.9, -2.0, 0.05), 0.3, 1.2, tilt=(0.0, 1.3))
 for i in range(90):  # petals and laurel thrown from the tiers
     a = r.uniform(0, 6.28); q = r.uniform(0.74, 0.96); leaf((RX * q * math.cos(a), CY + RY * q * math.sin(a), 0.03), 0.12, r.choice((plain((0.6, 0.05, 0.06), 0.7), plain((0.75, 0.55, 0.16), 0.6))), r)
+# ---- who fights today, who guards, who decides
+with placed((-7.15, 3.35, -0.03), (0, 0, 0.62), 1.12):
+    roman.murmillo(W)
+with placed((7.1, 3.55, -0.03), (0, 0, -0.7), 1.12):
+    roman.retiarius(W)
+for k in (-1, 1):
+    with placed((k * 2.25, E_ + 0.35, 1.9), (0, 0, -k * 0.15), 1.0):
+        roman.guard(W, k)
+with placed((0, E_ + 0.95, 2.32), (0, 0, 0), 1.04):
+    roman.emperor(W)
+for k in (-1, 1):  # standards of the legion: a wreath, a disk, a hand of gold on top
+    x, y = k * 4.85, 5.9; pipe([(x, y, 0), (x, y, 3.3)], 0.035, wood); tube((x, y, 0), 0.24, 0.12, trim, n=20); ring((x, y - 0.03, 2.95), 0.2, 0.035, gold, rot=(math.pi / 2, 0, 0)); tube((x, y - 0.02, 2.5), 0.15, 0.03, gold, rot=(math.pi / 2, 0, 0), n=28); tube((x, y - 0.02, 2.15), 0.11, 0.03, gold, rot=(math.pi / 2, 0, 0), n=28); pipe([(x - 0.42, y - 0.03, 1.95), (x + 0.42, y - 0.03, 1.95)], 0.022, gold); cloth((x - 0.38, y - 0.05, 1.94), (x + 0.38, y - 0.05, 1.94), 0.85, crimson if k < 0 else purple, 3, 0.03, point=0.12, air=0.6)
+    loft([(x, y, 3.28, 0.02, 0.02), (x, y, 3.36, 0.06, 0.03), (x, y, 3.5, 0.012, 0.012)], gold, 12)
+lamp((-3.2, 1.0, 4.2), 75, (1, 0.74, 0.45), 'steady', 0.5, 'SPOT', to=(-7.1, 3.4, 1.1), spread=0.5); lamp((3.2, 1.2, 4.2), 90, (1, 0.74, 0.45), 'steady', 0.5, 'SPOT', to=(7.1, 3.6, 1.1), spread=0.5)
 # ---- the last sun over the left tiers, the blue of the evening from above
 lamp((-20, 6, 13), 5.0, SUN, 'steady', 0.02, 'SUN', to=(0, 0, 0)); lamp((0, -3, 10), 330, (0.8, 0.72, 0.85), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, E_ + 0.4, 4.2), 60, (1, 0.7, 0.42), 'steady', 1.5, 'AREA', to=(0, E_ + 1, 1.9))
 crowd(12, 28)
 mark('gust', (-9, -5.8, 0.0), (9, -5.8, 0.0), (8, 5.4, 0.9), (-8, 5.4, 0.9), color=[0.42, 0.26, 0.13], speed=0.7)
 mark('shaft', (-9, 0, 0), (3, 0, 0), (-1, 7, 7), (-12, 7, 7), color=[0.2, 0.11, 0.04])
+age(0.45, 0.6)
+sys.modules['kit'].CLOSE = 2.2
+sys.modules['kit'].CARE = [((-7.15, 3.35, 1.0), 1.2), ((7.1, 3.55, 1.0), 1.25), ((0, 8.0, 3.1), 0.9)]
 save('colosseum', '/w/rooms')
