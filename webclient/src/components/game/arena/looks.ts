@@ -29,11 +29,31 @@ float lids() { float b = fract(t * .11); return mix(.3 + .08 * breath(), 1., ome
 float flick(vec2 p) { return .8 + .28 * ns(p * 3.5 + vec2(t * 1.9, 3.)) + .16 * ns(p * 5. + vec2(9., t * 5.3)); }
 `
 
+/** two ships of our own from above, their noses along y, about one long: a ray with drooping wings, and a freighter with its drums */
+const SHIP = `
+float sun(vec2 n, vec2 side, vec2 way) { return .5 + .5 * dot(normalize(side * n.x + way * n.y + 1e-4), vec2(-.6, -.8)); }
+vec4 wings(vec2 q, vec3 glow, vec3 coat, vec2 side, vec2 way) { float x = abs(q.x), e = .012;
+  float body = ss(e, -e, x - .085 * sqrt(max(0., 1. - pow(max(0., (q.y - .05) / .45), 2.)))) * step(-.46, q.y) * step(q.y, .49), front = .16 - .62 * x - .5 * x * x, back = -.34 + .12 * sin(x * 7.) - .42 * max(0., x - .3), wing = ss(e, -e, q.y - front) * ss(-e, e, q.y - back) * ss(.48, .46, x);
+  vec3 k = coat * (.35 + .9 * sun(vec2(q.x < 0. ? -1. : 1., .3), side, way)) * (.82 + .3 * h1(floor(q * vec2(16., 11.)) + 3.)); k = mix(k, vec3(.7, .45, .2), ss(.03, .015, front - q.y) * wing * .8); k = mix(k, coat * (.7 + 1.1 * sun(vec2(q.x / .09, .2), side, way)), body);
+  k = mix(k, glow * 1.6, body * ss(.03, .015, abs(x)) * ss(.07, .05, abs(q.y - .22))); k += glow * 1.8 * ss(.02, 0., abs(q.y - back - .015)) * step(.12, x) * step(x, .3) * wing; return vec4(k, max(body, wing)); }
+vec4 drums(vec2 q, vec2 side, vec2 way) { float x = abs(q.x), row = floor((q.y + .36) / .13), f = fract((q.y + .36) / .13) - .5; bool load = q.y > -.36 && q.y < .29; vec2 d = vec2(x - .085, f * .13);
+  float drum = load ? ss(.008, -.008, max(abs(d.x) - .062, abs(d.y) - .056)) : 0., spine = step(x, .02) * step(abs(q.y), .42), head = ss(.008, -.008, x - .12 * sqrt(max(0., 1. - pow(max(0., (q.y - .34) / .15), 2.)))) * step(.31, q.y) * step(q.y, .48), tail = step(x, .13) * step(abs(q.y + .425), .055), a = max(max(drum, spine), max(head, tail));
+  vec3 tint = mix(vec3(.4, .19, .12), h1(vec2(row, q.x < 0. ? 1. : 4.)) < .5 ? vec3(.2, .33, .35) : vec3(.48, .4, .26), step(.35, h1(vec2(row, q.x < 0. ? 2. : 6.)))); float round_ = d.x / .062 * (q.x < 0. ? -1. : 1.); vec3 k = tint * (.3 + 1.1 * sun(vec2(round_, .25), side, way)) * drum; k = mix(k, vec3(.42, .43, .42) * (.4 + .9 * sun(vec2(q.x / .12, .2), side, way)) * (.85 + .25 * h1(floor(q * 40.))), max(head, tail)); k += vec3(1., .75, .4) * step(.86, h1(floor(q * vec2(50., 60.)))) * max(head, tail) * .7;
+  if (q.y < -.48 && q.y > -.62) { float w = ss(.025, .0, abs(x - .07)); k += vec3(1., .55, .2) * 1.6 * w * ss(-.62, -.48, q.y); } return vec4(k + vec3(.05) * spine, a); }`
+
 /**
  * How each kind of mark looks: u runs over its quad from the top left, s is its seed, its width over its height and its speed,
  * col its color; it writes c (light, premultiplied) and al. A room's shader holds only the kinds it has.
  */
 const LOOKS = {
+  ships: `// what passes outside: every pane of glass shows its own part of one way through the picture, so the frames hide a ship
+    float n = floor(t / 24.), e = t - n * 24., s1 = h1(vec2(n, 3.)) < .5 ? -1. : 1., what = h1(vec2(n, 7.)); if (what > .8) discard;
+    bool far = h1(vec2(n, 5.)) < .4; vec2 way = far ? vec2(s1, -.02) : vec2(-s1 * .29, -1.); way = normalize(way); vec2 mid = far ? vec2(.89, .05) : vec2(.89 + s1 * .45, .55), P = vec2(pic.x * 1.778, pic.y);
+    bool fight = what > .55; float speed = fight ? .19 : what > .2 ? .13 : .085, size = (fight ? .062 : what > .2 ? .1 : .17) * (far ? .55 : 1.), T = far ? 11. : 10.; speed *= far ? 1. : .65;
+    for (int i = 0; i < (fight ? 2 : 1); i++) { float d = (e - T) * speed - float(i) * .2; vec2 side = vec2(-way.y, way.x), at = mid + way * d + side * (fight ? .025 * sin(e * 1.7 + float(i) * 1.1) * (far ? .5 : 1.) : 0.), v = (P - at) / size, q = vec2(dot(v, side), dot(v, way)); if (dot(q, q) > 9.) continue;
+      vec3 glow = i == 1 ? vec3(1., .5, .18) : vec3(.2, .95, .9); vec4 k = what > .2 ? wings(q, glow, i == 1 ? vec3(.3, .1, .07) : vec3(.34, .37, .39), side, way) : drums(q, side, way); c = mix(c, k.rgb, k.a); al = max(al, k.a); float z = -q.y - .46; c += glow * (what > .2 ? 1.6 : 0.) * ss(.055, 0., abs(q.x)) * step(0., z) * exp(-z * 2.4); }
+    if (fight) { float b = fract(e * .55), on = step(b, .5) * step(.3, h1(vec2(floor(e * .55), n))); for (float j = 0.; j < 3.; j++) { float d = (e - T) * speed - .16 + mod(b * 2.4 - j * .16, 1.2) * .3; vec2 side = vec2(-way.y, way.x), v = P - (mid + way * d + side * .012 * sin(e * 1.7)); c += vec3(1., .55, .2) * 2.2 * on * ss(.0022, .0006, abs(dot(v, side))) * ss(.017, .012, abs(dot(v, way))); } }
+`,
   flame: `// a candle flame: a teardrop that leans, blue at its foot, in a soft halo
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y) * 2.6 - vec2(0, .7); p.x += (ns(vec2(t * 1.7, r * 9.)) - .5) * .5 * ss(0., 1., p.y); float h = 1. + .22 * (ns(vec2(t * 4.1, r * 5.)) - .5);
     float y = p.y / h, wd = .2 * sqrt(max(0., y)) * (1. - y) * 2.1; float body = ss(wd + .05, wd - .06, abs(p.x)) * step(0., y) * step(y, 1.); c = mix(vec3(.25, .4, 1.1), hot, ss(.02, .3, y)) * body; c += hot * vec3(.31, .26, .23) * .34 * exp(-dot(p - vec2(0, .45), p - vec2(0, .45)) * 1.9) * (.8 + .4 * ns(vec2(t * 3., r)));
@@ -272,7 +292,8 @@ export function markShader(marks: { kind: Mark['kind'] }[]): string {
   // a flame in a bowl is drawn as a fire
   if (has.has('flame')) has.add('fire')
   const looks = (Object.entries(LOOKS) as [Mark['kind'], string][]).filter(([kind]) => has.has(kind))
-  return `${LIB} in vec3 w; flat in vec4 s; flat in vec3 col; out vec4 o;
+  return `${LIB} in vec3 w; in vec2 pic; flat in vec4 s; flat in vec3 col; out vec4 o;
+${has.has('ships') ? SHIP : ''}
 ${has.has('hand') ? BONE + HAND : ''}${has.has('stag') ? LIMB : ''}
 void main() { vec2 u = w.xy / w.z; float r = s.y; int k = int(s.x + .5); vec3 c = vec3(0); float al = 0.;
   vec3 hot = col.r == 1. ? vec3(3.2, 1.9, .7) : col * 1.3; // a flame's own color

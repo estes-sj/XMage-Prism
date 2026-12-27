@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Lin
 import { roofless } from './sky'
 import { Plumes } from './plumes'
 import { Flyers } from './flyers'
+import { Ships } from './ships'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
 import { playingNow } from '../../../lib/sound/bard'
@@ -522,6 +523,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
       {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
+      {arena === 'stardeck' && <Ships uniforms={made.uniforms} live={live} />}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>
   )
