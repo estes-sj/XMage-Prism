@@ -451,6 +451,8 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const remote = useStore((s) => s.remote)
   const hostedUrl = useSignInPlaces().hostedUrl
   const aiAllowed = !remote && aiKinds.length > 0
+  // a bot you picked stays picked while it plays elsewhere: creating the table asks what to do then
+  for (const k of [aiKind, ...(each ?? []).map((b) => b.kind)]) if (aiAllowed && k.startsWith('BOT:') && !aiKinds.includes(k)) aiKinds.push(k)
   const noAiWhy = aiAllowed ? undefined : `Computer players need a local server${hostedUrl ? ` or ${hostedUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ''}`
   useEffect(() => {
     if (!aiAllowed && computers > 0) {
@@ -592,9 +594,9 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   const make = async (over: Partial<Parameters<typeof createTable>[0]>) => {
     setCreating(true)
     // with no open seats the game starts at once: the deck's art carries over to the table
-    const drop = humans === 0 ? liftDeckArt() : null
+    let drop = () => {}
     try {
-      await createTable({
+      const made = await createTable({
         name: `${username}'s game`,
         gameType,
         deckType,
@@ -606,11 +608,14 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
         ...options,
         skill: Math.max(options.skill, minSkill),
         ...over,
+      }, () => {
+        if (humans === 0) drop = liftDeckArt()
       })
+      if (!made) return
       // a quick start changes the game it makes, so it is not a setting to come back to
       if (!over.gameType) setSetups(keepSetup({ data: presetNow(), humans }))
     } catch (e) {
-      drop?.()
+      drop()
       setProblem(e instanceof Error ? e.message : String(e))
     } finally {
       setCreating(false)

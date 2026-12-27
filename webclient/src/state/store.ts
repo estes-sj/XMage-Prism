@@ -1,3 +1,5 @@
+import { seatsNow } from '../lib/botSeats'
+import { confirmBox } from '../lib/ask'
 import { boardSet, usePuzzle } from '../lib/puzzle'
 import { connectionLine } from '../lib/doors'
 import { setDraft, type DraftState } from '../lib/draft'
@@ -240,7 +242,8 @@ interface Store {
   refreshLobby: () => Promise<void>
   /** one call to the gateway outside a game, for the deck editor */
   rpc: <T>(type: string, payload?: Record<string, unknown>) => Promise<T>
-  createTable: (options: CreateTableOptions) => Promise<void>
+  /** false when the player was asked to take the computer for a bot that is not free, and said no; `going` runs once the table is really asked for */
+  createTable: (options: CreateTableOptions, going?: () => void) => Promise<boolean>
   /** the last table made here, for Play again */
   lastTable: CreateTableOptions | null
   /** makes that table again; one with open seats waits for its players in the lobby */
@@ -1260,10 +1263,20 @@ let reactionKey = 0
     },
 
     /** a refusal is thrown, the lobby shows it next to the button */
-    async createTable(options) {
-      await client.call('createTable', { ...options })
+    async createTable(options, going) {
+      let seats = options.seats
+      if (seats?.some((s) => (typeof s === 'string' ? s : s.type).startsWith('BOT:'))) {
+        await get().refreshLobby()
+        const now = seatsNow(seats, get().serverState?.bots ?? [])
+        if (now.question && !(await confirmBox('Not enough bots are free', now.question, 'Play'))) return false
+        seats = now.seats
+      }
+      going?.()
+      await client.call('createTable', { ...options, seats })
+      // with the bots that were asked for: they may be free the next time
       set({ lastTable: options })
       await get().refreshLobby()
+      return true
     },
 
     async playAgain(change = {}) {
@@ -1271,7 +1284,7 @@ let reactionKey = 0
       if (!last) return
       if (change.deckText) get().setDeckText(change.deckText)
       try {
-        await get().createTable({ ...last, ...change })
+        if (!(await get().createTable({ ...last, ...change }))) return
         if (last.seats?.includes('HUMAN')) get().leaveGame()
       } catch (e) {
         get().leaveGame()
