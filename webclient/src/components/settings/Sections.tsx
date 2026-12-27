@@ -735,7 +735,7 @@ export function MotionSoundSection() {
             <input type="checkbox" checked={ui.restKeywords} disabled={!moving || ui.calm} onChange={() => setUi({ restKeywords: !ui.restKeywords })} data-testid="rest-keywords" />
             <span>
               Show keywords on cards at rest
-              <small>On the flat board fliers float, hexproof shimmers and indestructible gleams, faintly.</small>
+              <small>Hexproof shimmers and indestructible gleams, faintly. On the flat board, fliers also float.</small>
             </span>
           </label>
           <label className="check-row">

@@ -65,8 +65,7 @@ export const CardTile = memo(function CardTile({ card, width, highlight = null, 
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
   const foil = useFoil(card)
-  const rests = useSettings((s) => s.ui.restKeywords && s.ui.animations && !s.ui.calm)
-  const rest = useMemo(() => (rests && creature && perm && !card.faceDown ? ['flying', 'hexproof', 'indestructible'].filter((k) => hasKeyword(card, k)) : []), [rests, creature, perm, card])
+  const rest = useRest(card)
   const classes = [
     'card-tile',
     perm?.tapped ? 'tapped' : '',
@@ -237,6 +236,15 @@ function CounterChip({ name, count }: { name: string; count: number }) {
         {shortCounter(name, count)}
       </span>
     </span>
+  )
+}
+
+/** The keywords a creature on the table shows all the time, faintly. */
+export function useRest(card: Card): string[] {
+  const rests = useSettings((s) => s.ui.restKeywords && s.ui.animations && !s.ui.calm)
+  return useMemo(
+    () => (rests && card.permanent && card.types.includes('Creature') && !card.faceDown ? ['flying', 'hexproof', 'indestructible'].filter((k) => hasKeyword(card, k)) : []),
+    [rests, card],
   )
 }
 

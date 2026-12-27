@@ -97,7 +97,7 @@ export interface UiSettings {
   animSpeed: number
   /** the table shakes on a board wipe, a big hit to you and a player knocked out (with animations on) */
   screenShake: boolean
-  /** on the flat board fliers float, hexproof shimmers and indestructible gleams, faintly and all the time */
+  /** hexproof shimmers and indestructible gleams, faintly and all the time; on the flat board fliers also float */
   restKeywords: boolean
   /** a small shaped mark in the corner of a card you can use, pay with, target or have chosen */
   choiceMarks: boolean
