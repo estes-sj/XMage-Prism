@@ -102,7 +102,8 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
   await Promise.all([passUntil(a, () => atMyAttack(a)), passUntil(b, () => atMyAttack(a))])
   for (const name of ['Typhoid Rats', 'Colossal Dreadmaw', 'Serra Angel', 'White Knight']) {
     await clickMine(a, name, ':not(.attacking)')
-    await a.waitForTimeout(500)
+    // a click before the server has answered the last one does nothing
+    await expect(a.locator(`.seat.mine .card-tile.attacking[data-name="${name}"]`)).toHaveCount(1)
   }
   await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(4)
   await a.getByTestId('done').click()
