@@ -550,3 +550,26 @@ piece('shrine-28', 'Drums for a Dry Year', 'the priests have asked politely sinc
   A : ~violins+~men-1 / k2 bas low mid zi / pad=low dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
   z+2 : - / one / wind sea dyn=.5>.35''', end='giant: sub: ground:f#2 men:f#3,c#4 women:a4,c#5 zither:f#3,c#4,f#4', roll=.04)
+
+piece('shrine-29', 'A Hundred Paper Lanterns, One of Them a Fox', 'the whole valley walks up the steps singing; the lantern at the back has whiskers, and everybody is too polite to say so',
+  film=True, speed=.18, size=8, beat=2, key='D major', lilt=(0, .06), hall=(2., .9), orn=.2, sway=.02, slow=1.4, air=2.5,
+  A='a4:2 b4 d5 e5:2 d5 b4 | a4:2 f#4 a4 b4:4 | d5:2 e5 f#5 a5:2 f#5 e5 | d5:2 b4 d5 e5:4 | f#5:2 e5 d5 e5:2 d5 b4 | a4:2 b4 d5 b4:2 a4 f#4 | e4:2 f#4 a4 b4 d5 b4 a4 | d5:4 d5:2 -:2',
+  B='a5:3 f#5 e5:2 d5:2 | b4:2 d5:2 e5:4 | f#5:3 e5 d5:2 b4:2 | a4:8 | a5:3 b5 a5:2 f#5:2 | e5:2 f#5:2 d5:4 | b4:2 d5 e5 f#5 e5 d5 b4 | d5:6 -:2',
+  D='d4 d4 -:2 f#4 e4 d4:2 | a4 a4 -:2 b4 a4 f#4:2 | d4 d4 -:2 f#4 a4 b4:2 | a4 f#4 e4 f#4 d4:2 -:2',
+  E='f#4:8 | g4:8 | b4:8 | f#4:8 | f#4:8 | b4:8 | g4:4 a4:4 | f#4:8',
+  i='D5 D5 G D5', a='D D/G D G/A D D/Bm Em/G D', b='D G/A Bm D D A/Bm G/A D', d='D5 D D/G D', z='D G D5 D5',
+  zi='arp zither 57-79 r3 | 0:0 2:2 3:3 5:1 6:4 | 0:0 1:1 3:3 4:2 6:4 7:3', kal='arp kalimba 66-86 r3 | - | 2:3 5:4 | - | 1:2 6:3', bas='arp bass 31-50 r3 | 0:0 4:1 | 0:0 3:0 4:1', sp='arp bspic 28-43 r1 | 0:0 3:0 4:1 6:0', cs='arp cspic 43-62 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', asp='arp aspic 57-74 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2',
+  one='kit giant 0:.5 ; clack 4:.2 6:.2 | giant 0:.5 3:.25 ; clack 4:.2 6:.2 7:.2', k='kit giant 0:.8 3:.4 4:.5 ; clack 2:.3 6:.35 7:.25 ; shake 0:.12 2:.1 4:.12 6:.1 | giant 0:.8 4:.5 ; clack 2:.3 5:.25 6:.35 ; tap 3:.25 7:.3 ; shake 0:.12 2:.1 4:.12 6:.1',
+  k2='kit war 0:1 3:.5 4:.7 ; giant 0:.5 ; tenors 5:.4 7:.5 ; clack 2:.4 6:.45 7:.3 ; clap 2:.3 6:.4 | war 0:1 4:.7 ; tenors 3:.45 5:.45 6:.5 7:.6 ; clack 2:.4 6:.45 ; clap 2:.3 6:.4', f='kit war 0:1 2:.6 4:.9 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; clack 0:.4 4:.5 6:.6',
+  form='''
+  i : - / one kal / wind drone=viola:d4 dyn=.45>.6
+  A : tin / one kal / drone=viola:d4 dyn=.65>.75
+  A : low_rec+zither / one zi / dyn=.75>.85
+  D : chant-1 / k bas / dyn=.85>.95
+  B : tin+recorder / k bas zi / with=E@~viola dyn=.9>1.05 fill=f
+  A : ~men-1+zither / k2 bas zi / dyn=1>1.1 fill=f rit=.3 hold=3
+  B : ~maids / zi kal / pad=soft tempo=.75 dyn=.5>.7
+  D : chant-1+shout / k2 bas cs / dyn=.95>1.1 fill=f tempo=1.05
+  A : ~violins+tin / k2 sp cs zi / with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.08
+  B+2 : ~women+~violins+tin / k2 sp cs asp zi / pad=low with=E@~men-1 dyn=1.2>1.35 fill=f tempo=1.1 rit=.35
+  z+2 : - / one kal / wind dyn=.5>.3 tempo=.85''', end='giant: zither:e3,b3,e4,g#4 tin:b5 women:g#4,b4 men:e3,b3', roll=.05)
