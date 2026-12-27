@@ -204,7 +204,7 @@ export const SONGS: Record<string, Tune[]> = {
   icehall: [
     { file: '/music/icehall-26.mp3', title: 'Northern Lights over Two Sleeping Kings', eighth: 0.3366, bars: 82, size: 6 },
     { file: '/music/icehall-27.mp3', title: 'The Hunt Crosses the Ice before Dawn', eighth: 0.1862, bars: 118, size: 6 },
-    { file: '/music/icehall-3.mp3', title: 'The Skaters Nobody Saw', eighth: 0.225, bars: 87, size: 6 },
+    { file: '/music/icehall-28.mp3', title: 'A Waltz on Black Ice', eighth: 0.2129, bars: 126, size: 6 },
     { file: '/music/icehall-4.mp3', title: 'The Glass Hare', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/icehall-5.mp3', title: 'Seven Lamps Under the Ice', eighth: 0.27, bars: 78, size: 7 },
     { file: '/music/icehall-6.mp3', title: 'The Queen Counts Her Icicles', eighth: 0.235, bars: 98, size: 6 },
@@ -253,7 +253,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/skytemple-22.mp3', title: 'Echo, Please Hold', eighth: 0.3, bars: 70, size: 8 },
     { file: '/music/skytemple-23.mp3', title: 'The Rope Bridge Sings in Seven', eighth: 0.18, bars: 102, size: 7 },
     { file: '/music/skytemple-24.mp3', title: 'Snow Leopard, Teaching Patience', eighth: 0.37, bars: 62, size: 10 },
-    { file: '/music/skytemple-25.mp3', title: 'Lantern Kite, Last of the Evening', eighth: 0.255, bars: 86, size: 6 },
+    { file: '/music/skytemple-28.mp3', title: 'The Bell below the Clouds', eighth: 0.2649, bars: 82, size: 6 },
   ],
   library: [
     { file: '/music/library-1.mp3', title: 'Marginalia', eighth: 0.355, bars: 56, size: 8 },
@@ -311,7 +311,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   desert: [
     { file: '/music/desert-27.mp3', title: 'Forty Camels Ahead of the Storm', eighth: 0.1917, bars: 90, size: 7 },
-    { file: '/music/desert-2.mp3', title: 'Footprints, Then None', eighth: 0.4, bars: 46, size: 8 },
+    { file: '/music/desert-28.mp3', title: 'The Well That Remembers Rain', eighth: 0.2718, bars: 74, size: 8 },
     { file: '/music/desert-26.mp3', title: 'The Dune That Sings at Dusk', eighth: 0.1957, bars: 86, size: 8 },
     { file: '/music/desert-4.mp3', title: 'The Salt Merchant Dances', eighth: 0.172, bars: 86, size: 9 },
     { file: '/music/desert-5.mp3', title: 'What the Dune Sings', eighth: 0.42, bars: 58, size: 6 },
@@ -439,7 +439,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/colosseum-19.mp3', title: 'The Betting Slip Says Otherwise', eighth: 0.17, bars: 102, size: 7 },
     { file: '/music/colosseum-20.mp3', title: 'Sunset on the Cheap Seats', eighth: 0.3, bars: 62, size: 9 },
     { file: '/music/colosseum-21.mp3', title: 'The Referee Blinked', eighth: 0.152, bars: 110, size: 8 },
-    { file: '/music/colosseum-22.mp3', title: 'Ballad of the Lost Sandal', eighth: 0.27, bars: 78, size: 8 },
+    { file: '/music/colosseum-27.mp3', title: 'Net, Trident, and the Long Look between Them', eighth: 0.1787, bars: 74, size: 10 },
     { file: '/music/colosseum-23.mp3', title: 'Elephants, Unimpressed', eighth: 0.21, bars: 86, size: 8 },
     { file: '/music/colosseum-24.mp3', title: 'A Garland Too Heavy for the Boy', eighth: 0.24, bars: 94, size: 6 },
     { file: '/music/colosseum-26.mp3', title: 'The Gate Goes Up on One Side Only', eighth: 0.1895, bars: 82, size: 8 },
@@ -455,7 +455,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/galleon-9.mp3', title: 'The Parrot Tells It Differently', eighth: 0.18, bars: 94, size: 10 },
     { file: '/music/galleon-7.mp3', title: 'A Chart with the Corner Torn Off', eighth: 0.25, bars: 86, size: 7 },
     { file: '/music/galleon-10.mp3', title: 'Home Port by Candlelight', eighth: 0.36, bars: 70, size: 6 },
-    { file: '/music/galleon-12.mp3', title: 'Letters in the Ballast', eighth: 0.4, bars: 62, size: 6 },
+    { file: '/music/galleon-27.mp3', title: 'She Went Round the Cape Sideways', eighth: 0.1718, bars: 74, size: 12 },
     { file: '/music/galleon-13.mp3', title: 'Barnacle Reel', eighth: 0.147, bars: 106, size: 8 },
     { file: '/music/galleon-14.mp3', title: 'The Captain’s Good Coat', eighth: 0.26, bars: 78, size: 8 },
     { file: '/music/galleon-15.mp3', title: 'Moonlit Smugglers, Very Quiet, Mostly', eighth: 0.22, bars: 78, size: 8 },
@@ -496,7 +496,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/shrine-22.mp3', title: 'The Spirit of the Broom Cupboard', eighth: 0.186, bars: 94, size: 7 },
     { file: '/music/shrine-23.mp3', title: 'Bamboo in a Good Mood', eighth: 0.21, bars: 102, size: 6 },
     { file: '/music/shrine-27.mp3', title: 'Rain and Sun: a Fox Wedding Goes By', eighth: 0.2157, bars: 82, size: 8 },
-    { file: '/music/shrine-25.mp3', title: 'The Last Paper Boat', eighth: 0.4, bars: 62, size: 6 },
+    { file: '/music/shrine-28.mp3', title: 'Drums for a Dry Year', eighth: 0.1917, bars: 78, size: 8 },
   ],
 }
 const REST = 45
