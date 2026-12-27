@@ -99,6 +99,9 @@ final class WebSession {
     private volatile String simTree;
     /** how long a table waits for the bot it invited */
     private static final long BOT_JOIN_MS = 10_000;
+    /** a table of four can be you and three of them; more would leave none for the other tables */
+    private static final int MAX_BOTS_AT_TABLE = 3;
+    private static final String NO_BOT = "No bot is free right now, or not as many as you asked for. Take the computer, or try again in a few minutes.";
     /** replays the engine opened for this session and has not ended: it throws on its own thread for any other */
     private final java.util.Set<UUID> replays = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -1022,6 +1025,7 @@ final class WebSession {
                 reply(id, p -> {
                     p.put("roomId", room.toString());
                     p.set("tables", Json.MAPPER.valueToTree(tables));
+                    if (remote == null) p.set("bots", Json.MAPPER.valueToTree(BotRegistry.BOTS.idle()));
                 });
                 break;
             }
@@ -1196,8 +1200,8 @@ final class WebSession {
                 boolean ok = server.roomJoinTable(sessionId, mainRoom(), table, userName, PlayerType.HUMAN, 1, forTable(table, deck), payload.path("password").asText(""));
                 if (ok && remote == null && !bot) Rematches.joined(table, userName);
                 if (ok && bot) {
-                    BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(table);
-                    if (held != null && held.autoStart()) held.owner().startForBot(table);
+                    WebSession owner = BotRegistry.BOTS.joined(table, this);
+                    if (owner != null) owner.startForBot(table);
                 }
                 reply(id, p -> p.put("joined", ok));
                 break;
@@ -1485,30 +1489,37 @@ final class WebSession {
         return settings;
     }
 
-    /** Hands the table's bot seat to a free bot; with no join in time the table is removed and the creator told. */
-    private void inviteBot(UUID room, UUID tableId, String kind, DeckCardLists lists, int skill, String deckType, String gameType,
-                           String password, boolean autoStart) throws Exception {
-        WebSession invited = BotRegistry.BOTS.claim(kind);
-        if (invited == null) {
+    /** A bot's seat at a new table: which bot ("" for any), how well it plays and its deck. */
+    private record BotSeat(String kind, int skill, DeckCardLists deck) {
+    }
+
+    /** Hands the table's bot seats to free bots; with one of them not there in time the table is removed and the creator told. */
+    private void inviteBots(UUID room, UUID tableId, List<BotSeat> wanted, String deckType, String gameType, String password, boolean autoStart) throws Exception {
+        List<WebSession> invited = BotRegistry.BOTS.claimAll(wanted.stream().map(BotSeat::kind).toList());
+        if (invited.isEmpty()) {
             server.tableRemove(sessionId, room, tableId);
-            throw new IllegalArgumentException("No bot is free right now.");
+            throw new IllegalArgumentException(NO_BOT);
         }
-        String deckText = DeckSupport.export(lists, "dck");
-        Metrics.botSkill(tableId, skill);
-        BotRegistry.BOTS.hold(tableId, invited, this, autoStart);
-        invited.send("botInvite", p -> {
-            p.put("tableId", tableId.toString());
-            p.put("gameType", gameType);
-            p.put("deckType", deckType);
-            p.put("deckText", deckText);
-            p.put("skill", skill);
-            p.put("password", password);
-            p.put("owner", userName);
-        });
+        // every seat is held before the first bot can sit down, or the table would start without the others
+        invited.forEach(b -> BotRegistry.BOTS.hold(tableId, b, this, autoStart));
+        for (int i = 0; i < invited.size(); i++) {
+            BotSeat seat = wanted.get(i);
+            String deckText = DeckSupport.export(seat.deck(), "dck");
+            Metrics.botSkill(invited.get(i).userName, seat.skill());
+            invited.get(i).send("botInvite", p -> {
+                p.put("tableId", tableId.toString());
+                p.put("gameType", gameType);
+                p.put("deckType", deckType);
+                p.put("deckText", deckText);
+                p.put("skill", seat.skill());
+                p.put("password", password);
+                p.put("owner", userName);
+            });
+        }
         DELAYED.schedule(() -> {
-            BotRegistry.Seat<WebSession> held = BotRegistry.BOTS.drop(tableId);
-            if (held == null) return; // joined
-            BotRegistry.BOTS.release(held.bot());
+            List<WebSession> late = BotRegistry.BOTS.drop(tableId);
+            if (late.isEmpty()) return; // all joined
+            late.forEach(BotRegistry.BOTS::release);
             try {
                 server.tableRemove(sessionId, room, tableId);
             } catch (Exception e) {
@@ -1535,7 +1546,7 @@ final class WebSession {
         BotSim.close(tree);
     }
 
-    /** Called on the table's creator when its invited bot sat down. */
+    /** Called on the table's creator when the last of its invited bots sat down. */
     private void startForBot(UUID tableId) {
         try {
             server.matchStart(sessionId, mainRoom(), tableId);
@@ -1739,8 +1750,9 @@ final class WebSession {
         List<PlayerType> others = new ArrayList<>();
         // a seat is a kind ("HUMAN", "COMPUTER_MAD") or, for a computer with its own settings, {type, skill, deck}
         List<JsonNode> seatOptions = new ArrayList<>();
-        JsonNode botSeat = null;
-        String botWanted = "";
+        // the seats for outside bots, and the kind each asks for
+        List<JsonNode> botSeats = new ArrayList<>();
+        List<String> botKinds = new ArrayList<>();
         if (payload.has("seats")) {
             // checked before any seat is made: each computer seat builds a player and a deck
             // (this server's own list: asking for the server state waits a second by design)
@@ -1753,12 +1765,9 @@ final class WebSession {
                 String kind = seat.isObject() ? seat.path("type").asText("COMPUTER_MAD") : seat.asText();
                 if ("BOT".equals(kind) || kind.startsWith("BOT:")) {
                     // an outside bot, any or the one named ("BOT:Oxide"): a person's seat for the engine, filled when the bot accepts the invite
-                    if (botSeat != null) throw new IllegalArgumentException("A table can have one bot for now.");
                     if (remote != null) throw new IllegalArgumentException("Bots only play on this server.");
-                    botWanted = kind.substring(Math.min(4, kind.length()));
-                    List<String> idle = BotRegistry.BOTS.idle();
-                    if (botWanted.isEmpty() ? idle.isEmpty() : !idle.contains(botWanted)) throw new IllegalArgumentException("No bot is free right now.");
-                    botSeat = seat.isObject() ? seat : Json.MAPPER.createObjectNode();
+                    botKinds.add(kind.substring(Math.min(4, kind.length())));
+                    botSeats.add(seat.isObject() ? seat : Json.MAPPER.createObjectNode());
                     others.add(PlayerType.HUMAN);
                     seatOptions.add(null);
                     continue;
@@ -1770,9 +1779,12 @@ final class WebSession {
             others.add(payload.path("vsAi").asBoolean(false) ? PlayerType.COMPUTER_MAD : PlayerType.HUMAN);
         }
 
+        if (botSeats.size() > MAX_BOTS_AT_TABLE) throw new IllegalArgumentException("A table can have at most " + MAX_BOTS_AT_TABLE + " bots such as Oxide. Take the computer for the other seats.");
+        if (!BotRegistry.BOTS.free(botKinds)) throw new IllegalArgumentException(NO_BOT);
+
         if (remote == null) {
             // shortcut: two tables made in the same instant can both pass, a few over is fine
-            ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()));
+            ServerLimits.checkComputers(managers, ServerLimits.computers(others.stream()) + botSeats.size());
             ServerLimits.checkGames(managers, null);
         }
 
@@ -1847,20 +1859,23 @@ final class WebSession {
             throw new IllegalStateException("The table could not be filled: the server refused " + refused + " seat"
                     + (remote != null ? " (" + remote.host() + " may not allow computer players, or knows a card of the deck under another printing)" : ", its deck for " + deckType) + ".");
         }
-        if (botSeat != null) {
-            // the only HUMAN seat besides the creator's is the bot's: start as soon as it joins
-            long people = others.stream().filter(t -> t == PlayerType.HUMAN).count();
-            DeckCardLists botDeck;
+        if (!botSeats.isEmpty()) {
+            List<BotSeat> wanted = new ArrayList<>();
             try {
-                botDeck = botSeat.has("deck") ? seatDeck(botSeat.get("deck"), deckType, deck, allowed)
-                        : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
-                TableBrackets.check(allowed, botDeck, "The bot's deck");
+                for (int i = 0; i < botSeats.size(); i++) {
+                    JsonNode seat = botSeats.get(i);
+                    DeckCardLists botDeck = seat.has("deck") ? seatDeck(seat.get("deck"), deckType, deck, allowed)
+                            : payload.path("aiRandom").asBoolean(false) ? randomDeck(deckType, allowed) : aiText.isEmpty() ? deck : deckOrFail(aiText);
+                    TableBrackets.check(allowed, botDeck, "The bot's deck");
+                    wanted.add(new BotSeat(botKinds.get(i), Math.min(10, Math.max(1, seat.path("skill").asInt(payload.path("skill").asInt(4)))), botDeck));
+                }
             } catch (Exception e) {
                 server.tableRemove(sessionId, room, table.getTableId());
                 throw e;
             }
-            int skill = Math.min(10, Math.max(1, botSeat.path("skill").asInt(payload.path("skill").asInt(4))));
-            inviteBot(room, table.getTableId(), botWanted, botDeck, skill, deckType, gameType, options.getPassword(), people == 1);
+            // with no seat open for a person the table starts as soon as the bots sit
+            boolean noPeople = others.stream().filter(t -> t == PlayerType.HUMAN).count() == botSeats.size();
+            inviteBots(room, table.getTableId(), wanted, deckType, gameType, options.getPassword(), noPeople);
         } else if (others.stream().noneMatch(t -> t == PlayerType.HUMAN)) {
             // a table of only computers is full, so there is nobody to wait for
             startLife = remote == null ? Math.max(0, Math.min(200, payload.path("life").asInt(0))) : 0;
