@@ -29,6 +29,12 @@ def say(*a):
     print('REAL', round(time.time() - t0), *a, flush=True)
 
 
+def cared(at):
+    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it)"""
+    c = getattr(kit, 'CARE', None)
+    return bool(c) and math.dist(at, c[0]) < c[1]
+
+
 def flat(o, dg):
     """an object as a plain mesh in the room's own measure, thinned"""
     e = o.evaluated_get(dg)
@@ -55,6 +61,8 @@ def flat(o, dg):
     if o.name.startswith('land'):  # the ground a whole room stands on
         return n, have, min(have, 45000)
     mid = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    if cared(mid):
+        return n, have, min(have, 14000)
     k = getattr(kit, 'CLOSE', 1) if abs(mid[0]) < 10 and -7.5 < mid[1] < 6.5 and mid[2] < 3.2 else 1  # beside the table one looks closely
     return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000 * k, max(90, 520 * diag) * k)
 
@@ -355,6 +363,8 @@ def share(m):
         up = sum(f.normal.z * f.area for f in faces) / all_
         k = getattr(kit, 'CLOSE', 1) ** 0.5 if up <= 0.8 and abs(x) < 10 and -7.5 < y < 6.5 and z < 3.2 else 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
         if him and (math.dist((x, y, z), him[1]) < 0.42 or min(math.dist((x, y, z), q) for q in him[2:4]) < 0.24):
+            k = 3
+        if cared((x, y, z)):
             k = 3
         for f in faces:
             for l in f.loop_indices:

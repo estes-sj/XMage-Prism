@@ -69,6 +69,7 @@ with placed(HERE, (0, 0, TURN)):
 _at = Matrix.Translation(HERE) @ Matrix.Rotation(TURN, 4, 'Z'); _a = _at @ _work
 lamp((HERE[0] - 1.6, HERE[1] + 0.7, 3.8), 1100, (1, 0.5, 0.2), 'steady', 0.25, 'SPOT', to=(HERE[0], HERE[1], 2.0), spread=0.8)  # draws his outline
 lamp((-4.2, 2.2, 3.6), 170, (1, 0.6, 0.34), 'live', 0.5, 'SPOT', to=(-5.3, 4.6, 1.6), spread=1.1); lamp((-7.0, 5.2, 3.6), 60, (1, 0.4, 0.12), 'steady', 0.3)
+sys.modules['kit'].CARE = ((HERE[0], HERE[1] - 0.1, 1.45), 1.5)
 flip('smith', _arm + _body, _stand, lambda q: bend(_arm, _body, q), TIMES, [pose(u) for u in TIMES], [tuple(_at @ Vector(p)) for p in ((0, 0, 0), (1, 0, 0), (0, 0, 1))], rig=[round(float(v), 4) for v in RIG])
 mark('blow', *((_a[0] + dx, _a[1], _a[2] + dz) for dx, dz in ((-1.1, -0.9), (1.1, -0.9), (1.1, 1.1), (-1.1, 1.1))), color=[1.6, 0.62, 0.16])
 model('kite_shield', (3.8, B - 0.55, 0.0), 0, 1.9, tilt=(-0.2, 0)); model('treasure_chest', (4.6, 4.6, 0), -0.3, 0.95)
