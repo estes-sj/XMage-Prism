@@ -50,7 +50,7 @@ export const CHANGES: Version[] = [
       fix('Two large armies no longer stop the game while the computer chooses its blocks. With 40 creatures on each side that took more than 37 seconds, now it takes 4 at most'),
       feature('The game setup says how long the computers can think at the skill you pick'),
       feature('Computers play at skill 4 unless you choose another. Oxide plays better there, and a duel hardly takes longer. The built-in setups for a pod of four use skill 2, so you wait less for three computers'),
-      feature('Up to three Oxide bots can sit at one table, and they play at several tables at once. The list of computer players says how many are free, and when there are too few the page offers the computer for the other seats'),
+      feature('Up to three Oxide bots can sit at one table, and they play at several tables at once. The list of computer players says how many are free, and when there are too few the page offers the computer for the other seats, in a rematch too'),
       feature('Watch the trailer from the sign-in page'),
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
       feature('The songs of the rooms now play with Regular graphics too, and in the lobby if you ask for it. They replace the music that followed your turn and your deck’s colors. On phones and tablets they stay off until you turn them on in Settings, Sound and motion'),

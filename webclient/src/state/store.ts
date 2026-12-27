@@ -1054,6 +1054,14 @@ let reactionKey = 0
     }
   }
 
+  /** the seats to play with: when too few of the bots are free it asks to take the computer there, and a no gives null */
+  async function freeSeats(seats: NonNullable<CreateTableOptions['seats']>) {
+    await get().refreshLobby()
+    const now = seatsNow(seats, get().serverState?.bots ?? [])
+    if (now.question && !(await confirmBox('Not enough bots are free', now.question, 'Play'))) return null
+    return now.seats
+  }
+
   return {
     status: 'idle',
     reconnecting: false,
@@ -1266,10 +1274,9 @@ let reactionKey = 0
     async createTable(options, going) {
       let seats = options.seats
       if (seats?.some((s) => (typeof s === 'string' ? s : s.type).startsWith('BOT:'))) {
-        await get().refreshLobby()
-        const now = seatsNow(seats, get().serverState?.bots ?? [])
-        if (now.question && !(await confirmBox('Not enough bots are free', now.question, 'Play'))) return false
-        seats = now.seats
+        const now = await freeSeats(seats)
+        if (!now) return false
+        seats = now
       }
       going?.()
       await client.call('createTable', { ...options, seats })
@@ -1295,7 +1302,14 @@ let reactionKey = 0
     async rematch(tableId, change = {}) {
       if (change.deckText) get().setDeckText(change.deckText)
       try {
-        await client.call('rematch', { tableId, deckText: get().deckText, arena: change.arena })
+        const again = { tableId, deckText: get().deckText, arena: change.arena }
+        // the seats come back, and no table is made, when too few of its bots are free
+        const { seats } = await client.call<{ seats?: NonNullable<CreateTableOptions['seats']> }>('rematch', again)
+        if (seats) {
+          const now = await freeSeats(seats)
+          if (!now) return
+          await client.call('rematch', { ...again, seats: now })
+        }
         set({ rematchOffer: null, lastTable: null })
         get().leaveGame()
       } catch (e) {

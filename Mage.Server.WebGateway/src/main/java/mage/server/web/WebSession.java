@@ -1619,7 +1619,17 @@ final class WebSession {
             }
             // whoever makes it may choose another room
             if (payload.hasNonNull("arena")) call.set("arena", payload.get("arena"));
-            made.next = createTable(id, call);
+            // and, when too few bots are free, the seats the page asked about
+            if (payload.has("seats")) call.set("seats", payload.get("seats"));
+            try {
+                made.next = createTable(id, call);
+            } catch (IllegalArgumentException e) {
+                if (!NO_BOT.equals(e.getMessage()) || payload.has("seats")) throw e;
+                reply(id, p -> p.set("seats", made.options.get("seats")));
+                return;
+            }
+            // the bots first asked for: they may be free for the rematch after this one
+            if (payload.has("seats")) Rematches.of(made.next, player()).options.set("seats", made.options.get("seats"));
         }
         UUID table = made.next;
         WebGateway.sessions.values().stream().filter(s -> s != this && s.remote == null && made.people.contains(s.userName)).forEach(s -> s.send("rematch", p -> {
