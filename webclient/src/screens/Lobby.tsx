@@ -12,6 +12,7 @@ import { useStore } from '../state/store'
 import { ExportDialog, GenerateDialog } from './deck/DeckDialogs'
 import { toText, faceOf, count, statsOf, deckColors, toCard, TYPE_ORDER, type Deck } from '../lib/deckModel'
 import { artByName, imageCandidates } from '../images/resolver'
+import { SongButtons } from '../components/NowPlaying'
 import { CardZoom, useZoom } from '../components/CardZoom'
 import type { Card } from '../protocol/messages'
 import { MAX_DECKS, bareName, folderOf, inFolder, useDecks } from '../lib/savedDecks'
@@ -1331,6 +1332,7 @@ export function Lobby() {
           ))}
         </nav>
         <span className="spacer" />
+        <SongButtons />
         <button className={`icon-btn ${page === 'new' ? 'on' : ''}`} onClick={() => go('new')} title="What's new" aria-label="What's new" data-testid="nav-new">
           <StarIcon size={19} />
           {unseen > 0 && (

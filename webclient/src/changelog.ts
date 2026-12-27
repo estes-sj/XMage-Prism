@@ -36,7 +36,7 @@ export const CHANGES: Version[] = [
       { title: 'Commanders make an entrance', text: 'Your commander steps out of the smoke in its own painting.', image: 'entrance.webp' },
     ],
     summary: [
-      { title: 'Rooms and music', text: 'Twenty rooms to play in, picked by the host for the whole table. Each has its own songs, and the music turns tense when a game nears its end.' },
+      { title: 'Rooms and music', text: 'Twenty rooms to play in, picked by the host for the whole table. Each has its own songs, and the music turns tense when a game nears its end. You can pause it or skip a song.' },
       { title: 'High detail', text: 'New card animations for computers with a good graphics card: creatures meet in the middle of the table to fight, commanders enter in their own painting, and spells and board wipes bring flames, smoke and light over the whole table.' },
       { title: 'The 3D table', text: 'Damage, marks and arrows now show as on the flat board, piles have signs you can read, and the camera can be locked.' },
       { title: 'Computer players', text: 'Mad decides much faster on full boards and no longer does nothing when its time is up. Up to three Oxide bots can join a table.' },
@@ -71,6 +71,7 @@ export const CHANGES: Version[] = [
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
       feature('The songs of the rooms now play with Regular graphics too, and in the lobby if you ask for it. They replace the music that followed your turn and your deck’s colors. On phones and tablets they stay off until you turn them on in Settings, Sound and motion'),
       feature('When two players are left and the next attack could end the game, the room changes to tense music with drums, strings and a choir. Every room has its own'),
+      feature('Pause the music or skip to the next song with two buttons at the top right, in a game and in the lobby. On a phone they are in the game menu'),
       feature('The name of the song that plays in the room stands in the game menu and under Settings, Sound and motion'),
       feature('Pick the room from pictures in the settings of a game, or leave it to chance'),
       feature('Play again and Rematch can change your deck, the room or any other setting first'),

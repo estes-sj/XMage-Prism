@@ -70,7 +70,7 @@ def lid(c, r, m, low, high, lean=0.0):
 
 
 def bard():
-    skin, lip, hair = plain((0.6, 0.33, 0.21), 0.5), plain((0.3, 0.05, 0.04), 0.5), plain((0.17, 0.06, 0.018), 0.55)
+    skin, lip, hair = skinned(plain((0.6, 0.33, 0.21), 0.5), 0.03), plain((0.3, 0.05, 0.04), 0.5), plain((0.17, 0.06, 0.018), 0.55)
     velvet, dark, gold, linen = plain((0.02, 0.16, 0.14), 0.75), plain((0.015, 0.06, 0.055), 0.8), plain((0.75, 0.5, 0.16), 0.3, 1), plain((0.78, 0.71, 0.57), 0.85)
     hose, boot, cape, white, ink = plain((0.17, 0.085, 0.04), 0.85), plain((0.075, 0.035, 0.018), 0.45), plain((0.36, 0.025, 0.04), 0.8), plain((0.85, 0.82, 0.76), 0.25), plain((0.012, 0.008, 0.006), 0.25)
     # ---- legs: one foot forward, one tucked under

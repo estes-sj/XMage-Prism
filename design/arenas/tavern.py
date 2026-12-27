@@ -170,6 +170,7 @@ tube((4.75, 4.75, 0), 1.35, 0.28, planks, n=40, bevel=0.03); ring((4.75, 4.75, 0
 with placed((4.75, 4.85, 0.28), (0, 0, -0.42), 1.28):
     stool(0, 0.05, 0.3, 0.62); bard()
 lamp((4.0, 3.1, 2.6), 60, (1, 0.7, 0.42), 'live', 0.4, 'SPOT', to=(4.75, 4.85, 1.4), spread=0.9)
+lamp((6.1, 5.75, 3.3), 260, (1, 0.62, 0.3), 'steady', 0.15, 'SPOT', to=(4.75, 4.85, 1.7), spread=0.7)  # draws his outline
 model('wicker_basket_01', (5.75, 4.3, 0.0), 0.4, width=0.5); mug(3.75, 5.4, 0.28)
 _he = Matrix.LocRotScale(Vector((4.75, 4.85, 0.28)), Euler((0, 0, -0.42)), Vector((1.28,) * 3)); _lute = _he @ Matrix.LocRotScale(Vector((-0.09, -0.235, 0.985)), Euler((0.2, 1.12, 0)), None)
 # where he moves: seat, head, the hand that plucks, the one on the neck, the rose, a point before it, and both elbows
@@ -198,4 +199,6 @@ ring((0, -0.6, 0.035), 0.42, 0.02, trim)
 for x, y in ((-9.0, -5.9), (6.2, -6.6)):
     candles((x, y, 0), 1.3, 5, 0.32)
 lamp((0, -2, 9), 520, (1, 0.82, 0.62), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, 0.8, 6), 190, (1, 0.6, 0.3), 'live', 1.0)
+age(0.5, 0.6)
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR, sys.modules['kit'].CARE = 2.2, ('wood_floor_deck', 0.3), ((4.75, 4.7, 1.5), 1.15)
 save('tavern', '/w/rooms')

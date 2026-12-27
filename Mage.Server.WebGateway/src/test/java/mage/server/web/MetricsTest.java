@@ -128,6 +128,19 @@ class MetricsTest {
     }
 
     @Test
+    void skippedSongsAreCountedByTheirFileOnly() throws Exception {
+        Metrics.songSkipped("bard-jig");
+        Metrics.songSkipped("bard-jig");
+        Metrics.songSkipped("Ann was here");
+        for (int i = 0; i < 2000; i++) Metrics.songSkipped("made-up-" + i);
+        Metrics.tick(List.of(), 0);
+        JsonNode skipped = today().path("skipped");
+        assertThat(skipped.path("bard-jig").asInt()).isEqualTo(2);
+        assertThat(skipped.has("Ann was here")).isFalse();
+        assertThat(skipped.size()).isEqualTo(1500);
+    }
+
+    @Test
     void aBotsTurnsAreTimed() {
         Metrics.Turns turns = new Metrics.Turns();
         turns.add(2, 1);

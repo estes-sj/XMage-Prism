@@ -157,4 +157,6 @@ lamp((0, -3, 9), 640, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
 for x, y, z, w in ((2.4, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
     mark('steam', (x - 1.5, y, z), (x + 1.5, y, z), (x + 1.5, y, z + 3.2), (x - 1.5, y, z + 3.2), color=[0.75, 0.78, 0.85], speed=w)
+age(0.45, 0.7, (0.24, 0.23, 0.25))
+sys.modules['kit'].CLOSE = 2.2
 save('foundry', '/w/rooms')

@@ -30,9 +30,9 @@ def say(*a):
 
 
 def cared(at):
-    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it)"""
-    c = getattr(kit, 'CARE', None)
-    return bool(c) and math.dist(at, c[0]) < c[1]
+    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it), or a list of them"""
+    c = getattr(kit, 'CARE', [])
+    return any(math.dist(at, p) < q for p, q in (c if isinstance(c, list) else [c]))
 
 
 def flat(o, dg):
@@ -65,6 +65,23 @@ def flat(o, dg):
         return n, have, min(have, 14000)
     k = getattr(kit, 'CLOSE', 1) if abs(mid[0]) < 10 and -7.5 < mid[1] < 6.5 and mid[2] < 3.2 else 1  # beside the table one looks closely
     return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000 * k, max(90, 520 * diag) * k)
+
+
+def leafy(m):
+    """the same material for what is seen from both sides: with a twin right behind it, a rounded edge comes out black and all of it worn"""
+    m = m.copy()
+    t = m.node_tree
+    for n in [n for n in t.nodes if n.type == 'BEVEL']:
+        before = n.inputs['Normal'].links[0].from_socket if n.inputs['Normal'].links else None
+        for to in [l.to_socket for l in n.outputs[0].links]:
+            t.links.remove(to.links[0])
+            if before:
+                t.links.new(before, to)
+    for n in [n for n in t.nodes if n.type == 'AMBIENT_OCCLUSION' and n.inside]:
+        for to in [l.to_socket for l in n.outputs['AO'].links]:
+            t.links.remove(to.links[0])
+            to.default_value = 1
+    return m
 
 
 BUDGET = 230000  # triangles a room may have beside its coins and fur
@@ -201,6 +218,11 @@ def save(name, out, gain=1.0):
     if turn:
         twin = [g for g in bmesh.ops.duplicate(b, geom=turn)['geom'] if isinstance(g, bmesh.types.BMFace)]
         bmesh.ops.reverse_faces(b, faces=twin)
+        thin_ = {}
+        for f in (*turn, *twin):
+            f.material_index = thin_.setdefault(f.material_index, len(m.materials) + len(thin_))
+        for i in thin_:
+            m.materials.append(leafy(m.materials[i]))
     bmesh.ops.delete(b, geom=gone, context='FACES')
     b.to_mesh(m)
     b.free()

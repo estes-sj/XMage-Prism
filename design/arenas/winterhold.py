@@ -21,12 +21,16 @@ for k in (-1, 1):
         box((k * 8.9, y, 0), (0.55, 0.55, 6.6), wood, bevel=0.05); box((k * 8.9, y, 0), (0.85, 0.85, 0.5), stone, bevel=0.06); box((k * 8.9, y, 3.0), (0.72, 0.72, 0.14), iron, bevel=0.02)
         pipe([(k * 8.9, y, 3.6), (k * 7.5, y, 5.6)], 0.17, wood)
     # fires in long stone troughs
-    box((k * 7.45, -0.6, 0), (1.15, 7.4, 0.42), stone, bevel=0.08); embers(k * 7.45 - 0.42, -4.1, k * 7.45 + 0.42, 2.9, 0.44, size=0.13, seed=k + 3)
+    y0 = -4.1 if k < 0 else -0.3  # the right one is short and makes room for a table
+    box((k * 7.45, (y0 + 2.9) / 2, 0), (1.15, 3.2 - y0 + 0.2, 0.42), stone, bevel=0.08); embers(k * 7.45 - 0.42, y0, k * 7.45 + 0.42, 2.9, 0.44, size=0.13, seed=k + 3)
     for i in range(15):
-        y = -3.9 + i * 0.47; pipe([(k * 7.45 - 0.3, y, 0.5), (k * 7.45 + 0.3, y + r.uniform(-0.35, 0.35), 0.62)], 0.085, dark)
+        y = -3.9 + i * 0.47
+        if y < y0:
+            continue
+        pipe([(k * 7.45 - 0.3, y, 0.5), (k * 7.45 + 0.3, y + r.uniform(-0.35, 0.35), 0.62)], 0.085, dark)
         if i % 2 == 0:
             mark('fire', (k * 7.45 - 0.4, y, 0.44), (k * 7.45 + 0.4, y, 0.44), (k * 7.45, y, 1.35 + 0.35 * r.random()))
-    for y in (-3.2, -0.6, 2.0):
+    for y in (-3.2, -0.6, 2.0) if k < 0 else (0.2, 2.2):
         lamp((k * 7.3, y, 1.2), 135, (1, 0.46, 0.16), 'live', 0.4)
     # benches with furs
     model('painted_wooden_bench', (k * 9.4, 0.4, 0), k * -math.pi / 2, width=2.2, tint=(0.4, 0.33, 0.28)); model('painted_wooden_bench', (k * 9.4, -3.4, 0), k * -math.pi / 2, width=2.2, tint=(0.4, 0.33, 0.28))
@@ -61,6 +65,25 @@ box((-4.75, 4.3, 0), (2.9, 1.9, 0.05), plain((0.085, 0.014, 0.014), 0.95), turn=
 with placed((-4.75, 4.35, 0.04), (0, 0, 0.12), 1.35):
     wolf()
 mark('nap', (-4.75, 4.35, 0.04), (-4.75, 4.35, 1.05), (-3.7, 4.35, 0.04)); lamp((-5.6, 3.0, 1.9), 30, (1, 0.7, 0.42), 'live', 0.4)
+# ---- the war table: a map of the north with the lord's stones on it, a candle, a knife, mead that went cold
+tx, ty = 7.35, -3.0
+box((tx, ty, 0.84), (1.35, 3.1, 0.1), wood, bevel=0.03)
+for v in (-1.1, 1.1):
+    box((tx, ty + v, 0), (0.95, 0.16, 0.1), wood, bevel=0.02); box((tx, ty + v, 0.76), (1.15, 0.16, 0.1), wood, bevel=0.02)
+    for u in (-0.3, 0.3):
+        pipe([(tx + u * 1.4, ty + v, 0.08), (tx - u * 0.8, ty + v, 0.78)], 0.06, wood)
+pipe([(tx, ty - 1.1, 0.36), (tx, ty + 1.1, 0.36)], 0.05, wood)
+paper, ink = plain((0.5, 0.39, 0.24), 0.85), plain((0.1, 0.05, 0.03), 0.9)
+box((tx - 0.02, ty - 0.1, 0.942), (1.0, 1.75, 0.008), paper, turn=0.05, bevel=0); tube((tx - 0.02, ty + 0.82, 0.975), 0.04, 1.02, paper, rot=(0, math.pi / 2, 0.05), n=14)
+for i in range(4):  # coasts and roads
+    pipe(smooth([(tx - 0.42 + 0.21 * j, ty - 0.75 + i * 0.4 + 0.13 * math.sin(j * 1.9 + i * 2), 0.952) for j in range(5)], 4), 0.005, ink)
+for i in range(7):  # mountains
+    x, y = tx - 0.3 + 0.1 * i, ty + 0.35 + 0.1 * math.sin(i * 2.4); pipe([(x - 0.05, y, 0.952), (x, y + 0.09, 0.952), (x + 0.05, y, 0.952)], 0.006, ink)
+for i, (u, v) in enumerate(((-0.25, -0.5), (-0.1, -0.62), (0.05, -0.45), (0.3, 0.1), (0.22, 0.28), (-0.3, 0.2))):  # his men and the others
+    m = plain((0.05, 0.12, 0.3), 0.5) if i < 3 else plain((0.35, 0.04, 0.03), 0.5); tube((tx + u, ty + v, 0.95), 0.042, 0.1, m, top=0.02, n=12); ball((tx + u, ty + v, 1.07), 0.028, m)
+model('antique_estoc', (tx + 0.42, ty - 0.75, 0.975), 0.35, 0.85, tilt=(math.pi / 2, 0)); model('brass_goblets', (tx - 0.4, ty - 1.2, 0.94), 0.6, width=0.42); model('jug_01', (tx + 0.36, ty + 1.12, 0.94), 0.4, 0.34)
+model('wooden_candlestick', (tx - 0.45, ty + 1.15, 0.94), 0, 0.2); tube((tx - 0.45, ty + 1.15, 1.1), 0.035, 0.2, plain((0.8, 0.7, 0.52), 0.6), n=14); candle((tx - 0.45, ty + 1.15, 1.31), 34, 0.17)
+model('wooden_stool_01', (tx - 1.15, ty + 0.35, 0), 0.4, 0.62, tint=(0.6, 0.48, 0.4)); model('wooden_stool_01', (tx - 1.05, ty - 0.95, 0), 1.4, 0.62, tint=(0.6, 0.48, 0.4))
 # ---- the floor: a runner of wool with a border of iron, a star of eight points in its middle
 box((0, -0.6, 0.0), (11.4, 7.6, 0.03), tex('quatrefoil_jacquard_fabric', 0.4, (0.11, 0.19, 0.4), rough=1), bevel=0.01)
 for w, h in ((11.1, 7.3), (10.8, 7.0)):
@@ -108,4 +131,6 @@ for k, row in ((-1, ('flake', 'key', 'anvil', 'pine')), (1, ('anvil', 'peaks', '
             lamp((k * 7.2, y - 1.4, 2.7), 16, (1, 0.72, 0.5), 'live', 0.3)
 lamp((-4.6, 3.6, 3.2), 55, (1, 0.85, 0.7), 'steady', 0.5, 'SPOT', to=(-4.4, B, 2.4), spread=1.1); lamp((4.6, 3.6, 3.2), 55, (1, 0.85, 0.7), 'steady', 0.5, 'SPOT', to=(4.4, B, 2.4), spread=1.1)
 lamp((0, 3.4, 5.4), 210, (0.8, 0.88, 1), 'steady', 1.4, 'AREA', to=(0, 5.9, 1.4)); lamp((0, -3, 9), 330, (0.66, 0.78, 1), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((-7, 12, 11), 1.3, (0.6, 0.76, 1), 'steady', 0.05, 'SUN', to=(1, -1, 0))
+age(0.5, 0.6)
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('monastery_stone_floor', 0.22)
 save('winterhold', '/w/rooms')

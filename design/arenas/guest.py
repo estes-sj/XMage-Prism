@@ -20,7 +20,7 @@ def tankard(at, tip, m, iron, foam):
 def guest(coat, under, hair, long_beard=True, hood=False, raises=True, seed=1):
     """returns the parts of the arm that raises the mug"""
     r = random.Random(seed)
-    skin, wool, linen = plain((0.58, 0.31, 0.2), 0.5), plain(coat, 0.92), plain(under, 0.85)
+    skin, wool, linen = skinned(plain((0.58, 0.31, 0.2), 0.5), 0.03), plain(coat, 0.92), plain(under, 0.85)
     leather, iron, brass = plain((0.09, 0.042, 0.02), 0.5), plain((0.3, 0.3, 0.32), 0.35, 1), plain((0.72, 0.47, 0.15), 0.3, 1)
     oak, foam, locks, ink, white = tex('dark_wood', 0.6, (0.62, 0.42, 0.27)), plain((0.88, 0.82, 0.68), 0.8), plain(hair, 0.6), plain((0.012, 0.008, 0.006), 0.25), plain((0.85, 0.82, 0.76), 0.25)
     for k in (-1, 1):  # legs and heavy boots
