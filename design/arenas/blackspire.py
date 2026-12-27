@@ -251,4 +251,6 @@ for x, y in ((11.4, 4.9), (-12.4, 2.6)):  # stones with a cut that glows
     box((x, y, -0.4), (0.8, 0.8, 2.6), black, turn=0.4, bevel=0.06, tilt=(0.08, 0.06)); [box((x + 0.42 * math.cos(0.4 + a), y + 0.42 * math.sin(0.4 + a), 0.4), (0.05, 0.12, 1.3), seam, turn=0.4 + a, group='live', bevel=0) for a in (0, math.pi / 2, math.pi, -math.pi / 2)]; lamp((x * 0.94, y - 0.6, 1.2), 30, RED, 'live', 0.3)
 for k in (-1, 1):
     lamp((k * 11.2, -1, 7), 260, (0.7, 0.66, 0.85), 'steady', 5, 'AREA', to=(k * 10.8, -0.6, 0))
+age(0.45, 0.6, (0.26, 0.22, 0.22))
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('monastery_stone_floor', 0.24)
 save('blackspire', '/w/rooms')

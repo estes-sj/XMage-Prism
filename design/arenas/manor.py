@@ -84,8 +84,8 @@ mark('storm', (W + 0.05, 0.75, 0.95), (W + 0.05, 3.25, 0.95), (W + 0.05, 3.25, 4
 mark('flash', (-8.2, 0.9, 0.06), (-3.6, -0.6, 0.06), (-3.6, 2.4, 0.06), (-8.2, 3.1, 0.06), color=[0.5, 0.62, 1.0])
 # ---- furniture along the walls: nothing stands where cards lie
 model('large_castle_door', (6.6, B - 0.12, 0), 0, 4.0)
-model('wooden_bookshelf_worn', (-6.9, B - 0.5, 0), 0, 3.3)
-model('wooden_bookshelf_worn', (-4.7, B - 0.5, 0), 0, 3.3)
+model('wooden_bookshelf_worn', (-6.9, B - 0.5, 0), 0, 3.3, tint=(0.5, 0.35, 0.27))
+model('wooden_bookshelf_worn', (-4.7, B - 0.5, 0), 0, 3.3, tint=(0.5, 0.35, 0.27))
 model('vintage_grandfather_clock_01', (3.35, B - 0.45, 0), 0, 3.4)
 model('GothicCabinet_01', (S - 0.7, 3.2, 0), -1.57, 3.6)
 model('GothicCommode_01', (S - 0.6, -0.4, 0), -1.57, 1.5)
@@ -131,4 +131,6 @@ model('brass_vase_01', (-2.9, B - 0.6, 0), 0, 1.0); model('brass_vase_03', (8.9,
 cloth((S - 0.25, -2.0, 4.4), (S - 0.25, -0.9, 4.4), 1.9, tex('quatrefoil_jacquard_fabric', 0.6, (0.3, 0.03, 0.05), rough=1), 3, 0.05, point=0.45); model('painted_wooden_bench', (-8.8, -5.9, 0), 1.57, width=2.0, tint=(0.5, 0.36, 0.3))
 lamp((0, -3, 9), 420, (1, 0.8, 0.62), 'steady', 7, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 130, (1, 0.72, 0.5), 'steady', 5, 'AREA', to=(2, 6, 1))
+age(0.5, 0.6)
+sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('herringbone_parquet', 0.24)
 save('manor', '/w/rooms')

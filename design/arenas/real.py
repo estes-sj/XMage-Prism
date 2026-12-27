@@ -30,9 +30,9 @@ def say(*a):
 
 
 def cared(at):
-    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it)"""
-    c = getattr(kit, 'CARE', None)
-    return bool(c) and math.dist(at, c[0]) < c[1]
+    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it), or a list of them"""
+    c = getattr(kit, 'CARE', [])
+    return any(math.dist(at, p) < q for p, q in (c if isinstance(c, list) else [c]))
 
 
 def flat(o, dg):
