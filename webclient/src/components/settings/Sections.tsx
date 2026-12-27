@@ -788,7 +788,7 @@ export function MotionSoundSection() {
             <input type="checkbox" checked={ui.roomSongs} disabled={!ui.sound} onChange={() => setUi({ roomSongs: !ui.roomSongs })} data-testid="room-songs" />
             <span>
               Songs in games
-              <small>Every room has its own songs, also with Regular graphics. In the last fight they turn tense.</small>
+              <small>Every room has its own songs. They also play with Regular graphics and on flat backgrounds. In the last fight they turn tense.</small>
             </span>
           </label>
           <label className="check-row">
