@@ -258,7 +258,7 @@ def solid(parts):
 kept = []
 
 
-TIMES = [round(float(u), 4) for u in (*np.linspace(0, 0.5, 13), *np.linspace(0.53, LANDS, 13), *np.linspace(0.68, 0.95, 6))]
+TIMES = [round(float(u), 4) for u in (*np.linspace(0, 0.51, 27), *np.linspace(0.53, LANDS, 14), *np.linspace(0.675, 0.95, 7))]
 
 
 def bend(arm, body, q):

@@ -384,7 +384,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'smith' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -432,7 +432,7 @@ void play() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y; if (son
 void sleep() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, half_ = abs(bard[2].x - bard[0].x); float w = smoothstep(half_ * 1.5, half_ * .9, abs(d.x)) * smoothstep(-.25, .2, d.y / tall) * smoothstep(1.9, 1.2, length(d.yz) / tall);
   at.y += tall * w * (.02 * (.5 + .5 * sin(t * .9)) + .09 * omen.x); at.z += tall * .1 * omen.x * w; }
 // an arm, held up in the model, turns around its shoulder: the shoulder, a step to the side, one up
-void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
+void swing() { vec3 X = arm[1] - arm[0], Z = arm[2] - arm[0], d = at - arm[0]; float s = dot(X, X); if (s < 1e-6 || rig[0] != 0.) return; vec3 p = vec3(dot(d, X), dot(d, Z), dot(d, cross(X, Z)) / sqrt(s)) / s; float c = cos(held), n = sin(held), along = p.x * c + p.y * n, off = p.y * c - p.x * n;
   bool hand = along > 1.2; // slim at the shoulder, wide where it holds something
   if ((length(p) > .385 || abs(p.z) > .405) && (along < -tail || along > 2.9 || off > (hand ? .85 : .36) || -off > (hand ? .85 : along > .25 ? .54 : .36) || abs(p.z) > (hand ? .5 : .405))) return; c = cos(smith.x); n = sin(smith.x); at += X * (p.x * c - p.y * n - p.x) + Z * (p.x * n + p.y * c - p.y); }
 // the smith (design/arenas/smith.py, bent): elbow, wrist and shoulder of his right arm, and all of him from the hips up

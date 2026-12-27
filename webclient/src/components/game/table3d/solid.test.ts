@@ -124,3 +124,8 @@ test('a tentacle holds on at its root and moves most at its tip', () => {
   const [plank] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 65535, 0, 65535, 65535, 0, 65535, 65535, 65535], [0, 1, 2], [0, 0, 0], [3, 2, 1])!
   expect([...plank].every((v) => v === 0)).toBe(true)
 })
+
+test('who and what moves by itself is not drawn as a mark too', () => {
+  const at = [[0, 0, 0], [1, 0, 0], [0, 0, 1]]
+  for (const kind of ['smith', 'swing', 'turn', 'crowd', 'bard'] as const) expect(markQuads([{ kind, at }] as never).getAttribute('position')?.count ?? 0).toBe(0)
+})
