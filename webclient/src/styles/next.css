@@ -169,6 +169,22 @@ body.pointing * {
   display: inline-flex;
   gap: inherit;
 }
+/* the top line of a game has them already; a phone has no room for them there */
+.game-menu .menu .song-btns {
+  display: none;
+}
+.game.phone .game-menu .menu .song-btns {
+  display: flex;
+}
+.game.phone .game-menu .menu .song-btns .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
 .sound-pop {
   position: absolute;
   top: calc(100% + 6px);
