@@ -17,7 +17,9 @@ export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean;
         pages.push(page)
         const start = page.getByTestId('start-dialog')
         if (!askStart) void page.addLocatorHandler(start, () => start.getByRole('button', { name: /^Start from scratch/ }).click()).catch(() => undefined)
-        page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
+        // WebKit says this of a request to our own address that a reload or a new page cut short
+        const cutShort = (text: string) => text.includes('due to access control checks') && text.includes(new URL(page.url()).host)
+        page.on('pageerror', (e) => cutShort(e.message) || problems.push(`page error: ${e.message}`))
         page.on('console', async (m) => {
           // a failed request is reported below with its address, the console line has none
           if (m.type() !== 'error' || m.text().startsWith('Failed to load resource')) return
@@ -28,7 +30,7 @@ export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean;
           // an object logged alone: Firefox names it only "JSHandle@object"
           if (text.startsWith('JSHandle@')) text = String(await m.args()[0]?.evaluate((o) => (o instanceof Error ? o.stack || o.message : JSON.stringify(o))).catch(() => text)).slice(0, 500)
           // Firefox logs what a reload or a new address cut short: 2152398850 is NS_BINDING_ABORTED
-          if (/NS_BINDING_ABORTED|status=2152398850/.test(text)) return
+          if (/NS_BINDING_ABORTED|status=2152398850/.test(text) || cutShort(text)) return
           problems.push(`console error: ${text}`)
         })
         page.on('response', (r) => {
