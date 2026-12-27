@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { ARENAS, isRoom } from '../looks'
-import { layer, ROOM_SOUND } from './ambience'
+import { layer, ROOM_SOUND, SONGS_FOR } from './ambience'
+import { SONGS } from './bard'
 
 test('every room has a sound', () => {
   for (const { id } of ARENAS) expect(!!ROOM_SOUND[id], id).toBe(isRoom(id))
@@ -18,5 +19,12 @@ test('each layer is heard, stays below full volume and has no click where it sta
     let step = 0
     for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1]))
     expect(Math.abs(d[0] - d[d.length - 1]), kind).toBeLessThanOrEqual(step + 1e-6)
+  }
+})
+
+test('every background has songs: a room its own, a flat one those of a room that suits it', () => {
+  for (const { id } of ARENAS) {
+    expect(!!SONGS_FOR[id], id).toBe(!isRoom(id))
+    expect(SONGS[SONGS_FOR[id] ?? id]?.length, id).toBeGreaterThan(0)
   }
 })

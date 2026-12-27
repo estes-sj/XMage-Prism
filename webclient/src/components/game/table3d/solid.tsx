@@ -19,7 +19,7 @@ import { CUT, useRichRoom } from './rich'
 
 type P3 = [number, number, number]
 export type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
-type Head = { verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[]; /** [x, y, z, r, g, b, whether it flickers], in Blender's axes; only with the surfaces of rich.tsx */ lamps?: number[][] }
+type Head = { /** the wood or stone of the floor, laid over its baked light: how often it repeats in a meter, and how blurred the bake shows it (a mipmap level); its picture is <room>-3d.webp */ grain?: [number, number]; verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[]; /** [x, y, z, r, g, b, whether it flickers], in Blender's axes; only with the surfaces of rich.tsx */ lamps?: number[][] }
 export type SolidData = { head: Head; mesh: BufferGeometry; steady: Texture; moving: Texture }
 
 /** Reads a room file: a line of JSON, then places, places on the picture and corners. Null when it is something else. */

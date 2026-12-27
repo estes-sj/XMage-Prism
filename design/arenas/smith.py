@@ -137,7 +137,7 @@ def face(skin, hair, bronze, leather):
 def smith():
     """returns the parts of the swinging arm"""
     iron, dark = tex('metal_plate', 0.9, (0.2, 0.18, 0.18), 0.4, 0.9), plain((0.06, 0.05, 0.05), 0.35, 1)
-    skin, hair = worn((0.5, 0.245, 0.15), (0.2, 0.09, 0.06), 0.5, 4.0), plain((0.5, 0.45, 0.4), 0.6)
+    skin, hair = skinned(worn((0.5, 0.245, 0.15), (0.2, 0.09, 0.06), 0.5, 4.0)), plain((0.5, 0.45, 0.4), 0.6)
     hide, strap, cloth = worn((0.17, 0.07, 0.033), (0.06, 0.026, 0.015), 0.62, 6.0, bump=0.25), worn((0.1, 0.042, 0.02), (0.04, 0.018, 0.01), 0.55, 9.0), worn((0.07, 0.07, 0.085), (0.03, 0.028, 0.035), 0.9, 8.0, bump=0.4)
     bronze = worn((0.6, 0.33, 0.13), (0.3, 0.14, 0.055), 0.32, 8.0, 1.0, 0.05)
     # ---- wide trousers, boots with iron toes

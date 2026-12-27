@@ -29,6 +29,12 @@ def say(*a):
     print('REAL', round(time.time() - t0), *a, flush=True)
 
 
+def cared(at):
+    """whether it belongs to somebody one looks at closely: kit.CARE = (his middle, how far around it)"""
+    c = getattr(kit, 'CARE', None)
+    return bool(c) and math.dist(at, c[0]) < c[1]
+
+
 def flat(o, dg):
     """an object as a plain mesh in the room's own measure, thinned"""
     e = o.evaluated_get(dg)
@@ -54,7 +60,11 @@ def flat(o, dg):
         return n, have, min(have, 3000)
     if o.name.startswith('land'):  # the ground a whole room stands on
         return n, have, min(have, 45000)
-    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
+    mid = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    if cared(mid):
+        return n, have, min(have, 14000)
+    k = getattr(kit, 'CLOSE', 1) if abs(mid[0]) < 10 and -7.5 < mid[1] < 6.5 and mid[2] < 3.2 else 1  # beside the table one looks closely
+    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000 * k, max(90, 520 * diag) * k)
 
 
 BUDGET = 230000  # triangles a room may have beside its coins and fur
@@ -127,11 +137,12 @@ def seen(tris, co):
 
 
 def save(name, out, gain=1.0):
+    grain = floor(name)
     if os.environ.get('MARKS'):  # a room that is already good, with new marks
         f = f'{OUT}/{name}.room'
         data = open(f, 'rb').read()
         end = data.index(b'\n')
-        head = json.dumps({**json.loads(data[:end]), 'marks': marks}).encode()
+        head = json.dumps({**json.loads(data[:end]), 'marks': marks, **grain}).encode()
         open(f, 'wb').write(head + b' ' * (-(len(head) + 1) % 4) + b'\n' + data[end + 1:])
         return say(name, len(marks), 'marks')
     s = bpy.context.scene
@@ -139,9 +150,9 @@ def save(name, out, gain=1.0):
         for x in o.modifiers:
             if x.type == 'BEVEL':  # too many corners for what it shows
                 x.show_viewport = x.show_render = False
-    for parts, _, bend, poses, _, _ in kit.flips:  # his light is caught with the arm half up: where skin lies on skin it would be black
+    for parts, _, bend, poses, _, _ in kit.flips:  # he is looked at and lit with the arm up too: where skin lies on skin there would be a black hole
         top = max(poses, key=lambda p: abs(p[3]))
-        bend([0.6 * v for v in top])
+        bend([0.85 * v for v in top])
         up = [np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices], np.float32) for o in parts]
         bend(None)
         for o, q in zip(parts, up):
@@ -180,7 +191,11 @@ def save(name, out, gain=1.0):
     far = [f for f in b.faces for q in (f.calc_center_median(),) if q.y < FRONT or abs(q.x) > REACH + max(0, q.y - 11) * 1.3 or q.y > back]
     bmesh.ops.delete(b, geom=far, context='FACES')
     b.verts.ensure_lookup_table(); b.faces.ensure_lookup_table(); b.verts.index_update()
-    front, back = seen([tuple(v.index for v in f.verts) for f in b.faces], [v.co.copy() for v in b.verts])
+    tris = [tuple(v.index for v in f.verts) for f in b.faces]
+    front, back = seen(tris, [v.co.copy() for v in b.verts])
+    if up := b.verts.layers.float_vector.get('up'):  # what the arm hides when it is down
+        more = seen(tris, [v[up].copy() if v[up].length > 0.01 else v.co.copy() for v in b.verts])
+        front, back = sorted({*front, *more[0]}), sorted({*back, *more[1]})
     keep, turn = set(front), [b.faces[i] for i in back]
     gone = [f for i, f in enumerate(b.faces) if i not in keep]  # before new faces take the free places between them
     if turn:
@@ -233,7 +248,7 @@ def save(name, out, gain=1.0):
             t.select = True
             x.node_tree.nodes.active = t
         if color:
-            c.samples = 4
+            c.samples = 32 if any('aged' in x for x in m.materials if x) else 4  # wear and dirt are found by feeling around
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_clear=True)
             c.samples = SAMPLES
         else:
@@ -276,13 +291,24 @@ def save(name, out, gain=1.0):
     co = np.array(co)
     co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)  # the client's axes: y up, z toward the seat
     lo = co.min(0); size = np.maximum(co.max(0) - lo, 1e-6)
-    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks, **({'lamps': lights} if os.environ.get('SURFACE') else {})}).encode()
+    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks, **grain, **({'lamps': lights} if os.environ.get('SURFACE') else {})}).encode()
     head += b' ' * (-(len(head) + 1) % 4) + b'\n'
     with open(f'{out_dir}/{name}.room', 'wb') as f:
         f.write(head)
         q = np.round((co - lo) / size * 65535).astype('<u2'); f.write(q.tobytes()); f.write(b'\0' * (-q.nbytes % 4))
         f.write(np.array(at, '<u2').tobytes()); f.write(np.array(idx, '<u4').tobytes())
     say(name, 'saved', len(co), 'corners', len(idx) // 3, 'faces')
+
+
+def floor(name):
+    """a floor's own picture, for a room that names it as kit.FLOOR = (texture, scale): the client lays it over the bake"""
+    if not getattr(kit, 'FLOOR', None):
+        return {}
+    from PIL import Image
+    what, scale = kit.FLOOR
+    Image.open(f'{kit.ASSETS}/{what}/diff.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{OUT}/{name}-3d.webp', quality=78, method=6)
+    # the bake shows some 46 spots of a meter of floor at 4096
+    return {'grain': [scale, round(math.log2(1024 * scale / (46 * SIZE / 4096)) + 0.6, 2)]}
 
 
 def surface(m, file):
@@ -335,8 +361,10 @@ def share(m):
         all_ = sum(f.area for f in faces) or 1
         x, y, z = (sum(f.center[k] * f.area for f in faces) / all_ for k in range(3))
         up = sum(f.normal.z * f.area for f in faces) / all_
-        k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
+        k = getattr(kit, 'CLOSE', 1) ** 0.5 if up <= 0.8 and abs(x) < 10 and -7.5 < y < 6.5 and z < 3.2 else 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
         if him and (math.dist((x, y, z), him[1]) < 0.42 or min(math.dist((x, y, z), q) for q in him[2:4]) < 0.24):
+            k = 3
+        if cared((x, y, z)):
             k = 3
         for f in faces:
             for l in f.loop_indices:

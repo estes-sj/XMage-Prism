@@ -1043,25 +1043,26 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     if (nonce && fine && !slow) keepCamera(n, null)
   }, [view, nonce, fine, n, slow])
   // a game opens at your seat. Once the opening hands are kept the camera rises to the view from above, the same one its
-  // button gives, unless you chose a view or moved it meanwhile
+  // button gives, unless you chose a view or moved it meanwhile. The setup's sample table does the same after five seconds
   const gameId = useStore((s) => s.game?.gameId)
   const begun = useStore((s) => !!s.game?.state?.step)
   const real = useStore((s) => !s.demo)
+  const setup = useUi((s) => s.setupOpen)
   const led = useRef('')
   useEffect(() => {
-    if (real && gameId && !begun) useCamera.setState({ view: { kind: 'seat' }, nonce: 0, slow: false })
-  }, [real, gameId, begun])
+    if (gameId && (setup || (real && !begun))) useCamera.setState({ view: { kind: 'seat' }, nonce: 0, slow: false })
+  }, [real, setup, gameId, begun])
   useEffect(() => {
-    if (!real || !begun || !gameId || led.current === gameId) return
-    // the kept hand flies down first
+    if (!(real || setup) || !begun || !gameId || led.current === gameId) return
+    // in a game the kept hand flies down first
     const wait = setTimeout(() => {
       led.current = gameId
       const at = useCamera.getState()
       if (at.nonce || at.orbit || at.view.kind !== 'seat' || moved.current || freeNow.current) return
       useCamera.setState({ view: { kind: 'overhead' }, nonce: 1, slow: true })
-    }, 900)
+    }, setup ? 5000 : 900)
     return () => clearTimeout(wait)
-  }, [real, begun, gameId])
+  }, [real, setup, begun, gameId])
   useEffect(() => {
     const hold = () => {
       moved.current = true
@@ -1191,7 +1192,7 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     }
     controls.smoothTime = slow ? 0.9 : 0.25
     void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
-    const kept = opening && !real && fine && view.kind === 'seat' ? keptCamera(n) : null
+    const kept = opening && !real && !setup && fine && view.kind === 'seat' ? keptCamera(n) : null
     if (kept) {
       // turned as you left it, which the limits of the seated camera would not allow
       controls.minAzimuthAngle = -Infinity
@@ -1203,7 +1204,7 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     }
     invalidate()
     // nonce: choosing the same view again moves back to it
-  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine, stage, fan, slow, real])
+  }, [controls, camera, size, n, view, nonce, invalidate, follow, seat, fight, fine, stage, fan, slow, real, setup])
 
   return null
 }

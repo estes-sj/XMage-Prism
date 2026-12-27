@@ -97,6 +97,70 @@ def plain(color, rough=0.5, metal=0.0, glow=None, k=0.0, clear=0.0):
     return _mats[key]
 
 
+def age(wear=0.5, dirt=0.6, dust=(0.3, 0.25, 0.2)):
+    """what years do to every surface: edges rubbed pale and smooth, dirt in the corners, and no edge sharp as a knife"""
+    for m in bpy.data.materials:
+        t = m.node_tree
+        p = next((q for q in t.nodes if q.type == 'BSDF_PRINCIPLED'), None) if t else None
+        if not p or 'aged' in m or p.inputs['Transmission Weight'].default_value > 0 or p.inputs['Emission Strength'].default_value > 0 and any(p.inputs['Emission Color'].default_value[:3]) and p.inputs['Emission Strength'].default_value != 1:
+            continue
+        m['aged'] = True
+        N, L = t.nodes.new, t.links.new
+        edge, nook, geo, spot = N('ShaderNodeAmbientOcclusion'), N('ShaderNodeAmbientOcclusion'), N('ShaderNodeNewGeometry'), N('ShaderNodeTexNoise')
+        edge.inside, edge.samples, nook.samples = True, 8, 8
+        edge.inputs['Distance'].default_value, nook.inputs['Distance'].default_value = 0.016, 0.5
+        spot.inputs['Scale'].default_value, spot.inputs['Detail'].default_value = 3.5, 6
+        L(geo.outputs['Position'], spot.inputs['Vector'])
+
+        def math_(op, a, b):
+            n = N('ShaderNodeMath')
+            n.operation, n.use_clamp = op, True
+            for i, v in enumerate((a, b)):
+                if isinstance(v, (int, float)):
+                    n.inputs[i].default_value = v
+                else:
+                    L(v, n.inputs[i])
+            return n.outputs[0]
+
+        span = lambda *a: _span(t.nodes, t.links, *a)
+        patchy = span(spot.outputs[0], 0.36, 0.62, 0.15)
+        rubbed = math_('MULTIPLY', math_('MULTIPLY', span(edge.outputs['AO'], 0.85, 0.4), patchy), wear)
+        dirty = math_('MULTIPLY', math_('MULTIPLY', span(nook.outputs['AO'], 0.85, 0.25), patchy), dirt)
+
+        def blend(kind, how_much, socket, second):
+            n = N('ShaderNodeMix')
+            n.data_type, n.blend_type = 'RGBA', kind
+            L(how_much, n.inputs[0])
+            if socket.links:
+                L(socket.links[0].from_socket, n.inputs[6])
+            else:
+                n.inputs[6].default_value = socket.default_value
+            n.inputs[7].default_value = (*second, 1)
+            L(n.outputs[2], socket)
+        base, rough = p.inputs['Base Color'], p.inputs['Roughness']
+        blend('SCREEN', rubbed, base, (0.42, 0.36, 0.3))
+        blend('MULTIPLY', dirty, base, dust)
+        old = rough.links[0].from_socket if rough.links else rough.default_value
+        L(math_('ADD', math_('SUBTRACT', old, math_('MULTIPLY', rubbed, 0.25)), math_('MULTIPLY', dirty, 0.3)), rough)
+        # edges catch the light as rounded ones do, whatever the shape has
+        soft = N('ShaderNodeBevel')
+        soft.samples = 6
+        soft.inputs['Radius'].default_value = 0.022
+        first = p.inputs['Normal'].links[0].from_node if p.inputs['Normal'].links else None
+        if first is None:
+            L(soft.outputs[0], p.inputs['Normal'])
+        elif first.type in ('BUMP',) and not first.inputs['Normal'].links:
+            L(soft.outputs[0], first.inputs['Normal'])
+
+
+def skinned(m, deep=0.07, much=0.8):
+    """skin: some of the light goes in, and comes out red beside where it fell"""
+    p = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED')
+    p.inputs['Subsurface Weight'].default_value, p.inputs['Subsurface Scale'].default_value = much, deep
+    p.inputs['Subsurface Radius'].default_value = (1, 0.36, 0.2)
+    return m
+
+
 def shine(name, wire):
     """a material that only gives light, its color and strength made by `wire(nodes, links, emission)`"""
     m = bpy.data.materials.new(name)

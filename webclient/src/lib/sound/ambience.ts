@@ -212,14 +212,18 @@ let songsAt = ''
 /** whether the page shows the lobby or the deck editor, not a demo or the page with all the songs */
 let lobby = false
 
-/** The room whose songs are on, or null. A game without High detail plays those of the room its table has, the lobby those of the tavern. */
+/** the room whose songs suit a flat background */
+export const SONGS_FOR: Record<string, string> = { felt: 'tavern', duel: 'colosseum', coffee: 'tavern', carbon: 'foundry', abstract: 'sunken', nebula: 'stardeck', galaxy: 'stardeck', island: 'galleon', pixel: 'skyline' }
+
+/** The room whose songs are on, or null. A game without High detail plays those of the room its table has, a demo or a replay those that suit its background, the lobby those of the tavern. */
 export function songRoom(): string | null {
   const { ui } = useSettings.getState()
   const { game, demo, status, username } = useStore.getState()
   if (!songsAt || !ui.sound || !ui.musicVolume) return null
   if (!game) return lobby && ui.musicInLobby && status === 'open' && username ? 'tavern' : null
   if (!ui.roomSongs || !game.state) return null
-  return heardRoom() ?? (demo || game.replay ? null : (tableRoom(game.gameId, game.arena) ?? 'tavern'))
+  const here = tableArenaNow()
+  return heardRoom() ?? (demo || game.replay ? (SONGS_FOR[here] ?? here) : tableRoom(game.gameId, game.arena))
 }
 
 /** "Now playing: …" for the room whose songs are on, or nothing. */

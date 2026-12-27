@@ -258,6 +258,8 @@ export default function TableSetup() {
   }, [players])
   useEffect(() => {
     const { engine } = useSettings.getState()
+    // also for who came by the address: the 3D table shows its default views in turn
+    useUi.getState().setSetupOpen(true)
     return () => {
       useUi.getState().setSetupOpen(false)
       useStore.getState().endDemo()
