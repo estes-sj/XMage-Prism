@@ -469,3 +469,27 @@ piece('grove-27', 'Round the Oak, and Do Not Stop on the North Side', 'whoever c
   A : ~women+fiddle / k2 ce gt bas / with=E@~men-1 pad=low dyn=1.05>1.2 fill=f tempo=1.06
   B : ~women+~violins / k2 ce gt / bass=bass:0,6 with=H@~men-1+~cello-1 pad=low dyn=1.2>1.35 fill=f tempo=1.06 rit=.45
   z : - / soft kal / drone=viola:d3,a3 wind tempo=.8 dyn=.5>.3''', end='war: gut:d2,a2,d3,f3,a3,d4 low_rec:a4 cello:d2 maids:d5', roll=.05)
+
+piece('grove-28', 'Nine Steps and Then You Are Theirs', 'the ring in the clearing was there yesterday too, but it was smaller, and there was no music in it',
+  film=True, speed=.16, size=9, beat=3, key='G mixo', lilt=(0, .05, .02), hall=(2.2, .95), orn=.25, sway=.02, slow=1.4, air=2.,
+  A='g4:2 b4 d5:2 b4 a4:2 g4 | a4:2 c5 e5:2 c5 b4:2 a4 | g4:2 b4 d5:2 g5 f5:2 d5 | c5:2 a4 b4:2 g4 a4:3 | g4:2 b4 d5:2 b4 a4:2 g4 | a4:2 c5 e5:2 c5 b4:2 a4 | f4:2 a4 c5:2 f5 e5:2 c5 | b4:2 g4 a4:2 f4 g4:3',
+  B='d5 e5 d5 g5:2 d5 b4:3 | c5 d5 c5 f5:2 c5 a4:3 | d5 e5 d5 g5:2 a5 b5:3 | a5:2 g5 f5:2 d5 c5:3 | d5 e5 d5 g5:2 d5 b4:3 | c5 d5 c5 f5:2 c5 a4:3 | g4 b4 d5 f5:2 d5 c5:2 a4 | b4:2 g4 a4:2 f4 g4:3',
+  C='g4:9 | c5:6 b4:3 | d5:9 | c5:6 a4:3 | b4:9 | e5:6 c5:3 | f5:6 c5:3 | d5:9',
+  E='b4:9 | e4:6 g4:3 | b4:9 | f4:9 | g4:9 | g4:9 | a4:9 | b4:9',
+  i='G G F G', a='G Am G F G Am F G', b='G F G F G F G G', c='G C G F G C F G', z='G F G5 G5',
+  gt='arp gut 43-67 r3 | 0:0 2:2 3:3 5:4 6:3 8:2 | 0:0 3:2 5:3 6:4 8:2', hp='arp harp 43-79 r4 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3 8:2', bas='arp bass 31-50 r2 | 0:0 3:1 6:0 | 0:0 5:0 6:1', cs='arp cspic 43-60 r1 | 0:0 2:0 3:1 5:1 6:2 8:1', kal='arp kalimba 64-86 r2 | 2:3 5:4 | 1:2 6:3 | - | 4:4 8:2', asp='arp aspic 55-72 r1 | 0:1 2:2 3:3 5:2 6:1 8:0',
+  one='kit tap 0:.35 3:.2 6:.25 ; shake 2:.1 5:.1 8:.1', k='kit frame 0:.9 3:.5 6:.6 8:.35 ; tap 2:.3 5:.3 ; shake 0:.15 2:.12 3:.15 5:.12 6:.15 8:.12 | frame 0:.9 5:.4 6:.6 ; tap 2:.3 3:.3 8:.35 ; shake 0:.15 2:.12 3:.15 5:.12 6:.15 8:.12',
+  k2='kit war 0:.9 3:.5 6:.65 ; frame 2:.4 5:.45 8:.5 ; clap 3:.35 6:.4 ; tamb 0:.2 3:.3 6:.3 | war 0:.9 3:.5 6:.65 8:.4 ; frame 2:.4 5:.45 ; tenors 7:.4 8:.5 ; clap 3:.35 6:.4 ; tamb 0:.2 3:.3 6:.3', f='kit war 0:1 3:.8 6:.95 ; tenors 0:.5 2:.5 3:.65 5:.6 6:.8 7:.8 8:.95 ; clap 0:.4 3:.4 6:.5',
+  form='''
+  i : - / one kal / wind drone=viola:g3 dyn=.45>.6
+  A : tin / one kal / drone=viola:g3 dyn=.65>.75
+  A : fiddle / gt one / dyn=.75>.85
+  B : fiddle+recorder / gt k bas / dyn=.85>1 fill=f
+  A : fiddle+tin / gt k bas cs / dyn=.95>1.05
+  C : ~women / hp k bas / pad=soft with=E@~viola dyn=.95>1.1 fill=f rit=.25 hold=3
+  A : ~low_rec / kal / wind pad=hum tempo=.62 dyn=.45>.55 orn=.4
+  C : ~maids / hp one / pad=hum tempo=.75 dyn=.55>.8 swell=scrape
+  B : fiddle / k2 bas cs / dyn=1>1.1 fill=f tempo=1.06
+  A : fiddle+recorder+tin / k2 bas cs asp gt / with=C@~women dyn=1.1>1.2 fill=f tempo=1.1
+  B+2 : fiddle+recorder+vspic / k2 bas cs asp gt / with=C@~men-1+~women pad=low dyn=1.2>1.35 fill=f tempo=1.14
+  z+2 : - / one kal / wind dyn=.4>.25 tempo=.7''', end='kalimba:a4,e5 gut:a2,e3,a3,c#4 maids:e5', roll=.1)

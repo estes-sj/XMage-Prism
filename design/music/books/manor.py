@@ -474,3 +474,24 @@ piece('manor-27', 'A Tango for the Widower and the Draught', 'he leaves one plac
   A : ~violins+oboe / cs hs pn k2 / bass=bass:0,3,4,6 with=H@~women pad=low dyn=1.1>1.2 fill=f tempo=1.04
   B+2 : ~violins+~women / cs pa pn k2 / bass=bass:0,3,4,6 with=E@~men-1+~cello-1 pad=low dyn=1.2>1.3 fill=f tempo=1.04 rit=.5 hold=3
   A+2 : ~viola / hab clock cl / pad=hum tempo=.78 dyn=.5>.35''', end='piano:e2,b2,e3 cello:e2 maids:g4,b4 glock:e6', roll=.08)
+
+piece('manor-28', 'Lullaby in an Empty Nursery', 'the music box was wound this morning by nobody; by evening the whole house is singing it, cellar and chimney and all',
+  film=True, speed=.24, size=6, beat=3, key='F# minor', hall=(2.8, .95), orn=0, sway=.05, slow=1.8, air=1.5,
+  A='c#5:2 a4 f#4:3 | b4:2 g#4 e4:3 | a4:2 b4 c#5:2 e5 | d5:3 c#5:3 | c#5:2 f#5 e5:2 c#5 | d5:2 b4 a4:3 | g#4:2 a4 b4:2 g#4 | f#4:6',
+  B='f#5:3 e5:2 c#5 | d5:3 b4:3 | e5:3 d5:2 b4 | c#5:6 | f#5:3 a5:2 f#5 | e5:3 c#5:3 | d5:2 c#5 b4:2 g#4 | a4:6',
+  E='a4:6 | g#4:6 | e4:3 c#5:3 | b4:3 a4:3 | a4:6 | f#4:6 | b4:3 g#4:3 | a4:6',
+  i='F#m E D C#m', a='F#m E A D/A F#m Bm/D E F#m', b='D Bm E A F#m A Bm/E A', z='F#m D F#m F#m',
+  mb='arp glock 74-93 r3 | 0:0 1:2 3:3 5:1 | 0:0 2:2 3:1 4:3', pi='arp piano 42-69 r4 | 0:0 1:2 2:3 3:4 4:3 5:2', ce='arp cello 42-56 r5 | 0:0 3:1', hp='arp concert 42-78 r5 | 0:0 1:1 2:2 3:3 4:4 5:5', bas='arp bspic 28-43 r1 | 0:0 2:0 3:1 5:0', low='arp cspic 43-60 r1 | 0:0 1:1 2:2 3:1 4:0 5:1', mid='arp aspic 55-73 r1 | 0:0 1:2 2:1 3:3 4:1 5:2',
+  tick='kit sticks 0:.12 3:.08', k='kit frame 0:.6 3:.35 ; tap 2:.2 5:.25 ; sticks 1:.08 4:.08', k2='kit war 0:1 3:.65 ; sub 0:.7 ; tenors 1:.35 2:.45 4:.45 5:.6 | war 0:1 2:.5 3:.65 5:.5 ; sub 0:.7 ; tenors 1:.35 4:.55', f='kit war 0:1 2:.7 3:.9 5:1 ; tenors 0:.5 1:.6 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  A : glock / tick / dyn=.55>.6 tempo=.85
+  A : ~maids / mb tick / drone=viola:f#3 dyn=.6>.7
+  A : ~cello-1 / pi k / pad=soft dyn=.75>.85
+  B : ~viola / pi k ce / pad=soft dyn=.85>1 fill=f rit=.3 hold=2
+  A : ~women+~violins-1 / k2 bas low hp / pad=low with=E@~men-1 dyn=1.05>1.15 fill=f tempo=1.15 swell=thunder
+  B : ~violins / k2 bas low hp / pad=low with=E@~men-1 dyn=1.15>1.25 fill=f tempo=1.15 rit=.5 hold=5
+  A : piano / tick / wind pad=glass tempo=.75 dyn=.45>.55
+  A : ~maids+~monks-1 / mb pi / pad=hum tempo=.85 dyn=.6>.8 rit=.25
+  B : ~women+~violins / k2 bas low mid hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f tempo=1.15
+  A+2 : ~women+~violins / k2 bas low mid hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.3>1.4 fill=f tempo=1.15 rit=.55 hold=5
+  A : glock / tick / wind dyn=.4>.3 tempo=.7 rit=.6''', end='glock:f#5,c#6 bowed:a5 cello:f#2', roll=.2)

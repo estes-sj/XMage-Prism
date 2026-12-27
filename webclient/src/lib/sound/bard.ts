@@ -64,7 +64,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/graveyard-22.mp3', title: 'Mausoleum with a View', eighth: 0.34, bars: 78, size: 6 },
     { file: '/music/graveyard-23.mp3', title: 'Rummage Sale at the Crypt', eighth: 0.172, bars: 102, size: 7 },
     { file: '/music/graveyard-24.mp3', title: 'Fog Lamp for Lost Relations', eighth: 0.28, bars: 70, size: 9 },
-    { file: '/music/graveyard-25.mp3', title: 'Epitaph: He Was Usually Early', eighth: 0.262, bars: 78, size: 6 },
+    { file: '/music/graveyard-28.mp3', title: 'Midnight, by the Bones', eighth: 0.1746, bars: 138, size: 6 },
   ],
   lavahall: [
     { file: '/music/lavahall-27.mp3', title: 'Nine Hundred Steps, All of Them Down', eighth: 0.2482, bars: 74, size: 8 },
@@ -95,7 +95,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   hoard: [
     { file: '/music/hoard-1.mp3', title: 'Every Coin Has Its Place', eighth: 0.285, bars: 72, size: 8 },
-    { file: '/music/hoard-2.mp3', title: 'Asleep, Mostly', eighth: 0.43, bars: 56, size: 6 },
+    { file: '/music/hoard-28.mp3', title: 'Do Not Count the Breaths', eighth: 0.2236, bars: 74, size: 8 },
     { file: '/music/hoard-26.mp3', title: 'The Gold Breathes In', eighth: 0.3054, bars: 54, size: 8 },
     { file: '/music/hoard-4.mp3', title: 'Inventory', eighth: 0.205, bars: 94, size: 8 },
     { file: '/music/hoard-5.mp3', title: 'Warm Gold', eighth: 0.4, bars: 58, size: 8 },
@@ -125,7 +125,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/manor-26.mp3', title: 'The Whole Family Comes Down to Dinner', eighth: 0.217, bars: 106, size: 6 },
     { file: '/music/manor-27.mp3', title: 'A Tango for the Widower and the Draught', eighth: 0.2551, bars: 94, size: 8 },
     { file: '/music/manor-4.mp3', title: 'The Butler’s Tango', eighth: 0.24, bars: 78, size: 8 },
-    { file: '/music/manor-5.mp3', title: 'Rain on the Conservatory', eighth: 0.305, bars: 66, size: 6 },
+    { file: '/music/manor-28.mp3', title: 'Lullaby in an Empty Nursery', eighth: 0.2643, bars: 90, size: 6 },
     { file: '/music/manor-6.mp3', title: 'Hide and Seek with the Late Aunt', eighth: 0.2, bars: 102, size: 6 },
     { file: '/music/manor-7.mp3', title: 'Four Ancestors at Cards', eighth: 0.25, bars: 82, size: 8 },
     { file: '/music/manor-8.mp3', title: 'The Key Under the Third Step', eighth: 0.33, bars: 66, size: 7 },
@@ -175,7 +175,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/foundry-25.mp3', title: 'Quality Control Has a Little Mallet', eighth: 0.195, bars: 94, size: 9 },
   ],
   grove: [
-    { file: '/music/grove-1.mp3', title: 'Where the Deer Look Up', eighth: 0.265, bars: 100, size: 6 },
+    { file: '/music/grove-28.mp3', title: 'Nine Steps and Then You Are Theirs', eighth: 0.1737, bars: 90, size: 9 },
     { file: '/music/grove-26.mp3', title: 'What the Herb-Wife Asked For', eighth: 0.2323, bars: 86, size: 8 },
     { file: '/music/grove-3.mp3', title: 'Rain Comes Through in Four Places', eighth: 0.235, bars: 71, size: 8 },
     { file: '/music/grove-4.mp3', title: 'Mushrooms Keep Their Own Hours', eighth: 0.215, bars: 81, size: 9 },
@@ -361,7 +361,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/blackspire-22.mp3', title: 'Bats Leave at Seven, Sharp', eighth: 0.153, bars: 102, size: 8 },
     { file: '/music/blackspire-23.mp3', title: 'What the Moat Dreamed', eighth: 0.35, bars: 78, size: 6 },
     { file: '/music/blackspire-24.mp3', title: 'Tax Audit of the Undead Legion', eighth: 0.195, bars: 94, size: 8 },
-    { file: '/music/blackspire-25.mp3', title: 'The Lullaby the Dragon Skull Hums', eighth: 0.3, bars: 78, size: 8 },
+    { file: '/music/blackspire-28.mp3', title: 'Toccata for a Tower with No Stairs', eighth: 0.1752, bars: 90, size: 8 },
   ],
   winterhold: [
     { file: '/music/winterhold-29.mp3', title: 'Beacon to Beacon, All Night Long', eighth: 0.1802, bars: 74, size: 12 },
@@ -460,7 +460,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/galleon-14.mp3', title: 'The Captain’s Good Coat', eighth: 0.26, bars: 78, size: 8 },
     { file: '/music/galleon-15.mp3', title: 'Moonlit Smugglers, Very Quiet, Mostly', eighth: 0.22, bars: 78, size: 8 },
     { file: '/music/galleon-11.mp3', title: 'The Cook Steers When It Is Foggy', eighth: 0.205, bars: 78, size: 8 },
-    { file: '/music/galleon-16.mp3', title: 'St. Nobody’s Fire', eighth: 0.3, bars: 78, size: 7 },
+    { file: '/music/galleon-28.mp3', title: 'Fair Wind and a Fiddle on the Capstan', eighth: 0.1553, bars: 94, size: 8 },
     { file: '/music/galleon-17.mp3', title: 'Argument of the Rigging', eighth: 0.18, bars: 94, size: 7 },
     { file: '/music/galleon-18.mp3', title: 'Below Decks, Dominoes', eighth: 0.195, bars: 94, size: 8 },
     { file: '/music/galleon-19.mp3', title: 'Figurehead, Freshly Painted', eighth: 0.17, bars: 94, size: 9 },

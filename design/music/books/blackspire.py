@@ -480,3 +480,26 @@ piece('blackspire-27', 'Something Climbs the Outside Wall', 'hand over hand and 
   B : ~violins+vspic / bas eng vi k2 / bass=bass:0,8 with=H@~men-1 pad=low dyn=1.15>1.25 fill=f
   A+2 : ~men-1+~cello-1 / bas eng vi k2 / bass=bspic:0,8 pad=low with=E@~women+~violins dyn=1.25>1.4 fill=f rit=.5
   z+2 : - / far gl / drone=ground:f#2 dyn=.55>.3''', end='tamtam: war: sub: ground:f#1 men:f#3,c#4 women:a4,c#5 cello:f#2', roll=.02)
+
+piece('blackspire-28', 'Toccata for a Tower with No Stairs', 'the organ is at the top and so is whoever plays it; no one has worked out how either of them got there',
+  film=True, speed=.155, size=8, beat=2, key='D harm', hall=(4., 1.), orn=0, sway=.01, slow=1.7, air=3.,
+  A='a5 g5 a5:6 | g5 f5 e5 d5 c#5:2 d5:2 | a4 g4 a4:6 | e4 f4 c#4:2 d4:4 | d5:3 e5 f5:2 g5:2 | a5:4 f5:4 | g5:2 e5:2 c#5:2 e5:2 | d5:8',
+  B='d5 a4 f5 a4 e5 a4 d5 a4 | c#5 a4 e5 a4 d5 a4 c#5 a4 | bb4 g4 d5 g4 c5 g4 bb4 g4 | a4 e4 c#5 e4 bb4 e4 a4 e4 | f5 d5 a5 d5 g5 d5 f5 d5 | e5 bb4 g5 bb4 f5 bb4 e5 bb4 | f5 d5 a4 d5 e5 c#5 a4 c#5 | d5:4 -:4',
+  C='d5:8 | c5:8 | bb4:8 | a4:8 | f5:8 | g5:6 f5:2 | e5:8 | d5:8',
+  E='f4:8 | f4:4 e4:4 | d4:8 | e4:8 | a4:8 | bb4:8 | a4:8 | f4:8',
+  i='D5 Bb Gm A', a='Dm Gm/A Dm A/Dm Dm Dm A Dm', b='Dm A Gm A Dm Edim Dm/A Dm', c='Dm F Gm A Dm Gm A Dm', z='Dm Bb A D',
+  orp='arp pipes 57-77 r1 | 0:0 1:1 2:2 3:1 4:3 5:1 6:2 7:1', ped='arp pedal 33-45 r3 | 0:0 4:0 | 0:0 4:1', bas='arp bspic 28-43 r1 | 0:0 2:0 4:0 6:1', low='arp cspic 43-60 r1 | 0:0 1:1 2:2 3:1 4:0 5:1 6:2 7:1', mid='arp aspic 55-73 r1 | 0:0 1:2 2:1 3:3 4:2 5:1 6:3 7:2', bl='arp toll 50-62 r9 | 0:0 | - | - | -',
+  far='kit sub 0:.5 | -', k='kit war 0:.9 4:.6 ; sub 0:.6 ; clack 2:.3 6:.35 | war 0:.9 3:.4 4:.6 ; clack 2:.3 6:.35 ; tenors 7:.35', k2='kit war 0:1 3:.5 4:.8 6:.5 ; sub 0:.8 ; tenors 1:.4 2:.5 5:.5 7:.6 ; clack 2:.4 6:.45 | war 0:1 2:.45 4:.8 7:.6 ; sub 0:.8 ; tenors 1:.4 3:.55 5:.55 6:.6 ; clack 2:.4 6:.45', f='kit war 0:1 2:.8 4:.95 6:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.85 6:.9 7:1 ; sub 0:.8',
+  form='''
+  A : pipes / bl / wind drone=pedal:d2 dyn=.8>.9 tempo=.72
+  B : pipes / ped / dyn=.8>.9
+  B : pipes / ped k bas / dyn=.9>1 fill=f
+  C : ~men-1 / orp k bas / dyn=.95>1.05 fill=f
+  C : ~women / orp k2 bas low / pad=low with=E@~men-1 dyn=1.05>1.2 fill=f rit=.35 hold=5
+  A : ~cello-1 / bl far / wind pad=hum tempo=.62 dyn=.45>.6
+  i : - / k low / dyn=.6>1.05 swell=thunder fill=f
+  B : aspic+vspic / k2 bas low / dyn=1.05>1.15 fill=f
+  A : ~violins+pipes / k2 bas low mid / pad=low dyn=1.1>1.2 fill=f
+  C : ~women+~violins / orp k2 bas low mid / pad=low+organ with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f
+  C+2 : ~women+~violins / orp k2 bas low mid / pad=low+organ with=E@~men-1+~cello-1 dyn=1.3>1.45 fill=f rit=.55 hold=4
+  z+2 : - / bl far / pad=organ dyn=.8>.5 tempo=.7''', end='pedal:e2 pipes:e3,b3,e4,g#4,b4 men:e3,b3 women:g#4,b4 tamtam:', roll=.01)
