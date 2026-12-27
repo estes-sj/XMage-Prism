@@ -397,11 +397,14 @@ final class WebSession {
                         throw new IllegalArgumentException("A bot signs in on this server only, once per connection.");
                     }
                     // per address only: one sender's wrong keys must not lock every bot out
-                    Attempts.PASSWORDS.attempt("bot key " + ip, ip);
-                    if (!BotRegistry.keyValid(payload.path("botKey").asText(""), System.getenv("BOT_KEYS"))) {
-                        throw new IllegalArgumentException("Wrong bot key.");
+                    // in one step, or the seats of one program that sign in together would count as guesses
+                    synchronized (BotRegistry.BOTS) {
+                        Attempts.PASSWORDS.attempt("bot key " + ip, ip);
+                        if (!BotRegistry.keyValid(payload.path("botKey").asText(""), System.getenv("BOT_KEYS"))) {
+                            throw new IllegalArgumentException("Wrong bot key.");
+                        }
+                        Attempts.PASSWORDS.success("bot key " + ip, ip);
                     }
-                    Attempts.PASSWORDS.success("bot key " + ip, ip);
                     // a name left by a bot that dropped (its user lingers a few minutes) is taken over
                     botKind = BotRegistry.kindOf(user);
                     user = BotRegistry.BOTS.name(this, user);
