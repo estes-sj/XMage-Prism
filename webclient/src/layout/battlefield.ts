@@ -132,6 +132,14 @@ function hasAttachments(c: Card) {
   return (c.permanent?.attachments.length ?? 0) > 0
 }
 
+/** The board at its usual smallest card size, or with cards down to `least` wide when that brings every row into view without scrolling. */
+export function fitBattlefield(cards: Card[], options: LayoutOptions, least: number): Layout {
+  const usual = layoutBattlefield(cards, options)
+  if (usual.contentHeight <= options.height || least >= options.minCardWidth) return usual
+  const small = layoutBattlefield(cards, { ...options, minCardWidth: least })
+  return small.contentHeight <= options.height ? small : usual
+}
+
 export function layoutBattlefield(cards: Card[], options: LayoutOptions): Layout {
   const byId = new Map(cards.map((c) => [c.id, c]))
   // an attachment whose host is not on this battlefield is laid out as a normal card

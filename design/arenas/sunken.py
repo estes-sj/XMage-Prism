@@ -15,10 +15,10 @@ bpy.ops.object.transform_apply(scale=True)
 from mathutils import noise
 for v in g.data.vertices:
     x, y = v.co.x, v.co.y
-    far = max(0, max(abs(x) / 7.6, abs(y) / 5) - 1)
+    far = max(0, max(abs(x) / 7.6, y / 5) - 1)  # level toward the seat, where the room meets its mirror image
     v.co.z = noise.noise((x * 0.5, y * 0.5, 0)) * 0.1 + min(2.4, far * 1.6 * (0.7 + noise.noise((x * 0.4, y * 0.4, 3)))) - 0.12
 g.data.materials.append(sand); bpy.ops.object.shade_smooth()
-box((0, -0.6, -0.4), (15.2, 11, 0.4), floor, bevel=0.1)
+box((0, -1.4, -0.4), (15.2, 12.6, 0.4), floor, bevel=0.1)  # past the end of the room: the paving goes on in the mirror image
 ring((0, -0.7, 0.0), 3.6, 0.07, gold); ring((0, -0.7, 0.0), 1.5, 0.05, gold)
 for i in range(12):  # a star of rays in the floor
     a = i * math.pi / 6

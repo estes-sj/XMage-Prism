@@ -21,8 +21,8 @@ In motion:
 | Eighteen rooms to play in, shared by the whole table | Attackers and blockers meet in the middle |
 | ![The Ur-Dragon enters the battlefield](docs/media/commander-entrance.webp) | ![Lightning Bolt and Counterspell](docs/media/spells.webp) |
 | Commanders make an entrance | Spells hit what they are aimed at |
-| ![Avenger of Zendikar makes forty Plant tokens](docs/media/01-token-burst.gif) | ![Village Rites sets off Blood Artist and Grave Pact](docs/media/03-aristocrats.gif) |
-| Forty Plants at once, on a flat background | A sacrifice chain, with the Carbon fiber theme |
+| ![Avenger of Zendikar makes forty Plant tokens](docs/media/01-token-burst.webp) | ![Village Rites sets off Blood Artist and Grave Pact](docs/media/03-aristocrats.webp) |
+| Forty Plants at once, in the Grove | A sacrifice chain in the Graveyard |
 
 How they are recorded: [`docs/media`](docs/media).
 

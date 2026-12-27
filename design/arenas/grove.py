@@ -14,7 +14,7 @@ bpy.ops.object.transform_apply(scale=True)
 from mathutils import noise
 for v in g.data.vertices:
     x, y = v.co.x, v.co.y
-    far = max(0, max(abs(x) / 7.4, abs(y - 0.0) / 4.7) - 1)
+    far = max(0, max(abs(x) / 7.4, y / 4.7) - 1)  # level toward the seat, where the room meets its mirror image
     pond = max(0, 1 - math.hypot((x + 7.3) / 2.3, (y - 2.6) / 1.9))
     v.co.z = noise.noise((x * 0.6, y * 0.6, 0)) * 0.06 + min(1.6, far * far * 5 + far * 0.8 * (0.6 + noise.noise((x * 0.5, y * 0.5, 4)))) - (1.4 * pond ** 0.7 + far * 2 * (pond > 0) * pond if pond > 0 else 0)
 g.data.materials.append(ground)
@@ -26,6 +26,11 @@ for q, n in ((4.5, 34), (2.6, 0)):
     for i in range(n):
         a = i * 6.2832 / n
         box((q * math.cos(a), q * math.sin(a) - 0.4, -0.05), (0.42, 0.62, 0.16 + 0.05 * r.random()), rock, turn=a, bevel=0.05)
+
+slabs = random.Random(5)
+for i in range(4):  # a path of old slabs from the circle to the end of the room, where it goes on in the mirror image
+    for k in (-1, 0, 1):
+        box((k * 0.95 + slabs.uniform(-0.1, 0.1), -5.45 - i * 0.72 + slabs.uniform(-0.07, 0.07), -0.04), (0.86 + slabs.uniform(-0.12, 0.08), 0.62 + slabs.uniform(-0.08, 0.05), 0.14 + 0.05 * slabs.random()), moss, turn=slabs.uniform(-0.09, 0.09), bevel=0.05)
 
 
 def tree(x, y, w, lean=0.0):

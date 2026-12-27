@@ -1578,6 +1578,16 @@ button.chip.action:hover {
   border-radius: 6px;
   overflow: hidden;
 }
+/* the rooms and backgrounds fill the width, three beside each other on an upright phone */
+.arena-group .arena-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(92px, 30%), 1fr));
+}
+.arena-group .arena-opt {
+  width: auto;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
 .arena-opt small {
   width: 100%;
   padding: 1px 4px;

@@ -15,14 +15,13 @@ bpy.ops.object.transform_apply(scale=True)
 from mathutils import noise
 for v in g.data.vertices:
     x, y = v.co.x, v.co.y
-    far = max(0, max(abs(x) / 7.4, abs(y) / 5) - 1)
+    far = max(0, max(abs(x) / 7.4, y / 5) - 1)  # level toward the seat, where the room meets its mirror image
     v.co.z = noise.noise((x * 0.6, y * 0.6, 0)) * 0.08 + min(1.2, far * 1.1 * (0.7 + noise.noise((x * 0.5, y * 0.5, 4))))
 g.data.materials.append(earth); bpy.ops.object.shade_smooth()
-box((0, -0.5, -0.32), (12.6, 9.0, 0.36), path, bevel=0.12)
-for y in (-5.0, 4.0):
-    box((0, y, -0.1), (12.9, 0.35, 0.24), stone, bevel=0.07)
+box((0, -1.85, -0.32), (12.6, 11.7, 0.36), path, bevel=0.12)  # past the end of the room: the paving goes on in the mirror image
+box((0, 4.0, -0.1), (12.9, 0.35, 0.24), stone, bevel=0.07)
 for x in (-6.35, 6.35):
-    box((x, -0.5, -0.1), (0.35, 9.2, 0.24), stone, bevel=0.07)
+    box((x, -1.85, -0.1), (0.35, 11.9, 0.24), stone, bevel=0.07)
 # ---- the crypt
 box((0, 6.4, 0), (4.6, 1.6, 3.5), brick, bevel=0.06); box((0, 5.75, 0), (5.2, 0.5, 0.3), stone, bevel=0.05); box((0, 5.6, 3.4), (5.2, 0.6, 0.35), stone, bevel=0.06)
 bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=3.0, radius2=3.0, depth=1.9, location=(0, 6.1, 4.15), rotation=(math.pi / 2, 0, 0)); bpy.context.object.scale = (1, 0.55, 1); _ = bpy.context.object.data.materials.append(stone)
@@ -107,9 +106,9 @@ for cx, cy in ((-9.1, 1.3), (6.6, 5.1), (-6.9, -5.7), (9.0, -5.6)):
     for i in range(7):
         x, y, h = cx + r.uniform(-0.4, 0.4), cy + r.uniform(-0.3, 0.3), r.uniform(0.12, 0.3); mushroom(x, y, 0, h, (0.05, 0.6, 0.35), r)
 for k in (-1, 1):  # posts and chains along the path
-    for y in (-4.6, -2.3, 0.0, 2.3):
+    for y in (-6.9, -4.6, -2.3, 0.0, 2.3):
         tube((k * 6.35, y, 0), 0.07, 0.75, iron); ball((k * 6.35, y, 0.8), 0.1, iron)
-    for y in (-4.6, -2.3, 0.0):
+    for y in (-9.2, -6.9, -4.6, -2.3, 0.0):
         pipe([(k * 6.35, y + 2.3 * u, 0.68 - 0.9 * u * (1 - u)) for u in np.linspace(0, 1, 9)], 0.022, iron)
 ring((0, -0.5, 0.03), 2.6, 0.05, iron); ring((0, -0.5, 0.03), 2.3, 0.02, iron)
 for i in range(4):  # a cross of old iron with rounded arms

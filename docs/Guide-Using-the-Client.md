@@ -54,6 +54,23 @@ The inspector keeps the last card, so you can move away and still read it.
 Cards that you can act on glow green (cast, activate, attack, block), cards you can target glow red, and sources you can pay with glow
 amber. In a pile, the cards you can use are raised above the rest.
 
+## Graphics and rooms
+
+*Settings → Basics → Graphics* has two choices. **Regular** runs on any computer. **High detail** needs a good graphics card and
+adds the rooms, richer spells and commander entrances. The first-time setup tests your computer and recommends one.
+
+- With High detail a game is played in one of eighteen **rooms**, on the flat board and on the 3D table. Whoever makes the table
+  picks it from the pictures in the game's settings, or leaves it at **Random**.
+- Everyone in a game sees the same room. To change it, pick another one in *Settings → Look → Behind the table*: the other
+  players are asked, and the room changes for everyone once they all agree. Against the computer it changes at once.
+- **A flat background** instead of a room is for you alone: the others stay in the room.
+- Each room has its own songs and sounds. *Settings → Sound & motion* turns them down or off.
+
+## Play again
+
+When a game ends, **Play again** starts the next one with the same settings, and **Rematch** asks the other player. Open the line
+under the result to change your deck, the room or the other settings first. The same window has a box for feedback.
+
 ## The 3D table
 
 Press **3D** at the top of a game, or pick *Settings → Board → Table (3D)*, to see the game as a table instead of the flat
@@ -64,13 +81,16 @@ browser draws without the graphics card, the 3D button is grayed out and says wh
   players sit at a long table, two to a side: with four, the next player sits beside you and the other two across.
 - Click cards, a player's life plate, and the graveyard and exile piles the same way as on the flat board. The prompts,
   the panels on the left, the inspector and every key work the same.
-- Your hand stands at your seat and stays in the bar below. Click a playable card, or drag it onto the table from
+- A game opens at your seat and glides up to the view from above once the opening hands are kept.
+- The damage on its way to a player shows beside their portrait. Drag an attacker onto an opponent to attack them.
+- *Settings → Board → Battlefield card size* sets the size of the cards here too.
+- Your hand stands at your seat, and with Regular graphics also in the bar below. Click a playable card, or drag it onto the table from
   either place, to play it.
 - Drag your own permanents to arrange them. Only you see it, it lasts for this game, and **Reset layout** puts them back.
   Sharing the arrangement with opponents may come later.
 - **Camera:** drag to pan, scroll to zoom. **H** your seat, **V** from above, **B** your battlefield, **F** the next
   opponent, **O** free orbit (drag to turn around the table, right drag to pan), middle drag to turn the camera anywhere.
-  The same are buttons at the top right. **Follow the active player** (on by default) leans the camera toward the seat
+  The same are buttons at the top right, beside one that lets the light of the room color the cards. **Follow the active player** (on by default) leans the camera toward the seat
   being attacked or whose turn it is, until you move it.
 - **Board** opens a list of every permanent by player, for the keyboard and screen readers, with what you can do with each.
 - **Toys** (top left, players only): a d6, a d20, a coin, a counter and a note, seen by everyone in the game, spectators
@@ -137,6 +157,7 @@ and three presets. Settings are sent to the server and kept in your browser (and
 | F10 or S | Skip until the stack is resolved |
 | F11 or P | Skip to the end step before your turn |
 | F3 or X | Cancel skipping |
+| W | Tap lands to pay the cost asked for |
 | 1 to 9 | Pick which opponent Shift+G, Shift+K and C open |
 | G, Shift+G | Your graveyard, the opponent's |
 | K, Shift+K | Your exile, the opponent's |
@@ -219,7 +240,7 @@ asked once which to use. A change shows in another open browser after it signs i
 | Game | Automatic mana payment, passing after a cast, trigger ordering, who may ask to see your hand, and when skipping stops |
 | Steps | The step stops on your turn and on opponents' turns, with three presets |
 | Board | Flat board or 3D table, the largest card size, the board layout, piles and shared rows, token art, dice toys, arrows, the last actions and player colors |
-| Look | The theme, the arena behind the table and your avatar |
+| Look | The theme, the room or flat background behind the table, your avatar, playmat and sleeves |
 | Sound & motion | Animations and their speed, **Screen shake** (a board wipe, a big hit to you, a player knocked out), the sounds (Modern, made in the browser, or Classic, the original's recordings), their volume, and the your-move sound |
 | Account | Your name, password and recovery code, and where your decks are kept |
 | Keyboard | Every key, see below |

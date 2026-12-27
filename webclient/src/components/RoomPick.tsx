@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ARENA_GROUPS, arenaUrl } from '../lib/looks'
+import { ARENA_GROUPS, arenaTile } from '../lib/looks'
 
 const ROOMS = ARENA_GROUPS[0].list
 /** the rooms the random tile shows a slice of */
@@ -26,7 +26,7 @@ export function RoomPick({ value: chosen, onChange }: { value: string; onChange:
   return (
     <div className="room-pick" role="group" aria-label="Room" data-testid="table-arena">
       {tile('random', { className: 'random', art: <Unknown /> })}
-      {shown.map((a) => tile(a.id, { style: { backgroundImage: `url(${arenaUrl(a.id)})` } }))}
+      {shown.map((a) => tile(a.id, { style: { backgroundImage: `url(${arenaTile(a.id)})` } }))}
       <button type="button" className="room-tile more" aria-expanded={all} onClick={() => setAll(!all)} data-testid="more-rooms">
         <b aria-hidden="true">{all ? '−' : '+'}</b>
         <small>{all ? 'Fewer rooms' : 'All rooms'}</small>
@@ -40,7 +40,7 @@ function Unknown() {
   return (
     <span className="room-unknown" aria-hidden="true">
       {SLICES.map((id) => (
-        <i key={id} style={{ backgroundImage: `url(${arenaUrl(id)})` }} />
+        <i key={id} style={{ backgroundImage: `url(${arenaTile(id)})` }} />
       ))}
       <svg viewBox="0 0 64 64">
         <defs>

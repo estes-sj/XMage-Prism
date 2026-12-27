@@ -19,7 +19,8 @@ import { useUi } from '../../../lib/useUi'
 import { knownHand } from '../../../lib/knownHand'
 import { useStore } from '../../../state/store'
 import { toysOf } from '../../../lib/toys'
-import { ptShift, type Highlight } from '../../CardTile'
+import { useReducedMotion } from '../../../lib/useReducedMotion'
+import { ptShift, useRest, type Highlight } from '../../CardTile'
 import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
@@ -123,6 +124,45 @@ function Sheen({ w, h }: { w: number; h: number }) {
   )
 }
 
+const gleams = new Map<string, Texture>()
+/** seconds from one gleam to the next, and how long it takes to cross the card */
+const [GLEAM_EVERY, GLEAM_TAKES] = [7, 2]
+/** A creature that cannot be targeted or destroyed: now and then a narrow light crosses it, as on the flat board. One picture for all of a kind, so they gleam together. */
+function Gleam({ kind, w, h }: { kind: string; w: number; h: number }) {
+  const invalidate = useThree((s) => s.invalidate)
+  if (!gleams.has(kind)) {
+    const texture = canvasTexture((ctx, cw, ch) => {
+      const g = ctx.createLinearGradient(0, ch * 0.42, cw, ch * 0.58)
+      const [from, mid, to] = kind === 'hexproof' ? ['#8fe6c800', '#a6dfe0b0', '#b9d8ff00'] : ['#fff1c000', '#fff1c0b8', '#fff1c000']
+      ;[[0.4, from], [0.5, mid], [0.6, to]].forEach(([at, c]) => g.addColorStop(at as number, c as string))
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, cw, ch)
+    })
+    texture.offset.x = 1
+    gleams.set(kind, texture)
+  }
+  const texture = gleams.get(kind)!
+  const still = useReducedMotion()
+  // the table is drawn on demand: ask for pictures only while the light crosses
+  useEffect(() => {
+    if (still) return
+    const timer = setInterval(() => {
+      const t = ((performance.now() / 1000 + (kind === 'hexproof' ? 0 : 2.5)) % GLEAM_EVERY) / GLEAM_TAKES
+      const x = 1 - 2 * Math.min(1, t)
+      if (x === texture.offset.x) return
+      texture.offset.x = x
+      invalidate()
+    }, 50)
+    return () => clearInterval(timer)
+  }, [kind, texture, invalidate, still])
+  return (
+    <mesh position-y={0.0028} rotation-x={FLAT} raycast={() => null}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.5} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  )
+}
+
 let hourglass: Texture | null = null
 
 /** Summoning sickness, over the middle of the card like the 2D tile: one texture shared by every sick creature. */
@@ -193,6 +233,7 @@ function Badges({ card, w, h, turn, follow, stacked, exiled }: { card: Card; w: 
   const frozen = useFx((s) => !!perm?.tapped && !!s.frozen[card.id])
   const fate = useFate((s) => s.fate[card.id])
   const foil = useFoil(card)
+  const rest = useRest(card)
   const fine = useFine()
   const shifted = SHIFT[ptShift(card)]
   // as on the flat board: how many lie in the pile, its commander, what it may not do, a copy
@@ -203,6 +244,7 @@ function Badges({ card, w, h, turn, follow, stacked, exiled }: { card: Card; w: 
       {marks && <Label lines={[marks]} x={-w / 2 + mw / 2 + 0.02} z={h * 0.02} y={0.005} w={mw} h={lh} bg="#0d0b08e8" fg="#f3d68a" border="#8a6420" turn={turn} follow={follow} />}
       {exiled && <Label lines={[`${exiled.count} exiled`]} x={0} z={h * 0.02 + lh * 1.15} y={0.012} w={lh * 3} h={lh * 1.1} bg="#141a2af2" fg="#c9dcff" border="#7ba7e8" turn={turn} follow={follow} onClick={exiled.open} />}
       {foil && <Sheen w={w} h={h} />}
+      {rest.map((k) => k !== 'flying' && <Gleam key={k} kind={k} w={w} h={h} />)}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
       {frozen && <Overlay texture={overlay('asleep')} w={w} h={h} />}

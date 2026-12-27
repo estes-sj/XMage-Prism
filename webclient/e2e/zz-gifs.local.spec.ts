@@ -4,9 +4,9 @@ import { expect, test } from './test'
 import { editorMenu, login } from './helpers'
 import { atMyAttack, cheat, gameState, player, snapshot, storeCall, toMyMain, type Snapshot } from './cheats'
 
-// Records the README's GIFs from seeded boards ([gif-*] in docker/dev/init.txt), cards from three Commander decks.
+// Records the README's moving pictures from seeded boards ([gif-*] in docker/dev/init.txt), cards from three Commander decks.
 //   GIFS=/path/to/decks CHEATS=1 BASE_URL=http://localhost:5199 npx playwright test zz-gifs --trace off
-// then docs/media/make-gifs.sh turns the frames in each webclient/gifs.local/<name>/ into docs/media/<name>.gif
+// then docs/media/make-gifs.sh turns the frames in each webclient/gifs.local/<name>/ into docs/media/<name>.webp
 test.skip(!process.env.GIFS || !process.env.CHEATS, 'set GIFS to the folder with the decks, and CHEATS=1')
 test.describe.configure({ timeout: 600_000 })
 test.use({ allowErrors: /HTTP 404: https:\/\/api\.scryfall\.com\// })
@@ -37,8 +37,9 @@ async function scene(browser: Browser, name: string, s: Scene) {
   await ctx.addInitScript((s) => {
     if (location.protocol === 'about:') return
     localStorage.setItem('xmage.force3d', '1')
+    localStorage.setItem('xmage.setupDone', '1')
     const old = JSON.parse(localStorage.getItem('xmage.settings.v1') ?? '{}')
-    const ui = { ...old.ui, animations: true, sound: false, autoTapLands: true, arena: s.arena, theme: s.theme ?? 'gold', view: s.view }
+    const ui = { ...old.ui, animations: true, sound: false, autoTapLands: true, highDetail: true, arena: s.arena, theme: s.theme ?? 'gold', view: s.view }
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ...old, ui, engine: { ...old.engine, ...s.engine } }))
   }, s)
   const page = await ctx.newPage()
@@ -52,6 +53,8 @@ async function scene(browser: Browser, name: string, s: Scene) {
   if (s.commander) await page.getByLabel('The computer plays').selectOption('same')
   else await page.getByLabel('Deck rules').selectOption('Constructed - Freeform')
   await page.getByTestId('seats').getByLabel('Computer opponents').fill(String(s.opponents))
+  await page.getByTestId('more-rooms').click()
+  await page.getByTestId('table-arena').locator(`[data-room="${s.arena}"]`).click()
   await page.getByTestId('create-table').click()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 60_000 })
   await toMyMain(page, 240_000)
@@ -190,7 +193,7 @@ const settled = async (page: Page) => (await gameState(page)).stack.length === 0
 const stackEmpty = async (page: Page) => (await gameState(page)).stack.length === 0
 
 test('01 token burst', async ({ browser }) => {
-  const { page, record, save } = await scene(browser, '01-token-burst', { deck: 'tokens', opponents: 1, arena: 'nebula', view: '2d', group: 'gif-tokens' })
+  const { page, record, save } = await scene(browser, '01-token-burst', { deck: 'tokens', opponents: 1, arena: 'grove', view: '2d', group: 'gif-tokens' })
   await record()
   await cast(page, 'Avenger of Zendikar')
   await drive(page, async () => (await count(page, true, 'Plant')) >= 40 && (await stackEmpty(page)))
@@ -198,7 +201,7 @@ test('01 token burst', async ({ browser }) => {
 })
 
 test('03 aristocrats', async ({ browser }) => {
-  const { page, record, save } = await scene(browser, '03-aristocrats', { deck: 'crime', opponents: 1, arena: 'carbon', theme: 'carbon', view: '2d', group: 'gif-aristocrats' })
+  const { page, record, save } = await scene(browser, '03-aristocrats', { deck: 'crime', opponents: 1, arena: 'graveyard', view: '2d', group: 'gif-aristocrats' })
   const them = await holder(page, 'Hypersonic Dragon')
   // a creature the computer cast itself would be sacrificed instead of a dragon: run with --retries
   expect(await theirCreatures(page)).toBe(2)
@@ -217,7 +220,7 @@ test('03 aristocrats', async ({ browser }) => {
 })
 
 test('07 dragon attack, four players', async ({ browser }) => {
-  const { page, record, save } = await scene(browser, '07-dragon-attack', { deck: 'dragons', opponents: 3, arena: 'felt', view: '3d', group: 'gif-dragons' })
+  const { page, record, save } = await scene(browser, '07-dragon-attack', { deck: 'dragons', opponents: 3, arena: 'hoard', view: '3d', group: 'gif-dragons' })
   const them = await holder(page, 'Wood Elves')
   const before = await life(page, them)
   await storeCall(page, 'answerBoolean', true)
@@ -344,7 +347,7 @@ test('10 a player knocked out, four players', async ({ browser }) => {
 })
 
 test('11 change the look mid-game, four players', async ({ browser }) => {
-  const { page, record, save } = await scene(browser, '11-change-the-look', { deck: 'tokens', opponents: 3, arena: 'felt', view: '2d', group: 'gif-crusade' })
+  const { page, record, save } = await scene(browser, '11-change-the-look', { deck: 'tokens', opponents: 3, arena: 'library', view: '2d', group: 'gif-crusade' })
   await record()
   const layout = page.getByTestId('layout-select')
   for (const id of ['table', 'grid', 'arena']) {
@@ -358,18 +361,15 @@ test('11 change the look mid-game, four players', async ({ browser }) => {
     await page.waitForTimeout(600)
     await pick(page)
     await page.waitForTimeout(500)
+    await page.mouse.move(1, 1)
     await page.keyboard.press('Escape')
     await page.waitForTimeout(1600)
   }
-  for (const name of ['Nebula', 'Galaxy']) await look((p) => p.getByRole('button', { name, exact: true }).last().click())
-  // the Carbon fiber theme is the first button of that name, the arena of the same name the last
-  await look(async (p) => {
-    await p.getByRole('button', { name: 'Carbon fiber', exact: true }).last().click()
-    await p.waitForTimeout(500)
-    await p.getByRole('button', { name: 'Carbon fiber', exact: true }).first().click()
-  })
+  for (const id of ['shrine', 'hoard']) await look((p) => p.locator(`[data-arena="${id}"]`).click())
   await page.getByTestId('view-toggle').click()
   await page.waitForTimeout(3500)
+  await look((p) => p.locator('[data-arena="tavern"]').click())
+  await page.waitForTimeout(2500)
   await save(500)
 })
 
