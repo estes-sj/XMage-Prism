@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import {
   AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DepthTexture, DoubleSide, GLSL3, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, type IUniform, LinearFilter, LinearMipmapLinearFilter,
-  Color, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcColorFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, Scene, type Texture, TextureLoader, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
+  Color, Matrix4, Mesh, NoColorSpace, OneFactor, OneMinusSrcColorFactor, OrthographicCamera, PerspectiveCamera, RawShaderMaterial, RedFormat, RepeatWrapping, Scene, type Texture, TextureLoader, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
 } from 'three'
 import { arenaUrl } from '../../../lib/looks'
 import { askAdvice, foundMs } from '../../../lib/detailAdvice'
@@ -152,7 +152,7 @@ vec3 tone(vec3 x) { return pow(clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59
 void main() { float l = dot(light, vec3(.3, .5, .2)); vec3 lit = mix(light, vec3(l), .35) * mix(vec3(.55, .95, .4), vec3(.95, 1., .45), tone_) * (.25 + 1.7 * up); o = vec4(graded(tone(lit * 1.6) * dim), 1.); }`
 
 /** What a rich room's shader has beside the plain one. PASS 0 is the room itself, 1 what a floor mirrors, 2 only what glows. */
-const HEAD = `in vec3 eye; uniform sampler2D N3, M3, seen; uniform float surfaces, mirror, grade, petals; uniform vec4 lampAt[${LAMPS}]; uniform vec3 lampOf[${LAMPS}], sunTo, sunOf, shade, warm, sky; uniform vec2 screen;
+const HEAD = `in vec3 eye; uniform sampler2D N3, M3, D3, seen; uniform vec2 grain; uniform float surfaces, mirror, grade, petals; uniform vec4 lampAt[${LAMPS}]; uniform vec3 lampOf[${LAMPS}], sunTo, sunOf, shade, warm, sky; uniform vec2 screen;
 ${GRADE}
 // how much of a light from l comes back to v from a surface that faces n
 vec3 shine(vec3 n, vec3 v, vec3 l, float a, vec3 f0) { vec3 h = normalize(v + l); float nl = max(dot(n, l), 0.), nv = max(dot(n, v), .08), nh = max(dot(n, h), 0.), d = nh * nh * (a * a - 1.) + 1., k = a * .5;
@@ -162,6 +162,10 @@ const LIGHT = `#if PASS == 0
   vec2 lap = vec2(0); for (int i = 0; i < 4; i++) { float q = float(i), w = 6. + q * 5.; vec2 way = vec2(cos(q * 2.4 + .6), sin(q * 2.4 + .6)); lap += way * cos(dot(at.xz, way) * w + t * (1.3 + q * .6) + 1.6 * ns(at.xz * .8 + q)) * (.055 - q * .008); }
 #endif
   vec3 mat_ = texture(M3, u).rgb;
+#if PASS == 0
+  // the bake holds a whole room in one picture: what it blurs of the floor comes from a picture of its own, turned as Blender lays it
+  if (grain.x > 0.) { vec2 q = vec2(1. + was.z * grain.x, was.x * grain.x); vec3 fine = texture(D3, q).rgb, dull = textureLod(D3, q, grain.y).rgb; float on = step(abs(was.y), .012) * step(.8, texture(N3, u).y); c *= mix(vec3(1), pow(fine / max(dull, .02), vec3(2.2)), on); }
+#endif
 #if PASS == 1
   if (at.y < .03) discard;
 #elif PASS == 0
@@ -219,7 +223,7 @@ const picture = (more = {}) => new WebGLRenderTarget(8, 8, { type: HalfFloatType
 /** what gives light by itself, and so glows and shows in a polished floor */
 const BRIGHT = new Set(['fire', 'flame', 'arc', 'lava', 'crystal', 'pulse', 'flash', 'jelly'])
 
-function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms, marks: RawShaderMaterial) {
+function build(room: SolidData, look: Look, [N, M, D]: Texture[], shared: Uniforms, marks: RawShaderMaterial) {
   const { head, mesh } = room
   const lamps = [...head.lamps!].sort((a, b) => b[3] + b[4] + b[5] - a[3] - a[4] - a[5]).slice(0, LAMPS)
   const at = Array.from({ length: LAMPS }, (_, i) => lamps[i]).map((l) => (l ? new Vector4(l[0], l[2], -l[1], l[6]) : new Vector4(0, -99, 0, 0)))
@@ -233,7 +237,7 @@ function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms,
   const downs = [0, 1, 2, 3, 4].map(() => picture())
   const ups = [0, 1, 2, 3].map(() => picture())
   const u: Uniforms = {
-    ...shared, N3: { value: N }, M3: { value: M }, seen: { value: mirrored.texture }, surfaces: { value: 0 }, mirror: { value: 0 }, grade: { value: 0 }, bloom: { value: 0 }, shafts: { value: 0 },
+    ...shared, N3: { value: N }, M3: { value: M }, D3: { value: D ?? N }, grain: { value: new Vector2(...(D && head.grain ? head.grain : [0, 0])) }, seen: { value: mirrored.texture }, surfaces: { value: 0 }, mirror: { value: 0 }, grade: { value: 0 }, bloom: { value: 0 }, shafts: { value: 0 },
     lampAt: { value: at }, lampOf: { value: of }, sunTo: { value: new Vector3(...look.from).normalize() }, sunOf: v(look.sun), petals: { value: look === LOOKS.shrine ? 1 : 0 }, shade: v(look.shade), warm: v(look.light), sky: v(look.sky), screen: { value: new Vector2() },
     eye: { value: new Vector3() }, disc: v(look.disc), mist: v(look.mist), back: { value: new Matrix4() }, toSun: { value: new Matrix4() }, depth: { value: glow.depthTexture }, sunMap: { value: sun.depthTexture }, air: { value: air.texture }, glow: { value: ups[0].texture },
   }
@@ -355,11 +359,12 @@ export function useRichRoom(room: SolidData, arena: string, uniforms: Uniforms, 
     if (!wanted) return
     let gone = false
     const file = arenaUrl(arena).replace('.webp', '')
-    const maps = Promise.all(['3n', '3m'].map(async (f) => {
+    const maps = Promise.all(['3n', '3m', ...(room.head.grain ? ['3d'] : [])].map(async (f) => {
       const t = await new TextureLoader().loadAsync(`${file}-${f}.webp`)
       t.colorSpace = NoColorSpace
       t.minFilter = LinearMipmapLinearFilter
       t.anisotropy = 8
+      if (f === '3d') t.wrapS = t.wrapT = RepeatWrapping
       return t
     }))
     void maps.then((m) => gone || setGot({ of: room, maps: m }), () => {})

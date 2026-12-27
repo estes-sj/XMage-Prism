@@ -54,7 +54,9 @@ def flat(o, dg):
         return n, have, min(have, 3000)
     if o.name.startswith('land'):  # the ground a whole room stands on
         return n, have, min(have, 45000)
-    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000, max(90, 520 * diag))
+    mid = [sum(p[i] for p in pts) / len(pts) for i in range(3)]
+    k = getattr(kit, 'CLOSE', 1) if abs(mid[0]) < 10 and -7.5 < mid[1] < 6.5 and mid[2] < 3.2 else 1  # beside the table one looks closely
+    return n, have, min(have, 640000) if o.name.startswith('coins') else min(have, 9000 * k, max(90, 520 * diag) * k)
 
 
 BUDGET = 230000  # triangles a room may have beside its coins and fur
@@ -127,11 +129,12 @@ def seen(tris, co):
 
 
 def save(name, out, gain=1.0):
+    grain = floor(name)
     if os.environ.get('MARKS'):  # a room that is already good, with new marks
         f = f'{OUT}/{name}.room'
         data = open(f, 'rb').read()
         end = data.index(b'\n')
-        head = json.dumps({**json.loads(data[:end]), 'marks': marks}).encode()
+        head = json.dumps({**json.loads(data[:end]), 'marks': marks, **grain}).encode()
         open(f, 'wb').write(head + b' ' * (-(len(head) + 1) % 4) + b'\n' + data[end + 1:])
         return say(name, len(marks), 'marks')
     s = bpy.context.scene
@@ -237,7 +240,7 @@ def save(name, out, gain=1.0):
             t.select = True
             x.node_tree.nodes.active = t
         if color:
-            c.samples = 4
+            c.samples = 32 if any('aged' in x for x in m.materials if x) else 4  # wear and dirt are found by feeling around
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_clear=True)
             c.samples = SAMPLES
         else:
@@ -280,13 +283,24 @@ def save(name, out, gain=1.0):
     co = np.array(co)
     co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1)  # the client's axes: y up, z toward the seat
     lo = co.min(0); size = np.maximum(co.max(0) - lo, 1e-6)
-    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks, **({'lamps': lights} if os.environ.get('SURFACE') else {})}).encode()
+    head = json.dumps({'verts': len(co), 'tris': len(idx) // 3, 'lo': lo.round(4).tolist(), 'size': size.round(4).tolist(), 'front': -FRONT, 'marks': marks, **grain, **({'lamps': lights} if os.environ.get('SURFACE') else {})}).encode()
     head += b' ' * (-(len(head) + 1) % 4) + b'\n'
     with open(f'{out_dir}/{name}.room', 'wb') as f:
         f.write(head)
         q = np.round((co - lo) / size * 65535).astype('<u2'); f.write(q.tobytes()); f.write(b'\0' * (-q.nbytes % 4))
         f.write(np.array(at, '<u2').tobytes()); f.write(np.array(idx, '<u4').tobytes())
     say(name, 'saved', len(co), 'corners', len(idx) // 3, 'faces')
+
+
+def floor(name):
+    """a floor's own picture, for a room that names it as kit.FLOOR = (texture, scale): the client lays it over the bake"""
+    if not getattr(kit, 'FLOOR', None):
+        return {}
+    from PIL import Image
+    what, scale = kit.FLOOR
+    Image.open(f'{kit.ASSETS}/{what}/diff.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{OUT}/{name}-3d.webp', quality=78, method=6)
+    # the bake shows some 46 spots of a meter of floor at 4096
+    return {'grain': [scale, round(math.log2(1024 * scale / (46 * SIZE / 4096)) + 0.6, 2)]}
 
 
 def surface(m, file):
@@ -339,7 +353,7 @@ def share(m):
         all_ = sum(f.area for f in faces) or 1
         x, y, z = (sum(f.center[k] * f.area for f in faces) / all_ for k in range(3))
         up = sum(f.normal.z * f.area for f in faces) / all_
-        k = 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
+        k = getattr(kit, 'CLOSE', 1) ** 0.5 if up <= 0.8 and abs(x) < 10 and -7.5 < y < 6.5 and z < 3.2 else 2 if up > 0.8 and abs(z) < 0.3 and abs(x) < 9 and -8 < y < 6 else 0.25 if y > 14 and z < 7 else 0.7 if y < -8 or y > 9 or z > 7 else 1
         if him and (math.dist((x, y, z), him[1]) < 0.42 or min(math.dist((x, y, z), q) for q in him[2:4]) < 0.24):
             k = 3
         for f in faces:
