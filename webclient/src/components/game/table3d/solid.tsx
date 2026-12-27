@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Lin
 import { roofless } from './sky'
 import { Plumes } from './plumes'
 import { Flyers } from './flyers'
+import { Crowd } from './crowd'
 import { Ships } from './ships'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
@@ -411,7 +412,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
 // (the floor never does)
 // a small thing goes as a whole, or a jar would stand there cut open; of a wall or a pillar only the near part goes
 const CLEAR_VIEW = 'float there = whole > -.5 || at.y > .6 ? clamp(((whole > -.5 ? whole : far) / max(reach, .001) - .5) / .05 + (fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.0671, .00584)))) - .5) * .25, 0., 1.) : 1.; if (there < .06) discard;'
-export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, crowd, pose[6], rig[8]; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
+export const ROOM_V = `precision highp float; uniform mat4 modelViewMatrix, projectionMatrix; uniform vec3 lo, size, song, bard[8], arm[3], omen; uniform float t, beast; uniform vec2 smith; uniform float held, tail, pose[6], rig[8]; uniform vec3 table; in vec4 piece, swayA, swayB, turnA, turnB; in float limb; in vec3 position; in vec2 uv; out vec2 u; out vec3 at, was; out float far; flat out float whole;
 #ifdef RICH
 uniform mat4 modelMatrix; uniform vec3 cameraPosition; out vec3 eye;
 #endif
@@ -446,15 +447,10 @@ void forge() { if (abs(limb) < .5 || rig[0] == 0.) return; bool armed = limb > 0
   at = arm[0] + X * p.x + Y * p.y * length(X) + Z * p.z; }
 // a sleeper's flank swells as it breathes: foot, top, one end
 void nap() { vec3 d = at - bard[0]; float tall = bard[1].y - bard[0].y, w = smoothstep(1.1, .5, length(d.xz) / distance(bard[2], bard[0])) * smoothstep(.1, .5, d.y / tall) * step(d.y, tall * 1.6) * (.5 + .5 * sin(t * .9)); at.y += tall * .055 * w; at.xz += d.xz * .02 * w; }
-// the people on the tiers of the arena (design/arenas/colosseum.py: the oval, the rows and their steps) never sit still, and all jump up after a great hit;
-// nobody sits in the emperor's box, and his throne stands still
-void cheer() { vec2 p = vec2(at.x, -at.z + .6); if (at.y < 1.44) return; float q = 3., a = 0.; for (int i = 0; i < 3; i++) { a = atan(p.y / (7.7 + q), p.x / (9.4 + q)); vec2 d = vec2(cos(a), sin(a)); q = dot(p, d) - 9.4 * d.x * d.x - 7.7 * d.y * d.y; }
-  float row = floor((q - .98) / .72 + .5), h = at.y - 1.42 - .5 * row; if (abs(a - 1.5708) < .34 || row < 0. || row > 7. || abs(q - .98 - row * .72) > .3 || h < .04 || h > 1.6) return;
-  float seat = a * (9. + q) * 2., w = ns3(vec2(seat * .7, row * 7. + t * .8)); at.x += (w - .5) * .09 * h; float jump = abs(sin(t * (4. + 2. * w) + seat * 1.7 + row)); at.y += smoothstep(.04, .16, h) * jump * (.035 * step(.55, w) + .46 * omen.x * (.35 + w)); }
 // rings around a crystal; a page rises from the right, falls to the left and begins again under the next one; without a turn the axis is nought
 void turning() { if (dot(turnB.xyz, turnB.xyz) < .5) return; float a = t * turnA.w; if (turnB.w > .5) a = mix(-.8, 2.35, smoothstep(.45, .95, fract(a + turnA.x * .37)));
   vec3 d = at - turnA.xyz, n = turnB.xyz; at = turnA.xyz + d * cos(a) + cross(n, d) * sin(a) + n * dot(n, d) * (1. - cos(a)); }
-void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; if (crowd > .5) cheer(); turning();
+void main() { at = was = lo + position * size; whole = piece.w > .5 ? -(modelViewMatrix * vec4(lo + piece.xyz * size, 1.)).z : -1.; turning();
   if (swayB.w > 0.) { float b = t * swayB.w + swayA.w; at += (swayA.xyz * sin(b) + swayB.xyz * sin(b * .73 + 1.)) * (1. + .9 * omen.x); }
   // above: cloth, weeds, what comes over a rail
   if (beast > 1.5) nap(); else if (beast > .5) sleep(); else play(); swing(); forge();
@@ -503,7 +499,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
     const points = (m: typeof bard, n: number) => Array.from({ length: n }, (_, i) => new Vector3(...(m?.at[i] ?? [0, 0, 0]))).map((v) => new Vector3(v.x, v.z, -v.y))
     const uniforms = {
       A: { value: steady }, B: { value: moving }, t: { value: 3 }, dim: { value: 0.86 }, dusk: { value: roofless(arena) ? 0 : 0.96 }, flare: { value: 0 }, zap: { value: 0 }, low: { value: 1 }, wash: { value: new Vector3() }, song: { value: new Vector3() }, omen: { value: new Vector3(0, 99, 0) }, spell: { value: [0, 0, 0, 0, 0] }, beast: { value: bard?.kind === 'dragon' ? 1 : bard?.kind === 'nap' ? 2 : 0 }, smith: { value: new Vector2() }, held: { value: arm?.raised ?? 0 }, pose: { value: arm?.poses?.[0] ?? [0, 0, 0, 0, 0, 0] }, rig: { value: arm?.rig ?? [0, 0, 0, 0, 0, 0, 0, 0] }, tail: { value: arm?.speed === 3 ? 0.8 : 0 }, arm: { value: points(arm, 3) }, bard: { value: points(bard, 8) },
-      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, crowd: { value: head.marks.some((m) => m.kind === 'crowd') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
+      lo: { value: new Vector3(...head.lo) }, size: { value: new Vector3(...head.size) }, arcs: { value: head.marks.some((m) => m.kind === 'arc') ? 1 : 0 }, reach: { value: 0 }, unit: { value: 1 }, table: { value: new Vector3() },
     }
     const walls = new RawShaderMaterial({ glslVersion: GLSL3, uniforms, vertexShader: ROOM_V, fragmentShader: roomF(), ...THIN })
     const marks = new RawShaderMaterial({
@@ -555,6 +551,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
       {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
+      {head.marks.some((m) => m.kind === 'crowd') && [1, -1].map((z) => <group key={z} position-z={z < 0 ? 2 * CUT : 0} scale-z={z}><Crowd uniforms={made.uniforms} clear={CLEAR_VIEW} /></group>)}
       {arena === 'stardeck' && <Ships uniforms={made.uniforms} live={live} />}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>

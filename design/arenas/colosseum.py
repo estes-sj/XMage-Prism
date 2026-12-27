@@ -50,7 +50,7 @@ box_ = lambda a: abs(a - math.pi / 2) < 0.34
 oval(0, 0.55, -0.1, 1.75, stone, skip=front); oval(-0.08, 0.63, 1.65, 0.16, trim, skip=front); oval(-0.06, 0.1, -0.1, 0.32, trim, skip=front)
 for i in range(8):
     oval(0.6 + i * 0.72, 1.4 + i * 0.72, 0.9 + i * 0.5, 0.52, stone, skip=lambda a: front(a) or box_(a))
-# ---- the people: rows of heads and shoulders in the light of the sun, some with an arm raised
+# ---- the people of the still picture; those who move are the client's (webclient/src/components/game/arena/crowd.ts, with the same rows)
 CLOTH = [plain(c, 0.95) for c in ((0.24, 0.07, 0.045), (0.32, 0.22, 0.11), (0.1, 0.11, 0.18), (0.42, 0.36, 0.27), (0.15, 0.17, 0.1), (0.22, 0.1, 0.14), (0.48, 0.44, 0.38), (0.2, 0.13, 0.08))]; SKIN = [plain(c, 0.7) for c in ((0.42, 0.24, 0.15), (0.26, 0.14, 0.08), (0.5, 0.32, 0.22), (0.13, 0.07, 0.045))]; HAIR = [plain(c, 0.8) for c in ((0.02, 0.014, 0.01), (0.08, 0.04, 0.02), (0.2, 0.13, 0.07), (0.3, 0.29, 0.27))]
 heads = {}
 # rings of (how far forward, half width, half depth, height): a seated body with a lap, shoulders and a neck; a head; hair
@@ -80,7 +80,7 @@ def seated(x, y, z):
 
 for row in range(8):
     q, z = 0.98 + row * 0.72, 1.42 + row * 0.5; n = int(2 * math.pi * (RX + q) / 0.5)
-    for i in range(n):
+    for i in range(0 if WHOLE else n):
         a = (i + r.uniform(-0.22, 0.22)) * 2 * math.pi / n
         if front(a) or box_(a) or abs(math.sin(a * 6)) < 0.07 or r.random() < 0.12:
             continue
@@ -95,17 +95,10 @@ if WHOLE:  # walked around, the sides go straight on to where the mirror image o
     onward(0, 0.55, -0.1, 1.75, stone); onward(-0.08, 0.63, 1.65, 0.16, trim)
     for i in range(8):
         onward(0.6 + i * 0.72, 1.4 + i * 0.72, 0.9 + i * 0.5, 0.52, stone)
-    for row in range(8):
-        q, z = 0.98 + row * 0.72, 1.42 + row * 0.5; y = CY - (RY + q) / 2 - 0.3
-        while y > -7.35:
-            for k in (-1, 1):
-                if r.random() > 0.12:
-                    seated(k * (RX + q) * math.cos(math.pi / 6), y + r.uniform(-0.1, 0.1), z)
-            y -= 0.5
 for (m, k), all_ in heads.items():
     f = [(j * N_ + i, j * N_ + (i + 1) % N_, (j + 1) * N_ + (i + 1) % N_, (j + 1) * N_ + i) for j in range(k - 1) for i in range(N_)]
     g = bpy.data.meshes.new('people'); g.from_pydata(np.concatenate(all_).tolist(), [], [tuple(k * N_ * i + j for j in q) for i in range(len(all_)) for q in f]); g.materials.append(m)
-    g.polygons.foreach_set('use_smooth', [True] * len(g.polygons)); bpy.context.scene.collection.objects.link(bpy.data.objects.new('people', g))
+    g.polygons.foreach_set('use_smooth', [True] * len(g.polygons)); o = bpy.data.objects.new('people', g); bpy.context.scene.collection.objects.link(o); still.append(o)
 print('people', people)
 # ---- gates with bars in the wall, shields and banners between them
 for a in (0.0, math.pi, 0.62, math.pi - 0.62):
@@ -157,8 +150,7 @@ for i in range(90):  # petals and laurel thrown from the tiers
     a = r.uniform(0, 6.28); q = r.uniform(0.74, 0.96); leaf((RX * q * math.cos(a), CY + RY * q * math.sin(a), 0.03), 0.12, r.choice((plain((0.6, 0.05, 0.06), 0.7), plain((0.75, 0.55, 0.16), 0.6))), r)
 # ---- the last sun over the left tiers, the blue of the evening from above
 lamp((-20, 6, 13), 5.0, SUN, 'steady', 0.02, 'SUN', to=(0, 0, 0)); lamp((0, -3, 10), 330, (0.8, 0.72, 0.85), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((0, E_ + 0.4, 4.2), 60, (1, 0.7, 0.42), 'steady', 1.5, 'AREA', to=(0, E_ + 1, 1.9))
-for x0, x1, y, z0, z1 in ((-10.4, -3.4, 7.6, 1.5, 5.2), (3.4, 10.4, 7.6, 1.5, 5.2)):  # the tiers, whose people never sit still
-    mark('crowd', (x0, y, z0), (x1, y, z0), (x1, y + 2.6, z1), (x0, y + 2.6, z1))
+crowd(12, 28)
 mark('gust', (-9, -5.8, 0.0), (9, -5.8, 0.0), (8, 5.4, 0.9), (-8, 5.4, 0.9), color=[0.42, 0.26, 0.13], speed=0.7)
 mark('shaft', (-9, 0, 0), (3, 0, 0), (-1, 7, 7), (-12, 7, 7), color=[0.2, 0.11, 0.04])
 save('colosseum', '/w/rooms')

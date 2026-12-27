@@ -1,3 +1,4 @@
+import { CROWD, figure, seats, STRIDE } from './crowd'
 import { playingNow } from '../../../lib/sound/bard'
 import { KINDS, LIB, markShader } from './looks'
 import { armNow, frameAt } from './smith'
@@ -8,7 +9,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'crowd' | 'gate' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ships' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'smith' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number; /** of the smith: how many pictures of him lie side by side and one below the other, when in a blow each is, his poses, and where his joints are */ grid?: [number, number]; times?: number[]; poses?: number[][]; rig?: number[] }
+export type Mark = { kind: 'crowd' | 'gate' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ships' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'smith' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; /** of a crowd: the camera of the picture, and how near and how far its distances go */ view?: number[]; deep?: [number, number]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number; /** of the smith: how many pictures of him lie side by side and one below the other, when in a blow each is, his poses, and where his joints are */ grid?: [number, number]; times?: number[]; poses?: number[][]; rig?: number[] }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -17,12 +18,11 @@ const ROOM_V = `#version 300 es
 uniform vec4 fit; out vec2 uv; void main() { vec2 v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; uv = (v - .5) * fit.zw + .5 + fit.xy; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ROOM_F = `${LIB} in vec2 uv; out vec4 o; uniform float arcs;
 uniform vec4 Z[${ZONES}]; uniform vec3 K[${ZONES}]; uniform int zones; uniform vec3 song;
-// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand, 5 a sleeper's head, 6 its eye, 7 a sleeper's flank, 8 people in their rows; seed; speed
+// Z: the middle of its foot, half its width, its height; K: 0 air over a fire, 1 sways, 2 shakes, 3 the bard, 4 his hand, 5 a sleeper's head, 6 its eye, 7 a sleeper's flank; seed; speed
 void main() { vec2 p = uv; float near = 0., shut = 0., eye = 0.;
   for (int i = 0; i < zones; i++) { vec2 d = (uv - Z[i].xy) / Z[i].zw; float up = -d.y, r = K[i].y; if (abs(d.x) > 3. || up < -1.5 || up > 3.) continue;
     if (K[i].x < .5) { near += exp(-dot(d * vec2(.9, .8), d * vec2(.9, .8))) * (ns(vec2(t * 6.5, r * 40.)) + .5 * ns(vec2(t * 15., r * 9.)) - .75); float w = exp(-d.x * d.x * 2.) * ss(.5, 1., up) * ss(3., 1.3, up); p.x += (ns(vec2(uv.x * 90., uv.y * 70. + t * 2.6)) - .5) * .0036 * w; }
     else if (K[i].x < 1.5) { float w = ss(1.1, .6, abs(d.x)) * ss(0., .1, up) * ss(1.25, .95, up); p.x -= sin(t * K[i].z + up * 2.2 + r * 6.3 + uv.x * 30.) * up * up * Z[i].z * .22 * w * (1. + .9 * omen.x); }
-    else if (K[i].x > 7.5) { float w = ss(1., .85, abs(d.x)) * ss(0., .08, up) * ss(1., .92, up), wave = pow(.5 + .5 * sin(uv.x * 9. - t * 3.2), 6.); p.y += (ns(uv * vec2(110., 70.) + 9.) * (.5 + .5 * sin(t * (3. + 9. * omen.x) + 40. * ns(uv * vec2(130., 60.)))) * (.0022 + .006 * omen.x) + .009 * wave * omen.x) * w; }
     else if (K[i].x > 6.5) { float w = ss(1.15, .4, length(vec2(d.x, up - .4))); p.y += Z[i].w * .045 * breath() * w * max(0., up); p.x -= d.x * Z[i].z * .02 * breath() * w; }
     else if (K[i].x > 5.5) { if (length(d) < 1.) { eye = 1.; shut = ss(-.12, .12, up - 2. * lids() + 1.); } }
     else if (K[i].x > 4.5) { float w = ss(1.5, .7, abs(d.x)) * ss(-.25, .2, up) * ss(1.5, .8, up); p.y += Z[i].w * w * (.022 * breath() + .05 * omen.x); p.x -= d.x * Z[i].z * .012 * w * breath(); }
@@ -91,10 +91,46 @@ export function nearness([a, b, c, d]: [number, number][]): number[] {
   return [1 / (1 - k), 1 / (1 - m), 1 / k, 1 / m]
 }
 
+/** the people of a crowd, behind whatever stands before them in the picture: D tells how far away everything is */
+const PEOPLE_V = `#version 300 es
+precision highp float; ${CROWD}
+uniform vec4 fit; uniform mat4 view; uniform vec2 deep; out vec3 pic; void main() { vec4 c = view * vec4(person(), 1.); vec2 p = vec2(c.x, -c.y) / c.w * .5 + .5; pic = vec3(p, (c.w - deep.x) / (deep.y - deep.x)); vec2 v = (p - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., pic.z * 2. - 1., 1); }`
+const PEOPLE_F = `#version 300 es
+precision highp float; in vec3 pic, paint, lit; out vec4 o; uniform sampler2D D; uniform float dim, flare; uniform vec3 wash;
+void main() { if (pic.z > texture(D, pic.xy).r + .014) discard; vec3 c = paint * lit * (1. + .4 * flare); float w = max(wash.r, max(wash.g, wash.b)); c = mix(c, dot(c, vec3(.3, .5, .2)) * wash * 2.4, .72 * w);
+  c = clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.); o = vec4(pow(c, vec3(1. / 2.2)) * dim, 1); }`
+
+/** puts everybody in their seat */
+function seat(g: WebGL2RenderingContext, p: WebGLProgram, m: Mark) {
+  const { points, index } = figure(), who = seats(false), vao = g.createVertexArray()
+  g.bindVertexArray(vao)
+  const fill = (data: Float32Array, numbers: number, each: number, parts: [string, number, number][]) => {
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer())
+    g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW)
+    for (const [name, size, at] of parts) {
+      const i = g.getAttribLocation(p, name)
+      if (i < 0) continue
+      g.enableVertexAttribArray(i)
+      g.vertexAttribPointer(i, size, g.FLOAT, false, numbers * 4, at * 4)
+      g.vertexAttribDivisor(i, each)
+    }
+  }
+  fill(points, STRIDE, 0, [['seated', 3, 0], ['standing', 3, 3], ['out_', 3, 6], ['part', 2, 9]])
+  fill(who, 6, 1, [['seat', 4, 0], ['look', 2, 4]])
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer())
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER, index, g.STATIC_DRAW)
+  g.useProgram(p)
+  g.uniformMatrix4fv(g.getUniformLocation(p, 'view'), false, m.view!)
+  g.uniform2fv(g.getUniformLocation(p, 'deep'), m.deep!)
+  g.uniform1i(g.getUniformLocation(p, 'D'), 3)
+  return { vao, corners: index.length, count: who.length / 6 }
+}
+
 export interface Room { draw: (seconds: number, dim: number, /** what is left of the candles' light */ low?: number) => void; size: (w: number, h: number) => void; free: () => void }
 
-export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, moving: HTMLImageElement, marks: Mark[], arm?: HTMLImageElement): Promise<Room | null> {
-  const g = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' })
+export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageElement, moving: HTMLImageElement, marks: Mark[], arm?: HTMLImageElement, deep?: HTMLImageElement): Promise<Room | null> {
+  const crowd = deep && marks.find((m) => m.kind === 'crowd' && m.view)
+  const g = canvas.getContext('webgl2', { alpha: false, antialias: !!crowd, powerPreference: 'low-power' })
   if (!g) return null
   const program = (v: string, f: string) => {
     const p = g.createProgram()
@@ -113,7 +149,8 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
   const turn = swing ? (swing.grid ? program(POSE_V, POSE_F) : program(ARM_V, ARM_F)) : null
   // some cards take a while to build these: the page goes on meanwhile, and the still picture shows
   const built = g.getExtension('KHR_parallel_shader_compile')
-  for (const p of [room, mark, turn]) {
+  const people = crowd ? program(PEOPLE_V, PEOPLE_F) : null
+  for (const p of [room, mark, turn, people]) {
     if (!p) continue
     while (built && !g.isContextLost() && !g.getProgramParameter(p, built.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 30))
     if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(`room: ${g.getProgramInfoLog(p)} ${g.getAttachedShaders(p)?.map((s) => g.getShaderInfoLog(s))}`)
@@ -131,6 +168,12 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, arm)
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v)
   }
+  if (deep) {
+    g.activeTexture(g.TEXTURE3)
+    g.bindTexture(g.TEXTURE_2D, g.createTexture())
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, deep)
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v)
+  }
   const ratio = steady.naturalWidth / steady.naturalHeight
   const out: number[] = []
   const zones: number[][] = []
@@ -144,7 +187,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
       return
     }
     // these two move in 3D only
-    if (m.kind === 'swing' || m.kind === 'smith' || m.kind === 'turn' || m.kind === 'curl') return
+    if (m.kind === 'swing' || m.kind === 'smith' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'crowd') return
     if (m.kind === 'nap') {
       // the foot and the top of its back, and one end of it
       const [foot, top, end] = m.at
@@ -158,11 +201,11 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
       zones.push([foot[0], foot[1], Math.abs(cheek[0] - foot[0]), foot[1] - top[1], 5, seed, 1], ...[left, right].map((e) => [e[0], e[1], half / ratio, half, 6, seed, 1]))
       return
     }
-    if (m.kind === 'sway' || m.kind === 'rumble' || m.kind === 'crowd') {
+    if (m.kind === 'sway' || m.kind === 'rumble') {
       const [a, b, , d] = m.at
       // a cloth hangs: its foot is at the top and it moves below
       const rise = a[1] - d[1], tall = (rise < 0 ? -1 : 1) * Math.max(0.01, Math.abs(rise))
-      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, tall * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : m.kind === 'crowd' ? 8 : 2, seed, m.speed ?? 1])
+      zones.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, tall * (m.kind === 'rumble' ? 0.5 : 1), m.kind === 'sway' ? 1 : 2, seed, m.speed ?? 1])
       if (m.kind !== 'rumble') return
     }
     const { q, wide, fire } = quadOf(m, ratio)
@@ -179,6 +222,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
     g.enableVertexAttribArray(i)
     g.vertexAttribPointer(i, n, g.FLOAT, false, 52, at * 4)
   }
+  const seated = people && seat(g, people, crowd!)
   zones.length = Math.min(zones.length, ZONES)
   g.useProgram(room)
   g.uniform1i(g.getUniformLocation(room, 'zones'), zones.length)
@@ -207,7 +251,8 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
       const { flare, zap, wash, omen, spell } = stirNow()
       const arm = armNow(swing?.speed, seconds, omen[0])
       if (swing?.times) arm[0] = frameAt(swing.times, arm[0])
-      for (const p of turn ? [room, turn, mark] : [room, mark]) {
+      for (const p of [room, people, turn, mark]) {
+        if (!p) continue
         g.useProgram(p)
         g.uniform1f(g.getUniformLocation(p, 't'), seconds)
         g.uniform1f(g.getUniformLocation(p, 'dim'), dim)
@@ -227,6 +272,12 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
           g.disable(g.BLEND)
           g.bindVertexArray(none)
           g.drawArrays(g.TRIANGLES, 0, 3)
+        } else if (p === people) {
+          g.enable(g.DEPTH_TEST)
+          g.clear(g.DEPTH_BUFFER_BIT)
+          g.bindVertexArray(seated!.vao)
+          g.drawElementsInstanced(g.TRIANGLES, seated!.corners, g.UNSIGNED_SHORT, 0, seated!.count)
+          g.disable(g.DEPTH_TEST)
         } else if (p === turn) {
           g.enable(g.BLEND)
           g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)

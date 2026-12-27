@@ -57,7 +57,7 @@ test('a banner moves at its lower edge, not where it hangs, and the wall beside 
 
 test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
   const main = ROOM_V.replace(/\/\/.*/g, '').split('void main()')[1]
-  for (const f of ['cheer()', 'turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
+  for (const f of ['turning()', 'nap()', 'sleep()', 'play()', 'swing()']) expect(main).toContain(f)
 })
 
 test('a jar before the camera goes as a whole, a wall and a rug do not', () => {

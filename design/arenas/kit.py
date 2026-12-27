@@ -449,6 +449,27 @@ def mark(kind, *points, **more):
     live.append({'kind': kind, 'at': [screen(p) for p in points], **more})
 
 
+still = []  # things only the still picture shows: the client draws them itself where the room moves
+
+
+def crowd(near, far):
+    """people the client seats (webclient/src/components/game/arena/crowd.ts): it gets this camera, and how far away everything is from `near` to `far` (<name>-d.webp)"""
+    s = bpy.context.scene; bpy.context.view_layer.update()
+    view = s.camera.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=1920, y=1080) @ s.camera.matrix_world.inverted()
+    mark('crowd', view=[round(view[r][c], 6) for c in range(4) for r in range(4)], deep=[near, far])
+
+
+def _depth(path, w, h, near, far):
+    m = bpy.data.materials.new('deep'); m.use_nodes = True; t = m.node_tree; t.nodes.clear()
+    e, o, c, k = (t.nodes.new('ShaderNode' + n) for n in ('Emission', 'OutputMaterial', 'CameraData', 'MapRange'))
+    k.inputs['From Min'].default_value, k.inputs['From Max'].default_value = near, far
+    t.links.new(c.outputs['View Z Depth'], k.inputs['Value']); t.links.new(k.outputs['Result'], e.inputs['Color']); t.links.new(e.outputs[0], o.inputs['Surface'])
+    l = bpy.context.view_layer; l.material_override = m
+    a = _shoot(path, w, h, 1, clean=False)[..., 0]
+    l.material_override = None
+    return a
+
+
 arms = []  # parts that turn by themselves: their things, where they are in the picture
 
 
@@ -752,11 +773,11 @@ def device():
     return 'GPU'
 
 
-def _shoot(path, w, h, samples, alpha=False):
+def _shoot(path, w, h, samples, alpha=False, clean=True):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     c = s.cycles
-    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = device(), samples, True, True
+    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling = device(), samples, clean, clean
     c.adaptive_threshold, c.max_bounces, c.sample_clamp_indirect = 0.03, 6, 6
     c.caustics_reflective = c.caustics_refractive = False
     s.render.threads_mode, s.render.threads = 'FIXED', int(os.environ.get('CORES', '3'))
@@ -794,6 +815,12 @@ def save(name, out, gain=1.0):
             o.visible_camera = False
     for o in lamps['live']:
         o.hide_render = True
+    if still:  # everything in all its light
+        for o in lamps['live']:
+            o.hide_render = False
+        whole = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
+        for o in lamps['live'] + still:
+            o.hide_render = True
     a = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
     for o in lamps['live']:
         o.hide_render = False
@@ -805,11 +832,14 @@ def save(name, out, gain=1.0):
 
     def put(x, f, q):
         Image.fromarray((np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f, quality=q, method=6)
-    put(tone(a + b), f'{out}/{name}.webp', 86)
+    put(tone(whole if still else a + b), f'{out}/{name}.webp', 86)
     # light up to 4, kept as its square root of 2.2
     put((np.minimum(a, 4) / 4) ** (1 / 2.2), f'{out}/{name}-a.webp', 88)
     put((np.minimum(b, 4) / 4) ** (1 / 2.2), f'{out}/{name}-b.webp', 84)
     json.dump(live, open(f'{out}/{name}.json', 'w'))
+    for m in live:
+        if m['kind'] == 'crowd':
+            Image.fromarray((np.clip(_depth(f'{out}/{name}-d.exr', w, h, *m['deep']), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}/{name}-d.webp', lossless=True, method=6)
     for parts, (x0, y0, x1, y1) in arms:  # in all its light, on nothing
         for o in lamps['steady']:
             o.hide_render = False
