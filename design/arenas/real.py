@@ -139,9 +139,9 @@ def save(name, out, gain=1.0):
         for x in o.modifiers:
             if x.type == 'BEVEL':  # too many corners for what it shows
                 x.show_viewport = x.show_render = False
-    for parts, _, bend, poses, _, _ in kit.flips:  # his light is caught with the arm half up: where skin lies on skin it would be black
+    for parts, _, bend, poses, _, _ in kit.flips:  # he is looked at and lit with the arm up too: where skin lies on skin there would be a black hole
         top = max(poses, key=lambda p: abs(p[3]))
-        bend([0.6 * v for v in top])
+        bend([0.85 * v for v in top])
         up = [np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices], np.float32) for o in parts]
         bend(None)
         for o, q in zip(parts, up):
@@ -180,7 +180,11 @@ def save(name, out, gain=1.0):
     far = [f for f in b.faces for q in (f.calc_center_median(),) if q.y < FRONT or abs(q.x) > REACH + max(0, q.y - 11) * 1.3 or q.y > back]
     bmesh.ops.delete(b, geom=far, context='FACES')
     b.verts.ensure_lookup_table(); b.faces.ensure_lookup_table(); b.verts.index_update()
-    front, back = seen([tuple(v.index for v in f.verts) for f in b.faces], [v.co.copy() for v in b.verts])
+    tris = [tuple(v.index for v in f.verts) for f in b.faces]
+    front, back = seen(tris, [v.co.copy() for v in b.verts])
+    if up := b.verts.layers.float_vector.get('up'):  # what the arm hides when it is down
+        more = seen(tris, [v[up].copy() if v[up].length > 0.01 else v.co.copy() for v in b.verts])
+        front, back = sorted({*front, *more[0]}), sorted({*back, *more[1]})
     keep, turn = set(front), [b.faces[i] for i in back]
     gone = [f for i, f in enumerate(b.faces) if i not in keep]  # before new faces take the free places between them
     if turn:
