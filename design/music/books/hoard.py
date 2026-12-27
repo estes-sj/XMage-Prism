@@ -499,3 +499,25 @@ piece('hoard-28', 'Do Not Count the Breaths', 'in, and the coins slide down the 
   B : ~women+~violins / k2 bas low mid / pad=low with=E@~men-1 dyn=1.2>1.3 fill=f tempo=1.12
   A+2 : ~men-1+~violins+~cello-1 / k2 bas low mid / pad=low+choir with=B@~women dyn=1.3>1.4 fill=f tempo=1.12 rit=.55 hold=6
   A : ~low_rec / bre coin gl / drone=ground:f1 dyn=.4>.3 tempo=.75 rit=.4''', end='sub: tamtam: ground:f1 monks:f3,c4 kalimba:f5,c6', roll=.12)
+
+piece('hoard-29', 'Burglars, on Tiptoe, with a Tuba', 'three of them, one sack, felt slippers; the tuba was the youngest one’s idea, and nobody has had the heart to ask',
+  film=True, speed=.19, size=8, beat=2, key='C minor', lilt=(0, .1), hall=(1.8, .85), orn=.1, sway=.02, slow=1.4, air=2.,
+  A='g4 -:1 c5 -:1 eb5 d5 c5 -:1 | b4 -:1 d5 -:1 g4:2 -:2 | ab4 -:1 c5 -:1 f5 eb5 d5 -:1 | eb5 c5 b4 c5 g4:2 -:2 | g4 -:1 c5 -:1 eb5 d5 c5 -:1 | f5 eb5 d5 c5 ab4:2 -:2 | g4 b4 d5 f5 eb5 d5 b4 g4 | c5:2 g4:2 c4:2 -:2',
+  B='eb5:3 d5 c5:2 g4:2 | ab4:3 bb4 c5:4 | f5:3 eb5 d5:2 bb4:2 | g4:8 | eb5:3 f5 g5:2 eb5:2 | c5:3 d5 eb5:2 ab4:2 | d5 eb5 f5 d5 b4 c5 d5 b4 | c5:4 -:4',
+  E='g4:8 | ab4:8 | f4:8 | eb4:8 | g4:8 | ab4:8 | f4:8 | eb4:8',
+  i='C5 C5 Ab G', a='Cm G Fm Cm/G Cm Fm G Cm', b='Cm Ab Bb Eb Cm Ab G Cm', z='Cm Ab C5 C5',
+  oom='arp tstac 31-48 r1 | 0:0 4:1 | 0:0 4:1 6:0', pah='stab vpizz:62-74 apizz:55-66 | 2:.6 6:.6', coin='arp glock 77-96 r3 | - | 3:2 7:3 | - | 5:1', mar='arp marimba 50-69 r1 | 0:0 3:1 5:2 | 0:0 2:1 6:2 7:1', bas='arp bspic 28-43 r1 | 0:0 4:1 6:0', cs='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', asp='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2',
+  tip='kit sticks 0:.12 2:.1 4:.12 6:.1 ; block 7:.1', k='kit frame 0:.6 4:.4 ; sticks 2:.22 3:.12 6:.25 7:.15 ; block 5:.15 | frame 0:.6 3:.25 4:.4 ; sticks 2:.22 6:.25 7:.18',
+  k2='kit war 0:.95 4:.65 ; tenors 3:.35 7:.5 ; clack 2:.35 6:.4 ; tamb 2:.2 6:.25 | war 0:.95 4:.65 ; tenors 3:.4 5:.4 6:.45 7:.55 ; clack 2:.35 6:.4 ; tamb 2:.2 6:.25', f='kit war 0:1 4:.85 6:.95 ; tenors 0:.4 1:.5 2:.5 3:.6 4:.7 5:.8 6:.9 7:1 ; sub 0:.6',
+  form='''
+  i : - / tip oom / dyn=.5>.6
+  A : bassoon-1 / tip oom / dyn=.65>.75
+  A : clarinet+vpizz / tip oom pah / dyn=.75>.85
+  B : ~viola / k oom mar coin / dyn=.85>.95 fill=f
+  A : xylo+bassoon-1 / k oom pah coin / dyn=.9>1 fill=f rit=.35 hold=5
+  i : - / tip coin / drone=ground:c2 dyn=.4>.5 tempo=.75 swell=dread
+  B : ~monks-1 / tip mar / drone=ground:c2 dyn=.5>.7 tempo=.9
+  A : bassoon-1+cspic / k2 bas cs / dyn=1>1.1 fill=f tempo=1.08 swell=thunder
+  B : ~violins+~men-1 / k2 bas cs oom / pad=low with=E@~viola dyn=1.1>1.2 fill=f tempo=1.12
+  A+2 : vspic+xylo+clarinet / k2 bas cs asp oom pah / with=E@~men-1 dyn=1.2>1.35 fill=f tempo=1.18
+  z+2 : - / tip oom coin / dyn=.5>.3 tempo=.8''', end='tstac:d2 vpizz:a4,d5 glock:d6', roll=.02)
