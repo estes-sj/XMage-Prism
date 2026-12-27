@@ -47,6 +47,7 @@ final class AccountData {
         out.set("settings", AccountSettings.read(user));
         out.set("friends", Json.MAPPER.valueToTree(FriendStore.of(user)));
         out.set("games", Json.MAPPER.valueToTree(RecordStore.list(user)));
+        out.set("visits", Metrics.seenOf(user));
         out.set("starredReplays", Json.MAPPER.valueToTree(KeptReplays.of(user)));
         // the pictures themselves are at /token-art/<id>
         out.set("tokenArt", Json.MAPPER.valueToTree(TokenArtStore.list(user)));
@@ -82,7 +83,8 @@ final class AccountData {
                 throw new IOException("the account of " + user + " is still in the database");
             }
             // a code without an account means a lost account, see refuseLost
-            NameFiles.delete(user, RecoveryStore.dir);
+            // the last visit goes under this lock too, see Metrics.seenAccount
+            NameFiles.delete(user, RecoveryStore.dir, Metrics.seenDir);
         }
         return friends;
     }

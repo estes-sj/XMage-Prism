@@ -215,6 +215,8 @@ public final class WebGateway {
                 managers.gamesRoomManager().getRoom(managers.gamesRoomManager().getMainRoomId())
                         .ifPresent(room -> room.getFinished().forEach(m -> live.add(ViewMapper.finishedMatch(m))));
                 FinishedStore.merge(live);
+                Metrics.tick(sessions.values().stream().map(WebSession::visitor).filter(java.util.Objects::nonNull).toList(),
+                        (int) managers.tableManager().getTables().stream().filter(t -> t.getState() != mage.constants.TableState.FINISHED).count());
             } catch (Exception e) {
                 logger.warn("could not keep the finished matches", e);
             }

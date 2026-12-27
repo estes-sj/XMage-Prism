@@ -52,6 +52,7 @@ export const CHANGES: Version[] = [
       feature('Tap lands has a key, W, which you can change'),
       feature('On the 3D table a game opens at your seat and glides up to the view from above once the opening hands are kept. That view no longer hides your cards behind your hand'),
       feature('On the 3D table the size of the cards follows the slider in Settings, and a button beside the views lets the light of the room color the cards'),
+      feature('The server counts what is played, without names: how many players and games a day, how long games take, which commanders win. The privacy page says exactly what, and deleting your account deletes the days of your visits'),
       fix('The opening animation waits until the room stands, so it no longer stutters'),
       fix('A commander also makes its entrance when nobody answers the spell'),
       feature('On a phone, a held card stays open: scroll its text to the end, and tap to close it. Its power, toughness and counters now stand on top'),

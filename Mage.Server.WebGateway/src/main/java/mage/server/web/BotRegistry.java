@@ -86,6 +86,11 @@ final class BotRegistry<S> {
         return bots.keySet().stream().map(name).collect(java.util.stream.Collectors.toList());
     }
 
+    /** The program behind a signed-in bot's name, or null when it is none. */
+    synchronized String kindNamed(String wanted, java.util.function.Function<S, String> name) {
+        return bots.keySet().stream().filter(b -> wanted.equals(name.apply(b))).map(kinds::get).findFirst().orElse(null);
+    }
+
     synchronized int online() {
         return bots.size();
     }

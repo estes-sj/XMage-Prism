@@ -1,0 +1,141 @@
+package mage.server.web;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MetricsTest {
+
+    private static final LocalDate MONDAY = LocalDate.of(2027, 1, 4);
+
+    @TempDir
+    Path tmp;
+
+    @BeforeEach
+    void useTemporaryFolder() {
+        Metrics.dir = tmp.resolve("metrics");
+        Metrics.seenDir = tmp.resolve("seen");
+        Metrics.clock = MONDAY;
+        Metrics.forget();
+    }
+
+    @AfterEach
+    void useTheRealDay() {
+        Metrics.clock = null;
+        Metrics.forget();
+    }
+
+    private static Metrics.Visitor guest(String name) throws Exception {
+        return new Metrics.Visitor(name, false, Json.parse("{\"version\":\"0.10.0\",\"touch\":true,\"table3d\":false,\"highDetail\":true,\"songs\":false}"));
+    }
+
+    private JsonNode today() throws Exception {
+        return Json.parse(Files.readString(Metrics.dir.resolve("today.json")));
+    }
+
+    private List<String> days() throws Exception {
+        return Files.readAllLines(Metrics.dir.resolve("days.jsonl"));
+    }
+
+    @Test
+    void aGuestCountsOnceADayAndLeavesNoName() throws Exception {
+        Metrics.tick(List.of(guest("ann"), guest("bob")), 0);
+        Metrics.tick(List.of(guest("ann")), 0);
+        JsonNode day = today();
+        assertThat(day.path("guests").asInt()).isEqualTo(2);
+        assertThat(day.path("mostOnline").asInt()).isEqualTo(2);
+        assertThat(day.path("uses").path("touch").asInt()).isEqualTo(2);
+        assertThat(day.path("uses").path("highDetail").asInt()).isEqualTo(2);
+        assertThat(day.path("uses").has("songs")).isFalse();
+        assertThat(day.toString()).doesNotContain("ann").doesNotContain("bob");
+    }
+
+    @Test
+    void theDayKnowsPeaksAndAverages() throws Exception {
+        Metrics.tick(List.of(guest("ann"), guest("bob")), 3);
+        Metrics.tick(List.of(guest("ann")), 1);
+        JsonNode day = today();
+        assertThat(day.path("looks").asInt()).isEqualTo(2);
+        assertThat(day.path("onlineSum").asInt()).isEqualTo(3);
+        assertThat(day.path("tablesSum").asInt()).isEqualTo(4);
+        assertThat(day.path("mostTables").asInt()).isEqualTo(3);
+        assertThat(day.path("mostOnlineByHour").elements().next().asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void aDayGetsItsLineWhenTheNextOneStartsAlsoAfterARestart() throws Exception {
+        Metrics.tick(List.of(guest("ann")), 0);
+        Metrics.forget();
+        Metrics.clock = MONDAY.plusDays(1);
+        Metrics.tick(List.of(), 0);
+        Metrics.forget();
+        Metrics.tick(List.of(), 0);
+        assertThat(days()).hasSize(1);
+        JsonNode line = Json.parse(days().get(0));
+        assertThat(line.path("day").asText()).isEqualTo("2027-01-04");
+        assertThat(line.path("v").asInt()).isEqualTo(1);
+        assertThat(line.path("guests").asInt()).isEqualTo(1);
+        assertThat(today().path("guests").asInt()).isZero();
+    }
+
+    @Test
+    void anAccountCountsOnceForEachTimeItIsStillThereAfter() throws Exception {
+        Metrics.registered("ann");
+        assertThat(Metrics.seen("ann")).isTrue();
+        assertThat(Metrics.seen("ann")).isFalse();
+        Metrics.clock = MONDAY.plusDays(9); // back for the first time, more than a week later
+        assertThat(Metrics.seen("ann")).isTrue();
+        Metrics.tick(List.of(guest("bob")), 0);
+        assertThat(today().path("back").toString()).isEqualTo("{\"1\":1,\"7\":1}");
+        Metrics.clock = MONDAY.plusDays(10);
+        Metrics.seen("ann");
+        Metrics.tick(List.of(guest("bob")), 0);
+        assertThat(today().has("back")).isFalse();
+        assertThat(Json.parse(days().get(1)).path("accounts7").asInt()).isEqualTo(1);
+        assertThat(Json.parse(days().get(0)).path("newAccounts").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void theDaysOfAnAccountGoWithIt() throws Exception {
+        Metrics.registered("ann");
+        Metrics.seen("ann");
+        Metrics.seen("bob"); // from before accounts were counted: no first day
+        assertThat(Metrics.seenOf("ann").toString()).isEqualTo("{\"first\":\"2027-01-04\",\"last\":\"2027-01-04\"}");
+        NameFiles.delete("ann", Metrics.seenDir);
+        assertThat(Metrics.seenOf("ann").isEmpty()).isTrue();
+        assertThat(Metrics.seenOf("bob").toString()).isEqualTo("{\"last\":\"2027-01-04\"}");
+    }
+
+    @Test
+    void aStrangersWordsAreNotKept() throws Exception {
+        Metrics.pageError("0.10.0");
+        Metrics.pageError("my name is ann");
+        for (int i = 0; i < 40; i++) Metrics.pageError("9." + i);
+        Metrics.tick(List.of(guest("bob")), 0);
+        JsonNode health = today().path("health");
+        assertThat(health.path("0.10.0").path("pageErrors").asInt()).isEqualTo(1);
+        assertThat(health.size()).isLessThanOrEqualTo(21);
+        assertThat(health.toString()).doesNotContain("ann");
+    }
+
+    @Test
+    void aBotsTurnsAreTimed() {
+        Metrics.Turns turns = new Metrics.Turns();
+        turns.add(2, 1);
+        turns.add(2, 3);
+        turns.add(4, 2);
+        turns.close();
+        assertThat(turns.count).isEqualTo(2);
+        assertThat(turns.seconds).isEqualTo(6);
+        assertThat(turns.longest).isEqualTo(4);
+    }
+}

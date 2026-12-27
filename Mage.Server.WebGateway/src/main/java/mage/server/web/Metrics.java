@@ -1,0 +1,478 @@
+package mage.server.web;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import mage.cards.Card;
+import mage.cards.decks.Deck;
+import mage.constants.CommanderCardType;
+import mage.filter.FilterMana;
+import mage.game.Game;
+import mage.game.Table;
+import mage.players.Player;
+import mage.server.AuthorizedUserRepository;
+import org.apache.log4j.Logger;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * What is played here, without who: one line of JSON for every finished game in saved/metrics/games-YEAR.jsonl and one for
+ * every day in saved/metrics/days.jsonl. No names, no addresses, no hands, and the day only (UTC), so a line cannot be laid
+ * beside a list of who was here when. "v" is the version of the line: count it up when a field changes its meaning.
+ * <p>
+ * The one thing kept per name is the first and last day of an account in saved/seen, to count who comes back. It goes with
+ * the account, see AccountData.
+ */
+final class Metrics {
+
+    private static final Logger logger = Logger.getLogger(Metrics.class);
+    static final int VERSION = 1;
+    /** a bot's turn longer than this is counted as slow */
+    private static final double SLOW_SECONDS = 30;
+    private static final int MAX_VERSIONS = 20;
+    static Path dir = Paths.get("saved", "metrics"); // tests point both elsewhere
+    static Path seenDir = Paths.get("saved", "seen");
+
+    /** the day being counted, kept in today.json so a restart goes on with it; null until first used */
+    private static ObjectNode today;
+    private static boolean changed;
+    /** who was counted today. shortcut: in memory, so a guest who comes back after a restart counts twice that day */
+    private static final Set<String> counted = new HashSet<>();
+    /** how many games each person finished today, under the same shortcut */
+    private static final Map<String, Integer> played = new HashMap<>();
+    /** how many people played this many games or more in a day */
+    private static final List<Integer> MARKS = List.of(1, 2, 3, 5, 10);
+    /** the page version of the newest sign-in: the server is not told its own */
+    private static String version = "";
+    private static final Map<UUID, Run> running = new HashMap<>();
+    /** the skill an outside bot was invited with, by table: the engine sees it as a person */
+    private static final Map<UUID, Integer> botSkills = new HashMap<>();
+
+    private Metrics() {
+    }
+
+    /** Somebody signed in here, not a bot: `page` is what the page said of itself, see pageFacts.ts. */
+    record Visitor(String name, boolean account, JsonNode page) {
+    }
+
+    // ---- games ----
+
+    /** A bot's turns: how many, how long together, and the longest. */
+    static final class Turns {
+        private int turn = -1;
+        private double open;
+        int count;
+        double seconds;
+        double longest;
+
+        void add(int gameTurn, double secs) {
+            if (gameTurn != turn) {
+                close();
+                turn = gameTurn;
+            }
+            open += secs;
+        }
+
+        void close() {
+            if (turn < 0) return;
+            count++;
+            seconds += open;
+            longest = Math.max(longest, open);
+            open = 0;
+            turn = -1;
+        }
+    }
+
+    /** A running game, looked at every second. */
+    private static final class Run {
+        final Game game;
+        final long start = System.nanoTime();
+        long last = start;
+        final ObjectNode line = Json.MAPPER.createObjectNode();
+        final Map<UUID, ObjectNode> seats = new HashMap<>();
+        final Map<UUID, Turns> bots = new HashMap<>();
+        final List<String> people = new ArrayList<>();
+        final Set<UUID> conceded = Collections.synchronizedSet(new HashSet<>());
+        boolean written;
+
+        Run(Game game) {
+            this.game = game;
+        }
+    }
+
+    /** Called every second for each running game, see GameSnapshots.watchAll. */
+    static synchronized void game(Game game, Table table) {
+        try {
+            Run run = running.get(game.getId());
+            if (run == null) {
+                run = begin(game, table);
+                running.put(game.getId(), run);
+                add(1, "started");
+            }
+            long now = System.nanoTime();
+            Turns turns = game.getActivePlayerId() == null ? null : run.bots.get(game.getActivePlayerId());
+            if (turns != null && !game.hasEnded()) turns.add(game.getTurnNum(), (now - run.last) / 1e9);
+            run.last = now;
+            if (game.hasEnded()) finish(run);
+        } catch (IOException | RuntimeException e) {
+            logger.warn("could not count a game", e); // counting must never stop the saved boards
+        }
+    }
+
+    /** The games that are still there: any other is over, also when it went without an end. */
+    static synchronized void live(Set<UUID> ids) {
+        for (Iterator<Run> it = running.values().iterator(); it.hasNext(); ) {
+            Run run = it.next();
+            if (ids.contains(run.game.getId())) continue;
+            it.remove();
+            try {
+                finish(run);
+            } catch (IOException | RuntimeException e) {
+                logger.warn("could not count a game", e);
+            }
+        }
+    }
+
+    static synchronized void botSkill(UUID table, int skill) {
+        botSkills.put(table, skill);
+    }
+
+    /** A saved board or a puzzle went into the game, so its length says little. */
+    static synchronized void boardLoaded(UUID game, boolean puzzle) {
+        Run run = running.get(game);
+        if (run != null) run.line.put("board", true);
+        if (!puzzle) health(version, "restored");
+    }
+
+    /** A player's connection closed. It counts while their game runs. */
+    static synchronized void lost(UUID game) {
+        Run run = running.get(game);
+        if (run != null && !run.game.hasEnded()) health(version, "lost");
+    }
+
+    private static Run begin(Game game, Table table) {
+        Run run = new Run(game);
+        List<Player> players = new ArrayList<>(game.getPlayers().values());
+        run.line.put("v", VERSION);
+        run.line.put("format", table.getGameType());
+        run.line.put("deckType", table.getDeckType());
+        run.line.put("room", TableArenas.of(table.getId()));
+        run.line.put("players", players.size());
+        int people = 0;
+        for (Player p : players) {
+            ObjectNode seat = Json.MAPPER.createObjectNode();
+            String kind = kind(p);
+            seat.put("kind", kind);
+            if ("human".equals(kind)) {
+                people++;
+                run.people.add(p.getName());
+            } else {
+                run.bots.put(p.getId(), new Turns());
+                // the computers of the engine keep only their time limit, a multiple of the skill
+                int skill = "mad".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTimeSecs")) / 3
+                        : "montecarlo".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTime")) / 2
+                        : botSkills.getOrDefault(table.getId(), 0);
+                seat.put("skill", skill);
+            }
+            deck(seat, game, p);
+            run.seats.put(p.getId(), seat);
+        }
+        botSkills.remove(table.getId());
+        run.line.put("people", people);
+        if (people > 1 && table.getMatch().getGames().size() == 1 && table.getCreateTime() != null) {
+            run.line.put("waitSeconds", Math.max(0, (System.currentTimeMillis() - table.getCreateTime().getTime()) / 1000));
+        }
+        game.addTableEventListener((mage.game.events.Listener<mage.game.events.TableEvent>) event -> {
+            // the engine marks a player who concedes as lost, only its words tell the two apart ("has conceded." is a computer)
+            String said = event.getMessage();
+            if (said == null || !said.contains(" conced")) return;
+            for (Player p : game.getPlayers().values()) {
+                if (said.equals(p.getLogName() + " wants to concede") || said.equals(p.getLogName() + " has conceded.")) run.conceded.add(p.getId());
+            }
+        });
+        return run;
+    }
+
+    private static int number(Object o) {
+        return o instanceof Integer i ? i : 0;
+    }
+
+    private static String kind(Player p) {
+        String bot = p.isHuman() ? BotRegistry.BOTS.kindNamed(p.getName(), WebSession::userName) : null;
+        return bot != null ? bot : p.isHuman() ? "human" : p.getClass().getSimpleName().contains("MCTS") ? "montecarlo" : "mad";
+    }
+
+    private static void deck(ObjectNode seat, Game game, Player p) {
+        List<Card> commanders = game.getCommandersIds(p, CommanderCardType.COMMANDER_OR_OATHBREAKER, false).stream()
+                .map(game::getCard).filter(java.util.Objects::nonNull).toList();
+        Deck deck = p.getMatchPlayer() == null ? null : p.getMatchPlayer().getDeck();
+        if (!commanders.isEmpty()) {
+            ArrayNode names = seat.putArray("commanders");
+            commanders.stream().map(Card::getName).sorted().forEach(names::add);
+            if (deck != null) seat.put("bracket", Brackets.classify(deck).bracket());
+        }
+        FilterMana mana = new FilterMana();
+        Collection<Card> cards = !commanders.isEmpty() || deck == null ? commanders : deck.getCards();
+        cards.forEach(c -> mana.addAll(c.getColorIdentity()));
+        seat.put("colors", (mana.isWhite() ? "W" : "") + (mana.isBlue() ? "U" : "") + (mana.isBlack() ? "B" : "")
+                + (mana.isRed() ? "R" : "") + (mana.isGreen() ? "G" : ""));
+    }
+
+    private static void finish(Run run) throws IOException {
+        if (run.written) return;
+        run.written = true;
+        Game game = run.game;
+        run.line.put("day", day().toString());
+        run.line.put("version", version);
+        run.line.put("minutes", Math.round((run.last - run.start) / 6e9) / 10.0);
+        run.line.put("turns", game.getTurnNum());
+        List<UUID> order = new ArrayList<>(game.getPlayers().keySet());
+        // the seat that went first leads the list, the others follow as they sit
+        int first = order.indexOf(game.getStartingPlayerId());
+        Collections.rotate(order, -Math.max(0, first));
+        run.line.put("firstKnown", first >= 0);
+        ArrayNode seats = run.line.putArray("seats");
+        for (UUID id : order) {
+            ObjectNode seat = run.seats.get(id);
+            Player p = game.getPlayer(id);
+            if (seat == null || p == null) continue;
+            seat.put("result", p.hasWon() ? "won" : p.hasTimerTimeout() || p.hasIdleTimeout() ? "timeout" : p.hasQuit() ? "left"
+                    : run.conceded.contains(id) ? "conceded" : p.hasLost() ? "lost" : game.hasEnded() ? "draw" : "stopped");
+            Turns turns = run.bots.get(id);
+            if (turns != null) {
+                turns.close();
+                seat.put("ownTurns", turns.count);
+                seat.put("secondsPerTurn", turns.count == 0 ? 0 : tenth(turns.seconds / turns.count));
+                seat.put("slowestTurn", tenth(turns.longest));
+                if (turns.longest > SLOW_SECONDS) health(version, "slowGames");
+            }
+            seats.add(seat);
+        }
+        add(1, "finished");
+        for (String name : run.people) {
+            int games = played.merge(name, 1, Integer::sum);
+            add(1, "gamesOfPeople");
+            if (MARKS.contains(games)) add(1, "playedAtLeast", "" + games);
+        }
+        append("games-" + day().getYear() + ".jsonl", run.line);
+    }
+
+    private static double tenth(double d) {
+        return Math.round(d * 10) / 10.0;
+    }
+
+    // ---- days ----
+
+    /** The page broke in somebody's browser, see ClientErrors. */
+    static synchronized void pageError(String build) {
+        health(build, "pageErrors");
+    }
+
+    /** A new account: its first day is known, unlike that of one from before this was counted. */
+    static synchronized void registered(String user) {
+        try {
+            add(1, "newAccounts");
+            write(seenFile(user), Json.MAPPER.createObjectNode().put("first", day().toString()));
+        } catch (IOException | RuntimeException e) {
+            logger.warn("could not count a new account", e);
+        }
+    }
+
+    /** Every half minute, with everybody signed in and the number of tables, waiting or playing, at this moment. */
+    static synchronized void tick(List<Visitor> online, int tables) {
+        try {
+            ObjectNode day = current();
+            Set<String> names = online.stream().map(Visitor::name).collect(Collectors.toSet());
+            // the averages are sums over the number of looks, so days can be put together
+            add(1, "looks");
+            add(names.size(), "onlineSum");
+            add(tables, "tablesSum");
+            most(day, "mostOnline", names.size());
+            most(day, "mostTables", tables);
+            most(day.withObject("/mostOnlineByHour"), String.valueOf(hour()), names.size());
+            for (Visitor who : online) {
+                // a guest who makes the name an account is seen as that too, or its last day would be missing
+                if (!counted.add(who.name() + (who.account() ? " account" : ""))) continue;
+                String said = who.page() == null ? "" : version(who.page().path("version").asText(""));
+                if (!said.isEmpty()) version = said;
+                if (who.account() && !seenAccount(who.name())) continue;
+                if (!who.account()) add(1, "guests");
+                uses(who.page());
+            }
+            if (changed) {
+                write(dir.resolve("today.json"), day);
+                changed = false;
+            }
+        } catch (IOException | RuntimeException e) {
+            logger.warn("could not count the day", e);
+        }
+    }
+
+    /** Under the lock account deletion takes, so a file that went does not come back. */
+    private static boolean seenAccount(String user) throws IOException {
+        synchronized (AuthorizedUserRepository.getInstance()) {
+            return AuthorizedUserRepository.getInstance().getByName(user) != null && seen(user);
+        }
+    }
+
+    /** Marks the account as here today. False when it was already, before a restart. */
+    static synchronized boolean seen(String user) throws IOException {
+        ObjectNode saved = seenOf(user);
+        LocalDate now = day();
+        if (now.toString().equals(saved.path("last").asText(""))) return false;
+        if (saved.has("first")) {
+            LocalDate first = LocalDate.parse(saved.get("first").asText());
+            LocalDate last = LocalDate.parse(saved.path("last").asText(first.toString()));
+            for (int days : new int[]{1, 7, 30}) {
+                // each account counts once for each: on its first visit that many days or more after it was made
+                if (ChronoUnit.DAYS.between(first, last) < days && ChronoUnit.DAYS.between(first, now) >= days) add(1, "back", "" + days);
+            }
+        }
+        add(1, "accounts");
+        write(seenFile(user), saved.put("last", now.toString()));
+        return true;
+    }
+
+    /** The first and last day of an account, empty when it was not here since this is counted. */
+    static ObjectNode seenOf(String user) throws IOException {
+        return Json.load(seenFile(user), new TypeReference<ObjectNode>() {
+        }, Json.MAPPER.createObjectNode());
+    }
+
+    /** What the page is shown on and how, counted once a day for each player. Only the words known here. */
+    private static void uses(JsonNode page) {
+        if (page == null || !page.isObject()) return;
+        add(1, "uses", page.path("touch").asBoolean() ? "touch" : "mouse");
+        add(1, "uses", page.path("table3d").asBoolean() ? "table3d" : "table2d");
+        if (page.path("highDetail").asBoolean()) add(1, "uses", "highDetail");
+        if (page.path("songs").asBoolean()) add(1, "uses", "songs");
+    }
+
+    private static Path seenFile(String user) {
+        return seenDir.resolve(NameFiles.hex(user) + ".json");
+    }
+
+    static LocalDate clock; // tests set the day
+
+    private static int hour() {
+        return java.time.LocalTime.now(ZoneOffset.UTC).getHour();
+    }
+
+    private static void most(ObjectNode in, String field, int n) {
+        if (n > in.path(field).asInt()) in.put(field, n);
+    }
+
+    private static LocalDate day() {
+        return clock != null ? clock : LocalDate.now(ZoneOffset.UTC);
+    }
+
+    /** The day being counted. One that is over gets its line first. */
+    private static ObjectNode current() throws IOException {
+        if (today == null) {
+            today = Json.loadShared(dir.resolve("today.json"), new TypeReference<ObjectNode>() {
+            }, Json.MAPPER.createObjectNode());
+        }
+        String now = day().toString();
+        if (!now.equals(today.path("day").asText(""))) {
+            if (today.has("day")) {
+                LocalDate over = LocalDate.parse(today.get("day").asText());
+                today.put("accounts7", accountsSince(over.minusDays(6)));
+                today.put("accounts30", accountsSince(over.minusDays(29)));
+                append("days.jsonl", today);
+            }
+            today = Json.MAPPER.createObjectNode().put("v", VERSION).put("day", now);
+            for (String field : new String[]{"newAccounts", "accounts", "guests", "started", "finished", "gamesOfPeople", "mostOnline", "mostTables"}) today.put(field, 0);
+            counted.clear();
+            played.clear();
+            changed = false;
+            write(dir.resolve("today.json"), today); // at once, or a restart would write the line again
+        }
+        return today;
+    }
+
+    private static int accountsSince(LocalDate from) throws IOException {
+        if (!Files.isDirectory(seenDir)) return 0;
+        int n = 0;
+        try (Stream<Path> files = Files.list(seenDir)) {
+            for (Path f : files.filter(f -> f.getFileName().toString().endsWith(".json")).toList()) {
+                String last = Json.loadShared(f, new TypeReference<ObjectNode>() {
+                }, Json.MAPPER.createObjectNode()).path("last").asText("");
+                if (last.compareTo(from.toString()) >= 0) n++; // days as text sort like days
+            }
+        }
+        return n;
+    }
+
+    private static String version(String text) {
+        return text.matches("[0-9a-z.-]{1,20}") ? text : "";
+    }
+
+    private static void health(String build, String what) {
+        String key = version(build).isEmpty() ? "unknown" : version(build);
+        try {
+            JsonNode all = current().path("health");
+            // the page says its version, and a stranger can say any
+            add(1, "health", all.size() >= MAX_VERSIONS && !all.has(key) ? "unknown" : key, what);
+        } catch (IOException e) {
+            logger.warn("could not count " + what, e);
+        }
+    }
+
+    /** Adds to a number of the day; more words lead to one inside another. */
+    private static void add(int n, String... path) {
+        try {
+            ObjectNode at = current();
+            for (int i = 0; i < path.length - 1; i++) at = at.has(path[i]) ? (ObjectNode) at.get(path[i]) : at.putObject(path[i]);
+            String field = path[path.length - 1];
+            at.put(field, at.path(field).asInt() + n);
+            changed = true;
+        } catch (IOException e) {
+            logger.warn("could not count " + String.join(" ", path), e);
+        }
+    }
+
+    // ---- files ----
+
+    private static void append(String file, ObjectNode line) throws IOException {
+        Files.createDirectories(dir);
+        Files.write(dir.resolve(file), (line + "\n").getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    private static void write(Path f, ObjectNode data) throws IOException {
+        Files.createDirectories(f.getParent());
+        Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+        Json.MAPPER.writeValue(tmp.toFile(), data);
+        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    /** As after a restart: only the files know. */
+    static synchronized void forget() {
+        today = null;
+        changed = false;
+        counted.clear();
+        played.clear();
+        running.clear();
+    }
+}

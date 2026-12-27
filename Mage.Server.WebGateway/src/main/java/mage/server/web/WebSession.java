@@ -89,6 +89,8 @@ final class WebSession {
     private volatile boolean toyPlayer;
     /** signed in with a bot key (see BotRegistry): an outside computer player the engine sees as a person */
     private volatile boolean bot;
+    /** what the page said of itself at the sign-in, see Metrics */
+    private volatile JsonNode page;
     /** which program it is, such as Oxide */
     private String botKind;
     /** the game whose question this bot has not answered yet: simulations are only allowed then, the game stands still */
@@ -173,6 +175,11 @@ final class WebSession {
         return userName;
     }
 
+    /** This connection for the count of the day, null for a bot, for somebody on another server and before the sign-in. */
+    Metrics.Visitor visitor() {
+        return userName.isEmpty() || bot || remote != null ? null : new Metrics.Visitor(userName, registered, page);
+    }
+
     /** Registers this connection with the session manager, the same call the remoting listener makes. */
     void open() {
         managers.sessionManager().createSession(sessionId, new WebCallbackHandler(this::sendCallback));
@@ -191,6 +198,7 @@ final class WebSession {
 
     void close() {
         UUID playing = toyPlayer ? inGame : null;
+        if (playing != null && !bot && remote == null) Metrics.lost(playing);
         leaveToys();
         if (bot) {
             BotRegistry.BOTS.remove(this);
@@ -460,6 +468,7 @@ final class WebSession {
                 if (ok) {
                     userName = user;
                     registered = account != null;
+                    page = payload.get("page");
                     if (asBot) {
                         bot = true;
                         BotRegistry.BOTS.add(this, botKind);
@@ -514,6 +523,7 @@ final class WebSession {
                     AuthorizedUserRepository.getInstance().add(user, password, placeholderEmail(user));
                 }
                 SignIns.forgetAll(user); // of an account of this name that was removed
+                Metrics.registered(user);
                 // shown once, it is the only way back in when the password is forgotten
                 String code = RecoveryStore.issue(user);
                 if (own) registered = true;
@@ -1464,6 +1474,7 @@ final class WebSession {
             throw new IllegalArgumentException("No bot is free right now.");
         }
         String deckText = DeckSupport.export(lists, "dck");
+        Metrics.botSkill(tableId, skill);
         BotRegistry.BOTS.hold(tableId, invited, this, autoStart);
         invited.send("botInvite", p -> {
             p.put("tableId", tableId.toString());

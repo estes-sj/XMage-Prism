@@ -40,6 +40,7 @@ final class ClientErrors {
             String text = in.path(field).asText("");
             line.put(field, text.length() > 2000 ? text.substring(0, 2000) : text);
         }
+        Metrics.pageError(line.get("build").asText());
         Files.createDirectories(dir);
         Path f = dir.resolve("client-errors.log");
         if (Files.exists(f) && Files.size(f) > MAX_FILE) {
