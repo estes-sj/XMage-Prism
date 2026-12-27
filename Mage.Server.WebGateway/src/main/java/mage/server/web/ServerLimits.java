@@ -76,8 +76,9 @@ final class ServerLimits {
         }
     }
 
+    /** An outside bot counts too: it thinks elsewhere, but its game takes the same memory here. */
     private static int computersNow(ManagerFactory managers) {
-        return computers(managers.tableManager().getTables().stream()
+        return BotRegistry.BOTS.busy() + computers(managers.tableManager().getTables().stream()
                 .filter(t -> t.getState() != TableState.FINISHED)
                 .flatMap(t -> Arrays.stream(t.getSeats()).map(Seat::getPlayerType)));
     }

@@ -36,7 +36,7 @@ class BotRegistryTest {
         assertThat(r.claim("")).isNull();
         r.add("b1", "Oxide");
         r.add("b2", "Oxide");
-        assertThat(r.idle()).containsExactly("Oxide");
+        assertThat(r.idle()).as("once per free seat").containsExactly("Oxide", "Oxide");
         assertThat(r.claim("")).isEqualTo("b1");
         assertThat(r.idle()).containsExactly("Oxide");
 
@@ -46,12 +46,15 @@ class BotRegistryTest {
         assertThat(r.mayJoin(table, "b2")).isFalse();
         assertThat(r.mayJoin(table, "b1")).isTrue();
         assertThat(r.mayJoin(UUID.randomUUID(), "someone")).isTrue();
-        assertThat(r.drop(table).owner()).isEqualTo("owner");
-        assertThat(r.drop(table)).isNull();
+        assertThat(r.joined(table, "b2")).isNull();
+        assertThat(r.joined(table, "b1")).isEqualTo("owner");
+        assertThat(r.drop(table)).isEmpty();
         assertThat(r.mayJoin(table, "someone")).isTrue();
 
+        assertThat(r.busy()).isEqualTo(1);
         r.release("b1");
-        assertThat(r.idle()).containsExactly("Oxide");
+        assertThat(r.busy()).isZero();
+        assertThat(r.idle()).containsExactly("Oxide", "Oxide");
         r.release("gone");
         assertThat(r.online()).isEqualTo(2);
     }
@@ -62,7 +65,7 @@ class BotRegistryTest {
         r.add("old", "Oxide");
         r.add("new", BotRegistry.kindOf("OxideV2"));
         r.add("new, second seat", "OxideV2");
-        assertThat(r.idle()).containsExactly("Oxide", "OxideV2");
+        assertThat(r.idle()).containsExactly("Oxide", "OxideV2", "OxideV2");
         assertThat(r.claim("OxideV2")).isEqualTo("new");
         assertThat(r.claim("OxideV2")).isEqualTo("new, second seat");
         assertThat(r.claim("OxideV2")).isNull();
@@ -82,13 +85,38 @@ class BotRegistryTest {
     }
 
     @Test
-    void aBotThatLeavesFreesItsHolds() {
+    void severalBotsAtOneTable() {
+        BotRegistry<String> r = new BotRegistry<>();
+        for (String b : java.util.List.of("b1", "b2", "b3")) r.add(b, "OxideV2");
+        assertThat(r.free(java.util.List.of("OxideV2", "OxideV2", "OxideV2", "OxideV2"))).isFalse();
+        assertThat(r.claimAll(java.util.List.of("OxideV2", "Oxide"))).as("one is missing, so none is taken").isEmpty();
+        assertThat(r.free(java.util.List.of("OxideV2", "OxideV2", ""))).isTrue();
+        assertThat(r.busy()).isZero();
+
+        UUID table = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        java.util.List<String> got = r.claimAll(java.util.List.of("OxideV2", "OxideV2"));
+        assertThat(got).containsExactly("b1", "b2");
+        got.forEach(b -> r.hold(table, b, "owner", true));
+        r.hold(other, r.claim("OxideV2"), "somebody", true);
+        assertThat(r.mayJoin(table, "b3")).as("invited to the other table").isFalse();
+        assertThat(r.joined(table, "b2")).as("one more to come").isNull();
+        assertThat(r.mayJoin(table, "a person")).isFalse();
+        assertThat(r.joined(table, "b1")).isEqualTo("owner");
+        assertThat(r.mayJoin(table, "a person")).isTrue();
+        assertThat(r.joined(other, "b3")).isEqualTo("somebody");
+    }
+
+    @Test
+    void aBotThatLeavesKeepsItsHoldUntilTheInviteRunsOut() {
         BotRegistry<String> r = new BotRegistry<>();
         r.add("b1", "Oxide");
         UUID table = UUID.randomUUID();
         r.hold(table, r.claim(""), "owner", false);
         r.remove("b1");
-        assertThat(r.held(table)).isNull();
+        assertThat(r.mayJoin(table, "a person")).as("the table is about to go").isFalse();
+        assertThat(r.drop(table)).containsExactly("b1");
+        assertThat(r.mayJoin(table, "a person")).isTrue();
         assertThat(r.online()).isZero();
     }
 

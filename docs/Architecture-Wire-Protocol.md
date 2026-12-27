@@ -88,7 +88,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `tokenArts` | none | The token pictures this name uploaded (`TokenArt`: `id`, `name` of the token, `created`). Only names in `TOKEN_ART_NAMES` may upload and use them; the `connect` reply says `tokenArt` |
 | `tokenArtPut` | `name` (token name, up to 60 characters), `data` (base64, 2 MB at most, PNG, JPEG, GIF or WebP by their bytes) | Keeps the picture in `saved/tokens` under a new id that is never used again. At most 20 per name and 2,000 in all. Replies with the list |
 | `tokenArtDelete` | `id` | Deletes one of this name's pictures (another name's id does nothing), replies with the list |
-| `lobby` | none | `serverGetMainRoomId`, `roomGetAllTables` |
+| `lobby` | none | `serverGetMainRoomId`, `roomGetAllTables`. `bots` names the outside bots free for a new table, each as often as it has seats free |
 | `createTable` | `gameType`, `deckType`, `deckText`, `seats` (each other seat: a kind such as `HUMAN`, `COMPUTER_MAD` or `BOT`, or `{type, skill, deck}` for a computer with its own settings), optional `name`, `password`, `skill`, `aiDeckText`, `winsNeeded`, `brackets`, and the original's table options (`timeLimit`, `bufferTime`, `attackOption`, `range`, `skillLevel`, `freeMulligans`, `rollbacks`, `spectators`, `rated`, `minRating`, `quitRatio`, `edhPowerLevel`). The older `vsAi` still works without `seats` | `roomCreateTable`, then `roomJoinTable` for each seat. A `BOT` seat waits for the bot's invite, see Bots |
 | `joinTable` | `tableId`, `deckText`, optional `password` | `roomJoinTable`. A table with `brackets` refuses a deck outside them |
 | `addAi` | `tableId`, `deckText`, optional `aiType`, `skill` | `roomJoinTable` with that computer player type |
@@ -137,7 +137,10 @@ These follow the same pattern. Their payloads are the records in `Dto.java`, and
 An outside computer player, a program in any language, is a WebSocket client like the
 browser. It signs in with `connect` and a `botKey` from the server's `BOT_KEYS`, and the engine sees it as a person. The
 lobby offers it as a computer choice while one is signed in and free. When a person picks it, the gateway sends it
-`botInvite` and the bot joins the table; it sends `botReady` when it is free again.
+`botInvite` and the bot joins the table; it sends `botReady` when it is free again. One connection plays one game, so a
+program that wants several seats signs in several times (nine at most under one name). A table takes three bots at
+most, and starts when all of them sit; if one does not come within ten seconds, the table is removed and its owner gets
+`botMissing`. Bots that play count toward `MAX_AI_PLAYERS`.
 
 To look ahead without cheating, a bot asks the gateway for a search tree over copies of the current game: `simOpen`
 (while it has a question to answer) gives a `treeId`, `simExpand` plays moves on the copies and replies with what it

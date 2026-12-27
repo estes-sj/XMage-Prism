@@ -136,7 +136,7 @@ export interface CreateTableOptions {
   deckText: string
   /** short form of one computer seat, used when `seats` is not given */
   vsAi?: boolean
-  /** the other seats: HUMAN, COMPUTER_MAD, COMPUTER_MONTE_CARLO or BOT:<name> (an outside bot, one per table), or a computer with its own skill and deck */
+  /** the other seats: HUMAN, COMPUTER_MAD, COMPUTER_MONTE_CARLO or BOT:<name> (an outside bot, three per table at most), or a computer with its own skill and deck */
   seats?: (string | SeatOptions)[]
   aiDeckText?: string
   /** the gateway makes a random legal deck for each computer seat */
@@ -873,6 +873,10 @@ let reactionKey = 0
           set({ friendInvite: env.payload as FriendInvite })
         }
         return
+      case 'botMissing':
+        fail(new Error((env.payload as { message: string }).message))
+        void get().refreshLobby()
+        return
       case 'rematch':
         signal('asked')
         set({ rematchOffer: env.payload as RematchOffer })
@@ -1245,8 +1249,11 @@ let reactionKey = 0
 
     async refreshLobby() {
       try {
-        const { tables } = await client.call<{ tables: Table[] }>('lobby')
+        const { tables, bots } = await client.call<{ tables: Table[]; bots?: string[] }>('lobby')
         set({ tables })
+        // the outside bots come and go with the games they play
+        const state = get().serverState
+        if (state && bots && String(bots) !== String(state.bots)) set({ serverState: { ...state, bots } })
       } catch {
         // polled in the background, a missed refresh is harmless
       }

@@ -67,8 +67,8 @@ final class Metrics {
     /** the page version of the newest sign-in: the server is not told its own */
     private static String version = "";
     private static final Map<UUID, Run> running = new HashMap<>();
-    /** the skill an outside bot was invited with, by table: the engine sees it as a person */
-    private static final Map<UUID, Integer> botSkills = new HashMap<>();
+    /** the skill an outside bot was last invited with, by its name: the engine sees it as a person */
+    private static final Map<String, Integer> botSkills = new HashMap<>();
 
     private Metrics() {
     }
@@ -155,8 +155,8 @@ final class Metrics {
         }
     }
 
-    static synchronized void botSkill(UUID table, int skill) {
-        botSkills.put(table, skill);
+    static synchronized void botSkill(String bot, int skill) {
+        botSkills.put(bot, skill);
     }
 
     /** A saved board or a puzzle went into the game, so its length says little. */
@@ -193,13 +193,12 @@ final class Metrics {
                 // the computers of the engine keep only their time limit, a multiple of the skill
                 int skill = "mad".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTimeSecs")) / 3
                         : "montecarlo".equals(kind) ? number(GameSnapshots.field(p, "maxThinkTime")) / 2
-                        : botSkills.getOrDefault(table.getId(), 0);
+                        : botSkills.getOrDefault(p.getName(), 0);
                 seat.put("skill", skill);
             }
             deck(seat, game, p);
             run.seats.put(p.getId(), seat);
         }
-        botSkills.remove(table.getId());
         run.line.put("people", people);
         if (people > 1 && table.getMatch().getGames().size() == 1 && table.getCreateTime() != null) {
             run.line.put("waitSeconds", Math.max(0, (System.currentTimeMillis() - table.getCreateTime().getTime()) / 1000));

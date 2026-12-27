@@ -375,7 +375,7 @@ const DEFAULT_OPTIONS = {
   quitRatio: 100,
   minRating: 0,
   edhPowerLevel: 100,
-  skill: 2,
+  skill: 4,
   /** the brackets a commander table allows, as the classifier tells them (2 for 1-2, 3, 4 for 4-5); none is any */
   brackets: [] as number[],
   /** the room for everyone at the table: 'random', 'own' or one of the rooms */
@@ -443,7 +443,10 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
   // computer players the server has: another XMage server may have none (the public beta only has the draft bot)
   const aiKinds = ['COMPUTER_MAD', 'COMPUTER_MONTE_CARLO'].filter((k) => !serverState?.playerTypes || serverState.playerTypes.includes(k))
   // the outside bots such as Oxide, while they are signed in and free
-  aiKinds.push(...(serverState?.bots ?? []).map((b) => `BOT:${b}`))
+  const bots = (serverState?.bots ?? []).map((b) => `BOT:${b}`)
+  aiKinds.push(...new Set(bots))
+  /** the name of a kind, and for an outside bot how many can still sit down */
+  const kindLabel = (k: string) => (k.startsWith('BOT:') ? `${aiLabel(k)} (${bots.filter((b) => b === k).length} free)` : aiLabel(k))
   // games on another XMage server have no computer players here
   const remote = useStore((s) => s.remote)
   const hostedUrl = useSignInPlaces().hostedUrl
@@ -792,7 +795,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
                 setRows={setEach}
                 commander={isCommander(gameType)}
                 deckType={deckType}
-                kinds={aiKinds.map((k) => ({ value: k, label: aiLabel(k) }))}
+                kinds={aiKinds.map((k) => ({ value: k, label: kindLabel(k) }))}
                 saved={saved}
                 minSkill={minSkillOf}
                 onProblem={setProblem}
@@ -841,7 +844,7 @@ function NewGame({ deckType, setDeckType }: { deckType: string; setDeckType: (t:
               {vsAi && (
                 <select value={aiKind} aria-label="Kind of computer player" onChange={(e) => setAiKind(e.target.value)}>
                   {aiKinds.map((k) => (
-                    <option key={k} value={k}>{aiLabel(k)}</option>
+                    <option key={k} value={k}>{kindLabel(k)}</option>
                   ))}
                 </select>
               )}
