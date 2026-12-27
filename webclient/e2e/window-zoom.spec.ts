@@ -87,3 +87,23 @@ test('cards zoom in the deck list, a sideboard and a companion window too', asyn
     await expect(page.locator(`[data-card-id=${id}]`)).toHaveCount(0)
   }
 })
+
+test('with the log folded, a shown card floats and the side column stays small', async ({ page }) => {
+  await page.goto(`/?${Date.now()}#/demo/board`)
+  await expect(page.getByTestId('board')).toBeVisible()
+  const panel = page.getByTestId('log-panel')
+  if (!(await panel.evaluate((e) => e.classList.contains('folded')))) await page.getByTestId('log-fold').click()
+  await expect(panel).toHaveClass(/folded/)
+  const before = (await panel.boundingBox())!.height
+  await page.evaluate(() => {
+    const store = (window as unknown as { __xmageStore: { getState: () => any; setState: (s: object) => void } }).__xmageStore
+    const game = store.getState().game
+    store.setState({ game: { ...game, shown: { revealed: [{ name: 'Shown', cards: [{ ...game.state.hand[0], id: 'shown-1' }] }], lookedAt: [] } } })
+  })
+  await expect(page.locator('.float-win[data-testid=info-window]')).toBeVisible()
+  await expect(panel).toHaveClass(/folded/)
+  expect((await panel.boundingBox())!.height).toBe(before)
+  // opened again, the log takes the window in as a tab
+  await page.getByTestId('log-fold').click()
+  await expect(page.locator('.log-panel').getByTestId('info-window')).toBeVisible()
+})
