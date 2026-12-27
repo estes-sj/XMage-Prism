@@ -536,3 +536,20 @@ test('a locked camera is moved by the view buttons only, and free orbit unlocks 
   await expect(page.getByTestId('camera-lock')).toHaveAttribute('aria-pressed', 'false')
   expect(await moved(drag)).toBeGreaterThan(0.5)
 })
+
+test('the setup shows your seat for five seconds, then glides to the view from above', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.addInitScript((high) => {
+    if (location.protocol === 'about:') return
+    localStorage.setItem('xmage.force3d', '1')
+    localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: high } }))
+    localStorage.setItem('xmage.setupDone', '1')
+  }, !!process.env.FINE)
+  await page.goto('/#/setup')
+  const seat = page.locator('.camera-bar button').nth(0)
+  const above = page.locator('.camera-bar button').nth(1)
+  await expect(seat).toHaveClass(/on/, { timeout: 60_000 })
+  const from = Date.now()
+  await expect(above).toHaveClass(/on/, { timeout: 30_000 })
+  expect(Date.now() - from).toBeGreaterThan(3000)
+})
