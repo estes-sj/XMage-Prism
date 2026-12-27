@@ -171,6 +171,11 @@ const LOOKS = {
   blow: `// hot metal lights up under the hammer, and a wave of heat runs out from it
     vec2 p = vec2((u.x - .5) * s.z, 1. - u.y - .45) * 2.; float e = 1. - smith.y, l = length(p * vec2(1., 1.5)); c = col * (.12 + 1.5 * smith.y) * exp(-dot(p, p * vec2(1., 2.4)) * 5.) + col * .5 * smith.y * smith.y * exp(-abs(l - e * .8) * 22.); c *= ss(0., .15, min(min(u.x, 1. - u.x), min(u.y, 1. - u.y)));
 `,
+  gate: `// a doorway to another land: veils of its evening light drift through it, and flood in after a great hit
+    vec2 p = vec2((u.x - .5) * s.z, u.y) * 2.2; vec2 q = p + .9 * vec2(fbm(p * .9 + vec2(t * .05, 0.)), fbm(p * .9 + vec2(4., -t * .04))); float v = fbm(q * vec2(1.1, 2.4) + vec2(-t * .06, t * .025)), far_ = exp(-6. * pow(u.y - .62, 2.) * 4.);
+    c = col * (pow(v, 3.) * 2.2 + .3 * far_ * (.8 + .2 * sin(t * .5))) * (1. + 2.2 * flare); c += vec3(1., .8, .6) * col * pow(ns(q * 5. + t * .1), 9.) * .8;
+    c *= ss(0., .22, min(min(u.x, 1. - u.x), 1. - u.y)) * ss(0., .3, u.y);
+`,
   crystal: `// a stone that glows, and blazes when a spell of its color is cast; speed says which color
     vec2 p = u * 2. - 1.; float S = spell[int(s.w + .5)], b = .5 + .3 * sin(t * .45 + r * 6.28); c = col * exp(-dot(p, p) * 3.2) * (b + 2.8 * S);
     c += col * S * 2.6 * exp(-pow(abs(p.x) * (7. - 3. * S), 2.)) * ss(1., -.6, p.y) * (.7 + .5 * fbm(vec2(p.x * 6., p.y * 2. + t * 1.6))); float ring = abs(length(p * vec2(1., 1.6)) - (1.05 - S) * 1.1); c += col * S * .9 * exp(-ring * 20.);

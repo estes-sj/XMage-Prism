@@ -464,6 +464,20 @@ def swing(parts, at, x, z, raised, **more):
     mark('swing', at, x, z, crop=crop, raised=raised, **more)
 
 
+flips = []  # someone who moves: his parts, what stands before him, where he is in the picture, the poses and what puts him in one
+
+
+def flip(kind, parts, before, bend, times, poses, points, **more):
+    """someone who is bent into many poses: the 2D picture gets one small picture of each (<name>-c.webp), 3D bends him itself"""
+    s = bpy.context.scene; q = []
+    for p in poses:
+        bend(p); bpy.context.view_layer.update()
+        q += [world_to_camera_view(s, s.camera, o.matrix_world @ v.co) for o in parts for v in list(o.data.vertices)[::60]]
+    crop = [min(p.x for p in q) - 0.006, 1 - max(p.y for p in q) - 0.01, max(p.x for p in q) + 0.006, 1 - min(p.y for p in q) + 0.01]
+    crop = [round(min(1, max(0, c)), 4) for c in crop]; grid = [8, math.ceil(len(poses) / 8)]
+    bend(None); flips.append((parts, before, bend, poses, crop, grid)); mark(kind, *points, crop=crop, grid=grid, times=times, poses=[[round(v, 4) for v in p] for p in poses], **more)
+
+
 def candle(at, watts=14, size=0.16):
     lamp((at[0], at[1], at[2] + size * 0.6), watts, (1, 0.52, 0.2), 'live', 0.05)
     mark('flame', at, (at[0], at[1], at[2] + size))
@@ -774,6 +788,10 @@ def save(name, out, gain=1.0):
     keep = bg.default_value
     for o in (o for parts, _ in arms for o in parts):
         o.hide_render = True
+    for parts, _, bend, poses, _, _ in flips:  # the room gets his shadow only
+        bend(poses[0])
+        for o in parts:
+            o.visible_camera = False
     for o in lamps['live']:
         o.hide_render = True
     a = _shoot(f'{out}/{name}-a.exr', w, h, n) * gain
@@ -804,4 +822,16 @@ def save(name, out, gain=1.0):
         c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
         c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2)
         put(c, f'{out}/{name}-c.webp', 90)
+    for parts, before, bend, poses, (x0, y0, x1, y1), (cols, rows) in flips:
+        for o in lamps['steady']:
+            o.hide_render = False
+        for o in s.objects:
+            o.visible_camera = o in parts or o in before; o.is_holdout = o in before
+        r = s.render; r.film_transparent, r.use_border, r.use_crop_to_border = True, True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
+        X0, X1, Y0, Y1 = round(x0 * w), round(x1 * w), round(y0 * h), round(y1 * h); all_ = np.zeros(((Y1 - Y0) * rows, (X1 - X0) * cols, 4), np.float32)
+        for i, p in enumerate(poses):
+            bend(p); c = _shoot(f'{out}/{name}-c.exr', w, h, n, alpha=True)[Y0:Y1, X0:X1]
+            c = np.concatenate([tone(c[..., :3] * gain / np.maximum(c[..., 3:], 1e-3)), c[..., 3:]], 2); y, x = i // cols * (Y1 - Y0), i % cols * (X1 - X0); all_[y:y + Y1 - Y0, x:x + X1 - X0] = c
+        put(all_, f'{out}/{name}-c.webp', 86)
     print(name, 'saved', len(live), 'live')

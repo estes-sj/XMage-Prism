@@ -1,6 +1,6 @@
 import { playingNow } from '../../../lib/sound/bard'
 import { KINDS, LIB, markShader } from './looks'
-import { armNow } from './smith'
+import { armNow, frameAt } from './smith'
 import { stirNow } from './stir'
 
 /**
@@ -8,7 +8,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ships' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
+export type Mark = { kind: 'crowd' | 'gate' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ships' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'smith' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number; /** of the smith: how many pictures of him lie side by side and one below the other, when in a blow each is, his poses, and where his joints are */ grid?: [number, number]; times?: number[]; poses?: number[][]; rig?: number[] }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -41,6 +41,14 @@ void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); uv = q; mat2 A =
   vec2 v = (p - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 const ARM_F = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; uniform sampler2D C; uniform float dim, flare; void main() { o = texture(C, uv); o.rgb *= dim * (1. + .3 * flare); }`
+
+// the smith: one picture of him for each of his poses, and between two of them a little of both
+const POSE_V = `#version 300 es
+uniform vec4 fit, crop; out vec2 uv; void main() { uv = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 v = (mix(crop.xy, crop.zw, uv) - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
+const POSE_F = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D C; uniform float dim, flare; uniform vec2 smith, grid;
+vec4 one(float n) { n = mod(n, grid.x * grid.y); return texture(C, (vec2(mod(n, grid.x), floor(n / grid.x)) + clamp(uv, .004, .996)) / grid); }
+void main() { o = mix(one(floor(smith.x)), one(floor(smith.x) + 1.), fract(smith.x)); o.rgb *= dim * (1. + .3 * flare); }`
 
 /** how tall a candle's flame can be, in parts of the picture */
 const BOWL = 0.03
@@ -101,8 +109,8 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
   }
   const room = program(ROOM_V, ROOM_F)
   const mark = program(MARK_V, markShader(marks))
-  const swing = arm && marks.find((m) => m.kind === 'swing')
-  const turn = swing ? program(ARM_V, ARM_F) : null
+  const swing = arm && marks.find((m) => m.kind === 'swing' || m.kind === 'smith')
+  const turn = swing ? (swing.grid ? program(POSE_V, POSE_F) : program(ARM_V, ARM_F)) : null
   // some cards take a while to build these: the page goes on meanwhile, and the still picture shows
   const built = g.getExtension('KHR_parallel_shader_compile')
   for (const p of [room, mark, turn]) {
@@ -136,7 +144,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
       return
     }
     // these two move in 3D only
-    if (m.kind === 'swing' || m.kind === 'turn' || m.kind === 'curl') return
+    if (m.kind === 'swing' || m.kind === 'smith' || m.kind === 'turn' || m.kind === 'curl') return
     if (m.kind === 'nap') {
       // the foot and the top of its back, and one end of it
       const [foot, top, end] = m.at
@@ -197,6 +205,8 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
     draw(seconds, dim, low = 1) {
       last = [seconds, dim, low]
       const { flare, zap, wash, omen, spell } = stirNow()
+      const arm = armNow(swing?.speed, seconds, omen[0])
+      if (swing?.times) arm[0] = frameAt(swing.times, arm[0])
       for (const p of turn ? [room, turn, mark] : [room, mark]) {
         g.useProgram(p)
         g.uniform1f(g.getUniformLocation(p, 't'), seconds)
@@ -209,7 +219,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
         g.uniform3fv(g.getUniformLocation(p, 'omen'), omen)
         g.uniform1fv(g.getUniformLocation(p, 'spell'), spell)
         g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow(seconds))
-        g.uniform2fv(g.getUniformLocation(p, 'smith'), armNow(swing?.speed, seconds, omen[0]))
+        g.uniform2fv(g.getUniformLocation(p, 'smith'), arm)
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)
         g.uniform1i(g.getUniformLocation(p, 'B'), 1)
@@ -222,6 +232,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
           g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA)
           g.bindVertexArray(none)
           g.uniform4fv(g.getUniformLocation(p, 'crop'), swing!.crop!)
+          if (swing!.grid) g.uniform2fv(g.getUniformLocation(p, 'grid'), swing!.grid)
           for (const [i, n] of ['at', 'x', 'z'].entries()) g.uniform2fv(g.getUniformLocation(p, n), swing!.at[i])
           g.uniform1i(g.getUniformLocation(p, 'C'), 2)
           g.drawArrays(g.TRIANGLE_STRIP, 0, 4)

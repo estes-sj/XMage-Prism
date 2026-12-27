@@ -3,7 +3,7 @@ import random
 from kit import *
 from heraldry import across, arms, board, hook  # after kit, which has a name like it
 from mathutils import Matrix
-from smith import ANVIL, RAISED, SHOULDER, smith
+from smith import RIG, TIMES, TURN, bend, pose, smith
 reset()
 world((0.05, 0.03, 0.03), 0.3)
 r = random.Random(11)
@@ -63,13 +63,13 @@ for i in range(3):  # three tongues of fire
 for x, y in ((5.6, 4.9), (-5.9, -5.4), (5.9, -5.4)):
     tube((x, y, 0), 0.4, 0.15, iron, bevel=0.03); tube((x, y, 0.15), 0.1, 0.98, iron); bowl((x, y, 1.43), 0.52, bronze, None, 85, 2.3, x)
 # the smith at his anvil
-_at = Matrix.Translation((-5.75, 4.55, 0))
-with placed((-5.75, 4.55, 0)):
-    _arm = smith()
-_s = [_at @ (Vector(SHOULDER) + Vector(d)) for d in ((0, 0, 0), (1, 0, 0), (0, 0, 1))]
-lamp((-4.6, 2.4, 3.4), 150, (1, 0.55, 0.28), 'live', 0.5, 'SPOT', to=(-5.2, 4.4, 1.6), spread=1.1); lamp((-7.0, 5.2, 3.6), 60, (1, 0.4, 0.12), 'steady', 0.3)
-swing(_arm, *(tuple(q) for q in _s), RAISED)
-_a = _at @ Vector((ANVIL[0] - 0.1, ANVIL[1] - 0.15, 1.05)); mark('blow', *((_a[0] + dx, _a[1], _a[2] + dz) for dx, dz in ((-1.1, -0.9), (1.1, -0.9), (1.1, 1.1), (-1.1, 1.1))), color=[1.6, 0.62, 0.16])
+HERE = (-5.6, 5.0, 0)
+with placed(HERE, (0, 0, TURN)):
+    _arm, _body, _stand, _work = smith()
+_at = Matrix.Translation(HERE) @ Matrix.Rotation(TURN, 4, 'Z'); _a = _at @ _work
+lamp((-4.2, 2.2, 3.6), 170, (1, 0.6, 0.34), 'live', 0.5, 'SPOT', to=(-5.3, 4.6, 1.6), spread=1.1); lamp((-7.0, 5.2, 3.6), 60, (1, 0.4, 0.12), 'steady', 0.3)
+flip('smith', _arm + _body, _stand, lambda q: bend(_arm, _body, q), TIMES, [pose(u) for u in TIMES], [tuple(_at @ Vector(p)) for p in ((0, 0, 0), (1, 0, 0), (0, 0, 1))], rig=[round(float(v), 4) for v in RIG])
+mark('blow', *((_a[0] + dx, _a[1], _a[2] + dz) for dx, dz in ((-1.1, -0.9), (1.1, -0.9), (1.1, 1.1), (-1.1, 1.1))), color=[1.6, 0.62, 0.16])
 model('kite_shield', (3.8, B - 0.55, 0.0), 0, 1.9, tilt=(-0.2, 0)); model('treasure_chest', (4.6, 4.6, 0), -0.3, 0.95)
 for x in (-6.9, 6.9):
     for i in range(16):

@@ -66,7 +66,7 @@ export function roomFiles(arena: string) {
   if (kept?.arena === arena) return kept.files
   const file = arenaUrl(arena).replace('.webp', '')
   const files = Promise.all([picture(`${file}-a.webp`), picture(`${file}-b.webp`), fetch(`${file}.json`).then((r) => r.json() as Promise<Mark[]>)]).then(async ([a, b, marks]) =>
-    [a, b, marks, marks.some((m) => m.kind === 'swing') ? await picture(`${file}-c.webp`) : undefined] as [HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined])
+    [a, b, marks, marks.some((m) => m.kind === 'swing' || m.kind === 'smith') ? await picture(`${file}-c.webp`) : undefined] as [HTMLImageElement, HTMLImageElement, Mark[], HTMLImageElement | undefined])
   kept = { arena, files }
   // asked again next time
   files.catch(() => kept?.files === files && (kept = null))
