@@ -165,8 +165,9 @@ class Choir:
         for name, notes in self.people.items():
             # near in pitch, long, calm, and sung as loudly as it is wanted
             cost = lambda o: abs(o[3] - midi) + 1.2 * o[4] - .5 * min(o[2] - o[1], 3) + .8 * (o[5] != loud) + self.rng.uniform(0, .4)
-            o = min(notes, key=cost)
-            if abs(o[3] - midi) < 4:
+            near = [o for o in notes if abs(o[3] - midi) < 4]
+            if near:
+                o = min(near, key=cost)
                 best.append((cost(o), name, o))
         best = sorted(best)[:self.many]
         assert best, ('nobody sings', midi)
