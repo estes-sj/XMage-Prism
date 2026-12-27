@@ -11,8 +11,9 @@ it('greets a commander once a game', () => {
   expect(isEntrance(first)).toBe(true)
   expect(isEntrance(cast(7))).toBe(false)
   expect(isEntrance(cast(7, { commander: false }, 'Bear'))).toBe(false)
-  // a new game starts from turn one
-  expect(isEntrance(cast(2))).toBe(true)
+  // another game, even when it is cast on a later turn there
+  expect(isEntrance(cast(8), 'next')).toBe(true)
+  expect(isEntrance(cast(9), 'next')).toBe(false)
   // the page was reloaded: it was cast twice before
   expect(isEntrance(cast(9, { commanderInfo: { castCount: 3 } }, 'Tivash'))).toBe(false)
 })
