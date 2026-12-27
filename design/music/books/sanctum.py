@@ -455,3 +455,27 @@ piece('sanctum-26', 'A Candle for Every Name', 'the low voices read the list; by
   B : ~women+~men-1+~violins / k2 gt hp / bass=bass:0,3,5 pad=low+choir dyn=1.1>1.25
   A : ~men-1+~women+~cello-1 / k2 gt hp / bass=bass:0,3,5 pad=low dyn=1.2>1.3 rit=.4
   z : - / q bell / pad=hum tempo=.8 dyn=.5>.3''', end='chime:a4,e5 monks:a3,e4 maids:a4,e5 ground:a1', roll=.05)
+
+piece('sanctum-27', 'The Orrery Runs Ahead of the Sky', 'it has always been a model of the stars; tonight the stars are hurrying to keep up with it',
+  film=True, speed=.23, size=6, beat=3, key='C minor', hall=(3.6, .95), orn=0, sway=.01, slow=1.8, air=2.,
+  A='g4:6 | c5:6 | bb4:4 g4:2 | f4:6 | ab4:6 | g4:4 eb4:2 | c5:4 ab4:2 | b4:6',
+  B='eb5:4 d5:2 | c5:6 | g5:4 eb5:2 | d5:6 | f5:4 eb5:2 | eb5:4 c5:2 | ab4:2 c5:2 eb5:2 | d5:6',
+  E='c4:6 | eb4:6 | eb4:4 d4:2 | d4:6 | c4:6 | c4:4 g3:2 | ab3:4 c4:2 | d4:6',
+  i='Cm Ab Eb Bb', a='Cm Ab Eb Bb Fm Cm Ab G', z='Cm Ab G C',
+  or1='arp pipes 60-79 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', or2='arp pipes 60-84 r1 | 0:0 1:2 2:1 3:3 4:2 5:4', pi='arp piano 48-72 r5 | 0:0 3:2 | 0:0 2:1 4:3', tick='arp glock 79-91 r3 | 0:2 | 3:1 | - | 3:3',
+  mid='arp aspic 55-72 r1 | 0:0 1:1 2:2 3:1 4:3 5:2', bas='arp bspic 28-43 r1 | 0:0 2:0 3:1 5:0', hi='arp vspic 67-84 r1 | 0:0 1:1 2:2 3:3 4:2 5:1',
+  c1='kit clack 0:.16 3:.1', k='kit sub 0:.6 ; war 0:.5 3:.3 ; clack 0:.2 2:.12 3:.15 5:.12', k2='kit war 0:1 3:.7 5:.5 ; sub 0:.7 ; tenors 1:.4 2:.5 4:.5 ; clack 0:.35 3:.35 | war 0:1 2:.5 3:.8 ; sub 0:.7 ; tenors 1:.4 4:.6 5:.6 ; clack 0:.35 3:.35',
+  f='kit war 0:1 2:.7 3:.9 5:1 ; tenors 0:.6 1:.7 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / c1 tick / dyn=.4
+  i : - / c1 or1 tick / dyn=.45>.6
+  A : ~cello-1 / c1 or1 pi / dyn=.65>.75
+  A : ~monks-1+~maids / c1 or1 pi / bass dyn=.7>.85
+  B=a : ~viola / k or2 / pad=soft bass=bass:0,3 dyn=.85>.95 rit=.15
+  A : ~men-1+~cello-1 / k or2 mid bas / pad=low dyn=.95>1.1 fill=f swell=scrape
+  B=a : ~violins+~women / k2 or2 mid bas / pad=low with=E@~men-1 dyn=1.15>1.3 fill=f rit=.35 hold=4
+  A : piano / tick / pad=glass tempo=.85 dyn=.45>.55
+  A : ~maids+~viola-1 / c1 or1 pi / pad=glass tempo=.92 dyn=.55>.7
+  i : - / c1 or1 mid / dyn=.5>1. swell=thunder fill=f
+  B=a+2 : ~violins+~women / k2 or2 hi bas / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f rit=.4
+  z+2 : - / c1 or1 tick / dyn=.6>.35''', end='pedal:d2 pipes:d3,a3,d4,f#4,a4 maids:d5 monks:a3', roll=.04)

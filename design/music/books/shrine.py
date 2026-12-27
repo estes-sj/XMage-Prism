@@ -500,3 +500,25 @@ piece('shrine-26', 'Eight Great Skins under the Moon Gate', 'the drummers bow to
   B : - / solo / dyn=.55>1.15 swell=thunder
   A : ~women+~violins / k2 bas low zi / bass=bass:0,4 pad=low with=B@~men-1 dyn=1.15>1.3 fill=f rit=.4
   z : - / one zi / wind pad=hum tempo=.75 dyn=.55>.35''', end='war: sub: ground:a1 maids:a4,e5 zither:a3,e4,a4', roll=.08)
+
+piece('shrine-27', 'Rain and Sun: a Fox Wedding Goes By', 'it comes up the path with lanterns lit at noon; do not count them, do not follow, but you may listen',
+  film=True, speed=.2, size=8, beat=2, key='D major', lilt=(0, .05), hall=(2.8, .9), orn=.2, sway=.03, slow=1.7, air=2.,
+  A='a4:2 b4 d5 b4:2 a4:2 | f#4:3 e4 d4:4 | e4:2 f#4 a4 b4:2 a4:2 | b4:8 | d5:3 e5 f#5:2 e5 d5 | b4:3 d5 a4:4 | f#4:2 a4 f#4 e4:2 f#4:2 | d4:8',
+  B='f#5:6 e5:2 | d5:4 b4:4 | a4:6 b4:2 | d5:8 | e5:6 f#5:2 | a5:4 f#5:4 | e5:4 b4:4 | a4:8',
+  E='d4:4 a4:4 | b4:4 g4:4 | f#4:4 a4:4 | b4:8 | c#5:4 a4:4 | d5:4 a4:4 | g4:4 e4:4 | e4:8',
+  i='D5 D5 G D5', a='D Bm Em G D G/D D/A D', b='D G D Bm A D Em A', z='D G D5 D5',
+  bas='arp bass 33-50 r3 | 0:0 4:1 | 0:0 3:0 6:1', zi='arp zither 57-76 r4 | 0:0 2:2 3:3 6:4 | 1:1 3:3 4:2 7:4', ma='arp marimba 52-71 r2 | 0:0 2:1 3:2 5:1 6:2 | 0:0 1:1 3:2 4:1 6:3 7:2', low='arp cspic 45-62 r1 | 0:0 2:1 3:0 4:2 6:1 7:0', xy='arp xylo 69-86 r2 | 2:1 3:2 6:3 | - | 0:2 1:3 3:1 | -',
+  rain='kit shake 0:.06 2:.04 4:.06 6:.04 ; block 5:.12', far='kit block 0:.25 3:.18 6:.2 ; glint 4:.1 | block 0:.25 2:.15 3:.2', k='kit frame 0:.9 3:.4 6:.5 ; block 2:.3 4:.35 7:.25 ; glint 4:.15 | frame 0:.9 4:.5 ; block 1:.2 3:.35 6:.35 7:.25',
+  k2='kit war 0:.9 3:.5 6:.6 ; sub 0:.4 ; clack 2:.4 4:.45 7:.35 ; tamb 4:.3 | war 0:.9 4:.6 7:.4 ; tenors 5:.4 6:.5 ; clack 1:.3 3:.45 6:.45 ; tamb 4:.3', f='kit war 0:.9 3:.7 6:.9 ; tenors 0:.5 1:.4 2:.5 3:.6 4:.7 5:.7 6:.8 7:.9 ; clack 0:.4 2:.5 4:.6 6:.7',
+  form='''
+  i : - / rain far / dyn=.4>.5
+  A : low_rec / far / dyn=.6>.7
+  A : zither+piccolo / far bas ma / dyn=.7>.8
+  B : ~maids / k bas zi / pad=soft dyn=.8>.9 rit=.2
+  A : violins+xylo / k2 bas ma low / dyn=.95>1.05 fill=f
+  B : ~women+~violins / k2 bas ma low / pad=low with=E@~men-1+~cello dyn=1.1>1.25 fill=f rit=.35 hold=3
+  A : ~oboe / rain zi / pad=hum tempo=.72 dyn=.5>.6 orn=.35
+  A+2 : violins+xylo / k2 bas ma low xy / bass=bass:0,4 dyn=1.05>1.1 fill=f
+  B+2 : ~women+~violins+zither / k2 bas ma low / bass=bass:0,4 pad=low with=E@~men-1+~cello dyn=1.2>1.35 fill=f rit=.3
+  A+2 : low_rec / far zi / tempo=.85 dyn=.6>.45
+  z+2 : - / rain far / dyn=.4>.25 tempo=.85''', end='chime:e5,b5 zither:e3,b3,e4,g#4 maids:b4', roll=.12)

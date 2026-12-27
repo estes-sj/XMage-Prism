@@ -15,6 +15,7 @@ A piece: piece('grove-5', 'Title', 'what it is about', speed=seconds of an eight
            dyn=.4>1.1 grows or fades through the part  tempo=1.2 a faster part  rit=.3 its last bar broadens by a third
            hold=3 the band waits three eighths' worth of time after it
   film=True              the big stage of film.py: sections, deep drums (war tenors clack sub), a deep hall
+  levels=dict(kit=-3)     decibels of a layer against the tune, where a piece wants others
   end='vibes'            who rings the last chord, or the chord of a whole band: end='kettle:d2 horn:d3,a3 harp:d2,a2,f4'
 """
 import collections, importlib, re, sys
@@ -135,6 +136,7 @@ def read(name):
     root = (dict(c=0, d=2, e=4, f=5, g=7, a=9, b=11)[tonic[0].lower()] + {'#': 1, 'b': -1}.get(tonic[1:2], 0)) % 12
     s = Studio(p['speed'], size=size, beat=p['beat'], lilt=p.get('lilt', (0, 0)), sway=p.get('sway', .03), drift=p.get('drift', .009))
     s.tags, warn, s.big = [], [], p.get('film', False)
+    s.levels = {**(BIG if s.big else LEVEL), **p.get('levels', {})}
     s.scale = {(root + n) % 12 for n in STEPS[mode or 'major']}
     cut = p.get('cut', 3 if size in (6, 9) else 2)
     lines = [x.strip() for x in p['form'].strip().split('\n') if x.strip()]
@@ -373,7 +375,7 @@ def even(s, plan, own):
         last = n == len(plan) - 1
         dyn *= 1 if n in sung or last else 1.7
         seconds = s.time((bar + bars) * size) - s.time(bar * size)
-        want = 10 ** ((BIG if s.big else LEVEL)[role.split()[0]] / 10) * (.05 * dyn) ** 2
+        want = 10 ** (s.levels[role.split()[0]] / 10) * (.05 * dyn) ** 2
         if role in ('lead', 'more', 'second', 'answer'):
             # a tune with rests is not made louder for them
             seconds *= min(1., sum(s.parts[w][k][2] for w, k in notes) / seconds)
@@ -434,7 +436,7 @@ if __name__ == '__main__':
             print(f'{name:13s} {bars:3d} bars {int(long // 60)}:{int(long % 60):02d} {sum(map(len, s.parts.values())) / long:4.1f} notes/s {np.mean(act):4.1f} at once, {len(s.parts)} players; clashes {len(bad)}', bad[:6], '; long notes outside the chord:', ' '.join(dict.fromkeys(warn)))
         else:
             even(s, plan, p.get('stage', {}))
-            made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=p.get('loud', -18. if name.startswith('bard') else -20.), air=p.get('air', 1.5), stage=p.get('stage', {}))
+            made = s.finish(name, long + p.get('tail', 4), out, room=p.get('hall', (1.6, .9)), loud=p.get('loud', -18. if name.startswith('bard') else -20.), air=p.get('air', 1.5), stage=p.get('stage', {}), **({'bite': p['bite']} if 'bite' in p else {}))
             sound, stems = made
             level = [20 * np.log10(np.sqrt((sound[i:i + SR] ** 2).mean()) + 1e-6) for i in range(0, len(sound) - 7 * SR, SR)]
             if s.big:

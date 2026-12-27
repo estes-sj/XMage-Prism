@@ -44,13 +44,15 @@ GUESTS.update(
     ground=lambda: Voice(band.S + 'Solo Contrabass/SusNV', skip=.1, attack=.3, release=.6),
     # the choir (voices.py), which asks for credit: women and men on open vowels, maids and monks on a closed one
     women=lambda: Choir('female', 'ao'), men=lambda: Choir('male', 'ao'), chanter=Pipes, bag=lambda: Pipes(True), maids=lambda: Choir('female', 'u', attack=.3, release=.7), monks=lambda: Choir('male', 'u', attack=.3, release=.7),
+    # the same people, shouting short notes
+    chant=lambda: Choir('male', 'ao', attack=.02, release=.13), shout=lambda: Choir('female', 'ao', attack=.02, release=.13),
 )
 band.UNPITCHED.update(('war', 'tenors', 'clack', 'sub', 'crash', 'tamtam', 'scrape', 'thunder', 'dread'))
 band.STAGE.update(war=(0, 2., .5), tenors=(0, 1.2, .5), clack=(0, 1., .45), sub=(0, 2., .1), crash=(.2, .5, .6), tamtam=(-.2, 1., .6), scrape=(.4, .5, .9), thunder=(0, 1.2, .4), dread=(-.2, .8, .6), toll=(-.25, .8, .8),
                   tstac=(.12, 1., .4), blare=(.3, .8, .6), bray=(.26, 1.1, .5), ground=(.05, .6, .35),
-                  women=(0, .8, .8), men=(0, .95, .7), maids=(0, .8, .95), monks=(0, .95, .85), chanter=(.12, .5, .75), bag=(.05, .42, .6))
+                  women=(0, .8, .8), men=(0, .95, .7), maids=(0, .8, .95), monks=(0, .95, .85), chant=(0, 1., .55), shout=(0, .85, .6), chanter=(.12, .5, .75), bag=(.05, .42, .6))
 band.EQ.update(chanter=lambda f: under(f, 300) + bell(f, 2300, -9, 1.3) - np.maximum(0, np.log2(f / 3500)) * 11, bag=lambda f: under(f, 70) + bell(f, 2500, -4, 1.2) - np.maximum(0, np.log2(f / 3000)) * 6)
-band.EQ.update({w: lambda f: under(f, 170) + bell(f, 3200, -3, 1) for w in ('women', 'maids')}, **{m: lambda f: under(f, 80) + bell(f, 300, -2, .8) + bell(f, 3000, -2, 1) for m in ('men', 'monks')})
+band.EQ.update({w: lambda f: under(f, 170) + bell(f, 3200, -3, 1) for w in ('women', 'maids', 'shout')}, **{m: lambda f: under(f, 80) + bell(f, 300, -2, .8) + bell(f, 3000, -2, 1) for m in ('men', 'monks', 'chant')})
 # desks of a section: how many, how far apart on the stage, how many seconds apart
 DESKS = dict(violins=(3, .62, .02), viola=(3, .5, .02), cello=(3, .45, .018), deep=(2, .25, .012), ground=(2, .3, .012), vtrem=(3, .6, .02), atrem=(3, .5, .02), btrem=(2, .3, .015), trem=(3, .45, .02),
              vspic=(3, .6, .011), aspic=(3, .5, .011), cspic=(3, .45, .01), bspic=(2, .3, .008), vpizz=(2, .55, .012), apizz=(2, .5, .012), pizz=(2, .4, .01),
@@ -69,7 +71,7 @@ def one(voice, who, midi, long, vel, push, **extra):
     return (soft[:n] * np.sqrt(1 - w) + loud[:n] * np.sqrt(w)) * vel
 
 
-def mix(parts, seconds, room=(2.6, 1.), loud=-20., air=1.5, stage={}):
+def mix(parts, seconds, room=(2.6, 1.), loud=-20., air=1.5, stage={}, bite=0.):
     players = band.band()
     n = int(seconds * SR)
     dry, wet, stems = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32), {}
@@ -111,7 +113,7 @@ def mix(parts, seconds, room=(2.6, 1.), loud=-20., air=1.5, stage={}):
     # far walls answer later than near ones, without the rumble and the hiss
     ir = np.pad(band.hall(*room), ((int(.024 * SR), 0), (0, 0)))
     far = shape(band.spread(wet, ir), lambda f: under(f, 150) + bell(f, 400, -2, .8) - np.maximum(0, np.log2(f / 5000)) * 4)
-    out = shape(dry + far * 1.05, lambda f: under(f, 28) + bell(f, 48, 3, .8) + bell(f, 300, -2, .9) + bell(f, 9000, air, 1.3))
+    out = shape(dry + far * 1.05, lambda f: under(f, 28) + bell(f, 48, 3, .8) + bell(f, 300, -2, .9) + bell(f, 9000, air, 1.3) + bell(f, 3300, bite, 1.1))
     level = np.sqrt(np.maximum(0, smooth((out ** 2).mean(1), 8192))) + 1e-6
     level = 20 * np.log10(level / np.percentile(level, 92))
     cut = smooth(smooth(np.maximum(0, level + 3) * -.25, 6000), 6000)

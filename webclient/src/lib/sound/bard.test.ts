@@ -80,14 +80,14 @@ test('every room has two songs or more for the last fight, and the bard can play
   for (const t of FINALES.tavern) expect([t.size % 2, t.nod! > 0]).toEqual([0, true])
 })
 
-test('the last fight changes the music after a breath, and its songs take turns with hardly a rest', () => {
+test('the last fight changes the music after a hush, and its songs take turns with hardly a rest', () => {
   lastFight(true, 'hoard', 100)
   lastFight(true, 'hoard', 105)
   expect(songAt(101, 'hoard')).toBeNull()
-  const first = songAt(103.5, 'hoard')!
+  const first = songAt(106.5, 'hoard')!
   expect(first.at).toBeCloseTo(0.5)
   expect(FINALES.hoard).toContain(first.tune)
-  const second = songAt(103 + lasts(first.tune) + 3.5, 'hoard')!
+  const second = songAt(106 + lasts(first.tune) + 3.5, 'hoard')!
   expect(FINALES.hoard).toContain(second.tune)
   expect(second.tune).not.toBe(first.tune)
 })
@@ -97,7 +97,7 @@ test('when the danger passes, its song is played to the end; a finished game sto
   const { tune } = songAt(110, 'hoard')!
   lastFight(false, 'hoard', 110)
   expect(songAt(111, 'hoard')!.tune).toBe(tune)
-  lastFight(false, 'hoard', 103 + lasts(tune) + 1)
+  lastFight(false, 'hoard', 106 + lasts(tune) + 1)
   expect(FINALES.hoard).not.toContain(songAt(1, 'hoard')!.tune)
   lastFight(true, 'hoard', 200)
   lastFight(null, 'hoard', 210)

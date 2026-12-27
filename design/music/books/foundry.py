@@ -446,3 +446,28 @@ piece('foundry-26', 'Night Shift at the Great Hammer', 'three, three, two, two; 
   C : violins+clarinet / k2 bas tick / bass=bass:0,6 pad=low dyn=1.1>1.15 fill=f
   A+2 : ~men-1+~cello-1 / k2 bas eng tick / with=E@~women+~violins pad=low dyn=1.2>1.35 fill=f rit=.4
   z+2 : - / far / drone=ground:g#2 dyn=.6>.35''', end='anvil: war: sub: ground:g#2 men:g#3,d#4 cello:g#2', roll=.02)
+
+piece('foundry-27', 'Haul, Said the Chain', 'one voice asks, forty answer; the bell for the end of the shift rang an hour ago and nobody has let go',
+  film=True, speed=.142, size=12, beat=3, key='G dorian', hall=(2.4, .85), orn=.1, sway=.02, slow=1.4, air=2.,
+  A='g4:3 bb4:2 c5 d5:6 | c5:3 bb4:2 g4 f4:6 | g4:3 bb4:2 c5 d5:3 f5:3 | d5:2 c5 bb4:3 g4:6',
+  C='d5:6 f5:3 c5:3 | bb4:6 g4:6 | c5:6 a4:6 | g4:12 | f5:6 d5:6 | c5:6 a4:6 | bb4:6 a4:3 f4:3 | g4:12',
+  E='bb4:12 | g4:6 d4:6 | a4:6 f4:6 | bb4:12 | d5:6 bb4:6 | a4:6 c5:6 | g4:6 f4:6 | bb4:12',
+  i='G5 G5 F G5', a='Gm F Gm/Bb Gm', c='Gm/F Gm F Gm Bb F Eb/F Gm', z='Gm F G5 G5',
+  bas='arp bass 31-48 r3 | 0:0 5:0 6:1 11:1 | 0:0 3:0 6:1 9:0', bs='arp bspic 28-43 r1 | 0:0 3:0 5:0 6:0 9:0 11:1', cn='arp cspic 43-62 r1 | 0:0 2:1 3:0 5:1 6:2 8:1 9:0 11:1', rd='stab clarinet:55-67 bassoon:43-55 | 3:.7 9:.8 | 3:.7 8:.5 9:.8',
+  far='kit clack 3:.35 9:.4 ; anvil 9:.12 | clack 3:.35 9:.4 11:.2', k='kit war 0:.9 6:.6 ; clack 3:.45 9:.55 ; tap 2:.25 5:.3 8:.25 11:.3 ; anvil 9:.2 | war 0:.9 5:.45 6:.6 ; clack 3:.45 9:.55 ; tap 2:.25 8:.25 11:.35 ; anvil 9:.2',
+  k2='kit war 0:1 5:.5 6:.8 11:.5 ; sub 0:.6 ; tenors 2:.4 3:.5 8:.4 9:.6 ; clack 3:.5 9:.6 ; clap 3:.4 9:.5 ; anvil 9:.3 | war 0:1 3:.5 6:.8 9:.6 ; sub 0:.6 ; tenors 2:.4 5:.6 8:.5 11:.7 ; clack 3:.5 9:.6 ; clap 3:.4 9:.5 ; anvil 9:.3 ; brake 6:.3',
+  f='kit war 0:1 3:.8 6:1 9:1 ; tenors 0:.5 2:.5 3:.7 5:.6 6:.8 7:.7 8:.8 9:1 10:.9 11:1 ; brake 6:.5',
+  form='''
+  i : - / far / drone=ground:g1 dyn=.5>.6
+  A : ~men-1 / far / dyn=.7
+  A : ~men-1 / k bas / dyn=.8>.9 fill=f
+  C : ~men-1+~women / k bas rd / bass dyn=.95>1.05 fill=f
+  A : clarinet+fiddle / k bas cn / dyn=.95
+  A : clarinet+fiddle / k2 bas cn rd / dyn=1>1.05 fill=f
+  C : ~women+~men-1 / k2 bs cn rd / pad=low with=E@~viola dyn=1.1>1.2 fill=f rit=.25 hold=6
+  A : ~cello-1 / far / pad=hum tempo=.75 dyn=.5>.55
+  A : ~maids / far bas / pad=soft tempo=.75 dyn=.55>.7
+  i : - / k bs cn / dyn=.7>1 fill=f swell=thunder
+  C : ~women+~men-1+~violins / k2 bs cn rd / pad=low with=E@~viola dyn=1.15>1.25 fill=f
+  C+2 : ~women+~men-1+~violins / k2 bs cn rd / bass=tuba:0,6 pad=low with=E@~viola dyn=1.25>1.4 fill=f rit=.4
+  z+2 : - / far / drone=ground:a1 dyn=.6>.35''', end='anvil: war: sub: ground:a1 men:a3,e4 women:a4,c#5 cello:a2', roll=.02)
