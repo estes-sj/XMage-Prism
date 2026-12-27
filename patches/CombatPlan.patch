@@ -1,0 +1,484 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
+new file mode 100644
+index 0000000..ccbbf74
+--- /dev/null
++++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/util/CombatPlan.java
+@@ -0,0 +1,478 @@
++package mage.player.ai.util;
++
++import mage.abilities.keyword.*;
++import mage.game.Game;
++import mage.game.permanent.Permanent;
++import mage.game.permanent.PermanentToken;
++import mage.players.Player;
++
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.List;
++import java.util.stream.Collectors;
++
++/**
++ * Which creatures attack one opponent, and which creatures block an attack. Assumes that the opponent finds the best blocks, and that everything left on the
++ * other side attacks back into what stayed untapped. The numbers are points: a card is worth about half its mana value and
++ * its size, a point of life 0.3 and more the fewer are left.
++ */
++public class CombatPlan {
++
++    private static final double WIN = 1000;
++    private static final int LOW_LIFE = 10;
++    private static final long MAX_NANOS = 1_500_000_000L;
++    /** every group of attackers is tried up to this many, above it one change at a time */
++    private static final int MAX_EXACT = 8;
++    /** two blockers at once are tried while attackers times blockers stay below this */
++    private static final int MAX_PAIRS = 100;
++
++    private final List<Permanent> attackers = new ArrayList<>();
++    private double gain; // over staying at home
++
++    private Fighter[] mine; // the attacking side
++    private Fighter[] walls;
++    private Fighter[] raid;
++    private Fighter[] home;
++    private boolean[][] wallStops; // [wall][attacker]
++    private boolean[][] mineStops; // [own creature that could attack][raider]
++    private boolean[][] homeStops; // [own creature that stays anyway][raider]
++    private int life;
++    private int foeLife;
++    private boolean lastOpponent;
++    private boolean[] atPlayer; // not at a planeswalker, null: all of them
++    private boolean defending; // the walls are the computer's own: the attack after this one counts too
++    private double ahead;
++    private final long ends = System.nanoTime() + MAX_NANOS;
++
++    public List<Permanent> getAttackers() {
++        return attackers;
++    }
++
++    public double getGain() {
++        return gain;
++    }
++
++    /**
++     * @param raiders creatures that may attack back, of the most dangerous opponent
++     */
++    public CombatPlan(Game game, Player me, Player foe, List<Permanent> able, List<Permanent> blockers,
++                      List<Permanent> raiders, boolean lastOpponent) {
++        this.lastOpponent = lastOpponent;
++        life = me.getLife();
++        foeLife = foe.getLife();
++        mine = fighters(able, game);
++        walls = fighters(blockers, game);
++        raid = fighters(raiders, game);
++        home = fighters(me.getAvailableBlockers(game).stream()
++                .filter(p -> able.stream().noneMatch(a -> a.getId().equals(p.getId())))
++                .collect(Collectors.toList()), game);
++        wallStops = stops(walls, mine, game);
++        mineStops = stops(mine, raid, game);
++        homeStops = stops(home, raid, game);
++
++        // far ahead in the race damage counts up to double: one wall that gains life would hold a whole army for good
++        double theirTurns = life / (double) Math.max(1, openDamage(raid, new Fighter[0], new boolean[0][]));
++        double myTurns = foeLife / (double) Math.max(1, openDamage(mine, walls, wallStops));
++        ahead = Math.max(0, Math.min(1, theirTurns / Math.max(1, myTurns) - 1));
++        search();
++    }
++
++    /** The own blocks. */
++    private CombatPlan(Game game, Player me, List<Permanent> attackers, List<Permanent> blockers) {
++        defending = true;
++        foeLife = me.getLife();
++        mine = fighters(attackers, game);
++        walls = fighters(blockers, game);
++        wallStops = stops(walls, mine, game);
++        atPlayer = new boolean[mine.length];
++        for (int i = 0; i < mine.length; i++) {
++            atPlayer[i] = me.getId().equals(game.getCombat().getDefenderId(attackers.get(i).getId()));
++        }
++    }
++
++    public static CombatInfo blocks(Game game, Player me, List<Permanent> attackers, List<Permanent> blockers) {
++        CombatPlan plan = new CombatPlan(game, me, attackers, blockers);
++        boolean[] sent = new boolean[attackers.size()];
++        Arrays.fill(sent, true);
++        int[] blocks = new int[blockers.size()];
++        plan.bestBlocks(sent, blocks);
++        CombatInfo res = new CombatInfo();
++        for (int w = 0; w < blocks.length; w++) {
++            if (blocks[w] >= 0) {
++                res.addPair(attackers.get(blocks[w]), blockers.get(w));
++            }
++        }
++        return res;
++    }
++
++    private void search() {
++        int n = mine.length;
++        boolean[] best = new boolean[n];
++        double start = value(best);
++        double top = start;
++        if (n <= MAX_EXACT) {
++            for (int code = 1; code < 1 << n && System.nanoTime() < ends; code++) {
++                boolean[] sent = new boolean[n];
++                for (int i = 0; i < n; i++) {
++                    sent[i] = (code >> i & 1) == 1;
++                }
++                double value = value(sent);
++                if (value > top + 1e-6) {
++                    top = value;
++                    best = sent;
++                }
++            }
++        } else {
++            boolean[] all = new boolean[n];
++            Arrays.fill(all, true);
++            boolean[] free = new boolean[n];
++            for (int i = 0; i < n; i++) {
++                free[i] = true;
++                for (boolean[] wall : wallStops) {
++                    free[i] &= !wall[i];
++                }
++            }
++            for (boolean[] sent : Arrays.asList(all, free)) {
++                double value = value(sent);
++                if (value > top + 1e-6) {
++                    top = value;
++                    best = sent;
++                }
++            }
++            boolean better = true;
++            while (better && System.nanoTime() < ends) {
++                better = false;
++                for (int i = 0; i < n && System.nanoTime() < ends; i++) {
++                    boolean[] sent = best.clone();
++                    sent[i] = !sent[i];
++                    double value = value(sent);
++                    if (value > top + 1e-6) {
++                        top = value;
++                        best = sent;
++                        better = true;
++                    }
++                }
++            }
++        }
++        gain = top - start;
++        for (int i = 0; i < n; i++) {
++            if (best[i]) {
++                attackers.add(mine[i].permanent);
++            }
++        }
++    }
++
++    /** The best blocks for the defending side go into blocks: the attacker of each wall, or -1. */
++    private End bestBlocks(boolean[] sent, int[] blocks) {
++        Arrays.fill(blocks, -1);
++        End end = outcome(sent, blocks);
++        boolean pairs = mine.length * walls.length <= MAX_PAIRS;
++        boolean two = false; // one blocker at a time until nothing helps, then two at once
++        while (System.nanoTime() < ends) {
++            boolean better = false;
++            for (int w = 0; w < walls.length; w++) {
++                for (int a = -1; a < mine.length; a++) {
++                    if (a == blocks[w] || a >= 0 && !(sent[a] && wallStops[w][a])) {
++                        continue;
++                    }
++                    if (!two) {
++                        End next = change(sent, blocks, end, w, a, -1);
++                        better |= next != null;
++                        end = next == null ? end : next;
++                        continue;
++                    }
++                    for (int v = w + 1; a >= 0 && (pairs || mine[a].minBlockers > 1) && v < walls.length; v++) {
++                        End next = wallStops[v][a] && blocks[w] != a ? change(sent, blocks, end, w, a, v) : null;
++                        better |= next != null;
++                        end = next == null ? end : next;
++                    }
++                }
++            }
++            if (!better && two) {
++                break;
++            }
++            two = !better;
++        }
++        return end;
++    }
++
++    /** Lets wall w, and also wall v if there is one, block this attacker. Null and nothing changed: that is no better. */
++    private End change(boolean[] sent, int[] blocks, End best, int w, int attacker, int v) {
++        int before = blocks[w];
++        int other = v < 0 ? -1 : blocks[v];
++        blocks[w] = attacker;
++        if (v >= 0) {
++            blocks[v] = attacker;
++        }
++        End next = outcome(sent, blocks);
++        if (next != null && next.score > best.score + 1e-9) {
++            return next;
++        }
++        blocks[w] = before;
++        if (v >= 0) {
++            blocks[v] = other;
++        }
++        return null;
++    }
++
++    /** What an attack with these creatures is worth, against the best blocks. */
++    private double value(boolean[] sent) {
++        End end = bestBlocks(sent, new int[walls.length]);
++        double won = 0;
++        if (end.life <= 0) {
++            if (lastOpponent) {
++                return WIN - end.lost;
++            }
++            won = WIN / 2;
++        }
++        List<Fighter> back = new ArrayList<>();
++        List<boolean[]> stops = new ArrayList<>();
++        List<Fighter> guard = new ArrayList<>(Arrays.asList(home));
++        Collections.addAll(stops, homeStops);
++        for (int i = 0; i < mine.length; i++) {
++            if (!sent[i] || (mine[i].vigilance && !end.deadAttackers[i])) {
++                guard.add(mine[i]);
++                stops.add(mineStops[i]);
++            }
++        }
++        for (Fighter raider : raid) {
++            boolean dead = false;
++            for (int w = 0; w < walls.length; w++) {
++                dead |= end.deadWalls[w] && walls[w].permanent.getId().equals(raider.permanent.getId());
++            }
++            back.add(dead ? null : raider);
++        }
++        int left = life + end.gained;
++        // a block that only loses the blocker is made when life runs short
++        Fighter[] backTeam = back.toArray(new Fighter[0]);
++        Fighter[] guardTeam = guard.toArray(new Fighter[0]);
++        boolean[][] all = stops.toArray(new boolean[0][]);
++        int after = left - openDamage(backTeam, guardTeam, goodStops(guardTeam, backTeam, all));
++        if (after < LOW_LIFE) {
++            after = left - openDamage(backTeam, guardTeam, all);
++        }
++        double hurt = Math.max(0, lifeValue(foeLife) - lifeValue(Math.max(1, end.life)));
++        return won - Math.max(-WIN / 4, end.score) + lifeValue(after) - lifeValue(left) + ahead * hurt;
++    }
++
++    /** How the attack ends, scored for the defending player. Null: these blocks are not allowed. */
++    private End outcome(boolean[] sent, int[] blocks) {
++        End end = new End(mine.length, walls.length);
++        end.life = foeLife;
++        int foeGained = 0;
++        for (int a = 0; a < mine.length; a++) {
++            if (!sent[a]) {
++                continue;
++            }
++            Fighter attacker = mine[a];
++            List<Integer> on = new ArrayList<>(2);
++            for (int w = 0; w < blocks.length; w++) {
++                if (blocks[w] == a) {
++                    on.add(w);
++                }
++            }
++            if (on.isEmpty()) {
++                int damage = attacker.power * (attacker.doubleStrike ? 2 : 1);
++                end.life -= hitsPlayer(a) ? damage : 0;
++                end.gained += attacker.lifelink ? damage : 0;
++                continue;
++            }
++            if (on.size() < attacker.minBlockers) {
++                return null;
++            }
++            // the attacker kills what it can, the most valuable first
++            on.sort((x, y) -> Double.compare(walls[y].worth, walls[x].worth));
++            int[] hurt = new int[on.size()];
++            int taken = 0;
++            boolean poisoned = false;
++            boolean dead = false;
++            for (int step = 0; step < 2; step++) { // first strike, then the others
++                boolean first = step == 0;
++                boolean strikes = !dead && attacker.strikes(first);
++                boolean[] gone = new boolean[on.size()];
++                for (int i = 0; i < on.size(); i++) {
++                    gone[i] = end.deadWalls[on.get(i)];
++                }
++                int damage = strikes ? attacker.power : 0;
++                int spared = -1;
++                for (int i = 0; i < on.size() && damage > 0; i++) {
++                    Fighter wall = walls[on.get(i)];
++                    int need = attacker.deathtouch ? 1 : Math.max(1, wall.toughness - hurt[i]);
++                    if (gone[i]) {
++                        continue;
++                    }
++                    if (need > damage) {
++                        spared = spared < 0 ? i : spared;
++                        continue;
++                    }
++                    damage -= need;
++                    hurt[i] += need;
++                    end.deadWalls[on.get(i)] = !wall.indestructible;
++                }
++                if (spared >= 0) { // what kills nothing still hurts, and counts for a second strike
++                    hurt[spared] += damage;
++                    damage = 0;
++                }
++                if (strikes) {
++                    end.life -= attacker.trample && hitsPlayer(a) ? damage : 0;
++                    end.gained += attacker.lifelink ? attacker.power : 0;
++                }
++                if (!dead) {
++                    for (int i = 0; i < on.size(); i++) {
++                        Fighter wall = walls[on.get(i)];
++                        if (!gone[i] && wall.strikes(first)) {
++                            taken += wall.power;
++                            poisoned |= wall.deathtouch && wall.power > 0;
++                            foeGained += wall.lifelink ? wall.power : 0;
++                        }
++                    }
++                }
++                dead |= !attacker.indestructible && (taken >= attacker.toughness || poisoned);
++            }
++            end.deadAttackers[a] = dead;
++            if (dead) {
++                end.lost++;
++                end.score += attacker.worth;
++            }
++            for (int w : on) {
++                // of two that do the same the lesser one blocks: the other is not put at risk
++                end.score -= walls[w].worth * (end.deadWalls[w] ? 1 : 0.01);
++            }
++        }
++        end.life += foeGained;
++        end.score += lifeValue(end.life) - lifeValue(foeLife) - 0.3 * end.gained;
++        if (defending && end.life > 0) {
++            // what is left attacks again, into what is left here
++            Fighter[] team = mine.clone();
++            for (int a = 0; a < team.length; a++) {
++                team[a] = end.deadAttackers[a] ? null : team[a];
++            }
++            boolean[][] stops = new boolean[walls.length][];
++            for (int w = 0; w < walls.length; w++) {
++                stops[w] = end.deadWalls[w] ? new boolean[mine.length] : wallStops[w];
++            }
++            int open = openDamage(team, walls, stops);
++            end.score -= open >= end.life ? 20 : 3.0 * open / end.life;
++        }
++        return end;
++    }
++
++    private boolean hitsPlayer(int attacker) {
++        return atPlayer == null || atPlayer[attacker];
++    }
++
++    private static boolean[][] goodStops(Fighter[] guard, Fighter[] team, boolean[][] stops) {
++        boolean[][] res = new boolean[guard.length][team.length];
++        for (int g = 0; g < guard.length; g++) {
++            for (int a = 0; a < team.length; a++) {
++                res[g][a] = stops[g][a] && team[a] != null && (guard[g].toughness > team[a].power
++                        || guard[g].indestructible
++                        || (guard[g].power >= team[a].toughness || guard[g].deathtouch) && guard[g].worth <= team[a].worth);
++            }
++        }
++        return res;
++    }
++
++    /** Damage that gets through when everything attacks and each blocker stops the biggest attacker it can. */
++    private static int openDamage(Fighter[] team, Fighter[] guard, boolean[][] stops) {
++        Integer[] order = new Integer[team.length];
++        for (int i = 0; i < order.length; i++) {
++            order[i] = i;
++        }
++        Arrays.sort(order, (x, y) -> (team[y] == null ? 0 : team[y].power) - (team[x] == null ? 0 : team[x].power));
++        boolean[] used = new boolean[guard.length];
++        int open = 0;
++        for (int a : order) {
++            Fighter attacker = team[a];
++            if (attacker == null) {
++                continue;
++            }
++            List<Integer> on = new ArrayList<>(2);
++            for (int g = 0; g < guard.length && on.size() < Math.max(1, attacker.minBlockers); g++) {
++                if (!used[g] && stops[g][a]) {
++                    on.add(g);
++                }
++            }
++            if (on.size() < Math.max(1, attacker.minBlockers)) {
++                open += attacker.power * (attacker.doubleStrike ? 2 : 1);
++                continue;
++            }
++            int stopped = 0;
++            for (int g : on) {
++                used[g] = true;
++                stopped += guard[g].toughness;
++            }
++            open += attacker.trample ? Math.max(0, attacker.power - stopped) : 0;
++        }
++        return open;
++    }
++
++    /** What life is worth: the last points most. */
++    private static double lifeValue(int life) {
++        return life <= 0 ? -WIN : 0.3 * life - 20.0 / life;
++    }
++
++    private static Fighter[] fighters(List<Permanent> permanents, Game game) {
++        return permanents.stream().map(p -> new Fighter(p, game)).toArray(Fighter[]::new);
++    }
++
++    private static boolean[][] stops(Fighter[] blockers, Fighter[] team, Game game) {
++        boolean[][] res = new boolean[blockers.length][team.length];
++        for (int b = 0; b < blockers.length; b++) {
++            for (int a = 0; a < team.length; a++) {
++                res[b][a] = blockers[b].permanent.canBlock(team[a].permanent.getId(), game);
++            }
++        }
++        return res;
++    }
++
++    private static final class End {
++        double score;
++        int life;
++        int gained;
++        int lost;
++        final boolean[] deadAttackers;
++        final boolean[] deadWalls;
++
++        End(int attackers, int walls) {
++            deadAttackers = new boolean[attackers];
++            deadWalls = new boolean[walls];
++        }
++    }
++
++    private static final class Fighter {
++        final Permanent permanent;
++        final int power;
++        final int toughness;
++        final double worth;
++        final int minBlockers;
++        final boolean firstStrike;
++        final boolean doubleStrike;
++        final boolean deathtouch;
++        final boolean trample;
++        final boolean indestructible;
++        final boolean lifelink;
++        final boolean vigilance;
++
++        Fighter(Permanent permanent, Game game) {
++            this.permanent = permanent;
++            power = Math.max(0, permanent.getPower().getValue());
++            toughness = permanent.getToughness().getValue() - permanent.getDamage();
++            worth = (power + permanent.getToughness().getValue()) / 4.0 + permanent.getManaValue() / 2.0
++                    + (permanent instanceof PermanentToken ? 0.5 : 1);
++            minBlockers = permanent.getMinBlockedBy();
++            firstStrike = permanent.hasAbility(FirstStrikeAbility.getInstance(), game);
++            doubleStrike = permanent.hasAbility(DoubleStrikeAbility.getInstance(), game);
++            deathtouch = permanent.hasAbility(DeathtouchAbility.getInstance(), game);
++            trample = permanent.hasAbility(TrampleAbility.getInstance(), game);
++            indestructible = permanent.hasAbility(IndestructibleAbility.getInstance(), game);
++            lifelink = permanent.hasAbility(LifelinkAbility.getInstance(), game);
++            vigilance = permanent.hasAbility(VigilanceAbility.getInstance(), game);
++        }
++
++        boolean strikes(boolean first) {
++            return doubleStrike || firstStrike == first;
++        }
++    }
++}

@@ -1,0 +1,98 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
+index 9c96a61..45772aa 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
++++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/score/GameStateEvaluator2.java
+@@ -5,7 +5,9 @@ import mage.game.permanent.Permanent;
+ import mage.players.Player;
+ import org.apache.log4j.Logger;
+ 
++import java.util.List;
+ import java.util.UUID;
++import java.util.stream.Collectors;
+ import mage.abilities.Ability;
+ import mage.abilities.effects.Effect;
+ import mage.constants.Outcome;
+@@ -13,7 +15,7 @@ import mage.constants.Outcome;
+ /**
+  * @author nantuko
+  * <p>
+- * This evaluator is only good for two player games
++ * All opponents still in the game count together
+  */
+ public final class GameStateEvaluator2 {
+ 
+@@ -29,34 +31,34 @@ public final class GameStateEvaluator2 {
+     }
+ 
+     public static PlayerEvaluateScore evaluate(UUID playerId, Game game, boolean useCombatPermanentScore) {
+-        // TODO: add multi opponents support, so AI can take better actions
++        // upstream counted one opponent only, even one who had left: at a table of four the computer saw no use in
++        // a removal spell on anybody else
+         Player player = game.getPlayer(playerId);
+-        // must find all leaved opponents
+-        Player opponent = game.getPlayer(game.getOpponents(playerId, false).stream().findFirst().orElse(null));
+-        if (opponent == null) {
+-            return new PlayerEvaluateScore(playerId, WIN_GAME_SCORE);
+-        }
++        List<Player> opponents = game.getOpponents(playerId, true).stream().map(game::getPlayer).collect(Collectors.toList());
+ 
+         if (game.checkIfGameIsOver()) {
+             if (player.hasLost()
+-                    || opponent.hasWon()) {
++                    || game.getOpponents(playerId, false).stream().anyMatch(id -> game.getPlayer(id).hasWon())) {
+                 return new PlayerEvaluateScore(playerId, LOSE_GAME_SCORE);
+             }
+-            if (opponent.hasLost()
++            if (opponents.isEmpty()
+                     || player.hasWon()) {
+                 return new PlayerEvaluateScore(playerId, WIN_GAME_SCORE);
+             }
+         }
++        if (opponents.isEmpty()) {
++            return new PlayerEvaluateScore(playerId, WIN_GAME_SCORE);
++        }
+ 
+         int playerLifeScore = 0;
+         int opponentLifeScore = 0;
+         if (player.getLife() <= 0) { // we don't want a tie
+             playerLifeScore = ArtificialScoringSystem.LOSE_GAME_SCORE;
+-        } else if (opponent.getLife() <= 0) {
++        } else if (opponents.stream().allMatch(opponent -> opponent.getLife() <= 0)) {
+             playerLifeScore = ArtificialScoringSystem.WIN_GAME_SCORE;
+         } else {
+             playerLifeScore = ArtificialScoringSystem.getLifeScore(player.getLife());
+-            opponentLifeScore = ArtificialScoringSystem.getLifeScore(opponent.getLife()); // TODO: minus
++            opponentLifeScore = opponents.stream().mapToInt(opponent -> ArtificialScoringSystem.getLifeScore(opponent.getLife())).sum();
+         }
+ 
+         int playerPermanentsScore = 0;
+@@ -79,12 +81,14 @@ public final class GameStateEvaluator2 {
+                 logger.debug(sbPlayer);
+             }
+ 
+-            // add values of opponent
+-            for (Permanent permanent : game.getBattlefield().getAllActivePermanents(opponent.getId())) {
+-                int onePermScore = evaluatePermanent(permanent, game, useCombatPermanentScore);
+-                opponentPermanentsScore += onePermScore;
+-                if (logger.isDebugEnabled()) {
+-                    sbOpponent.append(permanent.getName()).append('[').append(onePermScore).append("] ");
++            // add values of opponents
++            for (Player opponent : opponents) {
++                for (Permanent permanent : game.getBattlefield().getAllActivePermanents(opponent.getId())) {
++                    int onePermScore = evaluatePermanent(permanent, game, useCombatPermanentScore);
++                    opponentPermanentsScore += onePermScore;
++                    if (logger.isDebugEnabled()) {
++                        sbOpponent.append(permanent.getName()).append('[').append(onePermScore).append("] ");
++                    }
+                 }
+             }
+             if (logger.isDebugEnabled()) {
+@@ -110,7 +114,7 @@ public final class GameStateEvaluator2 {
+         //   * known card by card evaluator;
+         //   * unknown card by max value (so AI will use reveal to make opponent's total score lower -- is it helps???)
+         int playerHandScore = player.getHand().size() * HAND_CARD_SCORE;
+-        int opponentHandScore = opponent.getHand().size() * HAND_CARD_SCORE;
++        int opponentHandScore = opponents.stream().mapToInt(opponent -> opponent.getHand().size()).sum() * HAND_CARD_SCORE;
+ 
+         int score = (playerLifeScore - opponentLifeScore)
+                 + (playerPermanentsScore - opponentPermanentsScore)
