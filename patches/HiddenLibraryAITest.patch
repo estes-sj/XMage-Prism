@@ -1,0 +1,74 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java
+new file mode 100644
+index 0000000..2ef1dac
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/HiddenLibraryAITest.java
+@@ -0,0 +1,68 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import mage.game.Game;
++import mage.player.ai.ComputerPlayer6;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++import java.lang.reflect.Method;
++import java.util.List;
++import java.util.UUID;
++
++/**
++ * Fork: the computer's search played on with the real libraries, so it knew the next cards before they were drawn.
++ */
++public class HiddenLibraryAITest extends CardTestPlayerBaseAI {
++
++    private boolean topIsKnown;
++
++    private void look() {
++        addCard(Zone.LIBRARY, playerA, "Mountain", 60);
++        runCode("look", 1, PhaseStep.UPKEEP, playerA, (info, player, game) -> {
++            List<UUID> before = playerA.getLibrary().getCardList();
++            try {
++                Method simulate = ComputerPlayer6.class.getDeclaredMethod("createSimulation", Game.class);
++                simulate.setAccessible(true);
++                int sameTop = 0;
++                for (int i = 0; i < 5; i++) {
++                    Game sim = (Game) simulate.invoke(playerA.getComputerPlayer(), game);
++                    List<UUID> seen = sim.getPlayer(playerA.getId()).getLibrary().getCardList();
++                    Assert.assertEquals("no card may be lost", before.size(), seen.size());
++                    Assert.assertTrue("the same cards", seen.containsAll(before));
++                    Assert.assertNotEquals("another order", before, seen);
++                    sameTop += before.get(0).equals(seen.get(0)) ? 1 : 0;
++                }
++                topIsKnown = sameTop == 5;
++            } catch (ReflectiveOperationException e) {
++                throw new IllegalStateException(e);
++            }
++            Assert.assertEquals("the real library stays as it is", before, playerA.getLibrary().getCardList());
++        });
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.DRAW);
++        execute();
++    }
++
++    @Test
++    public void test_NextCardsAreNotKnown() {
++        look();
++        Assert.assertFalse(topIsKnown);
++    }
++
++    @Test
++    public void test_TopCardIsKnownWhenRevealed() {
++        addCard(Zone.BATTLEFIELD, playerA, "Future Sight"); // play with the top card of your library revealed
++        look();
++        Assert.assertTrue(topIsKnown);
++    }
++
++    @Test
++    public void test_TopCardIsKnownToItsOwner() {
++        addCard(Zone.BATTLEFIELD, playerA, "Mystic Forge"); // you may look at the top card of your library any time
++        look();
++        Assert.assertTrue(topIsKnown);
++    }
++}

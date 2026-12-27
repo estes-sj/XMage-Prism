@@ -1,15 +1,16 @@
 diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java
 new file mode 100644
-index 0000000..a1772d4
+index 0000000..a82e9aa
 --- /dev/null
 +++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,100 @@
 +package org.mage.test.AI.basic;
 +
 +import mage.constants.PhaseStep;
 +import mage.constants.RangeOfInfluence;
 +import mage.constants.Zone;
 +import mage.counters.CounterType;
++import mage.game.permanent.Permanent;
 +import mage.player.ai.ComputerPlayer6;
 +import org.junit.Assert;
 +import org.junit.Test;
@@ -87,5 +88,19 @@ index 0000000..a1772d4
 +        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 4);
 +        play();
 +        Assert.assertEquals(4, tapped("Swamp"));
++    }
++
++    // the two others give the energy back: nothing changes, and it never ends
++    @Test
++    public void test_SameAbilityAgainForNothing() {
++        nodes = 5000;
++        addCard(Zone.BATTLEFIELD, playerA, "Aethergeode Miner"); // pay two energy: exile it, then return it
++        addCard(Zone.BATTLEFIELD, playerA, "Aetherstorm Roc", 2); // one energy whenever a creature enters
++        runCode("energy", 1, PhaseStep.UPKEEP, playerA, (info, player, game) ->
++                playerA.addCounters(CounterType.ENERGY.createInstance(2), playerA.getId(), null, game));
++        play();
++        Permanent miner = getPermanent("Aethergeode Miner", playerA);
++        int uses = miner.getZoneChangeCounter(currentGame) / 2;
++        Assert.assertTrue("Used for nothing " + uses + " times", uses <= 3);
 +    }
 +}

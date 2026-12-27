@@ -1,0 +1,72 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CutMoveAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CutMoveAITest.java
+new file mode 100644
+index 0000000..537cbb0
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CutMoveAITest.java
+@@ -0,0 +1,66 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++import java.util.Arrays;
++import java.util.List;
++
++/**
++ * Fork: a move whose look was cut short at the best score is no equal of the best move, and no coin decides between them.
++ */
++public class CutMoveAITest extends CardTestPlayerBaseAI {
++
++    @Override
++    public List<String> getFullSimulatedPlayers() {
++        return Arrays.asList("PlayerA", "PlayerB");
++    }
++
++    // both kill the other's creatures. A reply that comes to the same score cut the look at a move short, and a bolt for
++    // the player was then taken for as good as one for a creature
++    private void playBolts() {
++        addCard(Zone.BATTLEFIELD, playerA, "Balduvian Bears", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears", 2);
++        addCard(Zone.HAND, playerA, "Lightning Bolt", 2);
++        addCard(Zone.HAND, playerB, "Lightning Bolt", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Mountain", 2);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertLife(playerA, 20);
++        assertLife(playerB, 20);
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature1() {
++        playBolts();
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature2() {
++        playBolts();
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature3() {
++        playBolts();
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature4() {
++        playBolts();
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature5() {
++        playBolts();
++    }
++
++    @Test
++    public void test_BoltIsForTheCreature6() {
++        playBolts();
++    }
++}

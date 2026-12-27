@@ -1,0 +1,105 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
+new file mode 100644
+index 0000000..577387f
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/CombatPlanAITest.java
+@@ -0,0 +1,99 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: one creature that could kill an attacker kept every such attacker at home, and nobody thought of the attack back.
++ * Blocks looked at one pair at a time, whatever the life total.
++ */
++public class CombatPlanAITest extends CardTestPlayerBaseAI {
++
++    private void attack(int lifeAfter) {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        assertLife(playerB, lifeAfter); // the opponent does not block here
++    }
++
++    @Test
++    public void test_ArmyAttacksPastOneWall() {
++        addCard(Zone.BATTLEFIELD, playerA, "Balduvian Bears", 8); // 2/2
++        addCard(Zone.BATTLEFIELD, playerB, "Charging Badger");
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger"); // 5/6
++        setLife(playerB, 30);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        Assert.assertTrue("most of them attack", playerB.getLife() <= 30 - 12);
++    }
++
++    @Test
++    public void test_NoAttackIntoBetterCreature() {
++        addCard(Zone.BATTLEFIELD, playerA, "Balduvian Bears");
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger"); // 5/6
++        attack(20);
++    }
++
++    @Test
++    public void test_GoodCreatureAttacks() {
++        addCard(Zone.BATTLEFIELD, playerA, "Vastwood Gorger"); // 5/6
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears");
++        attack(15);
++    }
++
++    /** four life, and the attack back would be five */
++    @Test
++    public void test_StaysHomeWhenTheAttackBackKills() {
++        setLife(playerA, 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Vastwood Gorger"); // 5/6
++        addCard(Zone.BATTLEFIELD, playerB, "Hill Giant"); // 3/3
++        addCard(Zone.BATTLEFIELD, playerB, "Balduvian Bears");
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3
++        attack(20);
++    }
++
++    /** ground creatures do not stop it, and at 20 life the attack back is no danger */
++    @Test
++    public void test_FlyerAttacksOverTheGround() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wind Drake"); // 2/2 flying
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger", 1);
++        attack(18);
++    }
++
++    private void defend(int lifeAfter) {
++        attack(2, playerB, "Vastwood Gorger");
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++        assertLife(playerA, lifeAfter);
++    }
++
++    @Test
++    public void test_NoCreatureIsThrownAway() {
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger"); // 5/6
++        defend(15);
++        assertPermanentCount(playerA, "Wall of Wood", 1);
++    }
++
++    @Test
++    public void test_BlocksWhenItWouldDie() {
++        setLife(playerA, 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Wall of Wood"); // 0/3
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger"); // 5/6
++        defend(5);
++    }
++
++    @Test
++    public void test_TwoBlockersKillOneBigAttacker() {
++        addCard(Zone.BATTLEFIELD, playerA, "Hill Giant", 2); // 3/3
++        addCard(Zone.BATTLEFIELD, playerB, "Vastwood Gorger"); // 5/6
++        defend(20);
++        assertGraveyardCount(playerB, "Vastwood Gorger", 1);
++        assertGraveyardCount(playerA, "Hill Giant", 1);
++    }
++}

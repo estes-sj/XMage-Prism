@@ -1,0 +1,52 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/WorseMoveAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/WorseMoveAITest.java
+new file mode 100644
+index 0000000..47f98b6
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/WorseMoveAITest.java
+@@ -0,0 +1,46 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: the search gave a move that is worse than the best so far the score of the best, whenever a card had to be chosen
++ * further down. The coin toss between equal moves then played it: the computer killed its own creature every other time.
++ */
++public class WorseMoveAITest extends CardTestPlayerBaseAI {
++
++    private void playTerminate() {
++        addCard(Zone.HAND, playerA, "Terminate");
++        addCard(Zone.HAND, playerA, "Evolving Wilds"); // search your library: the choice further down
++        addCard(Zone.BATTLEFIELD, playerA, "Badlands", 2);
++        addCard(Zone.BATTLEFIELD, playerA, "Knight of the White Orchid"); // the only creature there is
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Knight of the White Orchid", 1);
++        assertHandCount(playerA, "Terminate", 1);
++    }
++
++    // a coin toss: four times, so that luck does not hide the fault
++    @Test
++    public void test_OwnCreatureIsNotKilled1() {
++        playTerminate();
++    }
++
++    @Test
++    public void test_OwnCreatureIsNotKilled2() {
++        playTerminate();
++    }
++
++    @Test
++    public void test_OwnCreatureIsNotKilled3() {
++        playTerminate();
++    }
++
++    @Test
++    public void test_OwnCreatureIsNotKilled4() {
++        playTerminate();
++    }
++}

@@ -1,8 +1,8 @@
 diff --git a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-index 26c5d584..d8721548 100644
+index 26c5d58..6fd2680 100644
 --- a/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
 +++ b/Mage.Server.Plugins/Mage.Player.AI.MAD/src/mage/player/ai/SimulatedPlayer2.java
-@@ -9,12 +9,16 @@ import mage.abilities.costs.mana.ManaCost;
+@@ -9,18 +9,23 @@ import mage.abilities.costs.mana.ManaCost;
  import mage.abilities.costs.mana.ManaCostsImpl;
  import mage.abilities.costs.mana.VariableManaCost;
  import mage.abilities.effects.Effect;
@@ -19,7 +19,14 @@ index 26c5d584..d8721548 100644
  import mage.players.Player;
  import mage.players.PlayerImpl;
  import mage.target.Target;
-@@ -33,6 +37,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+ import org.apache.log4j.Logger;
+ 
+ import java.util.*;
++import java.util.stream.Collectors;
+ 
+ /**
+  * AI: helper class to simulate games with computer bot (each player replaced by simulated)
+@@ -33,6 +38,10 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
  
      private static final boolean AI_SIMULATE_ALL_BAD_AND_GOOD_TARGETS = false; // TODO: enable and do performance test (it's increase calculations by x2, but is it useful?)
  
@@ -30,7 +37,7 @@ index 26c5d584..d8721548 100644
      private boolean isSimulatedPlayer;
      private Player originalPlayer; // copy of the original player, source of choices/results in tests
  
-@@ -71,6 +79,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -71,6 +80,9 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
      public List<Ability> simulatePriority(Game game) {
          Game sim = game.createSimulationForAI();
          List<Ability> allActions = simulateOptions(sim);
@@ -40,7 +47,7 @@ index 26c5d584..d8721548 100644
  
          if (logger.isTraceEnabled()) {
              for (Ability a : allActions) {
-@@ -98,6 +109,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -98,6 +110,35 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
@@ -76,7 +83,7 @@ index 26c5d584..d8721548 100644
      private List<Ability> simulateOptions(Game game) {
          List<Ability> allActions = new ArrayList<>();
          List<ActivatedAbility> playables = game.getPlayer(playerId).getPlayable(game, isSimulatedPlayer);
-@@ -106,9 +146,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -106,9 +147,13 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
                  continue;
              }
              List<Ability> options = game.getPlayer(playerId).getPlayableOptions(ability, game);
@@ -91,10 +98,29 @@ index 26c5d584..d8721548 100644
              } else {
                  allActions.addAll(options);
              }
-@@ -116,6 +160,37 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -116,6 +161,56 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          return allActions;
      }
  
++    /** "You may destroy target artifact" when only its own are there: the answer was always yes, and Duplicant exiled itself. */
++    static boolean hitsOnlyItself(Outcome outcome, Ability source, UUID playerId, Game game) {
++        if (outcome == null || outcome.isGood() || source == null) {
++            return false;
++        }
++        List<Permanent> targets = source.getTargets().stream()
++                // "a creature you control": the card wants its own, whatever its outcome says
++                .filter(target -> !target.getDescription().contains("you control"))
++                .flatMap(target -> target.getTargets().stream())
++                .map(game::getPermanent).filter(Objects::nonNull).collect(Collectors.toList());
++        return !targets.isEmpty() && targets.stream().allMatch(permanent -> permanent.isControlledBy(playerId));
++    }
++
++    @Override
++    public boolean chooseUse(Outcome outcome, String message, String secondMessage, String trueText, String falseText, Ability source, Game game) {
++        return !hitsOnlyItself(outcome, source, playerId, game)
++                && super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game);
++    }
++
 +    /** An aura or a boost for one creature, good for its controller or bad: held while only the wrong side has a target. */
 +    private static boolean isOnlyForOneSide(Ability ability) {
 +        // "creature an opponent controls": the card itself says whose, whatever its outcome says
@@ -129,7 +155,7 @@ index 26c5d584..d8721548 100644
      @Override
      protected void addVariableXOptions(List<Ability> options, Ability ability, int targetNum, Game game) {
          // calculate the mana that can be used for the x part
-@@ -347,7 +422,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
+@@ -347,7 +442,7 @@ public final class SimulatedPlayer2 extends ComputerPlayer {
          }
          sim.applyEffects();
          SimulationNode2 newNode = new SimulationNode2(parent, sim, depth, playerId);

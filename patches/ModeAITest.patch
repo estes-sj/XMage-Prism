@@ -1,0 +1,70 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ModeAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ModeAITest.java
+new file mode 100644
+index 0000000..32b4391
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ModeAITest.java
+@@ -0,0 +1,64 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a card with modes is played with the mode that helps its player, or not at all.
++ */
++public class ModeAITest extends CardTestPlayerBaseAI {
++
++    @Test
++    public void test_CruxOfFate() {
++        addCard(Zone.HAND, playerA, "Crux of Fate");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Shivan Dragon");
++        addCard(Zone.BATTLEFIELD, playerB, "Serra Angel", 3);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Shivan Dragon", 1);
++        assertPermanentCount(playerB, "Serra Angel", 0);
++    }
++
++    @Test
++    public void test_CruxOfFate_NothingToGain() {
++        addCard(Zone.HAND, playerA, "Crux of Fate");
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Shivan Dragon");
++        addCard(Zone.BATTLEFIELD, playerA, "Serra Angel", 3);
++        addCard(Zone.BATTLEFIELD, playerB, "Llanowar Elves", 3);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Shivan Dragon", 1);
++        assertPermanentCount(playerA, "Serra Angel", 3);
++    }
++
++    // the triggers of the cast resolve first: the search scored the board while the spell still waited below them
++    @Test
++    public void test_CleansingNova_BelowTriggers() {
++        addCard(Zone.HAND, playerA, "Cleansing Nova");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Aetherflux Reservoir", 6); // artifact, "whenever you cast a spell, you gain life"
++        addCard(Zone.BATTLEFIELD, playerB, "Serra Angel", 3);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Aetherflux Reservoir", 6);
++        assertPermanentCount(playerB, "Serra Angel", 0);
++    }
++
++    @Test
++    public void test_CleansingNova_NothingToGain() {
++        addCard(Zone.HAND, playerA, "Cleansing Nova");
++        addCard(Zone.BATTLEFIELD, playerA, "Plains", 5);
++        addCard(Zone.BATTLEFIELD, playerA, "Aetherflux Reservoir", 6);
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++        assertPermanentCount(playerA, "Aetherflux Reservoir", 6);
++    }
++}
