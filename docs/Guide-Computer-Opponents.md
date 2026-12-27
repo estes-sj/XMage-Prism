@@ -88,7 +88,7 @@ original client: 2). Monte Carlo has a lower limit of 4: the lobby offers it fro
 - **Mad:** the search depth is the skill, but never less than 4, so skills 1 to 4 differ only in think time. The think time is
   the skill in seconds for each decision. After three decisions that took the full time in one turn, the rest of that turn's
   get a fifth of it. With more searches at once than the server has threads for (5), each thinks shorter. Choosing blocks
-  takes 4 seconds at most.
+  takes 4 seconds at most. On a very busy server the first move may need up to 5 seconds more.
 - **Monte Carlo:** the skill only sets the think time, skill × 2 seconds. More time means more playouts and steadier choices.
 - The think times are upper limits. Mad usually finishes earlier on simple decisions, and Monte Carlo skips many small ones.
 
