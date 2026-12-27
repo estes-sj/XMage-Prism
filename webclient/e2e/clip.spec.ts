@@ -2,7 +2,8 @@ import { copyFileSync, readFileSync } from 'node:fs'
 import { expect, test } from './test'
 
 // the browser's question for the tab is answered by the flag, which the small headless shell has not. No server is needed
-test.use({ channel: 'chromium', launchOptions: { args: ['--auto-accept-this-tab-capture'] } })
+// (another engine would not even start with these, before the test can skip itself)
+if ((process.env.BROWSERS ?? 'chromium') === 'chromium') test.use({ channel: 'chromium', launchOptions: { args: ['--auto-accept-this-tab-capture'] } })
 
 test('a clip is ten seconds of the replay around the place it is at, saved as a video', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the flag is Chrome\'s')
