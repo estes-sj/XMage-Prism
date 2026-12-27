@@ -63,6 +63,7 @@ export const CHANGES: Version[] = [
       feature('On a phone, a held card stays open: scroll its text to the end, and tap to close it. Its power, toughness and counters now stand on top'),
       fix('On a phone, counters, the number of a pile and the hourglass no longer cover power and toughness or the name of a card'),
       fix('On the 3D table, an untapped land no longer hides under the tapped ones of its pile while you pay'),
+      fix('On a small screen with many tokens the cards of the flat board grow smaller, instead of pushing your lands out of view'),
     ],
   },
   {
