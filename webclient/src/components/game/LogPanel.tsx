@@ -74,7 +74,9 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
   // in a room the log keeps out of its way until it is opened there
   const fold = isRoom(useTableArena()) ? 'roomLogFolded' : 'logFolded'
   // only the side column folds: a phone opens the whole panel, or not at all
-  const folded = useSettings((s) => s.ui[fold]) && !!dock && !docked
+  const small = useSettings((s) => s.ui[fold]) && !!dock
+  // folded, it takes no windows: they float over the table instead of pushing the column open
+  const folded = small && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
   const color = useSeatColor()
@@ -241,7 +243,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
             {t === 'chat' && unread > 0 && <span className="count">{unread}</span>}
           </button>
         ))}
-        {dock && <span className="dock-tabs" ref={tabsPlace} />}
+        {dock && <span className="dock-tabs" ref={small ? undefined : tabsPlace} />}
         </div>
         {squeezed ? (
           <MenuButton className="icon-btn log-more" label="More" testId="log-more" face="⋯">
@@ -293,7 +295,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
           </>
         )}
       </header>
-      {dock && <div className="dock-body" ref={bodyPlace} hidden={!docked} tabIndex={0} />}
+      {dock && <div className="dock-body" ref={small ? undefined : bodyPlace} hidden={!docked} tabIndex={0} />}
       <div
         hidden={!!docked}
         className="log-lines"
