@@ -502,3 +502,25 @@ piece('sanctum-28', 'The Spell with No Last Page', 'she has been reading it alou
   A+2 : ~violins+~women / k2 bas low mid run / pad=low dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas low mid run / pad=low+organ with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.55 hold=4
   z+2 : - / far tick / pad=glass dyn=.5>.3 tempo=.85''', end='pedal:f#2 organ:f#3,c#4,f#4,a#4 men:f#3,c#4 women:a#4,c#5 glock:f#6', roll=.03)
+
+piece('sanctum-29', 'The Cauldron Has Opinions', 'she says a pinch of salt, it says two; she says it is only a pot, and after that nobody gets any sleep',
+  film=True, speed=.165, size=7, beat=7, key='G harm', hall=(1.9, .9), orn=.1, sway=.02, slow=1.5, air=2.,
+  A='g4 bb4 d5 g5:2 f#5:2 | eb5 d5 c5 d5:2 bb4:2 | c5 bb4 a4 c5:2 eb5:2 | d5:3 a4:4 | g4 bb4 d5 g5:2 a5:2 | bb5 a5 g5 f#5:2 d5:2 | eb5 c5 a4 d5:2 f#4:2 | g4:3 -:4',
+  B='bb4:3 d5:4 | c5:3 eb5:4 | a4:3 c5:4 | bb4:3 g4:4 | bb4:3 eb5:4 | d5:3 g5:4 | f#5:3 eb5:2 c5:2 | d5:7',
+  E='g4:7 | g4:7 | f#4:7 | d4:7 | eb4:7 | bb4:7 | a4:7 | a4:7',
+  i='G5 G5 Eb D', a='Gm Gm Cm D Gm Gm Cm/D Gm', b='Gm Cm D Gm Eb Gm D D', z='Gm Eb G5 G5',
+  hc='arp harpsi 55-79 r1 | 0:0 1:1 2:2 3:3 4:1 5:2 6:1 | 0:0 1:2 2:1 3:3 5:2 6:3', bub='arp marimba 48-67 r1 | 0:0 3:1 5:2 | 0:0 2:1 3:2 6:1', gl='arp glock 79-94 r4 | - | 3:2 5:3 | - | 1:4', bas='arp bspic 28-43 r1 | 0:0 3:0 5:1', low='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:1 6:0', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:1 5:2 6:1',
+  far='kit slit 0:.2 3:.14 5:.16 ; block 6:.1', k='kit frame 0:.8 3:.45 5:.5 ; sticks 1:.12 2:.15 4:.12 6:.15 ; slit 3:.2 | frame 0:.8 3:.45 6:.4 ; sticks 1:.12 2:.15 4:.12 5:.2 ; slit 5:.22',
+  k2='kit war 0:1 3:.65 5:.7 ; sub 0:.6 ; tenors 2:.4 4:.45 6:.55 ; clack 1:.25 3:.4 5:.4 | war 0:1 3:.65 5:.7 6:.5 ; sub 0:.6 ; tenors 1:.4 2:.45 4:.5 ; clack 3:.4 5:.4', f='kit war 0:1 3:.9 5:1 ; tenors 0:.5 1:.6 2:.7 3:.7 4:.8 5:.9 6:1 ; sub 0:.6',
+  form='''
+  i : - / far bub / dyn=.45>.55
+  A : bassoon-1 / far bub / dyn=.65>.75
+  A : clarinet / far bub hc / dyn=.75>.85
+  B : ~viola / k hc gl / bass=bass:0,3 dyn=.8>.95 fill=f
+  A : harpsi+vpizz / k bub / bass=bass:0,3 dyn=.9>1 fill=f rit=.3 hold=3
+  B : ~low_rec / gl far / pad=glass tempo=.72 dyn=.45>.6
+  A : bassoon-1+vpizz / far bas / dyn=.6>.85 swell=scrape
+  B : ~women+~viola / k2 bas low hc / pad=low with=E@~men-1 dyn=1.05>1.15 fill=f tempo=1.04
+  A : vspic+oboe+clarinet / k2 bas low mid hc / dyn=1.15>1.2 fill=f tempo=1.08
+  B+2 : ~women+~violins / k2 bas low mid hc / pad=low+organ with=E@~men-1+~cello-1 dyn=1.25>1.35 fill=f tempo=1.08 rit=.45 hold=4
+  z+2 : bassoon-1 / far bub / dyn=.5>.35 tempo=.8''', end='slit: marimba:a2,e3 harpsi:a3,c4,e4 glock:a5', roll=.04)

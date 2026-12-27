@@ -460,3 +460,23 @@ piece('sunken-28', 'Tide-Bells of the Lower City', 'nobody pulls the ropes any m
   A+2 : ~women+~violins / k2 sp low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.15>1.25 fill=f tempo=1.12
   B+2 : ~women+~violins / k2 sp low mid tide / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f tempo=1.12 rit=.55 hold=4
   z+2 : - / bl ch far / sea dyn=.5>.3 tempo=.85''', end='toll:a3 tamtam: ground:a1 monks:a3 maids:e5 concert:a2,e3,a3,c4,e4', roll=.13)
+
+piece('sunken-29', 'Ballet for Nine Jellyfish', 'the roof fell in long ago, so there is a skylight now, and every noon the company rehearses in the beam',
+  film=True, speed=.21, size=6, beat=2, key='Ab major', hall=(3., 1.), orn=0, sway=.06, slow=1.7, air=2.,
+  A='c5:4 eb5:2 | ab5:4 g5:2 | f5:4 c5:2 | eb5:6 | db5:4 f5:2 | eb5:4 c5:2 | bb4:2 c5:2 db5:2 | c5:6 | c5:4 eb5:2 | ab5:4 bb5:2 | c6:4 ab5:2 | g5:6 | f5:4 db5:2 | eb5:4 c5:2 | bb4:2 db5:2 g4:2 | ab4:6',
+  B='f5:6 | e5:4 g5:2 | ab5:6 | eb5:6 | db5:4 f5:2 | c5:4 eb5:2 | bb4:4 d5:2 | eb5:6 | f5:6 | g5:4 bb5:2 | ab5:6 | c5:6 | db5:4 eb5:2 | f5:4 ab5:2 | g5:4 f5:2 | eb5:6',
+  E='ab4:6 | c5:6 | ab4:6 | g4:6 | ab4:6 | ab4:6 | g4:6 | ab4:6 | ab4:6 | eb4:6 | ab4:6 | bb4:6 | ab4:6 | ab4:6 | g4:6 | eb4:6',
+  F='ab4:6 | g4:6 | ab4:6 | c5:6 | ab4:6 | ab4:6 | f4:6 | g4:6 | ab4:6 | bb4:6 | c5:6 | ab4:6 | f4:6 | ab4:6 | bb4:6 | g4:6',
+  i='Ab Fm Db Eb', a='Ab Ab Fm Eb Db Ab Eb Ab Ab Ab Ab Eb Db Ab Eb Ab', b='Fm C Fm Ab Db Ab Bb Eb Fm Eb Fm Ab Bbm Db Eb Eb', z='Ab Db Ab Ab',
+  oom='arp bass 31-48 r5 | 0:0', pah='stab vpizz:62-75 apizz:55-66 | 2:.65 4:.55', bub='arp kalimba 67-88 r3 | 1:3 | 4:2 5:4 | 2:1 | 0:4 3:2', vib='arp vibes 60-80 r5 | 0:0 2:2 4:3 | 1:1 3:3', hp='arp concert 44-80 r5 | 0:0 1:1 2:2 3:4 4:5 5:6 | 0:6 1:5 2:4 3:3 4:2 5:1', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:2 5:1',
+  far='kit triangle 0:.08 | -', k='kit tap 0:.35 2:.2 4:.18 ; triangle 0:.08 | tap 0:.35 2:.2 4:.18 5:.15', k2='kit frame 0:.8 2:.35 4:.35 ; sub 0:.5 ; tamb 2:.18 4:.16 ; tap 1:.15 3:.2 5:.2 | frame 0:.8 2:.35 4:.35 5:.3 ; sub 0:.5 ; tamb 2:.18 4:.16', f='kit frame 0:.8 2:.6 4:.8 ; mallet 1:.4 2:.5 3:.6 4:.7 5:.8',
+  form='''
+  i : - / bub hp / sea dyn=.45>.55
+  A : ~clarinet / oom pah bub / dyn=.65>.8
+  B : ~viola / oom pah vib k / dyn=.8>.9 fill=f
+  A : ~violins-1 / oom pah hp k / pad=soft dyn=.9>1.05 fill=f rit=.3 hold=3
+  A : glock / bub vib / sea pad=glass tempo=.8 dyn=.45>.6
+  B : ~cello-1 / oom hp k / pad=soft with=F@~maids dyn=.8>1 fill=f
+  A : ~violins+~oboe / oom pah hp k2 mid / pad=low with=E@~women dyn=1.1>1.2 fill=f tempo=1.06
+  B : ~violins / oom pah hp k2 mid / pad=low+choir with=F@~women+~cello-1 dyn=1.2>1.3 fill=f tempo=1.06 rit=.45 hold=4
+  A : ~clarinet / oom bub / sea dyn=.6>.4 tempo=.9 rit=.4''', end='concert:ab2,eb3,ab3,c4,eb4 vibes:ab5 maids:eb5', roll=.14)

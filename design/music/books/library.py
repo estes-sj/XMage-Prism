@@ -505,3 +505,27 @@ piece('library-28', 'The Shelf of Books Nobody Has Written Yet', 'take one down 
   C : ~violins+~cello-1 / pn st cs k2 / bass=bass:0,4 with=F@~men-1 pad=low dyn=1.1>1.2 fill=f
   B+2 : ~women+~violins / pn st cs k2 hp / bass=bass:0,4 with=E@~men-1+~cello-1 pad=low dyn=1.2>1.35 fill=f rit=.5 hold=3
   A+2 : piano / pl gl / pad=hum tempo=.75 dyn=.5>.35''', end='piano:e1,b1,e2,g#2 cello:e2 maids:b4 glock:e6', roll=.12)
+
+piece('library-29', 'The Mice Hold Their Reading Circle', 'every night at two, behind the atlases; they have reached chapter nine, and there is a great deal of squeaking about the cat',
+  film=True, speed=.145, size=8, beat=2, key='G major', lilt=(0, .05), hall=(1.7, .85), orn=.1, sway=.02, slow=1.4, air=2.,
+  A='g4 b4 d5 b4 e5:2 d5:2 | c5 b4 a4 b4 g4:2 -:2 | a4 c5 e5 c5 f#5:2 e5:2 | d5 c5 b4 a4 b4:2 -:2 | g4 b4 d5 b4 g5:2 e5:2 | d5 b4 c5 a4 b4:2 g4:2 | e5 d5 c5 b4 a4 b4 c5 a4 | g4:2 b4:2 g4:2 -:2',
+  B='e5:2 -:2 e5 f#5 g5 e5 | b4:2 -:2 b4 c5 d5 b4 | c5 d5 e5 c5 a4 b4 c5 a4 | b4 a4 g4 a4 b4:4 | e5:2 -:2 e5 f#5 g5 e5 | d5:2 -:2 d5 e5 d5 b4 | a4 b4 c5 e5 d5 c5 b4 a4 | f#4:2 a4:2 d5:4',
+  C='d5:6 b4:2 | g4:4 a4:4 | b4:6 c5:2 | d5:8 | e5:6 d5:2 | c5:4 e5:4 | d5:4 c5:2 b4:2 | a4:8',
+  E='b4:8 | e4:8 | g4:8 | f#4:8 | g4:8 | a4:8 | g4:8 | f#4:8',
+  i='G5 G5 C D', a='G C/G Am D/G G G C/D G', b='Em G Am Em Em G Am D', c='G Em G D C Am G/C D', z='G C G5 G5',
+  oom='arp pizz 36-52 r2 | 0:0 4:1', pah='stab vpizz:62-74 apizz:55-66 | 2:.7 6:.65', mar='arp marimba 55-76 r1 | 0:0 1:1 3:2 4:3 6:2 | 0:0 2:1 3:3 5:2 6:1', cs='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', asp='arp aspic 57-74 r1 | 0:0 1:2 2:1 3:3 4:2 5:1 6:3 7:2', bas='arp bspic 28-43 r1 | 0:0 4:1 6:0', gl='arp glock 79-96 r4 | - | 3:2 6:3 | - | 7:1',
+  tock='kit block 0:.16 4:.12 ; sticks 2:.12 6:.12', k='kit frame 0:.7 4:.45 ; sticks 1:.12 2:.25 3:.12 5:.12 6:.28 7:.15 ; block 7:.15 | frame 0:.7 3:.3 4:.45 ; sticks 1:.12 2:.25 5:.12 6:.28 ; block 7:.2',
+  k2='kit war 0:.95 4:.65 ; tenors 3:.35 7:.45 ; clap 2:.35 6:.4 ; tamb 0:.2 2:.3 4:.2 6:.3 | war 0:.95 3:.4 4:.65 ; tenors 5:.4 6:.4 7:.5 ; clap 2:.35 6:.4 ; tamb 0:.2 2:.3 4:.2 6:.3', f='kit war 0:1 4:.85 6:.95 ; tenors 0:.4 1:.45 2:.5 3:.6 4:.7 5:.8 6:.9 7:1 ; tamb 0:.3 4:.35 6:.4',
+  form='''
+  i : - / tock / dyn=.5>.6
+  A : vpizz / tock oom / dyn=.65>.75
+  A : clarinet / tock oom pah / dyn=.75>.85
+  B : bassoon-1+vpizz / k oom / dyn=.8>.9 fill=f
+  A : recorder+clarinet / k oom pah mar / dyn=.9>1 fill=f
+  C : ~cello-1 / mar gl / pad=soft tempo=.75 dyn=.7>.85 rit=.35 hold=5
+  B : xylo+vpizz / tock / dyn=.45>.65 tempo=.9
+  B : vspic+oboe / k bas cs / dyn=.95>1.1 fill=f tempo=1.05
+  C : ~violins / k2 bas cs mar / pad=low with=E@~viola-1 dyn=1.05>1.15 fill=f tempo=1.05
+  A : vspic+recorder+clarinet / k2 bas cs asp pah / with=C@~cello-1 dyn=1.15>1.2 fill=f tempo=1.1 hold=4
+  A+2 : vspic+recorder+xylo / k2 bas cs asp pah / pad=low with=C@~women+~men-1 dyn=1.2>1.35 fill=f tempo=1.18
+  z+2 : - / tock gl / dyn=.45>.3 tempo=.8''', end='pizz:a2,e3 vpizz:a4,c#5 glock:a6 block:', roll=.01)

@@ -509,3 +509,28 @@ piece('lavahall-28', 'The Mountain Clears Its Throat', 'first the dust, then the
   A : ~men-1+~cello-1+~violins / k2 bas boil gal / pad=low dyn=1.15>1.25 fill=f
   B+2 : ~women+~violins / k2 bas boil gal bone / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
   z+2 : - / far / drone=ground:e1 dyn=.6>.35 swell=dread''', end='war: sub: tamtam: ground:e1 men:e3,b3 women:e4,b4 cello:e2,b2', roll=.02)
+
+piece('lavahall-29', 'Conga Line of the Fire Newts', 'they come out when the smiths go home, tail in teeth, forty at a time, and the last one always wears the oven glove',
+  film=True, speed=.16, size=8, beat=2, key='E phrygian', lilt=(0, .05), hall=(1.7, .85), orn=.1, sway=.01, slow=1.4, air=2.5,
+  A='e4:2 g4 a4 -:1 b4 a4 g4 | b4:2 a4 g4 -:1 f4 e4:2 | e4:2 g4 a4 -:1 b4 d5 b4 | c5 b4 a4 g4 b4:4 | e5:2 d5 b4 -:1 d5 b4 a4 | c5:2 b4 a4 -:1 g4 f4:2 | a4 g4 f4 a4 g4 f4 d4 f4 | e4:4 -:4',
+  B='b4:3 c5:3 b4:2 | a4:3 g4:3 a4:2 | g4:3 a4:3 c5:2 | b4:8 | e5:3 f5:3 e5:2 | d5:3 c5:3 b4:2 | a4:3 c5:3 a4:2 | b4:8',
+  E='g4:8 | f4:8 | e4:8 | g4:8 | c5:8 | g4:8 | f4:8 | e4:8',
+  i='E5 E5 F E5', a='Em Em/F Em Am/Em Em Am/F Dm Em', b='Em F C Em Am G Dm Em', z='Em F E5 E5',
+  mar='arp marimba 52-74 r1 | 0:0 2:2 3:3 5:1 6:3 | 0:0 1:1 3:2 4:3 6:1 7:2', bala='arp balafon 57-76 r1 | 1:2 2:1 4:3 7:2 | 2:3 3:2 5:1', bas='arp bass 28-45 r2 | 0:0 3:0 6:1 | 0:0 3:1 6:0 7:0', sp='arp bspic 28-43 r1 | 0:0 3:0 6:1', cs='arp cspic 40-59 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', asp='arp aspic 55-72 r1 | 0:0 1:2 2:1 3:3 4:2 5:1 6:3 7:2',
+  one='kit slit 0:.25 3:.2 6:.25 ; shake 0:.12 2:.1 4:.12 6:.1', k='kit conga 0:.3 2:.35 3:.25 6:.5 7:.45 ; frame 0:.7 3:.4 ; slit 0:.25 3:.25 6:.25 ; shake 0:.15 1:.08 2:.12 3:.08 4:.15 5:.08 6:.12 7:.08 | conga 1:.25 2:.4 4:.3 6:.5 7:.5 ; frame 0:.7 6:.4 ; slit 2:.25 4:.25 ; shake 0:.15 1:.08 2:.12 3:.08 4:.15 5:.08 6:.12 7:.08',
+  k2='kit war 0:1 3:.6 6:.65 ; conga 1:.3 2:.45 4:.35 6:.5 7:.5 ; clap 2:.35 6:.4 ; slit 0:.3 3:.3 6:.3 ; shake 0:.2 2:.15 4:.2 6:.15 | war 0:1 3:.6 ; tenors 5:.4 6:.5 7:.6 ; conga 1:.3 2:.45 4:.4 ; clap 2:.35 6:.4 ; slit 2:.3 4:.3 ; shake 0:.2 2:.15 4:.2 6:.15',
+  solo='kit conga 0:.5 1:.3 2:.5 3:.4 5:.35 6:.6 7:.6 ; slit 0:.3 3:.3 6:.3 | conga 0:.4 1:.4 3:.5 4:.35 6:.6 7:.6 ; frame 0:.7 3:.5 ; slit 2:.3 4:.3 | tenors 0:.6 3:.6 6:.6 ; conga 1:.4 2:.5 4:.5 5:.4 7:.6 ; anvil 0:.2 | war 0:1 3:.8 6:1 ; tenors 1:.5 2:.6 4:.7 5:.7 7:.9 ; clap 0:.5 3:.5 6:.6',
+  f='kit war 0:1 3:.9 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.7 5:.8 6:.9 7:1 ; clap 0:.4 3:.5 6:.6',
+  form='''
+  i : - / one / dyn=.5>.65
+  i : - / one mar bas / dyn=.65>.75
+  A : bassoon-1 / one mar bas / dyn=.75>.85
+  A : clarinet-1+bassoon-1 / k mar bas / dyn=.85>.95 fill=f
+  B : ~cello / k bala bas / dyn=.9>1 fill=f
+  A : cspic+xylo / k mar bas bala / dyn=.95>1.05 fill=f
+  B : ~men-1 / k2 mar bas / pad=low with=E@~viola dyn=1.05>1.15 fill=f rit=.25 hold=2
+  i : - / solo / dyn=.7>1.1
+  A : shout+vspic / k2 sp cs mar / dyn=1.05>1.15 fill=f tempo=1.04
+  B : ~women+~violins / k2 sp cs mar / pad=low with=E@~men-1 dyn=1.15>1.25 fill=f tempo=1.04
+  A+2 : ~violins+shout+xylo / k2 sp cs asp mar / pad=low with=E@~men-1 dyn=1.2>1.35 fill=f tempo=1.08
+  z+2 : - / one bas / dyn=.55>.3''', end='war: clap: slit: marimba:f#2,c#3 bspic:f#1 men:f#3,c#4', roll=.01)

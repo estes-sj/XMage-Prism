@@ -547,3 +547,25 @@ piece('colosseum-27', 'Net, Trident, and the Long Look between Them', 'they circ
   A : ~violins+~men-1 / k2 bas en mid / pad=low dyn=1.15>1.2 fill=f hold=4
   B+2 : ~women+~violins / k2 bas en mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f rit=.45
   z+2 : - / far / drone=ground:e2 pad=hum dyn=.55>.3 tempo=.8''', end='war: sub: ground:e2 men:e3,b3 women:b4,e5 cello:e2', roll=.02)
+
+piece('colosseum-28', 'Figs, Cushions, and Bets on the Bear', 'an hour before the gates open the stairs belong to the hawkers, and the whole upper ring is dancing on the seats',
+  film=True, speed=.15, size=12, beat=3, key='A harm', lilt=(0, .05, .02), hall=(1.7, .85), orn=.15, sway=.015, slow=1.4, air=2.5,
+  A='e5 f5 e5 d5 c5 b4 a4:3 c5:3 | b4 c5 b4 a4 g#4 a4 b4:3 e4:3 | e5 f5 e5 d5 c5 b4 a4:3 d5:3 | c5 b4 a4 g#4 a4 b4 a4:6 | a5:3 g5:2 f5 e5:3 d5:3 | f5:3 e5:2 d5 c5:3 b4:3 | d5 e5 d5 c5 b4 a4 g#4 a4 b4 e5:3 | a4:3 c5:3 a4:6',
+  B='c5:2 e5 g5:2 e5 f5:2 e5 d5:3 | b4:2 d5 f5:2 d5 e5:2 d5 c5:3 | a4:2 c5 f5:2 c5 d5:2 e5 f5:3 | e5:3 g#5:3 b4:6 | c5:2 e5 g5:2 e5 f5:2 e5 d5:3 | b4:2 d5 f5:2 d5 e5:2 d5 c5:3 | d5 e5 f5 d5 b4 d5 c5 b4 a4 g#4:3 | a4:3 e5:3 a4:6',
+  C='a4:9 b4:3 | c5:6 b4:6 | a4:9 d5:3 | c5:6 e5:6 | f5:9 e5:3 | d5:6 c5:6 | b4:6 g#4:6 | a4:12',
+  E='e4:12 | e4:12 | f4:12 | e4:6 g#4:6 | a4:12 | f4:6 a4:6 | f4:6 e4:6 | e4:12',
+  i='A5 A5 E A5', a='Am E Am/Dm E/Am Am Dm/C Bdim/E Am', b='C/Dm G/C F/Dm E C/Dm G/C Bdim/E Am', c='Am Am/E Dm Am/E F Dm/Am E Am', z='Am E A5 A5',
+  ou='arp lute 50-70 r2 | 0:0 2:1 3:2 5:1 6:0 8:2 9:3 11:1 | 0:0 2:1 3:2 6:0 8:1 9:3', bas='arp bass 31-48 r3 | 0:0 6:1 | 0:0 5:0 6:1 9:0', sp='arp bspic 28-43 r1 | 0:0 3:0 6:1 9:0 | 0:0 3:0 6:1 9:0 11:1', cs='arp cspic 43-60 r1 | 0:0 2:0 3:1 5:0 6:2 8:0 9:1 11:0', asp='arp aspic 57-74 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:0 7:1 8:2 9:3 10:2 11:1',
+  one='kit clap 3:.3 9:.35 ; tap 0:.35 6:.3', k='kit frame 0:.9 5:.35 6:.7 11:.35 ; clap 3:.4 9:.45 ; tamb 0:.25 2:.15 3:.3 5:.15 6:.25 8:.15 9:.3 11:.15 | frame 0:.9 3:.4 6:.7 8:.35 ; clap 3:.4 9:.45 ; tamb 0:.25 2:.15 3:.3 5:.15 6:.25 8:.15 9:.3 10:.15 11:.2',
+  k2='kit war 0:1 5:.45 6:.8 ; tenors 2:.4 8:.45 11:.55 ; clap 3:.55 9:.6 ; tamb 0:.3 2:.15 3:.35 5:.15 6:.3 8:.15 9:.35 11:.2 | war 0:1 3:.5 6:.8 9:.5 ; tenors 5:.45 8:.5 10:.5 11:.6 ; clap 3:.55 9:.6 ; tamb 0:.3 2:.15 3:.35 5:.15 6:.3 8:.15 9:.35 11:.2', f='kit war 0:1 3:.8 6:.95 9:1 ; tenors 0:.5 2:.5 3:.6 5:.6 6:.75 7:.7 8:.8 9:.9 10:.9 11:1 ; clap 3:.5 6:.5 9:.7',
+  form='''
+  i : - / one / dyn=.5>.65
+  A : lead / ou one / dyn=.7>.8
+  A : fiddle+lead / ou k bas / dyn=.85>.95 fill=f
+  B : tin / ou k bas / dyn=.9>1 fill=f
+  C : ~men-1 / ou k2 bas / with=E@~cello dyn=1>1.1 fill=f
+  A : ~low_rec / ou / drone=ground:a1 tempo=.62 dyn=.45>.6 rit=.3 hold=4
+  B : fiddle / one bas / dyn=.7>.85 tempo=.95
+  A : fiddle+tin / k2 sp cs ou / dyn=1.05>1.15 fill=f tempo=1.06
+  A+2 : fiddle+tin+vspic / k2 sp cs asp ou / with=C@~men-1+~women pad=low dyn=1.2>1.35 fill=f tempo=1.14
+  z+2 : - / one ou / dyn=.5>.3''', end='war: clap: lute:b2,f#3,b3,d4,f#4 fiddle:b4 men:b2,f#3 women:d5', roll=.02)
