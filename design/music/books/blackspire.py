@@ -454,3 +454,29 @@ piece('blackspire-26', 'Seven Gates, and All of Them Open', 'something in the to
   i : - / eng far / pad=trem+choir dyn=.5>1.05 swell=thunder
   A : ~men-1+~cello-1+~bone-1 / eng bas vi k2 hits / bass=tuba pad=low with=E@~violins+~women dyn=1.1>1.35 fill=f rit=.5
   z : - / far cl / drone=ground:c2 dyn=.6>.35 tempo=.7''', end='tamtam: war: sub: tuba:c2 bone:g2,c3 cello:c2 ground:c2 men:c3,g3 women:c4,g4 toll:c5', roll=.03)
+
+piece('blackspire-27', 'Something Climbs the Outside Wall', 'hand over hand and in time; the guards sing louder, so as not to hear it is singing with them',
+  film=True, speed=.118, size=16, beat=4, key='E phrygian', hall=(2.8, .8), orn=0, sway=.01, slow=1.4, air=3.,
+  A='e4:8 f4:4 e4:4 | g4:12 d4:4 | e4:8 d4:8 | e4:16 | a4:8 g4:4 a4:4 | b4:12 a4:4 | g4:8 f4:8 | e4:16',
+  B='e5:2 b4:2 e5 f5 g5:2 f5:2 e5:2 d5:2 b4:2 | c5:2 g4:2 c5 d5 e5:2 d5:2 c5:2 b4:2 g4:2 | a4:2 c5:2 e5:4 d5 c5 b4:2 a4:4 | b4:6 a4:2 g4:4 b4:4 | c5:2 e5:2 a5:4 g5 f5 e5:2 c5:4 | f5:4 a5:4 g5:2 f5:2 c5:4 | d5:4 f5:4 e5:4 d5:4 | e5:12 -:4',
+  C='b4:12 c5:4 | b4:16 | a4:12 b4:4 | g4:16 | c5:8 b4:8 | a4:8 c5:8 | b4:16 | b4:16',
+  E='b4:16 | b4:16 | c5:8 b4:8 | b4:16 | c5:16 | e5:16 | e5:8 c5:8 | b4:16',
+  H='g4:16 | e4:16 | e4:16 | g4:16 | e4:16 | f4:16 | f4:16 | g4:16',
+  i='E5 E5 F E5', a='Em Em C/G Em Am Em C/F Em', b='Em C Am Em Am F Dm Em', c='Em Em Am Em C/Em Am E E', z='Em F E5 E5',
+  eng='arp cspic 40-59 r1 | 0:0 2:0 3:1 4:0 6:0 7:2 8:0 10:0 11:1 12:0 14:2 15:1 | 0:0 2:0 3:1 4:0 6:2 7:1 8:0 10:0 11:2 12:3 14:2 15:1', bas='arp bspic 28-45 r1 | 0:0 3:0 6:0 8:0 11:0 14:1', vi='arp vspic 59-79 r1 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:2 8:0 9:1 10:2 11:1 12:4 13:3 14:2 15:1', gl='arp bowed 64-84 r9 | 0:2 | 8:1', bl='arp toll 64-76 r9 | 0:0 | - | - | -',
+  far='kit war 0:.45 3:.3 ; clack 8:.2 | clack 6:.2 14:.25', k='kit war 0:1 6:.5 8:.7 ; clack 4:.4 12:.5 ; tenors 14:.35 15:.4 | war 0:1 3:.5 8:.7 11:.5 ; clack 4:.4 12:.5 14:.3',
+  k2='kit war 0:1 3:.6 6:.6 8:.9 14:.6 ; sub 0:.6 ; tenors 2:.35 4:.55 7:.4 10:.4 12:.6 15:.5 ; clack 4:.5 12:.6 ; anvil 12:.25 | war 0:1 3:.6 8:.9 11:.7 ; sub 0:.6 ; tenors 2:.35 4:.55 6:.4 12:.6 13:.5 14:.6 15:.7 ; clack 4:.5 12:.6 ; anvil 4:.2 12:.25',
+  f='kit war 0:1 4:.8 8:1 12:1 ; tenors 0:.5 2:.5 4:.6 6:.6 8:.7 9:.6 10:.8 11:.7 12:.9 13:.8 14:1 15:1',
+  form='''
+  i : - / gl far / drone=ground:e2 dyn=.4>.55 swell=dread
+  i : - / bas far / drone=ground:e2 dyn=.55>.8 fill=f
+  A : ~monks-1 / bas k / dyn=.75>.85
+  A : ~men-1 / bas eng k / with=H@~cello-1 dyn=.85>1 fill=f
+  B : vspic+aspic-1 / bas eng k / pad=low dyn=.95>1.05
+  B : ~violins+aspic-1 / bas eng k2 / bass=bass:0,8 with=H@~viola-1 pad=low dyn=1.05>1.15 fill=f rit=.35 hold=8
+  C : ~maids / bl gl / pad=hum tempo=.6 dyn=.45>.6
+  C : ~maids+~cello-1 / bl far / pad=dark tempo=.66 dyn=.6>.8 swell=thunder rit=.25
+  A : ~men-1+~cello-1 / bas eng k2 / with=E@~women dyn=1>1.15 fill=f
+  B : ~violins+vspic / bas eng vi k2 / bass=bass:0,8 with=H@~men-1 pad=low dyn=1.15>1.25 fill=f
+  A+2 : ~men-1+~cello-1 / bas eng vi k2 / bass=bspic:0,8 pad=low with=E@~women+~violins dyn=1.25>1.4 fill=f rit=.5
+  z+2 : - / far gl / drone=ground:f#2 dyn=.55>.3''', end='tamtam: war: sub: ground:f#1 men:f#3,c#4 women:a4,c#5 cello:f#2', roll=.02)

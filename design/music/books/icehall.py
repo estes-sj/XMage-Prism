@@ -485,3 +485,24 @@ piece('icehall-27', 'The Hunt Crosses the Ice before Dawn', 'forty riders, no la
   B : ~women+~men-1 / k2 run gal / bass=bass:0,3 pad=low dyn=1.15>1.25 fill=f
   A+2 : ~women+~violins / k2 run gal / bass=bass:0,3 with=E@~men-1 pad=low dyn=1.2>1.35 fill=f rit=.4 hold=2
   z+2 : - / far ice / wind pad=hum tempo=.75 dyn=.5>.3''', end='war: sub: ground:f#2 monks:f#3,c#4 bowed:f#4,c#5', roll=.05)
+
+piece('icehall-28', 'A Waltz on Black Ice', 'you can see straight down through it, and what is dancing on the other side keeps better time',
+  film=True, speed=.2, size=6, beat=2, key='B minor', hall=(3., .95), orn=0, sway=.05, slow=1.7, air=2.,
+  A='f#4:4 b4:2 | d5:4 c#5:2 | b4:2 c#5:2 d5:2 | f#5:6 | e5:4 d5:2 | c#5:4 a4:2 | b4:2 a4:2 g4:2 | f#4:6 | f#4:4 b4:2 | d5:4 e5:2 | f#5:2 e5:2 d5:2 | g5:6 | f#5:4 d5:2 | e5:4 c#5:2 | a4:2 c#5:2 e5:2 | b4:6',
+  B='g5:4 f#5:2 | e5:4 b4:2 | f#5:4 e5:2 | d5:6 | e5:2 d5:2 c#5:2 | d5:4 b4:2 | a4:2 b4:2 c#5:2 | b4:6 | g5:4 a5:2 | b5:4 g5:2 | f#5:4 d5:2 | a5:6 | g5:2 f#5:2 e5:2 | f#5:4 b4:2 | c#5:2 d5:2 e5:2 | f#5:6',
+  E='b4:6 | b4:6 | a4:6 | f#4:6 | e4:6 | g4:6 | f#4:6 | f#4:6 | b4:6 | d5:6 | a4:6 | d5:6 | b4:6 | b4:6 | a4:6 | c#5:6',
+  i='Bm G Bm F#m', a='Bm Bm G D Em A G F#m Bm Bm D G D A A Bm', b='G Em D Bm A G F#m Bm G G D D Em Bm A F#m', z='Bm G Bm B5',
+  oom='arp bass 31-48 r5 | 0:0', pah='stab vpizz:62-74 apizz:55-66 | 2:.7 4:.6', ce='arp glock 78-93 r5 | 0:2 | 2:3 4:1 | - | 1:4 3:2', gl='arp bowed 64-81 r6 | 0:2 | 0:3 | 0:1 | 0:4', hp='arp concert 45-78 r5 | 0:0 1:2 2:3 3:4 4:5 5:4', bas='arp bspic 28-43 r1 | 0:0 3:0 4:1', mid='arp cspic 43-62 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', hi='arp vspic 66-84 r1 | 0:0 1:1 2:2 3:3 4:2 5:1',
+  far='kit triangle 0:.1 ; tap 2:.12 4:.1', k='kit frame 0:.7 ; tap 2:.35 4:.3 ; sleigh 2:.12 4:.1 | frame 0:.7 3:.3 ; tap 2:.35 4:.3 5:.2 ; sleigh 2:.12 4:.1',
+  k2='kit war 0:1 3:.4 ; sub 0:.6 ; tenors 2:.45 4:.5 5:.4 ; sleigh 0:.15 2:.2 4:.2 ; clack 2:.25 4:.25 | war 0:1 4:.5 ; sub 0:.6 ; tenors 1:.35 2:.45 3:.45 4:.5 5:.5 ; sleigh 0:.15 2:.2 4:.2', f='kit war 0:1 2:.8 4:1 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / ce gl / wind dyn=.4>.55
+  A : ~glass+~maids / ce far / drone=viola:b2 dyn=.6>.75
+  A : ~viola / oom pah ce k / dyn=.75>.9 every=4 fill=f
+  B : ~violins / oom pah hp k / pad=soft dyn=.9>1.05 fill=f rit=.25 hold=2
+  A : ~women+~cello-1 / k2 bas mid pah / pad=low dyn=1.05>1.15 fill=f tempo=1.06
+  i : - / ce gl far / wind pad=hum dyn=.45>.6 tempo=.75 rit=.3
+  B : ~maids / hp gl / pad=hum tempo=.75 dyn=.5>.7 swell=scrape rit=.3 hold=3
+  A : ~violins / k2 bas mid hi / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.08
+  B : ~women+~violins / k2 bas mid hi / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f tempo=1.08 rit=.5 hold=4
+  z : - / ce gl far / wind dyn=.5>.25 tempo=.7''', end='bowed:b4,f#5 glock:b5,d6 maids:f#4 cello:b2', roll=.14)

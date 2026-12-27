@@ -471,3 +471,29 @@ piece('foundry-27', 'Haul, Said the Chain', 'one voice asks, forty answer; the b
   C : ~women+~men-1+~violins / k2 bs cn rd / pad=low with=E@~viola dyn=1.15>1.25 fill=f
   C+2 : ~women+~men-1+~violins / k2 bs cn rd / bass=tuba:0,6 pad=low with=E@~viola dyn=1.25>1.4 fill=f rit=.4
   z+2 : - / far / drone=ground:a1 dyn=.6>.35''', end='anvil: war: sub: ground:a1 men:a3,e4 women:a4,c#5 cello:a2', roll=.02)
+
+piece('foundry-28', 'The Night Shift Does Not Clock Out', 'their names are still on the board and the hammers still fall in time; the day crew leaves them the good tongs',
+  film=True, speed=.17, size=7, beat=7, key='C minor', hall=(2.2, .85), orn=0, sway=.01, slow=1.4, air=2.,
+  A='c4:3 eb4:2 g4:2 | f4:3 eb4:2 d4:2 | eb4:3 g4:2 bb4:2 | g4:7 | c5:3 bb4:2 g4:2 | ab4:3 g4:2 f4:2 | eb4:3 d4:2 bb3:2 | c4:7',
+  B='g4:5 ab4:2 | bb4:7 | ab4:5 g4:2 | f4:7 | eb5:5 d5:2 | c5:7 | bb4:3 ab4:2 bb4:2 | g4:7',
+  C='c4 c4 eb4 c4 g4 c4 f4 | eb4 d4 eb4 c4:2 -:2 | c4 c4 eb4 g4 bb4 g4 c5 | bb4 g4 f4 g4:2 -:2 | c5 bb4 g4 f4 eb4 f4 g4 | ab4 g4 f4 eb4 d4 eb4 f4 | g4 f4 eb4 d4 c4 d4 bb3 | c4:5 -:2',
+  E='eb4:7 | g4:7 | c4:7 | d4:7 | g4:7 | ab4:7 | f4:7 | eb4:7',
+  i='C5 C5 Ab G', a='Cm Bb Eb Eb/G Ab Fm Bb C5', b='Cm Gm Fm Bb Cm Ab Bb Cm', c='Cm Cm Cm Gm Cm Fm Gm Cm', z='Cm Ab C5 C5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 5:0 | 0:0 3:0 5:1 6:0', mill='arp cspic 40-58 r1 | 0:0 1:0 2:1 3:0 4:1 5:2 6:1', mid='arp aspic 55-72 r1 | 0:0 1:2 2:1 3:3 4:1 5:2 6:0', cog='arp marimba 52-71 r2 | 0:0 2:1 3:2 5:3 | 0:0 1:1 3:2 4:1 5:3 6:2',
+  far='kit anvil 0:.22 ; slit 3:.2 5:.18 | slit 0:.2 3:.2 5:.2 ; anvil 5:.14', k='kit war 0:.9 3:.55 5:.6 ; anvil 3:.25 ; clack 1:.25 2:.3 4:.3 6:.35 | war 0:.9 3:.55 ; tenors 5:.45 6:.5 ; anvil 3:.25 5:.2 ; clack 1:.25 2:.3 4:.3',
+  k2='kit war 0:1 3:.75 5:.8 ; sub 0:.7 ; tenors 1:.4 2:.5 4:.5 6:.6 ; anvil 0:.25 3:.3 5:.25 ; clap 3:.4 5:.45 | war 0:1 2:.5 3:.75 5:.9 ; sub 0:.7 ; tenors 1:.4 4:.55 6:.7 ; anvil 3:.3 5:.3 ; brake 0:.25 ; clap 3:.4 5:.45',
+  solo='kit anvil 0:.4 3:.35 5:.35 ; war 0:.8 ; clack 1:.4 2:.4 4:.45 6:.5 | war 0:.9 3:.7 5:.8 ; tenors 1:.5 2:.5 4:.6 6:.7 ; anvil 5:.35 | brake 0:.35 2:.3 3:.4 5:.4 ; tenors 0:.7 3:.7 5:.8 6:.6 ; sub 0:.7 | war 0:1 2:.7 3:1 5:1 6:.8 ; tenors 1:.7 4:.8 ; anvil 0:.3 3:.35 5:.4',
+  f='kit war 0:1 3:.9 5:1 ; tenors 0:.6 1:.6 2:.7 3:.8 4:.8 5:.9 6:1 ; brake 3:.3 5:.35 ; sub 0:.7',
+  form='''
+  i : - / far / drone=ground:c2 dyn=.45>.6
+  A : ~cello-1 / far cog / drone=ground:c2 dyn=.65>.75
+  A : ~cello-1+~viola-1 / k bas cog / dyn=.8>.95 fill=f
+  C : cspic-1+aspic / k bas / dyn=.9>1
+  B : ~men-1 / k2 bas mill / pad=low dyn=1>1.1 fill=f swell=scrape
+  B : ~women+~violins-1 / k2 bas mill / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f rit=.3 hold=4
+  A : ~warm / far / pad=hum tempo=.72 dyn=.45>.55
+  i : - / solo / dyn=.65>1.15 swell=thunder
+  C : cspic-1+aspic+vspic / k2 bas / dyn=1.05>1.15 fill=f
+  A : ~men-1+~cello-1 / k2 bas mill mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
+  B+2 : ~women+~violins / k2 bas mill mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
+  z+2 : - / far cog / drone=ground:d2 dyn=.55>.3 tempo=.85''', end='anvil: war: sub: ground:d2 men:d3,a3 women:f4,a4 cello:d2', roll=.02)

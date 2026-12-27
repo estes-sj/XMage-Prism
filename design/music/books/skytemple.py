@@ -465,3 +465,25 @@ piece('skytemple-27', 'Racing the Cranes to the Last Pillar', 'they win every ye
   A+2 : ~women+~violins-1 / run mid k2 bas / pad=low+choir with=E@~men-1+~cello-1 dyn=1.15>1.25 fill=f
   B+2 : ~violins+~trumpet-1 / run mid k2 bas / bass=tuba:0 pad=low+choir with=E@~women dyn=1.25>1.4 fill=f rit=.4
   z+2 : - / hp ch / wind pad=hum dyn=.55>.3 tempo=.8''', end='concert:e2,b2,e3,g#3,b3,e4,b4 maids:b4,e5 monks:e3 chime:b5', roll=.08)
+
+piece('skytemple-28', 'The Bell below the Clouds', 'it fell a hundred years ago and has not landed yet; on still evenings you can hear it turning over',
+  film=True, speed=.26, size=6, beat=2, key='G lydian', hall=(3.8, 1.), orn=0, sway=.05, slow=1.9, air=1.5,
+  A='d5:4 b4:2 | e5:4 d5:2 | c#5:4 a4:2 | b4:6 | d5:4 g5:2 | f#5:4 d5:2 | e5:2 d5:2 a4:2 | b4:6',
+  B='g5:4 f#5:2 | e5:6 | f#5:4 e5:2 | d5:6 | e5:4 g5:2 | f#5:4 a5:2 | g5:2 f#5:2 d5:2 | e5:6',
+  E='b4:6 | c#5:6 | a4:6 | b4:6 | b4:6 | a4:6 | b4:6 | c#5:6',
+  i='G D A G', a='G Em A G G D A G', b='Em A D Bm Em D G A', z='G A G G',
+  bl='arp toll 55-67 r9 | 0:0 | - | - | -', ch='arp chime 72-88 r8 | - | 2:2 | - | 4:1', hp='arp concert 43-81 r6 | 0:0 1:1 2:2 3:3 4:5 5:6 | 0:0 1:2 2:3 3:5 4:6', wat='arp vibes 62-81 r6 | 0:0 3:2 | 1:3 4:1', bas='arp bass 31-48 r5 | 0:0 4:1 | 0:0 3:0', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', run='arp vspic 64-83 r1 | 0:0 1:2 2:1 3:3 4:2 5:4', low='arp bspic 28-43 r1 | 0:0 2:0 3:0 5:1',
+  far='kit sub 0:.35 | -', k='kit sub 0:.5 ; frame 0:.5 3:.3 4:.35 ; tap 2:.2 5:.2 | frame 0:.5 4:.35 ; tap 2:.2 3:.2 5:.2',
+  k2='kit war 0:1 3:.5 4:.6 ; sub 0:.7 ; tenors 1:.35 2:.45 5:.5 ; clack 2:.25 4:.3 | war 0:1 2:.5 4:.7 ; sub 0:.7 ; tenors 1:.35 3:.5 5:.6 ; clack 2:.25 4:.3', f='kit war 0:1 2:.7 4:1 ; tenors 0:.5 1:.6 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / bl ch / wind dyn=.4>.55
+  A : ~maids / bl wat / wind pad=hum dyn=.55>.7
+  A : ~cello-1 / hp far bl / pad=soft dyn=.7>.8 with=E@~warm
+  B : ~oboe>~viola / hp k bas / pad=soft dyn=.8>.95 every=4 fill=f rit=.25 hold=2
+  A : ~women+~violins-1 / k2 low mid hp / pad=low dyn=1>1.1 fill=f tempo=1.12 swell=scrape
+  B : ~violins / k2 low mid / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.12 rit=.5 hold=6
+  A : ~low_rec / wat bl / wind drone=viola:g3,d4 dyn=.4>.55 tempo=.9
+  B : ~monks-1+~maids / hp far / pad=glass dyn=.6>.85 swell=thunder rit=.3
+  A+2 : ~women+~violins / k2 low mid run / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.3 fill=f tempo=1.12
+  B+2 : ~women+~violins / k2 low mid run / pad=low+choir with=E@~men-1+~cello-1 dyn=1.3>1.4 fill=f tempo=1.12 rit=.55 hold=5
+  z+2 : - / bl ch wat / wind pad=hum dyn=.45>.25 tempo=.9''', end='toll:a3 concert:a2,e3,a3,c#4,e4,b4 maids:e5 monks:a3', roll=.15)

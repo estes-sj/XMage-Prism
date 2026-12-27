@@ -479,3 +479,26 @@ piece('sanctum-27', 'The Orrery Runs Ahead of the Sky', 'it has always been a mo
   i : - / c1 or1 mid / dyn=.5>1. swell=thunder fill=f
   B=a+2 : ~violins+~women / k2 or2 hi bas / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f rit=.4
   z+2 : - / c1 or1 tick / dyn=.6>.35''', end='pedal:d2 pipes:d3,a3,d4,f#4,a4 maids:d5 monks:a3', roll=.04)
+
+piece('sanctum-28', 'The Spell with No Last Page', 'she has been reading it aloud for eleven years; the walls join in at the parts they know',
+  film=True, speed=.18, size=8, beat=2, key='E minor', hall=(3.4, .95), orn=0, sway=.01, slow=1.7, air=2.5,
+  A='e4:2 g4 b4 e5:2 d5 b4 | c5:3 b4 a4:4 | d5:2 c5 a4 f#4:2 a4:2 | b4:8 | e5:2 f#5 g5 f#5:2 e5 d5 | c5:3 e5 b4:4 | a4:2 b4 c5 b4:2 f#4:2 | e4:8',
+  B='g5:6 f#5:2 | e5:4 b4:4 | a5:6 g5:2 | f#5:8 | g5:4 e5:4 | d5:4 b4:4 | c5:4 e5:4 | d#5:8',
+  E='b4:8 | g4:8 | e5:4 c5:4 | a4:8 | b4:8 | g4:8 | a4:4 g4:4 | b4:8',
+  i='Em C Am B', a='Em C/Am D Em Em C/Em Am/B Em', b='Em Em Am D Em G C/Am B', z='Em C E5 E5',
+  or1='arp pipes 59-79 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:1 | 0:0 1:2 2:1 3:3 4:1 5:2 6:0 7:2', tick='arp glock 76-91 r4 | 0:2 | 3:1 6:3 | - | 2:3 5:1', hp='arp concert 40-79 r5 | 0:0 1:1 2:2 3:3 4:4 5:5 | 0:0 2:2 4:4 6:5', bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 4:0 6:1', low='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:1 4:3 5:1 6:2 7:1', run='arp vspic 64-84 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:2 7:3',
+  far='kit clack 0:.14 3:.1 6:.12', k='kit war 0:.7 4:.4 ; sub 0:.5 ; clack 2:.18 3:.15 6:.22 7:.15 | war 0:.7 3:.35 6:.4 ; clack 2:.18 5:.18 7:.2',
+  k2='kit war 0:1 3:.6 4:.5 6:.75 ; sub 0:.75 ; tenors 1:.4 2:.5 5:.5 7:.6 ; clack 2:.35 4:.45 7:.3 | war 0:1 3:.6 6:.8 ; sub 0:.75 ; tenors 1:.4 2:.45 4:.6 5:.55 7:.7 ; clack 2:.35 4:.45', f='kit war 0:1 2:.7 4:.9 6:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; sub 0:.7',
+  form='''
+  i : - / far tick / dyn=.4>.5
+  A : ~maids / far or1 / drone=ground:e1 dyn=.55>.7
+  A : ~viola / hp or1 k / bass dyn=.75>.85
+  B : ~women / k hp tick / pad=organ bass=bass:0,4 dyn=.9>1.05 fill=f rit=.3 hold=4
+  A : cspic-1+aspic / k2 bas or1 / dyn=.95>1.05 fill=f
+  A : ~men-1+~cello-1 / k2 bas low mid / pad=low dyn=1.05>1.15 fill=f swell=scrape
+  B : ~women+~violins / k2 bas low mid / pad=low+organ with=E@~men-1 dyn=1.15>1.3 fill=f rit=.5 hold=6
+  A : ~low_rec / tick hp / pad=glass tempo=.75 dyn=.4>.55
+  i : - / k low or1 / dyn=.6>1.1 fill=f swell=thunder
+  A+2 : ~violins+~women-1 / k2 bas low mid run / pad=low dyn=1.15>1.25 fill=f
+  B+2 : ~women+~violins / k2 bas low mid run / pad=low+organ with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.55 hold=4
+  z+2 : - / far tick / pad=glass dyn=.5>.3 tempo=.85''', end='pedal:f#2 organ:f#3,c#4,f#4,a#4 men:f#3,c#4 women:a#4,c#5 glock:f#6', roll=.03)

@@ -532,3 +532,28 @@ piece('galleon-26', 'Haul, and the Moon Hauls Back', 'one calls, the deck answer
   A+2 : fiddle+~viola>~men-1+~women / k2 bas low / bass=bass:0,3 pad=low+choir dyn=1.2>1.3 every=2 fill=f
   C+2 : fiddle+recorder / k2 bas low / bass=bass:0,3 pad=low dyn=1.25>1.35 fill=f rit=.35
   z+2 : - / far / drone=ground:e2 sea pad=hum dyn=.5>.3 tempo=.8''', end='war: ground:e2 men:e3,b3 fiddle:e4,b4', roll=.03)
+
+piece('galleon-27', 'She Went Round the Cape Sideways', 'the storm had her for a night and a day; the crew sang the whole time, because a ship that is sung to does not listen to the rocks',
+  film=True, speed=.155, size=12, beat=3, key='G harm', hall=(2.3, .95), orn=.05, sway=.03, slow=1.5, air=2.,
+  A='d4:3 g4:3 bb4:3 a4:3 | g4:6 bb4:3 a4:3 | c5:3 g4:3 eb4:3 g4:3 | a4:9 -:3 | bb4:3 g4:3 d5:3 c5:3 | bb4:3 a4:3 g4:6 | c5:3 eb5:3 a4:3 f#4:3 | g4:9 -:3',
+  B='d5:6 eb5:3 d5:3 | c5:6 a4:6 | bb4:6 c5:3 d5:3 | eb5:9 -:3 | g5:6 f5:3 eb5:3 | d5:6 bb4:6 | c5:3 eb5:3 a4:3 d5:3 | d5:9 -:3',
+  C='g4 bb4 d5 g5 d5 bb4 a4 bb4 c5 bb4 a4 g4 | f#4 a4 d5 a4 f#4 d4 eb4 g4 c5 g4 eb4 c4 | d4 g4 bb4 d5 bb4 g4 c4 eb4 g4 c5 bb4 a4 | f#4 a4 c5 d5 c5 a4 g4:3 -:3',
+  E='bb4:12 | a4:6 c5:6 | d5:6 bb4:6 | g4:12 | bb4:12 | bb4:6 g4:6 | g4:6 f#4:6 | f#4:12',
+  i='G5 G5 Eb D', a='Gm Gm Cm D Gm Eb Cm/D Gm', b='Gm F Bb Cm Eb Gm Cm/D D', c='Gm D/Cm Gm/Cm D/Gm', z='Gm Cm G5 G5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 9:1 | 0:0 3:0 5:1 6:0 9:0 11:1', wave='arp cspic 43-62 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:0 7:1 8:2 9:3 10:2 11:1', mid='arp aspic 55-72 r1 | 0:0 2:1 3:2 5:1 6:3 8:2 9:1 11:0', gt='arp gut 45-67 r3 | 0:0 3:2 5:3 6:4 9:3 | 0:0 2:1 3:3 6:4 8:3 9:2',
+  far='kit frame 0:.5 6:.35 ; shake 0:.12 3:.08 6:.12 9:.08', k='kit war 0:.8 6:.55 ; frame 3:.4 5:.3 9:.45 11:.3 ; clap 3:.3 9:.4 | war 0:.8 5:.35 6:.55 ; frame 3:.4 8:.3 9:.45 ; clap 3:.3 9:.4 ; tenors 11:.4',
+  k2='kit war 0:1 5:.5 6:.8 11:.5 ; sub 0:.6 ; tenors 2:.4 3:.55 8:.45 9:.6 ; clap 3:.45 9:.6 ; tamb 3:.3 9:.35 | war 0:1 3:.5 6:.8 9:.6 ; sub 0:.6 ; tenors 2:.45 5:.6 8:.5 10:.5 11:.7 ; clap 3:.45 9:.6 ; tamb 3:.3 9:.35',
+  f='kit war 0:1 3:.8 6:1 9:1 ; tenors 0:.5 1:.4 2:.5 3:.7 5:.6 6:.8 7:.7 8:.8 9:.9 10:.9 11:1 ; sub 0:.7',
+  form='''
+  i : - / far / sea wind drone=ground:g1 dyn=.45>.6
+  A : tenor / far gt / sea dyn=.65>.75 tempo=.9
+  A : ~men-1 / k gt bas / dyn=.8>.95 fill=f
+  C : fiddle / k bas gt / dyn=.95>1
+  C : fiddle+recorder / k2 bas wave / dyn=1>1.1 fill=f swell=thunder
+  B : ~women+~viola-1 / k2 bas wave / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f rit=.3 hold=6
+  A : ~cello-1 / far / sea wind pad=hum tempo=.65 dyn=.45>.6
+  i : - / k bas wave / dyn=.65>1.05 fill=f swell=thunder
+  C : fiddle+vspic / k2 bas wave mid / dyn=1.1>1.15 fill=f
+  A : ~men-1+~cello-1 / k2 bas wave mid / pad=low with=B@~women dyn=1.15>1.25 fill=f
+  B+2 : ~women+~violins / k2 bas wave mid / pad=low+choir with=E@~men-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
+  z+2 : - / far gt / sea pad=hum dyn=.5>.3 tempo=.75''', end='war: sub: ground:a1 men:a3,e4 women:c5 fiddle:a4 cello:a2', roll=.03)

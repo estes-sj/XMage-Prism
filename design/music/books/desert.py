@@ -490,3 +490,24 @@ piece('desert-27', 'Forty Camels Ahead of the Storm', 'the sky behind is the wro
   C : chant-1+shout / k2 bas low / dyn=1.15>1.2 fill=f
   A : ~violins+~men-1 / k2 bas low gu / pad=low with=B@~women dyn=1.2>1.35 fill=f rit=.35
   z : - / hoof / drone=ground:d2 wind dyn=.55>.3 tempo=.85''', end='war: sub: ground:d2 lead:d4 men:d3,a3 women:a4,d5', roll=.03)
+
+piece('desert-28', 'The Well That Remembers Rain', 'lean over it after dark and it will tell you what the clouds used to say here',
+  film=True, speed=.25, size=8, beat=2, key='A harm', hall=(2.8, .95), orn=.3, sway=.05, slow=1.7, air=1.5,
+  A='e4:3 a4 b4:2 c5:2 | b4:3 a4 g#4:4 | a4:2 c5:2 d5:3 c5 | b4:6 -:2 | c5:3 d5 e5:2 c5:2 | d5:3 c5 a4:4 | f4:2 a4:2 b4:2 g#4:2 | a4:6 -:2',
+  B='e5:6 f5:2 | e5:4 d5:4 | c5:2 d5:2 e5:2 a4:2 | b4:8 | f5:6 e5:2 | d5:4 a4:4 | c5:2 b4:2 a4:2 b4:2 | g#4:4 b4:4',
+  E='c5:8 | c5:4 a4:4 | a4:8 | g#4:8 | a4:8 | f4:8 | e4:4 f4:4 | e4:8',
+  i='A5 A5 Dm E', a='Am E Am/Dm E Am Dm F/E Am', b='Am C/Dm Am E F Dm Am/F E', z='Am Dm A5 A5',
+  gu='arp gut 45-69 r4 | 0:0 1:2 2:3 4:4 6:3 | 0:0 2:2 3:3 5:4 6:2', hp='arp concert 45-79 r6 | 0:0 1:2 2:3 3:4 4:5 6:4 | 0:0 2:3 4:5 5:4', dr='arp kalimba 64-84 r4 | 3:2 | 5:3 7:1 | 1:4 | 6:2', bas='arp bass 31-50 r4 | 0:0 4:1 | 0:0 3:0 6:1', low='arp cspic 45-62 r1 | 0:0 2:1 3:0 4:2 6:1 7:0',
+  far='kit tap 0:.2 5:.15', k='kit frame 0:.8 3:.35 6:.45 ; tap 2:.2 4:.3 7:.25 ; shake 0:.12 2:.1 4:.12 6:.1 | frame 0:.8 4:.4 7:.3 ; tap 2:.25 3:.2 6:.3 ; shake 0:.12 2:.1 4:.12 6:.1',
+  k2='kit war 0:.9 3:.5 6:.6 ; sub 0:.6 ; frame 2:.4 4:.5 7:.45 ; rim 2:.25 4:.35 ; tamb 4:.25 | war 0:.9 3:.5 4:.5 6:.6 ; sub 0:.6 ; frame 2:.4 5:.45 7:.5 ; rim 2:.25 4:.35 ; tamb 4:.25', f='kit war 0:.9 4:.8 6:.9 ; frame 0:.5 1:.5 2:.6 3:.6 4:.7 5:.8 6:.9 7:1 ; sub 0:.6',
+  form='''
+  i : - / dr far / drone=ground:a1 wind dyn=.4>.55
+  A : ~low_rec / dr far / drone=ground:a1 dyn=.6>.7
+  A : lute+~maids / gu k / bass dyn=.75>.85
+  B : ~viola / gu k bas / pad=soft dyn=.85>.95 fill=f rit=.25 hold=2
+  A : ~women+lute / k2 bas gu / pad=low dyn=.95>1.05 fill=f swell=scrape
+  B : ~violins+~women / k2 bas low hp / pad=low with=E@~men-1 dyn=1.1>1.25 fill=f rit=.45 hold=5
+  A : tenor / gu dr / drone=ground:a1 wind tempo=.85 dyn=.5>.6
+  B : ~cello-1 / hp far / pad=hum tempo=.85 dyn=.55>.75 with=E@~maids rit=.2
+  B+2 : ~women+~violins / k2 bas low hp / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.35 fill=f rit=.45 hold=3
+  z+2 : - / dr far / wind pad=hum dyn=.45>.25 tempo=.8''', end='gut:b2,f#3,b3,d4,f#4 maids:b4 ground:b1', roll=.16)
