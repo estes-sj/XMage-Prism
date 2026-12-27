@@ -33,6 +33,7 @@ class RecordStoreTest {
     @Test
     void clientErrorsKeepOnlyTheKnownFields() throws Exception {
         ClientErrors.dir = tmp;
+        Metrics.dir = tmp;
         ClientErrors.add("{\"message\":\"boom\",\"name\":\"ann\"}", "1.2.3.4");
         String line = Files.readString(tmp.resolve("client-errors.log"));
         assertThat(line).contains("boom").doesNotContain("ann").doesNotContain("1.2.3.4");

@@ -11,6 +11,7 @@ import { motionOn, useFx } from '../lib/fx/useFx'
 import { holdTab, keepSignIn, releaseTab, tokenFor } from '../lib/signIn'
 import { closeAccount, openAccount, type Saved } from '../lib/accountSettings'
 import { useSettings } from '../lib/useSettings'
+import { pageFacts } from '../lib/pageFacts'
 import { useUi } from '../lib/useUi'
 import { noteTarget } from '../lib/chain'
 import { play, playKey, signal } from '../lib/sounds'
@@ -564,6 +565,7 @@ let reactionKey = 0
           pass: humanPass(),
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
+          page: pageFacts(),
           restoreSessionId: restoreId(username, loginRemote),
           ...(loginRemote ? { remote: loginRemote } : {}),
         })
@@ -1133,6 +1135,7 @@ let reactionKey = 0
           pass: humanPass(),
           protocol: PROTOCOL_VERSION,
           settings: useSettings.getState().engine,
+          page: pageFacts(),
           restoreSessionId: restoreId(username, remote),
           ...(remote ? { remote } : {}),
         })

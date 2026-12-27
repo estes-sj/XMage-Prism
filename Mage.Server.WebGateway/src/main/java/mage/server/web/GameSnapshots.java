@@ -145,7 +145,9 @@ final class GameSnapshots {
             }
             applyAgreed(game, table, controller);
             FinishedStore.note(game.getId().toString(), new FinishedStore.Facts(game.getTurnNum(), commanders(game)));
+            Metrics.game(game, table);
         }
+        Metrics.live(live);
         watched.keySet().retainAll(live);
         loads.keySet().retainAll(live);
         // old games go once an hour, not only when someone happens to list saved boards
@@ -239,6 +241,7 @@ final class GameSnapshots {
                         + (problems.isEmpty() ? "" : ". Not put back: " + String.join(", ", problems));
                 game.informPlayers(done);
                 WebSession.tellBoardLoaded(game.getId(), true, done);
+                Metrics.boardLoaded(game.getId(), load.lines.stream().noneMatch(l -> l.startsWith("turn\t")));
             } catch (Exception e) {
                 // restore empties the zones first, so a failure part way leaves a broken board
                 logger.warn("could not load a saved board into game " + game.getId(), e);
@@ -251,7 +254,7 @@ final class GameSnapshots {
     }
 
     /** shortcut: reads HumanPlayer's private wait state by name, replace it if upstream exposes it; null for AI players */
-    private static Object field(Object o, String name) {
+    static Object field(Object o, String name) {
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
             try {
                 java.lang.reflect.Field f = c.getDeclaredField(name);

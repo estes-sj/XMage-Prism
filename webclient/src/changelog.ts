@@ -53,6 +53,7 @@ export const CHANGES: Version[] = [
       feature('Tap lands has a key, W, which you can change'),
       feature('On the 3D table a game opens at your seat and glides up to the view from above once the opening hands are kept. That view no longer hides your cards behind your hand'),
       feature('On the 3D table the size of the cards follows the slider in Settings, and a button beside the views lets the light of the room color the cards'),
+      feature('The server counts what is played, without names: how many players and games a day, how long games take, which commanders win. The privacy page says exactly what, and deleting your account deletes the days of your visits'),
       feature('The 3D table shows what the flat board shows: the damage on its way to each player, more marks on the cards, and arrows that stand out for the card you point at. Drag an attacker onto an opponent to attack them'),
       feature('The window at the end of a game has a box for feedback'),
       fix('The Compact layout shows the background you picked, and on a large screen it keeps the menu to switch layouts'),

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FAN_NOTICE, useContact } from '../lib/useDocs'
 
 /** the day the words below last changed */
-const DATE = 'December 25, 2026'
+const DATE = 'December 26, 2026'
 
 /** Who to write to: the server's SERVER_CONTACT, or the Feedback dialog, which a guest can use too. */
 function Contact() {
@@ -72,6 +72,7 @@ const KEPT: [string, string, string][] = [
   ['Your name', 'To show who plays', 'A guest’s: while you are signed in, and in the lists below. An account’s: until you delete it'],
   ['Password, recovery code, “stay signed in”', 'To know it is you. Only hashes are kept, so nobody can read them back', 'Until you delete the account. A saved sign-in ends 30 days after its last use'],
   ['Decks, settings, saved setups, friends, your last 500 games, token pictures', 'So you find them in every browser', 'Until you delete them or the account. Token pictures a guest uploads stay until they are deleted'],
+  ['The day you made your account and the day of your last visit', 'To count how many players come back', 'Until you delete the account'],
   ['Finished games and their replays', 'Everyone signed in can see who played whom, and watch', 'About a week, longer while a player keeps the replay with a star'],
   ['Match results and counts per name', 'For player statistics', 'An account’s: until you delete it. A guest’s: until you ask us to delete them'],
   ['Saved boards of running games', 'To bring a game back after a restart', '30 days'],
@@ -79,6 +80,11 @@ const KEPT: [string, string, string][] = [
   ['Feedback and reports: your text, pictures, name, IP address and the contact you typed', 'To answer you and to fix things', 'Until you delete the account or ask us to delete them'],
   ['Your IP address', 'To limit wrong passwords and spam, and to check that you are a person', 'In memory while the server runs; saved only with feedback'],
   ['Errors of the page: what broke, the browser and version', 'To fix bugs. No name and no IP address', 'Until newer ones take their place'],
+  [
+    'Counts without a name. For each finished game: the day, format, room, length, and for each seat a person or a computer, commander, colors, bracket and result. For each day: how many players, new accounts, tables, games and errors, how many were here at each hour, and how many play on a touch screen, in 3D, in High detail or with songs',
+    'To see what people play and what needs fixing',
+    'For good. No name or IP address is in them, and a game has its day only, so they stay when you delete the account',
+  ],
   ['Server log: names and when they signed in', 'To run the server', 'Until the log is cleared, usually with an update'],
 ]
 
@@ -138,7 +144,7 @@ function Privacy() {
       <p>We also hand data over when the law makes us.</p>
       <h2>Your rights</h2>
       <p>
-        With an account, open Settings, Account: <b>Download my data</b> gives you what is kept under your name, and <b>Delete my account</b> removes it at once. Your name then stays only in other players’ own game records, in finished games and saved boards until those run out, in the log, in backups, and in feedback already sent to Discord. Ask us if you want that gone too, or if you play as a guest.
+        With an account, open Settings, Account: <b>Download my data</b> gives you what is kept under your name, and <b>Delete my account</b> removes it at once. Your name then stays only in other players’ own game records, in finished games and saved boards until those run out, in the log, in backups, and in feedback already sent to Discord. The counts without a name stay too. Ask us if you want that gone too, or if you play as a guest.
       </p>
       <p>
         Where the GDPR or a similar law applies, we use your data to run the game you asked for (contract) and to keep the server safe and working (legitimate interest). You can ask to see, correct, delete, limit or take along your data, object to its use, and complain to your data protection authority.
