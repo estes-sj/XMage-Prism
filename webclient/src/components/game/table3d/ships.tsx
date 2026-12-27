@@ -166,7 +166,7 @@ const FRAGMENT = `precision highp float; in vec3 own, on, c; flat in float glow;
 float h1(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 void main() { if (glow > .5 && glow < 1.5) { o = vec4(mix(c, vec3(1), .35) * dim, seen); return; }
   vec3 n = normalize(cross(dFdx(on), dFdy(on))); float sun = max(0., dot(n, normalize(vec3(-.45, .8, .5)))), back = max(0., dot(n, normalize(vec3(.6, -.3, -.6))));
-  vec3 k = c * (.8 + .35 * h1(floor(own * vec3(5., 5., 3.)) + 7.)) * (vec3(.13, .16, .2) + vec3(1.15, 1.06, .95) * sun + vec3(.05, .28, .32) * back);
+  vec3 e = abs(fract(own * vec3(3.1, 3.1, 2.3) + .5 * step(.5, fract(own.z * 1.15))) - .5); float seam = smoothstep(.5, .46, max(e.x, e.z)); vec3 k = c * (.9 + .18 * h1(floor(own * vec3(6.2, 6.2, 4.6)) + 7.)) * (.62 + .38 * seam) * (vec3(.13, .16, .2) + vec3(1.15, 1.06, .95) * sun + vec3(.05, .28, .32) * back);
   if (glow > 1.5) { vec3 q = own * vec3(9., 9., 8.); vec3 f = abs(fract(q) - .5); k += vec3(1., .78, .45) * step(.72, h1(floor(q) + 3.)) * step(max(f.y, f.z), .24) * .8; }
   o = vec4(pow(k, vec3(.8)) * dim, seen); }`
 const GLOW_F = `precision highp float; in vec3 own, on, c; flat in float glow; out vec4 o; uniform float dim, seen; uniform vec3 color; uniform float shape;
@@ -233,15 +233,17 @@ export function Ships({ uniforms, live }: { /** the room's own: how dim it is */
       // it leans into its turns; the hunted one also rolls
       const bend = there.sub(next).sub(next.clone().sub(at).multiplyScalar(2)), lean = Math.max(-1, Math.min(1, bend.dot(gun.set(1, 0, 0).applyQuaternion(m.quaternion)) * (kind === 'chase' ? 5 : 1.5)))
       m.rotateZ(-lean + (kind === 'chase' && !who ? Math.PI * 2 * ease((e - 6.6) / 1.1) : 0))
-      m.scale.setScalar(kind === 'chase' ? 1.5 : kind === 'duel' ? 1.35 : 1.2)
+      // below the deck a whole ship has to fit into the glass
+      const far = !goesUnder(n) ? 1 : kind === 'chase' ? 0.9 : 0.68
+      m.scale.setScalar((kind === 'chase' ? 1.5 : kind === 'duel' ? 1.35 : 1.2) * far)
       if (kind === 'freighter') return
       const tail = trails[kind === 'chase' ? who : 0]
       if (kind === 'duel' && who) return
       tail.visible = true
       tail.position.copy(at)
       tail.quaternion.copy(m.quaternion)
-      tail.translateZ(kind === 'chase' ? -1.4 : -2.4)
-      tail.scale.set(0.2, 0.2, kind === 'chase' ? 4.5 : 3.2)
+      tail.translateZ((kind === 'chase' ? -1.4 : -2.4) * far)
+      tail.scale.set(0.2 * far, 0.2 * far, (kind === 'chase' ? 4.5 : 3.2) * far)
     })
     let used = 0
     for (const shot of shotsOf(kind, n)) {
@@ -257,14 +259,14 @@ export function Ships({ uniforms, live }: { /** the room's own: how dim it is */
           b.visible = true
           b.position.lerpVectors(gun, there, u)
           b.lookAt(b.parent!.localToWorld(there.clone().sub(gun).add(b.position)))
-          b.scale.set(0.075, 0.075, 2)
+          b.scale.set(...(goesUnder(n) ? [0.1, 0.1, 1.8] : [0.075, 0.075, 2]) as V3)
         }
       } else if (shot.hit) {
         const s = shields[to]
         s.visible = true
         s.position.copy(crew[to].position)
         s.lookAt(s.parent!.localToWorld(gun.clone()))
-        const wide = kind === 'chase' ? 2.2 : 4.4
+        const wide = (kind === 'chase' ? 2.2 : 4.4) * (goesUnder(n) ? 0.8 : 1)
         s.scale.set(wide, wide * 0.7, wide)
         ;(s.material as RawShaderMaterial).uniforms.seen.value = (2.4 - u) / 1.4
       }
