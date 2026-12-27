@@ -613,6 +613,3 @@ body:has(.phone):has(.coach) .phone .ph-stack {
   box-shadow: none;
   color: #d8ccb2;
 }
-.wc-day ul[hidden] {
-  display: none;
-}
