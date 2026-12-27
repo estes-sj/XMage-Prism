@@ -120,13 +120,13 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
     ['Grizzly Bears', 'White Knight'],
     ['Giant Spider', 'Serra Angel'],
   ]
-  for (const [blocker, attacker] of blocks) {
+  for (const [i, [blocker, attacker]] of blocks.entries()) {
     await clickMine(b, blocker, ':not(.blocking)')
     await expect.poll(async () => (await snapshot(b)).type, { timeout: 10_000 }).toBe('GAME_TARGET')
     await b.locator(`.seat.theirs .card-tile.hl-target[data-name="${attacker}"]`).first().dispatchEvent('click')
-    await b.waitForTimeout(800)
+    await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(i + 1)
+    await expect.poll(async () => (await snapshot(b)).type).toBe('GAME_SELECT')
   }
-  await expect(b.locator('.seat.mine .card-tile.blocking')).toHaveCount(4)
   await b.getByTestId('done').click()
 
   // damage: A splits the trample damage with the engine's suggestion, both pass until combat is over
