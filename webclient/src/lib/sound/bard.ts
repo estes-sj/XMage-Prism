@@ -498,6 +498,16 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/shrine-27.mp3', title: 'Rain and Sun: a Fox Wedding Goes By', eighth: 0.2157, bars: 82, size: 8 },
     { file: '/music/shrine-28.mp3', title: 'Drums for a Dry Year', eighth: 0.1917, bars: 78, size: 8 },
   ],
+  stardeck: [
+    { file: '/music/stardeck-1.mp3', title: 'Out Past the Last Lamp on the Chart', eighth: 0.176, bars: 86, size: 12 },
+    { file: '/music/stardeck-2.mp3', title: 'The Rings Throw a Shadow of Their Own', eighth: 0.3517, bars: 62, size: 8 },
+    { file: '/music/stardeck-3.mp3', title: 'Steer for the Gap in the Stones', eighth: 0.1702, bars: 102, size: 8 },
+  ],
+  skyline: [
+    { file: '/music/skyline-1.mp3', title: 'Someone Is Still Up on the Roof', eighth: 0.2827, bars: 94, size: 8 },
+    { file: '/music/skyline-2.mp3', title: 'Rain on the Stone Herons', eighth: 0.2076, bars: 70, size: 12 },
+    { file: '/music/skyline-3.mp3', title: 'Nine Blocks without Touching the Street', eighth: 0.1203, bars: 86, size: 16 },
+  ],
 }
 const REST = 45
 
@@ -574,6 +584,14 @@ export const FINALES: Record<string, Tune[]> = {
   hoard: [
     { file: '/music/hoard-fight-1.mp3', title: 'She Has Opened the Other Eye', eighth: 0.1675, bars: 72, size: 8 },
     { file: '/music/hoard-fight-2.mp3', title: 'One Coin Left on the Scale', eighth: 0.1801, bars: 76, size: 6 },
+  ],
+  stardeck: [
+    { file: '/music/stardeck-fight-1.mp3', title: 'The Hull Has Begun to Sing', eighth: 0.1626, bars: 72, size: 8 },
+    { file: '/music/stardeck-fight-2.mp3', title: 'Both Ships Turn at the Same Moment', eighth: 0.1772, bars: 68, size: 6 },
+  ],
+  skyline: [
+    { file: '/music/skyline-fight-1.mp3', title: 'Every Window Goes Dark at Once', eighth: 0.1558, bars: 76, size: 8 },
+    { file: '/music/skyline-fight-2.mp3', title: 'Two Capes on the Same Ledge', eighth: 0.1653, bars: 72, size: 8 },
   ],
 }
 /** the breath between two of them, in seconds */
