@@ -345,3 +345,25 @@ last('hoard-fight-2', 'One Coin Left on the Scale', 'and the scale is made of te
   B='f5:2 bb5:2 f5:2 | f#5:4 eb5:2 | c5:2 f5:2 a5:2 | bb5:4 f5:2 | db5:2 f#5:2 bb5:2 | ab5:4 eb5:2 | f#5:2 eb5:2 c5:2 | a4:3 f5:3', b='Bbm Ebm F Bbm F# Ab Cdim F',
   H='f4:6 | a4:6 | bb4:6 | bb4:6 | bb4:6 | bb4:6 | a4:6 | f4:6', i='Bbm F# Ebm F',
   c1='arp pizz 34-55 r1 | 0:0 2:1 3:2 5:1', c2='arp glint 70-94 r3 | 0:0 | 3:2')
+
+last('stardeck-fight-1', 'The Hull Has Begun to Sing', 'one long note, and everyone aboard knows what it means', 'storm', 'F# minor', .165, (3, 3, 2), 'viola-1', 'trumpet-1', u=2, hall=(2.9, .9), air=3.,
+  A='c#5:3 f#5:3 g#5:2 | a5:3 g#5:3 f#5:2 | f#5:3 d5:3 a4:2 | g#5:6 e5:2 | c#5:3 f#5:3 a5:2 | b5:3 a5:3 f#5:2 | d5:3 f#5:3 a5:2 | g#5:8', a='F#m D D E F#m Bm D C#',
+  B='f#5:2 a5 f#5 d5:4 | g#5:2 b5 g#5 e5:4 | c#5:2 e5 a5 g#5:4 | f#5:4 c#5:4 | d5:2 f#5 b5 a5:4 | c#5:2 f#5 a5 g#5:4 | g5:2 b5 g5 d5:4 | f5:4 g#5:4', b='D E A F#m Bm F#m G C#',
+  H='a4:8 | f#4:8 | a4:8 | b4:8 | a4:8 | b4:8 | a4:8 | c#5:8', i='F#m D Bm C#',
+  c1='arp bowed 66-84 r6 | 0:2 | 3:1', c2='arp glock 79-96 r3 | 0:0 2:1 3:2 6:3 | 0:3 3:2 5:1')
+last('stardeck-fight-2', 'Both Ships Turn at the Same Moment', 'the rings are bright, the guns are out, and there is no more room to be polite', 'tide', 'C minor', .18, (3, 3), 'viola-1', 'violins', u=2, hall=(2.9, .9), air=3.,
+  A='g5:4 f5:2 | eb5:3 g5:3 | ab5:4 g5:2 | f5:6 | g5:2 ab5:2 bb5:2 | bb5:3 g5:3 | f5:2 g5:2 ab5:2 | g5:6', a='Cm Eb Ab Bb Eb Eb Fm G',
+  B='c5 eb5 g5 g5 eb5 c5 | d5 f5 bb5 bb5 f5 d5 | c5 eb5 ab5 ab5 eb5 c5 | b4 d5 g5 g5 d5 b4 | eb5 g5 bb5 bb5 g5 eb5 | c5 f5 ab5 ab5 f5 c5 | c#5 f5 g#5 g#5 f5 c#5 | d5:3 g5:3', b='Cm Bb Ab G Eb Fm C# G',
+  H='eb5:6 | bb4:6 | c5:6 | d5:6 | g4:6 | eb5:6 | c5:6 | b4:6', i='Cm Ab Fm G',
+  c1='arp vibes 55-80 r3 | 0:0 1:1 2:2 3:3 4:2 5:1', c2='arp chime 72-88 r6 | 0:0 | 3:2')
+
+last('skyline-fight-1', 'Every Window Goes Dark at Once', 'somewhere below, a hundred thousand people look up', 'burn', 'D minor', .16, (4, 4), 'viola-1', 'trumpet-1', u=2,
+  A='d5:3 e5 f5:4 | bb5:4 a5:2 f5:2 | g5:3 f5 e5:4 | a5:6 e5:2 | d5:3 e5 f5:2 a5:2 | bb5:3 a5 g5:4 | g5:2 e5:2 c5:2 e5:2 | c#5:8', a='Dm Bb C A Dm Gm C A',
+  B='a4:2 d5 f5 a5:4 | bb4:2 d5 g5 bb5:4 | g4:2 c5 e5 g5:4 | a5:2 f5:2 c5:4 | bb4:2 d5 f5 bb5:4 | g4:2 bb4 eb5 g5:4 | e5:2 a5:2 g5:2 e5:2 | c#5:4 e5:4', b='Dm Gm C F Bb Eb A A',
+  H='a4:8 | d5:8 | c5:8 | c#5:8 | a4:8 | d5:8 | g4:8 | a4:8', i='Dm Bb Gm A',
+  c1='arp piano 38-62 r1 | 0:0 1:0 2:2 3:0 4:0 5:3 6:2 7:1', c2='kit rope 2:.5 6:.55 ; anvil 6:.2 | rope 2:.5 5:.3 6:.55 7:.35')
+last('skyline-fight-2', 'Two Capes on the Same Ledge', 'one of them is about to find out how far down the street is', 'duel', 'E minor', .17, (3, 3, 2), 'cello-1', 'trumpet-1', u=1,
+  A='e5:3 f#5:3 g5:2 | a5:3 g5:3 e5:2 | f#5:3 d5:3 a4:2 | b4:8 | e5:3 g5:3 b5:2 | a5:3 c5:3 e5:2 | d5:3 f#5:3 a5:2 | g5:3 f#5:3 d#5:2', a='Em Am D G Em Am D B',
+  B='g5:3 e5:3 c5:2 | f#5:3 a5:3 d5:2 | g5:3 b5:3 d5:2 | e5:6 b4:2 | c5:3 e5:3 a5:2 | b5:3 g5:3 e5:2 | f5:3 a5:3 c5:2 | d#5:3 f#5:3 b5:2', b='C D G Em Am Em F B',
+  H='g4:8 | a4:8 | f#4:8 | g4:8 | b4:8 | c5:8 | a4:8 | b4:8', i='Em C Am B',
+  c1='kit conga 1:.5 2:.4 4:.5 5:.4 7:.55 ; slap 3:.5 6:.5 | conga 1:.5 2:.4 4:.5 7:.55 ; slap 3:.5 6:.5 ; tumba 5:.5', c2='arp piano 40-64 r1 | 0:0 1:1 2:2 3:0 4:1 5:3 6:2 7:1')
