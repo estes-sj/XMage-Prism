@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { roofless } from './sky'
+import { Plumes } from './plumes'
 import { Flyers } from './flyers'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
@@ -15,7 +16,7 @@ import { stirNow } from '../arena/stir'
 import { CUT, useRichRoom } from './rich'
 
 type P3 = [number, number, number]
-type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
+export type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
 type Head = { verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[]; /** [x, y, z, r, g, b, whether it flickers], in Blender's axes; only with the surfaces of rich.tsx */ lamps?: number[][] }
 export type SolidData = { head: Head; mesh: BufferGeometry; steady: Texture; moving: Texture }
 
@@ -219,7 +220,7 @@ export function useSolid(arena: string): SolidData | null {
 }
 
 /** what stands up and turns to the camera; everything else lies or hangs where the room has it */
-const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag', 'rumble'])
+const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag', 'rumble'])
 /** from this height a flame burns in a bowl, not on a candle */
 const BOWL = 0.5
 
@@ -337,7 +338,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -502,6 +503,7 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
         </group>
       ))}
       {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
+      {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>
   )

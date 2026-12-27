@@ -16,7 +16,7 @@ const CLEAR = { w: 15.4, h: 11, back: -4.3 }
 const [SIDE, BACK, FRONT, TALL] = [9.6, -6, 11, 8]
 
 /** the color its fire, moon or water throws on the cards, from the middle of the back wall */
-export const GLOW: Record<string, string> = { manor: '#ff8a3c', foundry: '#ff9a4a', grove: '#6dffae', icehall: '#7cc4ff', lavahall: '#ff5a1e', skytemple: '#ffb469', library: '#7f9dff', sunken: '#43e6d4', graveyard: '#5dffa8', desert: '#ff9440', blackspire: '#ff5a24', winterhold: '#ffa050', hoard: '#ffc04a', tavern: '#ff9a48', sanctum: '#b48cff', galleon: '#ffa24a', shrine: '#ff9a62', colosseum: '#ffb060' }
+export const GLOW: Record<string, string> = { manor: '#ff8a3c', foundry: '#ff9a4a', grove: '#6dffae', icehall: '#7cc4ff', lavahall: '#ff5a1e', skytemple: '#ffb469', library: '#7f9dff', sunken: '#43e6d4', graveyard: '#5dffa8', desert: '#ff9440', blackspire: '#ff5a24', winterhold: '#ffa050', hoard: '#ffc04a', tavern: '#ff9a48', sanctum: '#b48cff', galleon: '#ffa24a', shrine: '#ff9a62', colosseum: '#ffb060', stardeck: '#4fe0d6', skyline: '#ff9a5c' }
 
 /** what the seated camera shows of a room: some of its back wall too */
 export const inRoom = (b: Bounds, n: number): Bounds => ({ ...b, minZ: b.minZ - (b.maxZ - b.minZ) * (n > 2 ? 0.12 : 0.36) })
@@ -92,7 +92,7 @@ function Painted({ arena, bounds }: { arena: string; bounds: Bounds }) {
       <mesh name="stage" geometry={made.geometry} material={made.material} position={[cx, -0.02, bounds.minZ - CLEAR.back * k]} scale={k} raycast={() => null} />
       <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
         <planeGeometry args={[SIDE * 2 * k, 13 * k]} />
-        <shadowMaterial opacity={0.5} />
+        <shadowMaterial opacity={0.5} depthWrite={false} />
       </mesh>
       <Hearth color={GLOW[arena] ?? '#ff8a3c'} at={[cx, 2.2 * k, bounds.minZ - 0.4 * k]} reach={(bounds.maxZ - bounds.minZ) * 1.25} />
       <group name="table:middle" position={[cx, 0, cz]} />
@@ -114,7 +114,7 @@ function Solid({ room, arena, bounds }: { room: SolidData; arena: string; bounds
       <SolidRoom room={room} arena={arena} position={[cx, -0.02 - 0.075 * k, bounds.minZ - back * k]} scale={k} table={[wide / 2 / k, back, back + deep / k]} />
       <mesh position={[cx, -0.01, cz]} rotation-x={-Math.PI / 2} receiveShadow raycast={() => null}>
         <planeGeometry args={[CLEAR.w * k, 13 * k]} />
-        <shadowMaterial opacity={0.5} />
+        <shadowMaterial opacity={0.5} depthWrite={false} />
       </mesh>
       <Hearth color={GLOW[arena] ?? '#ff8a3c'} at={[cx, 2.2 * k, bounds.minZ - 0.4 * k]} reach={(bounds.maxZ - bounds.minZ) * 1.25} />
       <group name="table:middle" position={[cx, 0, cz]} />
