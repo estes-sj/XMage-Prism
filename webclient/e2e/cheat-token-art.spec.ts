@@ -29,7 +29,7 @@ function keepPassing(page: Page): () => void {
   return () => { on = false }
 }
 
-test('uploaded token art shows to its owner, the opponent and a watcher, and a deleted one falls back to the text face', async ({ browser }) => {
+test('uploaded token art shows to its owner, the opponent and a watcher, and a deleted one falls back to the text face', async ({ browser, browserName }) => {
   const [a, b, c] = await Promise.all([1, 2, 3].map(async () => (await browser.newContext()).newPage()))
   for (const p of [a, b, c]) p.on('dialog', (d) => void d.accept())
   // headless Chromium draws WebGL in software, which the page turns down unless told otherwise
@@ -83,10 +83,13 @@ test('uploaded token art shows to its owner, the opponent and a watcher, and a d
   await a.keyboard.up('z')
 
   // the 3D table draws its card faces from the same picture
-  await a.getByTestId('view-toggle').click()
-  await expect(a.getByTestId('table3d').locator('canvas')).toBeVisible()
-  await expect.poll(() => a.evaluate((id) => window.__table3d?.textures().some((k) => k.includes(`/token-art/${id}`)) ?? false, id), { timeout: 20_000 }).toBe(true)
-  await a.getByTestId('view-toggle').click()
+  // headless Firefox cannot draw 3D
+  if (browserName === 'chromium') {
+    await a.getByTestId('view-toggle').click()
+    await expect(a.getByTestId('table3d').locator('canvas')).toBeVisible()
+    await expect.poll(() => a.evaluate((id) => window.__table3d?.textures().some((k) => k.includes(`/token-art/${id}`)) ?? false, id), { timeout: 20_000 }).toBe(true)
+    await a.getByTestId('view-toggle').click()
+  }
 
   // deleted: the deck still names it, so a new watcher (an empty picture cache) sees the goblin's text face, with no
   // broken picture
