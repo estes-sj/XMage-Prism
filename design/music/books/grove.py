@@ -445,3 +445,27 @@ piece('grove-26', 'What the Herb-Wife Asked For', 'she names a price by the fire
   A : fiddle+cspic / st dr k2 / bass=bass:0,3,6 tempo=1.04 dyn=.85>1
   B : ~violins+fiddle / st bz dr k3 / bass=bass:0,3,6 pad=low with=G@~horn-1 tempo=1.08 dyn=1.05>1.2 fill=f
   D=a : fiddle+vspic+recorder / st bz dr k3 / bass=bass:0,3,6 pad=low with=G@~cello tempo=1.12 dyn=1.2>1.3 orn=0 fill=f''', end='war: sub: clack: bass:e2 cello:e2,b2 fiddle:e4,b4 gut:e2,b2,e3,g3,b3,e4', roll=.012)
+
+piece('grove-27', 'Round the Oak, and Do Not Stop on the North Side', 'whoever comes in late sings the same line two steps behind; by the third time round nobody can say who began',
+  film=True, speed=.15, size=12, beat=3, key='D dorian', hall=(2.6, 1.), orn=.1, sway=.03, slow=1.5, air=1.5,
+  A='d4:3 f4:3 a4:6 | g4:3 e4:3 c4:6 | d4:3 a4:3 d5:6 | c5:3 g4:3 e4:6 | f4 g4 a4 d5:3 a4:3 f4:3 | e4 g4 a4 c5:3 g4:3 e4:3 | d5:9 a4:3 | g4:12',
+  E='-:12 | -:12 | d4:3 f4:3 a4:6 | g4:3 e4:3 c4:6 | d4:3 a4:3 d5:6 | c5:3 g4:3 e4:6 | f4 g4 a4 d5:3 a4:3 f4:3 | e4 g4 a4 c5:3 g4:3 e4:3',
+  B='bb4:6 d5:6 | c5:6 a4:6 | g4:6 c5:3 e5:3 | d5:12 | f5:6 d5:6 | e5:6 c5:6 | a4:6 e5:6 | d5:12',
+  H='f4:12 | f4:12 | e4:12 | f4:6 a4:6 | bb4:12 | g4:12 | e4:6 c5:6 | a4:12',
+  i='D5 C D5 C', a='Dm C Dm C Dm C Dm C', b='Bb F C Dm Bb C Am Dm', z='Dm C D5 D5',
+  bas='arp bass 31-50 r3 | 0:0 6:0 9:1 | 0:0 3:0 6:1 9:0', gt='arp gut 45-67 r3 | 0:0 2:2 3:3 5:1 6:2 8:3 9:4 11:2 | 0:0 3:2 5:3 6:4 8:2 9:3', kal='arp kalimba 62-86 r4 | 0:2 5:4 | 3:3 8:1 11:5', ce='arp cspic 41-60 r1 | 0:0 2:1 3:0 5:2 6:0 8:1 9:3 11:1', hp='arp concert 45-74 r5 | 0:0 3:2 6:4 9:5 | 0:0 3:3 6:5 9:2',
+  soft='kit tap 0:.35 3:.2 6:.3 9:.2 ; shake 0:.15 6:.15', k='kit frame 0:1 5:.5 6:.7 11:.4 ; tap 2:.25 3:.35 8:.25 9:.35 ; shake 0:.25 3:.2 6:.25 9:.2 | frame 0:1 3:.4 6:.7 9:.5 ; tap 2:.25 5:.3 8:.25 11:.35 ; shake 0:.25 3:.2 6:.25 9:.2',
+  k2='kit war 0:.9 6:.6 ; frame 0:.6 5:.5 9:.5 11:.4 ; tenors 2:.35 3:.5 8:.4 9:.55 ; clap 3:.35 9:.45 ; shake 0:.25 3:.25 6:.25 9:.25 | war 0:.9 5:.4 6:.7 ; tenors 2:.4 3:.5 8:.45 9:.55 11:.6 ; clap 3:.35 9:.45 ; shake 0:.25 3:.25 6:.25 9:.25',
+  f='kit war 0:1 3:.7 6:.9 9:.9 ; tenors 0:.5 2:.5 3:.6 5:.6 6:.7 8:.7 9:.9 11:1',
+  form='''
+  i : - / soft kal / drone=viola:d3,a3 wind dyn=.45>.6
+  A : ~low_rec / soft kal / drone=viola:d3,a3 dyn=.6>.7
+  A : ~women / soft gt / with=E@~low_rec dyn=.7>.85
+  A : ~women+fiddle / k gt bas / with=E@~clarinet-1 dyn=.85>.95 fill=f
+  B : ~violins / k gt bas hp / with=H@~cello-1 pad=soft dyn=.9>1.05 rit=.25 hold=3
+  A : fiddle+recorder / k2 gt ce / bass=bass:0,6 with=E@~viola dyn=1>1.1 fill=f
+  B : ~cello-1 / hp soft / pad=hum tempo=.72 dyn=.55>.7 rit=.3 hold=3
+  A : ~maids / soft kal / drone=viola:d3,a3 with=E@~monks-1 dyn=.55>.75 swell=thunder
+  A : ~women+fiddle / k2 ce gt bas / with=E@~men-1 pad=low dyn=1.05>1.2 fill=f tempo=1.06
+  B : ~women+~violins / k2 ce gt / bass=bass:0,6 with=H@~men-1+~cello-1 pad=low dyn=1.2>1.35 fill=f tempo=1.06 rit=.45
+  z : - / soft kal / drone=viola:d3,a3 wind tempo=.8 dyn=.5>.3''', end='war: gut:d2,a2,d3,f3,a3,d4 low_rec:a4 cello:d2 maids:d5', roll=.05)

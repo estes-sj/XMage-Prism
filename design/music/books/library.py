@@ -481,3 +481,27 @@ piece('library-27', 'Eight Steps down to the Oldest Shelf', 'the same eight step
   D=a : ~violins+oboe / k2 low st / bass=bass:0,4 with=H@~men-1 pad=low dyn=1.1>1.2 fill=f
   C=a : ~women+~violins / k2 st pn low / bass=bass:0,4 with=A@~men-1+~cello-1 pad=low dyn=1.25>1.35 fill=f rit=.5 hold=3
   z : - / step cl tick / pad=hum tempo=.75 dyn=.5>.3''', end='piano:g1,d2,g2,d3 monks:d3,g3 maids:b4 cello:g2 glock:d6', roll=.09)
+
+piece('library-28', 'The Shelf of Books Nobody Has Written Yet', 'take one down and the first page is blank and warm; put it back and somewhere somebody sits up in bed with an idea',
+  film=True, speed=.2, size=8, beat=2, key='D major', hall=(2.4, .95), orn=0, sway=.05, slow=1.7, air=1.5,
+  A='f#4:6 e4:2 | d4:8 | b4:6 a4:2 | f#4:8 | g4:6 b4:2 | a4:4 d5:4 | c#5:4 b4:2 a4:2 | e4:8',
+  B='d5:4 f#5:4 | e5:6 c#5:2 | b4:4 d5:4 | a4:8 | g4:4 b4:4 | d5:4 e5:4 | f#5:4 e5:4 | e5:8',
+  C='b4:4 c#5:2 d5:2 | f#5:8 | e5:4 d5:2 b4:2 | a4:8 | g4:4 a4:2 b4:2 | d5:4 b4:4 | c#5:4 e5:4 | f#5:8',
+  H='a4:8 | f#4:8 | d4:8 | a4:8 | e4:8 | f#4:8 | e4:8 | c#5:8',
+  E='f#4:8 | a4:8 | f#4:8 | c#4:8 | d4:8 | b4:4 a4:4 | a4:8 | c#5:8',
+  F='f#4:8 | d4:8 | b4:8 | f#4:8 | b3:8 | f#4:8 | e4:8 | a#4:8',
+  i='D Bm G D', a='D Bm G D Em D A A', b='D A Bm F#m G G/A D/A A', c='Bm Bm G D Em Bm A F#', z='D G D D',
+  pn='arp piano 45-81 r5 | 0:0 1:2 2:3 3:5 4:4 5:3 6:6 7:4 | 0:0 1:3 2:4 3:2 4:5 5:4 6:3 7:5', pl='arp piano 38-62 r6 | 0:0 4:2', hp='arp concert 50-79 r5 | 0:0 2:2 3:4 5:3 6:5 | 0:0 1:1 3:3 4:4 6:2', st='arp aspic 57-76 r1 | 0:0 2:1 3:2 4:1 6:3 7:2', cs='arp cspic 43-60 r1 | 0:0 1:0 2:1 3:0 4:0 5:2 6:1 7:0', gl='arp glock 81-98 r5 | - | 4:2 | - | 2:3 6:1', vp='arp vpizz 62-80 r1 | 2:1 5:2 | 3:3 6:1',
+  q='kit sticks 0:.1 4:.08', k='kit frame 0:.6 3:.3 6:.35 ; shake 0:.18 2:.15 4:.2 6:.15 7:.1', k2='kit war 0:.85 3:.4 6:.5 ; sub 0:.4 ; tenors 2:.3 5:.35 7:.4 ; shake 0:.2 2:.2 4:.25 6:.2 | war 0:.85 4:.5 6:.5 ; tenors 2:.3 3:.35 5:.4 7:.45 ; shake 0:.2 2:.2 4:.25 6:.2', f='kit war 0:.9 4:.8 6:.8 ; tenors 0:.4 2:.5 3:.6 4:.7 5:.8 6:.9 7:1',
+  form='''
+  i : - / pn / dyn=.45>.55 tempo=.92
+  A : ~cello-1 / pn pl / dyn=.55>.7
+  A : ~clarinet / pn pl gl / with=H@~viola-1 dyn=.65>.8 rit=.2
+  B : ~violins / pn hp vp k / with=E@~cello-1 dyn=.8>.95 fill=f
+  C : ~viola+oboe / pn cs k / bass=bass:0,4 with=F@~clarinet-1 dyn=.9>1 rit=.4 hold=4
+  A : ~maids / pl gl / pad=hum tempo=.75 dyn=.45>.6
+  C : ~low_rec / hp pl q / with=F@~monks-1 pad=soft tempo=.85 dyn=.6>.75 swell=scrape
+  B : ~violins+oboe / pn st cs k2 / bass=bass:0,4 with=E@~men-1 pad=low dyn=1>1.1 fill=f
+  C : ~violins+~cello-1 / pn st cs k2 / bass=bass:0,4 with=F@~men-1 pad=low dyn=1.1>1.2 fill=f
+  B+2 : ~women+~violins / pn st cs k2 hp / bass=bass:0,4 with=E@~men-1+~cello-1 pad=low dyn=1.2>1.35 fill=f rit=.5 hold=3
+  A+2 : piano / pl gl / pad=hum tempo=.75 dyn=.5>.35''', end='piano:e1,b1,e2,g#2 cello:e2 maids:b4 glock:e6', roll=.12)

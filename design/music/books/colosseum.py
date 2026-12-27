@@ -521,3 +521,29 @@ piece('colosseum-26', 'The Gate Goes Up on One Side Only', 'no trumpets today; t
   B : ~women+~violins / eng bas mid k2 / pad=low+choir dyn=1.05>1.2 fill=f
   A+2 : ~men-1+~women+~cello-1 / eng bas mid k2 / pad=low dyn=1.15>1.35 fill=f rit=.4
   z+2 : - / far / drone=ground:f#2 pad=hum dyn=.6>.35 tempo=.85''', end='war: sub: ground:f#2 men:f#3,c#4 women:f#4,c#5 cello:f#2,c#3', roll=.02)
+
+piece('colosseum-27', 'Net, Trident, and the Long Look between Them', 'they circle for most of it; the crowd goes quiet twice, and the second time it is over',
+  film=True, speed=.165, size=10, beat=2, key='D hijaz', hall=(2.2, .85), orn=.1, sway=.015, slow=1.4, air=2.,
+  A='d4:3 f#4:3 g4:2 a4:2 | bb4:3 a4:3 g4:4 | f#4:3 g4:3 a4:2 f#4:2 | eb4:5 d4:5 | d4:3 f#4:3 a4:2 c5:2 | bb4:3 g4:3 a4:4 | g4:3 eb4:3 f#4:2 a4:2 | d4:8 -:2',
+  B='a4:5 bb4:5 | c5:5 bb4:5 | a4:3 g4:3 f#4:4 | g4:10 | bb4:5 c5:5 | d5:5 c5:5 | bb4:3 a4:3 g4:2 bb4:2 | a4:10',
+  C='d4 d4 eb4 d4 d4 f#4 g4:2 f#4:2 | g4 g4 a4 g4 f#4 eb4 d4:2 -:2 | d4 d4 eb4 d4 d4 f#4 a4:2 g4:2 | bb4 a4 g4 f#4 eb4 f#4 d4:2 -:2',
+  E='f#4:5 g4:5 | g4:10 | f#4:5 d4:5 | d4:10 | g4:10 | g4:5 g4:5 | g4:10 | f#4:10',
+  i='D5 D5 Eb D5', a='D Gm D Eb/D D Gm/D Cm/D D', b='D/Gm Cm/Gm D Gm Gm/Cm Gm/Cm Gm D', c='D Gm/D D Gm/D', z='D Eb D5 D5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:1 8:0 | 0:0 3:0 6:0 8:0 9:1', en='arp cspic 40-60 r1 | 0:0 1:0 2:1 3:0 4:1 5:2 6:0 7:1 8:2 9:1', mid='arp aspic 55-72 r1 | 0:0 2:1 3:2 5:1 6:3 8:2', ou='arp lute 50-70 r2 | 0:0 3:2 5:1 6:3 8:2 | 0:0 2:1 3:2 6:3 9:1',
+  far='kit sub 0:.5 ; tap 3:.25 6:.3 8:.25 | tap 0:.3 3:.25 6:.3', k='kit war 0:.9 3:.6 6:.6 ; tap 1:.25 4:.3 8:.4 9:.3 ; clack 6:.35 8:.35 | war 0:.9 3:.6 8:.6 ; tap 2:.25 5:.3 6:.4 9:.3 ; clack 6:.35 8:.35',
+  k2='kit war 0:1 3:.8 6:.8 8:.6 ; sub 0:.7 ; tenors 1:.4 2:.4 4:.5 5:.5 7:.5 9:.6 ; clap 3:.4 8:.55 ; clack 0:.3 3:.3 6:.45 8:.45 | war 0:1 3:.8 6:.6 8:.9 ; sub 0:.7 ; tenors 2:.5 4:.4 5:.6 7:.5 9:.7 ; clap 3:.4 8:.55 ; clack 0:.3 3:.3 6:.45 8:.45',
+  solo='kit war 0:1 3:.8 6:.9 ; tenors 1:.4 2:.4 4:.4 5:.5 7:.5 8:.7 9:.6 | tenors 0:.7 1:.4 3:.7 4:.4 6:.8 8:.8 ; clack 2:.4 5:.5 9:.5 | war 0:1 2:.5 3:.9 5:.6 6:1 8:.8 ; sub 0:.7 | war 0:1 3:1 6:1 8:1 ; tenors 1:.6 2:.6 4:.7 5:.7 7:.8 9:1',
+  f='kit war 0:1 3:.9 6:1 8:1 ; tenors 0:.6 1:.5 2:.6 3:.7 4:.7 5:.8 6:.8 7:.9 8:1 9:1 ; sub 0:.7',
+  form='''
+  i : - / far / drone=ground:d2 dyn=.45>.6
+  A : lead / far ou / drone=ground:d2 dyn=.65>.75
+  A : ~men-1+lead / k bas ou / dyn=.8>.95 fill=f
+  C : chant-1 / k bas / dyn=.95>1
+  C : chant-1+cspic-1 / k2 bas en / dyn=1>1.1 fill=f
+  B : ~women / k2 bas en / pad=low with=E@~men-1 dyn=1>1.15 fill=f rit=.35 hold=5
+  A : ~low_rec / far / drone=ground:d2 wind tempo=.7 dyn=.4>.55
+  i : - / solo / dyn=.65>1.15 swell=thunder
+  C : chant-1+shout / k2 bas en / dyn=1.1>1.15 fill=f
+  A : ~violins+~men-1 / k2 bas en mid / pad=low dyn=1.15>1.2 fill=f hold=4
+  B+2 : ~women+~violins / k2 bas en mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.2>1.4 fill=f rit=.45
+  z+2 : - / far / drone=ground:e2 pad=hum dyn=.55>.3 tempo=.8''', end='war: sub: ground:e2 men:e3,b3 women:b4,e5 cello:e2', roll=.02)

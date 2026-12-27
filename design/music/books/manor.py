@@ -450,3 +450,27 @@ piece('manor-26', 'The Whole Family Comes Down to Dinner', 'the clock strikes th
   B : ~violins+clarinet / k2 hc run / bass=bass:0 pad=low+choir dyn=1.1>1.2 fill=f
   A+2 : ~violins+fiddle / k2 run hc / bass=bass:0,4 with=E@~women+~men-1 pad=low dyn=1.2>1.35 fill=f rit=.45 hold=3
   z+2 : - / clock gl / wind pad=hum tempo=.8 dyn=.5>.3''', end='harpsi:e3,b3,e4,g4 toll:e4 monks:e3 maids:b4', roll=.05)
+
+piece('manor-27', 'A Tango for the Widower and the Draught', 'he leaves one place at the table and one hand in the air; around the third turn it is taken',
+  film=True, speed=.225, size=8, beat=2, key='D harm', hall=(1.8, .85), orn=.15, sway=.04, slow=1.5, air=1.,
+  A='a4:3 bb4 a4:2 f4:2 | e4:3 f4 g4:4 | g4:3 a4 g4:2 e4:2 | f4:6 -:2 | d5:3 e5 d5:2 bb4:2 | a4:3 bb4 g4:4 | f4:2 e4:2 c#4:2 e4:2 | d4:6 -:2',
+  B='f5:4 e5:2 d5:2 | d5:3 c5 bb4:4 | g4:2 bb4:2 d5:2 g5:2 | f5:4 c5:4 | bb4:2 d5:2 f5:2 bb5:2 | a5:4 g5:2 f5:2 | e5:3 f5 g5:2 e5:2 | a5:6 -:2',
+  H='f4:8 | g4:8 | e4:8 | d4:8 | g4:8 | d4:8 | a4:4 g4:4 | f4:8',
+  E='d4:8 | g4:8 | bb4:8 | a4:8 | f4:8 | d5:8 | c#5:8 | c#5:8',
+  C='d5:8 | c#5:8 | c5:8 | b4:8 | bb4:8 | a4:8 | g4:8 | a4:8',
+  i='Dm Dm Gm A', a='Dm A7 A7 Dm Gm Gm Dm/A Dm', b='Bb Gm Gm F Bb Dm A7 A', c='Dm A F G Gm Dm A7 A', z='Dm Gm D5 D5',
+  hab='arp bass 31-50 r1.5 | 0:0 3:1 4:0 6:2', pn='stab piano:50-69 | 0:.8 3:.6 4:.7 6:.6', pa='arp piano 45-77 r4 | 0:0 1:2 2:3 3:4 4:5 5:4 6:3 7:2', hs='arp harpsi 53-76 r1.5 | 2:1 3:2 6:3 | 2:3 5:2 6:1 7:2', ap='stab apizz:55-70 | 3:.6 6:.6', cs='arp cspic 40-58 r1 | 0:0 2:1 3:0 4:0 6:1 7:2', cl='arp glock 79-94 r5 | - | 6:2 | - | 4:3 7:1', bl='arp toll 62-74 r9 | 0:0 | - | - | -',
+  clock='kit sticks 0:.14 4:.1', k='kit frame 0:.7 3:.4 4:.5 6:.4 ; rim 3:.2 6:.25 ; shake 0:.15 2:.15 4:.15 6:.15', k2='kit war 0:.9 3:.55 4:.6 6:.6 ; tenors 7:.45 ; rim 3:.3 6:.35 ; tamb 2:.2 6:.3 | war 0:.9 3:.55 4:.6 6:.6 ; tenors 5:.4 7:.5 ; rim 3:.3 6:.35 ; tamb 2:.2 6:.3', f='kit war 0:1 3:.8 4:.8 6:1 ; tenors 0:.5 2:.5 3:.7 5:.6 6:.8 7:1',
+  form='''
+  i : - / clock bl / pad=hum dyn=.45>.5 tempo=.85
+  A : ~clarinet / hab clock / dyn=.6>.7
+  A : ~cello-1 / hab pn cl / with=H@~viola dyn=.7>.8 rit=.2
+  B : fiddle / hab pn k / with=E@~clarinet-1 dyn=.8>.9 fill=f
+  A : fiddle+harpsi / hab hs ap k / with=H@~cello-1 dyn=.9>1 rit=.35 hold=3
+  C=c : ~maids / pa bl / pad=hum tempo=.68 dyn=.45>.55
+  C=c : ~maids / pa cl / with=E@~monks-1 pad=soft tempo=.72 dyn=.55>.7 rit=.3 hold=2
+  A : piano / hab clock / tempo=.9 dyn=.6>.7 orn=0
+  B : ~violins+fiddle / cs hab pn k2 / with=E@~men-1 pad=low dyn=1>1.1 fill=f
+  A : ~violins+oboe / cs hs pn k2 / bass=bass:0,3,4,6 with=H@~women pad=low dyn=1.1>1.2 fill=f tempo=1.04
+  B+2 : ~violins+~women / cs pa pn k2 / bass=bass:0,3,4,6 with=E@~men-1+~cello-1 pad=low dyn=1.2>1.3 fill=f tempo=1.04 rit=.5 hold=3
+  A+2 : ~viola / hab clock cl / pad=hum tempo=.78 dyn=.5>.35''', end='piano:e2,b2,e3 cello:e2 maids:g4,b4 glock:e6', roll=.08)

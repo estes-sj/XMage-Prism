@@ -446,3 +446,28 @@ piece('graveyard-26', 'The Stones Hum after Midnight', 'one row begins, the next
   B : ~monks-1 / heart / tempo=.8 pad=hum dyn=.45>.55
   A+2 : ~women+~violins / w2 hp pz / bass=bass:0,2,4 pad=low+choir dyn=.95>1.25 rit=.4
   z+2 : - / heart bell / pad=hum tempo=.8 dyn=.55>.35''', end='toll:c#6 maids:g#4,c#5 monks:c#3,g#3 ground:c#2', roll=.05)
+
+piece('graveyard-27', 'The Bell-Ringer Is Late, So They Dance', 'an hour with no owner between midnight and one; bones keep better time than drums, and they do not get tired',
+  film=True, speed=.165, size=6, beat=3, key='G harm', hall=(2.4, .85), orn=.15, sway=.03, slow=1.5, air=1.5,
+  A='d5 g4 d5 eb5:2 d5 | c5 a4 c5 d5:3 | bb4 g4 bb4 c5:2 bb4 | a4 f#4 a4 d4:3 | g4 bb4 d5 g5:2 f5 | eb5 c5 eb5 g5:3 | f#5 d5 c5 a4 bb4 c5 | bb4 a4 g4:4',
+  B='g5:3 f5:3 | eb5:3 d5:3 | c5:3 eb5:3 | d5:6 | bb4:3 d5:3 | c5:3 a4:3 | bb4 a4 g4 f#4 g4 a4 | d5:6',
+  C='g4:6 | bb4:6 | a4:6 | d5:6 | c5:6 | bb4:6 | a4:6 | a4:6',
+  H='bb3:6 | a3:6 | bb3:6 | a3:6 | bb3:6 | c4:6 | d4:3 f#4:3 | g4:6',
+  E='d4:6 | g4:3 bb4:3 | g4:6 | bb4:6 | g4:6 | f4:3 a4:3 | g4:3 f#4:3 | f#4:6',
+  i='Gm Gm D Gm', a='Gm D7 Gm D Gm Cm D Gm', b='Gm/Bb Cm/Gm Cm Gm Gm F/D Gm/D D', c='Gm Eb F Bb Cm Gm D D', z='Gm Cm G5 G5',
+  pz='arp pizz 38-55 r1.5 | 0:0 3:1 | 0:0 3:2 5:1', ap='stab apizz:55-70 vpizz:67-79 | 2:.7 5:.7 | 2:.7 3:.4 5:.7', bones='arp xylo 72-91 r1 | 0:1 2:2 3:3 5:2 | 1:3 2:2 4:1 5:0', hc='arp harpsi 50-74 r2 | 0:0 1:2 2:3 3:4 4:3 5:2', cs='arp cspic 43-60 r1 | 0:0 2:1 3:0 4:1 5:2 | 0:0 1:0 2:1 3:2 5:1', bl='arp toll 67-79 r9 | 0:0 | - | - | -', gl='arp glock 79-94 r4 | - | 3:2',
+  q='kit tap 0:.25 ; clack 3:.15 | clack 3:.15 5:.12', k='kit frame 0:.8 3:.45 ; clack 2:.3 3:.35 5:.35 ; shake 0:.2 2:.15 3:.2 5:.15 | frame 0:.8 3:.45 5:.3 ; clack 2:.3 4:.25 5:.35 ; shake 0:.2 2:.15 3:.2 5:.15',
+  k2='kit war 0:.9 3:.6 ; tenors 2:.4 5:.5 ; clack 0:.4 2:.4 3:.45 5:.5 ; tamb 3:.35 | war 0:.9 3:.6 5:.4 ; tenors 1:.35 2:.45 4:.4 5:.6 ; clack 0:.4 2:.4 3:.45 5:.5 ; tamb 3:.35', f='kit war 0:1 3:.9 ; tenors 0:.5 1:.6 2:.6 3:.8 4:.9 5:1',
+  form='''
+  i : - / bl q / wind dyn=.45>.55 tempo=.8
+  A : pizz / q pz / dyn=.6>.65 orn=0
+  A : fiddle / pz ap k / dyn=.7>.8
+  A : fiddle+xylo / pz ap k gl / with=H@~clarinet-1 dyn=.8>.9 orn=0 fill=f
+  B : ~violins / cs pz k ap / with=E@~cello-1 dyn=.9>1
+  B : ~violins+oboe / cs hc k2 / bass=bass:0,3 with=E@~viola-1 pad=soft dyn=1>1.1 fill=f rit=.3 hold=3
+  C : ~maids / bl gl / pad=hum tempo=.55 dyn=.45>.55
+  C : ~maids / bl pz / with=E@~monks-1 pad=hum tempo=.55 dyn=.55>.7 rit=.3 hold=2
+  A : bassoon+xylo / pz q / tempo=.8 dyn=.6>.7 orn=0
+  A : fiddle+vspic / cs pz bones k2 / with=H@~cello-1 tempo=1.05 dyn=.95>1.05 orn=0 fill=f
+  B : ~women+~violins / cs hc bones k2 / bass=bass:0,3 with=E@~men-1 pad=low tempo=1.08 dyn=1.1>1.2 fill=f
+  A+2 : fiddle+vspic+~violins / cs hc bones k2 / bass=bass:0,3 pad=low with=H@~men tempo=1.12 dyn=1.2>1.35 orn=0 fill=f rit=.3''', end='war: clack: pizz:a2 cspic:a2,e3 vspic:a4,c5,e5 toll:a4', roll=.01)

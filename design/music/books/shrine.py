@@ -522,3 +522,31 @@ piece('shrine-27', 'Rain and Sun: a Fox Wedding Goes By', 'it comes up the path 
   B+2 : ~women+~violins+zither / k2 bas ma low / bass=bass:0,4 pad=low with=E@~men-1+~cello dyn=1.2>1.35 fill=f rit=.3
   A+2 : low_rec / far zi / tempo=.85 dyn=.6>.45
   z+2 : - / rain far / dyn=.4>.25 tempo=.85''', end='chime:e5,b5 zither:e3,b3,e4,g#4 maids:b4', roll=.12)
+
+piece('shrine-28', 'Drums for a Dry Year', 'the priests have asked politely since spring; tonight the whole valley climbs up and asks loudly',
+  film=True, speed=.18, size=8, beat=2, key='E dorian', hall=(2.6, .9), orn=.15, sway=.015, slow=1.5, air=2.5,
+  A='e4:3 g4 a4:2 b4:2 | d5:3 b4 a4:4 | b4:2 a4 g4 e4:2 g4:2 | a4:8 | b4:3 d5 e5:2 d5 b4 | a4:3 b4 g4:4 | e4:2 g4 a4 b4 a4 g4 d4 | e4:8',
+  B='e5:6 d5:2 | b4:4 d5:4 | a4:6 b4:2 | g4:8 | c#5:6 d5:2 | e5:4 b4:4 | a4:4 d5:4 | b4:8',
+  D='e4 e4 -:2 g4 e4 a4:2 | b4 b4 -:2 a4 g4 e4:2 | e4 e4 -:2 g4 a4 b4:2 | d5 b4 a4 g4 e4:4',
+  E='b4:8 | g4:4 b4:4 | f#4:8 | b4:8 | a4:8 | g4:8 | f#4:4 a4:4 | g4:8',
+  i='E5 E5 D E5', a='Em G/D Em Am/D Em D/Em Em Em', b='Em G D G A Em D Em', d='E5 Em Em D/Em', z='Em D E5 E5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 6:0 | 0:0 3:0 4:0 6:1', zi='arp zither 57-76 r3 | 0:0 1:1 3:2 4:3 6:2 | 0:0 2:2 3:3 5:1 6:4', low='arp cspic 45-62 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:0', mid='arp aspic 55-72 r1 | 0:0 2:1 3:2 5:1 6:3 7:2',
+  one='kit giant 0:.6 | - | giant 0:.65 4:.4 | clack 4:.25 6:.3 7:.35', call='kit giant 0:.8 3:.5 6:.6 ; clack 2:.25 4:.35 | giant 0:.8 2:.4 3:.5 ; clack 4:.35 5:.25 6:.35 7:.25',
+  k='kit war 0:.9 3:.6 6:.6 ; giant 0:.5 ; clack 2:.3 4:.45 7:.3 ; block 5:.2 | war 0:.9 3:.6 4:.5 ; tenors 5:.4 6:.5 7:.5 ; clack 2:.3 4:.45',
+  k2='kit war 0:1 3:.8 6:.8 ; sub 0:.7 ; tenors 1:.45 2:.5 4:.6 5:.45 7:.6 ; clack 0:.35 2:.35 4:.5 6:.4 ; clap 4:.4 | war 0:1 2:.5 3:.8 6:.9 ; sub 0:.7 ; tenors 1:.45 4:.6 5:.6 7:.7 ; clack 2:.35 4:.5 6:.4 7:.35 ; clap 4:.4',
+  solo='kit giant 0:.9 3:.6 6:.7 ; tenors 1:.35 2:.4 4:.45 5:.4 7:.5 | war 0:.8 2:.5 3:.7 5:.5 6:.8 ; clack 1:.4 4:.5 7:.5 | tenors 0:.7 1:.5 2:.6 3:.8 4:.5 5:.6 6:.9 7:.6 ; giant 0:.8 4:.7 | war 0:1 2:.8 4:1 6:1 ; tenors 1:.6 3:.7 5:.8 7:1 ; sub 0:.7',
+  f='kit war 0:1 2:.7 3:.8 5:.8 6:1 ; tenors 0:.5 1:.6 2:.6 3:.7 4:.8 5:.8 6:.9 7:1 ; clack 0:.4 4:.6 6:.7',
+  form='''
+  i : - / one / wind dyn=.5>.65
+  A : low_rec / one / drone=ground:e2 wind dyn=.65>.75
+  i : - / call / dyn=.7>.9
+  D : chant-1 / call bas / dyn=.85>.95
+  D : chant-1+shout / k bas / dyn=.95>1.05 fill=f
+  A : zither+~men-1 / k bas zi / dyn=.95>1.05 fill=f
+  B : ~women / k bas low / pad=low with=E@~men-1 dyn=1>1.15 fill=f rit=.3 hold=4
+  A : ~low_rec / zi / pad=hum tempo=.7 dyn=.45>.55
+  i : - / solo / dyn=.6>1.15 swell=thunder
+  D : chant-1+shout+cspic-1 / k2 bas low / dyn=1.1>1.2 fill=f
+  A : ~violins+~men-1 / k2 bas low mid zi / pad=low dyn=1.15>1.25 fill=f
+  B+2 : ~women+~violins / k2 bas low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
+  z+2 : - / one / wind sea dyn=.5>.35''', end='giant: sub: ground:f#2 men:f#3,c#4 women:a4,c#5 zither:f#3,c#4,f#4', roll=.04)

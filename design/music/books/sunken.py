@@ -438,3 +438,25 @@ piece('sunken-27', 'What the Leviathan Hums', 'it is older than the city and has
   A : ~glass+~low_rec / drip heart / sea pad=hum tempo=.7 dyn=.4>.55 swell=thunder
   B : ~women+~violins / k2 low mid tide / bass=bass:0,4 with=E@~men-1 pad=low dyn=1.2>1.35 fill=f tempo=1.1 rit=.5 hold=3
   z : - / heart tide bl / sea pad=hum tempo=.75 dyn=.5>.3''', end='tamtam: sub: ground:f1 monks:f3,c4 maids:ab4 bowed:c5', roll=.12)
+
+piece('sunken-28', 'Tide-Bells of the Lower City', 'nobody pulls the ropes any more; twice a day the water does, and twice a day the drowned get up for work',
+  film=True, speed=.24, size=6, beat=2, key='G minor', hall=(3.8, 1.05), orn=0, sway=.05, slow=1.9, air=1.5,
+  A='g4:4 bb4:2 | a4:4 f4:2 | g4:2 bb4:2 d5:2 | c5:6 | eb5:4 d5:2 | c5:4 a4:2 | bb4:2 a4:2 f4:2 | g4:6',
+  B='d5:6 | f5:4 eb5:2 | d5:4 bb4:2 | c5:6 | eb5:6 | g5:4 f5:2 | d5:2 c5:2 a4:2 | bb4:6',
+  E='bb4:6 | a4:6 | bb4:6 | a4:6 | g4:6 | eb5:6 | f4:4 a4:2 | g4:6',
+  i='Gm F Gm D5', a='Gm F Gm F Cm F Dm Gm', b='Gm Bb Gm F Cm Eb F Gm', z='Gm Eb G5 G5',
+  bl='arp toll 55-67 r9 | 0:0 | - | 0:2 | -', ch='arp chime 70-84 r8 | - | 4:1 | - | 2:2', tide='arp concert 43-79 r6 | 0:0 1:1 2:2 3:4 4:5 5:6 | 0:6 1:5 2:4 3:2 4:1', bub='arp kalimba 65-86 r3 | 1:3 | 4:2 5:4 | 2:1 | 0:4 3:2', bas='arp bass 31-48 r5 | 0:0 4:1 | 0:0', low='arp cspic 43-60 r1 | 0:0 1:1 2:0 3:2 4:1 5:0', mid='arp aspic 55-73 r1 | 0:0 1:1 2:2 3:3 4:1 5:2', sp='arp bspic 28-43 r1 | 0:0 2:0 4:0 5:1',
+  far='kit sub 0:.4 1:.22 | -', k='kit frame 0:.6 4:.35 ; mallet 2:.25 ; shake 0:.1 2:.08 4:.1 | frame 0:.6 3:.3 ; mallet 2:.25 4:.25 ; shake 0:.1 2:.08 4:.1',
+  k2='kit war 0:1 3:.45 4:.6 ; sub 0:.7 ; tenors 2:.45 5:.5 ; frame 1:.3 3:.35 | war 0:1 2:.55 4:.65 ; sub 0:.7 ; tenors 1:.35 3:.5 5:.6', f='kit war 0:1 2:.8 4:1 ; tenors 0:.5 1:.6 2:.7 3:.8 4:.9 5:1 ; sub 0:.7',
+  form='''
+  i : - / bl far / sea dyn=.4>.55
+  A : ~maids / bl bub / sea drone=ground:g1 dyn=.55>.7
+  A : ~cello-1 / tide bl k / pad=dark dyn=.7>.85
+  B : ~viola>~low_rec / tide bub k / bass pad=soft dyn=.85>.95 every=4 fill=f rit=.25 hold=2
+  A : ~women+~violins-1 / k2 sp low / pad=low with=E@~men-1 dyn=1>1.1 fill=f tempo=1.12
+  B : ~violins / k2 sp low mid / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f tempo=1.12 rit=.5 hold=5
+  A : ~glass+~monks-1 / bl bub / sea pad=hum dyn=.4>.55 tempo=.85 swell=thunder
+  B : ~maids / tide bl / sea pad=hum dyn=.55>.75 rit=.3
+  A+2 : ~women+~violins / k2 sp low mid / pad=low+choir with=E@~men-1+~cello-1 dyn=1.15>1.25 fill=f tempo=1.12
+  B+2 : ~women+~violins / k2 sp low mid tide / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f tempo=1.12 rit=.55 hold=4
+  z+2 : - / bl ch far / sea dyn=.5>.3 tempo=.85''', end='toll:a3 tamtam: ground:a1 monks:a3 maids:e5 concert:a2,e3,a3,c4,e4', roll=.13)

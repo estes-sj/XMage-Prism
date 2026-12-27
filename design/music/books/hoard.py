@@ -453,3 +453,27 @@ piece('hoard-26', 'The Gold Breathes In', 'and the coins on its flank slide down
   A : ~men-1+~cello-1 / eb eng k2 / bass=bass:0,4 dyn=1.05>1.15 fill=f tempo=1.15
   B : ~women+~violins / eb eng k2 / bass=bass:0,4 pad=low+choir dyn=1.15>1.3 fill=f tempo=1.15 rit=.45 hold=3 swell=dread
   z : - / q coin / drone=ground:d2 pad=hum tempo=.8 dyn=.55>.3''', end='sub: ground:d2 monks:d3,a3 maids:a4', roll=.05)
+
+piece('hoard-27', 'One Coin, Just One, Who Would Notice', 'on tiptoe in, past the tail, past the elbow; it had been counting them in its sleep',
+  film=True, speed=.195, size=8, beat=2, key='C harm', hall=(2.6, .8), orn=0, sway=.02, slow=1.5, air=2.,
+  A='c4 -:1 eb4 -:1 g4 -:1 f#4 g4 | ab4:2 g4:2 eb4:4 | d4 -:1 f4 -:1 ab4 -:1 g4 f4 | eb4:2 d4:2 c4:4 | c4 -:1 g4 -:1 c5 -:1 b4 c5 | d5:2 c5:2 ab4:4 | g4 f4 eb4 d4 b3:2 d4:2 | c4:6 -:2',
+  B='c5 d5 eb5 g5 f5 eb5 d5 c5 | b4 c5 d5 f5 eb5 d5 c5 b4 | c5 eb5 g5 c6 bb5 ab5 g5 eb5 | f5 ab5 g5 f5 d5:2 b4:2 | ab4 c5 eb5 ab5 g5 f5 eb5 c5 | bb4 d5 f5 bb5 ab5 g5 f5 d5 | eb5 g5 f5 eb5 d5 c5 b4 d5 | c5:6 -:2',
+  G='c5:8 | b4:8 | eb5:8 | c5:4 d5:4 | eb5:8 | f5:8 | g5:4 d5:4 | eb5:8',
+  D='c4:6 db4:2 | c4:8 | eb4:4 db4:4 | c4:8 | f4:6 g4:2 | ab4:4 g4:4 | f4:4 db4:4 | c4:8',
+  i='Cm Cm G Cm', a='Cm Fm/Cm Fm/G Cm Cm Fm Cm/G Cm', b='Cm G Cm Fm/G Ab Bb Cm/G Cm', d='C5 C5 Ab/Db C5 Fm Fm Db C5', z='Cm Db C5 C5',
+  pz='arp pizz 36-55 r1 | 0:0 4:1 | 0:0 3:2 4:1', tip='stab apizz:55-70 | 2:.6 6:.6 | 2:.6 6:.6 7:.4', coin='arp glock 79-96 r4 | - | 5:3 | - | 2:4 3:2', cb='arp cspic 40-58 r1 | 0:0 1:0 2:1 3:0 4:2 5:0 6:1 7:2', bb='arp bspic 28-43 r1 | 0:0 2:0 3:0 4:0 6:1 7:0', vb='arp aspic 58-75 r1 | 0:1 1:2 2:3 3:2 4:1 5:3 6:2 7:1', gl='arp bowed 62-80 r7 | 0:1 | 4:2', mb='arp marimba 48-70 r1.5 | 0:0 2:2 3:1 4:3 6:2 | 0:0 1:1 3:2 4:3 6:1 7:2',
+  q='kit tap 0:.25 ; sticks 4:.12 | tap 0:.25 6:.12 ; sticks 4:.12', deep='kit sub 0:.6 ; war 0:.5 | war 4:.35 5:.25', k='kit war 0:.9 3:.5 6:.5 ; clack 2:.3 4:.4 7:.3 ; shake 0:.25 2:.2 4:.25 6:.2 | war 0:.9 3:.5 5:.4 ; clack 2:.3 4:.4 6:.35 ; shake 0:.25 2:.2 4:.25 6:.2',
+  k2='kit war 0:1 3:.7 6:.7 ; sub 0:.6 ; tenors 1:.4 2:.5 4:.6 5:.45 7:.6 ; clack 2:.4 4:.5 6:.4 ; glint 0:.15 | war 0:1 3:.7 4:.6 6:.8 ; sub 0:.6 ; tenors 1:.4 2:.5 5:.6 7:.7 ; clack 2:.4 4:.5 6:.4', f='kit war 0:1 2:.7 4:.9 6:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.8 5:.8 6:.9 7:1',
+  form='''
+  i : - / q gl / drone=ground:c2 dyn=.4>.5 tempo=.85
+  A : pizz / q coin / dyn=.55>.6
+  A : bassoon / pz tip q coin / dyn=.6>.7
+  A : bassoon+clarinet / pz tip mb q coin / with=G@~viola-1 dyn=.7>.8 rit=.4 hold=8
+  D=d : ~monks-1 / deep gl / drone=ground:c2 tempo=.6 dyn=.5>.75 swell=dread
+  B : vspic+aspic-1 / cb bb k / dyn=.9>1 fill=f
+  B : ~violins+vspic / cb bb mb k2 / with=G@~women dyn=1.05>1.15 fill=f rit=.35 hold=4
+  A : clarinet / pz q coin / tempo=.9 dyn=.55>.6
+  D=d : ~men-1+~cello-1 / deep bb / pad=dark tempo=.72 dyn=.75>1.1 swell=thunder fill=f
+  B : vspic+~violins / cb bb vb k2 / bass=bass:0,4 with=G@~women pad=low tempo=1.06 dyn=1.15>1.25 fill=f
+  B+2 : vspic+~violins+clarinet / cb bb vb k2 / bass=tuba:0,4 with=G@~women+~men-1 pad=low tempo=1.08 dyn=1.25>1.4 fill=f rit=.35
+  A+2 : pizz / q coin / tempo=.85 dyn=.5>.4''', end='pizz:d2,d3 glock:d6 sub:', roll=.06)

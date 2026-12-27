@@ -484,3 +484,28 @@ piece('lavahall-27', 'Nine Hundred Steps, All of Them Down', 'the torch goes out
   D : chant-1+shout / k2 bas boil mid / dyn=1.15>1.2 fill=f
   A : ~men-1+~cello-1+~violins / k2 bas boil mid / pad=low with=B@~women dyn=1.25>1.4 fill=f rit=.4
   z : - / step / drone=drone:e2 dyn=.6>.35 tempo=.85''', end='war: sub: tamtam: ground:e2 men:e3,b3 women:e4,g#4,b4 cello:e2', roll=.03)
+
+piece('lavahall-28', 'The Mountain Clears Its Throat', 'first the dust, then the low note, then everybody who lives here starts counting under their breath',
+  film=True, speed=.155, size=12, beat=3, key='D phrygian', hall=(2.9, .95), orn=0, sway=.01, slow=1.5, air=2.,
+  A='d4:6 a4:6 | bb4:3 a4:3 g4:6 | f4:3 g4:3 a4:3 f4:3 | eb4:6 d4:6 | d4:6 c5:6 | bb4:3 a4:3 g4:3 bb4:3 | a4:3 g4:3 f4:3 eb4:3 | d4:9 -:3',
+  B='d5:9 c5:3 | bb4:6 a4:6 | c5:9 bb4:3 | a4:12 | f5:9 eb5:3 | d5:6 bb4:6 | c5:6 eb5:6 | d5:9 -:3',
+  D='d4:2 d4 eb4 d4 c4 d4:3 -:3 | f4:2 f4 g4 f4 eb4 d4:3 -:3 | a4:2 a4 bb4 a4 g4 f4:3 g4:3 | eb4 f4 eb4 d4 c4 eb4 d4:3 -:3',
+  E='f4:12 | d4:6 f4:6 | g4:12 | f4:12 | a4:12 | g4:6 g4:6 | g4:12 | f4:12',
+  i='D5 D5 Eb D5', a='Dm Gm Dm Eb/D5 Dm Gm Dm/Eb Dm', b='Dm Bb/Dm Cm Dm F Gm Cm Dm', d='D5 Dm Dm Eb/D5', z='Dm Eb D5 D5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 5:0 6:0 9:0 11:0 | 0:0 3:0 6:0 8:0 9:1', boil='arp cspic 40-57 r1 | 0:0 2:0 3:1 5:0 6:0 8:1 9:2 11:1', gal='arp aspic 52-68 r1 | 0:0 2:0 3:1 5:1 6:2 8:2 9:1 11:0', bone='stab bstac:36-50 | 0:.7 6:.5',
+  far='kit sub 0:.6 ; war 9:.25 11:.3 | sub 0:.6', k='kit war 0:1 5:.4 6:.75 11:.45 ; slit 2:.25 3:.35 8:.25 9:.4 ; tenors 9:.35 | war 0:1 3:.4 6:.75 9:.5 ; slit 2:.25 5:.3 8:.3 11:.35 ; tenors 10:.4 11:.45',
+  k2='kit war 0:1 3:.5 5:.5 6:.9 9:.5 11:.6 ; sub 0:.8 6:.4 ; tenors 2:.45 3:.55 8:.5 9:.6 ; clack 3:.4 9:.5 ; anvil 6:.2 | war 0:1 3:.5 6:.9 8:.5 9:.7 ; sub 0:.8 6:.4 ; tenors 2:.45 5:.6 8:.5 10:.6 11:.7 ; clack 3:.4 9:.5',
+  f='kit war 0:1 3:.9 6:1 9:1 ; tenors 0:.5 1:.5 2:.6 3:.7 4:.6 5:.7 6:.8 7:.7 8:.8 9:.9 10:1 11:1 ; sub 0:.8 6:.6',
+  form='''
+  i : - / far / drone=ground:d1 dyn=.5>.7 swell=dread
+  A : ~monks-1 / far / drone=ground:d1 dyn=.6>.75
+  D : chant-1 / k bas / dyn=.85>.95
+  D : chant-1+shout / k bas boil / dyn=.95>1.05 fill=f
+  A : ~men-1+~cello-1 / k2 bas boil / pad=low dyn=1>1.1 fill=f
+  B : ~women / k2 bas boil / pad=low with=E@~men-1 dyn=1.1>1.2 fill=f rit=.3 hold=6
+  A : ~cello-1 / far / drone=ground:d1 pad=hum tempo=.7 dyn=.45>.55
+  i : - / k gal / dyn=.6>1.1 swell=thunder fill=f
+  D : chant-1+shout+cspic-1 / k2 bas boil gal / dyn=1.1>1.2 fill=f
+  A : ~men-1+~cello-1+~violins / k2 bas boil gal / pad=low dyn=1.15>1.25 fill=f
+  B+2 : ~women+~violins / k2 bas boil gal bone / pad=low+choir with=E@~men-1+~cello-1 dyn=1.25>1.4 fill=f rit=.45 hold=3
+  z+2 : - / far / drone=ground:e1 dyn=.6>.35 swell=dread''', end='war: sub: tamtam: ground:e1 men:e3,b3 women:e4,b4 cello:e2,b2', roll=.02)
