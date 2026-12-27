@@ -72,6 +72,16 @@ class BotRegistryTest {
     }
 
     @Test
+    void seatsThatSignInTogetherGetDifferentNames() {
+        BotRegistry<String> r = new BotRegistry<>();
+        assertThat(r.name("b1", "OxideV2")).isEqualTo("OxideV2_bot");
+        assertThat(r.name("b2", "OxideV2")).isEqualTo("OxideV22_bot");
+        assertThat(r.name("b1", "OxideV2")).as("asked again").isEqualTo("OxideV2_bot");
+        r.remove("b1");
+        assertThat(r.name("b3", "OxideV2")).isEqualTo("OxideV2_bot");
+    }
+
+    @Test
     void aBotThatLeavesFreesItsHolds() {
         BotRegistry<String> r = new BotRegistry<>();
         r.add("b1", "Oxide");

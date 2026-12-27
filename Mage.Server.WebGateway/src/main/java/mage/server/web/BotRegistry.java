@@ -28,6 +28,8 @@ final class BotRegistry<S> {
     private final Map<S, Boolean> bots = new LinkedHashMap<>();
     /** the name each signed in with, without number and ending: seats of one program share it */
     private final Map<S, String> kinds = new HashMap<>();
+    /** the names given out, from before the sign-in is done: two seats of one program arrive together */
+    private final Map<S, String> names = new HashMap<>();
     private final Map<UUID, Seat<S>> seats = new ConcurrentHashMap<>();
 
     record Seat<S>(S bot, S owner, boolean autoStart) {
@@ -71,6 +73,14 @@ final class BotRegistry<S> {
         throw new IllegalArgumentException("Too many bots with that name are signed in.");
     }
 
+    /** A name for this session that no other bot has, kept for it until it leaves. */
+    synchronized String name(S bot, String base) {
+        names.remove(bot);
+        String name = botName(base, Set.copyOf(names.values()));
+        names.put(bot, name);
+        return name;
+    }
+
     synchronized void add(S bot, String kind) {
         bots.put(bot, true);
         kinds.put(bot, kind);
@@ -79,11 +89,8 @@ final class BotRegistry<S> {
     synchronized void remove(S bot) {
         bots.remove(bot);
         kinds.remove(bot);
+        names.remove(bot);
         seats.values().removeIf(s -> s.bot().equals(bot));
-    }
-
-    synchronized java.util.List<String> names(java.util.function.Function<S, String> name) {
-        return bots.keySet().stream().map(name).collect(java.util.stream.Collectors.toList());
     }
 
     /** The program behind a signed-in bot's name, or null when it is none. */
