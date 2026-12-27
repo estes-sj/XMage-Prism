@@ -23,8 +23,14 @@ describe('changelog', () => {
     expect(CHANGES[0].version).toBe(pkg.version)
   })
 
-  it('sums up every version from 0.10.0 on', () => {
-    for (const v of CHANGES) if (newer(v.version, '0.10.0') >= 0) expect(v.summary?.length, v.version).toBeGreaterThan(0)
+  it('sums up every version from 0.6.0 on, with three pictures that exist', () => {
+    const pictures = Object.keys(import.meta.glob('../public/news/*.webp')).map((p) => p.split('/').pop())
+    for (const v of CHANGES)
+      if (newer(v.version, '0.6.0') >= 0) {
+        expect(v.summary?.length, v.version).toBeGreaterThan(0)
+        expect(v.highlights?.length, v.version).toBe(3)
+        for (const h of v.highlights!) expect(pictures, v.version).toContain(h.image)
+      }
   })
 
   it('marks every change as a bug fix or a new feature', () => {

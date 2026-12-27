@@ -2,8 +2,9 @@
  * What's Changed, shown at the top of the lobby. Newest version first, all below 1.0.0. Keep it up to date with every
  * change a player can notice, each marked as a bug fix or a new feature (an improvement counts as a feature). New lines
  * go into the top version until it is tagged (git tag v<version>); then start a new version: patch for fixes only,
- * minor for features. The top version is also webclient/package.json's version. From 0.10.0 on, each version also has a
- * summary: a few subjects with a sentence or two each, for who does not read every line. Keep it in step with the lines.
+ * minor for features. The top version is also webclient/package.json's version. From 0.6.0 on, each version also has three
+ * highlights with a picture and a summary: a few subjects with a sentence or two each, for who does not read every line.
+ * Keep both in step with the lines.
  */
 export type ChangeKind = 'fix' | 'feature'
 
@@ -36,7 +37,8 @@ export const CHANGES: Version[] = [
     ],
     summary: [
       { title: 'Rooms and music', text: 'Twenty rooms to play in, picked by the host for the whole table. Each has its own songs, and the music turns tense when a game nears its end. You can pause it or skip a song.' },
-      { title: 'The 3D table', text: 'High detail adds mirrors, mist and grand effects on computers with a good graphics card. Damage, marks and arrows now show as on the flat board, and the camera can be locked.' },
+      { title: 'High detail', text: 'New card animations for computers with a good graphics card: creatures meet in the middle of the table to fight, commanders enter in their own painting, and spells and board wipes bring flames, smoke and light over the whole table.' },
+      { title: 'The 3D table', text: 'Damage, marks and arrows now show as on the flat board, piles have signs you can read, and the camera can be locked.' },
       { title: 'Computer players', text: 'Mad decides much faster on full boards and no longer does nothing when its time is up. Up to three Oxide bots can join a table.' },
       { title: 'Setup and settings', text: 'The first-time setup shows every choice in a sample game, and Settings say what works on which board. A rematch can change your deck or the room.' },
       { title: 'Phones', text: 'A held card stays open to read, and counters no longer cover its name or its power and toughness.' },
@@ -94,6 +96,17 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.5',
     date: '2026-12-25',
+    highlights: [
+      { title: 'Your data is yours', text: 'Download all the server keeps about you, or delete your account, under Settings, Account.', image: 'account.webp' },
+      { title: 'What is kept, in plain words', text: 'A Privacy page and terms of use: what is kept, why and for how long.', image: 'privacy.webp' },
+      { title: 'Play off the top of your library', text: 'A top card played revealed lies face up on the library. Play it from there.', image: 'library.webp' },
+    ],
+    summary: [
+      { title: 'Your account', text: 'Delete it, or download all the server keeps under your name, in Settings, Account.' },
+      { title: 'Terms and privacy', text: 'Two short pages say what is kept, why and for how long, with the licenses of everything the page uses.' },
+      { title: 'At the table', text: 'A top card played revealed is played from the library itself, and the 3D camera no longer gets stuck.' },
+      { title: 'Phones, tablets and large text', text: 'Words and buttons that were cut off show whole again.' },
+    ],
     items: [
       feature('Delete your account and all the server keeps under your name: Settings, Account'),
       feature('Download my data, in the same place, gives you all of it as a file'),
@@ -114,6 +127,15 @@ export const CHANGES: Version[] = [
       { title: 'Questions worth looking at', text: 'The card stands beside its answers, and you see what they do before you choose. In the color of your theme.', image: 'windows.webp' },
       { title: 'Made to fit your phone', text: 'Play in view when you hold it sideways, and questions that slide away to show the table.', image: 'phone.webp' },
       { title: 'Every moment has its picture', text: 'Storms, stolen creatures, a planeswalker’s ultimate: some fifty more moments can be seen and heard.', image: 'effects.webp' },
+    ],
+    summary: [
+      { title: 'Questions and choices', text: 'Questions open as a window with the card beside the answers. X is chosen on a scale, modes show what they do before you send them, and Always answers a question for the rest of the game.' },
+      { title: 'Pictures and sounds', text: 'Many more moments can be seen and heard, and more kinds of creature arrive in character. A Calm setting keeps the movement without the shaking.' },
+      { title: 'New ways to play', text: 'Booster draft with computers or friends, and puzzles to win this turn. Save clip turns a moment of a replay into a video.' },
+      { title: 'Settings', text: 'They are kept in your account and open on the eight that change the most. You can choose your own keys.' },
+      { title: 'Phones', text: 'Slide a question away to see the table, see every board at once, and share through the phone’s own menu.' },
+      { title: 'Computer players', text: 'Each can get a random deck with the colors and size you pick.' },
+      { title: 'Fixes', text: 'Zooming, piles of attackers, narrow windows and many cut-off words.' },
     ],
     items: [
       feature('Each computer opponent can get a random deck with the colors and size you pick, in its own row of the computer settings'),
@@ -208,6 +230,17 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.3',
     date: '2026-12-23',
+    highlights: [
+      { title: 'Stay signed in', text: 'Tick it once, and this device signs you in by itself.', image: 'signin.webp' },
+      { title: 'Forty simple decks', text: 'Ready-made 60 card decks to learn the game with, by color.', image: 'decks.webp' },
+      { title: 'Count their lands', text: 'Every opponent shows how many lands they have and how many are untapped.', image: 'lands.webp' },
+    ],
+    summary: [
+      { title: 'Your account', text: 'Stay signed in on a device, create an account from the menu as a guest, and sign out everywhere else. Decks saved as a guest come along.' },
+      { title: 'Ready-made decks', text: 'About 40 simple 60 card decks for new players, and all of them can be sorted.' },
+      { title: 'At the table', text: 'Every opponent shows their lands. A search of your library can be sorted, and windows of cards fold to their title.' },
+      { title: 'Fixes', text: 'Cards in a window can be zoomed again, playable cards stay lit, and the chat no longer counts down for people who only watched.' },
+    ],
     items: [
       fix('When your connection drops in a game against computers, the chat shows the full hour you have to come back, once, not five minutes again and again'),
       fix('The chat no longer counts down for somebody who only watched, or for a player whose tab is in the background'),
@@ -240,6 +273,17 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.2',
     date: '2026-12-23',
+    highlights: [
+      { title: 'Lose the connection, keep the game', text: 'A game against computers waits an hour for you, one with people five minutes.', image: 'reconnect.webp' },
+      { title: 'Give a side more room', text: 'Drag the line between the two sides of the flat table.', image: 'divider.webp' },
+      { title: 'A calmer chat', text: 'Mute or report a player from their name. Swear words show as asterisks.', image: 'report.webp' },
+    ],
+    summary: [
+      { title: 'Lost connections', text: 'Games wait much longer for you, and a phone that wakes up connects again by itself.' },
+      { title: 'The flat table', text: 'Drag the line between its two sides to give one of them more room.' },
+      { title: 'Chat', text: 'Mute or report a player, with limits on spam and swear words hidden unless you want them.' },
+      { title: 'Sounds', text: 'A softer sound for your turn, and a new one for abilities that trigger.' },
+    ],
     items: [
       feature('A game against computers waits an hour for you when your phone is switched off or the connection is lost, and a game with other people five minutes. Both were three'),
       feature('Drag the line between the two sides of the flat table to give one more room: its cards grow and the other side’s shrink. Double-click it to go back'),
@@ -256,6 +300,18 @@ export const CHANGES: Version[] = [
   {
     version: '0.9.1',
     date: '2026-12-23',
+    highlights: [
+      { title: 'Word from the server', text: 'A banner tells you about a restart before it comes, and the message of the day shows.', image: 'banner.webp' },
+      { title: 'Nobody came? Fill the seat', text: 'Add a computer to a table you opened for people.', image: 'fill.webp' },
+      { title: 'Find cards in a blink', text: 'Card searches are about ten times faster.', image: 'search.webp' },
+    ],
+    summary: [
+      { title: 'The lobby', text: 'A banner and a message of the day from the server, and computers for the open seats of your table.' },
+      { title: 'Decks', text: 'Much faster card searches, Tiny Leaders can be played, and lists from Arena and other places import better.' },
+      { title: 'Your account', text: 'Sign in on a second device with your password. Accounts are kept when the server is updated.' },
+      { title: 'Phones and big hands', text: 'The fan stays inside the screen, a held card shows large, and replays fit.' },
+      { title: 'Fixes', text: 'Conceding ends a game at once, games with counters keep their replay, and dozens of abilities on the stack no longer hold up the table.' },
+    ],
     items: [
       feature('The lobby can show a banner from the server, for example before a restart, also while you have the lobby open'),
       fix('The lobby shows the server\'s message of the day. It stayed empty'),
@@ -308,6 +364,16 @@ export const CHANGES: Version[] = [
       { title: 'Know the fight before it happens', text: 'While you block, a line says what the combat will do and each creature shows if it lives.', image: 'combat.webp' },
       { title: 'Your side of the table', text: 'Eight sleeves and playmats that everyone at the table sees, flat and in 3D.', image: 'mats.webp' },
       { title: 'A record worth keeping', text: 'Your decks, best moments and fifteen milestones, for registered names and your eyes only.', image: 'record.webp' },
+    ],
+    summary: [
+      { title: 'The deck editor', text: 'A check-up in plain words, a test hand, folders, imports from a link, and a view that is remembered.' },
+      { title: 'Animations and sounds', text: 'Spells look like what they are, creatures arrive and die in character, and hits have weight. Many new sounds and music for the lobby.' },
+      { title: 'Combat', text: 'A forecast says what your blocks and attacks will do, and groups of creatures attack together.' },
+      { title: 'Ways to play', text: 'Five short lessons, ready-made Commander decks, the gauntlet, and sealed against computers.' },
+      { title: 'With friends', text: 'A friends list, rematches, reactions, and replays to keep, mark and share.' },
+      { title: 'Your style', text: 'Card sleeves, moving playmats, foil cards, portrait frames and a record of your games.' },
+      { title: 'Phones', text: 'A new game screen, held upright or sideways.' },
+      { title: 'New cards', text: 'More than a hundred cards that XMage did not have yet, marked with the ◆ badge.' },
     ],
     items: [
       fix('The list of players online fits its panel: what each player is doing stands under the name, and the numbers line up'),
@@ -598,6 +664,20 @@ export const CHANGES: Version[] = [
   {
     version: '0.8.0',
     date: '2026-12-14',
+    highlights: [
+      { title: 'A new lobby', text: 'Your deck over its own art, the kinds of game beside it, and one Play button.', image: 'lobby.webp' },
+      { title: 'Pick your table', text: 'Arena, Focus and more board layouts, for two players up to a full table.', image: 'layouts.webp' },
+      { title: 'The 3D table moves', text: 'Cards glide, attackers lunge, and the camera leans toward the fight.', image: 'table3d.webp' },
+    ],
+    summary: [
+      { title: 'A new name and look', text: 'XMage Prism, with a new sign-in page, lobby and first-time setup.' },
+      { title: 'The table', text: 'Board layouts, forged player boxes, a turn order strip and a color for every seat. The stack shows large what resolves next.' },
+      { title: 'Animations and sounds', text: 'Spells fly to their targets, attackers strike, and board wipes, tokens and the monarch’s crown have a picture of their own, on the flat board and in 3D.' },
+      { title: 'Start and end of a game', text: 'A summoning circle opens the game, and the last strike plays out before the result.' },
+      { title: 'Computer players', text: 'A new opponent, Oxide, and precon decks matched to your Commander bracket. Set up each computer on its own, or pick a preset.' },
+      { title: 'The deck editor', text: 'A new layout with an overview, a mana curve and the Commander bracket of your deck.' },
+      { title: 'Replays and servers', text: 'Replays are kept for a week, and you can sign in on other XMage servers.' },
+    ],
     items: [
       feature('In a game, a creature\'s power and toughness say where they come from: its details show the printed value struck through beside the current one (4/4 6/5), each card that changes it is a Right now row with what it adds, such as +1/+0 from Hraesvelgr of the First Brood and +1/+1 from prowess, and the P/T box on the card turns green when raised and red when lowered'),
       fix('In a game, a creature that another card made unblockable (or stopped from attacking or blocking) now says so: a small round picture of that card on the creature, and a Right now line in its details, such as "Can\'t be blocked" with a moon when it ends this turn. Before, only the card that caused it said anything, and only while its ability waited on the stack'),
@@ -904,6 +984,17 @@ export const CHANGES: Version[] = [
   {
     version: '0.7.0',
     date: '2026-12-01',
+    highlights: [
+      { title: 'Computers with a skill', text: 'Set how strong they play, from 1 to 10.', image: 'computers.webp' },
+      { title: 'Boards that keep the time', text: 'A saved board keeps the match timer and each player’s time left.', image: 'saved.webp' },
+      { title: 'When was that said?', text: 'Point at a line in the lobby chat to see when it was sent.', image: 'chattime.webp' },
+    ],
+    summary: [
+      { title: 'Computer players', text: 'A skill from 1 to 10, and the monte carlo computer is back.' },
+      { title: 'New cards', text: '15 cards and 49 changes from XMage.' },
+      { title: 'Clocks', text: 'The match clock counts down every second and stops with the game, and saved boards keep it.' },
+      { title: 'Lobby and sounds', text: 'Chat lines show when they were sent, and spoken lines no longer talk over each other.' },
+    ],
     items: [
       feature('Card and engine updates from upstream XMage: 15 new cards, 49 changes [click here](https://jaydi85.github.io/xmage-web-news/news.html) ([github](https://github.com/magefree/mage/commits/master/))'),
       feature('Pointing at a lobby chat message shows when it was sent'),
@@ -919,6 +1010,19 @@ export const CHANGES: Version[] = [
   {
     version: '0.6.0',
     date: '2026-11-26',
+    highlights: [
+      { title: 'Your own token art', text: 'Upload a picture for a token, and every player in the game sees it.', image: 'tokens.webp' },
+      { title: 'Every printing of a card', text: 'Pick the art of each card, or let Randomize prints mix them.', image: 'prints.webp' },
+      { title: 'Bring your deck along', text: 'Lists from Archidekt and Moxfield import with their printings.', image: 'import.webp' },
+    ],
+    summary: [
+      { title: 'Token art', text: 'Pick the art of every token your deck makes, or upload your own.' },
+      { title: 'Printings', text: 'Cards show how many printings they have, with a picker to sort and search them. Randomize prints mixes the art of a whole deck.' },
+      { title: 'The deck editor', text: 'Drag piles and single cards anywhere, and import lists from Archidekt and Moxfield with their printings.' },
+      { title: 'At the table', text: 'Dice and coins of cards can roll as toys on the table.' },
+      { title: 'The server', text: '50 games at once on the standard setup, with much less memory.' },
+      { title: 'Fixes', text: 'Phone windows, replays, crowded hands, the keyboard and screen readers.' },
+    ],
     items: [
       feature('Upload your own token art: open a token in the deck editor\'s Tokens panel and choose Upload your own art. Pick it like any printing, and every player in the game sees your tokens with it. Up to 20 pictures per player, big ones are shrunk first'),
       feature('Token art in the deck editor lists the token pictures you uploaded, with a Delete button for each'),

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { type Locator, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
 import { expect, test } from './test'
 import { login, playStep, uniqueName } from './helpers'
 
@@ -956,42 +956,24 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   const panel = page.locator('.lp-new').getByTestId('whats-changed')
   const older = panel.locator('.wc-foot').getByRole('button', { name: 'Older changes' })
   const pager = panel.locator('.wc-head .wc-pager')
-  let at = 1
-  const until = async (day: Locator) => {
-    while (!(await day.count())) {
-      await older.click()
-      await expect(pager).toContainText(`${++at} /`)
-    }
-  }
-  // from 0.10.0 on a release opens on its summary, with the first five lines under it
-  const summed = panel.locator('.wc-day').first()
-  await expect(summed.locator('.wc-summary dt').first()).toBeVisible()
-  await expect(summed.locator('li').first()).toBeVisible()
-  // a long release without highlights opens on its first five lines; newer releases push it to a later page
-  const long = panel.locator('.wc-day').filter({ hasNot: page.locator('figure'), has: page.getByTestId('wc-more') }).first()
-  await until(long)
-  const plain = panel.locator('.wc-day').filter({ hasText: await long.locator('h3').innerText() })
-  await expect(plain.locator('li')).toHaveCount(5)
-  const more = plain.getByTestId('wc-more')
+  // a release opens on its three pictures and its summary, with the first five lines under them
+  const top = panel.locator('.wc-day').first()
+  await expect(top.locator('figure')).toHaveCount(3)
+  await expect(top.locator('.wc-summary dt').first()).toBeVisible()
+  await expect(top.locator('li')).toHaveCount(5)
+  const more = top.getByTestId('wc-more')
   const n = Number(/Show (\d+) more/.exec((await more.textContent()) ?? '')?.[1])
   await more.click()
-  await expect(plain.locator('li')).toHaveCount(5 + n)
-  await expect(plain.getByTestId('wc-more')).toHaveCount(0)
-  // an older one with highlights opens on them, its list folded under
-  const top = panel.locator('.wc-day').filter({ has: page.locator('figure'), hasNot: page.locator('.wc-summary') }).first()
-  await until(top)
-  await expect(top.locator('figure')).toHaveCount(3)
-  await expect(top.locator('li').first()).toBeHidden()
-  await top.getByTestId('wc-more').click()
-  await expect(top.locator('li').first()).toBeVisible()
+  await expect(top.locator('li')).toHaveCount(5 + n)
+  await expect(top.getByTestId('wc-more')).toHaveCount(0)
   // the pager is under the notes as well, and the chosen page survives a visit to the gallery
   await older.click()
-  await expect(pager).toContainText(`${++at} /`)
+  await expect(pager).toContainText('2 /')
   await panel.getByRole('link', { name: 'Click here', exact: true }).click()
   await expect(page).toHaveURL(/#\/gallery/)
   await page.goBack()
   await page.getByTestId('nav-new').click()
-  await expect(pager).toContainText(`${at} /`)
+  await expect(pager).toContainText('2 /')
 })
 
 test('E7: the 3D table lists its permanents for the keyboard, hides face-down names, and a stale entry sends nothing', async ({ page, browserName }) => {
