@@ -480,6 +480,19 @@ button.player-name,
 .wc-top figcaption b {
   font: 700 17px/1.25 var(--display);
 }
+.wc-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px 20px;
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+.wc-summary dt {
+  font-weight: 700;
+}
+.wc-summary dd {
+  margin: 0;
+}
 
 /* ---------- comfort ---------- */
 :root[data-contrast='more'] {
