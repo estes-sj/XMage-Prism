@@ -127,12 +127,21 @@ final class RemoteLink {
         if (!ok) {
             session.connectStop(false, false);
             String why = problem.toString().trim();
-            throw new IllegalArgumentException(why.isEmpty() ? host + " refused the sign-in." : why);
+            throw new IllegalArgumentException(why.isEmpty() ? host + " refused the sign-in." : wrongVersion(host, why, mage.server.Main.getVersion().toString(false)));
         }
         RemoteLink link = new RemoteLink(session, serverOf(session), host);
         self[0] = link;
         logger.info("web player " + user + " signed in on " + host + ":" + port);
         return link;
+    }
+
+    /** The engine's refusal of another version starts with its class name, which would hide the whole text from the player. */
+    static String wrongVersion(String host, String why, String ours) {
+        if (!why.contains("MageVersionException")) return why;
+        // older engines word it as "expecting version"
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:Server version: |expecting version )(\\d[\\w.-]*\\w)").matcher(why);
+        return host + " runs another version of XMage (" + (m.find() ? m.group(1) + ", " : "") + "here it is " + ours
+                + "). You can sign in there only while both run the same version.";
     }
 
     /**

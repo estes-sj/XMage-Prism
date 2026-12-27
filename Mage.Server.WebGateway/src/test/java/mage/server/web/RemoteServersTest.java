@@ -16,6 +16,16 @@ class RemoteServersTest {
     }
 
     @Test
+    void anotherVersionIsNamedInPlainWords() {
+        String why = "Remote task error: " + new mage.remote.MageVersionException(mage.server.Main.getVersion(), mage.server.Main.getVersion());
+        assertThat(RemoteLink.wrongVersion("beta.example", why, "1")).isEqualTo("beta.example runs another version of XMage (" + mage.server.Main.getVersion().toString(false) + ", here it is 1). You can sign in there only while both run the same version.");
+        assertThat(RemoteLink.wrongVersion("old.example", "mage.remote.MageVersionException: Wrong client version 2, expecting version 1.4.60-V1. Please update", "1")).contains("(1.4.60-V1, here it is 1)");
+        assertThat(WebSession.safeMessage("mage.xdhs.net did not answer.", "-")).isEqualTo("mage.xdhs.net did not answer.");
+        assertThat(WebSession.safeMessage("mage.remote.Connection broke", "-")).isEqualTo("-");
+        assertThat(RemoteLink.wrongVersion("beta.example", "Name taken", "1")).isEqualTo("Name taken");
+    }
+
+    @Test
     void privateAddressesAreNotPublic() throws Exception {
         for (String ip : new String[]{"127.0.0.1", "10.1.2.3", "192.168.1.25", "172.16.0.1", "169.254.1.1", "100.64.0.1", "0.0.0.0", "0.1.2.3", "198.18.0.1", "240.0.0.1",
                 "255.255.255.255", "::1", "fd00::1", "::ffff:10.0.0.1", "64:ff9b::a00:1", "2002:a00:1::1"}) {
