@@ -95,4 +95,36 @@ model('treasure_chest', (-7.6, 3.2, 0), 0.9, 0.95, tint=(0.5, 0.65, 0.9)); model
 lamp((0, -3, 9), 240, (0.6, 0.78, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((0, 2, 8), 120, (0.5, 0.75, 1), 'steady', 6, 'AREA', to=(0, 6, 1))
 mark('under', (-8.8, -6.4, 0.03), (8.8, -6.4, 0.03), (8.8, 4.8, 0.03), (-8.8, 4.8, 0.03), color=[0.3, 0.85, 1.0], speed=-1)
+# ---- the walks along the walls, seen from above: warriors caught in the ice, a sledge with furs, a camp that froze over, snow blown in
+q = random.Random(52)
+clear = plain((0.16, 0.36, 0.55), 0.1, glow=(0.05, 0.2, 0.45), k=0.22); fur, wood = [tex('snow_02', 0.9, c, rough=1, bump=3) for c in ((0.3, 0.2, 0.13), (0.5, 0.45, 0.4), (0.16, 0.13, 0.12))], tex('dark_wood', 0.6, (0.5, 0.42, 0.4))
+for x, y, w, d in ((-7.6, 1.2, 1.5, 0.9), (7.4, 2.6, 1.7, 1.0), (-7.3, -5.0, 1.8, 1.2), (7.3, -5.4, 1.9, 1.1), (-8.5, -2.0, 1.2, 1.0), (8.6, -0.9, 1.2, 1.3), (6.9, 0.2, 0.8, 0.5), (-6.9, 5.4, 1.4, 0.8), (7.2, 5.4, 1.4, 0.7)):
+    drift((x, y, -0.02), w, d, q.uniform(0.1, 0.2), snow, q.uniform(0, 3))
+for x, y, t in ((-8.5, 2.3, 0.5), (8.6, 3.0, -0.5)):  # a warrior and his blade, half out of the block
+    model('gothic_statue', (x, y, 0.1), t, 1.9, tint=(0.4, 0.55, 0.8)); box((x + 0.1, y + 0.12, 0), (1.15, 0.95, 1.15), clear, turn=t, bevel=0.12, tilt=(0.06, -0.05)); crystal(x + 0.75 * (1 if x < 0 else -1), y - 0.55, 0.7, 0.16, 5)
+# the sledge
+sx, sy, t = -7.75, -1.25, 0.18; f = lambda a, b, h=0.0: (sx + a * math.cos(t) - b * math.sin(t), sy + a * math.sin(t) + b * math.cos(t), h)
+for a in (-0.42, 0.42):
+    pipe(smooth([f(a, 1.25, 0.05), f(a, 0, 0.04), f(a, -1.1, 0.06), f(a, -1.5, 0.28), f(a, -1.45, 0.6)], 4), 0.045, wood); [pipe([f(a, b, 0.05), f(a, b, 0.34)], 0.035, wood) for b in (-0.9, 0, 0.9)]
+for i in range(7):
+    p = f(0, -1.05 + i * 0.35, 0.33); box(p, (1.05, 0.24, 0.05), wood, turn=t, bevel=0.015)
+for i, (a, b, w, d, h) in enumerate(((0.0, 0.55, 0.9, 0.8, 0.16), (0.05, -0.2, 0.95, 0.75, 0.2), (-0.05, -0.75, 0.8, 0.5, 0.15))):
+    box(f(a, b, 0.38), (w, d, h), fur[i], turn=t + 0.1 * (i - 1), bevel=0.07)
+model('wooden_crate_02', f(0.1, 0.65, 0.54), t + 0.2, 0.42); pipe([f(-0.5, -0.5, 0.62), f(0.5, -0.4, 0.66)], 0.018, silver); pipe([f(-0.5, 0.2, 0.62), f(0.5, 0.25, 0.66)], 0.018, silver)
+# the camp: stones round dead coals, furs, an iron pot, packs, skis against the wall
+cx, cy = 7.75, 1.0
+for i in range(11):
+    a = i * 0.571; ball((cx + 0.48 * math.cos(a), cy + 0.48 * math.sin(a), 0.03), q.uniform(0.11, 0.16), trim, 0.8)
+for i in range(6):
+    a = i * 1.05; pipe([(cx + 0.36 * math.cos(a), cy + 0.36 * math.sin(a), 0.06), (cx - 0.1 * math.cos(a), cy - 0.1 * math.sin(a), 0.2)], 0.05, plain((0.03, 0.028, 0.03), 0.9))
+for a in (0.4, 2.5, 4.6):
+    pipe([(cx + 0.62 * math.cos(a), cy + 0.62 * math.sin(a), 0), (cx, cy, 1.35)], 0.03, wood)
+pipe([(cx, cy, 1.3), (cx, cy, 0.85)], 0.012, silver); model('brass_pot_01', (cx, cy, 0.45), 0, 0.42, tint=(0.45, 0.5, 0.6))
+for i, (x, y, u) in enumerate(((7.0, -0.2, 0.3), (8.85, 1.9, 1.4), (7.05, 1.95, -0.6))):
+    box((x, y, 0.0), (0.8, 1.35, 0.09), fur[i], turn=u, bevel=0.04); box((x + 0.45 * math.sin(u), y - 0.45 * math.cos(u) + 0.9, 0.08), (0.5, 0.25, 0.14), fur[(i + 1) % 3], turn=u, bevel=0.06)
+model('wine_barrel_01', (8.9, -3.3, 0), 0.3, 0.9, tint=(0.6, 0.7, 0.9)); model('wooden_crate_01', (8.7, -5.9, 0), 0.5, 0.7, tint=(0.6, 0.7, 0.9)); model('wooden_barrels_01', (-8.6, -6.0, 0), 1.0, width=1.3, tint=(0.6, 0.7, 0.9)); model('Lantern_01', (7.1, -1.3, 0), 0.5, 0.55); lamp((7.1, -1.5, 0.5), 22, (1, 0.62, 0.3), 'live', 0.15)
+for x, y, u in ((-7.1, 3.0, 0.4), (7.2, 4.0, 2.2), (-7.0, -3.6, 1.1), (8.0, -4.2, 2.8)):
+    model('antique_estoc', (x, y, 0.05), u, 1.4, tilt=(math.pi / 2, 0), tint=(0.6, 0.72, 0.95))
+for x, y, h, w in ((-7.2, -6.2, 0.9, 0.2), (7.0, -3.4, 0.7, 0.16), (-6.95, 0.0, 0.55, 0.13), (8.9, -1.9, 1.1, 0.22), (-8.9, 5.6, 1.3, 0.26)):
+    crystal(x, y, h, w)
 save('icehall', '/w/rooms')
