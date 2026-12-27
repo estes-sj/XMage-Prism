@@ -19,7 +19,8 @@ export const test = base.extend<{ allowErrors: RegExp | null; askStart: boolean;
         if (!askStart) void page.addLocatorHandler(start, () => start.getByRole('button', { name: /^Start from scratch/ }).click()).catch(() => undefined)
         // WebKit says this of a request to our own address that a reload or a new page cut short
         const cutShort = (text: string) => text.includes('due to access control checks') && text.includes(new URL(page.url()).host)
-        page.on('pageerror', (e) => cutShort(e.message) || problems.push(`page error: ${e.message}`))
+        // a notice, not an error: a size change was answered one frame later
+        page.on('pageerror', (e) => cutShort(e.message) || e.message.startsWith('ResizeObserver loop') || problems.push(`page error: ${e.message}`))
         page.on('console', async (m) => {
           // a failed request is reported below with its address, the console line has none
           if (m.type() !== 'error' || m.text().startsWith('Failed to load resource')) return
