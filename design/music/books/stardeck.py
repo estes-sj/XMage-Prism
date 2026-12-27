@@ -491,7 +491,7 @@ piece('stardeck-24', 'Council of a Hundred Worlds', 'the anthem has a hundred ve
   org='arp pipes 50-74 r3 | 0:0 2:1 4:2 6:3 8:4 10:3', hp='arp concert 38-80 r7 | 0:0 1:1 2:2 3:3 4:4 5:5 6:6 7:5 8:4 9:3 10:2 11:1', bl='arp toll 72-86 r9 | 0:0 | - | 0:1 | -', bas='arp pedal 31-45 r5 | 0:0 8:1', mid='arp aspic 57-76 r.9 | 0:0 1:1 2:2 3:1 4:3 5:2 6:1 7:2 8:3 9:2 10:1 11:2', fan='stab hstac:53-65 bstac:45-57 | 0:1 2:.6 3:.6 4:.9 | - '.replace(' | - ', ' | 8:.7 10:.7 11:.6'),
   t='kit sub 0:.5 ; rope 8:.15 9:.1 10:.15 11:.2 | sub 0:.5', k='kit war 0:.8 4:.4 8:.5 ; rope 0:.25 4:.2 8:.25 10:.15 11:.2 ; sub 0:.5', k2='kit war 0:1 4:.6 8:.8 ; sub 0:.9 ; crash 0:.4 ; tenors 2:.35 6:.4 10:.5 11:.5 ; rope 0:.35 4:.3 8:.35 | war 0:1 4:.6 8:.8 10:.6 ; sub 0:.9 ; tenors 2:.35 6:.4 9:.45 11:.55 ; rope 0:.35 4:.3 8:.35', f=F12,
   form='''
-  i : - / bl t / pad=organ dyn=.5>.65
+  i : - / org t / pad=organ dyn=.5>.65
   A : ~men / bl t / with=S@~monks dyn=.7>.8
   A : ~women / hp t / pad=organ with=S@~men dyn=.85>.95 rit=.2
   B : ~viola / hp k / pad=soft with=F@~cello dyn=.85>1.05 swell=cymbal
