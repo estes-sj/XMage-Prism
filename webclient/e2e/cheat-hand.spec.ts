@@ -76,7 +76,7 @@ test('an X with no limit reads "0 or more" and offers your mana, and {70} is dra
   await expect(page.getByTestId('prompt').locator('.mana-generic', { hasText: '70' })).toBeVisible()
 })
 
-test("Zur's Weirding: a hand played revealed opens from its count instead of a window each update, and lies face up on the 3D table", async ({ page }) => {
+test("Zur's Weirding: a hand played revealed opens from its count instead of a window each update, and lies face up on the 3D table", async ({ page, browserName }) => {
   await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
   await seed(page, 'zur')
   const them = await player(page, false)
@@ -92,6 +92,7 @@ test("Zur's Weirding: a hand played revealed opens from its count instead of a w
   await expect(page.getByTestId('zone-viewer').locator('.card-tile[data-name="Llanowar Elves"]')).toBeVisible()
   await page.keyboard.press('Escape')
   // the 3D table draws those cards face up where the backs were
+  if (browserName !== 'chromium') return // headless Firefox cannot draw 3D
   await page.getByTestId('view-toggle').click()
   await expect(page.getByTestId('table3d').locator('canvas')).toBeVisible()
   await expect.poll(() => page.evaluate((id) => window.__table3d?.screenOf(id) ?? null, hand.cards[0].id)).not.toBeNull()

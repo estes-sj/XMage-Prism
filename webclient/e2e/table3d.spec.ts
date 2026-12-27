@@ -87,6 +87,10 @@ test('while paying, the untapped land of a pile lies on top of the tapped ones, 
   const [a, b] = [await at(page, spent), await at(page, free)]
   await page.mouse.move(a.x + (a.x - b.x), a.y + (a.y - b.y))
   await page.mouse.move(b.x, b.y, { steps: 6 })
+  // the pile spreads under the pointer: the land is taken where it lies then
+  await page.waitForTimeout(900)
+  const c = await at(page, free)
+  await page.mouse.move(c.x, c.y, { steps: 3 })
   await expect(page.getByTestId('inspector')).toContainText('Forest')
   await expect(page.getByTestId('inspector')).not.toContainText('Tapped')
 })
