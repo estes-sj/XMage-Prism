@@ -83,12 +83,13 @@ test('Settings offers the same layouts with pictures', async ({ page }) => {
   await expect(page.getByTestId('seat-mini')).toHaveCount(2)
 })
 
-test('on a phone, Settings says that the phone board is used, and does not offer the other layouts', async ({ page }) => {
+test('on a phone, Settings shows only Compact and says where the other layouts work', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page)
   await page.getByTestId('settings-button').click()
-  await expect(page.getByTestId('view-note')).toContainText('This is a phone screen')
-  await expect(page.getByTestId('view-2d')).toContainText('Phone board')
+  await expect(page.getByTestId('view-note')).toContainText('On a phone, games use the Compact layout')
+  await expect(page.getByTestId('layout-compact')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('layout-note')).toContainText('larger screen, such as a desktop')
   await expect(page.getByTestId('layout-focus')).toHaveCount(0)
 })
 
@@ -101,4 +102,17 @@ test('Focus shows every board while a spell asks for a target on a board folded 
   await expect(page.getByTestId('seat-theirs')).toHaveCount(3)
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('seat-mini')).toHaveCount(2)
+})
+
+test('Compact on a large screen keeps the layout menu, and shows the background picked in Settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    // a sealed frame in the page has no storage
+    try { localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { arena: 'nebula', boardLayout: 'compact' }, engine: {} })) } catch { /* not the page itself */ }
+  })
+  await open(page)
+  await expect(page.locator('.game.board.phone')).toBeVisible()
+  expect(await page.locator('.game.board').evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('nebula')
+  expect(await page.locator('.ph-boards').evaluate((e) => getComputedStyle(e).backgroundImage)).toBe('none')
+  await page.getByTestId('layout-select').selectOption('arena')
+  await expect(page.locator('.game.board:not(.phone)')).toBeVisible()
 })

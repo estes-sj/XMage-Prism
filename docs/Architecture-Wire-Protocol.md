@@ -103,6 +103,8 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `chatFindByGame`, `chatFindByTable` | `gameId` or `tableId` | Returns `chatId` |
 | `feedback` | `type`, `title`, `message`, optional `contact` (name or email), `images` (up to 3, each `{data}` in base64, 3 MB at most, PNG, JPEG, GIF or WebP by their bytes) | `serverAddFeedbackMessage`, and a post to the Discord webhook in `FEEDBACK_WEBHOOK` when it is set. One per player every 30 seconds. Messages on the socket can be up to 14 MB for this. With the type `Player Report` the `title` is the reported player's name and the gateway adds the latest chat lines between the two |
 | `chatJoin`, `chatSend` | `chatId`, `message` (500 characters at most, 8 lines in 10 seconds) | `chatJoin`, `chatSendMessage` |
+| `roomAsk` | `gameId`, `arena` | Asks the other players for another room. They get a `roomAsk` event with `arena` and `name`; alone with computers it changes at once. Replies with `changed` |
+| `roomAnswer` | `gameId`, `yes` | Answers that. When all agree everyone gets an `arena` event, one no sends the players `roomRefused` with `arena`, `from` and `name` |
 | `toyAdd` | `gameId`, `kind` (`die`, `counter` or `note`), `on`, `x`, `z`, optional `sides`, `value`, `text` | Adds a table toy, see below. A die is rolled as it lands. Replies with its `id` |
 | `toyMove` | `gameId`, `id`, `on`, `x`, `z` | Moves a toy to another card or seat |
 | `toyUpdate` | `gameId`, `id`, optional `value`, `text` | A counter's number or label, a note's text. A die only changes by rolling |

@@ -28,6 +28,33 @@ export function stepAttackQueue(queue: AttackQueue, game: Game, prompt: Prompt):
   return { answer: next ?? null, queue: next && rest.length ? { ...queue, ids: rest } : null }
 }
 
+/** A click on one of your permanents. While you declare attackers, Ctrl puts it in a group to drag and Shift sends its whole pile. */
+export function pressCard(id: string, { declares, attacking, pile }: { declares?: boolean; attacking?: boolean; pile?: string[] }, e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) {
+  const free = declares && !attacking
+  if (free && (e.ctrlKey || e.metaKey)) {
+    const group = useUi.getState().attackGroup
+    useUi.setState({ attackGroup: group.includes(id) ? group.filter((x) => x !== id) : [...group, id] })
+    return
+  }
+  // every creature in the pile attacks, the clicked one first
+  const rest = free && e.shiftKey && pile ? pile.filter((x) => x !== id) : []
+  useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
+  if (declares) useUi.setState({ attackPick: { attacker: id, defender: null } })
+  void useStore.getState().answerUuid(id)
+}
+
+/** Who a drag of this attacker takes along: its group, if it is in one. */
+export function dragged(id: string): string[] {
+  const group = useUi.getState().attackGroup
+  return group.includes(id) ? [id, ...group.filter((x) => x !== id)] : [id]
+}
+
+/** Attackers dropped on a player: they attack that player, one after another. */
+export function sendAttackers([attacker, ...rest]: string[], defender: string) {
+  useUi.setState({ attackPick: { attacker, defender }, attackQueue: rest.length ? { ids: rest, defender } : null, attackGroup: [] })
+  void useStore.getState().answerUuid(attacker)
+}
+
 /** An attacker dropped on a player: when the engine then asks whom it attacks, the drop is the answer. */
 export function useDroppedAttacker() {
   const prompt = useStore((s) => s.game?.prompt ?? null)

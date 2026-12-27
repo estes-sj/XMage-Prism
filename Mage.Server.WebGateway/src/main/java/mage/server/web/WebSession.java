@@ -227,7 +227,7 @@ final class WebSession {
     /** what only works on this server: accounts, uploaded token art, table toys and saved boards live here */
     private static final java.util.Set<String> LOCAL_ONLY = java.util.Set.of("register", "resetPassword", "changePassword", "newRecoveryCode", "accountData", "accountDelete",
             "tokenArtPut", "tokenArtDelete", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "diceRoll", "boardSnapshots", "boardRestore",
-            "look", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
+            "look", "roomAsk", "roomAnswer", "react", "point", "record", "recordAdd", "replayKeep", "rematch", "whyNot", "friends", "friendAsk", "friendAnswer", "friendEnd", "friendInvite", "sealedSets", "sealedOpen",
             "puzzles", "drafts", "draftOpen", "draftJoin", "draftStart", "draftPick", "draftLeave");
 
     /**
@@ -347,7 +347,7 @@ final class WebSession {
     private volatile long lastMove = System.nanoTime();
 
     private static final java.util.Set<String> MOVES = java.util.Set.of("createTable", "joinTable", "startMatch", "draftStart", "draftPick", "rematch", "gameJoin",
-            "deckSave", "deckSubmit", "boardRestore", "chatSend", "react", "point", "diceRoll", "toyAdd", "toyMove", "toyUpdate", "toyRemove");
+            "deckSave", "deckSubmit", "boardRestore", "chatSend", "react", "point", "diceRoll", "toyAdd", "toyMove", "toyUpdate", "toyRemove", "roomAsk", "roomAnswer");
 
     /** What a person does at a table, not what an open page asks for by itself. */
     static boolean isMove(String type) {
@@ -1283,6 +1283,26 @@ final class WebSession {
                 broadcastToys(game);
                 break;
             }
+            case "roomAsk": {
+                UUID game = toyGameOf(payload);
+                String arena = TableArenas.read(payload);
+                TableArenas.ask(game, userName, arena, System.currentTimeMillis());
+                java.util.Set<String> others = othersIn(game, userName);
+                // alone with computers there is nobody to ask
+                if (others.isEmpty()) moveTo(game, arena);
+                else playersOf(game).filter(s -> !s.userName.equals(userName)).forEach(s -> s.send("roomAsk", p -> p.put("gameId", game.toString()).put("arena", arena).put("name", userName)));
+                reply(id, p -> p.put("changed", others.isEmpty()));
+                break;
+            }
+            case "roomAnswer": {
+                UUID game = toyGameOf(payload);
+                boolean yes = payload.path("yes").asBoolean(false);
+                TableArenas.Ask ask = TableArenas.answer(game, userName, yes, othersIn(game, null), System.currentTimeMillis());
+                if (ask != null && yes) moveTo(game, ask.arena);
+                else if (ask != null) playersOf(game).forEach(s -> s.send("roomRefused", p -> p.put("gameId", game.toString()).put("arena", ask.arena).put("from", ask.from).put("name", userName)));
+                reply(id, p -> p.put("answered", true));
+                break;
+            }
             case "diceRoll": {
                 UUID game = toyGameOf(payload);
                 Dto.Toy die = TableToys.roll(game, payload.path("id").asText(null));
@@ -1897,16 +1917,42 @@ final class WebSession {
         toyPlayer = player;
         sendToys(TableToys.of(gameId));
         broadcastLooks(gameId);
-        mage.server.game.GameController game = managers.gameManager().getGameController().get(gameId);
-        String arena = remote != null || game == null ? TableArenas.RANDOM : TableArenas.of(game.getTableId());
+        String arena = TableArenas.of(tableOf(gameId));
         send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena));
+    }
+
+    /** The table of a game on this server, else null. */
+    private UUID tableOf(UUID gameId) {
+        mage.server.game.GameController game = remote != null ? null : managers.gameManager().getGameController().get(gameId);
+        return game == null ? null : game.getTableId();
+    }
+
+    /** The people who play a game on this page right now. */
+    private static java.util.stream.Stream<WebSession> playersOf(UUID gameId) {
+        return WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame) && s.toyPlayer && !s.bot);
+    }
+
+    /** Who has to agree to another room: all of them but the one who asks. */
+    private static java.util.Set<String> othersIn(UUID gameId, String from) {
+        String asker = from != null ? from : TableArenas.asker(gameId);
+        return playersOf(gameId).map(s -> s.userName).filter(n -> !n.equals(asker)).collect(java.util.stream.Collectors.toSet());
+    }
+
+    /** The whole table goes to another room, and stays there for the next games of its match. */
+    private void moveTo(UUID gameId, String arena) {
+        UUID table = tableOf(gameId);
+        if (table != null) TableArenas.set(table, arena);
+        TableArenas.over(gameId);
+        WebGateway.sessions.values().stream().filter(s -> gameId.equals(s.inGame)).forEach(s -> s.send("arena", p -> p.put("gameId", gameId.toString()).put("arena", arena)));
     }
 
     private void leaveToys() {
         UUID game = inGame;
         inGame = null;
         if (game != null) {
-            TableToys.forgetUnless(game, WebGateway.sessions.values().stream().anyMatch(s -> game.equals(s.inGame)));
+            boolean used = WebGateway.sessions.values().stream().anyMatch(s -> game.equals(s.inGame));
+            TableToys.forgetUnless(game, used);
+            if (!used) TableArenas.over(game);
         }
     }
 

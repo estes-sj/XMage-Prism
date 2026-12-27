@@ -1501,16 +1501,9 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
-.room-unknown.two {
-  grid-template-columns: repeat(2, 1fr);
-  gap: 2px;
-}
 .room-unknown i {
   background: center / auto 130%;
   filter: brightness(0.75) saturate(1.1);
-}
-.room-unknown.two i {
-  filter: none;
 }
 .random .room-unknown::after {
   content: '';
@@ -1529,6 +1522,28 @@
 }
 
 /* under the result: another deck or room for the next game */
+.end-feedback {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.end-feedback label {
+  display: grid;
+  gap: 4px;
+}
+.end-feedback label > span {
+  color: var(--muted);
+}
+.end-feedback textarea {
+  width: 100%;
+  resize: vertical;
+}
+.end-feedback button {
+  justify-self: end;
+}
+.end-feedback p {
+  margin: 0;
+}
 .next-game > summary {
   cursor: pointer;
   color: var(--gold);

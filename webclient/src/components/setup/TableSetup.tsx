@@ -101,7 +101,7 @@ function LookStep() {
               <h4>{group.name}</h4>
               <div className="setup-arenas">
                 {group.list.map((a) => (
-                  <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                  <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id, showRooms: isRoom(a.id) })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
                     <span>{a.name}</span>
                   </button>
                 ))}
@@ -178,9 +178,9 @@ async function layTable(players: number) {
   // a real game that began meanwhile keeps the table
   if (s.game && !s.demo) return
   s.loadFixture(game, null)
-  const { arena } = useSettings.getState().ui
+  const { arena, showRooms } = useSettings.getState().ui
   // in High detail a game stands in a room, also for who has not picked one yet
-  useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) ? 'own' : 'tavern' } }))
+  useStore.setState((now) => ({ ...(guest && { username: 'You' }), game: now.game && { ...now.game, looks: LOOKS, arena: isRoom(arena) || !showRooms ? undefined : 'tavern' } }))
 }
 
 const creature = (c: Card) => c.types.includes('Creature')
@@ -269,7 +269,7 @@ export default function TableSetup() {
   // a background picked here is the one to show, also a flat one
   const firstArena = useRef(arena)
   useEffect(() => {
-    if (arena !== firstArena.current) useStore.setState((s) => (s.demo && s.game ? { game: { ...s.game, arena: 'own' } } : {}))
+    if (arena !== firstArena.current) useStore.setState((s) => (s.demo && s.game ? { game: { ...s.game, arena: undefined } } : {}))
   }, [arena])
 
   const moved = useRef(false)

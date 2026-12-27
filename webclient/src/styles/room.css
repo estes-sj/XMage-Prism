@@ -262,13 +262,13 @@ html:has(.in-room) :is(body, #root) {
   left: 3px;
 }
 /* on a phone the room shows behind the boards, and the strips are glass */
-.in-room.phone .ph-boards {
+:is(.in-room, .in-flat).phone .ph-boards {
   background: none;
 }
-.in-room.phone :is(.ph-top, .ph-bottom) {
+:is(.in-room, .in-flat).phone :is(.ph-top, .ph-bottom) {
   background: var(--glass);
 }
-.in-room.phone .ph-top {
+:is(.in-room, .in-flat).phone .ph-top {
   box-shadow: 0 1px 0 var(--edge);
 }
 

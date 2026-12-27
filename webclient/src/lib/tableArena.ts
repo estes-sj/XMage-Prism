@@ -1,28 +1,32 @@
 import { useStore } from '../state/store'
 import { ROOMS, isRoom } from './looks'
-import { useSettings } from './useSettings'
+import { useSettings, type UiSettings } from './useSettings'
 
-/** The room a game is played in: the one its table was made with, or for a random one the same on every page, picked by the game's id. */
-export function tableRoom(gameId: string, chosen = 'random'): string | null {
-  if (chosen === 'own') return null
+/** The room a game is played in, the same for everyone there: the one its table was made with or moved to, or for a random one the same on every page, picked by the game's id. */
+export function tableRoom(gameId: string, chosen = 'random'): string {
   if (isRoom(chosen)) return chosen
   let n = 0
   for (const c of gameId) n = (n * 31 + c.charCodeAt(0)) >>> 0
   return ROOMS[n % ROOMS.length]
 }
 
-const pick = (highDetail: boolean, own: string, demo: boolean, game: { gameId: string; arena?: string; replay: boolean } | null) =>
-  (highDetail && game && (!demo || game.arena) && !game.replay && tableRoom(game.gameId, game.arena)) || own
+type Ui = Pick<UiSettings, 'arena' | 'highDetail' | 'showRooms'>
 
-/** Where this game is played: with High detail in the table's room, else, and in a replay or a demo that names no room, where you like. */
+/** Whether this player sees rooms at all, or a flat background of their own. Regular graphics show a room only to who picked one. */
+export const wantsRoom = (ui: Ui) => ui.showRooms && (ui.highDetail || isRoom(ui.arena))
+
+/** Where a game is played: in the table's room, or before the player's flat background; a replay or a demo that names no room is where they like. */
+export function arenaOf(ui: Ui, demo: boolean, game: { gameId: string; arena?: string; replay: boolean } | null): string {
+  if (!game || game.replay || (demo && !game.arena)) return ui.arena
+  return wantsRoom(ui) ? tableRoom(game.gameId, game.arena) : isRoom(ui.arena) ? 'felt' : ui.arena
+}
+
 export function useTableArena(): string {
-  const own = useSettings((s) => s.ui.arena)
-  const highDetail = useSettings((s) => s.ui.highDetail)
-  return useStore((s) => pick(highDetail, own, s.demo, s.game))
+  const ui = useSettings((s) => s.ui)
+  return useStore((s) => arenaOf(ui, s.demo, s.game))
 }
 
 export function tableArenaNow(): string {
-  const { ui } = useSettings.getState()
   const { demo, game } = useStore.getState()
-  return pick(ui.highDetail, ui.arena, demo, game)
+  return arenaOf(useSettings.getState().ui, demo, game)
 }

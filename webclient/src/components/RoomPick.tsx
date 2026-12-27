@@ -7,13 +7,15 @@ const SLICES = ['lavahall', 'library', 'shrine', 'icehall']
 /** what shows beside Random before the rest is opened */
 const FIRST = ['tavern', 'hoard', 'colosseum', 'sunken']
 
-export const roomName = (id: string) => (id === 'random' ? 'Random' : id === 'own' ? 'Each player’s own' : (ROOMS.find((a) => a.id === id)?.name ?? 'Random'))
+export const roomName = (id: string) => (ROOMS.find((a) => a.id === id)?.name ?? 'Random')
 
 /** The room of a table, for whoever makes it: a random one, a few rooms, and the rest behind a plus. */
-export function RoomPick({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function RoomPick({ value: chosen, onChange }: { value: string; onChange: (id: string) => void }) {
+  // a table made when each player could keep their own room
+  const value = chosen === 'own' ? 'random' : chosen
   const [all, setAll] = useState(false)
   // the chosen room is in sight without opening the rest
-  const first = value === 'random' || value === 'own' || FIRST.includes(value) ? FIRST : [value, ...FIRST.slice(0, 3)]
+  const first = value === 'random' || FIRST.includes(value) ? FIRST : [value, ...FIRST.slice(0, 3)]
   const shown = all ? ROOMS : ROOMS.filter((a) => first.includes(a.id)).sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id))
   const tile = (id: string, more: { className?: string; art?: React.ReactNode; style?: React.CSSProperties }) => (
     <button key={id} type="button" className={`room-tile ${more.className ?? ''} ${value === id ? 'on' : ''}`} style={more.style} aria-pressed={value === id} onClick={() => onChange(id)} data-room={id}>
@@ -25,7 +27,6 @@ export function RoomPick({ value, onChange }: { value: string; onChange: (id: st
     <div className="room-pick" role="group" aria-label="Room" data-testid="table-arena">
       {tile('random', { className: 'random', art: <Unknown /> })}
       {shown.map((a) => tile(a.id, { style: { backgroundImage: `url(${arenaUrl(a.id)})` } }))}
-      {(all || value === 'own') && tile('own', { className: 'own', art: <Seats /> })}
       <button type="button" className="room-tile more" aria-expanded={all} onClick={() => setAll(!all)} data-testid="more-rooms">
         <b aria-hidden="true">{all ? '−' : '+'}</b>
         <small>{all ? 'Fewer rooms' : 'All rooms'}</small>
@@ -75,16 +76,6 @@ function Unknown() {
         <path d="M32.2 42.600l4.5 4.5-4.5 4.5-4.5-4.500z" fill="url(#room-gilt)" stroke="#1c0f04" strokeWidth="1.3" strokeLinejoin="round" />
         <path d="M32.2 44.200l-2.9 2.9" stroke="#fffbe6" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
       </svg>
-    </span>
-  )
-}
-
-/** two players, each in a room of their own */
-function Seats() {
-  return (
-    <span className="room-unknown two" aria-hidden="true">
-      <i style={{ backgroundImage: `url(${arenaUrl('manor')})` }} />
-      <i style={{ backgroundImage: `url(${arenaUrl('galleon')})` }} />
     </span>
   )
 }

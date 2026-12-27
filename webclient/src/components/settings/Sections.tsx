@@ -1,5 +1,6 @@
 import { useAdvice } from '../../lib/detailAdvice'
 import { TablePreview } from './TablePreview'
+import { ArenaPick } from './ArenaPick'
 import { frameId, useFrames } from '../../lib/frames'
 import { askForTilt } from '../../lib/foil'
 import { SeatFrame } from '../SeatFrame'
@@ -12,7 +13,7 @@ import type { Settings, StepStops } from '../../protocol/messages'
 import { play, playKey } from '../../lib/sounds'
 import { NowPlaying } from '../NowPlaying'
 import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
-import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarFor, avatarUrl } from '../../lib/looks'
+import { AVATAR_IDS, THEMES, avatarFor, avatarUrl } from '../../lib/looks'
 import { canNotify, canVibrate } from '../../lib/alerts'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 import { usePeek, useShortScreen, useUprightPhone } from '../../lib/useShortScreen'
@@ -106,7 +107,7 @@ function ViewPick() {
   const shown = useShown()
   const no3d = why3dUnavailable()
   const views = [
-    { id: '2d', name: shown === 'phone' ? 'Phone board' : 'Flat board (2D)', hint: shown === 'phone' ? 'Made for a small screen' : 'Works everywhere, with five layouts', art: shown === 'phone' ? 'compact' : 'arena', on: shown !== '3d' },
+    { id: '2d', name: 'Flat board (2D)', hint: shown === 'phone' ? 'In the Compact layout' : 'Works everywhere, with five layouts', art: shown === 'phone' ? 'compact' : 'arena', on: shown !== '3d' },
     { id: '3d', name: 'Table (3D)', hint: 'Seats round a table you can turn', art: 'table', on: shown === '3d' },
   ] as const
   return (
@@ -123,10 +124,10 @@ function ViewPick() {
       </div>
       <p className="muted small-text" data-testid="view-note">
         {shown === 'phone'
-          ? 'This is a phone screen, so games use the phone board: one opponent at a time, your hand as a fan. The 3D table and the flat board’s layouts are for larger screens.'
+          ? 'On a phone, games use the Compact layout: one opponent at a time, your hand as a fan. The 3D table needs a larger screen, such as a desktop.'
           : no3d
             ? `${NO_3D_TEXT[no3d]}.`
-            : 'The 3D table needs a wide screen and a graphics card. Phones always use their own board.'}
+            : 'The 3D table needs a wide screen and a graphics card. Phones always use the flat board’s Compact layout.'}
       </p>
     </div>
   )
@@ -211,15 +212,15 @@ function LayoutPick() {
   const setUi = useSettings((s) => s.setUi)
   const shown = useShown()
   const now = shown === 'flat' ? picked : null
-  // the phone board is the only one there: the note under Game view says so
-  if (shown === 'phone') return null
+  const phone = shown === 'phone'
   return (
           <div className="pick-field">
-            <span>Board layout (flat board)</span>
+            <span>{phone ? 'Board layout' : 'Board layout (flat board)'}</span>
+            {phone && <p className="settings-note" data-testid="layout-note">Phones always use Compact. The other layouts need a larger screen, such as a desktop.</p>}
             {shown === '3d' && <p className="settings-note" data-testid="layout-note">You play on the 3D table, which always seats everyone round it. Picking a layout switches to the flat board.</p>}
             <div className="layout-picks">
-              {BOARD_LAYOUTS.map((l) => (
-                <button key={l.id} className={`arena-opt layout-pick ${now === l.id ? 'on' : ''}`} aria-pressed={now === l.id} onClick={() => setUi({ boardLayout: l.id, view: '2d' })} data-testid={`layout-${l.id}`}>
+              {BOARD_LAYOUTS.filter((l) => !phone || l.id === 'compact').map((l) => (
+                <button key={l.id} className={`arena-opt layout-pick ${phone || now === l.id ? 'on' : ''}`} aria-pressed={phone || now === l.id} disabled={phone} onClick={() => setUi({ boardLayout: l.id, view: '2d' })} data-testid={`layout-${l.id}`}>
                   <LayoutSchematic id={l.id} />
                   <b>{l.name}</b>
                   <small>{l.hint}</small>
@@ -591,21 +592,7 @@ export function LookSection() {
               ))}
             </div>
           </div>
-          <div className="pick-field">
-            <span>Arena</span>
-            {ARENA_GROUPS.map((group) => (
-              <div key={group.name} className="arena-group" role="group" aria-label={group.name}>
-                <h4>{group.name}{group.note && <small>{group.note}</small>}</h4>
-                <div className="arena-grid">
-                  {group.list.map((a) => (
-                    <button key={a.id} className={`arena-opt ${ui.arena === a.id ? 'on' : ''}`} title={a.name} aria-label={a.name} onClick={() => setUi({ arena: a.id })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
-                      <small>{a.name}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ArenaPick />
           <div className="pick-field">
             <span>Your avatar</span>
             <div className="avatar-grid">

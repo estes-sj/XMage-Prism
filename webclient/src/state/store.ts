@@ -87,7 +87,7 @@ export interface GameSession {
   toys?: Toy[]
   /** this browser's own toys showing the dice and coins cards rolled, gone after a few seconds, see lib/cardRolls */
   cardRolls?: Toy[]
-  /** the room its creator chose for the table, see lib/tableArena; an older server does not say */
+  /** the room of the table, chosen by its creator or agreed on since, see lib/tableArena; an older server does not say */
   arena?: string
   /** the sleeves and mats the players at this table chose, by name */
   looks?: Record<string, SeatLook>
@@ -105,6 +105,13 @@ export interface RematchOffer {
   tableId: string
   name: string
   next: string
+}
+
+/** Another player would like the table to go to another room. */
+export interface RoomWish {
+  gameId: string
+  arena: string
+  name: string
 }
 
 /** What the New table dialog sends, the same fields as the original client's dialog. Omitted ones take the server's defaults. */
@@ -241,6 +248,10 @@ interface Store {
   /** the last table again with the same people: the first to ask makes it, the others take their seats */
   rematch: (tableId: string, change?: NextGameChange) => Promise<void>
   rematchOffer: RematchOffer | null
+  roomAsk: RoomWish | null
+  /** asks the others at the table for another room; says what comes of it */
+  askRoom: (arena: string) => Promise<string>
+  answerRoom: (yes: boolean) => Promise<void>
   /** a registered player's friends; null until asked for */
   friends: Friends | null
   friendInvite: FriendInvite | null
@@ -816,6 +827,19 @@ let reactionKey = 0
       case 'arena': {
         const a = env.payload as { gameId: string; arena: string }
         updateGame((g) => (g.gameId === a.gameId ? { arena: a.arena } : {}))
+        // it moved: a wish that was still open is settled
+        if (get().roomAsk?.gameId === a.gameId) set({ roomAsk: null })
+        return
+      }
+      case 'roomAsk':
+        if (useMuted.getState().names.includes((env.payload as RoomWish).name)) return
+        signal('asked')
+        set({ roomAsk: env.payload as RoomWish })
+        return
+      case 'roomRefused': {
+        const no = env.payload as RoomWish & { from: string }
+        if (get().roomAsk?.gameId === no.gameId) set({ roomAsk: null })
+        if (no.from === get().username) set({ notice: { text: `${no.name} would like to stay in this room.`, ok: true, at: Date.now() } })
         return
       }
       case 'looks': {
@@ -1045,6 +1069,7 @@ let reactionKey = 0
     deckText: readDeck(),
     lastTable: null,
     rematchOffer: null,
+    roomAsk: null,
     friends: null,
     friendInvite: null,
     record: null,
@@ -1256,6 +1281,23 @@ let reactionKey = 0
       } catch (e) {
         fail(e)
       }
+    },
+
+    async askRoom(arena) {
+      const game = get().game
+      if (!game) return ''
+      try {
+        const { changed } = await client.call<{ changed: boolean }>('roomAsk', { gameId: game.gameId, arena })
+        return changed ? '' : 'Asked the others. The room changes for everyone once they agree.'
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e)
+      }
+    },
+
+    async answerRoom(yes) {
+      const ask = get().roomAsk
+      set({ roomAsk: null })
+      if (ask) await client.call('roomAnswer', { gameId: ask.gameId, yes }).catch(fail)
     },
 
     async friendCall(what, payload = {}) {

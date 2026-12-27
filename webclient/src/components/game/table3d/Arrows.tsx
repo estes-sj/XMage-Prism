@@ -8,6 +8,7 @@ import { seatColors } from '../../../lib/seats'
 import { stackOwner } from '../../../lib/stackOwner'
 import { useSettings } from '../../../lib/useSettings'
 import { useUi } from '../../../lib/useUi'
+import { useHover } from '../../../lib/hover'
 import { useStore } from '../../../state/store'
 import { isDefenderPrompt } from '../declare'
 
@@ -26,10 +27,12 @@ interface Arrow {
   stack?: string
   from: [number, number, number]
   to: [number, number, number]
+  /** the cards or players at its ends */
+  ends: [string, string]
 }
 
 /** One arrow: an arc above the table that draws itself, with a head at the end. A block ends in a flat bar, a proposed attack is dotted. */
-const ArcArrow = memo(function ArcArrow({ kind, color, from, to, faded }: Omit<Arrow, 'id' | 'stack'> & { faded: boolean }) {
+const ArcArrow = memo(function ArcArrow({ kind, color, from, to, faded }: Omit<Arrow, 'id' | 'stack' | 'ends'> & { faded: boolean }) {
   const { tube, head, at, turn, dots } = useMemo(() => {
     const a = new Vector3(from[0], from[1] + LIFT, from[2])
     const b = new Vector3(to[0], to[1] + LIFT, to[2])
@@ -101,6 +104,7 @@ export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
   const enabled = useSettings((s) => s.ui.arrows)
   const colored = useSettings((s) => s.ui.seatColors)
   const hover = useUi((s) => s.hoverStack)
+  const card = useHover((s) => s.cardId)
   const pick = useUi((s) => s.attackPick)
   const prompt = useStore((s) => s.game?.prompt)
   const seen = useFx((s) => s.owners)
@@ -126,18 +130,18 @@ export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
         return [p.x, p.y, p.z]
       }
       const out: Arrow[] = []
-      const add = (id: string, kind: Kind, tint: string, from: [number, number, number] | null, toId: string, stack?: string) => {
+      const add = (id: string, kind: Kind, tint: string, from: [number, number, number] | null, fromId: string, toId: string, stack?: string) => {
         const to = at(toId)
-        if (from && to) out.push({ id, kind, color: tint, stack, from, to })
+        if (from && to) out.push({ id, kind, color: tint, stack, from, to, ends: [fromId, toId] })
       }
       for (const g of state.combat) {
-        for (const attacker of g.attackers) add(`a-${attacker}`, 'attack', color(holder(attacker)), at(attacker), g.defenderId)
-        for (const blocker of g.blockers) for (const attacker of g.attackers) add(`b-${blocker}-${attacker}`, 'block', color(holder(blocker)), at(blocker), attacker)
+        for (const attacker of g.attackers) add(`a-${attacker}`, 'attack', color(holder(attacker)), at(attacker), attacker, g.defenderId)
+        for (const blocker of g.blockers) for (const attacker of g.attackers) add(`b-${blocker}-${attacker}`, 'block', color(holder(blocker)), at(blocker), blocker, attacker)
       }
-      if (pick && isDefenderPrompt(state, prompt)) for (const target of prompt?.event.targets ?? []) add(`p-${target}`, 'proposed', color(state.myPlayerId), at(pick.attacker), target)
+      if (pick && isDefenderPrompt(state, prompt)) for (const target of prompt?.event.targets ?? []) add(`p-${target}`, 'proposed', color(state.myPlayerId), at(pick.attacker), pick.attacker, target)
       state.stack.forEach((item, i) => {
         const tint = color(stackOwner(state, item, seen)?.id)
-        for (const target of new Set(item.targets)) add(`t-${item.id}-${target}`, 'target', tint, [stackX, 0.5, i * 0.6], target, item.id)
+        for (const target of new Set(item.targets)) add(`t-${item.id}-${target}`, 'target', tint, [stackX, 0.5, i * 0.6], item.id, target, item.id)
       })
       setArrows((prev) => (same(prev, out) ? prev : out))
     }
@@ -149,10 +153,12 @@ export function Arrows({ state, stackX }: { state: Game; stackX: number }) {
 
   // the arrows step back while the blows land, as on the flat board
   const struck = motionOn() && inDamage(state.step)
+  // those of the card under the pointer stand out
+  const pointed = !!card && arrows.some((a) => a.ends.includes(card))
   return (
     <>
       {arrows.map((a) => (
-        <ArcArrow key={a.id} kind={a.kind} color={a.color} from={a.from} to={a.to} faded={(!!hover && a.stack !== hover) || (struck && (a.kind === 'attack' || a.kind === 'block'))} />
+        <ArcArrow key={a.id} kind={a.kind} color={a.color} from={a.from} to={a.to} faded={(pointed && !a.ends.includes(card)) || (!!hover && a.stack !== hover) || (struck && (a.kind === 'attack' || a.kind === 'block'))} />
       ))}
     </>
   )

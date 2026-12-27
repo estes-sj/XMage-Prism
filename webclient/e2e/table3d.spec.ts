@@ -447,3 +447,31 @@ test('a game opens at your seat, and glides up to the view from above once the o
   await expect.poll(async () => (await now()).step, { timeout: 60_000 }).not.toBeNull()
   await expect(above).toHaveClass(/on/, { timeout: 15_000 })
 })
+
+test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
+  await open(page, 'attack')
+  const { mine, foe } = await page.evaluate(() => {
+    const w = window as any
+    const players = w.__xmageStore.getState().game.state.players
+    w.answers = []
+    w.__xmageStore.setState({ answerUuid: async (id: string) => void w.answers.push(id) })
+    return { mine: players.find((p: any) => p.you).battlefield.find((c: any) => c.name === 'Serra Angel').id as string, foe: players.find((p: any) => !p.you).id as string }
+  })
+  const answers = () => page.evaluate(() => (window as any).answers as string[])
+  // the cards glide to their places first
+  await page.waitForTimeout(1500)
+  const from = await at(page, mine)
+  const to = await at(page, foe)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 12 })
+  await page.mouse.up()
+  await expect.poll(answers).toEqual([mine])
+  // the engine asks whom it attacks: the drop is the answer
+  await page.evaluate((foe) => {
+    const store = (window as any).__xmageStore
+    const { game } = store.getState()
+    store.setState({ game: { ...game, prompt: { ...game.prompt, type: 'GAME_TARGET', event: { ...game.prompt.event, targets: [foe] } } } })
+  }, foe)
+  await expect.poll(answers).toEqual([mine, foe])
+})

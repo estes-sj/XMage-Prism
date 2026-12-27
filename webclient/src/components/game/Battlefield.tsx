@@ -6,7 +6,7 @@ import { useShortScreen } from '../../lib/useShortScreen'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
 import { useUi } from '../../lib/useUi'
-import { ATTACK_DRAG } from './declare'
+import { ATTACK_DRAG, dragged, pressCard } from './declare'
 import { dragLeave, dragOver, drop, useDropHint } from './handDrop'
 import { playKey } from '../../lib/sounds'
 import { placedAs, usePaying } from '../../lib/autoTap'
@@ -71,22 +71,11 @@ const Cell = memo(function Cell({ card, width, x, y, z, highlight, uuid, attacki
       style={{ transform: `translate(${x + shift}px, ${y}px)`, rotate: turn, transformOrigin: `calc(50% + ${x + shift}px) calc(50% + ${y}px)`, zIndex: z + (uuid ? 10000 : 0), transitionDelay: ripple && !tapped ? `${Math.round(x / 4)}ms` : undefined }}
       onClick={
         uuid
-          ? (e: MouseEvent) => {
-              if (declares && !attacking && (e.ctrlKey || e.metaKey)) {
-                const group = useUi.getState().attackGroup
-                useUi.setState({ attackGroup: grouped ? group.filter((id) => id !== card.id) : [...group, card.id] })
-                return
-              }
-              // shift-click a pile while declaring: every creature in it attacks, the clicked one first
-              const rest = declares && e.shiftKey && pile && !attacking ? pile.filter((id) => id !== uuid) : []
-              useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
-              if (declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
-              void useStore.getState().answerUuid(uuid)
-            }
+          ? (e: MouseEvent) => pressCard(uuid, { declares, attacking, pile }, e)
           : undefined
       }
       // an attacker can be dragged onto the player it should attack
-      drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: grouped ? [uuid, ...useUi.getState().attackGroup.filter((id) => id !== uuid)].join(',') : uuid } : null}
+      drag={declares && uuid && !attacking ? { type: ATTACK_DRAG, value: dragged(uuid).join(',') } : null}
       exiled={exiledCount ? { count: exiledCount, open: () => useUi.getState().openZone({ playerId, zone: 'exileZone', name: exiledZone }) } : undefined}
     />
   )

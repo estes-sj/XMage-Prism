@@ -19,7 +19,7 @@ import { useUi } from '../../../lib/useUi'
 import { knownHand } from '../../../lib/knownHand'
 import { useStore } from '../../../state/store'
 import { toysOf } from '../../../lib/toys'
-import type { Highlight } from '../../CardTile'
+import { ptShift, type Highlight } from '../../CardTile'
 import { placedAs, usePaying } from '../../../lib/autoTap'
 import { cardInteraction, combatSets, playerIsTargetable } from '../interaction'
 import { motionOn, useFx } from '../../../lib/fx/useFx'
@@ -41,11 +41,13 @@ import { FAN_TOP, fightSpots } from './fan'
 import { commanderDamage } from '../../../lib/fx/diff'
 import { AboveIcon, HandIcon, LampIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
 import { optionIds } from '../interaction'
-import { setProjector } from '../fx/where'
+import { opponentUnder, setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
 import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
 import { TURN_S } from '../fx/transform'
-import { inDamage } from '../../../lib/fx/combat'
+import { inDamage, incoming } from '../../../lib/fx/combat'
+import { exileZoneOf } from '../../../lib/exileZone'
+import { dragged, pressCard, sendAttackers } from '../declare'
 import { momentNow, swell } from './moment'
 import { FullLayer } from './full/layer'
 import { BURN_MS, FACE, Beads, BigMoment, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
@@ -177,7 +179,9 @@ function Overlay({ texture, w, h }: { texture: Texture; w: number; h: number }) 
 }
 
 /** Power and toughness, loyalty and counters, on the card like the 2D tile shows them. */
-function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number; turn: number; follow?: RefObject<Object3D | null> }) {
+const SHIFT: Record<string, string> = { up: '#8ef0b0', down: '#f3a08c' }
+
+function Badges({ card, w, h, turn, follow, stacked, exiled }: { card: Card; w: number; h: number; turn: number; follow?: RefObject<Object3D | null>; stacked?: number; exiled?: Exiled }) {
   const perm = card.permanent
   const lw = w * 0.46
   const lh = w * 0.22
@@ -190,15 +194,21 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
   const fate = useFate((s) => s.fate[card.id])
   const foil = useFoil(card)
   const fine = useFine()
+  const shifted = SHIFT[ptShift(card)]
+  // as on the flat board: how many lie in the pile, its commander, what it may not do, a copy
+  const marks = [stacked && `×${stacked}`, card.commander && '♛', perm?.restrictions?.length && '⊘', perm?.copy && '⧉'].filter(Boolean).join(' ')
+  const mw = lh * Math.max(1, 0.55 * marks.length + 0.3)
   return (
     <>
+      {marks && <Label lines={[marks]} x={-w / 2 + mw / 2 + 0.02} z={h * 0.02} y={0.005} w={mw} h={lh} bg="#0d0b08e8" fg="#f3d68a" border="#8a6420" turn={turn} follow={follow} />}
+      {exiled && <Label lines={[`${exiled.count} exiled`]} x={0} z={h * 0.02 + lh * 1.15} y={0.012} w={lh * 3} h={lh * 1.1} bg="#141a2af2" fg="#c9dcff" border="#7ba7e8" turn={turn} follow={follow} onClick={exiled.open} />}
       {foil && <Sheen w={w} h={h} />}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
       {frozen && <Overlay texture={overlay('asleep')} w={w} h={h} />}
       {fate && <Label lines={[fate === 'dies' ? '✕' : '✓']} x={0} z={0} y={0.006} w={lh * 1.5} h={lh * 1.5} bg="#0d0b08e8" fg={fate === 'dies' ? '#ff9587' : '#a7e3a0'} border={fate === 'dies' ? '#ee6464' : '#7be08f'} turn={turn} follow={follow} />}
-      {fine && showPt && <Chip text={`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`} x={w * 0.33} z={h * 0.47} h={w * 0.19} border={damaged ? '#ee6464' : undefined} />}
-      {!fine && showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
+      {fine && showPt && <Chip text={`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`} x={w * 0.33} z={h * 0.47} h={w * 0.19} fg={shifted} border={damaged ? '#ee6464' : undefined} />}
+      {!fine && showPt && <Label lines={[`${card.power}/${card.toughness}${damaged ? ` −${perm.damage}` : ''}`]} x={w / 2 - lw / 2} z={h / 2 - lh / 2} y={0.004} w={lw} h={lh} fg={shifted} border={damaged ? '#ee6464' : undefined} turn={turn} follow={follow} />}
       {fine && card.loyalty && !card.faceDown && <Chip text={card.loyalty} x={w * 0.36} z={h * 0.47 - (showPt ? w * 0.22 : 0)} h={w * 0.21} border="#d8a63f" fg="#ffe7a6" />}
       {fine && card.counters.length > 0 && <Beads counters={card.counters} w={w} h={h} />}
       {!fine && card.loyalty && !card.faceDown && <Label lines={[card.loyalty]} x={w / 2 - lh / 2} z={h / 2 - lh / 2 - (showPt ? lh : 0)} y={0.004} w={lh} h={lh} border="#d8a63f" turn={turn} follow={follow} />}
@@ -208,7 +218,19 @@ function Badges({ card, w, h, turn, follow }: { card: Card; w: number; h: number
   )
 }
 
+/** cards exiled with a permanent, and how to look at them */
+interface Exiled {
+  count: number
+  open: () => void
+}
+
 interface CardMeshProps {
+  /** how many cards the pile under it holds */
+  stacked?: number
+  exiled?: Exiled
+  attacking?: boolean
+  /** the pile it lies in */
+  pile?: string[]
   card: Card
   x: number
   y: number
@@ -331,7 +353,7 @@ function Stand({ zone, x, z, turn }: { zone: string; x: number; z: number; turn:
 }
 
 /** One card on the table. Memoized on primitives and the card object, like the 2D Cell. */
-const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, cold = false, flip = 0, held = false, aside = false, sleeve, from }: CardMeshProps) {
+const CardMesh = memo(function CardMesh({ stacked, exiled, card, x, y, z, w, h, tapped = false, tilt = 0, highlight = null, uuid = null, ring = null, badges = true, turn = 0, pointer = false, onHot, glide = false, leaving = false, cold = false, flip = 0, held = false, aside = false, sleeve, from }: CardMeshProps) {
   const fine = useFine()
   const lies = fine && tilt === 0
   // a card that arrives drops onto its place from above, coming from its owner's edge where the hand is
@@ -427,7 +449,7 @@ const CardMesh = memo(function CardMesh({ card, x, y, z, w, h, tapped = false, t
         </group>
         </group>
       </group>
-      {badges && <Badges card={card} w={w} h={h} turn={tilt === 0 ? turn : turn + (tapped ? Math.PI / 2 : 0)} follow={tilt === 0 ? place : undefined} />}
+      {badges && <Badges card={card} w={w} h={h} turn={tilt === 0 ? turn : turn + (tapped ? Math.PI / 2 : 0)} follow={tilt === 0 ? place : undefined} stacked={stacked} exiled={exiled} />}
     </group>
     </group>
     </group>
@@ -573,6 +595,11 @@ function useDeparted(player: Player, layout: ReturnType<typeof layoutSeat>, ms: 
 /** One player's place at the table: the battlefield, and along the owner's edge the life plate, hand and piles. */
 const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, hand, prompt, step, attackers, blockers, shareRows, dealt, fight, fan }: SeatProps) {
   const held = usePaying((s) => s.held)
+  // the lands the payment is about to tap
+  const toTap = usePaying((s) => (player.you ? s.lands : null))
+  const life = useFx((s) => s.held[player.id]) ?? player.life
+  const coming = useStore((s) => (s.game?.state && !s.game.over ? incoming(s.game.state, player.id) : 0))
+  const exileZones = useStore((s) => s.game?.state?.exileZones)
   const artifactsWithLands = useSettings((s) => s.ui.artifactRow)
   const scale = useSettings((s) => s.ui.battlefieldScale)
   const fine = useFine()
@@ -631,6 +658,15 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
 
   const gone = useDeparted(player, layout, fine ? BURN_MS : LEAVING_MS)
   const covered = useMemo(() => coveredCards(rows), [rows])
+  const piles = useMemo(() => new Map(rows.stacks.flatMap((s) => (s.ids.length > 1 ? s.ids.map((id) => [id, s.ids] as const) : []))), [rows])
+  const exiledWith = useMemo(() => {
+    const map = new Map<string, Exiled>()
+    for (const card of player.battlefield) {
+      const zone = exileZoneOf(card, exileZones)
+      if (zone?.cards.length) map.set(card.id, { count: zone.cards.length, open: () => openZone({ playerId: player.id, zone: 'exileZone', name: zone.name }) })
+    }
+    return map
+  }, [player.battlefield, player.id, exileZones, openZone])
   const look = useSeatLook()(player).look
 
   // where each permanent ends up, for the toys that sit on one
@@ -661,13 +697,15 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
         else if (blockers.has(card.id)) at.z -= 0.45
         placedAt.set(card.id, at)
         placed.push([card.id, at.x, at.z])
-        const i = cardInteraction(prompt, card, mine, step)
+        const i = toTap ? (toTap.includes(card.id) && !card.permanent?.tapped ? { highlight: 'pay' as const, uuid: null } : null) : cardInteraction(prompt, card, mine, step)
         // what can be clicked lies on top of its pile, as on the flat board: an untapped land would hide under a tapped one
         if (i?.highlight && i.highlight !== 'weak' && !lane) at.y += 0.06
         const badges = !covered.has(card.id) || !!spreadIds?.includes(card.id) || !!spot || attackers.has(card.id) || blockers.has(card.id)
-        const props = { card, sleeve: look.sleeve, flip, ...at, badges, aside: !!fight && !lane, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
+        const pile = spot ? undefined : piles.get(card.id)
+        const stacked = pile && !covered.has(card.id) && !spreadIds?.includes(card.id) ? pile.length : undefined
+        const props = { stacked, exiled: exiledWith.get(card.id), card, sleeve: look.sleeve, flip, ...at, badges, aside: !!fight && !lane, highlight: i?.highlight ?? null, ring: attackers.has(card.id) ? ATTACK : blockers.has(card.id) ? BLOCK : null, turn, from: fromOtherSeat(card.id) }
         const declares = mine && player.active && step === 'DECLARE_ATTACKERS' && i?.highlight === 'playable' && card.types.includes('Creature')
-        return mine ? <MovableCard key={card.id} {...props} declares={declares} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
+        return mine ? <MovableCard key={card.id} {...props} declares={declares} attacking={attackers.has(card.id)} pile={pile} uuid={i?.uuid ?? null} gameId={gameId} seat={pose} /> : <CardMesh key={card.id} {...props} uuid={i?.uuid ?? null} glide />
       })}
       {/* a card waiting for the wave sits just above the cards sliding into its place, and does not drop in */}
       {gone.map((g) => (
@@ -686,11 +724,11 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       })}
 
       {fine ? (
-        <Portrait player={player} dealt={dealt} x={-pose.w / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
+        <Portrait player={player} life={life} coming={coming} dealt={dealt} x={-pose.w / 2 + 1.15} z={0.4} border={targetable ? HL.target : player.active ? '#d8a63f' : '#3a4553'} onClick={targetable ? () => void useStore.getState().answerUuid(player.id) : () => useUi.setState((s) => ({ panel3d: s.panel3d === player.id ? null : player.id }))} />
       ) : <Label
         name={player.id}
-        lines={[player.name, player.left ? 'Out' : `♥ ${player.life}`]}
-        fg={player.left ? '#8a9198' : undefined}
+        lines={[player.name, player.left ? 'Out' : `♥ ${life}${coming ? ` −${coming}` : ''}`]}
+        fg={player.left ? '#8a9198' : coming >= life && coming ? '#ff9587' : undefined}
         x={-pose.w / 2 + 0.95}
         z={strip}
         w={1.7}
@@ -799,7 +837,7 @@ const DROP_PLANE = new Plane(new Vector3(0, 1, 0), 0)
  * Dragging a card of your own seat across the table. A press that does not move is a click. Only your own seat has
  * cards to drag, and it is never turned, so the seat's frame is the table's shifted.
  */
-function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolean, at: { x: number; z: number } | null) => void) {
+function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolean, at: { x: number; z: number } | null, e: ThreeEvent<PointerEvent>) => void) {
   const [drag, setDrag] = useState<{ x: number; z: number } | null>(null)
   const start = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
@@ -832,7 +870,7 @@ function useCardDrag(seat: SeatPose, enabled: boolean, onRelease: (moved: boolea
     camera(true)
     start.current = null
     setDrag(null)
-    onRelease(moved.current, local(e))
+    onRelease(moved.current, local(e), e)
   }
   return { drag, handlers: { onPointerDown, onPointerMove, onPointerUp } }
 }
@@ -871,16 +909,17 @@ const HandCard = memo(function HandCard({ card, x, z, seat, highlight, uuid, fro
 
 /** One of your permanents: drag it anywhere on your battlefield (only you see where), click it as usual. */
 const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: CardMeshProps & { gameId: string; seat: SeatPose }) {
-  const { drag, handlers } = useCardDrag(seat, true, (moved, at) => {
-    if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h, seat.w))
-    else if (!moved && uuid) {
-      if (props.declares) useUi.setState({ attackPick: { attacker: uuid, defender: null } })
-      void useStore.getState().answerUuid(uuid)
-    }
+  // chosen with Ctrl to attack together
+  const grouped = useUi((s) => !!props.declares && s.attackGroup.includes(props.card.id))
+  const { drag, handlers } = useCardDrag(seat, true, (moved, at, e) => {
+    const foe = moved && props.declares && !props.attacking && uuid ? opponentUnder(e.clientX, e.clientY) : null
+    if (foe && uuid) sendAttackers(dragged(uuid), foe)
+    else if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h, seat.w))
+    else if (!moved && uuid) pressCard(uuid, props, e)
   })
   return (
     <group {...handlers}>
-      <CardMesh {...props} {...(drag ? { x: drag.x, z: drag.z, y: 0.4, held: true } : {})} glide={!drag} pointer={!!uuid} />
+      <CardMesh {...props} highlight={grouped ? 'select' : props.highlight} {...(drag ? { x: drag.x, z: drag.z, y: 0.4, held: true } : {})} glide={!drag} pointer={!!uuid} />
     </group>
   )
 })

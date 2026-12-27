@@ -53,10 +53,44 @@ test('a random room is the same for both players', async ({ browser }) => {
   await expect.poll(async () => (await seen(a)) === (await seen(b))).toBe(true)
 })
 
-test('with each player’s own, both keep the room they chose', async ({ browser }) => {
-  const { a, b, seen } = await duel(browser, 'own')
-  await expect.poll(() => seen(a)).toBe('manor')
-  await expect.poll(() => seen(b)).toBe('library')
+test('another room is for everyone at the table, once the others agree; a flat background is for yourself', async ({ browser }) => {
+  test.setTimeout(150_000)
+  const { a, b, seen } = await duel(browser, 'tavern')
+  const settings = async (page: typeof a) => {
+    await page.getByTestId('settings-button').click()
+    await page.getByRole('button', { name: 'Look', exact: true }).click()
+  }
+  await expect.poll(() => seen(a)).toBe('tavern')
+  await settings(a)
+  await expect(a.getByTestId('arena-note')).toContainText('Tavern, the same for everyone')
+  await expect(a.locator('[data-arena="tavern"]')).toHaveAttribute('aria-pressed', 'true')
+  await a.locator('[data-arena="shrine"]').click()
+  await expect(a.getByTestId('room-said')).toContainText('Asked the others')
+  // nothing moves before the answer
+  await expect(b.getByTestId('room-ask')).toContainText('Moonlit shrine')
+  expect(await seen(a)).toBe('tavern')
+  await b.getByTestId('room-ask').getByRole('button', { name: 'Go there' }).click()
+  for (const page of [a, b]) await expect.poll(() => seen(page)).toBe('shrine')
+
+  // a no leaves everyone where they are
+  await settings(b)
+  await b.locator('[data-arena="hoard"]').click()
+  // the first answer came, so the line about asking is gone; the other's wish shows above Settings
+  await expect(a.getByTestId('room-said')).toHaveCount(0)
+  await expect(a.getByTestId('room-ask')).toBeVisible()
+  if (process.env.PICTURE) await a.screenshot({ path: process.env.PICTURE })
+  await a.getByTestId('room-ask').getByRole('button', { name: 'Stay here' }).click()
+  await expect(b.getByText(/would like to stay in this room/)).toBeVisible()
+  for (const page of [a, b]) expect(await seen(page)).toBe('shrine')
+
+  // a flat background is only for who picks it, and who sees no room is not asked about one
+  await b.getByTestId('behind-flat').click()
+  await b.locator('[data-arena="nebula"]').click()
+  await expect(b.getByTestId('live-arena')).toHaveCount(0)
+  expect(await seen(a)).toBe('shrine')
+  await a.locator('[data-arena="library"]').click()
+  await expect.poll(() => seen(a)).toBe('library')
+  await expect(b.getByTestId('room-ask')).toHaveCount(0)
 })
 
 test('whoever asks for a rematch may choose another room for it', async ({ browser }) => {
@@ -100,6 +134,10 @@ test('Play again takes another deck and room, or leads back to all the settings'
   const state = (what: string) => page.evaluate((what) => (globalThis as any).__xmageStore.getState()[what], what)
   await page.getByTestId('create-table').click()
   await over()
+  // the test server has no feedback webhook: this reaches only its own list
+  await page.getByTestId('end-feedback').getByRole('textbox').fill('A good game, the test says')
+  await page.getByTestId('end-feedback-send').click()
+  await expect(page.getByTestId('end-feedback-done')).toBeVisible()
   const first = (await state('game')).gameId
   // only decks that fit the table
   await expect(page.getByTestId('next-deck').locator('option')).toHaveCount(2)

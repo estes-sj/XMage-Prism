@@ -18,6 +18,7 @@ import { GAMES, isOver, nextGame, TITLE, useRunResult } from '../../lib/runs'
 import { RunMarks, verdict } from '../../screens/lobby/Challenges'
 import { AddFriend } from '../../screens/lobby/Friends'
 import { Modal } from './Modal'
+import { EndFeedback } from './EndFeedback'
 import { NextGame } from './NextGame'
 import { fxIdle } from './FxOverlay'
 import { endCast, runOutro, type Outcome } from './intro/end'
@@ -130,6 +131,7 @@ export function GameEndDialog() {
   const game = useStore((s) => s.game)
   const leave = useStore((s) => s.leaveGame)
   const demo = useStore((s) => s.demo)
+  const in3d = useSettings((s) => s.ui.view === '3d')
   const restart = useStore((s) => s.restartDemo)
   const lastTable = useStore((s) => s.lastTable)
   const playAgain = useStore((s) => s.playAgain)
@@ -372,6 +374,12 @@ export function GameEndDialog() {
                   </tbody>
                 </table>
               </div>
+              {!demo && !game.watching && !game.replay && (
+                <EndFeedback
+                  gameId={game.gameId}
+                  about={[left ? 'Left the game' : { won: 'Won', draw: 'Drew', lost: 'Lost' }[how!], game.story?.turn && `turn ${game.story.turn}`, `${end.players.length} players`, in3d ? '3D table' : 'flat board'].filter(Boolean).join(', ')}
+                />
+              )}
             </>
           ) : (
             <p className="muted">{game.info ? <Rich html={game.info} /> : 'The game has ended.'}</p>

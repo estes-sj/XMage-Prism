@@ -241,7 +241,7 @@ function CounterChip({ name, count }: { name: string; count: number }) {
 }
 
 /** "up" when an effect or counter raised the printed power or toughness, "down" when one lowered it. */
-function ptShift(card: Card): string {
+export function ptShift(card: Card): string {
   const p = card.permanent
   if (!p || !/^\d+$/.test(p.printedPower ?? '') || !/^\d+$/.test(p.printedToughness ?? '')) return ''
   const d = Number(card.power) - Number(p.printedPower) + Number(card.toughness) - Number(p.printedToughness)

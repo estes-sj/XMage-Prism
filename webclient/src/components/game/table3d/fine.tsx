@@ -382,17 +382,17 @@ export function Beads({ counters, w, h }: { counters: Card['counters']; w: numbe
 }
 
 /** A player at the table: their picture in a ring of life, standing at the edge. It is also what you click to target them. */
-export function Portrait({ player, dealt, x, z, border, onClick }: { /** the most combat damage one commander has dealt them, of the 21 that kill */ dealt: number; player: Player; x: number; z: number; border: string; onClick?: () => void }) {
+export function Portrait({ player, life, coming, dealt, x, z, border, onClick }: { /** the most combat damage one commander has dealt them, of the 21 that kill */ dealt: number; player: Player; /** what they have now: the old total until a strike lands */ life: number; /** combat damage on its way to them */ coming: number; x: number; z: number; border: string; onClick?: () => void }) {
   const src = useSeatAvatar()(player)
   const invalidate = useThree((s) => s.invalidate)
   const cursor = useCursor()
   const ref = useFacing()
   // the ring is full at the most life this player had
   const most = useRef(20)
-  most.current = Math.max(most.current, player.life)
+  most.current = Math.max(most.current, life)
   const texture = useMemo(() => canvasTexture(() => undefined, 512, 600), [])
   useEffect(() => () => texture.dispose(), [texture])
-  const { name, life, left } = player
+  const { name, left } = player
   // poison, energy and the like, which the folded panel would show
   const extra = [...(dealt ? [`Cmdr ${dealt}/21`] : []), ...player.counters.map((c) => `${c.count} ${c.name}`)].join(' · ')
   useEffect(() => {
@@ -440,6 +440,15 @@ export function Portrait({ player, dealt, x, z, border, onClick }: { /** the mos
       g.fillStyle = '#fff'
       g.font = '700 104px "Xm Text", sans-serif'
       g.fillText(left ? 'Out' : String(life), 256, 428, 210)
+      if (coming > 0 && !left) {
+        g.fillStyle = coming >= life ? '#d32626' : '#6d231c'
+        g.beginPath()
+        g.roundRect(334, 214, 176, 132, 32)
+        g.fill()
+        g.fillStyle = '#fff'
+        g.font = '700 104px "Xm Text", sans-serif'
+        g.fillText(`−${coming}`, 422, 286, 156)
+      }
       box(500, 480, 92)
       g.fillStyle = '#e8e6df'
       g.font = '600 62px "Xm Text", sans-serif'
@@ -457,14 +466,15 @@ export function Portrait({ player, dealt, x, z, border, onClick }: { /** the mos
     img.src = src
     paint()
     return () => void (alive = false)
-  }, [texture, src, name, life, left, extra, dealt, border, invalidate])
+  }, [texture, src, name, life, coming, left, extra, dealt, border, invalidate])
   return (
     <group position={[x, 0, z]}>
       <mesh position-y={0.09} castShadow raycast={() => null}>
         <cylinderGeometry args={[0.5, 0.62, 0.16, 28]} />
         <meshStandardMaterial color="#8a6420" metalness={0.7} roughness={0.35} />
       </mesh>
-      <group ref={ref} position-y={1.05}>
+      {/* clear of its foot, so the name shows from any side */}
+      <group ref={ref} position-y={1.27}>
         <mesh
           name={player.id}
           onClick={onClick ? (e) => (e.stopPropagation(), e.delta < DRAGGED && onClick()) : undefined}
