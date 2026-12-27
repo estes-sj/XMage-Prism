@@ -4,7 +4,7 @@ import { Loading } from '../Loading'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { layoutBattlefield } from '../../layout/battlefield'
 import { useElementSize } from '../../lib/useElementSize'
-import { useSettings, type BoardLayout } from '../../lib/useSettings'
+import { useSettings } from '../../lib/useSettings'
 import { arenaUrl, isRoom } from '../../lib/looks'
 import { useTableArena } from '../../lib/tableArena'
 import { LiveArena, roomFiles } from './arena/LiveArena'
@@ -56,15 +56,17 @@ import { CombatSummary } from './CombatSummary'
 import { useDroppedAttacker } from './declare'
 import { useSeatColor } from '../../lib/seats'
 import { TableSeats } from './TableSeats'
-import { BOARD_LAYOUTS, focusedBoard } from '../../lib/boardFocus'
+import { focusedBoard } from '../../lib/boardFocus'
 import { useBoardGlide } from '../../lib/boardGlide'
 import { SplitBar, splitRows } from './SplitBar'
 import type { Player } from '../../protocol/messages'
-import { NO_3D_TEXT, why3dUnavailable } from '../../lib/webgl'
+import { why3dUnavailable } from '../../lib/webgl'
 import { CrashCard, ErrorBoundary } from '../ErrorBoundary'
 import { PuzzleCoach } from './PuzzleCoach'
 import { GameLoad } from './GameLoad'
 import { CombatCall } from './CombatCall'
+import { LayoutSelect, ViewToggle } from './LayoutSelect'
+import { RoomAsk } from './RoomAsk'
 import { usePuzzle } from '../../lib/puzzle'
 import { FloatingStack, LogIcon, LogSheet, PhoneTable } from './PhoneTable'
 import { Opening, openingKind } from './Opening'
@@ -131,7 +133,8 @@ export function GameScreen() {
   const upright = useUprightPhone()
   const narrow = useNarrowScreen()
   const [log, setLog] = useState(false)
-  const phone = (useShortScreen() || upright || boardLayout === 'compact') && view === '2d'
+  const short = useShortScreen()
+  const phone = (short || upright || boardLayout === 'compact') && view === '2d'
   // counters pulse and arrows draw in only with the animations on (reduced motion is left to the CSS)
   const animate = useSettings((s) => s.ui.animations)
   const handView = useSettings((s) => s.ui.handView)
@@ -297,14 +300,15 @@ export function GameScreen() {
   )
   const rowsStyle = split && splittable ? splitRows(split) : rowWeights ? { gridTemplateRows: rowWeights.map((w, i) => `minmax(${seatFloor(i === rowWeights.length - 1, (layout === 'arena' || allBoards) && opponents.length > 1)}, ${Math.round(w)}fr)`).join(' ') } : undefined
 
-  // a flat background fills the screen in the same way, on the flat board
-  const inFlat = highDetail && !inRoom && !phone && view !== '3d' && arena !== 'felt'
+  // a flat background fills the screen in the same way, on the flat board; the Compact one has no other place for it
+  const inFlat = !inRoom && arena !== 'felt' && (phone || (highDetail && view !== '3d'))
 
   return (
     <div className={`game board ${phone ? 'phone' : ''} ${animate ? 'fx-on' : ''} ${handView === 'large' ? 'hand-large' : ''} ${game.watching && !shownHand ? 'no-hand' : ''} ${fan ? 'no-hand hand3d' : ''} ${inRoom ? 'in-room' : inFlat ? 'in-flat' : ''}`} style={inFlat ? { backgroundImage: `linear-gradient(#0b1210aa, #0b1210cc), url(${arenaUrl(arena)})` } : undefined} ref={root} data-testid="board" data-room={inRoom ? arena : undefined} data-night={state.dayNight === 'night' || undefined}>
       {inRoom && (view !== '3d' || phone) && <LiveArena dim={0.67} still={phone} />}
       <ForgeDefs />
       <Bubbles />
+      <RoomAsk />
       {phone ? (
         <PhoneTable
           me={me}
@@ -317,6 +321,7 @@ export function GameScreen() {
           handInteraction={shownHand || game.watching ? () => null : mineInteraction}
           front={phoneFront}
           pick={pick}
+          desk={!short && !upright}
         />
       ) : (
       <>
@@ -352,26 +357,8 @@ export function GameScreen() {
           </a>
         )}
         <GameMenu />
-        {view === '2d' && opponents.length > 0 && (
-          <select className="layout-select" value={boardLayout} onChange={(e) => setUi({ boardLayout: e.target.value as BoardLayout })} title="Board layout" aria-label="Board layout" data-testid="layout-select">
-            {BOARD_LAYOUTS.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {no3d !== 'phone' && (
-        <button
-          className="icon-btn view-toggle"
-          title={no3d ? NO_3D_TEXT[no3d] : view === '3d' ? 'Show the flat board' : 'Show the 3D table'}
-          disabled={!!no3d}
-          onClick={() => setUi({ view: view === '3d' ? '2d' : '3d' })}
-          data-testid="view-toggle"
-        >
-          {view === '3d' ? '2D' : '3D'}
-        </button>
-        )}
+        {view === '2d' && opponents.length > 0 && <LayoutSelect />}
+        <ViewToggle />
         {view === '3d' && (
           <button className="icon-btn" title="List the permanents for the keyboard" aria-expanded={boardList} onClick={() => setBoardList(!boardList)} data-testid="board-list-button">
             Board

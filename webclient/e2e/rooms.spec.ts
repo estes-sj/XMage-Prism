@@ -39,14 +39,17 @@ for (const players of [2, 4])
     await expect(page.locator(`.hand [data-card-id="${id}"]`)).toHaveCount(0, { timeout: 15_000 })
   })
 
-test('the settings show the rooms apart from the flat backgrounds', async ({ page }) => {
+test('the settings show either the rooms or the flat backgrounds', async ({ page }) => {
   await page.goto('/#/demo/board?noprompt')
   await page.getByTestId('settings-button').click()
   await page.getByRole('button', { name: 'Look', exact: true }).click()
-  const groups = page.locator('.arena-group')
-  await expect(groups).toHaveCount(2)
-  await expect(groups.first()).toContainText('Black spire')
-  await expect(groups.last()).not.toContainText('Black spire')
+  const group = page.locator('.arena-group')
+  await page.getByTestId('behind-room').click()
+  await expect(group).toContainText('Black spire')
+  await expect(group).not.toContainText('Nebula')
+  await page.getByTestId('behind-flat').click()
+  await expect(group).toContainText('Nebula')
+  await expect(group).not.toContainText('Black spire')
 })
 
 test('the demo seats as many players as chosen, and keeps them when an effect plays', async ({ page }) => {

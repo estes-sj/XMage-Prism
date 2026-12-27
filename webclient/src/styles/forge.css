@@ -497,7 +497,8 @@
 }
 .turn-coin {
   justify-self: center;
-  margin-top: 8px;
+  /* clear of the plate of the steps below it */
+  margin-block: 6px 9px;
   width: 34px;
   height: 34px;
   border-radius: 50%;

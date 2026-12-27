@@ -2295,7 +2295,7 @@ kbd {
 .schem.table .me {
   grid-area: 3 / 1 / 4 / 4;
 }
-.topbar .layout-select {
+:is(.topbar, .ph-top) .layout-select {
   flex: none;
   width: auto;
   height: 28px;

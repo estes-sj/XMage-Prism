@@ -1447,3 +1447,31 @@ button.pile:focus-visible .pile-cards {
   width: 28px;
   padding: 0;
 }
+
+/* another player asks for another room: a small card at the top, clear of the hand and the buttons */
+.room-ask {
+  position: fixed;
+  z-index: 395; /* above Settings, where the wish may find you */
+  top: 76px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 10px;
+  width: min(300px, 92vw);
+  padding: 10px;
+  border: 1px solid var(--acc);
+  border-radius: 12px;
+  background: #15120df5;
+  box-shadow: 0 10px 30px #000a;
+}
+.room-ask > :is(img, p) {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+}
+.room-ask img {
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  border-radius: 8px;
+}

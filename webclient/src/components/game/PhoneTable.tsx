@@ -1,3 +1,4 @@
+import { LayoutSelect, ViewToggle } from './LayoutSelect'
 import { useWakeLock } from '../../lib/useWakeLock'
 import { useAsking, useDock, useSeatLook } from '../../lib/seatLook'
 import { seasonOf } from '../../lib/season'
@@ -29,6 +30,8 @@ import { stepLabel } from './interaction'
 type Interaction = (card: Card) => { highlight: Highlight; uuid: string } | null
 
 interface Props {
+  /** the Compact layout on a screen that has room for the others */
+  desk: boolean
   me: Player
   opponents: Player[]
   everyone: Player[]
@@ -54,7 +57,7 @@ const foldsPlace = (top: HTMLElement | null) => useDock.setState({ top })
  * (tabs in a pod), the boards across the whole width, your box, the hand as a fan and one action area along the bottom.
  * Tapping the fan raises the whole hand; the stack floats over the table while something is on it.
  */
-export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand, handInteraction, front, pick }: Props) {
+export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand, handInteraction, front, pick, desk }: Props) {
   const game = useStore((s) => s.game)!
   const state = game.state!
   const stopWatching = useStore((s) => s.stopWatching)
@@ -119,6 +122,9 @@ export function PhoneTable({ me, opponents, everyone, combat, mine, theirs, hand
             </svg>
           </button>
         )}
+        {/* chosen on a larger screen: the way back to the other layouts */}
+        {desk && <LayoutSelect />}
+        {desk && <ViewToggle />}
         <button className={`ph-icon ${log ? 'on' : ''}`} aria-label="Log and chat" aria-expanded={log} onClick={() => setLog(!log)} data-testid="ph-log">
           <LogIcon />
         </button>

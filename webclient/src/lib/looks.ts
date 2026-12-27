@@ -36,8 +36,8 @@ export const ROOMS = ['manor', 'foundry', 'grove', 'icehall', 'lavahall', 'skyte
 export const isRoom = (id: string) => ROOMS.includes(id)
 /** as the pickers show them: places to play in, and flat pictures */
 export const ARENA_GROUPS = [
-  { name: 'Rooms', note: 'With High detail graphics they move, and the 3D table stands in them. Who makes a table can pick its room; yours is for the tables that leave it to each player.', list: ARENAS.filter((a) => isRoom(a.id)) },
-  { name: 'Flat backgrounds', note: 'Still pictures behind the table', list: ARENAS.filter((a) => !isRoom(a.id)) },
+  { name: 'Rooms', list: ARENAS.filter((a) => isRoom(a.id)) },
+  { name: 'Flat backgrounds', list: ARENAS.filter((a) => !isRoom(a.id)) },
 ]
 
 export const THEMES = [
