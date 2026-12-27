@@ -77,6 +77,13 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
     page.on('dialog', (d) => void d.accept())
     page.setDefaultTimeout(20_000)
   }
+  // a slow connection: what the server says reaches A this much later
+  let late = 0
+  await a.routeWebSocket(/\/ws/, (ws) => {
+    const server = ws.connectToServer()
+    ws.onMessage((m) => server.send(m))
+    server.onMessage((m) => (late ? void setTimeout(() => ws.send(m), late) : ws.send(m)))
+  })
   const na = uniqueName('kwA')
   await login(a, na)
   await login(b, uniqueName('kwB'))
@@ -100,12 +107,12 @@ test('blocks: deathtouch kills a big blocker, trample carries over, first strike
   const bLife = await life(b, true)
 
   await Promise.all([passUntil(a, () => atMyAttack(a)), passUntil(b, () => atMyAttack(a))])
-  for (const name of ['Typhoid Rats', 'Colossal Dreadmaw', 'Serra Angel', 'White Knight']) {
-    await clickMine(a, name, ':not(.attacking)')
-    // a click before the server has answered the last one does nothing
-    await expect(a.locator(`.seat.mine .card-tile.attacking[data-name="${name}"]`)).toHaveCount(1)
-  }
+  // clicked faster than the server answers: they join one after another all the same
+  late = 400
+  for (const name of ['Typhoid Rats', 'Colossal Dreadmaw', 'Serra Angel', 'White Knight']) await clickMine(a, name, ':not(.attacking)')
   await expect(a.locator('.seat.mine .card-tile.attacking')).toHaveCount(4)
+  await a.waitForTimeout(late)
+  late = 0
   await a.getByTestId('done').click()
 
   // B blocks: each blocker, then the attacker it blocks

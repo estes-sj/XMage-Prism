@@ -48,7 +48,7 @@ import { dragLeave, dragOver, drop, useDropHint } from '../handDrop'
 import { TURN_S } from '../fx/transform'
 import { inDamage, incoming } from '../../../lib/fx/combat'
 import { exileZoneOf } from '../../../lib/exileZone'
-import { dragged, pressCard, sendAttackers } from '../declare'
+import { dragged, pressAhead, pressCard, sendAttackers } from '../declare'
 import { momentNow, swell } from './moment'
 import { FullLayer } from './full/layer'
 import { BURN_MS, FACE, Beads, BigMoment, BurningFace, CardBody, Chip, FloatingStack, Lamp, Portrait, Room, THICK, cardShape, frameShape, tableStyle, useCardTexture, useFine } from './fine'
@@ -958,6 +958,7 @@ const MovableCard = memo(function MovableCard({ gameId, seat, uuid, ...props }: 
     if (foe && uuid) sendAttackers(dragged(uuid), foe)
     else if (moved && at) useArrange.getState().move(gameId, props.card.id, clampSpot(at, props.w, props.h, seat.w))
     else if (!moved && uuid) pressCard(uuid, props, e)
+    else if (!moved) pressAhead(props.card.id)
   })
   return (
     <group {...handlers}>

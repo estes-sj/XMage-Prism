@@ -36,11 +36,27 @@ export function pressCard(id: string, { declares, attacking, pile }: { declares?
     useUi.setState({ attackGroup: group.includes(id) ? group.filter((x) => x !== id) : [...group, id] })
     return
   }
+  // the board has not drawn yet that the last attacker is on its way
+  const g = useStore.getState().game
+  if (declares && g && !g.prompt) return pressAhead(id)
   // every creature in the pile attacks, the clicked one first
   const rest = free && e.shiftKey && pile ? pile.filter((x) => x !== id) : []
   useUi.setState({ attackQueue: rest.length ? { ids: rest, defender: null } : null })
   if (declares) useUi.setState({ attackPick: { attacker: id, defender: null } })
   void useStore.getState().answerUuid(id)
+}
+
+/** A creature clicked while the server still takes in the attacker before it: it joins the queue, a second click takes it out. */
+export function pressAhead(id: string) {
+  const g = useStore.getState().game
+  const { attackPick: last, attackQueue: queue } = useUi.getState()
+  // only behind another attacker, not after Done, and only where there is one player to attack
+  if (!g?.state || g.prompt || !g.answered || !last || last.defender || last.attacker === id || g.state.step !== 'DECLARE_ATTACKERS' || g.state.players.length !== 2) return
+  const mine = g.state.players.find((p) => p.id === g.state!.myPlayerId)?.battlefield.find((c) => c.id === id)
+  if ((!mine?.canAttack && !optionIds(g.answered, 'possibleAttackers').includes(id)) || combatSets(g.state).attackers.has(id)) return
+  const ids = queue?.ids ?? []
+  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+  useUi.setState({ attackQueue: next.length ? { ids: next, defender: queue?.defender ?? null } : null })
 }
 
 /** Who a drag of this attacker takes along: its group, if it is in one. */
