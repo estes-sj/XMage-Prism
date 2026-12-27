@@ -698,6 +698,32 @@ export const FINALES: Record<string, Tune[]> = {
     { file: '/music/skyline-fight-5.mp3', title: 'The Whole Block Is at the Windows', eighth: 0.1626, bars: 72, size: 8 },
   ],
 }
+/** how far the songs' clock runs ahead of the page's, in seconds, and where it stands while they are paused */
+let ahead = 0
+let stopped: number | null = null
+/** The time the songs go by. */
+export const songClock = () => stopped ?? performance.now() / 1000 + ahead
+export const songPaused = () => stopped !== null
+export function pauseSongs(on: boolean) {
+  if (on) stopped ??= songClock()
+  else if (stopped !== null) {
+    ahead = stopped - performance.now() / 1000
+    stopped = null
+  }
+}
+
+/** Goes on to a room's next song, also from a pause; returns the one that was cut off, or null in a rest. */
+export function skipSong(room: string): Tune | null {
+  pauseSongs(false)
+  const now = songClock()
+  const song = songAt(now, room)
+  let next = song ? now + lasts(song.tune) - song.at + 0.01 : now
+  while (!songAt(next, room)) next += 0.5
+  // two seconds before its first note, to load it
+  ahead += Math.max(0, next - songAt(next, room)!.at - 2 - now)
+  return song?.tune ?? null
+}
+
 /** the breath between two of them, in seconds */
 const BREATH = 3
 /** before the first of them the room's song fades away, and a silence follows; a song is also loaded this long ahead */
@@ -709,7 +735,7 @@ let since: number | null = null
  * Whether the last fight is on: true starts its music, false lets the song that plays come to its end, null (the game is
  * over, or no game) stops it at once.
  */
-export function lastFight(on: boolean | null, room: string, seconds = performance.now() / 1000) {
+export function lastFight(on: boolean | null, room: string, seconds = songClock()) {
   if (on) since ??= seconds
   else if (on === null || !songAt(seconds, room)) since = null
 }
@@ -761,15 +787,15 @@ export function songAt(seconds: number, room = 'tavern', seed = SEED): { tune: T
 /** The name of the song a room plays, or in the rest after it of the one that just ended. */
 export function songTitle(seconds: number, room: string, seed = SEED): string {
   const now = songAt(seconds, room, seed)
-  if (now) return `Now playing: ${now.tune.title}`
+  if (now) return `${stopped === null ? 'Now playing' : 'Paused'}: ${now.tune.title}`
   const before = songAt(seconds - (since === null ? REST : BREATH), room, seed)
   return before ? `Just played: ${before.tune.title}` : ''
 }
 
 /** For the picture: how much the bard plays (0 to 1), his nods so far, and the eighths so far, six to a bar. */
-export function playingNow(seconds = performance.now() / 1000, seed = SEED): [number, number, number] {
+export function playingNow(seconds = songClock(), seed = SEED): [number, number, number] {
   const now = songAt(seconds, 'tavern', seed)
-  if (!now) return [0, 0, 0]
+  if (!now || stopped !== null) return [0, 0, 0]
   const { tune: t, at } = now
   const soft = Math.min(1, at / 1.5, (lasts(t) - at) / 1.5)
   const eighths = at / t.eighth

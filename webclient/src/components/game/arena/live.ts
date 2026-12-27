@@ -263,7 +263,7 @@ export async function makeRoom(canvas: HTMLCanvasElement, steady: HTMLImageEleme
         g.uniform3fv(g.getUniformLocation(p, 'wash'), wash)
         g.uniform3fv(g.getUniformLocation(p, 'omen'), omen)
         g.uniform1fv(g.getUniformLocation(p, 'spell'), spell)
-        g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow(seconds))
+        g.uniform3fv(g.getUniformLocation(p, 'song'), playingNow())
         g.uniform2fv(g.getUniformLocation(p, 'smith'), arm)
         g.uniform4fv(g.getUniformLocation(p, 'fit'), fit)
         g.uniform1i(g.getUniformLocation(p, 'A'), 0)

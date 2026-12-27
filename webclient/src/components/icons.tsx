@@ -107,6 +107,21 @@ export const CloseIcon = (p: P) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 )
+export const PlayIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M7 5l12 7-12 7z" />
+  </Icon>
+)
+export const PauseIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M8 5v14M16 5v14" />
+  </Icon>
+)
+export const SkipIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M5 5l11 7-11 7zM19 5v14" />
+  </Icon>
+)
 export const LockIcon = (p: P) => (
   <Icon {...p}>
     <rect x="5" y="11" width="14" height="10" rx="1.5" />

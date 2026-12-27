@@ -4,7 +4,7 @@ import { useStore } from '../../state/store'
 import { isRoom } from '../looks'
 import { onWake } from '../../components/game/arena/stir'
 import { playAnswer } from './answers'
-import { FINALES, HUSH, lastFight as finale, lasts, songAt, songTitle, songUrl } from './bard'
+import { FINALES, HUSH, lastFight as finale, lasts, pauseSongs, skipSong, songAt, songClock, songPaused, songTitle, songUrl } from './bard'
 import { lastFight } from '../combatForecast'
 import { musicBus, roomBus } from '../sounds'
 import { loadMusicUrl } from '../useDocs'
@@ -156,7 +156,7 @@ function minstrel() {
   let had: { file: string; sound: AudioBuffer | null } | null = null
   let on: { room: string; file: string; /** when its last bar is over */ ends: number; source: AudioBufferSourceNode; out: GainNode } | null = null
   return (room: string | null): boolean => {
-    const now = performance.now() / 1000
+    const now = songClock()
     const next = room ? songAt(now + HUSH, room) : null
     const song = (room && songAt(now, room)) || (next && { tune: next.tune, at: next.at - HUSH })
     if (on && (on.room !== room || on.file !== song?.tune.file)) {
@@ -229,7 +229,30 @@ export function songRoom(): string | null {
 /** "Now playing: …" for the room whose songs are on, or nothing. */
 export function roomSong(): string {
   const room = songRoom()
-  return room ? songTitle(performance.now() / 1000, room) : ''
+  return room ? songTitle(songClock(), room) : ''
+}
+
+function look() {
+  const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
+  const { game } = useStore.getState()
+  finale(game?.state && !game.over ? lastFight(game.state.players) : null, songs ?? '')
+  play(useSettings.getState().ui.roomVolume > 0 ? here : null, sing(songPaused() ? null : songs))
+}
+
+export function togglePause() {
+  pauseSongs(!songPaused())
+  look()
+}
+
+/** On to the next song. The server counts which one was cut off, without the name of who did it. */
+export function skip() {
+  const room = songRoom()
+  if (!room) return
+  sing(null)
+  const cut = skipSong(room)
+  look()
+  const { demo, remote, rpc } = useStore.getState()
+  if (cut && !demo && !remote) void rpc('songSkipped', { song: cut.file.slice('/music/'.length, -'.mp3'.length) }).catch(() => undefined)
 }
 
 /** Plays the sound and the songs of the room a game stands in, while the page is in front; `inLobby`: the lobby may have its songs. */
@@ -237,12 +260,6 @@ export function useAmbience(inLobby: boolean) {
   useEffect(() => void (lobby = inLobby), [inLobby])
   useEffect(() => {
     void loadMusicUrl().then((url) => (songsAt = url))
-    const look = () => {
-      const [here, songs] = document.hidden ? [null, null] : [heardRoom(), songRoom()]
-      const { game } = useStore.getState()
-      finale(game?.state && !game.over ? lastFight(game.state.players) : null, songs ?? '')
-      play(useSettings.getState().ui.roomVolume > 0 ? here : null, sing(songs))
-    }
     // a slow look also starts it after the first click
     const timer = setInterval(look, 700)
     document.addEventListener('visibilitychange', look)

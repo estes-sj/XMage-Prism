@@ -165,6 +165,10 @@ body.pointing * {
   position: relative;
   display: inline-flex;
 }
+.song-btns {
+  display: inline-flex;
+  gap: inherit;
+}
 .sound-pop {
   position: absolute;
   top: calc(100% + 6px);

@@ -81,6 +81,7 @@ Every command is `{"id": "...", "type": "...", "payload": {...}}` and gets exact
 | `register` | `username`, `password` (8+ characters) | adds a row to `AuthorizedUserRepository`. A registered name then needs its password in `connect`, an unregistered one stays open to anyone |
 | `serverState` | none | `getServerState` |
 | `ping` | optional `info` | `ping` |
+| `songSkipped` | `song` (its file's name without `.mp3`) | Counts it for the day in `saved/metrics`, without the name of the player |
 | `deckPreview` | `text`, optional `deckType` | Imports the text, validates it for the deck type |
 | `savedDecks` | none | The registered player's saved decks (`SavedDeck`: `name`, `text` in the .dck format, `cards`, `updated`), kept in `saved/decks`. Refused for an unregistered name, the web client keeps those in the browser |
 | `savedDeckPut` | `name`, `text`, `cards`, optional `oldName` | Saves or replaces the deck of that name, `oldName` renames. At most 10 decks, an 11th is refused. Replies with the list |

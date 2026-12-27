@@ -34,6 +34,7 @@ import { LogPanel } from './LogPanel'
 import { useFoilLight } from '../../lib/foil'
 import { seasonOf } from '../../lib/season'
 import { RecapLine } from './RecapLine'
+import { SongButtons } from '../NowPlaying'
 import { SoundButton } from './SoundButton'
 import { PhaseRail } from './PhaseRail'
 import { ForgeDefs } from './forge'
@@ -369,6 +370,7 @@ export function GameScreen() {
             <LogIcon />
           </button>
         )}
+        <SongButtons />
         <SoundButton />
         <button className="icon-btn" title="Save a picture of the screen" aria-label="Screenshot" disabled={shooting} onClick={() => void shoot()} data-testid="screenshot">
           <CameraIcon size={17} />

@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { afterEach, expect, test } from 'vitest'
 import { isRoom } from '../looks'
-import { FINALES, lastFight, lasts, playingNow, songAt, songTitle, SONGS } from './bard'
+import { FINALES, lastFight, lasts, pauseSongs, playingNow, skipSong, songAt, songClock, songTitle, SONGS } from './bard'
 
 const TUNES = SONGS.tavern
 const ROUND = TUNES.reduce((s, t) => s + lasts(t) + 45, 0)
@@ -102,6 +102,39 @@ test('when the danger passes, its song is played to the end; a finished game sto
   lastFight(true, 'hoard', 200)
   lastFight(null, 'hoard', 210)
   expect(FINALES.hoard).not.toContain(songAt(1, 'hoard')!.tune)
+})
+
+test('a pause holds the song where it is, and the bard rests', () => {
+  pauseSongs(true)
+  const held = songClock()
+  expect(playingNow()).toEqual([0, 0, 0])
+  expect(songClock()).toBe(held)
+  pauseSongs(false)
+  expect(songClock() - held).toBeLessThan(0.5)
+})
+
+test('a skip goes on to the start of the next song: from a song, a rest, a pause and in the last fight', () => {
+  const next = (room: string) => songAt(songClock() + 2.1, room)!
+  skipSong('hoard')
+  for (const paused of [false, true, false]) {
+    // two seconds before a song: a rest, so nothing is cut off
+    expect(songAt(songClock(), 'hoard')).toBeNull()
+    const { tune, at } = next('hoard')
+    expect(at).toBeLessThan(0.5)
+    expect(skipSong('hoard')).toBeNull()
+    expect(next('hoard').tune).toBe(tune)
+    const clock = performance.now
+    performance.now = () => clock.call(performance) + 9000
+    pauseSongs(paused)
+    expect(skipSong('hoard')).toBe(tune)
+    expect(next('hoard').tune).not.toBe(tune)
+    performance.now = clock
+    pauseSongs(false)
+    skipSong('hoard')
+  }
+  lastFight(true, 'hoard')
+  skipSong('hoard')
+  expect(FINALES.hoard).toContain(next('hoard').tune)
 })
 
 test('a room without songs is silent', () => expect(songAt(1, 'nowhere')).toBeNull())
