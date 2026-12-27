@@ -125,7 +125,7 @@ test('resolving the whole swarm stack applies the triggers, and forty drains win
   await dialog.locator('.ask-ctl .card-tile').first().click({ button: 'right' })
   await page.getByText('Always put abilities with this text first').click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 20_000 }) // Firefox orders the eighty slower
+  await expect(page.getByTestId('stack-item')).toHaveCount(80, { timeout: 45_000 }) // Firefox and WebKit order the eighty slower
   expect(Number(await life(page, 'theirs').textContent())).toBe(20)
 
   await skip(page, /Skip stack/)
