@@ -739,6 +739,13 @@ export function MotionSoundSection() {
             </span>
           </label>
           <label className="check-row">
+            <input type="checkbox" checked={ui.priorityLight} disabled={!moving} onChange={() => setUi({ priorityLight: !ui.priorityLight })} data-testid="priority-light" />
+            <span>
+              Show priority coming to you
+              <small>A small light flies from the other player to your buttons.</small>
+            </span>
+          </label>
+          <label className="check-row">
             <input type="checkbox" checked={ui.sound} onChange={() => setUi({ sound: !ui.sound })} data-testid="sound-on" />
             <span>Play sounds</span>
           </label>
