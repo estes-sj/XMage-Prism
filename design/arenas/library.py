@@ -6,8 +6,8 @@ reset()
 world((0.05, 0.06, 0.12), 0.4)
 oak, panel = tex('dark_wood', 0.3, (0.7, 0.5, 0.38)), tex('dark_paneled_wood', 0.32, (0.58, 0.44, 0.34))
 gold, iron, dark = plain((0.75, 0.48, 0.17), 0.28, 1), plain((0.05, 0.045, 0.05), 0.45, 0.9), plain((0.01, 0.007, 0.005), 0.9)
-box((0, 0, -0.4), (26, 18, 0.4), tex('herringbone_parquet', 0.22, (0.34, 0.22, 0.15), rough=0.34))
-rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.12, 0.36, 0.36), rough=1)
+box((0, 0, -0.4), (26, 18, 0.4), tex('herringbone_parquet', 0.22, (0.5, 0.33, 0.22), rough=0.34))
+rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.05, 60, 4.5), rough=1)
 box((0, -0.4, 0), (12.8, 7.8, 0.035), rug, bevel=0.01)
 for a, b in ((12.4, 7.4), (11.9, 6.9)):
     for y in (-b / 2, b / 2):
@@ -112,7 +112,7 @@ model('brass_goblets', (8.1, -1.1, 1.05), 0.3, width=0.45); model('chemistry_set
 model('round_wooden_table_01', (-6.9, -1.9, 0), 0, width=0.9, tint=(0.5, 0.36, 0.3)); model('brass_vase_01', (-6.9, -1.9, 0.7), 0, 0.4); model('brass_vase_03', (2.15, 5.1, 0), 0, 1.1); model('brass_vase_03', (-2.15, 5.1, 0), 0, 1.1)
 for k in (-1, 1):  # curtains beside the window
     cloth((k * 1.45, B - 0.25, 5.0), (k * 1.9, B - 0.25, 5.0), 4.0, tex('quatrefoil_jacquard_fabric', 0.7, (0.04, 0.12, 0.09), rough=1), 3, 0.08)
-lamp((0, -3, 9), 250, (1, 0.8, 0.6), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, 1, 7), 170, (1, 0.7, 0.46), 'steady', 6, 'AREA', to=(0, 6, 1.5))
+lamp((0, -3, 9), 430, (1, 0.84, 0.68), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, 1, 7), 170, (1, 0.7, 0.46), 'steady', 6, 'AREA', to=(0, 6, 1.5))
 mark('shaft', (-1.8, 1.2, 0), (1.8, 1.2, 0), (1.2, 5.9, 4.2), (-1.2, 5.9, 4.2), color=[0.08, 0.13, 0.3])
 mark('books', (-7.0, 4.7, 0.9), (7.0, 4.7, 0.9), (7.0, 4.7, 4.9), (-7.0, 4.7, 4.9), color=[0.5, 0.42, 0.25])
 save('library', '/w/rooms')

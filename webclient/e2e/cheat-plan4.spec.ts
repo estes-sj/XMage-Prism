@@ -38,8 +38,8 @@ for (const size of [{ width: 1360, height: 600 }, { width: 800, height: 500 }]) 
     await seed(page, 'room')
     await page.setViewportSize(size)
     const card = page.locator(':is(.hand, .ph-fan) .card-tile[data-name="Bottomless Pool // Locker Room"]').first()
-    // the left edge: the next card in the fan covers the rest
-    await card.hover({ position: { x: 6, y: 30 } })
+    // near the left edge: the next card in the fan covers the rest. force: in a low window the fan takes the mouse for its cards
+    await card.hover({ position: { x: 16, y: 50 }, force: true })
     await page.keyboard.down('z')
     const zoom = page.locator('.zoom-card.sideways')
     await expect(zoom).toBeVisible()

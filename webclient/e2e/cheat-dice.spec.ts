@@ -6,6 +6,7 @@ import { cheatsEnabled, count, myCard, payAndResolve, seed, snapshot, storeCall 
 // "Show the dice and coins cards roll" setting on, the client also shows each result as a toy for a few seconds.
 test.skip(!cheatsEnabled, 'needs the test-mode dev stack, set CHEATS=1')
 test.describe.configure({ timeout: 300_000 })
+test.beforeEach(({ browserName }, testInfo) => test.skip(browserName !== 'chromium' && /3d/i.test(testInfo.title), 'headless Firefox cannot draw 3D'))
 test.beforeEach(({ page }) => page.setDefaultTimeout(20_000))
 
 const rollLines = (page: Page) =>

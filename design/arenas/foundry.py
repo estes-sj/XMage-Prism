@@ -2,7 +2,7 @@
 from kit import *
 reset()
 world((0.03, 0.05, 0.1), 0.35)
-wallm, floor = tex('castle_brick_07', 0.3, (0.42, 0.42, 0.46)), tex('hangar_concrete_floor', 0.16, (0.3, 0.33, 0.39), rough=0.5)
+wallm, floor = tex('castle_brick_07', 0.3, (0.42, 0.42, 0.46)), tex('hangar_concrete_floor', 0.16, (0.5, 0.5, 0.54), rough=0.5)
 stone = tex('monastery_stone_floor', 0.4, (0.32, 0.32, 0.35))
 steel, dark = tex('metal_plate', 0.5, (0.3, 0.3, 0.33), 0.45, 0.8), plain((0.03, 0.032, 0.036), 0.4, 0.9)
 copper, brass = plain((0.72, 0.27, 0.11), 0.27, 1), plain((0.7, 0.47, 0.18), 0.3, 1)
@@ -19,7 +19,7 @@ for x in (-7.6, -2.6, 2.6, 7.6):
     box((x, B - 0.16, 0), (1.0, 0.7, 0.5), stone, bevel=0.06)
     box((x, B - 0.16, 4.2), (1.0, 0.7, 0.35), stone, bevel=0.06)
 # the floor is laid with plates of steel, each riveted at its corners
-_a, _b = tex('metal_plate', 0.42, (0.2, 0.215, 0.25), 0.42, 0.75), tex('metal_plate', 0.42, (0.29, 0.3, 0.34), 0.5, 0.75)
+_a, _b = tex('metal_plate', 0.42, (2.2, 2.4, 3.6), 0.45, 0.35), tex('metal_plate', 0.42, (3.2, 3.5, 5.2), 0.5, 0.35)
 for i in range(-4, 5):
     for j in range(-4, 4):
         x, y = i * 2.15, j * 1.75 + 0.3
@@ -143,7 +143,7 @@ for i in range(4):
 model('wooden_crate_01', (8.7, 4.7, 0), 0.3, 1.0); model('wooden_crate_01', (8.6, 4.8, 1.0), 0.7, 0.75); model('wooden_barrels_01', (-8.7, 5.2, 0), 0.2, width=1.5); model('brass_pot_01', (6.8, 4.7, 0), 0, 0.6)
 for k in (-1, 1):
     for y in (-6.0, -3.0, 3.2):
-        box((k * 5.6, y, 0.0), (2.0, 1.7, 0.02), steel, bevel=0.005)
+        box((k * 5.6, y, 0.0), (2.0, 1.7, 0.02), tex('metal_plate', 0.5, (1.4, 1.5, 2.2), 0.45, 0.4), bevel=0.005)
         for u in (-0.88, 0.88):
             for v in (-0.72, 0, 0.72):
                 ball((k * 5.6 + u, y + v, 0.02), 0.045, brass, 0.6)
@@ -153,7 +153,7 @@ for i in range(24):  # teeth around the emblem
     a = i * math.pi / 12; box((3.4 * math.cos(a), 3.4 * math.sin(a) - 0.6, 0), (0.3, 0.42, 0.03), brass, turn=a, bevel=0.01)
 for y in (-6.4, -5.6, 3.6):  # cables from the coils
     pipe([(-9.3, y, 0.06), (-7.3, y + 0.4, 0.06), (-6.9, y + 1.6, 0.06), (-8.3, y + 2.2, 0.06)], 0.05, dark)
-lamp((0, -3, 9), 420, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
+lamp((0, -3, 9), 640, (0.75, 0.85, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 120, (1, 0.7, 0.5), 'steady', 4, 'AREA', to=(5, 6, 1)); lamp((-3, 1, 7), 90, (0.5, 0.7, 1), 'steady', 4, 'AREA', to=(-7, 3, 1))
 for x, y, z, w in ((2.4, 5.35, 0.3, 1.0), (7.9, 1.0, 4.4, 0.8), (-1.0, 5.4, 4.6, 0.9)):  # valves that let go
     mark('steam', (x - 1.5, y, z), (x + 1.5, y, z), (x + 1.5, y, z + 3.2), (x - 1.5, y, z + 3.2), color=[0.75, 0.78, 0.85], speed=w)
