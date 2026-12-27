@@ -39,17 +39,19 @@ class TableArenasTest {
         TableArenas.ask(game, "ann", "tavern", 0);
         assertThat(TableArenas.asker(game)).isEqualTo("ann");
         Set<String> others = Set.of("bob", "cy");
-        assertThat(TableArenas.answer(game, "ann", true, others, 0)).isNull();
-        assertThat(TableArenas.answer(game, "bob", true, others, 0)).isNull();
-        assertThat(TableArenas.answer(game, "cy", true, others, 0).arena).isEqualTo("tavern");
-        assertThat(TableArenas.answer(game, "cy", true, others, 0)).isNull();
+        assertThat(TableArenas.answer(game, "ann", "tavern", true, others, 0)).isNull();
+        // a late yes to another room
+        assertThat(TableArenas.answer(game, "bob", "grove", true, Set.of("bob"), 0)).isNull();
+        assertThat(TableArenas.answer(game, "bob", "tavern", true, others, 0)).isNull();
+        assertThat(TableArenas.answer(game, "cy", "tavern", true, others, 0).arena).isEqualTo("tavern");
+        assertThat(TableArenas.answer(game, "cy", "tavern", true, others, 0)).isNull();
     }
 
     @Test
     void oneNoSettlesItAndTheAskerWaitsAMinute() {
         UUID game = UUID.randomUUID();
         TableArenas.ask(game, "ann", "tavern", 0);
-        assertThat(TableArenas.answer(game, "bob", false, Set.of("bob", "cy"), 1000).from).isEqualTo("ann");
+        assertThat(TableArenas.answer(game, "bob", "tavern", false, Set.of("bob", "cy"), 1000).from).isEqualTo("ann");
         assertThatThrownBy(() -> TableArenas.ask(game, "ann", "hoard", 2000)).hasMessageContaining("minute");
         TableArenas.ask(game, "bob", "hoard", 2000);
         TableArenas.ask(game, "ann", "hoard", 1000 + TableArenas.AGAIN_MS);

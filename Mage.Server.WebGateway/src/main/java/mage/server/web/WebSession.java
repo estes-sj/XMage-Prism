@@ -1297,7 +1297,7 @@ final class WebSession {
             case "roomAnswer": {
                 UUID game = toyGameOf(payload);
                 boolean yes = payload.path("yes").asBoolean(false);
-                TableArenas.Ask ask = TableArenas.answer(game, userName, yes, othersIn(game, null), System.currentTimeMillis());
+                TableArenas.Ask ask = TableArenas.answer(game, userName, TableArenas.read(payload), yes, othersIn(game, null), System.currentTimeMillis());
                 if (ask != null && yes) moveTo(game, ask.arena);
                 else if (ask != null) playersOf(game).forEach(s -> s.send("roomRefused", p -> p.put("gameId", game.toString()).put("arena", ask.arena).put("from", ask.from).put("name", userName)));
                 reply(id, p -> p.put("answered", true));

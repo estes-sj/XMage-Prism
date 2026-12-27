@@ -1297,7 +1297,7 @@ let reactionKey = 0
     async answerRoom(yes) {
       const ask = get().roomAsk
       set({ roomAsk: null })
-      if (ask) await client.call('roomAnswer', { gameId: ask.gameId, yes }).catch(fail)
+      if (ask) await client.call('roomAnswer', { gameId: ask.gameId, arena: ask.arena, yes }).catch(fail)
     },
 
     async friendCall(what, payload = {}) {

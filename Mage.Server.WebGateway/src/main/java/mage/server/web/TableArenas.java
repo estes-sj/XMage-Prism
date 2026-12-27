@@ -67,9 +67,10 @@ final class TableArenas {
     }
 
     /** One answer: the wish once it is settled, else null. `others`: who has to agree, all players but the one who asked. */
-    static synchronized Ask answer(UUID game, String name, boolean yes, Set<String> others, long now) {
+    static synchronized Ask answer(UUID game, String name, String arena, boolean yes, Set<String> others, long now) {
         Ask ask = ASKS.get(game);
-        if (ask == null || ask.from.equals(name)) return null;
+        // a late answer to an older wish says nothing about this one
+        if (ask == null || ask.from.equals(name) || !ask.arena.equals(arena)) return null;
         if (!yes) {
             REFUSED.computeIfAbsent(game, k -> new HashMap<>()).put(ask.from, now);
         } else {
