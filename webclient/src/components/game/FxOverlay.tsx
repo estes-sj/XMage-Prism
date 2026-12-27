@@ -389,7 +389,7 @@ function announce(e: FxEvent, busy: boolean, k: number) {
   if (busy && !first) return
   const wait = 594 * k
   const beat = { ...entranceBeat(e.card.name, identity(e.card), !first), delay: wait }
-  addBeat(first && playEntrance(e.card, identity(e.card), wait, 3800 * k) ? { ...beat, draw: () => {} } : beat, k)
+  addBeat(first && playEntrance(e.card, identity(e.card), wait, 2800 * k) ? { ...beat, draw: () => {} } : beat, k)
 }
 
 function playOne(fx: Fx, speed: number, game: Game | null, out: Played, key: () => number, age = 0): boolean {

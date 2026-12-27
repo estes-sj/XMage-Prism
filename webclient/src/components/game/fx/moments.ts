@@ -11,7 +11,7 @@ const TINT: Record<string, string> = { W: '#fff3cf', U: '#8fc7ec', B: '#c4a6e0',
 export function entranceBeat(name: string, colors: string, short: boolean): Beat {
   const tint = TINT[colors[0]] ?? '#f0d9a0'
   const [title, ...rest] = name.split(/, | \/\/ /)
-  const dur = short ? 1.2 : 2.6
+  const dur = short ? 1.2 : 2.1
   return {
     name: `entrance ${name}`,
     dur,
