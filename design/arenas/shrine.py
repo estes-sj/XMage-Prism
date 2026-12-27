@@ -96,10 +96,29 @@ for x in (-1.0, 0.0, 1.0):  # tassels of straw
     tube((x, B + 0.02, z - 0.14), 0.05, 0.1, red); tube((x, B + 0.02, z - 0.56), 0.13, 0.44, rope, top=0.045, n=18)
     for i in range(12):
         a = i * 0.5236; pipe([(x + 0.05 * math.cos(a), B + 0.02 + 0.05 * math.sin(a), z - 0.16), (x + 0.142 * math.cos(a), B + 0.02 + 0.142 * math.sin(a), z - 0.6)], 0.012, rope)
+washi = plain((0.86, 0.85, 0.82), 0.95, glow=(0.75, 0.78, 0.9), k=0.05)
+
+
+def streamer(x, y, z, k):
+    """one sheet of paper, cut from both sides and folded forward at every cut, so that it falls in steps to one side"""
+    for back, s in ((0, 1),):
+        v, f = [], []
+        for i in range(4):  # each step hangs from the fold of the one above and leans the other way
+            cx, top, w, h = x + s * k * (0.075 * i - 0.11), z - 0.1 - i * 0.15, 0.08, 0.2
+            tilt, slope = 0.02 * (-1) ** i, -0.03 * s * k
+            for u in (0, 0.5, 1):
+                for q in (-1, 0, 1):
+                    v.append((cx + q * w + slope * u, y + back - 0.012 * i + tilt * (u - 0.5) + 0.008 * (1 - q * q), top - h * u - 0.012 * q * s * k))
+            b = 9 * i; f += [(b + j * 3 + q, b + j * 3 + q + 1, b + j * 3 + q + 4, b + j * 3 + q + 3) for j in range(2) for q in range(2)]
+            if i:  # the fold itself
+                f.append((b - 9 + 6 + 1, b - 9 + 6 + 2, b + 2, b + 1) if s * k > 0 else (b - 9 + 6, b - 9 + 6 + 1, b + 1, b))
+        g = bpy.data.meshes.new('paper'); g.from_pydata(v, [], f); g.materials.append(washi); o = bpy.data.objects.new('fused paper', g); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('t', 'SOLIDIFY'); m.thickness = 0.006
+    pipe([(x, y + 0.01, z + 0.06), (x, y + 0.01, z - 0.12)], 0.012, rope)
+
+
 for x in (-1.5, -0.5, 0.5, 1.5):
     z = 2.18 + 0.09 * x * x
-    for i in range(4):
-        box((x + 0.07 * (-1) ** i, B + 0.0, z - 0.2 - i * 0.17), (0.17, 0.012, 0.19), plain((0.85, 0.85, 0.88), 0.8, glow=(0.6, 0.65, 0.8), k=0.12), bevel=0)
+    streamer(x, B - 0.02, z, 1 if x > 0 else -1)
     mark('sway', (x - 0.2, B, z), (x + 0.2, B, z), (x + 0.2, B, z - 0.8), (x - 0.2, B, z - 0.8), speed=1.1)
 for k in (-1, 1):  # two stone cats keep the gate
     box((k * 3.55, B - 0.35, 0), (0.95, 0.95, 0.6), stone, bevel=0.05); model('concrete_cat_statue', (k * 3.55, B - 0.35, 0.6), -k * 0.45, height=1.15, tint=(0.8, 0.82, 0.86))

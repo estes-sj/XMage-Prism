@@ -1037,8 +1037,8 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     // a picked view is where the next game starts again
     if (nonce && fine && !slow) keepCamera(n, null)
   }, [view, nonce, fine, n, slow])
-  // a game opens at your seat. Once the opening hands are kept the camera rises to the view from above, or goes to the
-  // place you left it in before, unless you chose a view or moved it meanwhile
+  // a game opens at your seat. Once the opening hands are kept the camera rises to the view from above, the same one its
+  // button gives, unless you chose a view or moved it meanwhile
   const gameId = useStore((s) => s.game?.gameId)
   const begun = useStore((s) => !!s.game?.state?.step)
   const real = useStore((s) => !s.demo)
@@ -1053,10 +1053,10 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
       led.current = gameId
       const at = useCamera.getState()
       if (at.nonce || at.orbit || at.view.kind !== 'seat' || moved.current || freeNow.current) return
-      useCamera.setState({ view: { kind: fine && keptCamera(n) ? 'seat' : 'overhead' }, nonce: 1, slow: true })
+      useCamera.setState({ view: { kind: 'overhead' }, nonce: 1, slow: true })
     }, 900)
     return () => clearTimeout(wait)
-  }, [real, begun, gameId, fine, n])
+  }, [real, begun, gameId])
   useEffect(() => {
     const hold = () => {
       moved.current = true
@@ -1183,7 +1183,7 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     }
     controls.smoothTime = slow ? 0.9 : 0.25
     void controls.setLookAt(fit.position.x + dx, fit.position.y, fit.position.z + dz, fit.target.x + dx, fit.target.y, fit.target.z + dz, leanOnly ? motionOn() : opening || nonce > 0)
-    const kept = (opening ? !real : slow) && fine && view.kind === 'seat' ? keptCamera(n) : null
+    const kept = opening && !real && fine && view.kind === 'seat' ? keptCamera(n) : null
     if (kept) {
       // turned as you left it, which the limits of the seated camera would not allow
       controls.minAzimuthAngle = -Infinity
@@ -1270,7 +1270,7 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
 declare global {
   interface Window {
     /** for end-to-end tests: where a card (or a player's life plate, or a toy as toy:id) is on screen, and draw counts */
-    __table3d?: { screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null; textures: () => string[] }
+    __table3d?: { /** where the camera is */ eye: () => number[]; screenOf: (name: string) => { x: number; y: number } | null; stats: () => { frames: number; textures: number; geometries: number }; dieFace: (id: string) => { value: number; rolling: boolean } | null; textures: () => string[] }
   }
 }
 
@@ -1314,6 +1314,7 @@ function ScreenProbe() {
     }
     setProjector(project)
     window.__table3d = {
+      eye: () => get().camera.position.toArray(),
       screenOf(cardId) {
         const p = project(cardId)
         return p && { x: p.x, y: p.y }

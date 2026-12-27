@@ -391,7 +391,8 @@ final class ViewMapper {
                 c.isFaceDown(),
                 c.isToken(),
                 c.isAbility(),
-                c instanceof CommanderView,
+                // on the stack and on the battlefield too, where the engine sends it as an ordinary card with a commander's rules
+                commanderInfo(c) != null,
                 commanderInfo(c),
                 marks.playable() != null && c.getId() != null && marks.playable().containsObject(c.getId()),
                 marks.attackers().contains(c.getId()),

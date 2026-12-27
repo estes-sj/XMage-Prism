@@ -433,6 +433,8 @@ test('a game opens at your seat, and glides up to the view from above once the o
     if (location.protocol === 'about:') return
     localStorage.setItem('xmage.force3d', '1')
     localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: high } }))
+    // a place somebody left the camera in before, high and far back, is not where it goes
+    localStorage.setItem('xmage.camera3d', JSON.stringify({ 2: [0, 40, 30, 0, 0, 6] }))
   }, !!process.env.FINE)
   await login(page, uniqueName('rise'))
   await page.getByRole('button', { name: /Load: Krenko goblins/ }).click()
@@ -450,6 +452,24 @@ test('a game opens at your seat, and glides up to the view from above once the o
   await page.evaluate(() => (globalThis as any).__xmageStore.getState().answerBoolean(false))
   await expect.poll(async () => (await now()).step, { timeout: 60_000 }).not.toBeNull()
   await expect(above).toHaveClass(/on/, { timeout: 15_000 })
+  // it ends exactly where the button takes it
+  const eye = () => page.evaluate(() => (window as any).__table3d.eye() as number[])
+  const rest = async () => {
+    let last = await eye()
+    await expect(async () => {
+      const before = last
+      await page.waitForTimeout(500)
+      last = await eye()
+      expect(Math.hypot(...last.map((v, i) => v - before[i]))).toBeLessThan(0.002)
+    }).toPass({ timeout: 20_000, intervals: [600] })
+    return last
+  }
+  const glided = await rest()
+  await seat.click()
+  await rest()
+  await above.click()
+  const picked = await rest()
+  expect(Math.hypot(...picked.map((v, i) => v - glided[i]))).toBeLessThan(0.1)
 })
 
 test('an attacker dragged onto the opponent attacks them', async ({ page }) => {

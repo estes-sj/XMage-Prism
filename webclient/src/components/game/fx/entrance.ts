@@ -128,7 +128,8 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
     words.animate([{ opacity: 0, letterSpacing: '0.3em' }, { opacity: 1, letterSpacing: '0.04em', offset: 0.3 }, { opacity: 1, offset: 0.82 }, { opacity: 0, letterSpacing: '0.02em' }], { duration: ms, easing: 'ease-out', fill: 'both' })
   }
   let t0 = performance.now() + wait
-  void Promise.race([paintingOf(card), new Promise<null>((r) => setTimeout(r, wait + 700, null)).then(() => small(card)), new Promise<null>((r) => setTimeout(r, wait + 1500, null))]).catch(() => null).then((painted) => {
+  // whatever goes wrong while it is painted, the next commander still has its entrance
+  Promise.race([paintingOf(card), new Promise<null>((r) => setTimeout(r, wait + 700, null)).then(() => small(card)), new Promise<null>((r) => setTimeout(r, wait + 1500, null))]).catch(() => null).then((painted) => {
     if (!painted) {
       // no picture at all: the name alone
       say()
@@ -221,6 +222,6 @@ export function playEntrance(card: Card, colors: string, wait: number, ms: numbe
       requestAnimationFrame(draw)
     }
     draw()
-  })
+  }).catch(end)
   return true
 }
