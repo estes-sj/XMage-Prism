@@ -295,7 +295,7 @@ for x, y, c in ((-9.5, -2.2, (0.3, 0.7, 1)), (9.6, 2.4, (0.55, 0.35, 1)), (-9.4,
 # the client lets it breathe, blink and wake: foot and top of the head, a cheek, both eyes, the edge of a lid
 mark('dragon', (0, 6.0, 0.95), (0, 7.5, 3.3), (1.6, 7.0, 2.0), (-0.93, 6.75, 2.17), (0.93, 6.75, 2.17), (-0.93, 6.75, 2.42))
 lamp((0, -2, 10), 260, (0.85, 0.8, 0.9), 'steady', 7, 'AREA', to=(0, 0, 0)); lamp((0, 3.6, 7), 150, (1, 0.6, 0.35), 'steady', 1.4, 'AREA', to=(0, 6.8, 1.2))
-slab['aged'] = True  # rock and gold touch it everywhere, and `age` would take that for edges
+slab['aged'] = rock['aged'] = True  # they meet all over the floor, and `age` would take that for edges
 age(0.3, 0.6)
 sys.modules['kit'].CLOSE = 1.8
 save('hoard', '/w/rooms')

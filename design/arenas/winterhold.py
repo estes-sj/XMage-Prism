@@ -131,6 +131,7 @@ for k, row in ((-1, ('flake', 'key', 'anvil', 'pine')), (1, ('anvil', 'peaks', '
             lamp((k * 7.2, y - 1.4, 2.7), 16, (1, 0.72, 0.5), 'live', 0.3)
 lamp((-4.6, 3.6, 3.2), 55, (1, 0.85, 0.7), 'steady', 0.5, 'SPOT', to=(-4.4, B, 2.4), spread=1.1); lamp((4.6, 3.6, 3.2), 55, (1, 0.85, 0.7), 'steady', 0.5, 'SPOT', to=(4.4, B, 2.4), spread=1.1)
 lamp((0, 3.4, 5.4), 210, (0.8, 0.88, 1), 'steady', 1.4, 'AREA', to=(0, 5.9, 1.4)); lamp((0, -3, 9), 330, (0.66, 0.78, 1), 'steady', 8, 'AREA', to=(0, 0, 0)); lamp((-7, 12, 11), 1.3, (0.6, 0.76, 1), 'steady', 0.05, 'SUN', to=(1, -1, 0))
+for m in (light, dim, deep, amber): m['aged'] = True  # wool this thin is all edge to `age`
 age(0.5, 0.6)
 sys.modules['kit'].CLOSE, sys.modules['kit'].FLOOR = 2.2, ('monastery_stone_floor', 0.22)
 save('winterhold', '/w/rooms')
