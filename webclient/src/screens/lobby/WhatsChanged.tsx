@@ -94,7 +94,17 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
                   ))}
                 </div>
               )}
-              <ul id={`wc-${d.version}`} hidden={!!d.highlights && !more.includes(d.version)}>
+              {d.summary && (
+                <dl className="wc-summary">
+                  {d.summary.map((s) => (
+                    <div key={s.title}>
+                      <dt>{s.title}</dt>
+                      <dd>{s.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <ul id={`wc-${d.version}`} hidden={!!d.highlights && !d.summary && !more.includes(d.version)}>
                 {(more.includes(d.version) ? grouped(d.items) : grouped(d.items).slice(0, FIRST_GROUP)).map((c) => (
                   <li key={c.text} className={`wc-${c.kind}`}>
                     <span className={`wc-kind ${c.kind}`}>{c.kind === 'fix' ? 'Fixed' : 'New'}</span> <Bullet text={c.text} />
@@ -103,7 +113,7 @@ export function WhatsChanged({ startOpen = false }: { startOpen?: boolean }) {
               </ul>
               {!more.includes(d.version) && d.items.length > FIRST_GROUP && (
                 <button className="small wc-more" data-testid="wc-more" aria-expanded={false} aria-controls={`wc-${d.version}`} onClick={() => showMore(d.version)}>
-                  {d.highlights ? `All ${d.items.length} changes in v${d.version}` : `Show ${d.items.length - FIRST_GROUP} more in v${d.version}`}
+                  {d.highlights && !d.summary ? `All ${d.items.length} changes in v${d.version}` : `Show ${d.items.length - FIRST_GROUP} more in v${d.version}`}
                 </button>
               )}
             </div>

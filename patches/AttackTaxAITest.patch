@@ -1,0 +1,81 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTaxAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTaxAITest.java
+new file mode 100644
+index 00000000..3953da5b
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/AttackTaxAITest.java
+@@ -0,0 +1,75 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.MultiplayerAttackOption;
++import mage.constants.PhaseStep;
++import mage.constants.RangeOfInfluence;
++import mage.constants.Zone;
++import mage.game.FreeForAll;
++import mage.game.Game;
++import mage.game.GameException;
++import mage.game.mulligan.MulliganType;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.player.TestComputerPlayer7;
++import org.mage.test.player.TestPlayer;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++import java.io.FileNotFoundException;
++
++/**
++ * Fork: an attack that is taken back (an attack tax nobody pays) leaves the computer with outdated permanents. It declared
++ * a creature with vigilance a second time then, against the next opponent, and the game stopped with an error.
++ */
++public class AttackTaxAITest extends CardTestPlayerBaseAI {
++
++    @Override
++    protected Game createNewGameAndPlayers() throws GameException, FileNotFoundException {
++        Game game = new FreeForAll(MultiplayerAttackOption.MULTIPLE, RangeOfInfluence.ALL, MulliganType.GAME_DEFAULT.getMulligan(0), 20, 7);
++        playerA = createPlayer(game, "PlayerA");
++        playerB = createPlayer(game, "PlayerB");
++        playerC = createPlayer(game, "PlayerC");
++        playerD = createPlayer(game, "PlayerD");
++        return game;
++    }
++
++    @Override
++    protected TestPlayer createPlayer(String name, RangeOfInfluence rangeOfInfluence) {
++        if (!name.equals("PlayerA")) {
++            return super.createPlayer(name, rangeOfInfluence);
++        }
++        // the base class lets the computer see its neighbours only
++        TestPlayer testPlayer = new TestPlayer(new TestComputerPlayer7(name, RangeOfInfluence.ALL, getSkillLevel()));
++        testPlayer.setAIPlayer(true);
++        return testPlayer;
++    }
++
++    /** the order the computer looks at its opponents in is not fixed, so each of them has the tax once */
++    private void attackPast(TestPlayer taxed) {
++        addCard(Zone.BATTLEFIELD, playerA, "Serra Angel", 2); // 4/4 flying, vigilance
++        addCard(Zone.BATTLEFIELD, playerA, "Ornithopter"); // 0/2, stays at home, so the computer looks at every opponent
++        // Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
++        addCard(Zone.BATTLEFIELD, taxed, "Propaganda");
++
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.POSTCOMBAT_MAIN);
++        execute();
++
++        assertLife(taxed, 20);
++        Assert.assertEquals("each Angel hits once", 3 * 20 - 2 * 4, playerB.getLife() + playerC.getLife() + playerD.getLife());
++    }
++
++    @Test
++    public void test_TaxOnB() {
++        attackPast(playerB);
++    }
++
++    @Test
++    public void test_TaxOnC() {
++        attackPast(playerC);
++    }
++
++    @Test
++    public void test_TaxOnD() {
++        attackPast(playerD);
++    }
++}

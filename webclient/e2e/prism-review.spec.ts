@@ -963,6 +963,10 @@ test('H2: release notes open short, expand per release, and keep the chosen page
       await expect(pager).toContainText(`${++at} /`)
     }
   }
+  // from 0.10.0 on a release opens on its summary, with the first five lines under it
+  const summed = panel.locator('.wc-day').first()
+  await expect(summed.locator('.wc-summary dt').first()).toBeVisible()
+  await expect(summed.locator('li').first()).toBeVisible()
   // a long release without highlights opens on its first five lines; newer releases push it to a later page
   const long = panel.locator('.wc-day').filter({ hasNot: page.locator('figure'), has: page.getByTestId('wc-more') }).first()
   await until(long)
@@ -973,8 +977,8 @@ test('H2: release notes open short, expand per release, and keep the chosen page
   await more.click()
   await expect(plain.locator('li')).toHaveCount(5 + n)
   await expect(plain.getByTestId('wc-more')).toHaveCount(0)
-  // one with highlights opens on them, its list folded under
-  const top = panel.locator('.wc-day').filter({ has: page.locator('figure') }).first()
+  // an older one with highlights opens on them, its list folded under
+  const top = panel.locator('.wc-day').filter({ has: page.locator('figure'), hasNot: page.locator('.wc-summary') }).first()
   await until(top)
   await expect(top.locator('figure')).toHaveCount(3)
   await expect(top.locator('li').first()).toBeHidden()

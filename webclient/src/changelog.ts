@@ -2,7 +2,8 @@
  * What's Changed, shown at the top of the lobby. Newest version first, all below 1.0.0. Keep it up to date with every
  * change a player can notice, each marked as a bug fix or a new feature (an improvement counts as a feature). New lines
  * go into the top version until it is tagged (git tag v<version>); then start a new version: patch for fixes only,
- * minor for features. The top version is also webclient/package.json's version.
+ * minor for features. The top version is also webclient/package.json's version. From 0.10.0 on, each version also has a
+ * summary: a few subjects with a sentence or two each, for who does not read every line. Keep it in step with the lines.
  */
 export type ChangeKind = 'fix' | 'feature'
 
@@ -14,6 +15,8 @@ export interface Change {
 export interface Version {
   version: string // 0.x.y
   date: string // YYYY-MM-DD, EST, the day it was finished
+  /** the release in short, by subject, above its lines */
+  summary?: { title: string; text: string }[]
   items: Change[]
   /** the three things to look at first, with a picture from public/news */
   highlights?: { title: string; text: string; image: string }[]
@@ -30,6 +33,14 @@ export const CHANGES: Version[] = [
       { title: 'Twenty rooms to play in', text: 'A moonlit shrine, a pirate ship, a dragon’s hoard: look around in 3D, or play in the same room in 2D. Each has its own music.', image: 'rooms.webp' },
       { title: 'Spells that shake the table', text: 'A black hole swallows the creatures, a wall of fire crosses the board. Turn on High detail in Settings.', image: 'spells.webp' },
       { title: 'Commanders make an entrance', text: 'Your commander steps out of the smoke in its own painting.', image: 'entrance.webp' },
+    ],
+    summary: [
+      { title: 'Rooms and music', text: 'Twenty rooms to play in, picked by the host for the whole table. Each has its own songs, and the music turns tense when a game nears its end.' },
+      { title: 'The 3D table', text: 'High detail adds mirrors, mist and grand effects on computers with a good graphics card. Damage, marks and arrows now show as on the flat board, and the camera can be locked.' },
+      { title: 'Computer players', text: 'Mad decides much faster on full boards and no longer does nothing when its time is up. Up to three Oxide bots can join a table.' },
+      { title: 'Setup and settings', text: 'The first-time setup shows every choice in a sample game, and Settings say what works on which board. A rematch can change your deck or the room.' },
+      { title: 'Phones', text: 'A held card stays open to read, and counters no longer cover its name or its power and toughness.' },
+      { title: 'Fixes', text: 'Large armies and attack taxes such as Propaganda no longer stop a game, and quick clicks on attackers all count.' },
     ],
     items: [
       feature('In 3D, bats and flying books have real bodies, the folded log and chat show their last lines, and the stack shows its text'),
@@ -48,6 +59,7 @@ export const CHANGES: Version[] = [
       feature('Settings say what works where: the flat board, the 3D table and phones each show their own choices, and Graphics (Regular or High detail) has a place of its own'),
       feature('The computer player mad thinks in a new way. Before, on a board full of creatures and spells it often looked at one move until its time was up, and then did nothing. Now it looks at every move once, goes deeper at the best ones, and plays the best it has found when time is up. What to expect: at skill 4 it thinks 4 seconds at most for a decision instead of 12, and about a third of a second on average in a duel. After three long thoughts in a turn it decides the rest quickly. It plays about as well as before: it won 67 of 125 test games against the old one. With four full tables at once the old one ran out of time in 48 of 61 decisions. The new one did in none of 1,102, with nine and fourteen tables. Only on a very busy server can a decision take a few seconds longer'),
       fix('The computer player mad no longer puts its good auras and boosts on your creatures, or an aura like Pacifism on its own, when no other creature is there. It keeps the card until it has a proper target'),
+      fix('A game of three or more no longer breaks off when a computer attacks past a card like Propaganda or Ghostly Prison with creatures that have vigilance'),
       fix('Two large armies no longer stop the game while the computer chooses its blocks. With 40 creatures on each side that took more than 37 seconds, now it takes 4 at most'),
       feature('The game setup says how long the computers can think at the skill you pick'),
       feature('Computers play at skill 4 unless you choose another. Oxide plays better there, and a duel hardly takes longer. The built-in setups for a pod of four use skill 2, so you wait less for three computers'),
