@@ -33,7 +33,8 @@ export interface PresetData {
 const COMMANDER_GAME = 'Commander Two Player Duel'
 const COMMANDER_FFA = 'Commander Free For All'
 const COMMANDER_DECK = 'Variant Magic - Commander'
-const pod = (bracket: number): PresetData => ({ gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, computers: 3, aiKind: 'COMPUTER_MAD', skill: 4, aiDeck: 'precon', bracket, each: null })
+// three computers think one after the other, so a pod gets a short think time
+const pod = (bracket: number): PresetData => ({ gameType: COMMANDER_FFA, deckType: COMMANDER_DECK, computers: 3, aiKind: 'COMPUTER_MAD', skill: 2, aiDeck: 'precon', bracket, each: null })
 
 /** the presets every player has */
 export const BUILT_IN: { name: string; data: PresetData }[] = [

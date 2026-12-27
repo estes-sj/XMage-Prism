@@ -67,15 +67,15 @@ Monte Carlo (`ComputerPlayerMCTS` in `Mage.Server.Plugins/Mage.Player.AIMCTS`) i
 
 ## Skill
 
-The skill goes to the engine unchanged. The gateway keeps it between 1 and 10 and uses 2 when none is sent, the default of the
-original client. Monte Carlo has a lower limit of 4: the lobby offers it from 4 up, and the gateway raises a lower value to 4.
+The skill goes to the engine unchanged. The gateway keeps it between 1 and 10 and uses 4 when none is sent (the
+original client: 2). Monte Carlo has a lower limit of 4: the lobby offers it from 4 up, and the gateway raises a lower value to 4.
 
 | Skill | Mad search depth | Mad longest think time | Monte Carlo longest think time |
 |---|---|---|---|
 | 1 | 4 | 3 s | not offered |
-| 2 (default) | 4 | 6 s | not offered |
+| 2 | 4 | 6 s | not offered |
 | 3 | 4 | 9 s | not offered |
-| 4 | 4 | 12 s | 8 s |
+| 4 (default) | 4 | 12 s | 8 s |
 | 5 | 5 | 15 s | 10 s |
 | 6 | 6 | 18 s | 12 s |
 | 7 | 7 | 21 s | 14 s |
