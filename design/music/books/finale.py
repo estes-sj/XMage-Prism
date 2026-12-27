@@ -523,3 +523,208 @@ last('sanctum-fight-3', 'The Seal Turns One Last Time', 'all nine rings of it, a
   B='b5:6 g5:2 | g5:6 e5:2 | f#5:6 d5:2 | e5:8 | c5:3 e5:3 g5:2 | a5:3 e5:3 c5:2 | f#5:3 d#5:3 b4:2 | e5:8', b='Em C D Em C Am B Em',
   H='g4:8 | e5:8 | e4:8 | f#4:8 | b4:8 | c5:8 | a4:8 | f#4:8', i='Em C Am B',
   c1='arp vibes 55-81 r4 | 0:0 1:1 2:3 3:4 5:3 6:2', c2='arp glock 79-97 r4 | 0:0 1:1 2:2 3:3 4:2 5:4 6:3 7:1')
+
+# the fourth and the fifth: every room gets two of the plans it does not have yet
+last('desert-fight-4', 'The Mirage Has a Knife', 'and it was thirsty first', 'chase', 'G harm', .165, (3, 3, 2), 'oboe-1', 'fiddle+~violins', u=2,
+  A='g5:3 d5:3 bb4:2 | a4:3 c5:3 eb5:2 | d5:3 f#5:3 a5:2 | g5:6 d5:2 | eb5:3 g5:3 bb5:2 | a5:3 g5:3 eb5:2 | d5:3 c5:3 a4:2 | g4:8', a='Gm Cm D Gm Eb Cm D Gm',
+  B='bb5 a5 g5 f#5 g5:2 d5:2 | eb5 d5 c5 b4 c5:2 g4:2 | f#4 a4 c5 eb5 d5:4 | bb4:4 d5:4 | c5 eb5 g5 eb5 c5:4 | bb4 d5 g5 d5 bb4:4 | a4 c5 eb5 f#5 a5:2 c5:2 | d5:8', b='Gm Cm D7 Gm Cm Gm D7 D',
+  H='bb4:8 | g4:8 | a4:8 | bb4:8 | g4:8 | c5:8 | f#4:8 | d5:8', i='Gm Eb Cm D',
+  c1='kit tamb 0:.4 1:.2 3:.35 4:.2 6:.4 7:.25 ; tumba 0:.5 5:.4', c2='arp zither 52-76 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:4')
+last('desert-fight-5', 'The Sphinx Gets Up', 'the riddle was only ever to keep us here until dark', 'march', 'C hijaz', .235, (3, 3, 2), 'cello', 'oboe+~violins', u=2, hall=(2.9, .85),
+  A='c5:3 db5:3 e5:2 | f5:6 e5:2 | db5:3 c5:3 bb4:2 | c5:8 | g5:3 ab5:3 g5:2 | f5:6 db5:2 | e5:3 db5:3 bb4:2 | c5:8', a='C Db Bbm C C Db Edim C',
+  B='g5:6 ab5:2 | f5:6 c5:2 | bb5:6 f5:2 | g5:8 | ab5:6 f5:2 | e5:6 c5:2 | db5:3 f5:3 bb4:2 | c5:8', b='C Fm Bbm C Db C Bbm C',
+  H='e5:8 | f4:8 | f4:8 | g4:8 | e4:8 | ab4:8 | g4:8 | g4:8', i='C Db Bbm C',
+  c1='kit gong 0:.35 ; tamb 3:.35 6:.3 | tamb 0:.2 3:.35 6:.3 7:.25', c2='arp concert 40-76 r4 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3')
+last('shrine-fight-4', 'Rooftop to Rooftop, Lantern to Lantern', 'they go out one after another, always the one just behind', 'chase', 'E minor', .188, (3, 3), 'low_rec-1', 'warm+~violins', u=2, hall=(2.7, .85),
+  A='e5 g5 a5 b5:3 | a5 g5 e5 d5:3 | e5 d5 b4 a4:3 | b4:6 | c5 d5 e5 g5:3 | a5 b5 a5 e5:3 | g5 e5 d5 b4:3 | e5:6', a='Em D Am Em C Am G Em',
+  B='b5:3 a5 g5 e5 | a5:3 g5 e5 d5 | g5:3 e5 d5 b4 | d5:3 b4:3 | e5:3 d5 b4 a4 | g4:3 b4:3 | c5 e5 g5 a5:3 | b5:6', b='Em D Em G Am G Am B',
+  H='g4:6 | a4:6 | c5:6 | b4:6 | g4:6 | a4:6 | b4:6 | g4:6', i='Em C D B',
+  c1='arp pluck 60-83 r2 | 0:0 1:1 2:2 3:3 4:2 5:1'.replace('pluck', 'zither'), c2='kit block 0:.4 1:.2 2:.3 3:.4 4:.2 5:.3 ; gong 0:.2')
+last('shrine-fight-5', 'The Stone Lions Leave Their Posts', 'left foot first, as tradition demands', 'march', 'G minor', .235, (4, 4), 'low_rec-1', 'warm+~violins', u=2, hall=(3., .9),
+  A='g4:4 bb4:4 | d5:6 c5:2 | bb4:4 g4:4 | a4:8 | bb4:4 d5:4 | f5:6 d5:2 | c5:4 a4:4 | g4:8', a='Gm Gm Eb D Gm Bb F Gm',
+  B='g5:8 | f5:6 d5:2 | eb5:4 c5:4 | d5:8 | bb5:8 | a5:6 f5:2 | g5:4 eb5:4 | d5:8', b='Gm Bb Cm Gm Gm F Cm D',
+  H='bb4:8 | bb4:8 | g4:8 | f#4:8 | bb4:8 | bb4:8 | a4:8 | bb4:8', i='Gm Eb Cm D',
+  c1='kit gong 0:.4 ; block 6:.35 7:.4 | block 2:.3 4:.35 6:.35', c2='arp shiver 60-79 r5 | 0:1 | 0:2 4:3')
+last('colosseum-fight-4', 'Four Horses, One Wheel Left', 'nobody has told the horses', 'chase', 'F# minor', .165, (3, 3, 2), 'bone-1', 'trumpet-1+~violins', u=1,
+  A='f#5:3 c#5:3 f#5:2 | g#5:3 e5:3 b4:2 | a4:3 d5:3 f#5:2 | c#5:8 | f#5:3 a5:3 g#5:2 | b5:3 f#5:3 d5:2 | g#5:3 f5:3 c#5:2 | f#5:8', a='F#m E D C# F#m Bm C# F#m',
+  B='a5:3 a5:3 e5:2 | g#5:3 g#5:3 b4:2 | f#5:3 f#5:3 a4:2 | f5:3 g#5:3 c#5:2 | d5:3 f#5:3 b5:2 | c#5:3 f#5:3 a5:2 | b4:3 d5:3 g5:2 | g#5:8', b='A E F#m C# Bm F#m G C#',
+  H='a4:8 | g#4:8 | f#4:8 | g#4:8 | a4:8 | b4:8 | g#4:8 | a4:8', i='F#m D Bm C#',
+  c1='kit clack 0:.5 1:.25 2:.35 3:.5 4:.25 5:.35 6:.5 7:.35 ; rope 3:.35 6:.4', c2='arp kettle 38-54 r1 | 0:0 3:1 6:0 7:1')
+last('colosseum-fight-5', 'The Emperor Has Stood Up', 'he never stands up', 'march', 'C minor', .24, (4, 4), 'bone-1', 'trumpet-1+~violins', u=2, hall=(2.8, .85),
+  A='c5:4 c5:2 d5:2 | eb5:6 c5:2 | ab4:4 c5:4 | b4:8 | c5:4 eb5:2 f5:2 | g5:6 eb5:2 | f5:4 d5:4 | c5:8', a='Cm Cm Fm G Cm Eb G7 Cm',
+  B='eb5:8 | f5:6 bb4:2 | g5:4 eb5:4 | c5:8 | ab5:8 | g5:6 c5:2 | f5:4 ab5:4 | g5:8', b='Cm Bb Eb Fm Ab Cm Fm G',
+  H='g4:8 | g4:8 | f4:8 | g4:8 | g4:8 | bb4:8 | b4:8 | g4:8', i='Cm Ab Fm G',
+  c1='kit rope 0:.5 2:.35 3:.3 4:.5 6:.35 7:.4 ; clap 4:.4', c2='stab blare:60-74 bray:48-60 | 0:1 2:.6 3:.6 4:.9 | 0:1 4:.8')
+last('galleon-fight-4', 'Cut the Anchor, Mind the Leg', 'wind from behind, guns from behind, everything from behind', 'chase', 'E minor', .185, (3, 3), 'tenor', 'fiddle+~violins', u=2,
+  A='e5 f#5 g5 a5 b5 g5 | a5 f#5 d5 f#5:3 | g5 e5 c5 e5:3 | d#5:3 b4:3 | e5 f#5 g5 a5 b5 e5 | c6 b5 a5 e5:3 | f#5 a5 f#5 d#5 b4 d#5 | e5:6', a='Em D C B Em Am B Em',
+  B='g5:3 d5:3 | f#5:3 a4:3 | e5:3 g4:3 | b4 d5 g5:4 | c5 e5 a5:4 | b4 e5 g5:4 | a5 g5 f#5 e5 d#5 c#5 | b4:6', b='G D Em G Am Em B B',
+  H='b4:6 | a4:6 | g4:6 | f#4:6 | b4:6 | a4:6 | b4:6 | g4:6', i='Em C Am B',
+  c1='hand lute | 0b 1s.4 2s.7 3f 4s.4 5s.7', c2='kit drum 0:.6 2:.35 3:.5 5:.4 ; tamb 1:.2 2:.3 4:.2 5:.3')
+last('galleon-fight-5', 'What the Fog Was Towing', 'it is bigger than we are, and all its lamps are green', 'march', 'D minor', .235, (3, 3, 2), 'cello-1', 'clarinet+~violins', u=2, hall=(3., .95),
+  A='d5:3 a4:3 d5:2 | f5:6 e5:2 | d5:3 bb4:3 g4:2 | a4:8 | c5:3 a4:3 f4:2 | bb4:6 d5:2 | c#5:3 e5:3 g5:2 | f5:8', a='Dm Dm Gm Am F Bb A7 Dm',
+  B='a5:6 f5:2 | g5:6 d5:2 | e5:6 c5:2 | f5:8 | d5:3 f5:3 bb5:2 | a5:6 f5:2 | g5:3 e5:3 c#5:2 | d5:8', b='Dm Gm C F Bb Dm A7 Dm',
+  H='f4:8 | a4:8 | bb4:8 | c5:8 | a4:8 | f4:8 | g4:8 | a4:8', i='Dm Bb Gm A',
+  c1='kit sea 0:.4 ; drum 0:.6 6:.4 | drum 0:.6 3:.35 6:.5'.replace('sea 0:.4 ; ', ''), c2='arp toll 72-85 r7 | 0:0 | 3:1')
+last('winterhold-fight-4', 'Wolves on the Long Ice', 'they are not chasing us; they are chasing what is chasing us', 'chase', 'A dorian', .168, (3, 3, 2), 'cello-1', 'fiddle+~violins', u=2,
+  A='a4:3 e5:3 c5:2 | d5:3 f#5:3 a5:2 | g5:3 e5:3 c5:2 | b4:6 e5:2 | a5:3 g5:3 e5:2 | f#5:3 d5:3 a4:2 | c5:3 b4:3 g4:2 | a4:8', a='Am D C Em Am D G Am',
+  B='e5:3 a5:3 e5:2 | g5:3 b4:3 d5:2 | c5:3 e5:3 a5:2 | f#5:6 d5:2 | c5:3 g5:3 e5:2 | d5:3 b4:3 g5:2 | f5:3 a5:3 c5:2 | b4:4 g#4:4', b='Am G Am D C G F E',
+  H='c5:8 | a4:8 | g4:8 | g4:8 | c5:8 | a4:8 | b4:8 | c5:8', i='Am F Dm E',
+  c1='kit frame 0:.6 2:.3 3:.5 5:.3 6:.5 7:.35', c2='hand lyre | 0b 2s.5 3s 5s.5 6s 7s.5'.replace('lyre', 'lute'))
+last('winterhold-fight-5', 'The King under the Glacier Opens His Hand', 'the ice has been holding it shut; the ice is tired', 'march', 'F minor', .24, (4, 4), 'viola-1', 'horn-1+~violins', u=2, hall=(3.1, .9),
+  A='f4:4 c5:4 | db5:6 c5:2 | ab4:4 bb4:4 | c5:8 | f5:4 c5:4 | eb5:6 bb4:2 | db5:4 g4:4 | ab4:8', a='Fm Db Fm/Bbm C5 Fm Eb Bbm/C Fm',
+  B='ab5:8 | g5:6 eb5:2 | f5:4 db5:4 | c5:8 | bb4:4 db5:4 | c5:4 f5:4 | g5:4 e5:4 | f5:8', b='Fm Eb Db Fm Bbm Fm C Fm',
+  H='ab4:8 | f4:8 | f4:8 | g4:8 | ab4:8 | g4:8 | f4:8 | c5:8', i='Fm Db Bbm C',
+  c1='kit anvil 0:.35 4:.45 ; gong 0:.3 | anvil 2:.2 4:.45', c2='arp bowed 64-84 r7 | 0:2 | 4:1')
+
+last('manor-fight-4', 'The Suits of Armor Come Downstairs', 'one step at a time, forty of them, all left feet', 'march', 'E harm', .23, (3, 3, 2), 'bassoon-1', 'oboe+~violins', u=2, hall=(2.8, .85),
+  A='e5:3 e5:3 g5:2 | f#5:3 d#5:3 b4:2 | c5:3 c5:3 e5:2 | b4:8 | a4:3 c5:3 e5:2 | g5:3 e5:3 b4:2 | f#5:3 a5:3 d#5:2 | e5:8', a='Em B C B Am Em B7 Em',
+  B='b5:6 g5:2 | a5:6 e5:2 | g5:6 c5:2 | f#5:8 | e5:6 c5:2 | b4:3 e5:3 g5:2 | c5:3 a4:3 f#5:2 | d#5:8', b='Em Am C B Am Em F#dim B',
+  H='g4:8 | f#4:8 | g4:8 | f#4:8 | c5:8 | b4:8 | b4:8 | g4:8', i='Em C Am B',
+  c1='kit brake 0:.4 3:.35 6:.35 ; anvil 3:.25 | brake 0:.4 3:.35 6:.35 7:.3 ; anvil 6:.3', c2='arp harpsi 52-78 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1')
+last('manor-fight-5', 'Séance for an Audience of One', 'knock once for yes, and do please stop knocking', 'ritual', 'C minor', .188, (3, 3), 'cello-1', 'fiddle+~violins', u=2,
+  A='c5:3 g4:3 | ab4:3 c5:3 | f5:3 eb5:3 | d5:6 | eb5:3 c5:3 | ab5:3 f5:3 | d5:2 b4:2 g4:2 | c5:6', a='Cm Ab Fm G Cm Fm G Cm',
+  B='g5:6 | f5:3 ab5:3 | g5:3 eb5:3 | d5:6 | c5:3 ab4:3 | bb4:3 eb5:3 | f#5:3 c5:3 | b4:6', b='Cm Fm Eb G Ab Eb Adim G',
+  H='eb5:6 | ab4:6 | ab4:6 | g4:6 | g4:6 | c5:6 | g4:6 | eb5:6', i='Cm Ab Fm G',
+  c1='kit block 0:.5 1:.35 2:.4 ; clack 3:.5 | block 0:.5 3:.45 4:.35 5:.4', c2='arp glock 80-97 r3 | 0:0 1:1 2:2 3:3 4:2 5:1')
+last('foundry-fight-4', 'The Great Hammer Has Been Let Off Its Chain', 'it only knows one word', 'march', 'B phrygian', .235, (4, 4), 'bone-1', 'clarinet+~violins', u=2,
+  A='b4:4 b4:4 | c5:6 b4:2 | g4:4 e5:4 | f#5:8 | d5:4 d5:4 | e5:6 c5:2 | g5:4 a4:4 | b4:8', a='Bm C Em Bm Bm C Am Bm',
+  B='f#5:8 | g5:6 e5:2 | a5:4 e5:4 | b4:8 | d5:8 | c5:6 g5:2 | f#5:4 a#4:4 | b4:8', b='Bm C Am Bm G C F# Bm',
+  H='f#4:8 | e4:8 | g4:8 | f#4:8 | f#4:8 | g4:8 | e4:8 | f#4:8', i='Bm C Em F#',
+  c1='kit anvil 0:.7 4:.6 ; brake 2:.3 6:.35 | anvil 0:.7 4:.6 6:.4 ; brake 2:.3 7:.35', c2='arp marimba 47-71 r1 | 0:0 2:1 4:0 6:2')
+last('foundry-fight-5', 'Shift Bell, and Nobody Goes Home', 'every hand on the floor is beating on something', 'ritual', 'D minor', .165, (3, 2, 3), 'bone-1', 'clarinet+~violins', u=2,
+  A='d5:3 d5:2 f5:3 | e5:3 c5:2 a4:3 | bb4:3 d5:2 g5:3 | a5:5 f5:3 | d5:3 d5:2 a5:3 | g5:3 f5:2 d5:3 | e5:3 g5:2 c#5:3 | d5:8', a='Dm Am Gm Dm Dm Bb A7 Dm',
+  B='f5:3 c5:2 a4:3 | g5:3 e5:2 c5:3 | f5:3 d5:2 bb4:3 | a4:8 | bb4:3 g4:2 d5:3 | c5:3 a4:2 f5:3 | e5:3 bb4:2 g5:3 | a5:8', b='F C Bb Dm Gm F Edim A',
+  H='a4:8 | c5:8 | d5:8 | a4:8 | f4:8 | bb4:8 | a4:8 | a4:8', i='Dm Bb Gm A',
+  c1='kit anvil 0:.5 3:.35 5:.45 ; brake 1:.2 2:.25 4:.25 6:.25 7:.3', c2='kit slit 0:.5 2:.3 3:.45 5:.4 ; slot 1:.3 4:.35 6:.35 7:.4')
+last('grove-fight-4', 'The Oldest Tree Takes a Step', 'and then, after some thought, another', 'march', 'G minor', .24, (4, 4), 'low_rec-1', 'horn-1+~violins', u=2, hall=(3., .95),
+  A='g4:6 a4:2 | bb4:4 d5:4 | c5:6 bb4:2 | g4:8 | eb5:6 d5:2 | c5:4 a4:4 | bb4:4 f#4:4 | g4:8', a='Gm Gm Cm Eb Eb F Gm/D Gm',
+  B='d5:4 g5:4 | f5:6 c5:2 | eb5:4 g5:4 | d5:8 | g5:4 bb5:4 | a5:6 f5:2 | d5:4 c5:4 | d5:8', b='Gm F Cm Gm Eb F Gm/D D',
+  H='d5:8 | g4:8 | g4:8 | bb4:8 | g4:8 | f4:8 | d4:8 | d5:8', i='Gm Eb Cm D',
+  c1='kit slit 0:.6 4:.5 7:.35 ; slot 2:.35 6:.35', c2='arp mbira 47-69 r3 | 0:0 2:1 3:2 5:3 6:1')
+last('grove-fight-5', 'Circle of Antlers, Closing', 'they stamp, and the mushrooms ring', 'ritual', 'E dorian', .188, (3, 3), 'low_rec-1', 'recorder+~violins', u=2,
+  A='e5:3 g5:3 | f#5:2 e5:4 | d5:3 b4:3 | e5:6 | a5:3 g5:3 | f#5:2 a5:2 c#5:2 | b4:3 d5:3 | e5:6', a='Em Em G Em Am A G Em',
+  B='b4:6 | c#5:3 e5:3 | d5:6 | b4:3 g4:3 | e5:6 | f#5:3 a5:3 | g5:3 b4:3 | a4:3 d#5:3', b='Em A G Em Em D G B',
+  H='g4:6 | b4:6 | b4:6 | b4:6 | c5:6 | a4:6 | g4:6 | g4:6', i='Em A G B',
+  c1='kit frame 0:.7 2:.35 3:.55 5:.4 ; shack 1:.2 4:.25', c2='arp kalimba 62-86 r3 | 0:0 1:2 2:1 3:3 4:4 5:2')
+last('library-fight-4', 'The Bookcases Have Closed Ranks', 'A to M on the left, N to Z on the right, and both advancing', 'march', 'D harm', .23, (4, 4), 'clarinet-1', 'warm+~violins', u=2, hall=(2.8, .85),
+  A='d5:4 f5:4 | e5:6 c#5:2 | d5:4 bb4:4 | a4:8 | g4:4 bb4:4 | d5:6 a4:2 | c#5:4 e5:4 | d5:8', a='Dm A Bb Dm Gm Dm A Dm',
+  B='a5:8 | bb5:6 g5:2 | f5:4 d5:4 | e5:8 | f5:8 | d5:6 bb4:2 | g5:4 c#5:4 | a4:8', b='Dm Gm Bb A Dm Gm A7 A',
+  H='a4:8 | a4:8 | f4:8 | f4:8 | d5:8 | f4:8 | g4:8 | f4:8', i='Dm Bb Gm A',
+  c1='kit clack 0:.55 4:.5 ; block 2:.3 6:.3 7:.25 | clack 0:.55 3:.3 4:.5 ; block 6:.35', c2='arp piano 38-62 r3 | 0:0 2:1 3:2 4:3 6:2 7:1')
+last('library-fight-5', 'Read Aloud What Must Not Be Read Aloud', 'every book in the building has joined in, some of them in tune', 'ritual', 'G harm', .165, (3, 3, 2), 'bassoon-1', 'warm+~violins', u=2,
+  A='g4:3 a4:3 bb4:2 | c5:3 bb4:3 g4:2 | eb5:3 d5:3 c5:2 | d5:8 | g5:3 f#5:3 d5:2 | eb5:3 c5:3 g4:2 | a4:3 c5:3 f#5:2 | g5:8', a='Gm Cm Cm Gm D Cm D7 Gm',
+  B='d5:3 bb4:3 g4:2 | eb5:3 bb4:3 g4:2 | c5:3 eb5:3 g5:2 | f#5:8 | bb5:3 g5:3 d5:2 | ab5:3 eb5:3 c5:2 | f#5:3 a5:3 c5:2 | d5:8', b='Gm Eb Cm D Gm Ab D7 D',
+  H='d5:8 | eb5:8 | g4:8 | bb4:8 | a4:8 | g4:8 | a4:8 | bb4:8', i='Gm Ab Cm D',
+  c1='kit block 0:.5 2:.25 3:.45 5:.25 6:.45 ; frame 0:.6', c2='arp organ 48-72 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2')
+last('skyline-fight-4', 'Something Tall Is Walking down Fifth', 'the traffic lights are still trying their best', 'march', 'B minor', .24, (4, 4), 'viola-1', 'trumpet-1+~violins', u=2, hall=(2.9, .85),
+  A='b4:4 f#5:4 | g5:6 f#5:2 | e5:4 b4:4 | c#5:8 | d5:4 f#5:4 | a5:6 f#5:2 | g5:4 e5:4 | f#5:8', a='Bm G Em F# Bm D Em Bm',
+  B='b5:8 | a5:6 e5:2 | g5:4 d5:4 | f#5:8 | e5:4 g5:4 | d5:4 f#5:4 | c#5:4 e5:4 | a#4:8', b='Bm A G Bm Em Bm F#7 F#',
+  H='f#4:8 | b4:8 | g4:8 | a#4:8 | f#4:8 | a4:8 | b4:8 | d5:8', i='Bm G Em F#',
+  c1='kit rope 4:.6 7:.35 ; brake 2:.25 6:.25 | rope 3:.3 4:.6 ; brake 2:.25 6:.25', c2='arp piano 35-59 r3 | 0:0 3:1 4:0 6:2 7:1')
+last('skyline-fight-5', 'The Whole Block Is at the Windows', 'and every one of them has a pot and a spoon', 'ritual', 'F minor', .168, (3, 3, 2), 'viola-1', 'trumpet-1+~violins', u=1,
+  A='f5:3 f5:3 ab5:2 | g5:3 eb5:3 bb4:2 | f5:3 db5:3 ab4:2 | c5:8 | f5:3 f5:3 c5:2 | db5:3 bb4:3 f5:2 | e5:3 g5:3 c5:2 | f5:8', a='Fm Eb Db C Fm Bbm C Fm',
+  B='ab4:3 c5:3 f5:2 | bb4:3 eb5:3 g5:2 | ab5:3 eb5:3 c5:2 | f5:3 db5:3 ab4:2 | bb4:3 db5:3 f5:2 | c5:3 f5:3 ab5:2 | g5:3 bb5:3 e5:2 | g5:8', b='Fm Eb Ab Db Bbm Fm C7 C',
+  H='c5:8 | bb4:8 | ab4:8 | g4:8 | ab4:8 | db5:8 | c5:8 | ab4:8', i='Fm Db Bbm C',
+  c1='kit brake 0:.35 1:.25 3:.4 4:.25 6:.45 ; clap 3:.35 6:.4', c2='kit conga 0:.5 2:.35 3:.5 5:.35 6:.5 7:.45 ; tumba 1:.4 4:.45 ; slap 3:.45 6:.5')
+
+last('bard-fight-4', 'Fists on the Table, All of Them', 'the plates have started to dance on their own', 'ritual', 'G minor', .168, (4, 4), 'bow', 'fiddle+~violins', u=2,
+  A='g5:2 g5 f5 d5:2 bb4:2 | c5:2 c5 d5 eb5:2 g5:2 | f5:2 f5 eb5 c5:2 a4:2 | bb4:4 d5:4 | g5:2 g5 a5 bb5:2 g5:2 | g5:2 eb5 d5 c5:2 g4:2 | a4:2 c5 d5 f#5:2 a4:2 | g4:8', a='Gm Cm F Bb Gm Cm D7 Gm',
+  B='bb4:2 d5:2 f5:4 | a4:2 c5:2 f5:4 | g4:2 bb4:2 eb5:4 | f#4:2 a4:2 d5:4 | bb4:2 d5:2 g5:4 | c5:2 eb5:2 g5:4 | a5:2 g5:2 eb5:2 c5:2 | d5:8', b='Bb F Eb D Gm Cm Adim D',
+  H='bb4:8 | g4:8 | c5:8 | f4:8 | bb4:8 | g4:8 | f#4:8 | d5:8', i='Gm Eb Cm D',
+  c1='kit clap 2:.5 6:.55 ; cajon 0:.6 3:.35 4:.55 ; slap 7:.35', c2='hand lute | 0b 2s 3s.5 4f 6s 7s.5')
+last('bard-fight-5', 'One More Verse and the Roof Comes Off', 'he goes up a step each time; the roof is counting too', 'climb', 'B minor', .162, (4, 4), 'tenor', 'fiddle+~violins', u=2,
+  A='b4:2 d5 c#5 b4:2 f#4:2 | g4:2 b4 d5 g5:4 | f#5:2 e5 d5 c#5:2 e5:2 | d5:4 f#5:4 | b4:2 d5 c#5 b4:2 d5:2 | e5:2 g5 f#5 e5:2 b4:2 | a#4:2 c#5 e5 f#5:4 | b4:8', a='Bm G A D Bm Em F# Bm',
+  B='f#5:2 a5 f#5 d5:4 | e5:2 a5 e5 c#5:4 | d5:2 g5 d5 b4:4 | c#5:2 f#5 c#5 a#4:4 | b4:2 e5 g5 e5:4 | a4:2 d5 f#5 d5:4 | c#5:2 e5:2 g5:2 e5:2 | f#5:8', b='D A G F# Em D C#dim F#',
+  H='f#4:8 | b4:8 | a4:8 | a4:8 | f#4:8 | g4:8 | c#5:8 | f#4:8', i='Bm G Em F#',
+  c1='hand lute | 0b 1s.4 2s.7 3s.4 4b 5s.4 6s.7 7s.5', c2='kit cajon 0:.6 3:.4 4:.55 ; slap 2:.4 6:.45 ; tamb 1:.15 3:.15 5:.15 7:.2')
+last('icehall-fight-4', 'The Frozen Court Begins to Clap', 'very slowly, with hands that have not moved since the crown was new', 'ritual', 'E minor', .192, (3, 3), 'viola-1', 'oboe+~violins', u=2, hall=(3.1, .9), air=3.,
+  A='b4:3 e5:3 | d5:3 g5:3 | f#5:3 e5:3 | b4:6 | c5:3 e5:3 | g5:3 a5:3 | f#5:3 d#5:3 | e5:6', a='Em G Em Em C Am B Em',
+  B='g5:6 | f#5:3 a5:3 | e5:6 | g5:3 d5:3 | c5:6 | e5:3 a5:3 | a#5:3 e5:3 | b4:3 d#5:3', b='Em D Am G C Am F# B',
+  H='g4:6 | b4:6 | b4:6 | g4:6 | g4:6 | c5:6 | a4:6 | g4:6', i='Em C Am B',
+  c1='kit clap 0:.45 3:.45 ; glint 0:.4 | clap 0:.45 3:.45 5:.3 ; glint 3:.35', c2='arp glock 80-97 r3 | 0:0 1:2 2:1 3:3 4:2 5:4')
+last('icehall-fight-5', 'The Icicles Fall in Order of Size', 'smallest first', 'climb', 'G minor', .17, (3, 3, 2), 'clarinet-1', 'oboe+~violins', u=2, hall=(2.9, .9), air=3.,
+  A='g5:3 d5:3 eb5:2 | c5:3 g4:3 c5:2 | bb4:3 d5:3 f5:2 | d5:8 | g5:3 d5:3 bb4:2 | ab4:3 c5:3 eb5:2 | f#5:3 eb5:3 a4:2 | g4:8', a='Gm Cm Bb D5 Gm Ab D7 Gm',
+  B='d5:3 g5:3 bb4:2 | c5:3 f5:3 a4:2 | bb4:3 eb5:3 g4:2 | a4:8 | eb5:3 g5:3 c5:2 | d5:3 g5:3 bb4:2 | c5:3 eb5:3 a4:2 | d5:8', b='Gm F Eb D Cm Gm Adim D',
+  H='bb4:8 | g4:8 | f4:8 | a4:8 | d5:8 | ab4:8 | a4:8 | d5:8', i='Gm Ab Cm D',
+  c1='arp glock 80-98 r2 | 0:4 1:3 2:2 3:3 4:2 5:1 6:2 7:0', c2='arp xylo 72-92 r1 | 0:0 1:1 2:2 3:0 4:1 5:2 6:3 7:2')
+last('skytemple-fight-4', 'All Hundred Monks, One Breath', 'the mountain breathes in as well', 'ritual', 'A minor', .17, (3, 3, 2), 'viola-1', 'warm+~violins', u=2, hall=(3.2, .95), air=3.,
+  A='a4:3 e5:3 e5:2 | d5:3 c5:3 a4:2 | g4:3 b4:3 d5:2 | e5:8 | a5:3 g5:3 e5:2 | f5:3 e5:3 c5:2 | d5:3 b4:3 g#4:2 | a4:8', a='Am Am G Em Am F E7 Am',
+  B='c5:3 e5:3 g5:2 | d5:3 g5:3 b4:2 | c5:3 f5:3 a5:2 | e5:8 | a5:3 e5:3 c5:2 | f5:3 d5:3 a4:2 | b4:3 e5:3 g#5:2 | b4:8', b='C G F Am Am Dm E E',
+  H='c5:8 | e5:8 | b4:8 | g4:8 | c5:8 | a4:8 | b4:8 | c5:8', i='Am F Dm E',
+  c1='kit gong 0:.35 ; block 3:.3 6:.35 | block 0:.35 3:.3 6:.35 7:.25', c2='arp toll 71-84 r5 | 0:0 3:1 | 0:2')
+last('skytemple-fight-5', 'Ten Thousand Steps, and Then the Sword', 'he has been counting them out loud', 'climb', 'D minor', .188, (3, 3), 'cello-1', 'warm+~violins', u=2, hall=(3., .9), air=3.,
+  A='d5 e5 f5 a5:3 | g5 f5 d5 c5:3 | bb4 c5 d5 f5:3 | e5:6 | d5 e5 f5 a4:3 | bb4 d5 g5 d5:3 | c#5 e5 g5 e5:3 | d5:6', a='Dm C Bb Am Dm Gm A7 Dm',
+  B='a5:3 f5:3 | g5:3 e5:3 | f5:3 d5:3 | e5:3 c5:3 | d5:3 bb4:3 | f5:3 c5:3 | e5:3 g5:3 | a5:6', b='Dm C Bb Am Gm F C A',
+  H='f4:6 | g4:6 | f4:6 | c5:6 | f4:6 | bb4:6 | a4:6 | a4:6', i='Dm Bb Gm A',
+  c1='arp concert 45-78 r3 | 0:0 1:1 2:2 3:3 4:2 5:1', c2='arp toll 72-85 r5 | 0:0 | 3:1')
+last('sunken-fight-4', 'The Drowned Bells Are Ringing Themselves', 'and the choir has not needed air for some centuries', 'ritual', 'G minor', .19, (3, 3), 'bassoon-1', 'clarinet+~violins', u=2, hall=(3.3, 1.),
+  A='g4:3 bb4:3 | d5:2 c5:4 | eb5:3 c5:3 | d5:6 | f5:3 d5:3 | eb5:2 g5:4 | f#5:3 a4:3 | g4:6', a='Gm F Cm Gm Bb Eb D Gm',
+  B='g5:6 | a5:3 f5:3 | eb5:6 | d5:3 f#5:3 | bb5:6 | a5:3 c5:3 | g5:3 eb5:3 | d5:6', b='Gm F Eb D Gm F Cm D',
+  H='d5:6 | a4:6 | g4:6 | bb4:6 | bb4:6 | bb4:6 | a4:6 | bb4:6', i='Gm Eb Cm D',
+  c1='arp toll 71-84 r5 | 0:0 3:2 | 0:1', c2='arp vibes 55-79 r4 | 0:0 1:1 2:2 3:3 4:4 5:3')
+last('sunken-fight-5', 'The Water Is up to the Second Balcony', 'now the third', 'climb', 'C minor', .172, (3, 3, 2), 'cello-1', 'clarinet+~violins', u=2, hall=(3., .95),
+  A='c5:3 d5:3 eb5:2 | f5:3 eb5:3 c5:2 | bb4:3 c5:3 d5:2 | eb5:8 | g5:3 f5:3 eb5:2 | c5:3 ab4:3 f5:2 | d5:3 b4:3 g4:2 | c5:8', a='Cm Fm Bb Eb Eb Fm G Cm',
+  B='g5:3 eb5:3 c5:2 | f5:3 d5:3 bb4:2 | eb5:3 c5:3 ab4:2 | d5:3 b4:3 g4:2 | c5:3 eb5:3 g5:2 | c5:3 f5:3 ab5:2 | b4:3 d5:3 f5:2 | g5:8', b='Cm Bb Ab G Cm Fm G7 G',
+  H='g4:8 | ab4:8 | f4:8 | g4:8 | bb4:8 | ab4:8 | f4:8 | eb5:8', i='Cm Ab Fm G',
+  c1='arp concert 41-78 r3 | 0:0 1:1 2:2 3:3 4:4 5:5 6:4 7:3', c2='arp marimba 48-72 r1 | 0:0 1:1 2:2 3:1 4:2 5:3 6:2 7:1')
+last('stardeck-fight-4', 'Every Station Answers at Once', 'red light in the corridors, and boots on every deck', 'ritual', 'A minor', .165, (3, 2, 3), 'viola-1', 'trumpet-1+~violins', u=2, hall=(2.7, .85), air=3.,
+  A='a4:3 b4:2 c5:3 | e5:3 d5:2 b4:3 | c5:3 e5:2 a5:3 | g#5:5 e5:3 | f5:3 e5:2 c5:3 | d5:3 f5:2 a5:3 | g5:3 e5:2 b4:3 | e5:8', a='Am G Am E F Dm Em Am',
+  B='e5:3 c5:2 a4:3 | d5:3 b4:2 g4:3 | bb4:3 d5:2 f5:3 | e5:8 | a5:3 f5:2 c5:3 | g5:3 e5:2 c5:3 | f#5:3 d#5:2 b4:3 | g#4:3 b4:2 e5:3', b='Am G Bb E F C B E',
+  H='e5:8 | g4:8 | e4:8 | b4:8 | a4:8 | a4:8 | g4:8 | c5:8', i='Am F Bb E',
+  c1='kit clack 0:.5 3:.45 5:.5 ; brake 2:.25 7:.3', c2='arp glock 79-97 r2 | 0:0 1:3 2:1 3:2 4:4 5:3 6:1 7:2')
+last('stardeck-fight-5', 'Fall In toward the Sun', 'they will not follow us; they are following us', 'climb', 'F minor', .175, (3, 3, 2), 'cello-1', 'trumpet-1+~violins', u=2, hall=(2.8, .9), air=3.,
+  A='f4:3 c5:3 ab4:2 | db5:3 f5:3 c5:2 | eb5:3 bb4:3 g4:2 | c5:8 | f5:3 c5:3 ab4:2 | bb4:3 db5:3 f5:2 | e5:3 g5:3 bb4:2 | f5:8', a='Fm Db Eb Ab Fm Bbm C7 Fm',
+  B='ab5:3 f5:3 c5:2 | g5:3 eb5:3 bb4:2 | f5:3 db5:3 ab4:2 | e5:3 c5:3 g4:2 | db5:3 f5:3 bb4:2 | c5:3 f5:3 ab5:2 | g5:3 d5:3 b4:2 | c5:8', b='Fm Eb Db C Bbm Fm G C',
+  H='ab4:8 | f4:8 | g4:8 | eb5:8 | ab4:8 | f4:8 | g4:8 | ab4:8', i='Fm Db Bbm C',
+  c1='arp bowed 65-85 r5 | 0:2 | 3:1', c2='arp piano 36-60 r1 | 0:0 1:1 2:2 3:0 4:1 5:2 6:3 7:2')
+
+last('lavahall-fight-4', 'The Bridge Is Shorter Every Time You Look', 'and the lava is higher, and louder, and closer', 'climb', 'A phrygian', .172, (3, 3, 2), 'bone-1', 'clarinet+~violins', u=2,
+  A='a4:3 bb4:3 a4:2 | c5:3 d5:3 e5:2 | f5:3 e5:3 d5:2 | e5:8 | a5:3 g5:3 e5:2 | f5:3 d5:3 bb4:2 | g4:3 bb4:3 d5:2 | a4:8', a='Am C Dm Am Am Bb Gm Am',
+  B='e5:3 a5:3 e5:2 | f5:3 bb4:3 d5:2 | e5:3 c5:3 g5:2 | d5:8 | c5:3 f5:3 a5:2 | bb4:3 g5:3 d5:2 | c5:3 e5:3 g5:2 | e5:8', b='Am Bb C Dm F Gm C E',
+  H='e5:8 | g4:8 | a4:8 | c5:8 | c5:8 | bb4:8 | bb4:8 | c5:8', i='Am Bb Dm E',
+  c1='kit anvil 0:.45 3:.4 6:.35 ; gong 0:.2', c2='arp organ 45-69 r2 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2')
+last('lavahall-fight-5', 'Outrun the Fire, Said the Fire', 'it laughs like a chimney', 'chase', 'E phrygian', .17, (4, 4), 'bone-1', 'clarinet+~violins', u=2,
+  A='e5 f5 e5 d5 e5:2 b4:2 | f5 g5 f5 e5 c5:4 | d5 e5 f5 g5 a5:2 f5:2 | e5:8 | g5 a5 b5 g5 e5:4 | a5 g5 f5 e5 c5:4 | d5 c5 b4 d5 f5:2 d5:2 | e5:8', a='Em F Dm Em Em Am G Em',
+  B='b4:4 e5:4 | c5:4 f5:4 | d5:4 g5:4 | e5:4 b5:4 | a5:4 f5:4 | g5:4 c5:4 | f5:4 d5:4 | b4:8', b='Em F G Em F C Dm E5',
+  H='g4:8 | a4:8 | a4:8 | g4:8 | b4:8 | c5:8 | b4:8 | g4:8', i='Em F Dm E5',
+  c1='kit anvil 0:.4 4:.35 ; tamb 2:.3 6:.35', c2='arp harpsi 52-77 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2')
+last('blackspire-fight-4', 'No Stairs, So We Climb the Organ', 'the pipes are hot and somebody is still playing', 'climb', 'G harm', .17, (4, 4), 'cello-1', 'oboe+~violins', u=2, hall=(3.1, .85),
+  A='g4:4 d5:4 | eb5:2 d5:2 c5:2 bb4:2 | c5:4 g5:4 | f#5:8 | g5:4 d5:4 | eb5:2 g5:2 c5:4 | a4:2 c5:2 d5:2 f#5:2 | g5:8', a='Gm Eb Cm D Gm Cm D7 Gm',
+  B='bb4:4 g5:4 | a4:4 f5:4 | g4:4 eb5:4 | f#4:4 d5:4 | g5:2 eb5:2 c5:4 | d5:2 bb4:2 g4:4 | eb5:2 c5:2 a4:4 | d5:8', b='Gm F Eb D Cm Gm Adim D',
+  H='bb4:8 | g4:8 | eb5:8 | a4:8 | bb4:8 | g4:8 | f#4:8 | d5:8', i='Gm Eb Cm D',
+  c1='arp pipes 55-79 r1 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1', c2='arp toll 71-84 r6 | 0:0 | 4:1')
+last('blackspire-fight-5', 'The Bats Know a Faster Way Down', 'it involves not being afraid of the ground', 'chase', 'D harm', .188, (3, 3), 'bassoon-1', 'oboe+~violins', u=2, hall=(2.8, .85),
+  A='d5 a4 d5 f5 e5 d5 | c#5 a4 c#5 e5:3 | d5 bb4 d5 g5 f5 d5 | e5:3 a5:3 | f5 d5 f5 a5 g5 f5 | g5 d5 g5 bb5:3 | a5 g5 e5 c#5 e5 g5 | f5:6', a='Dm A Gm A Dm Gm A7 Dm',
+  B='a5:3 f5:3 | g5:3 e5:3 | f5:3 bb4:3 | c#5:3 e5:3 | d5 f5 a5 f5 d5 a4 | bb4 d5 g5 d5 bb4 g4 | e5 g5 bb5 g5 e5 bb4 | a4:3 c#5:3', b='Dm C Bb A Dm Gm Edim A',
+  H='f4:6 | a4:6 | bb4:6 | c#5:6 | a4:6 | bb4:6 | a4:6 | a4:6', i='Dm Bb Gm A',
+  c1='arp harpsi 54-80 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', c2='arp pipes 56-80 r1 | 0:0 1:1 2:2 3:3 4:4 5:2')
+last('hoard-fight-4', 'Up the Mountain of Other People’s Money', 'for every two steps up, one slides back, jingling', 'climb', 'C harm', .185, (3, 3), 'bassoon-1', 'oboe+~violins', u=2, hall=(2.8, .85),
+  A='c5:2 eb5 g5:3 | ab5:2 g5 eb5:3 | d5:2 f5 ab5:3 | g5:6 | eb5:2 d5 c5:3 | f5:2 eb5 c5:3 | b4:2 d5 f5:3 | eb5:6', a='Cm Ab Fm G Cm Fm G7 Cm',
+  B='g5:3 c5:3 | f5:3 bb4:3 | eb5:3 ab4:3 | d5:3 g4:3 | c5:2 eb5 ab5:3 | bb4:2 eb5 g5:3 | f#5:2 eb5 c5:3 | b4:6', b='Cm Bb Ab G Ab Eb Adim G',
+  H='g4:6 | c5:6 | ab4:6 | b4:6 | g4:6 | ab4:6 | g4:6 | g4:6', i='Cm Ab Fm G',
+  c1='kit glint 0:.5 1:.25 2:.3 3:.5 4:.25 5:.35', c2='arp harp 41-77 r3 | 0:0 1:1 2:2 3:3 4:4 5:5')
+last('hoard-fight-5', 'She Lets You Reach the Tunnel First', 'it is more fun for her that way', 'chase', 'F# phrygian', .168, (3, 3, 2), 'bassoon-1', 'oboe+~violins', u=1, hall=(2.8, .85),
+  A='f#5:3 g5:3 f#5:2 | e5:3 d5:3 b4:2 | c#5:3 e5:3 g5:2 | f#5:8 | b5:3 a5:3 f#5:2 | g5:3 d5:3 b4:2 | e5:3 g5:3 b4:2 | c#5:8', a='F#m Bm Em F#m Bm G Em F#m',
+  B='c#5:3 f#5:3 a5:2 | d5:3 g5:3 b5:2 | c#5:3 e5:3 a5:2 | b4:3 d5:3 f#5:2 | e5:3 b4:3 g5:2 | d5:3 a4:3 f#5:2 | b4:3 g4:3 e5:2 | c#5:8', b='F#m G A Bm Em D Em F#5',
+  H='a4:8 | f#4:8 | g4:8 | a4:8 | f#4:8 | b4:8 | g4:8 | a4:8', i='F#m G Bm F#',
+  c1='kit glint 0:.4 3:.3 6:.35 ; tamb 1:.2 4:.2 7:.25', c2='arp concert 42-78 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1')
+last('graveyard-fight-4', 'Hands on Every Rung', 'and only two of them are ours', 'climb', 'E harm', .185, (3, 3), 'cello-1', 'oboe+~violins', u=2,
+  A='e5 d#5 e5 g5:3 | f#5 e5 d#5 b4:3 | c5 b4 c5 e5:3 | d#5:6 | e5 g5 e5 b4:3 | a4 c5 e5 a5:3 | f#5 d#5 b4 a4:3 | g4:6', a='Em B C B Em Am B7 Em',
+  B='g5:3 e5:3 | a5:3 e5:3 | f#5:3 d5:3 | g5:3 d5:3 | c5 e5 g5:4 | b4 e5 g5:4 | c5 e5 a5:4 | f#5:6', b='Em Am D G C Em Am B',
+  H='g4:6 | f#4:6 | g4:6 | f#4:6 | g4:6 | c5:6 | b4:6 | b4:6', i='Em C Am B',
+  c1='arp xylo 71-91 r1 | 0:0 1:1 2:2 3:3 4:2 5:1', c2='kit clack 0:.5 2:.3 3:.45 5:.35 ; block 1:.25 4:.25')
+last('graveyard-fight-5', 'The Gate Was Open When We Came In', 'the hearse is faster than it looks, and it looks very fast', 'chase', 'A harm', .165, (3, 3, 2), 'clarinet-1', 'fiddle+~violins', u=2,
+  A='a5:3 e5:3 c5:2 | b4:3 d5:3 g#5:2 | a5:3 e5:3 a4:2 | g#4:8 | c5:3 f5:3 a5:2 | d5:3 f5:3 a5:2 | g#5:3 e5:3 b4:2 | a4:8', a='Am E7 Am E F Dm E Am',
+  B='c5:3 e5:3 a5:2 | b4:3 d5:3 g5:2 | a4:3 c5:3 f5:2 | g#4:3 b4:3 e5:2 | a5:3 f5:3 d5:2 | g5:3 e5:3 c5:2 | f5:3 d5:3 b4:2 | e5:8', b='Am G F E Dm C Bdim E',
+  H='c5:8 | b4:8 | c5:8 | b4:8 | a4:8 | a4:8 | b4:8 | c5:8', i='Am F Dm E',
+  c1='arp organ 50-74 r1 | 0:0 1:1 2:2 3:3 4:2 5:1 6:3 7:2', c2='kit sleigh 0:.3 1:.15 2:.2 3:.3 4:.15 5:.2 6:.3 7:.2 ; clack 0:.4 3:.35 6:.4')
+last('sanctum-fight-4', 'Nine Candles Lit, Then Ten, Then Eleven', 'nobody can remember what happens at twelve', 'climb', 'D dorian', .172, (3, 3, 2), 'viola-1', 'warm+~violins', u=2, hall=(3., .95), air=3.,
+  A='d5:3 a4:3 f5:2 | e5:3 c5:3 g4:2 | a4:3 d5:3 f5:2 | g5:8 | a5:3 f5:3 d5:2 | b4:3 d5:3 g5:2 | e5:3 c#5:3 a4:2 | d5:8', a='Dm C Dm G Dm G A Dm',
+  B='f5:3 a5:3 c5:2 | e5:3 g5:3 c5:2 | d5:3 f5:3 bb4:2 | c5:3 e5:3 a4:2 | bb4:3 d5:3 g5:2 | a4:3 d5:3 f5:2 | g4:3 bb4:3 e5:2 | a4:4 c#5:4', b='F C Bb Am Gm Dm Edim A',
+  H='f4:8 | g4:8 | a4:8 | b4:8 | a4:8 | b4:8 | a4:8 | a4:8', i='Dm C Bb A',
+  c1='arp vibes 55-80 r3 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2 7:1', c2='arp glock 80-98 r3 | 0:0 2:1 3:2 5:3 6:4')
+last('sanctum-fight-5', 'The Spell Is Looking for Its Owner', 'it has your name nearly right', 'chase', 'G minor', .18, (2, 2, 3), 'clarinet-1', 'warm+~violins', u=2, hall=(3., .95), air=3.,
+  A='g5:2 d5:2 bb4:3 | c5:2 eb5:2 g5:3 | f5:2 c5:2 a4:3 | d5:7 | eb5:2 bb4:2 g5:3 | f#5:2 d5:2 a4:3 | c5:2 a4:2 f#5:3 | g5:7', a='Gm Cm F Bb Eb D D7 Gm',
+  B='bb5:2 g5:2 d5:3 | a5:2 f5:2 c5:3 | g5:2 eb5:2 bb4:3 | f#5:2 d5:2 a4:3 | eb5:2 c5:2 g4:3 | d5:2 g5:2 bb4:3 | c#5:2 e5:2 g5:3 | f#5:7', b='Gm F Eb D Cm Gm C#dim D',
+  H='bb4:7 | g4:7 | a4:7 | f4:7 | g4:7 | a4:7 | a4:7 | bb4:7', i='Gm Eb Cm D',
+  c1='arp chime 72-88 r4 | 0:0 2:2 | 4:1', c2='arp vibes 57-81 r2 | 0:0 1:1 2:2 3:3 4:4 5:3 6:2')
