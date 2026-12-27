@@ -53,7 +53,7 @@ for a in range(5):  # a blossom of five round petals in the middle
     pipe([(c * u - s * w, s * u + c * w - 0.7, 0.004) for u, w in [(0.18, 0)] + [(0.62 - 0.44 * math.cos(q * math.pi / 8), 0.3 * math.sin(q * math.pi / 8) * (1.15 - 0.15 * (q > 8))) for q in range(1, 16)] + [(0.18, 0)]], 0.018, gold)
 ring((0, -0.7, 0), 0.14, 0.02, gold)
 # ---- raked lines in the gravel around stones
-for x, y, n in ((8.0, -5.4, 4), (-3.2, 6.3, 3), (3.4, 6.4, 3)):
+for x, y, n in ((-3.2, 6.3, 3), (3.4, 6.4, 3)):
     for i in range(n):
         ring((x, y, -0.09), 0.75 + i * 0.24, 0.035, gravel)
     model('rock_moss_set_02', (x, y, -0.1), x, width=1.5, tint=(0.75, 0.8, 0.72))
@@ -324,9 +324,9 @@ for y in (-1.9, -1.1):
 model('antique_katana_01', (8.7, -0.9, 0.82), 0, height=1.3, tilt=(math.pi / 2, 0))  # the model stands on its tip
 lamp((8.3, 0.6, 2.7), 70, WARM, 'steady', 0.6); lamp((8.9, 0.6, 1.6), 60, (1, 0.7, 0.4), 'steady', 2.4, 'AREA', to=(5, 0, 0))
 # ---- moss, shrubs, stepping stones, petals on the ground
-for x, y, w in ((-7.0, -7.2, 1.1), (-6.9, 6.4, 1.5), (8.3, 6.0, 1.4), (9.6, -5.9, 1.5), (-4.6, 7.0, 1.0), (4.7, 7.2, 1.1)):
+for x, y, w in ((-6.9, 6.4, 1.5), (8.3, 6.0, 1.4), (-4.6, 7.0, 1.0), (4.7, 7.2, 1.1)):
     ball((x, y, -0.12), w, moss, 0.16)
-for x, y in ((-8.1, 5.5), (8.0, 5.7), (9.3, -5.0), (-6.8, -7.3), (-9.6, 4.6)):
+for x, y in ((-8.1, 5.5), (8.0, 5.7), (-6.8, -7.3), (-9.6, 4.6)):
     model('shrub_02', (x, y, -0.05), x, width=r.uniform(1.0, 1.5), tint=(0.7, 0.85, 0.62))
 for i in range(6):
     tube((6.95 + 0.14 * math.sin(i * 2), -7.4 + i * 0.75, -0.1), 0.3, 0.07, stone, n=9, bevel=0.02)
@@ -334,6 +334,48 @@ for i in range(520):
     x, y = r.uniform(-10.5, 10.5), r.uniform(-7.4, 8.0)
     if abs(x) > 5.4 or y > 3.4 or (abs(x) > 4.2 and r.random() < 0.3):
         leaf((x, y, 0.06 if abs(x) < 6.4 and y < 4 else -0.05), 0.085, r.choice(bloom), r)
+# ---- the garden's outer edge, seen from above: a bamboo grove, raked waves, clipped azaleas, a path of flat stones, a maple
+q = random.Random(77)
+cane, joint = plain((0.2, 0.32, 0.09), 0.4), plain((0.34, 0.4, 0.18), 0.5); blade = [plain(c, 0.7) for c in ((0.1, 0.24, 0.05), (0.16, 0.32, 0.08), (0.07, 0.17, 0.05))]
+def bamboo_at(x, y, h):
+    dx, dy = q.uniform(-0.3, 0.3), q.uniform(-0.3, 0.3); f = lambda u: (x + dx * u * u, y + dy * u * u, -0.1 + h * u); w = q.uniform(0.045, 0.075)
+    pipe([f(i / 6) for i in range(7)], w, cane)
+    for i in range(1, int(h / 0.42)):
+        ring(f(i * 0.42 / h), w, 0.014, joint)
+    for i in range(int(h * 9)):
+        u = q.uniform(0.35, 1.03); a = q.uniform(0, 6.3); d = q.uniform(0.1, 0.55); p = f(u); leaf((p[0] + d * math.cos(a), p[1] + d * math.sin(a), p[2] + q.uniform(-0.15, 0.2)), 0.36, q.choice(blade), q)
+for i in range(26):
+    y = -6.6 + 11.0 * i / 25; bamboo_at(-12.25 + q.uniform(-0.45, 0.35), y + q.uniform(-0.2, 0.2), q.uniform(1.6, 3.1))
+for x in (-11.45,):  # the low fence that holds it back
+    for z in (0.12, 0.42):
+        pipe([(x, -7.0, z), (x, 4.6, z)], 0.035, cane)
+    for i in range(24):
+        y = -7 + i * 0.5; pipe([(x, y - 0.22, -0.1), (x, y + 0.22, 0.56)], 0.025, cane); pipe([(x, y + 0.22, -0.1), (x, y - 0.22, 0.56)], 0.025, cane)
+def azalea(x, y, w, c):
+    ball((x, y, -0.14), w, plain((0.045, 0.12, 0.04), 0.9), 0.62); m = [plain(k, 0.7) for k in c]
+    for _ in range(int(260 * w * w)):
+        a, b = q.uniform(0, 6.3), math.acos(q.uniform(0.05, 1)); p = (x + w * math.sin(b) * math.cos(a), y + w * math.sin(b) * math.sin(a), -0.14 + 0.64 * w * math.cos(b)); leaf(p, 0.17, q.choice(blade), q)
+        if q.random() < 0.42:
+            leaf(p, 0.13, q.choice(m), q); leaf(p, 0.13, q.choice(m), q)
+PINK, WHITE, WINE = ((0.8, 0.2, 0.4), (0.9, 0.4, 0.55)), ((0.8, 0.76, 0.74), (0.9, 0.82, 0.84)), ((0.45, 0.03, 0.1), (0.62, 0.08, 0.16))
+for x, y, w, c in ((-7.15, -5.0, 0.62, PINK), (-10.6, -6.4, 0.8, WHITE), (-6.95, 2.2, 0.5, WINE), (-10.9, 3.9, 0.7, PINK), (-7.0, 3.4, 0.42, WHITE), (11.3, -4.4, 0.85, PINK), (9.7, -3.9, 0.55, WHITE), (7.2, -5.6, 0.5, WINE), (11.9, -6.1, 0.7, WHITE), (7.1, 4.0, 0.5, PINK)):
+    azalea(x, y, w, c)
+for i in range(9):  # stepping stones from the bridge along the pond
+    x, y = -6.98 + 0.13 * math.sin(i * 1.9), -4.2 + i * 0.62
+    if abs(y + 0.9) > 0.5:
+        tube((x, y, -0.1), q.uniform(0.24, 0.31), 0.07, stone, n=8, bevel=0.02)
+for i in range(8):  # and to the tea house
+    tube((7.15 + i * 0.62, -4.55 + 0.25 * math.sin(i * 1.3), -0.1), q.uniform(0.26, 0.34), 0.07, stone, n=9, bevel=0.02)
+rake = tex('gravel_floor_02', 0.3, (0.78, 0.8, 0.86), rough=0.9)
+box((10.4, -5.6, -0.095), (4.9, 3.6, 0.02), rake, bevel=0)
+for i in range(16):  # waves in the sand, and rings round the stone
+    y = -7.2 + i * 0.22; pipe([(8.0 + j * 0.24, y + 0.09 * math.sin(j * 0.8), -0.075) for j in range(20)], 0.022, rake)
+for i in range(4):
+    ring((10.3, -5.7, -0.07), 0.62 + i * 0.2, 0.03, rake)
+model('namaqualand_boulder_02', (10.3, -5.7, -0.12), 0.7, width=1.1, tint=(0.6, 0.66, 0.6))
+model('wooden_bucket_01', (7.0, 3.1, -0.08), 0.5, 0.4); model('wooden_lantern_01', (7.35, -2.7, -0.08), 0.3, 0.55); lamp((7.35, -2.9, 0.5), 18, WARM, 'live', 0.2)
+lamp((-12, -2.5, 6), 190, (0.6, 0.74, 1), 'steady', 4, 'AREA', to=(-9.6, -1.2, 0)).visible_glossy = False  # or the pond mirrors it
+lamp((10.2, -4.6, 6), 110, (0.6, 0.74, 1), 'steady', 4, 'AREA', to=(10, -4.8, 0))
 for m, all_ in petals.items():
     k = len(all_); g = bpy.data.meshes.new('petals'); g.from_pydata(np.concatenate(all_).tolist(), [], [(4 * i, 4 * i + a, 4 * i + a + 1) for i in range(k) for a in (1, 2)]); g.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('coins petals', g))  # real.py thins what is not named so
 print('petals', sum(len(a) for a in petals.values()))
