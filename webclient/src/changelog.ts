@@ -42,7 +42,7 @@ export const CHANGES: Version[] = [
       feature('The bard in the tavern knows many songs, and plays them in a new order at every visit'),
       feature('The first-time setup is a real table now: every setting stands beside a sample game that shows it at once, with playmats, rooms, music, more players and a commander entrance to try. Settings can open it again'),
       feature('Settings say what works where: the flat board, the 3D table and phones each show their own choices, and Graphics (Regular or High detail) has a place of its own'),
-      feature('Computers play at skill 4 unless you choose another: the bots play better there, and a game hardly takes longer'),
+      feature('Computers play at skill 4 unless you choose another. Oxide plays better there, and a duel hardly takes longer'),
       feature('Watch the trailer from the sign-in page'),
       feature('Every room has quiet music of its own, a whole evening of it. Settings, Sound and motion, has a switch for the songs; Music is their volume, Room sounds that of the fire, wind and water'),
       feature('The songs of the rooms now play with Regular graphics too, and in the lobby if you ask for it. They replace the music that followed your turn and your deck’s colors. On phones and tablets they stay off until you turn them on in Settings, Sound and motion'),
