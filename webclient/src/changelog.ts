@@ -37,7 +37,7 @@ export const CHANGES: Version[] = [
       feature('A lock beside the 3D view buttons keeps the camera where it is while you drag and scroll'),
       feature('A card you play shows larger in the middle of the table. The light that flies to you with priority is now off; Settings, Sound & motion turns it on'),
       feature('High detail, a new choice in Settings and in the first-time setup, for computers with a good graphics card: the page tests yours and recommends one'),
-      feature('Twenty rooms to play in, such as a tavern, a dragon’s hoard, a moonlit shrine and the deck of a pirate ship. In 3D you can look around in them, and they react to the game: the crowd in the colosseum roars after a great hit, and buds open in the grove when life is gained'),
+      feature('Twenty rooms to play in, such as a tavern, a dragon’s hoard, a moonlit shrine and the deck of a pirate ship. In 3D you can look around in them, and they react to the game: the crowd in the colosseum roars after a great hit, and buds open in the grove when life is gained. Starships pass the windows and the glass floor of the star deck, and sometimes they fire at each other'),
       feature('In 3D, polished floors and still water mirror the room, metal shines, lanterns glow in the mist and grass moves in the wind. The page finds out by itself how much of this your computer shows smoothly'),
       feature('The host picks the room for the whole table, or leaves it to chance, so everybody sits in the same one'),
       feature('During a game, pick another room in Settings, Look: the others are asked, and everybody moves together. If you would rather have a flat background, choose that for yourself'),

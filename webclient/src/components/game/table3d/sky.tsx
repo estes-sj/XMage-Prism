@@ -15,7 +15,7 @@ const BEYOND: Record<string, Beyond> = {
   shrine: { high: [0.03, 0.05, 0.13], edge: [0.17, 0.18, 0.31], below: 'mist', deep: [0.06, 0.07, 0.13], tops: [0.15, 0.16, 0.26], stars: 0.8, moon: [-0.3, 0.3, -1], veil: 0.3 },
   galleon: { high: [0.02, 0.04, 0.1], edge: [0.13, 0.19, 0.3], below: 'sea', deep: [0.012, 0.03, 0.07], tops: [0.2, 0.29, 0.42], stars: 0.8, moon: [-0.45, 0.28, -1], veil: 0.4, storm: [0.3, 0.38, 0.55] },
   colosseum: { high: [0.3, 0.3, 0.52], edge: [0.93, 0.62, 0.42], below: 'mist', deep: [0.26, 0.17, 0.15], tops: [0.5, 0.33, 0.26], veil: 0.6 },
-  stardeck: { high: [0.006, 0.012, 0.03], edge: [0.02, 0.05, 0.08], below: 'mist', deep: [0.004, 0.008, 0.02], tops: [0.02, 0.05, 0.08], stars: 1 },
+  stardeck: { high: [0.006, 0.012, 0.03], edge: [0.015, 0.045, 0.075], below: 'space', deep: [0.004, 0.008, 0.02], tops: [0.05, 0.3, 0.36], stars: 1, veil: 0.12 },
   skyline: { high: [0.03, 0.03, 0.08], edge: [0.24, 0.11, 0.17], below: 'city', deep: [0.05, 0.03, 0.07], tops: [0.3, 0.14, 0.18], veil: 0.5 },
   desert: { high: [0.2, 0.17, 0.34], edge: [0.85, 0.48, 0.3], below: 'mist', deep: [0.24, 0.14, 0.1], tops: [0.45, 0.27, 0.18], veil: 0.4 },
   graveyard: { high: [0.02, 0.035, 0.09], edge: [0.12, 0.17, 0.27], below: 'mist', deep: [0.03, 0.05, 0.08], tops: [0.12, 0.17, 0.24], stars: 0.5, moon: [0.35, 0.32, -1], veil: 0.7 },

@@ -8,7 +8,7 @@ import { stirNow } from './stir'
  * here with the second one alive, so a fire lights the whole room as it burns. Flames, fans, arcs and lava are shaders
  * at the places the room lists.
  */
-export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
+export type Mark = { kind: 'crowd' | 'bloom' | 'koi' | 'petals' | 'flame' | 'fire' | 'fan' | 'arc' | 'window' | 'pulse' | 'lava' | 'water' | 'shaft' | 'spout' | 'bubbles' | 'jelly' | 'ships' | 'ghost' | 'bats' | 'rumble' | 'sway' | 'bard' | 'smoke' | 'dragon' | 'hand' | 'blow' | 'swing' | 'crystal' | 'under' | 'beast' | 'gust' | 'books' | 'storm' | 'flash' | 'snow' | 'ship' | 'steam' | 'stag' | 'nap' | 'turn' | 'curl'; at: [number, number][]; color?: [number, number, number]; speed?: number; /** how thick a tentacle is at its root */ thick?: number; /** a page turns over */ page?: number; /** one single thing goes around */ thing?: number; /** of a part that swings: where its picture lies, and how high it is held there */ crop?: number[]; raised?: number }
 
 /** how many places of the picture itself can move: air over a fire, plants in a current, ground that shakes */
 const ZONES = 32
@@ -33,7 +33,7 @@ void main() { vec2 p = uv; float near = 0., shut = 0., eye = 0.;
   o = vec4(tone(c) * dim, 1); }`
 const MARK_V = `#version 300 es
 layout(location = 0) in vec3 p; layout(location = 1) in vec3 q; layout(location = 2) in vec4 a; layout(location = 3) in vec3 c;
-uniform vec4 fit; out vec3 w; flat out vec4 s; flat out vec3 col; void main() { w = q; s = a; col = c; vec2 v = (p.xy - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
+uniform vec4 fit; out vec3 w; out vec2 pic; flat out vec4 s; flat out vec3 col; void main() { w = q; pic = p.xy; s = a; col = c; vec2 v = (p.xy - .5 - fit.xy) / fit.zw + .5; gl_Position = vec4(v.x * 2. - 1., 1. - v.y * 2., 0, 1); }`
 // a part of the picture that turns around a joint; x and z are what a step to the side and one up are in the picture
 const ARM_V = `#version 300 es
 uniform vec4 fit, crop; uniform vec2 at, x, z, smith; out vec2 uv;
