@@ -42,7 +42,7 @@ export const CHANGES: Version[] = [
       feature('The host picks the room for the whole table, or leaves it to chance, so everybody sits in the same one'),
       feature('During a game, pick another room in Settings, Look: the others are asked, and everybody moves together. If you would rather have a flat background, choose that for yourself'),
       feature('On the High detail 3D table your hand is one large fan, creatures meet in the middle in a fight, and piles have signs you can read'),
-      feature('Commanders enter with their painting, and big moments such as a board wipe have a grand effect of their own'),
+      feature('Commanders enter with their painting, which a click skips, and big moments such as a board wipe have a grand effect of their own'),
       feature('The bard in the tavern knows many songs, and plays them in a new order at every visit'),
       feature('The first-time setup is a real table now: every setting stands beside a sample game that shows it at once, with playmats, rooms, music, more players and a commander entrance to try. Settings can open it again'),
       feature('Settings say what works where: the flat board, the 3D table and phones each show their own choices, and Graphics (Regular or High detail) has a place of its own'),
