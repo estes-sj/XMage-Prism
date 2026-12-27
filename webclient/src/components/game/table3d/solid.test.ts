@@ -48,11 +48,11 @@ test('a sleeper is part of the room, not a picture before it', () => {
 
 test('a banner moves at its lower edge, not where it hangs, and the wall beside it stays', () => {
   // it hangs from a line 4 up, 2 wide and 2 down; places are hung edge, lower edge, and three to the side
-  const [way] = swayOf([{ kind: 'sway', at: [[-1, 0, 4], [1, 0, 4], [1, 0, 2], [-1, 0, 2]] }], [0, 65535, 0, 0, 0, 0, 65535, 0, 0], [0, 2, 0], [3, 2, 1])!
+  const [way] = swayOf([{ kind: 'sway', at: [[-1, 0, 4], [1, 0, 4], [1, 0, 2], [-1, 0, 2]] }], [0, 65535, 0, 0, 0, 0, 65535, 0, 0], [], [0, 2, 0], [3, 2, 1])!
   const far = (i: number) => Math.hypot(...way.slice(i * 4, i * 4 + 3))
   expect([far(0), far(2)]).toEqual([0, 0])
   expect(far(1)).toBeCloseTo(0.13)
-  expect(swayOf([], [0, 0, 0], [0, 0, 0], [1, 1, 1])).toBeNull()
+  expect(swayOf([], [0, 0, 0], [], [0, 0, 0], [1, 1, 1])).toBeNull()
 })
 
 test('no comment in the shader of a room swallows what plays the bard, wakes the dragon and swings the hammer', () => {
@@ -115,9 +115,12 @@ test('a ring turns around its crystal and the crystal does not', () => {
 })
 
 test('a tentacle holds on at its root and moves most at its tip', () => {
-  const [way] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 0, 0, 0, 32768, 0, 0, 65535, 0, 65535, 65535, 0], [0, 0, 0], [3, 2, 1])!
+  const [way] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 0, 0, 0, 32768, 0, 0, 65535, 0, 65535, 65535, 0], [], [0, 0, 0], [3, 2, 1])!
   const far = [0, 1, 2, 3].map((i) => Math.hypot(...way.slice(i * 4, i * 4 + 3)))
   expect(far[0]).toBe(0)
   expect(far[2]).toBeGreaterThan(far[1])
   expect(far[3]).toBe(0)
+  // a plank under its tip is near it with one end only
+  const [plank] = swayOf([{ kind: 'curl', at: [[0, 0, 0], [0, 0, 1], [0, 0, 2]], thick: 0.5 }], [0, 65535, 0, 65535, 65535, 0, 65535, 65535, 65535], [0, 1, 2], [0, 0, 0], [3, 2, 1])!
+  expect([...plank].every((v) => v === 0)).toBe(true)
 })

@@ -189,7 +189,7 @@ async function fetchRoom(arena: string): Promise<SolidData | null> {
   mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
   mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
   mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
-  swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
+  swayOf(read.head.marks, read.place, read.index, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
   turnsOf(read.head.marks, read.place, read.index, read.head)?.forEach((a, i) => mesh.setAttribute(['turnA', 'turnB'][i], new BufferAttribute(a, 4)))
   const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
   if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
@@ -229,7 +229,7 @@ const mid = (a: P3, b: P3): P3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] +
 const len = (a: P3) => Math.hypot(...a)
 
 /** How each point of a room sways, worked out once: which way and how far, its place in the wave and its pace. What hangs or stands moves more, the farther from where it is held. */
-export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, size: P3): [Float32Array, Float32Array] | null {
+export function swayOf(marks: SolidMark[], place: ArrayLike<number>, index: ArrayLike<number>, lo: P3, size: P3): [Float32Array, Float32Array] | null {
   const all = marks.filter((m) => m.kind === 'sway').map((m) => {
     const [a, b, c, d] = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const foot = mid(a, b)
@@ -252,17 +252,35 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, siz
   const [A, B] = [new Float32Array(n * 4), new Float32Array(n * 4)]
   const dot = (p: P3, q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]
   const ease = (from: number, to: number, x: number) => ((u) => u * u * (3 - 2 * u))(Math.max(0, Math.min(1, (x - from) / (to - from))))
+  const spot = (i: number) => [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
+  /** how far along a tentacle a point is, or -1 off it */
+  const alongOf = ({ bones, thick }: (typeof curls)[number]) => {
+    let [best, along] = [thick * 1.25, -1]
+    bones.forEach((b, j) => {
+      const f = b.closestPointToPointParameter(here, true)
+      const d = b.at(f, near).distanceTo(here)
+      if (d < best) [best, along] = [d, (j + f) / bones.length]
+    })
+    return along
+  }
+  // whole things only: a plank it lies on reaches farther than it, and stays where it is
+  const root = curls.length ? joined(place, index) : null
+  const stays = curls.map((c) => {
+    const off = new Set<number>()
+    for (let i = 0; root && i < n; i++) {
+      here.set(...spot(i))
+      if (alongOf(c) < 0) off.add(root(i))
+    }
+    return off
+  })
   for (let i = 0; i < n; i++) {
-    const p = [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
+    const p = spot(i)
     here.set(...p)
     let taken = false
-    for (const { bones, thick, pace } of curls) {
-      let [best, along] = [thick * 1.25, -1]
-      bones.forEach((b, j) => {
-        const f = b.closestPointToPointParameter(here, true)
-        const d = b.at(f, near).distanceTo(here)
-        if (d < best) [best, along] = [d, (j + f) / bones.length]
-      })
+    for (const [k, c] of curls.entries()) {
+      if (stays[k].has(root!(i))) continue
+      const along = alongOf(c)
+      const { pace } = c
       // where it comes over the rail it holds on; ship's parts near its root stay put with it
       const w = ease(0.22, 1, along)
       if (along < 0 || !w) continue
