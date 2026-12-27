@@ -20,7 +20,7 @@ box((0, 0, -2.2), (30, 20, 0.8), rock)
 for k in (-1, 1):
     box((k * 7.9, -0.6, -0.3), (2.6, 14.5, 0.1), hot, group='live', bevel=0)
     for y, z in ((-6.9, -4.75), (-3.55, 2.3), (3.5, 5.6)):  # what shows of it between the bridges
-        x, w = sorted((k * 6.98, k * 9.2))
+        x, w = sorted((k * (6.75 if WHOLE else 6.98), k * 9.2))  # in 3D the kerb hides its edge by itself
         mark('lava', (x, y, -0.2), (w, y, -0.2), (w, z, -0.2), (x, z, -0.2), speed=0.05)
     for y in (-5, -1.7, 1.6, 4.6):
         lamp((k * 7.9, y, 0.2), 95, RED, 'live', 1.0)
@@ -28,9 +28,9 @@ for k in (-1, 1):
         y = -7 + i * 0.85
         box((k * 6.55, y, -0.6), (0.5, 0.8, 0.74 + 0.05 * r.random()), brick, turn=r.uniform(-0.03, 0.03), bevel=0.05)
     # the mountain itself behind the lava, split and sharp
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=70, y_subdivisions=200, size=1, location=(k * 11.4, -0.8, 0)); g = bpy.context.object; g.scale = (5, 15, 1); bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=70, y_subdivisions=200, size=1, location=(k * 13.4, -0.8, 0)); g = bpy.context.object; g.scale = (4, 15, 1); bpy.ops.object.transform_apply(scale=True)
     for v in g.data.vertices:
-        d = abs(v.co.x) - 9.0 + 0.35 * math.sin(v.co.y * 1.3 + k); v.co.z = -1.3 + min(1, max(0, d) * 3) * (1.15 + 1.05 * max(0, d) + 0.75 * crag(v.co.x, v.co.y + 40)) - 0.4 * (d < 0)
+        d = abs(v.co.x) - 12.3 + 0.35 * math.sin(v.co.y * 1.3 + k); v.co.z = -1.3 + min(1, max(0, d) * 3) * (1.15 + 1.05 * max(0, d) + 0.75 * crag(v.co.x, v.co.y + 40)) - 0.4 * (d < 0)
     g.data.materials.append(rock)
     # bridges of iron over the channel
     for y in (2.9, -4.2):
@@ -101,4 +101,40 @@ for i, (k, y, w) in enumerate(((-1, 0.4, 1.0), (1, 0.9, 1.15), (-1, -1.6, 0.9), 
     mark('spout', (k * 8.1 - 1.3, y, -0.2), (k * 8.1 + 1.3, y, -0.2), (k * 8.1 + 1.3, y, 3.9), (k * 8.1 - 1.3, y, 3.9), speed=w)
 lamp((0, -3, 9), 430, (1, 0.8, 0.7), 'steady', 8, 'AREA', to=(0, 0, 0))
 lamp((0, 1, 7.5), 120, (1, 0.7, 0.55), 'steady', 5, 'AREA', to=(0, 6, 1.5))
+# ---- beyond the channels and over them, seen from above: rails with ore carts, crucibles on chains, tools on the kerb, crystals in the rock
+q = random.Random(19)
+glowing, ore = plain((0.1, 0.02, 0), 0.6, glow=(1, 0.24, 0.03), k=1.6), [plain(c, 0.35, m) for c, m in (((0.05, 0.045, 0.05), 0.2), ((0.45, 0.24, 0.08), 0.9), ((0.2, 0.2, 0.22), 0.8))]
+for k in (-1, 1):
+    x = k * 10.75
+    box((k * 10.8, -1.0, -1.35), (3.2, 13.6, 1.33), slab, bevel=0.08)  # a ledge cut into the rock
+    for i in range(17):
+        box((x, -7.2 + i * 0.78, -0.03), (1.35, 0.2, 0.07), wood, turn=q.uniform(-0.05, 0.05), bevel=0.02)
+    for d in (-0.45, 0.45):
+        pipe([(x + d, -7.6, 0.08), (x + d, 5.6, 0.08)], 0.045, iron)
+    for y, full in ((-3.2 if k < 0 else 0.7, True), (1.9 if k < 0 else -5.3, False)):  # carts
+        for p, w in (((x, y, 0.3), (1.1, 1.65, 0.12)),):
+            box(p, w, iron, bevel=0.03)
+        for a, b, w, d in ((-0.56, 0, 0.07, 1.7), (0.56, 0, 0.07, 1.7), (0, -0.82, 1.1, 0.07), (0, 0.82, 1.1, 0.07)):
+            box((x + a, y + b, 0.36), (w, d, 0.62), iron, bevel=0.02); box((x + a, y + b, 0.94), (w + 0.05, d + 0.05, 0.07), bronze, bevel=0.02)
+        for a in (-0.5, 0.5):
+            for b in (-0.55, 0.55):
+                tube((x + a - 0.04, y + b, 0.22), 0.2, 0.08, bronze, rot=(0, math.pi / 2, 0), n=20)
+        for i in range(34 if full else 22):
+            ball((x + q.uniform(-0.42, 0.42), y + q.uniform(-0.65, 0.65), (0.86 if full else 0.6) + q.uniform(0, 0.16)), q.uniform(0.09, 0.19), glowing if not full and i % 3 == 0 else q.choice(ore), 0.8, group='live' if not full and i % 3 == 0 else None)
+        if not full:
+            lamp((x, y, 1.3), 40, RED, 'live', 0.3)
+    # a crucible over the channel, on a beam from kerb to ledge
+    y = -2.6 if k > 0 else -6.0 + 7.1
+    for d in (6.55, 9.5):
+        box((k * d, y, 0.1), (0.3, 0.3, 2.5), brick, bevel=0.03); box((k * d, y, 2.55), (0.42, 0.42, 0.16), bronze, bevel=0.03)
+    box((k * 8.0, y, 2.62), (3.6, 0.24, 0.24), iron, bevel=0.03); [tube((k * 8.0 + a, y - 0.16, 2.74), 0.05, 0.32, bronze, rot=(-math.pi / 2, 0, 0), n=12) for a in (-1.2, -0.6, 0.6, 1.2)]
+    for i in range(6):
+        ring((k * 8.0, y, 2.5 - i * 0.12), 0.07, 0.022, iron, rot=(math.pi / 2, 0, (i % 2) * math.pi / 2))
+    tube((k * 8.0, y, 1.02), 0.34, 0.72, iron, top=0.5, n=32); ring((k * 8.0, y, 1.74), 0.5, 0.06, bronze); tube((k * 8.0, y, 1.6), 0.45, 0.06, hot, group='live', n=32); pipe([(k * 8.0 - 0.5, y, 1.7), (k * 8.0, y, 1.95), (k * 8.0 + 0.5, y, 1.7)], 0.035, iron); lamp((k * 8.0, y, 2.15), 45, RED, 'live', 0.3)
+    for i in range(9):  # gems in the wall of rock
+        a, b = k * q.uniform(12.1, 12.7), -6.6 + i * 1.35; gem((a, b, 0.1 + q.uniform(0, 0.3)), q.uniform(0.12, 0.22), 0.1, q.uniform(0.4, 0.8), plain((0.35, 0.06, 0.02) if i % 2 else (0.3, 0.2, 0.04), 0.15, 0.1), bronze, tilt=(q.uniform(-0.5, 0.5), -k * q.uniform(0.2, 0.7), 0))
+    for i, (y, n) in enumerate(((3.9, 'ornate_war_hammer'), (-0.6, 'wooden_axe'), (-6.3, 'antique_estoc'))):  # on the ledge and beside the kerb
+        model(n, (k * 9.75, y, 0.05), q.uniform(0, 3), 1.15, tilt=(math.pi / 2, 0))
+    model('wooden_crate_02', (k * 11.9, 3.7, -0.02), 0.3 * k, 0.75); model('wine_barrel_01', (k * 11.95, 2.6, -0.02), 0.4, 0.95); model('wooden_barrels_01', (k * 11.8, -4.2, -0.02), 0.8, width=1.2)
+    lamp((k * 11.0, -1, 6.5), 170, (1, 0.62, 0.42), 'steady', 5, 'AREA', to=(k * 10.6, -1, 0))
 save('lavahall', '/w/rooms')
