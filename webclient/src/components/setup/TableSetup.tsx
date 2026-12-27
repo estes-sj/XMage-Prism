@@ -4,7 +4,7 @@ import { askAdvice, useAdvice } from '../../lib/detailAdvice'
 import { useUi } from '../../lib/useUi'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
-import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaUrl, avatarUrl, isRoom } from '../../lib/looks'
+import { ARENA_GROUPS, AVATAR_IDS, THEMES, arenaTile, avatarUrl, isRoom } from '../../lib/looks'
 import { why3dUnavailable } from '../../lib/webgl'
 import { AutoPassCheck, BoardSection, ComfortSection, FramePicker, GameSection, HandPicks, MotionSoundSection, SeatArtPicks, StepsSection } from '../settings/Sections'
 import { GameScreen } from '../game/GameScreen'
@@ -63,7 +63,7 @@ function GraphicsStep() {
       <div className="mode-tiles detail-tiles">
         {DETAIL.map((d) => (
           <button key={d.name} className={high === d.high ? 'on' : ''} aria-pressed={high === d.high} data-testid={d.high ? 'detail-high' : 'detail-regular'} onClick={() => { detailChosen = true; setPicked(true); setUi(d.high ? { highDetail: true, animations: true, calm: false } : { highDetail: false }) }}>
-            <span className="art" style={{ backgroundImage: `url(${arenaUrl(d.art)})` }} />
+            <span className="art" style={{ backgroundImage: `url(${arenaTile(d.art)})` }} />
             {advice?.high === d.high && <span className="best">Best for this device</span>}
             <b>{d.name}</b>
             <ul>{d.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -87,7 +87,7 @@ function LookStep() {
           <div className="mode-tiles">
             {THEMES.map((t) => (
               <button key={t.id} className={ui.theme === t.id ? 'on' : ''} aria-pressed={ui.theme === t.id} onClick={() => setUi({ theme: t.id })}>
-                <span className="art" style={{ backgroundImage: `url(${arenaUrl(THEME_ART[t.id])})` }} />
+                <span className="art" style={{ backgroundImage: `url(${arenaTile(THEME_ART[t.id])})` }} />
                 <span className={`glyph setup-swatch ${t.id}`} aria-hidden="true" />
                 <b>{t.name}</b>
                 <small>{THEME_NOTE[t.id]}</small>
@@ -101,7 +101,7 @@ function LookStep() {
               <h4>{group.name}</h4>
               <div className="setup-arenas">
                 {group.list.map((a) => (
-                  <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id, showRooms: isRoom(a.id) })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }}>
+                  <button key={a.id} className={`setup-arena ${ui.arena === a.id ? 'on' : ''}`} aria-pressed={ui.arena === a.id} onClick={() => setUi({ arena: a.id, showRooms: isRoom(a.id) })} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaTile(a.id)})` }}>
                     <span>{a.name}</span>
                   </button>
                 ))}

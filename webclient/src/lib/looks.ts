@@ -48,6 +48,8 @@ export const THEMES = [
 ] as const
 
 export const arenaUrl = (id: string) => `${base}arenas/${id}.webp`
+/** the same picture 480 wide, for the tiles to pick from */
+export const arenaTile = (id: string) => `${base}arenas/small/${id}.webp`
 
 export const AVATAR_IDS = Array.from({ length: 23 }, (_, i) => String(i + 10))
 export const avatarUrl = (id: string) => `${base}avatars/${id}.jpg`

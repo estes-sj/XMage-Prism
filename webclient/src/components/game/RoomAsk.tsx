@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { arenaUrl } from '../../lib/looks'
+import { arenaTile } from '../../lib/looks'
 import { wantsRoom } from '../../lib/tableArena'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -17,7 +17,7 @@ export function RoomAsk() {
   if (!ask || indifferent) return null
   return (
     <div className="room-ask" role="status" data-testid="room-ask">
-      <img src={arenaUrl(ask.arena)} alt="" />
+      <img src={arenaTile(ask.arena)} alt="" />
       <p>
         <b>{ask.name}</b> would like to play in the <b>{roomName(ask.arena)}</b>.
       </p>

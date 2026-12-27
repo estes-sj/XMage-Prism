@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ARENA_GROUPS, arenaUrl, isRoom } from '../../lib/looks'
+import { ARENA_GROUPS, arenaTile, isRoom } from '../../lib/looks'
 import { tableRoom, wantsRoom } from '../../lib/tableArena'
 import { useSettings } from '../../lib/useSettings'
 import { useStore } from '../../state/store'
@@ -45,7 +45,7 @@ export function ArenaPick() {
       <div className="arena-group" role="group" aria-label={group.name}>
         <div className="arena-grid">
           {group.list.map((a) => (
-            <button key={a.id} className={`arena-opt ${now === a.id ? 'on' : ''}`} aria-pressed={now === a.id} disabled={rooms && !!shared && watching} title={a.name} aria-label={a.name} onClick={() => pick(a.id)} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaUrl(a.id)})` }} data-arena={a.id}>
+            <button key={a.id} className={`arena-opt ${now === a.id ? 'on' : ''}`} aria-pressed={now === a.id} disabled={rooms && !!shared && watching} title={a.name} aria-label={a.name} onClick={() => pick(a.id)} style={a.id === 'felt' ? undefined : { backgroundImage: `url(${arenaTile(a.id)})` }} data-arena={a.id}>
               <small>{a.name}</small>
             </button>
           ))}
