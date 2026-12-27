@@ -560,82 +560,102 @@ export const FINALES: Record<string, Tune[]> = {
   manor: [
     { file: '/music/manor-fight-1.mp3', title: 'Midnight, and Every Clock Agrees', eighth: 0.1801, bars: 76, size: 6 },
     { file: '/music/manor-fight-2.mp3', title: 'The Will Is Read by Whoever Is Left', eighth: 0.1626, bars: 72, size: 8 },
+    { file: '/music/manor-fight-3.mp3', title: 'The House Has Locked Itself', eighth: 0.1767, bars: 72, size: 8 },
   ],
   foundry: [
     { file: '/music/foundry-fight-1.mp3', title: 'The Safety Valve Is Not Coming Back', eighth: 0.1577, bars: 72, size: 8 },
     { file: '/music/foundry-fight-2.mp3', title: 'Seven Pistons and a Prayer', eighth: 0.1704, bars: 76, size: 7 },
+    { file: '/music/foundry-fight-3.mp3', title: 'Past Red, Past White', eighth: 0.1815, bars: 72, size: 6 },
   ],
   grove: [
     { file: '/music/grove-fight-1.mp3', title: 'The Roots Remember an Older War', eighth: 0.1799, bars: 72, size: 6 },
     { file: '/music/grove-fight-2.mp3', title: 'Antlers at the Edge of the Firelight', eighth: 0.1723, bars: 68, size: 10 },
+    { file: '/music/grove-fight-3.mp3', title: 'The Whole Wood Leans This Way', eighth: 0.172, bars: 72, size: 7 },
   ],
   icehall: [
     { file: '/music/icehall-fight-1.mp3', title: 'The Ice Has Started Counting Backward', eighth: 0.1624, bars: 68, size: 8 },
     { file: '/music/icehall-fight-2.mp3', title: 'Two Kings Wake at Once', eighth: 0.1872, bars: 72, size: 6 },
+    { file: '/music/icehall-fight-3.mp3', title: 'Cracks Run Faster than Feet', eighth: 0.1653, bars: 72, size: 8 },
   ],
   lavahall: [
     { file: '/music/lavahall-fight-1.mp3', title: 'The Floor Is Now a Suggestion', eighth: 0.1577, bars: 72, size: 8 },
     { file: '/music/lavahall-fight-2.mp3', title: 'Breathe In, Said the Mountain', eighth: 0.1947, bars: 76, size: 6 },
+    { file: '/music/lavahall-fight-3.mp3', title: 'The Mountain Stands Up', eighth: 0.2323, bars: 60, size: 8 },
   ],
   skytemple: [
     { file: '/music/skytemple-fight-1.mp3', title: 'The Wind Takes Both Names', eighth: 0.1674, bars: 68, size: 8 },
     { file: '/music/skytemple-fight-2.mp3', title: 'A Hundred Prayer Wheels, Running', eighth: 0.175, bars: 72, size: 7 },
+    { file: '/music/skytemple-fight-3.mp3', title: 'Down the Bell Rope, Hand over Hand', eighth: 0.1828, bars: 72, size: 6 },
   ],
   library: [
     { file: '/music/library-fight-1.mp3', title: 'The Last Page Is Being Written', eighth: 0.1556, bars: 72, size: 8 },
     { file: '/music/library-fight-2.mp3', title: 'Silence, Please, Both of You', eighth: 0.1801, bars: 76, size: 6 },
+    { file: '/music/library-fight-3.mp3', title: 'Overdue by One Life', eighth: 0.1672, bars: 72, size: 8 },
   ],
   sunken: [
     { file: '/music/sunken-fight-1.mp3', title: 'The Tide Has Chosen a Side', eighth: 0.187, bars: 68, size: 6 },
     { file: '/music/sunken-fight-2.mp3', title: 'What Was Asleep Is Holding Its Breath', eighth: 0.1704, bars: 76, size: 7 },
+    { file: '/music/sunken-fight-3.mp3', title: 'The Current Pulls Both Ways', eighth: 0.1731, bars: 72, size: 7 },
   ],
   graveyard: [
     { file: '/music/graveyard-fight-1.mp3', title: 'One Open Grave, Two Volunteers', eighth: 0.1626, bars: 72, size: 8 },
     { file: '/music/graveyard-fight-2.mp3', title: 'The Fog Has Learned to March', eighth: 0.1772, bars: 68, size: 6 },
+    { file: '/music/graveyard-fight-3.mp3', title: 'Everyone You Buried, in Step', eighth: 0.2195, bars: 60, size: 9 },
   ],
   desert: [
     { file: '/music/desert-fight-1.mp3', title: 'The Sandstorm Knows the Way', eighth: 0.1556, bars: 72, size: 8 },
     { file: '/music/desert-fight-2.mp3', title: 'Seven Riders, Then Six', eighth: 0.1626, bars: 72, size: 7 },
+    { file: '/music/desert-fight-3.mp3', title: 'Drums from Both Sides of the Dune', eighth: 0.1597, bars: 72, size: 8 },
   ],
   blackspire: [
     { file: '/music/blackspire-fight-1.mp3', title: 'The Tower Leans In to Watch', eighth: 0.1655, bars: 76, size: 8 },
     { file: '/music/blackspire-fight-2.mp3', title: 'Kneel, or Be Carried', eighth: 0.1971, bars: 72, size: 6 },
+    { file: '/music/blackspire-fight-3.mp3', title: 'All the Bells Are Ringing Inward', eighth: 0.2323, bars: 60, size: 8 },
   ],
   winterhold: [
     { file: '/music/winterhold-fight-1.mp3', title: 'Shields Up, the Door Is Going', eighth: 0.1847, bars: 72, size: 6 },
     { file: '/music/winterhold-fight-2.mp3', title: 'Neither of Us Will See the Thaw', eighth: 0.1624, bars: 68, size: 8 },
+    { file: '/music/winterhold-fight-3.mp3', title: 'Axes on Shields, Slowly Then Not', eighth: 0.1887, bars: 72, size: 6 },
   ],
   tavern: [
     { file: '/music/bard-fight-1.mp3', title: 'Nobody Leaves until It Is Settled', eighth: 0.18, bars: 76, size: 6, nod: 3 },
     { file: '/music/bard-fight-2.mp3', title: 'The Whole Tavern Holds Its Beer', eighth: 0.165, bars: 72, size: 8, nod: 4 },
+    { file: '/music/bard-fight-3.mp3', title: 'Out the Window, over the Roofs', eighth: 0.165, bars: 72, size: 8, nod: 4 },
   ],
   galleon: [
     { file: '/music/galleon-fight-1.mp3', title: 'Broadside at Arm’s Length', eighth: 0.1774, bars: 72, size: 6 },
     { file: '/music/galleon-fight-2.mp3', title: 'The Kraken Would Like a Word', eighth: 0.1607, bars: 76, size: 8 },
+    { file: '/music/galleon-fight-3.mp3', title: 'Every Fist on the Deck', eighth: 0.1664, bars: 72, size: 8 },
   ],
   shrine: [
     { file: '/music/shrine-fight-1.mp3', title: 'The Moon Gate Closes at Dawn', eighth: 0.1653, bars: 72, size: 8 },
     { file: '/music/shrine-fight-2.mp3', title: 'Petals, Then Steel', eighth: 0.1823, bars: 72, size: 6 },
+    { file: '/music/shrine-fight-3.mp3', title: 'The Great Drum Has Been Uncovered', eighth: 0.1839, bars: 72, size: 6 },
   ],
   colosseum: [
     { file: '/music/colosseum-fight-1.mp3', title: 'The Crowd Has Stopped Eating', eighth: 0.1558, bars: 76, size: 8 },
     { file: '/music/colosseum-fight-2.mp3', title: 'Two Shadows on the Sand', eighth: 0.1723, bars: 68, size: 9 },
+    { file: '/music/colosseum-fight-3.mp3', title: 'Thirty Thousand Voices, One Word', eighth: 0.1645, bars: 72, size: 8 },
   ],
   sanctum: [
     { file: '/music/sanctum-fight-1.mp3', title: 'The Circle Was Drawn for One', eighth: 0.1604, bars: 72, size: 7 },
     { file: '/music/sanctum-fight-2.mp3', title: 'Both Spells Are Already in the Air', eighth: 0.187, bars: 68, size: 6 },
+    { file: '/music/sanctum-fight-3.mp3', title: 'The Seal Turns One Last Time', eighth: 0.2323, bars: 60, size: 8 },
   ],
   hoard: [
     { file: '/music/hoard-fight-1.mp3', title: 'She Has Opened the Other Eye', eighth: 0.1675, bars: 72, size: 8 },
     { file: '/music/hoard-fight-2.mp3', title: 'One Coin Left on the Scale', eighth: 0.1801, bars: 76, size: 6 },
+    { file: '/music/hoard-fight-3.mp3', title: 'Each Footstep Rings Like Coin', eighth: 0.2323, bars: 60, size: 8 },
   ],
   stardeck: [
     { file: '/music/stardeck-fight-1.mp3', title: 'The Hull Has Begun to Sing', eighth: 0.1626, bars: 72, size: 8 },
     { file: '/music/stardeck-fight-2.mp3', title: 'Both Ships Turn at the Same Moment', eighth: 0.1772, bars: 68, size: 6 },
+    { file: '/music/stardeck-fight-3.mp3', title: 'Between the Engines of the Big One', eighth: 0.1633, bars: 72, size: 8 },
   ],
   skyline: [
     { file: '/music/skyline-fight-1.mp3', title: 'Every Window Goes Dark at Once', eighth: 0.1558, bars: 76, size: 8 },
     { file: '/music/skyline-fight-2.mp3', title: 'Two Capes on the Same Ledge', eighth: 0.1653, bars: 72, size: 8 },
+    { file: '/music/skyline-fight-3.mp3', title: 'Floor by Floor, All the Way Up', eighth: 0.1643, bars: 72, size: 8 },
   ],
 }
 /** the breath between two of them, in seconds */
