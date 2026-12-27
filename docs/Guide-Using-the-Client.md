@@ -59,7 +59,7 @@ amber. In a pile, the cards you can use are raised above the rest.
 *Settings → Basics → Graphics* has two choices. **Regular** runs on any computer. **High detail** needs a good graphics card and
 adds the rooms, richer spells and commander entrances. The first-time setup tests your computer and recommends one.
 
-- With High detail a game is played in one of eighteen **rooms**, on the flat board and on the 3D table. Whoever makes the table
+- With High detail a game is played in one of twenty **rooms**, on the flat board and on the 3D table. Whoever makes the table
   picks it from the pictures in the game's settings, or leaves it at **Random**.
 - Everyone in a game sees the same room. To change it, pick another one in *Settings → Look → Behind the table*: the other
   players are asked, and the room changes for everyone once they all agree. Against the computer it changes at once.
