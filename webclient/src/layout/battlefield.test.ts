@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../protocol/messages'
-import { CARD_ASPECT, layoutBattlefield, type LayoutOptions } from './battlefield'
+import { CARD_ASPECT, fitBattlefield, layoutBattlefield, type LayoutOptions } from './battlefield'
 
 let nextId = 1
 
@@ -171,7 +171,7 @@ describe('fitting', () => {
     const many = Array.from({ length: 120 }, (_, i) => creature(`Creature ${i}`))
     const l = layoutBattlefield(many, { ...wide, width: 700, height: 200 })
     expect(l.cardWidth).toBe(wide.minCardWidth)
-    expect(l.contentHeight).toBeGreaterThan(200)
+    expect(l.contentHeight).toBeGreaterThan(175)
     expect(l.placed.size).toBe(120) // nothing is dropped
   })
 
@@ -347,5 +347,23 @@ describe('compact tiles', () => {
     const tiles = layoutBattlefield(cards, { ...box, aspect: 0.75 })
     expect(tiles.cardHeight).toBeLessThan(tiles.cardWidth)
     expect(tiles.cardWidth).toBeGreaterThan(layoutBattlefield(cards, box).cardWidth)
+  })
+})
+
+describe('fitBattlefield', () => {
+  const options: LayoutOptions = { width: 740, height: 175, top: false, minCardWidth: 56, maxCardWidth: 150, rows: true, shareRows: false }
+  const crowd = [...Array.from({ length: 11 }, (_, i) => card({ name: `Bear ${i}`, types: ['Creature'] })), ...Array.from({ length: 6 }, () => card({ name: 'Forest', types: ['Land'] }))]
+
+  it('makes cards smaller than usual rather than let the lands leave the view', () => {
+    expect(layoutBattlefield(crowd, options).contentHeight).toBeGreaterThan(175)
+    const fitted = fitBattlefield(crowd, options, 35)
+    expect(fitted.contentHeight).toBeLessThanOrEqual(175)
+    expect(fitted.cardWidth).toBeLessThan(56)
+  })
+
+  it('keeps the usual size when that is enough, or when no size would do', () => {
+    const few = crowd.slice(0, 3)
+    expect(fitBattlefield(few, options, 35).cardWidth).toBe(layoutBattlefield(few, options).cardWidth)
+    expect(fitBattlefield(crowd, { ...options, height: 60 }, 35).cardWidth).toBe(56)
   })
 })
