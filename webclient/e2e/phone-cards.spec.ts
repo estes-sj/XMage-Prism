@@ -78,7 +78,8 @@ test('counters, power and toughness, and the number of a pile keep clear of each
   expect(over).toEqual([])
 })
 
-test('a held card stays open, its text scrolls, and a tap puts it away without using the card', async ({ page }) => {
+test('a held card stays open, its text scrolls, and a tap puts it away without using the card', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'fingers that slide are sent through Chromium')
   await board(page, [{ name: 'Rionya, Fire Dancer', pt: [9, 10], counters: [['+1/+1', 6]], rules: LONG }])
   const box = (await page.locator('.battlefield.mine [data-name^="Rionya"]').boundingBox())!
   const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }

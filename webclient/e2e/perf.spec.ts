@@ -67,7 +67,8 @@ async function frames(page: Page, ms = 3000) {
 test.describe('big boards', () => {
   test.skip(!cheatsEnabled, 'needs the test-mode dev stack, set CHEATS=1')
 
-  test('a board of 300 tokens: frame rate, click response, flat and in 3D', async ({ page }) => {
+  test('a board of 300 tokens: frame rate, click response, flat and in 3D', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'headless Firefox cannot draw 3D')
     await page.addInitScript(() => localStorage.setItem('xmage.force3d', '1'))
     await seed(page, 'big-board')
     await expect.poll(async () => ((await gameState(page)).players as { battlefield: unknown[] }[]).reduce((n, p) => n + p.battlefield.length, 0), { timeout: 60_000 }).toBeGreaterThan(250)

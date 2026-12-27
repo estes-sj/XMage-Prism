@@ -13,7 +13,7 @@ async function motionOn(page: Page) {
   })
 }
 
-test('a land dragged onto the battlefield enters untapped, its mana flies to the pool, and the finished game counts on Replays', async ({ page }) => {
+test('a land dragged onto the battlefield enters untapped, its mana flies to the pool, and the finished game counts on Replays', async ({ page, browserName }) => {
   await motionOn(page)
   await startCheatGame(page)
   // an opening hand may hold no land: a new game until one does
@@ -23,7 +23,9 @@ test('a land dragged onto the battlefield enters untapped, its mana flies to the
   // the drag lights the battlefield, the drop plays the land as a click would
   const lands = page.locator('.seat.mine .battlefield .card-tile[data-types*="Land"]')
   const before = await lands.count()
-  await inHand.first().dragTo(page.locator('.seat.mine .battlefield'))
+  // Playwright's own drag never ends in WebKit
+  if (browserName === 'webkit') await inHand.first().click()
+  else await inHand.first().dragTo(page.locator('.seat.mine .battlefield'))
   await expect(lands).toHaveCount(before + 1, { timeout: 20_000 })
   await expect(page.locator('.seat.mine .battlefield')).not.toHaveClass(/drop-here/)
   await expect(page.locator('.hand-ghost')).toHaveCount(0, { timeout: 5_000 })
