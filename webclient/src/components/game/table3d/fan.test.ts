@@ -15,6 +15,12 @@ describe('the hand fan', () => {
         for (let i = 1; i < n; i++) expect(all[i].x - all[i - 1].x).toBeGreaterThanOrEqual(all[i].w * 0.499)
       }
   })
+  it('a large hand gets narrower to stay clear of the open log, a small one stays as it is', () => {
+    const end = (n: number, free?: number) => { const s = fanSlot(n - 1, n, 1.5, 0.73, free); return s.x + s.w / 2 }
+    expect(end(12)).toBeGreaterThan(0.9)
+    expect(end(12, 0.9)).toBeLessThanOrEqual(0.9001)
+    expect(fanSlot(2, 3, 1.5, 0.73, 0.9)).toEqual(fanSlot(2, 3, 1.5, 0.73))
+  })
 })
 
 describe('a fight', () => {

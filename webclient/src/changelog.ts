@@ -102,6 +102,8 @@ export const CHANGES: Version[] = [
       fix('On a small screen with many tokens the cards of the flat board grow smaller, instead of pushing your lands out of view'),
       fix('On a busy server, a puzzle no longer counts as failed the moment its board is set'),
       fix('Attackers you click quickly one after another all attack, also on a slow connection'),
+      fix('Signing in on another XMage server that runs a different XMage version now says so, with both versions'),
+      fix('At the 3D table the open log lies over the corner, and the table keeps its size'),
     ],
   },
   {
