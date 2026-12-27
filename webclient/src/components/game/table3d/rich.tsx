@@ -164,7 +164,7 @@ const LIGHT = `#if PASS == 0
   vec3 mat_ = texture(M3, u).rgb;
 #if PASS == 0
   // the bake holds a whole room in one picture: what it blurs of the floor comes from a picture of its own, turned as Blender lays it
-  if (grain.x > 0.) { vec2 q = vec2(1. + was.z * grain.x, was.x * grain.x); vec3 fine = texture(D3, q).rgb, dull = textureLod(D3, q, grain.y).rgb; float on = step(abs(was.y), .012) * step(.8, texture(N3, u).y); c *= mix(vec3(1), pow(fine / max(dull, .02), vec3(2.2)), on); }
+  if (grain.x > 0.) { vec2 q = vec2(1. + was.z * grain.x, was.x * grain.x); vec3 fine = texture(D3, q).rgb, dull = textureLod(D3, q, grain.y).rgb; float on = step(abs(was.y), .012) * step(.8, texture(N3, u).y); /* only how bright, not which color: in dark wood one color channel is near nothing, and its ratio would speckle the floor green or blue */ const vec3 eyes = vec3(.3, .59, .11); c *= mix(1., clamp(pow(dot(fine, eyes) / max(dot(dull, eyes), .02), 2.2), .35, 2.2), on); }
 #endif
 #if PASS == 1
   if (at.y < .03) discard;
