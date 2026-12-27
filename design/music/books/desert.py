@@ -464,3 +464,29 @@ piece('desert-26', 'The Dune That Sings at Dusk', 'the sand lets go of the day a
   B : ~women+~men-1+~violins / k2 bas low gu / pad=low+choir dyn=1.15>1.3 fill=f
   A : lead+fiddle / k2 bas low gu / pad=low dyn=1.2>1.3 fill=f rit=.4
   z : - / far / drone=ground:a1 wind pad=hum dyn=.5>.3 tempo=.8''', end='war: ground:a1 lead:a4 maids:a4,e5 men:a3,e4', roll=.05)
+
+piece('desert-27', 'Forty Camels Ahead of the Storm', 'the sky behind is the wrong color; nobody says run, but the drums have started to',
+  film=True, speed=.18, size=7, beat=7, key='D hijaz', hall=(2.2, .8), orn=.3, sway=.02, slow=1.6, air=2.,
+  A='d4:3 eb4:2 f#4:2 | g4:3 f#4:2 eb4:2 | f#4:3 g4:2 a4:2 | a4:5 bb4 a4 | c5:3 bb4:2 a4:2 | g4:3 a4:2 f#4:2 | eb4:3 f#4:2 eb4:2 | d4:7',
+  B='a4:7 | bb4:5 a4:2 | g4:7 | f#4:5 g4:2 | a4:7 | c5:5 bb4:2 | a4:4 g4:3 | a4:7',
+  C='d4 d4 -:1 d4 eb4 f#4:2 | g4 g4 -:1 f#4 eb4 d4:2 | d4 d4 -:1 f#4 g4 a4:2 | bb4 a4 g4 f#4 eb4 d4:2',
+  i='D5 D5 Eb D5', a='D Gm D D Cm Gm Eb D', b='D Gm Cm D D Cm D/Gm D', c='D Gm D Gm/D', z='D Eb D5 D5',
+  bas='arp bspic 28-43 r1 | 0:0 3:0 5:1 | 0:0 3:0 5:0 6:1', gu='arp gut 52-72 r2 | 0:0 1:1 2:2 3:1 5:3 6:2 | 0:0 2:2 3:1 4:3 5:2 6:1', low='arp cspic 45-62 r1 | 0:0 1:0 2:1 3:0 4:1 5:2 6:1',
+  hoof='kit frame 0:.6 ; tap 3:.4 5:.35 | frame 0:.6 5:.3 ; tap 3:.4 6:.3', k='kit frame 0:1 3:.6 5:.5 ; rim 2:.45 4:.4 6:.5 ; tamb 3:.25 5:.25 | frame 0:1 3:.6 ; rim 1:.3 2:.45 5:.5 6:.4 ; tamb 3:.25 5:.25',
+  k2='kit war 0:1 3:.7 5:.6 ; frame 0:.5 4:.4 ; rim 1:.4 2:.55 4:.4 6:.6 ; clap 3:.45 5:.4 | war 0:1 3:.7 5:.8 ; sub 0:.5 ; rim 1:.4 2:.55 4:.5 6:.6 ; clap 3:.45 5:.4 ; tamb 1:.3 6:.35',
+  f='kit war 0:1 3:.8 5:1 ; frame 0:.6 1:.5 2:.6 3:.7 4:.7 5:.8 6:.9 ; rim 1:.5 2:.6 4:.7 6:.9',
+  form='''
+  i : - / hoof / drone=ground:d2 wind dyn=.45>.6
+  A : lead / hoof / drone=ground:d2 wind dyn=.7>.8
+  A : lead+~cello-1 / k bas / dyn=.85>.95 fill=f
+  C : chant-1 / k2 bas / dyn=.95
+  C : chant-1+lute-1 / k2 bas gu / dyn=1>1.1 fill=f
+  B : ~women+~viola / k2 bas low / pad=low dyn=1>1.15 fill=f rit=.3 hold=3
+  A : ~low_rec / gu hoof / drone=ground:d2 tempo=.85 dyn=.55>.65
+  B : tenor / gu / drone=ground:d2 wind tempo=.75 dyn=.5>.65
+  i : - / k low / drone=ground:d2 dyn=.6>1 fill=f swell=scrape
+  A : ~violins+lead / k2 bas low gu / pad=low dyn=1.05>1.15 fill=f
+  B : ~women+~violins / k2 bas low / pad=low dyn=1.1>1.2 fill=f
+  C : chant-1+shout / k2 bas low / dyn=1.15>1.2 fill=f
+  A : ~violins+~men-1 / k2 bas low gu / pad=low with=B@~women dyn=1.2>1.35 fill=f rit=.35
+  z : - / hoof / drone=ground:d2 wind dyn=.55>.3 tempo=.85''', end='war: sub: ground:d2 lead:d4 men:d3,a3 women:a4,d5', roll=.03)

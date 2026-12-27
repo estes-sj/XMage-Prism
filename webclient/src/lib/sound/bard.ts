@@ -67,7 +67,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/graveyard-25.mp3', title: 'Epitaph: He Was Usually Early', eighth: 0.262, bars: 78, size: 6 },
   ],
   lavahall: [
-    { file: '/music/lavahall-1.mp3', title: 'Where the Mountain Works', eighth: 0.275, bars: 80, size: 8 },
+    { file: '/music/lavahall-27.mp3', title: 'Nine Hundred Steps, All of Them Down', eighth: 0.2482, bars: 74, size: 8 },
     { file: '/music/lavahall-26.mp3', title: 'What the Mountain Counts In', eighth: 0.2719, bars: 82, size: 6 },
     { file: '/music/lavahall-3.mp3', title: 'Sparks Go Up', eighth: 0.28, bars: 79, size: 6 },
     { file: '/music/lavahall-4.mp3', title: 'The Salamander’s Wedding', eighth: 0.168, bars: 98, size: 8 },
@@ -148,7 +148,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/manor-25.mp3', title: 'The Clockmaker Has Been Dead for Years; It Runs', eighth: 0.19, bars: 78, size: 10 },
   ],
   foundry: [
-    { file: '/music/foundry-1.mp3', title: 'Five Teeth on the Wheel', eighth: 0.265, bars: 62, size: 10 },
+    { file: '/music/foundry-27.mp3', title: 'Haul, Said the Chain', eighth: 0.1497, bars: 70, size: 12 },
     { file: '/music/foundry-26.mp3', title: 'Night Shift at the Great Hammer', eighth: 0.181, bars: 66, size: 10 },
     { file: '/music/foundry-3.mp3', title: 'The Bellows Breathe', eighth: 0.315, bars: 66, size: 8 },
     { file: '/music/foundry-4.mp3', title: 'The Machine Learns to Dance', eighth: 0.205, bars: 80, size: 8 },
@@ -230,7 +230,7 @@ export const SONGS: Record<string, Tune[]> = {
   ],
   skytemple: [
     { file: '/music/skytemple-26.mp3', title: 'The Choir the Wind Keeps', eighth: 0.261, bars: 82, size: 6 },
-    { file: '/music/skytemple-2.mp3', title: 'What the Cloud Keeps', eighth: 0.44, bars: 54, size: 6 },
+    { file: '/music/skytemple-27.mp3', title: 'Racing the Cranes to the Last Pillar', eighth: 0.1886, bars: 78, size: 8 },
     { file: '/music/skytemple-3.mp3', title: 'Bells for the Lower World', eighth: 0.33, bars: 62, size: 8 },
     { file: '/music/skytemple-4.mp3', title: 'Kites for the Dead', eighth: 0.215, bars: 86, size: 9 },
     { file: '/music/skytemple-6.mp3', title: 'Swifts', eighth: 0.15, bars: 102, size: 8 },
@@ -310,7 +310,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/sunken-25.mp3', title: 'The Bell of the Drowned Village', eighth: 0.41, bars: 62, size: 8 },
   ],
   desert: [
-    { file: '/music/desert-1.mp3', title: 'The Well at Noon', eighth: 0.25, bars: 94, size: 7 },
+    { file: '/music/desert-27.mp3', title: 'Forty Camels Ahead of the Storm', eighth: 0.1917, bars: 90, size: 7 },
     { file: '/music/desert-2.mp3', title: 'Footprints, Then None', eighth: 0.4, bars: 46, size: 8 },
     { file: '/music/desert-26.mp3', title: 'The Dune That Sings at Dusk', eighth: 0.1957, bars: 86, size: 8 },
     { file: '/music/desert-4.mp3', title: 'The Salt Merchant Dances', eighth: 0.172, bars: 86, size: 9 },
@@ -393,7 +393,7 @@ export const SONGS: Record<string, Tune[]> = {
   sanctum: [
     { file: '/music/sanctum-1.mp3', title: 'The Orrery', eighth: 0.33, bars: 74, size: 6 },
     { file: '/music/sanctum-26.mp3', title: 'A Candle for Every Name', eighth: 0.238, bars: 78, size: 8 },
-    { file: '/music/sanctum-3.mp3', title: 'Seven Drawers, One Key', eighth: 0.225, bars: 43, size: 14 },
+    { file: '/music/sanctum-27.mp3', title: 'The Orrery Runs Ahead of the Sky', eighth: 0.2403, bars: 82, size: 6 },
     { file: '/music/sanctum-4.mp3', title: 'The Homunculus Learns Scales', eighth: 0.2, bars: 98, size: 8 },
     { file: '/music/sanctum-5.mp3', title: 'A Map of Places That Moved', eighth: 0.33, bars: 58, size: 10 },
     { file: '/music/sanctum-6.mp3', title: 'The Wrong Potion Is Also Interesting', eighth: 0.165, bars: 110, size: 7 },
@@ -495,7 +495,7 @@ export const SONGS: Record<string, Tune[]> = {
     { file: '/music/shrine-21.mp3', title: 'Willow, Combing Her Hair', eighth: 0.35, bars: 62, size: 8 },
     { file: '/music/shrine-22.mp3', title: 'The Spirit of the Broom Cupboard', eighth: 0.186, bars: 94, size: 7 },
     { file: '/music/shrine-23.mp3', title: 'Bamboo in a Good Mood', eighth: 0.21, bars: 102, size: 6 },
-    { file: '/music/shrine-24.mp3', title: 'An Umbrella for the Stone Dog', eighth: 0.27, bars: 70, size: 8 },
+    { file: '/music/shrine-27.mp3', title: 'Rain and Sun: a Fox Wedding Goes By', eighth: 0.2157, bars: 82, size: 8 },
     { file: '/music/shrine-25.mp3', title: 'The Last Paper Boat', eighth: 0.4, bars: 62, size: 6 },
   ],
 }
