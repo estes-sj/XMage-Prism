@@ -1,3 +1,4 @@
+import { useSettings } from '../../../lib/useSettings'
 import { create } from 'zustand'
 import type { PerspectiveCamera } from 'three'
 import { Vector3 } from 'three'
@@ -25,7 +26,11 @@ export const useCamera = create<CameraStore>((set) => ({
   slow: false,
   setView: (view) => set((s) => ({ view, nonce: s.nonce + 1, slow: false })),
   // leaving free orbit goes back to the seated view
-  toggleOrbit: () => set((s) => (s.orbit ? { orbit: false, view: { kind: 'seat' }, nonce: s.nonce + 1, slow: false } : { orbit: true })),
+  toggleOrbit: () => {
+    // free orbit is there to drag the camera
+    if (!useCamera.getState().orbit) useSettings.getState().setUi({ cameraLock: false })
+    set((s) => (s.orbit ? { orbit: false, view: { kind: 'seat' }, nonce: s.nonce + 1, slow: false } : { orbit: true }))
+  },
 }))
 
 /**

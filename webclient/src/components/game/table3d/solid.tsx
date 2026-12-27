@@ -2,6 +2,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Line3, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor, RawShaderMaterial, type Texture, TextureLoader, Vector2, Vector3 } from 'three'
 import { roofless } from './sky'
+import { Plumes } from './plumes'
+import { Flyers } from './flyers'
 import { arenaUrl } from '../../../lib/looks'
 import { useOpening, whenSmooth } from '../opening'
 import { playingNow } from '../../../lib/sound/bard'
@@ -14,7 +16,7 @@ import { stirNow } from '../arena/stir'
 import { CUT, useRichRoom } from './rich'
 
 type P3 = [number, number, number]
-type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
+export type SolidMark = Omit<Mark, 'at'> & { at: P3[] }
 type Head = { verts: number; tris: number; lo: P3; size: P3; /** where the room ends toward your seat */ front: number; marks: SolidMark[]; /** [x, y, z, r, g, b, whether it flickers], in Blender's axes; only with the surfaces of rich.tsx */ lamps?: number[][] }
 export type SolidData = { head: Head; mesh: BufferGeometry; steady: Texture; moving: Texture }
 
@@ -187,7 +189,7 @@ async function fetchRoom(arena: string): Promise<SolidData | null> {
   mesh.setAttribute('position', new BufferAttribute(read.place, 3, true))
   mesh.setAttribute('uv', new BufferAttribute(read.uv, 2, true))
   mesh.setAttribute('piece', new BufferAttribute(piecesOf(read.place, read.index, read.head), 4, true))
-  swayOf(read.head.marks, read.place, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
+  swayOf(read.head.marks, read.place, read.index, read.head.lo, read.head.size)?.forEach((a, i) => mesh.setAttribute(['swayA', 'swayB'][i], new BufferAttribute(a, 4)))
   turnsOf(read.head.marks, read.place, read.index, read.head)?.forEach((a, i) => mesh.setAttribute(['turnA', 'turnB'][i], new BufferAttribute(a, 4)))
   const limbs = limbsOf(read.head.marks, read.place, read.index, read.head)
   if (limbs) mesh.setAttribute('limb', new BufferAttribute(limbs, 1))
@@ -218,7 +220,7 @@ export function useSolid(arena: string): SolidData | null {
 }
 
 /** what stands up and turns to the camera; everything else lies or hangs where the room has it */
-const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'spout', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag'])
+const STANDS = new Set<Mark['kind']>(['flame', 'fire', 'bubbles', 'jelly', 'ghost', 'arc', 'smoke', 'hand', 'steam', 'stag', 'rumble'])
 /** from this height a flame burns in a bowl, not on a candle */
 const BOWL = 0.5
 
@@ -227,7 +229,7 @@ const mid = (a: P3, b: P3): P3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] +
 const len = (a: P3) => Math.hypot(...a)
 
 /** How each point of a room sways, worked out once: which way and how far, its place in the wave and its pace. What hangs or stands moves more, the farther from where it is held. */
-export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, size: P3): [Float32Array, Float32Array] | null {
+export function swayOf(marks: SolidMark[], place: ArrayLike<number>, index: ArrayLike<number>, lo: P3, size: P3): [Float32Array, Float32Array] | null {
   const all = marks.filter((m) => m.kind === 'sway').map((m) => {
     const [a, b, c, d] = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const foot = mid(a, b)
@@ -250,17 +252,35 @@ export function swayOf(marks: SolidMark[], place: ArrayLike<number>, lo: P3, siz
   const [A, B] = [new Float32Array(n * 4), new Float32Array(n * 4)]
   const dot = (p: P3, q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]
   const ease = (from: number, to: number, x: number) => ((u) => u * u * (3 - 2 * u))(Math.max(0, Math.min(1, (x - from) / (to - from))))
+  const spot = (i: number) => [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
+  /** how far along a tentacle a point is, or -1 off it */
+  const alongOf = ({ bones, thick }: (typeof curls)[number]) => {
+    let [best, along] = [thick * 1.25, -1]
+    bones.forEach((b, j) => {
+      const f = b.closestPointToPointParameter(here, true)
+      const d = b.at(f, near).distanceTo(here)
+      if (d < best) [best, along] = [d, (j + f) / bones.length]
+    })
+    return along
+  }
+  // whole things only: a plank it lies on reaches farther than it, and stays where it is
+  const root = curls.length ? joined(place, index) : null
+  const stays = curls.map((c) => {
+    const off = new Set<number>()
+    for (let i = 0; root && i < n; i++) {
+      here.set(...spot(i))
+      if (alongOf(c) < 0) off.add(root(i))
+    }
+    return off
+  })
   for (let i = 0; i < n; i++) {
-    const p = [0, 1, 2].map((k) => lo[k] + (place[i * 3 + k] / 65535) * size[k]) as P3
+    const p = spot(i)
     here.set(...p)
     let taken = false
-    for (const { bones, thick, pace } of curls) {
-      let [best, along] = [thick * 1.25, -1]
-      bones.forEach((b, j) => {
-        const f = b.closestPointToPointParameter(here, true)
-        const d = b.at(f, near).distanceTo(here)
-        if (d < best) [best, along] = [d, (j + f) / bones.length]
-      })
+    for (const [k, c] of curls.entries()) {
+      if (stays[k].has(root!(i))) continue
+      const along = alongOf(c)
+      const { pace } = c
       // where it comes over the rail it holds on; ship's parts near its root stay put with it
       const w = ease(0.22, 1, along)
       if (along < 0 || !w) continue
@@ -336,7 +356,7 @@ export function markQuads(marks: SolidMark[], which: (kind: string) => boolean =
     }
   }
   marks.forEach((m, i) => {
-    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || !m.at.length || !which(m.kind)) return
+    if (m.kind === 'sway' || m.kind === 'crowd' || m.kind === 'bard' || m.kind === 'dragon' || m.kind === 'swing' || m.kind === 'nap' || m.kind === 'turn' || m.kind === 'curl' || m.kind === 'bats' || m.kind === 'books' || m.kind === 'spout' || !m.at.length || !which(m.kind)) return
     // the room's own axes are Blender's: z is up there
     const at = m.at.map(([x, y, z]) => [x, z, -y] as P3)
     const [a, b, c, d] = at
@@ -431,8 +451,10 @@ void main() { w = q; s = a; col = c; vec4 p = modelMatrix * vec4(position, 1.);
   // no flame without its candle, see CLEAR_VIEW; by its middle, or a sheet with one corner near would be drawn askew
   if (-(viewMatrix * modelMatrix * vec4(middle, 1.)).z < reach * .53) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // upright from the side, and leaning back a little toward a camera above it
+  float tall = s.x == ${KINDS.indexOf('fire')}. || s.x == ${KINDS.indexOf('flame')}. ? 1. - .3 * smoothstep(.5, .95, normalize(cameraPosition - p.xyz).y) : 1.; // from above a fire is low and round
   vec3 to = normalize(cameraPosition - p.xyz), side = normalize(cross(vec3(0, 1, 0), to + vec3(0, 0, 1e-4))), up = normalize(mix(vec3(0, 1, 0), cross(to, side), .55)) * sign(modelMatrix[1][1]); // upside down in a mirror
-  p.xyz += (side * off.x + up * off.y) * unit; gl_Position = projectionMatrix * viewMatrix * p; gl_Position.z -= .0006 * gl_Position.w; }`
+  p.xyz += (side * off.x + up * off.y * tall + to * (1. - tall) * 2.4) * unit; // and it stands clear of its bowl's edge
+  gl_Position = projectionMatrix * viewMatrix * p; if (s.x != ${KINDS.indexOf('under')}.) gl_Position.z -= .0006 * gl_Position.w; }`
 
 const target = new Vector3()
 /** Edges that thin out: drawn on some samples of a pixel only. The canvas behind them stays opaque. */
@@ -498,6 +520,8 @@ export function SolidRoom({ room, arena, position, scale, table }: { room: Solid
           <mesh geometry={made.quads} material={made.marks} frustumCulled={false} renderOrder={1} raycast={() => null} />
         </group>
       ))}
+      {(['bats', 'books'] as const).map((kind) => head.marks.some((m) => m.kind === kind) && <Flyers key={kind} kind={kind} uniforms={made.uniforms} />)}
+      {head.marks.some((m) => m.kind === 'spout') && <Plumes marks={head.marks} uniforms={made.uniforms} />}
       {rich && (rich.on.bloom || rich.on.shafts) && <mesh geometry={rich.sheet} material={rich.over} frustumCulled={false} renderOrder={-1} raycast={() => null} />}
     </group>
   )

@@ -35,6 +35,8 @@ export const ROOM_SOUND: Record<string, Partial<Record<Layer, number>>> = {
   galleon: { water: 0.6, wind: 0.4 },
   shrine: { water: 0.35, wind: 0.25 },
   colosseum: { wind: 0.3 },
+  stardeck: { deep: 0.6 },
+  skyline: { wind: 0.45, water: 0.2 },
 }
 /** full volume of the slider: barely there, as a room is background */
 const LOUDEST = 0.22

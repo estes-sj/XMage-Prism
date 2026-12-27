@@ -65,6 +65,8 @@ export const LOOKS: Record<string, Look> = {
   galleon: outdoors([-14, 17, -16], [0.9, 1.25, 1.85], [0.035, 0.055, 0.09], [0.01, 0.016, 0.033], [0.9, 0.97, 1.12], WARM),
   skytemple: outdoors([4.2, 9, -24], [1.5, 0.95, 0.5], [0.06, 0.045, 0.065], [0.09, 0.06, 0.08], [0.96, 0.95, 1.08], [1.06, 1.0, 0.92]),
   colosseum: outdoors([-20, 13, -6], [2.7, 1.6, 0.75], [0.12, 0.08, 0.05], [0.16, 0.12, 0.12], [0.97, 0.95, 1.06], [1.05, 1.0, 0.93]),
+  stardeck: outdoors([-14, 13, -24], [0.5, 0.68, 0.85], [0.02, 0.05, 0.06], [0.004, 0.008, 0.016], [0.92, 1.0, 1.08], WARM),
+  skyline: outdoors([-10, 18, -20], [0.4, 0.5, 0.8], [0.06, 0.035, 0.07], [0.035, 0.018, 0.035], [0.94, 0.95, 1.1], [1.05, 1.0, 0.97]),
   desert: outdoors([-9, 7.5, -7], [2.5, 1.5, 0.75], [0.13, 0.085, 0.055], [0.12, 0.09, 0.11], [0.97, 0.94, 1.08], [1.05, 1.0, 0.92]),
   blackspire: outdoors([3, 14, -20], [1.3, 0.42, 0.18], [0.035, 0.015, 0.011], [0.02, 0.007, 0.005], [0.96, 0.94, 1.06], [1.06, 0.98, 0.92]),
   sanctum: outdoors([-9, 12, -14], [0.22, 0.21, 0.34], [0.02, 0.015, 0.045], [0.008, 0.005, 0.02], [0.94, 0.95, 1.1], [1.03, 1.0, 1.0]),
@@ -215,7 +217,7 @@ const raw = (uniforms: Uniforms, vertexShader: string, fragmentShader: string, m
 const picture = (more = {}) => new WebGLRenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, ...more })
 
 /** what gives light by itself, and so glows and shows in a polished floor */
-const BRIGHT = new Set(['fire', 'flame', 'arc', 'lava', 'spout', 'crystal', 'pulse', 'flash', 'jelly'])
+const BRIGHT = new Set(['fire', 'flame', 'arc', 'lava', 'crystal', 'pulse', 'flash', 'jelly'])
 
 function build(room: SolidData, look: Look, [N, M]: Texture[], shared: Uniforms, marks: RawShaderMaterial) {
   const { head, mesh } = room

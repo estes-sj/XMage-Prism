@@ -239,7 +239,7 @@ export function FxOverlay({ flat }: { flat: boolean }) {
       const from = other
       other = null
       const now = performance.now()
-      if (!motionOn() || document.hidden || now - last < 1500) return
+      if (!useSettings.getState().ui.priorityLight || !motionOn() || document.hidden || now - last < 1500) return
       last = now
       const bar = () => {
         const r = document.querySelector('[data-prompt]')?.getBoundingClientRect()
@@ -1062,7 +1062,7 @@ function cardBox(el: Element): Box {
 }
 
 function centre(): Box {
-  const w = Math.min(250, window.innerWidth * 0.28, ((window.innerHeight * 0.5) * 5) / 7)
+  const w = Math.min(380, window.innerWidth * 0.36, ((window.innerHeight * 0.62) * 5) / 7)
   return { cx: window.innerWidth / 2, cy: window.innerHeight * 0.42, w, h: (w * 7) / 5, rot: 0 }
 }
 

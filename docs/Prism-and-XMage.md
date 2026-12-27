@@ -17,7 +17,7 @@ These parts come from XMage, by the magefree community, under the MIT license:
 - The computer players Mad and Monte Carlo.
 - Tables, matches and accounts.
 - The deck formats and the legality checks.
-- The original sounds, avatars and backgrounds. The eighteen rooms are Prism's own, with models and textures from
+- The original sounds, avatars and backgrounds. The twenty rooms are Prism's own, with models and textures from
   [Poly Haven](https://polyhaven.com) (CC0).
   The music of the bard and the rooms is Prism's own too, played on recordings from the
   [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and

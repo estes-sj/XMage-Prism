@@ -110,4 +110,54 @@ lamp((3, 24, 9), 4.2, SUN, 'steady', 0.03, 'SUN', to=(-1.2, 0, 0))
 lamp((0, -3, 9), 170, (0.75, 0.72, 1), 'steady', 8, 'AREA', to=(0, 0, 0))
 mark('shaft', (-6.5, 2, 0), (6.5, 2, 0), (5.5, 7, 6), (-5.5, 7, 6), color=[0.26, 0.14, 0.07])
 mark('ship', (-6.8, 12, -2.4), (6.8, 12, -2.4), (6.8, 12, 2.4), (-6.8, 12, 2.4), color=[1.0, 0.55, 0.4])
+# ---- the walks at both sides, seen from above: beds of flowers, small pools, inlaid paving, cushions and a harp
+q = random.Random(8)
+soil, sea = plain((0.07, 0.045, 0.03), 0.95), plain((0.015, 0.06, 0.1), 0.03, glow=(0.03, 0.08, 0.14), k=0.5)
+box((0, -0.8, -0.62), (26, 14, 0.6), floor, bevel=0.08)
+def bed(x, y, w, d, colors):
+    box((x, y, -0.02), (w, d, 0.34), white, bevel=0.05); box((x, y, 0.3), (w - 0.24, d - 0.24, 0.05), soil, bevel=0.02)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ball((x + sx * w / 2, y + sy * d / 2, 0.36), 0.11, gold)
+    for i in range(int(w * d * 34)):
+        px, py, h = x + q.uniform(-0.5, 0.5) * (w - 0.45), y + q.uniform(-0.5, 0.5) * (d - 0.45), q.uniform(0.12, 0.42)
+        pipe([(px, py, 0.33), (px + 0.03, py, 0.35 + h)], 0.012, stem); leaf((px, py, 0.36), 0.24, green, q); leaf((px, py, 0.38), 0.2, green, q)
+        c = plain(q.choice(colors), 0.6)
+        for _ in range(5):
+            leaf((px + 0.03, py, 0.36 + h), 0.15, c, q)
+ROSE, BLUE = ((0.75, 0.16, 0.26), (0.9, 0.5, 0.55), (0.85, 0.75, 0.6)), ((0.2, 0.22, 0.75), (0.5, 0.42, 0.85), (0.85, 0.8, 0.9))
+bed(-10.2, -4.1, 1.3, 2.5, ROSE); bed(10.2, -4.1, 1.3, 2.5, BLUE); bed(-10.3, 3.7, 1.2, 2.2, BLUE); bed(10.3, 3.7, 1.2, 2.2, ROSE)
+for k in (-1, 1):  # a long pool with lilies, a spout at its head
+    x, y = k * 10.4, -0.4
+    box((x, y, -0.02), (1.5, 3.3, 0.26), white, bevel=0.05); box((x, y, 0.2), (1.24, 3.04, 0.06), sea, bevel=0.0); mark('water', (x - 0.6, y - 1.5, 0.28), (x + 0.6, y - 1.5, 0.28), (x + 0.6, y + 1.5, 0.28), (x - 0.6, y + 1.5, 0.28), color=[0.6, 0.42, 0.32])
+    pipe([(x - 0.7, y - 1.6, 0.25), (x + 0.7, y - 1.6, 0.25), (x + 0.7, y + 1.6, 0.25), (x - 0.7, y + 1.6, 0.25), (x - 0.7, y - 1.6, 0.25)], 0.03, gold)
+    for _ in range(9):
+        px, py, w = x + q.uniform(-0.42, 0.42), y + q.uniform(-1.3, 1.3), q.uniform(0.1, 0.19); tube((px, py, 0.285), w, 0.012, green, n=18)
+        if w > 0.14:
+            [leaf((px, py, 0.3), 0.13, plain((0.95, 0.72, 0.78), 0.5), q) for _ in range(8)]
+    border_x = k * 6.95
+    for i in range(13):  # inlaid: a line of suns between gold bands
+        y = -6.6 + i * 0.95; tube((border_x, y, 0.0), 0.2, 0.012, blue, n=24); ring((border_x, y, 0.008), 0.21, 0.018, gold); ball((border_x, y, 0.0), 0.05, gold, 0.4)
+        [pipe([(border_x + 0.08 * math.cos(a), y + 0.08 * math.sin(a), 0.014), (border_x + 0.17 * math.cos(a), y + 0.17 * math.sin(a), 0.014)], 0.012, gold) for a in [j * math.pi / 4 for j in range(8)]]
+    for d in (-0.36, 0.36):
+        pipe([(border_x + d, -7, 0.005), (border_x + d, 5, 0.005)], 0.024, gold)
+# cushions, a low table with fruit on the left; a harp and scrolls on the right
+rug = tex('quatrefoil_jacquard_fabric', 0.5, (0.12, 0.16, 0.42), rough=1); box((-7.95, -2.15, 0.0), (1.25, 2.1, 0.025), rug, bevel=0.01)
+for i, (x, y, c) in enumerate(((-8.1, -1.35, (0.5, 0.12, 0.18)), (-7.7, -2.9, (0.75, 0.5, 0.2)), (-8.25, -2.75, (0.14, 0.2, 0.5)))):
+    box((x, y, 0.02), (0.55, 0.55, 0.2), tex('quatrefoil_jacquard_fabric', 1.2, c, rough=1), turn=i * 0.6, bevel=0.09)
+tube((-7.95, -2.1, 0.02), 0.3, 0.3, white, n=28, bevel=0.03); model('wooden_bowl_01', (-7.95, -2.1, 0.32), 0, width=0.42, tint=(1, 0.8, 0.5))
+for i in range(6):
+    ball((-7.95 + 0.1 * math.cos(i * 1.05), -2.1 + 0.1 * math.sin(i * 1.05), 0.4), 0.075, plain(((0.6, 0.06, 0.05), (0.75, 0.4, 0.05), (0.3, 0.42, 0.08))[i % 3], 0.35))
+hx, hy = 8.0, -2.0; pipe([(hx - 0.45, hy, 0.08), (hx + 0.45, hy, 0.12), (hx + 0.6, hy, 1.1), (hx + 0.35, hy, 1.85), (hx - 0.05, hy, 1.5), (hx - 0.5, hy, 1.62), (hx - 0.45, hy, 0.08)], 0.055, gold)
+for i in range(11):
+    u = i / 10; pipe([(hx - 0.38 + 0.8 * u, hy, 0.12), (hx - 0.42 + 0.72 * u, hy, 1.56 + 0.1 * u)], 0.008, plain((0.9, 0.85, 0.7), 0.3, 0.6))
+box((hx, hy, 0), (1.3, 0.6, 0.09), white, bevel=0.03); box((7.75, -0.75, 0), (0.55, 0.55, 0.42), tex('quatrefoil_jacquard_fabric', 1.0, (0.14, 0.2, 0.5), rough=1), bevel=0.07)
+for i in range(5):
+    tube((7.6 + 0.16 * i, -3.05 + 0.1 * (i % 2), 0.05), 0.045, 0.5, plain((0.75, 0.62, 0.42), 0.8), rot=(math.pi / 2, 0, 0.3 * i), n=14)
+for x, y in ((-11.7, 1.8), (11.7, 1.8), (-11.7, -5.9), (11.7, -5.9)):
+    model('marble_bust_01', (x, y, 1.0), -0.5 if x > 0 else 0.5, 0.9, tint=(0.95, 0.88, 0.85)); tube((x, y, 0), 0.36, 0.16, white, n=28, bevel=0.03); tube((x, y, 0.14), 0.24, 0.8, white, n=24); tube((x, y, 0.9), 0.33, 0.12, gold, n=28)
+for i in range(90):
+    x, y = q.uniform(-12.2, 12.2), q.uniform(-7, 5)
+    if abs(x) > 7.4:
+        leaf((x, y, 0.02), 0.11, plain((0.8, 0.45, 0.5), 0.7), q)
 save('skytemple', '/w/rooms')

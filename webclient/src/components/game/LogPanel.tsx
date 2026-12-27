@@ -52,7 +52,7 @@ const bodyPlace = (body: HTMLElement | null) => useDock.setState({ body })
 const QUICK_REPLIES = ['Good game!', 'gg', 'One moment', 'Thinking…', 'Nice play', 'Good luck, have fun']
 
 /** The game log, chat, commander damage and a rules glossary, in tabs; the log as icons and card links, or as text. */
-/** how many lines a folded log keeps: one in its box; in a room the others fade out above it (room.css) */
+/** how many lines a folded log keeps: one in its box, all of them in a room (room.css) */
 const LAST = 4
 
 export function LogPanel({ dock }: { /** the side column's own: windows open here as tabs */ dock?: boolean }) {
@@ -74,7 +74,9 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
   // in a room the log keeps out of its way until it is opened there
   const fold = isRoom(useTableArena()) ? 'roomLogFolded' : 'logFolded'
   // only the side column folds: a phone opens the whole panel, or not at all
-  const folded = useSettings((s) => s.ui[fold]) && !!dock && !docked
+  const small = useSettings((s) => s.ui[fold]) && !!dock
+  // folded, it takes no windows: they float over the table instead of pushing the column open
+  const folded = small && !docked
   const setUi = useSettings((s) => s.setUi)
   const index = useCardIndex()
   const color = useSeatColor()
@@ -183,8 +185,8 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
     body = (folded ? all.slice(-LAST) : all).map((l) => line(log[l.at], l.at, l.turn))
   }
   else if (shown === 'chat')
-    body = (folded ? chat.slice(-1) : chat).map((m, i) => (
-      <div key={chatKeys[folded ? chat.length - 1 : i]} className="chat-line">
+    body = (folded ? chat.slice(-LAST) : chat).map((m, i) => (
+      <div key={chatKeys[folded ? Math.max(0, chat.length - LAST) + i : i]} className="chat-line">
         {m.username && (
           <PlayerName name={m.username}>
             <strong style={{ color: nameColor(m.username) }}>{m.username}: </strong>
@@ -241,7 +243,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
             {t === 'chat' && unread > 0 && <span className="count">{unread}</span>}
           </button>
         ))}
-        {dock && <span className="dock-tabs" ref={tabsPlace} />}
+        {dock && <span className="dock-tabs" ref={small ? undefined : tabsPlace} />}
         </div>
         {squeezed ? (
           <MenuButton className="icon-btn log-more" label="More" testId="log-more" face="⋯">
@@ -256,7 +258,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
                   {expanded ? 'Give the stack its place back' : 'Let the log take the whole column'}
                 </button>
                 <button role="menuitem" onClick={() => (close(), setUi({ [fold]: !folded }))}>
-                  {folded ? 'Open the log' : 'Fold the log to one line'}
+                  {folded ? 'Open the log' : 'Fold the log'}
                 </button>
               </>
             )}
@@ -282,7 +284,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
           className={`icon-btn log-fold ${folded ? 'on' : ''}`}
           onClick={() => setUi({ [fold]: !folded })}
           aria-pressed={folded}
-          title={folded ? 'Open the log and chat again' : 'Fold the log and chat to one line, so the stack has the column'}
+          title={folded ? 'Open the log and chat again' : 'Fold the log and chat small, so the stack has the column'}
           aria-label={folded ? 'Open the log' : 'Fold the log'}
           data-testid="log-fold"
         >
@@ -293,7 +295,7 @@ export function LogPanel({ dock }: { /** the side column's own: windows open her
           </>
         )}
       </header>
-      {dock && <div className="dock-body" ref={bodyPlace} hidden={!docked} tabIndex={0} />}
+      {dock && <div className="dock-body" ref={small ? undefined : bodyPlace} hidden={!docked} tabIndex={0} />}
       <div
         hidden={!!docked}
         className="log-lines"

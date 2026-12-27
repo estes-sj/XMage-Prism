@@ -499,3 +499,33 @@ test('an attacker dragged onto the opponent attacks them', async ({ page }) => {
   }, foe)
   await expect.poll(answers).toEqual([mine, foe])
 })
+
+test('a locked camera is moved by the view buttons only, and free orbit unlocks it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('xmage.settings.v1', JSON.stringify({ ui: { view: '3d', highDetail: true }, engine: {} })))
+  await page.goto('/#/demo/board?noprompt')
+  await page.waitForFunction(() => !!(window as any).__table3d, null, { timeout: 30_000 })
+  const eye = () => page.evaluate(() => (window as any).__table3d.eye() as number[])
+  const moved = async (act: () => Promise<void>) => {
+    await page.waitForTimeout(1500)
+    const a = await eye()
+    await act()
+    await page.waitForTimeout(900)
+    const b = await eye()
+    return Math.hypot(...a.map((v, i) => v - b[i]))
+  }
+  const { width, height } = page.viewportSize()!
+  const drag = async () => {
+    await page.mouse.move(width * 0.2, height * 0.45)
+    await page.mouse.wheel(0, 400)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(width * 0.3, height * 0.3, { steps: 5 })
+    await page.mouse.up({ button: 'right' })
+  }
+  await page.getByTestId('camera-lock').click()
+  await expect(page.getByTestId('camera-lock')).toHaveAttribute('aria-pressed', 'true')
+  expect(await moved(drag)).toBeLessThan(0.02)
+  expect(await moved(() => page.locator('.camera-bar button').nth(1).click())).toBeGreaterThan(0.5)
+  await page.getByTestId('orbit-toggle').click()
+  await expect(page.getByTestId('camera-lock')).toHaveAttribute('aria-pressed', 'false')
+  expect(await moved(drag)).toBeGreaterThan(0.5)
+})

@@ -40,7 +40,7 @@ import { HandFan } from './HandFan'
 import { Overscan, useMetal, useView } from './view'
 import { FAN_TOP, fightSpots } from './fan'
 import { commanderDamage } from '../../../lib/fx/diff'
-import { AboveIcon, HandIcon, LampIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
+import { AboveIcon, HandIcon, LampIcon, LockIcon, LandIcon, OrbitIcon, PlayersIcon, SeatIcon, SwordIcon } from '../../icons'
 import { optionIds } from '../interaction'
 import { opponentUnder, setProjector } from '../fx/where'
 import { sinkAfter } from '../fx/table'
@@ -107,10 +107,13 @@ function MatLife({ id, w, h }: { id: string; w: number; h: number }) {
 
 let sheen: Texture | null = null
 /** The light over a foil card: one picture for all of them, which slides with the camera and the pointer. */
-function Sheen({ w, h }: { w: number; h: number }) {
+function Sheen({ w, h, fine }: { w: number; h: number; fine: boolean }) {
   sheen ??= canvasTexture((ctx, cw, ch) => {
-    const g = ctx.createLinearGradient(0, ch, cw, 0)
-    ;['#ff6a6a00', '#ffd76a77', '#7affa877', '#6ac8ff77', '#d58aff77', '#ff6a6a00'].forEach((c, i, all) => g.addColorStop(i / (all.length - 1), c))
+    // a band from corner to corner that goes on at every edge of the picture, or its edge would run over the card as it slides
+    const far = 2 / (1 / cw ** 2 + 1 / ch ** 2)
+    const g = ctx.createLinearGradient(0, 0, far / cw, far / ch)
+    const band = ['#ff8a7a00', '#ffd76a66', '#7affa866', '#6ac8ff66', '#d58aff66', '#d58aff00']
+    for (const turn of [0, 1]) band.forEach((c, i) => g.addColorStop((turn + 0.24 + i * 0.104) / 2, c))
     ctx.fillStyle = g
     ctx.fillRect(0, 0, cw, ch)
   })
@@ -118,8 +121,9 @@ function Sheen({ w, h }: { w: number; h: number }) {
   useFrame(({ camera }) => sheen?.offset.set(light.x * 0.8 + camera.position.x * 0.04, camera.position.z * 0.02 + light.y * 0.3))
   return (
     <mesh position-y={0.0025} rotation-x={FLAT} raycast={() => null}>
-      <planeGeometry args={[w, h]} />
-      <meshBasicMaterial map={sheen} transparent opacity={0.55} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      {fine ? <primitive object={cardShape(w, h).face} attach="geometry" dispose={null} /> : <planeGeometry args={[w, h]} />}
+      {/* pulled forward in depth, or from far above it would flicker through the card */}
+      <meshBasicMaterial map={sheen} transparent opacity={0.42} blending={AdditiveBlending} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-4} />
     </mesh>
   )
 }
@@ -243,7 +247,7 @@ function Badges({ card, w, h, turn, follow, stacked, exiled }: { card: Card; w: 
     <>
       {marks && <Label lines={[marks]} x={-w / 2 + mw / 2 + 0.02} z={h * 0.02} y={0.005} w={mw} h={lh} bg="#0d0b08e8" fg="#f3d68a" border="#8a6420" turn={turn} follow={follow} />}
       {exiled && <Label lines={[`${exiled.count} exiled`]} x={0} z={h * 0.02 + lh * 1.15} y={0.012} w={lh * 3} h={lh * 1.1} bg="#141a2af2" fg="#c9dcff" border="#7ba7e8" turn={turn} follow={follow} onClick={exiled.open} />}
-      {foil && <Sheen w={w} h={h} />}
+      {foil && <Sheen w={w} h={h} fine={fine} />}
       {rest.map((k) => k !== 'flying' && <Gleam key={k} kind={k} w={w} h={h} />)}
       {sick && <Hourglass size={w * 0.42} />}
       {wound > 0 && <Overlay texture={overlay(wound)} w={w} h={h} />}
@@ -720,7 +724,7 @@ const Seat = memo(function Seat({ face, gameId, toys, arranged, player, pose, ha
       {/* the active seat's battlefield is framed */}
       {room ? <Inlay on={player.active} w={pose.w} /> : <ActiveFrame on={player.active} w={pose.w} />}
       {room && ['Exile', 'Graveyard', 'Library', ...(player.command.length ? ['Command'] : [])].map((zone, i) => <Stand key={zone} zone={zone} x={pileX(i)} z={pileZ(i)} turn={turn} />)}
-      <mesh rotation-x={FLAT} position-y={0.01} receiveShadow={fine} onDoubleClick={fine ? () => flyTo(player.id) : undefined}>
+      <mesh rotation-x={FLAT} position-y={0.01} receiveShadow={fine} onDoubleClick={fine ? () => useSettings.getState().ui.cameraLock || flyTo(player.id) : undefined}>
         <planeGeometry args={[pose.w + 0.3, areaD + 0.3]} />
         {fine ? <meshStandardMaterial color="#000" transparent opacity={player.left ? 0.6 : dropHint ? 0.05 : player.active ? 0.14 : 0.24} roughness={1} /> : <meshBasicMaterial color={player.left ? '#1b1e1f' : dropHint ? '#2f5544' : player.active ? '#22382f' : '#1c2c26'} toneMapped={false} />}
       </mesh>
@@ -1025,7 +1029,8 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
   const free = orbit || loose
   useEffect(() => setLoose(false), [view, nonce])
   // seated, the camera leans toward the seat being attacked or whose turn it is, until you move it yourself
-  const follow = useSettings((s) => s.ui.followActive)
+  const locked = useSettings((s) => s.ui.cameraLock)
+  const follow = useSettings((s) => s.ui.followActive) && !locked
   const seat = useStore((s) => (s.game?.state ? followSeat(s.game.state) : 0))
   const moved = useRef(false)
   const freeNow = useRef(free)
@@ -1133,18 +1138,21 @@ function CameraRig({ n, fight, fan }: { n: number; fight: boolean; fan: boolean 
     controls.dollyToCursor = true
     controls.minDistance = 3
     controls.maxDistance = 200
-    controls.mouseButtons.left = orbit ? A.ROTATE : A.TRUCK
-    controls.mouseButtons.middle = A.ROTATE
-    controls.mouseButtons.right = A.TRUCK
-    controls.mouseButtons.wheel = A.DOLLY
-    controls.touches.one = orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
+    // locked, only the view buttons move the camera
+    controls.mouseButtons.left = locked ? A.NONE : orbit ? A.ROTATE : A.TRUCK
+    controls.mouseButtons.middle = locked ? A.NONE : A.ROTATE
+    controls.mouseButtons.right = locked ? A.NONE : A.TRUCK
+    controls.mouseButtons.wheel = locked ? A.NONE : A.DOLLY
+    controls.touches.one = locked ? A.NONE : orbit ? A.TOUCH_ROTATE : A.TOUCH_TRUCK
+    controls.touches.two = locked ? A.NONE : A.TOUCH_DOLLY_TRUCK
+    controls.touches.three = locked ? A.NONE : A.TOUCH_TRUCK
     controls.minPolarAngle = 0
     controls.maxPolarAngle = ((free ? 85 : 60) * Math.PI) / 180
     // seated, the camera stays behind the seat the view looks from: yours, or the opponent's you picked
     const angle = viewAngle(view, n)
     controls.minAzimuthAngle = free ? -Infinity : angle
     controls.maxAzimuthAngle = free ? Infinity : angle
-  }, [controls, orbit, free, view, n])
+  }, [controls, orbit, free, view, n, locked])
 
   const fitted = useRef('')
   useEffect(() => {
@@ -1206,6 +1214,7 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
   const panels = useUi((s) => s.panel3d === 'all')
   const inRoom = isRoom(useTableArena())
   const tinted = useSettings((s) => s.ui.cardTint)
+  const locked = useSettings((s) => s.ui.cameraLock)
   const { orbit, view, setView, toggleOrbit } = useCamera()
   const next = view.kind === 'opponent' ? view.index + 1 : 0
   useEffect(() => {
@@ -1257,6 +1266,9 @@ function CameraBar({ opponents, arranged, fan }: { opponents: Player[]; arranged
       )}
       <button className={`small ${orbit ? 'on' : ''}`} aria-pressed={orbit} title="Free orbit: drag to turn around the table (O)" aria-label={fine ? 'Free orbit' : undefined} onClick={toggleOrbit} data-testid="orbit-toggle">
         {fine ? <OrbitIcon /> : 'Orbit'}
+      </button>
+      <button className={`small ${locked ? 'on' : ''}`} aria-pressed={locked} title={locked ? 'The camera is locked; click to move it again' : 'Lock the camera: dragging and scrolling no longer move it, the view buttons still do'} aria-label={fine ? 'Lock the camera' : undefined} onClick={() => useSettings.getState().setUi({ cameraLock: !locked })} data-testid="camera-lock">
+        {fine ? <LockIcon /> : 'Lock'}
       </button>
       {fine && inRoom && (
         <button className={`small ${tinted ? 'on' : ''}`} aria-pressed={tinted} title={tinted ? "The room's light colors the cards; click for their true colors" : "Cards show their true colors; click for the room's light on them"} aria-label="Room light on the cards" onClick={() => useSettings.getState().setUi({ cardTint: !tinted })} data-testid="tint-toggle">

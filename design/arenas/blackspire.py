@@ -208,4 +208,47 @@ lamp((3, 20, 14), 3.2, (1, 0.33, 0.14), 'steady', 0.1, 'SUN', to=(0, 0, 0)); lam
 for x, y, s in ((-3.5, 9.6, 0.3), (3.6, 9.4, 0.24)):
     mark('pulse', (x - 3, y, 0), (x + 3, y, 0), (x + 3, y, 5), (x - 3, y, 5), color=[0.16, 0.035, 0.01], speed=s)
 mark('beast', (-10, -7, 0.05), (10, -7, 0.05), (10, 6, 0.05), (-10, 6, 0.05))
+# ---- beyond the rivers, seen from above: the bones of a dragon on the left bank, a wrecked engine of war on the right
+q = random.Random(61)
+bone, plank = plain((0.2, 0.165, 0.125), 0.85), tex('dark_wood', 0.6, (0.3, 0.2, 0.15))
+spine = smooth([(-11.6, 5.4, 0.5), (-10.9, 3.6, 1.35), (-11.3, 1.4, 1.75), (-11.0, -0.9, 1.6), (-11.5, -3.1, 1.0), (-10.7, -5.0, 0.45), (-10.2, -6.6, 0.15)], 7)
+pipe(spine, 0.13, bone)
+for i, p in enumerate(spine):
+    if i % 2 == 0:
+        a = spine[max(0, i - 1)]; b = spine[min(len(spine) - 1, i + 1)]; t = math.atan2(b[1] - a[1], b[0] - a[0]); u = i / (len(spine) - 1); w = 0.35 + 1.25 * math.sin(math.pi * min(1, u * 1.45)) ** 1.2 if u < 0.69 else 0.2
+        ball((p[0], p[1], p[2]), 0.21, bone, 0.9); tube((p[0], p[1], p[2] + 0.08), 0.07, 0.42 * (0.5 + w * 0.5), bone, top=0.01, n=8)
+        if 0.1 < u < 0.69:
+            for s in (-1, 1):
+                c, d = -math.sin(t) * s, math.cos(t) * s
+                if (i, s) not in ((10, 1), (18, -1)):  # some are broken off
+                    pipe(smooth([(p[0], p[1], p[2]), (p[0] + c * w * 0.6, p[1] + d * w * 0.6, p[2] + 0.1), (p[0] + c * w, p[1] + d * w, p[2] * 0.62), (p[0] + c * w * 0.92, p[1] + d * w * 0.92, 0.15), (p[0] + c * w * 0.66, p[1] + d * w * 0.66, -0.35)], 4), 0.062, bone)
+hx, hy = -11.7, 6.2  # its skull, turned to the table
+loft(smooth([(hx, hy, 0.75, 0.42, 0.36), (hx + 0.55, hy - 0.45, 0.72, 0.5, 0.4), (hx + 1.15, hy - 0.95, 0.56, 0.33, 0.27), (hx + 1.8, hy - 1.5, 0.42, 0.2, 0.15)], 4), bone, n=18); loft(smooth([(hx + 0.4, hy - 0.4, 0.25, 0.36, 0.1), (hx + 1.05, hy - 0.98, 0.12, 0.27, 0.09), (hx + 1.65, hy - 1.5, 0.1, 0.14, 0.07)], 4), bone, n=14)
+for s in (-1, 1):
+    ox, oy = 0.63 * s, 0.77 * s; ball((hx + 0.72 + 0.34 * ox, hy - 0.58 + 0.34 * oy, 0.86), 0.14, plain((0.004, 0.003, 0.003), 1)); horn([(hx + 0.1 + 0.25 * ox, hy - 0.1 + 0.25 * oy, 0.95), (hx - 0.4 + 0.5 * ox, hy + 0.35 + 0.5 * oy, 1.25), (hx - 0.75 + 0.8 * ox, hy + 0.9 + 0.8 * oy, 1.1)], 0.1, bone)
+    for i in range(6):
+        e = i / 5; tube((hx + 1.0 + 0.72 * e + 0.2 * ox * (1.3 - e), hy - 0.85 - 0.6 * e + 0.2 * oy * (1.3 - e), 0.42 - 0.03 * i), 0.035, 0.2, bone, top=0.004, rot=(math.pi, 0, 0), n=7)
+# the engine: a frame on four wheels, a throwing arm that broke, stones beside it, spears and shields around
+def beam(a, b, w=0.11):
+    pipe([a, b], w, plank)
+ex, ey, t = 11.0, 0.5, 0.35; f = lambda a, b, h=0.0: (ex + a * math.cos(t) - b * math.sin(t), ey + a * math.sin(t) + b * math.cos(t), 0.35 + h + 0.18 * a)
+for a in (-0.75, 0.75):
+    beam(f(a, -1.7), f(a, 1.7), 0.13); beam(f(a, -0.2), f(a * 0.7, 0.35, 1.7)); beam(f(a, 1.1), f(a * 0.7, 0.35, 1.7))
+    for b in (-1.3, 1.3):
+        c = f(a * 1.35, b, 0.05); ring(c, 0.48, 0.07, plank, rot=(0, math.pi / 2, t)); ring(c, 0.5, 0.03, iron, rot=(0, math.pi / 2, t)); ball(c, 0.12, iron)
+        for i in range(4):
+            u = i * math.pi / 4; o = 0.46; beam((c[0] - o * math.cos(u) * math.sin(t), c[1] + o * math.cos(u) * math.cos(t), c[2] + o * math.sin(u)), (c[0] + o * math.cos(u) * math.sin(t), c[1] - o * math.cos(u) * math.cos(t), c[2] - o * math.sin(u)), 0.03)
+for b in (-1.6, -0.6, 0.6, 1.6):
+    beam(f(-0.85, b), f(0.85, b), 0.09)
+beam(f(-0.6, 0.35, 1.7), f(0.6, 0.35, 1.7), 0.1); beam(f(0, -1.5, 0.25), f(0.05, 0.5, 1.75), 0.1); beam(f(0.1, 0.9, 1.5), f(-0.5, 3.0, 0.1), 0.09); [ring(f(0, 0.35, 1.7 + 0.0 * i), 0.16 + 0.02 * i, 0.03, plain((0.35, 0.27, 0.16), 0.9), rot=(0, math.pi / 2, t)) for i in range(4)]
+for i in range(9):
+    model('moon_rock_01', (10.2 + q.uniform(-0.7, 0.9), -2.6 + q.uniform(-0.7, 0.5), q.uniform(-0.1, 0.3)), q.random() * 6, width=q.uniform(0.4, 0.62), tint=(0.42, 0.38, 0.38))
+for i in range(13):
+    k = 1 if i % 3 else -1; x, y = k * q.uniform(10.0, 12.6), q.uniform(-6.5, 5); a = q.uniform(-0.4, 0.4); pipe([(x, y, -0.3), (x + a, y + q.uniform(-0.5, 0.5), 1.9)], 0.028, plank); tube((x + a, y, 1.85), 0.06, 0.3, iron, top=0.003, n=6)
+for x, y, u in ((10.3, 3.4, 0.4), (12.0, -4.4, 1.9), (9.9, -5.2, 2.6), (-10.0, 0.4, 1.2), (-12.5, -1.9, 0.2)):
+    model('kite_shield', (x, y, 0.25), u, 1.15, tilt=(1.35, 0.15), tint=(0.62, 0.45, 0.42))
+for x, y in ((11.4, 4.9), (-12.4, 2.6)):  # stones with a cut that glows
+    box((x, y, -0.4), (0.8, 0.8, 2.6), black, turn=0.4, bevel=0.06, tilt=(0.08, 0.06)); [box((x + 0.42 * math.cos(0.4 + a), y + 0.42 * math.sin(0.4 + a), 0.4), (0.05, 0.12, 1.3), seam, turn=0.4 + a, group='live', bevel=0) for a in (0, math.pi / 2, math.pi, -math.pi / 2)]; lamp((x * 0.94, y - 0.6, 1.2), 30, RED, 'live', 0.3)
+for k in (-1, 1):
+    lamp((k * 11.2, -1, 7), 260, (0.7, 0.66, 0.85), 'steady', 5, 'AREA', to=(k * 10.8, -0.6, 0))
 save('blackspire', '/w/rooms')

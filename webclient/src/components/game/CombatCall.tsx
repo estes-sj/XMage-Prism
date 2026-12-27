@@ -42,18 +42,18 @@ export function CombatCall() {
     last.current = state
     if (!begins || document.hidden) return
     const you = begins.you && mine
-    if (you) playKey('first_strike', 260 / speed, 0, 0.6)
+    if (you) playKey('first_strike', 180 / speed, 0, 0.6)
     if (motionOn()) setCall((c) => ({ n: (c?.n ?? 0) + 1, you, name: begins.name }))
   }, [state, mine, speed])
   const n = call?.n
   useEffect(() => {
     if (!n) return
-    const t = setTimeout(() => setCall(null), (call?.you ? 2100 : 1300) / speed)
+    const t = setTimeout(() => setCall(null), (call?.you ? 1400 : 1000) / speed)
     return () => clearTimeout(t)
   }, [n, speed])
   if (!call) return null
   return (
-    <div key={call.n} className={`combat-call ${call.you ? 'you' : ''} ${calmOn() ? 'calm' : ''}`} style={{ '--t': `${(call.you ? 2100 : 1300) / speed}ms` } as React.CSSProperties} aria-hidden="true" data-testid="combat-call">
+    <div key={call.n} className={`combat-call ${call.you ? 'you' : ''} ${calmOn() ? 'calm' : ''}`} style={{ '--t': `${(call.you ? 1400 : 1000) / speed}ms` } as React.CSSProperties} aria-hidden="true" data-testid="combat-call">
       <svg viewBox="-130 -100 260 200">
         <defs>
           <linearGradient id="cc-steel"><stop offset="0" stopColor="#f3f6fa" /><stop offset=".48" stopColor="#b9c4cf" /><stop offset=".52" stopColor="#7f8b98" /><stop offset="1" stopColor="#d5dde6" /></linearGradient>

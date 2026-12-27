@@ -18,7 +18,7 @@ In motion:
 | | |
 |---|---|
 | ![A flight through five of the rooms](docs/media/rooms-in-3d.webp) | ![Attackers and blockers meet in the middle of the table](docs/media/fight-in-3d.webp) |
-| Eighteen rooms to play in, shared by the whole table | Attackers and blockers meet in the middle |
+| Twenty rooms to play in, shared by the whole table | Attackers and blockers meet in the middle |
 | ![The Ur-Dragon enters the battlefield](docs/media/commander-entrance.webp) | ![Lightning Bolt and Counterspell](docs/media/spells.webp) |
 | Commanders make an entrance | Spells hit what they are aimed at |
 | ![Avenger of Zendikar makes forty Plant tokens](docs/media/01-token-burst.webp) | ![Village Rites sets off Blood Artist and Grave Pact](docs/media/03-aristocrats.webp) |

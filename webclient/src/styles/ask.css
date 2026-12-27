@@ -1114,6 +1114,10 @@
 .dock-win .grid-card {
   zoom: 0.56;
 }
+/* cards shown while you play: beside the table's middle, not over it */
+.float-win[data-testid='info-window'] .grid-card {
+  zoom: 0.72;
+}
 
 /* ---------- a player's request, in the corner over the side column (RequestDialogs) ---------- */
 .request-card {

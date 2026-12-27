@@ -4,7 +4,7 @@ from kit import *
 reset()
 world((0.05, 0.08, 0.16), 0.5)
 r = random.Random(3)
-earth, path = tex('forest_leaves_02', 0.22, (0.16, 0.19, 0.17)), tex('mossy_cobblestone', 0.2, (0.25, 0.29, 0.3))
+earth, path = tex('forest_leaves_02', 0.22, (0.25, 0.29, 0.25)), tex('mossy_cobblestone', 0.2, (0.25, 0.29, 0.3))
 stone, brick = tex('rock_wall_10', 0.4, (0.36, 0.4, 0.42), bump=1.4), tex('castle_brick_07', 0.3, (0.3, 0.34, 0.37))
 iron, bark = plain((0.03, 0.03, 0.035), 0.5, 0.8), tex('bark_brown_02', 0.4, (0.2, 0.19, 0.2), bump=2)
 COLD = (0.3, 1, 0.62)
@@ -132,4 +132,82 @@ for x, y in ((-9.4, 4.0), (9.3, 3.6)):  # the trees move a little in the wind
     mark('sway', (x - 2.6, y, 1.4), (x + 2.6, y, 1.4), (x + 2.6, y, 6.0), (x - 2.6, y, 6.0), speed=0.55)
 mark('bats', (-9, 5.0, 1.6), (9, 5.0, 1.6), (9, 5.0, 4.6), (-9, 5.0, 4.6), color=[0.16, 0.2, 0.28], speed=1.0)
 mark('bats', (-10, -2.0, 1.2), (10, -2.0, 1.2), (10, -2.0, 4.2), (-10, -2.0, 4.2), color=[0.1, 0.13, 0.19], speed=0.62)
+# ---- the outer ground, which only the walkable room and a look from above show: tombs, a family's plot, a coffin that came up, a barrow
+q = random.Random(41)
+marble, bone, plank = tex('marble_01', 0.35, (0.42, 0.47, 0.48), rough=0.5), plain((0.52, 0.48, 0.37), 0.75), tex('dark_wood', 0.6, (0.36, 0.27, 0.2))
+def ground(x, y):
+    far = max(0, max(abs(x) / 7.4, y / 5) - 1)
+    return noise.noise((x * 0.6, y * 0.6, 0)) * 0.08 + min(1.2, far * 1.1 * (0.7 + noise.noise((x * 0.5, y * 0.5, 4)))) - 0.05
+def on(x, y, t):  # places in a grave's own axes: along its width, its length, up
+    c, s, z = math.cos(t), math.sin(t), ground(x, y)
+    return lambda a, b, h=0.0: (x + a * c - b * s, y + a * s + b * c, z + h)
+def tomb(x, y, t, ajar=0.0):
+    f = on(x, y, t)
+    box(f(0, 0, -0.15), (1.75, 2.95, 0.32), stone, turn=t, bevel=0.05); box(f(0, 0, 0.15), (1.2, 2.35, 0.62), marble, turn=t, bevel=0.03)
+    for a in (-0.56, 0.56):
+        for b in (-1.1, 1.1):
+            tube(f(a, b, 0.15), 0.12, 0.64, marble, n=16)
+    if ajar:
+        box(f(0, 0, 0.74), (0.98, 2.1, 0.05), plain((0.002, 0.003, 0.003), 1), turn=t, bevel=0)
+    u = t + ajar; g = on(x, y, u); d = 0.42 * bool(ajar)
+    box(g(d, 0, 0.78), (1.42, 2.6, 0.15), marble, turn=u, bevel=0.05); box(g(d, 0, 0.92), (1.12, 2.3, 0.07), marble, turn=u, bevel=0.03)
+    box(g(d, -0.1, 0.98), (0.17, 1.7, 0.06), stone, turn=u, bevel=0.02); box(g(d, 0.32, 0.98), (0.75, 0.17, 0.06), stone, turn=u, bevel=0.02); ring(g(d, 0.32, 1.02), 0.24, 0.035, stone)
+def skull(p, t, k=1.0):
+    c, s = math.cos(t), math.sin(t); dark = plain((0.004, 0.004, 0.004), 1)
+    ball((p[0], p[1], p[2] + 0.1 * k), 0.15 * k, bone, 0.92); box((p[0] + 0.1 * k * s, p[1] - 0.1 * k * c, p[2]), (0.15 * k, 0.13 * k, 0.1 * k), bone, turn=t, bevel=0.03 * k)
+    for a in (-0.055, 0.055):
+        ball((p[0] + a * k * c + 0.12 * k * s, p[1] + a * k * s - 0.12 * k * c, p[2] + 0.12 * k), 0.04 * k, dark)
+def bones(f, n):
+    for _ in range(n):
+        a, b, u = q.uniform(-0.5, 0.5), q.uniform(-0.7, 0.7), q.uniform(0, 6.3); e = f(a + 0.2 * math.cos(u), b + 0.2 * math.sin(u), 0.07); p = f(a - 0.2 * math.cos(u), b - 0.2 * math.sin(u), 0.07); pipe([p, e], 0.026, bone); ball(p, 0.045, bone); ball(e, 0.045, bone)
+def lights(f, spots, watts=16):
+    for a, b, z in spots:
+        h = q.uniform(0.14, 0.32); p = f(a, b, z); tube(p, 0.055, h, wax, n=14); mark('flame', (p[0], p[1], p[2] + h), (p[0], p[1], p[2] + h + 0.14))
+    a, b, z = spots[0]; lamp(f(a, b, z + 0.75), watts, (1, 0.5, 0.18), 'live', 0.12)
+tomb(-10.4, -0.9, 0.18); tomb(10.6, 1.2, -0.14, 0.22); tomb(-10.9, -5.0, -0.1); tomb(11.0, -4.6, 0.12)
+lights(on(-10.4, -0.9, 0.18), ((-0.72, -1.25, 0.15), (0.7, -1.3, 0.15), (0.45, 0.95, 1.0), (-0.42, 1.0, 1.0)), 26); lights(on(10.6, 1.2, -0.14), ((-0.75, -1.3, 0.15), (-0.55, -1.42, 0.15), (0.75, 1.25, 0.15)), 24)
+lights(on(-10.9, -5.0, -0.1), ((0.72, 1.3, 0.15), (0.5, 1.38, 0.15), (0.35, -0.9, 1.0)), 24); lights(on(11.0, -4.6, 0.12), ((-0.74, 1.28, 0.15), (-0.35, 0.9, 1.0)), 24)
+# a small plot behind a low fence, three children's stones in it
+for x0, y0, x1, y1 in ((-11.9, 1.75, -9.7, 1.75), (-11.9, 3.75, -9.7, 3.75), (-11.9, 1.75, -11.9, 3.75), (-9.7, 2.6, -9.7, 3.75)):
+    n = int(math.hypot(x1 - x0, y1 - y0) / 0.2); z = [ground(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n + 1)]
+    for h in (0.2, 0.6):
+        pipe([(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z[i] + h) for i in range(n + 1)], 0.022, iron)
+    for i in range(n + 1):
+        x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n; pipe([(x, y, z[i]), (x, y, z[i] + 0.72)], 0.017, iron); tube((x, y, z[i] + 0.7), 0.04, 0.14, iron, top=0.002, n=8)
+for i in range(3):
+    f = on(-11.4 + 0.62 * i, 3.2, 0.06 * (i - 1)); box(f(0, 0), (0.42, 0.13, 0.55), marble, turn=0.06 * (i - 1), bevel=0.05); ball(f(0, -0.7, 0.0), 0.36, earth, 0.4)
+    for _ in range(5):
+        p = f(q.uniform(-0.2, 0.2), q.uniform(-0.9, -0.5), 0.28); leaf(p, 0.14, plain((0.62, 0.58, 0.6), 0.7), q)
+# a coffin that came up out of its grave, its lid beside it, and who lay in it
+f = on(10.0, -1.7, 0.75); hexa = lambda k: [(-0.3 * k, -1.05 * k), (0.3 * k, -1.05 * k), (0.52 * k, 0.45 * k), (0.32 * k, 1.05 * k), (-0.32 * k, 1.05 * k), (-0.52 * k, 0.45 * k)]
+for k, h, m in ((1.0, 0.0, plank), (0.86, 0.3, plain((0.16, 0.02, 0.03), 0.8))):
+    p = hexa(k); v = [f(a, b, h * 0.2) for a, b in p] + [f(a, b, 0.42 if m is plank else 0.32) for a, b in p]; g = bpy.data.meshes.new('coffin'); g.from_pydata(v, [], [tuple(range(6))[::-1], tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)]); g.materials.append(m); bpy.context.scene.collection.objects.link(bpy.data.objects.new('coffin', g))
+p = hexa(1.0)
+for i in range(6):
+    pipe([f(*p[i], 0.45), f(*p[(i + 1) % 6], 0.45)], 0.045, plank)
+skull(f(0.0, 0.66, 0.36), 0.75, 1.25); pipe([f(0, 0.5, 0.4), f(0, -0.15, 0.4)], 0.035, bone); [pipe([f(-0.22, 0.4 - 0.13 * i, 0.38), f(0, 0.43 - 0.13 * i, 0.46), f(0.22, 0.4 - 0.13 * i, 0.38)], 0.022, bone) for i in range(5)]; [pipe([f(s * 0.12, -0.2, 0.4), f(s * 0.15, -0.8, 0.4)], 0.032, bone) for s in (-1, 1)]
+l = on(11.15, -2.2, 0.35); v = [l(a, b, h + 0.12 * (a > 0)) for h in (0.03, 0.12) for a, b in hexa(1.05)]; g = bpy.data.meshes.new('lid'); g.from_pydata(v, [], [tuple(range(6))[::-1], tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)]); g.materials.append(plank); bpy.context.scene.collection.objects.link(bpy.data.objects.new('lid', g))
+box(l(0, 0.1, 0.14), (0.09, 1.2, 0.04), iron, turn=0.35, bevel=0.01); box(l(0, 0.42, 0.14), (0.5, 0.09, 0.04), iron, turn=0.35, bevel=0.01)
+for x, y, t in ((-9.2, -2.1, 0.6), (9.1, -5.9, -0.7), (-7.0, 2.3, 0.4), (11.6, 3.6, -0.8), (-11.7, 0.9, 1.2)):
+    skull((x, y, ground(x, y)), t, 1.15); bones(on(x + 0.5, y - 0.3, t), 4)
+# the digger's barrow, full of earth, with his spade and a lantern
+f = on(-9.3, -6.6, 0.5)
+box(f(0, 0, 0.32), (0.85, 1.15, 0.36), plank, turn=0.5, bevel=0.03); ball(f(0, 0, 0.66), 0.5, earth, 0.4); ring(f(0, 0.95, 0.24), 0.23, 0.045, iron, rot=(0, math.pi / 2, 0.5)); [pipe([f(s * 0.36, 0.9, 0.3), f(s * 0.42, -1.3, 0.62)], 0.035, plank) for s in (-1, 1)]; [pipe([f(s * 0.36, -0.4, 0.4), f(s * 0.36, -0.5, 0)], 0.03, plank) for s in (-1, 1)]
+pipe([f(0.1, -0.5, 0.75), f(0.55, 1.0, 0.95)], 0.028, bark); box(f(0.62, 1.2, 0.9), (0.26, 0.36, 0.04), iron, turn=0.2)
+# flagstones that lead out between the graves, a broken column, urns, dry flowers
+for k, y0 in ((-1, 0.95), (1, -0.3)):
+    for i in range(9):
+        x = k * (6.95 + i * 0.62); y = y0 + 0.22 * math.sin(i * 1.7); box((x, y, ground(x, y) - 0.03), (0.52, q.uniform(0.6, 0.95), 0.08), path, turn=q.uniform(-0.25, 0.25), bevel=0.04)
+for x, y, t in ((-11.3, -2.9, 0.5), (9.6, 3.9, -0.5)):
+    z = ground(x, y); tube((x, y, z), 0.42, 0.25, marble, n=24, bevel=0.03); tube((x, y, z + 0.2), 0.3, 0.8, marble, n=20); tube((x + 0.6, y - 0.5, z + 0.26), 0.28, 1.5, marble, rot=(math.pi / 2, 0, t + 1), n=20)
+for x, y in ((-9.4, 0.3), (9.5, 2.7), (-9.7, -3.4), (9.6, -3.4)):
+    model('antique_ceramic_vase_01', (x, y, ground(x, y)), x, 0.75, tint=(0.35, 0.4, 0.4))
+    for i in range(12):
+        p = (x + q.gauss(0, 0.13), y + q.gauss(0, 0.13), ground(x, y) + q.uniform(0.85, 1.15)); leaf(p, 0.17, plain(q.choice([(0.5, 0.04, 0.05), (0.6, 0.56, 0.58), (0.2, 0.08, 0.3)]), 0.7), q)
+for i in range(260):
+    x, y = q.uniform(-12.5, 12.5), q.uniform(-7.5, 5.5)
+    if abs(x) > 6.8:
+        leaf((x, y, ground(x, y) + 0.07), 0.17, plain(q.choice([(0.2, 0.11, 0.05), (0.13, 0.09, 0.05), (0.26, 0.12, 0.03)]), 0.9), q)
+for k in (-1, 1):  # moonlight between the trees
+    lamp((k * 10.5, -1, 7), 150, (0.5, 0.72, 1), 'steady', 5, 'AREA', to=(k * 9.8, -0.6, 0))
 save('graveyard', '/w/rooms')
