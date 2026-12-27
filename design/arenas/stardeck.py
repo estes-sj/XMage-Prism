@@ -1,6 +1,7 @@
 """The observation deck of a survey ship of our own making: a horseshoe of ribs around a tall window, a banded world with rings outside, a map of light, planters, brass and teal."""
 import random
 from kit import *
+from kit import _done, _solid, bmesh
 reset()
 world((0.05, 0.07, 0.11), 0.55)
 r = random.Random(71)
@@ -20,8 +21,31 @@ ball(P, 8.2, sky([(0.34, (0.01, 0.03, 0.045)), (0.46, (0.05, 0.2, 0.23)), (0.57,
 for q, k in ((10.4, 0.5), (10.9, 0.25), (11.5, 0.6), (12.1, 0.35), (12.6, 0.14)):
     ring(P, q, 0.13, plain((0, 0, 0), 1, glow=(0.75, 0.6, 0.45), k=k), rot=(1.2, 0.42, 0))
 ball((13, 41, 12), 1.5, sky([(0.4, (0.05, 0.05, 0.06)), (0.65, (0.4, 0.38, 0.36))], 0.9, 0.4, haze=('X', 13, 11.2, (0.002, 0.003, 0.006)))); ball((17.5, 42, 3.5), 0.7, sky([(0.4, (0.09, 0.03, 0.02)), (0.65, (0.5, 0.24, 0.14))], 1.6, 0.4))
-# ---- the floor: plates, three brass circles and a star chart let into it
-tube((0, C, -0.5), 10.8, 0.5, deck, n=96, bevel=0.05)
+# ---- the floor: plates, a bow of glass on each side, three brass circles and a star chart let into it
+def sector(q0, q1, a0, a1, h, mat, z=0.0, group=None):
+    """a piece of a round floor between two circles and two angles, its top at `z`"""
+    n = max(2, round((a1 - a0) * 16)); A = np.linspace(a0, a1, n + 1)
+    def make(b):
+        v = [[b.verts.new(at(q, a, z - d)) for q, d in ((q0, 0), (q1, 0), (q1, h), (q0, h))] for a in A]
+        for i in range(n):
+            for k in range(4):
+                b.faces.new((v[i][k], v[i][(k + 1) % 4], v[i + 1][(k + 1) % 4], v[i + 1][k]))
+        b.faces.new(v[0][::-1]); b.faces.new(v[-1]); bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    _solid(make, (0, 0, 0)); return _done(mat, group)
+G0, G1, GA, GB = 4.85, 6.7, -0.6, 0.93  # the glass: from and to, in circles and in angles
+PANES = [(GA, GB), (math.pi - GB, math.pi - GA)]
+tube((0, C, -0.5), G0, 0.5, deck, n=96); sector(G1, 10.8, 0, 2 * math.pi, 0.5, deck)
+sector(G0, G1, GB, math.pi - GB, 0.5, deck); sector(G0, G1, math.pi - GA, 2 * math.pi + GA, 0.5, deck)
+for a0, a1 in PANES:
+    for q in (G0, G1):
+        pipe([at(q, a, 0.012) for a in np.linspace(a0, a1, 40)], 0.045, brass); pipe([at(q + (0.05 if q == G0 else -0.05), a, -0.42) for a in np.linspace(a0, a1, 40)], 0.03, teal, 'live')
+    pipe([at(5.8, a, 0.0) for a in np.linspace(a0, a1, 40)], 0.022, brass)
+    for i in range(7):
+        a = a0 + (a1 - a0) * i / 6; pipe([at(G0, a, 0.006), at(G1, a, 0.006)], 0.045 if i in (0, 6) else 0.028, brass)
+if not WHOLE:  # what the glass shows below; in 3D the page draws it
+    box((0, 0, -40), (160, 160, 0.2), sky([(0.4, (0.0015, 0.002, 0.007)), (0.54, (0.006, 0.016, 0.035)), (0.66, (0.015, 0.075, 0.1)), (0.82, (0.16, 0.1, 0.08))], 0.05, 1.4), bevel=0)
+    for i in range(420):
+        k = r.random() ** 4; ball((r.uniform(-40, 40), r.uniform(-30, 45), -38), 0.03 + 0.09 * k, plain((0, 0, 0), 1, glow=r.choice([(0.8, 0.9, 1), (1, 0.86, 0.7)]), k=round(1.5 + 5 * k)))
 for q, w in ((3.7, 0.05), (3.5, 0.018), (7.9, 0.04)):
     ring((0, C, 0), q, w, brass)
 for i in range(72):
@@ -129,8 +153,8 @@ glassy = plain((0.05, 0.3, 0.32), 0.08, glow=TEAL, k=0.35)
 for a0, a1, qq, m in ((-0.62, 0.95, 7.0, brass), (math.pi - 0.95, math.pi + 0.62, 7.0, brass), (-0.62, 0.95, 7.2, teal), (math.pi - 0.95, math.pi + 0.62, 7.2, teal)):
     pipe([at(qq, a, 0.004) for a in np.linspace(a0, a1, 40)], 0.02, m, 'steady' if m is teal else None)
 for i in range(48):  # seams of the plates, out to the wall
-    a = i * math.pi / 24; pipe([at(4.7, a), at(6.8, a)], 0.011, dark); pipe([at(8.0, a), at(10.0, a)], 0.011, dark)
-for w in (4.7, 5.8, 9.2):
+    a = i * math.pi / 24; any(u <= a + v <= w for u, w in PANES for v in (0, -2 * math.pi)) or pipe([at(4.7, a), at(6.8, a)], 0.011, dark); pipe([at(8.0, a), at(10.0, a)], 0.011, dark)
+for w in (4.7, 9.2):
     ring((0, C, 0), w, 0.012, dark)
 for k in (-1, 1):
     # a bench in a bow round a low table, on a rug
@@ -153,4 +177,11 @@ for k in (-1, 1):
         v = -0.6 + 0.4 * i; X, Z = x - v * math.sin(t), y + v * math.cos(t); tube((X, Z, 0.5), 0.17, 0.05, brass, n=24); tube((X, Z, 0.55), 0.14, 0.5, glassy, n=24, group='steady'); tube((X, Z, 1.05), 0.16, 0.05, brass, n=24)
         ball((X, Z, 0.75), 0.09, (amber, plain((0.4, 0.1, 0.3), 0.4), plain((0.1, 0.3, 0.5), 0.4), amber)[i], 1.1)
     lamp((k * 8.6, -1.2, 6.5), 210, (0.85, 0.9, 1), 'steady', 4, 'AREA', to=(k * 8.4, -1.2, 0))
+if not WHOLE:  # the panes that show passing ships in the picture: between the bars of the floor, and at the top of the window
+    for a0, a1 in PANES:
+        for i in range(6):
+            for q0, q1 in ((G0 + 0.05, 5.78), (5.82, G1 - 0.05)):
+                u, v = a0 + (a1 - a0) * (i + 0.03) / 6, a0 + (a1 - a0) * (i + 0.97) / 6; mark('ships', at(q0, u), at(q1, u), at(q1, v), at(q0, v))
+    for p in (((648, 88), (955, 88), (955, 0), (648, 0)), ((965, 88), (1272, 88), (1272, 0), (965, 0)), ((372, 225), (612, 128), (545, 14), (325, 92)), ((1308, 128), (1548, 225), (1595, 92), (1375, 14))):
+        live.append({'kind': 'ships', 'at': [[round(x / 1920, 4), round(y / 1080, 4)] for x, y in p]})
 save('stardeck', '/w/rooms')
