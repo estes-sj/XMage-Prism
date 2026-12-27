@@ -8,7 +8,7 @@ gold, iron, black = plain((0.75, 0.48, 0.17), 0.28, 1), plain((0.05, 0.045, 0.05
 box((0, 0, -0.4), (26, 18, 0.4), tex('herringbone_parquet', 0.24, (0.42, 0.3, 0.23), rough=0.38))
 B, S = 6.0, 9.6  # the back wall and the side walls
 # the carpet under the cards: dark, with a plain field
-rug = tex('quatrefoil_jacquard_fabric', 0.55, (0.2, 0.035, 0.045), rough=1)
+rug = tex('quatrefoil_jacquard_fabric', 0.55, (0.42, 0.06, 0.07), rough=1)
 box((0, -0.4, 0), (12.6, 7.6, 0.035), rug, bevel=0.01)
 for a, b in ((12.2, 7.2), (11.6, 6.6)):
     for y in (-b / 2, b / 2):
@@ -129,6 +129,6 @@ model('round_wooden_table_01', (8.1, -2.0, 0), 0, width=1.3, tint=(0.55, 0.4, 0.
 model('round_wooden_table_01', (-8.6, -3.6, 0), 0, width=1.0, tint=(0.55, 0.4, 0.34)); pile(-8.6, -3.6, 0.78, 4, r); pile(-7.1, -4.9, 0, 6, r); pile(-6.5, -5.5, 0, 3, r); pile(7.0, -5.6, 0, 5, r)
 model('brass_vase_01', (-2.9, B - 0.6, 0), 0, 1.0); model('brass_vase_03', (8.9, 4.7, 0), 0, 1.2); model('antique_ceramic_vase_01', (-8.8, 3.95, 0), 0, 1.1, tint=(0.35, 0.5, 0.75))
 cloth((S - 0.25, -2.0, 4.4), (S - 0.25, -0.9, 4.4), 1.9, tex('quatrefoil_jacquard_fabric', 0.6, (0.3, 0.03, 0.05), rough=1), 3, 0.05, point=0.45); model('painted_wooden_bench', (-8.8, -5.9, 0), 1.57, width=2.0, tint=(0.5, 0.36, 0.3))
-lamp((0, -3, 9), 260, (1, 0.8, 0.62), 'steady', 7, 'AREA', to=(0, 0, 0))
+lamp((0, -3, 9), 420, (1, 0.8, 0.62), 'steady', 7, 'AREA', to=(0, 0, 0))
 lamp((3, 1, 7), 130, (1, 0.72, 0.5), 'steady', 5, 'AREA', to=(2, 6, 1))
 save('manor', '/w/rooms')
