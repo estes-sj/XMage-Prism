@@ -4,6 +4,7 @@ import { cheatsEnabled, myCard, passUntil, payAndResolve, seed, snapshot, storeC
 
 // the table events told apart by the log or the command zone, in a real game on the test-mode dev stack
 test.describe.configure({ timeout: 240_000 })
+test.beforeEach(({ browserName }, testInfo) => test.skip(browserName !== 'chromium' && /3d/i.test(testInfo.title), 'headless Firefox cannot draw 3D'))
 test.beforeEach(({ page }) => {
   test.skip(!cheatsEnabled, 'needs the test-mode dev stack, set CHEATS=1')
   page.setDefaultTimeout(20_000)
