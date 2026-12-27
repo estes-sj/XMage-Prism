@@ -366,7 +366,8 @@ test('a reload in a game comes straight back to the board for a player who stays
   }
   await page.reload()
   await expect(page.getByTestId('board')).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator('.hand .card-tile').first()).toBeVisible({ timeout: 20_000 })
+  // a slow start may still show the opening hand, which covers the bar
+  await expect(page.locator(':is(.hand, [data-testid=opening-hand]) .card-tile:visible').first()).toBeVisible({ timeout: 20_000 })
 })
 
 test('after a new password a dropped connection comes back with it, and a reload too', async ({ page }) => {
