@@ -704,7 +704,8 @@ test('E8: dialogs are named by their heading; a floating window keeps its title 
   // it opens beside the log; closing it there gives the focus back too
   const tab = page.getByRole('tab', { name: 'Graveyard' })
   await expect(tab).toHaveAttribute('aria-selected', 'true')
-  await page.getByRole('button', { name: 'Close Graveyard' }).click()
+  // with the keyboard: after a click Firefox shows no ring on the chip, and Enter then belongs to the game
+  await page.getByRole('button', { name: 'Close Graveyard' }).press('Enter')
   await expect(chip).toBeFocused()
   await page.keyboard.press('Enter')
   await page.getByTestId('dock-float').click()
