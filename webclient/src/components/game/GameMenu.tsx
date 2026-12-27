@@ -8,7 +8,7 @@ import { SavedBoards } from './SavedBoards'
 import { TOUCH } from '../../lib/touch'
 import { fitInView } from '../../lib/fitInView'
 import { Modal } from './Modal'
-import { NowPlaying } from '../NowPlaying'
+import { NowPlaying, SongButtons } from '../NowPlaying'
 
 /** by how many turns before this one */
 const ROLLBACKS = ['To the start of this turn', 'To the start of the previous turn', 'This turn and the 2 before it', 'This turn and the 3 before it']
@@ -91,6 +91,7 @@ export function GameMenu() {
               })}
               {check('Sound', ui.sound, () => setUi({ sound: !ui.sound }))}
               <NowPlaying className="menu-sep" />
+              <SongButtons />
               {TOUCH && document.fullscreenEnabled && check('Full screen', !!document.fullscreenElement, () => {
                 setOpen(false)
                 void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})

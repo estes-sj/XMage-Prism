@@ -52,6 +52,8 @@ final class Metrics {
     /** a bot's turn longer than this is counted as slow */
     private static final double SLOW_SECONDS = 30;
     private static final int MAX_VERSIONS = 20;
+    /** more than there are songs; the page names them, and a stranger can make names up */
+    private static final int MAX_SONGS = 1500;
     static Path dir = Paths.get("saved", "metrics"); // tests point both elsewhere
     static Path seenDir = Paths.get("saved", "seen");
 
@@ -287,6 +289,17 @@ final class Metrics {
     /** The page broke in somebody's browser, see ClientErrors. */
     static synchronized void pageError(String build) {
         health(build, "pageErrors");
+    }
+
+    /** Somebody went on to the next song: only which one is kept, by its file's name. */
+    static synchronized void songSkipped(String song) {
+        if (!song.matches("[a-z0-9-]{1,40}")) return;
+        try {
+            JsonNode all = current().path("skipped");
+            if (all.size() < MAX_SONGS || all.has(song)) add(1, "skipped", song);
+        } catch (IOException e) {
+            logger.warn("could not count a skipped song", e);
+        }
     }
 
     /** A new account: its first day is known, unlike that of one from before this was counted. */

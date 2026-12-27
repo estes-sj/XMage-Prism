@@ -1,0 +1,91 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java
+new file mode 100644
+index 0000000..a1772d4
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/IdleAbilityAITest.java
+@@ -0,0 +1,85 @@
++package org.mage.test.AI.basic;
++
++import mage.constants.PhaseStep;
++import mage.constants.RangeOfInfluence;
++import mage.constants.Zone;
++import mage.counters.CounterType;
++import mage.player.ai.ComputerPlayer6;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.player.TestComputerPlayer7;
++import org.mage.test.player.TestPlayer;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++import java.lang.reflect.Field;
++
++/**
++ * Fork: a search that ran out of time inside a move saw only the first follow-up and took it for a forced one. The computer
++ * then paid for abilities that change nothing: 32 life in one attack to regenerate a creature nobody blocked.
++ */
++public class IdleAbilityAITest extends CardTestPlayerBaseAI {
++
++    /** the search has to stop early, as on a wide board or a busy server */
++    private int nodes = 6;
++
++    @Override
++    protected TestPlayer createPlayer(String name, RangeOfInfluence rangeOfInfluence) {
++        if (!name.equals("PlayerA")) {
++            return super.createPlayer(name, rangeOfInfluence);
++        }
++        TestComputerPlayer7 computer = new TestComputerPlayer7(name, rangeOfInfluence, getSkillLevel());
++        try {
++            Field max = ComputerPlayer6.class.getDeclaredField("maxNodes");
++            max.setAccessible(true);
++            max.setInt(computer, nodes);
++        } catch (ReflectiveOperationException e) {
++            throw new IllegalStateException(e);
++        }
++        TestPlayer testPlayer = new TestPlayer(computer);
++        testPlayer.setAIPlayer(true);
++        return testPlayer;
++    }
++
++    private int tapped(String land) {
++        return (int) currentGame.getBattlefield().getAllActivePermanents(playerA.getId()).stream()
++                .filter(p -> p.getName().equals(land) && p.isTapped()).count();
++    }
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    @Test
++    public void test_LifeForNothingWithTriggers() {
++        addCard(Zone.BATTLEFIELD, playerA, "Marrow Bats");
++        addCard(Zone.BATTLEFIELD, playerA, "Soul Warden", 4); // 1 life whenever another creature enters
++        addCard(Zone.HAND, playerA, "Balduvian Bears");
++        addCard(Zone.BATTLEFIELD, playerA, "Forest", 2);
++        play();
++        assertLife(playerA, 24);
++    }
++
++    /** on a turn of the opponent there is nothing to be gained from an ability that changes nothing */
++    @Test
++    public void test_EnergyForNothingOnOpponentsTurn() {
++        nodes = 5000;
++        addCard(Zone.BATTLEFIELD, playerA, "Aethersphere Harvester"); // Pay {E}: gains lifelink until end of turn
++        runCode("energy", 2, PhaseStep.UPKEEP, playerB, (info, player, game) ->
++                playerA.addCounters(CounterType.ENERGY.createInstance(9), playerA.getId(), null, game));
++        setStrictChooseMode(false);
++        setStopAt(2, PhaseStep.END_TURN);
++        execute();
++        assertCounterCount(playerA, CounterType.ENERGY, 9);
++    }
++
++    /** a card is worth little to the computer, but more than nothing */
++    @Test
++    public void test_CardsAreStillDrawn() {
++        addCard(Zone.BATTLEFIELD, playerA, "Jayemdae Tome"); // {4}, {T}: Draw a card
++        addCard(Zone.BATTLEFIELD, playerA, "Swamp", 4);
++        play();
++        Assert.assertEquals(4, tapped("Swamp"));
++    }
++}
