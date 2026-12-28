@@ -1,0 +1,76 @@
+diff --git a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
+index 1aa2865..2f0454e 100644
+--- a/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
++++ b/Mage.Server.Plugins/Mage.Player.AI/src/mage/player/ai/ComputerPlayer.java
+@@ -12,6 +12,7 @@ import mage.cards.decks.Deck;
+ import mage.cards.decks.DeckValidator;
+ import mage.cards.decks.DeckValidatorFactory;
+ import mage.choices.Choice;
++import mage.choices.ChoiceColor;
+ import mage.constants.*;
+ import mage.filter.common.FilterLandCard;
+ import mage.game.Game;
+@@ -857,6 +858,10 @@ public class ComputerPlayer extends PlayerImpl {
+             }
+         }
+ 
++        if (!choice.isChosen() && choice instanceof ChoiceColor) {
++            chooseColor(outcome, choice, game);
++        }
++
+         // choose by random
+         if (!choice.isChosen()) {
+             choice.setRandomChoice();
+@@ -865,6 +870,52 @@ public class ComputerPlayer extends PlayerImpl {
+         return true;
+     }
+ 
++    /**
++     * Fork: it was a random color. For harm and protection the color of the opponents' permanents, else the color its own
++     * cards need most for each source of it on the battlefield (Thriving Heath, Coldsteel Heart).
++     */
++    private void chooseColor(Outcome outcome, Choice choice, Game game) {
++        boolean protection = outcome == Outcome.Protect || outcome == Outcome.PreventDamage;
++        boolean harm = !outcome.isGood() && outcome != Outcome.Neutral;
++        List<Card> own = new ArrayList<>(getHand().getCards(game));
++        own.addAll(getLibrary().getCards(game));
++        double most = 0;
++        for (String name : choice.getChoices()) {
++            ObjectColor color = ChoiceColor.getColorFromString(name);
++            ManaType mana = color == null || color.isColorless() ? null : ManaType.findByName(name);
++            if (mana == null) {
++                continue;
++            }
++            double value = 0;
++            if (protection || harm) {
++                for (Permanent permanent : game.getBattlefield().getAllActivePermanents()) {
++                    if (permanent.isLand(game) || !permanent.getColor(game).shares(color)) {
++                        continue;
++                    }
++                    if (game.getOpponents(playerId, true).contains(permanent.getControllerId())) {
++                        value += 1 + permanent.getManaValue();
++                    } else if (harm && permanent.isControlledBy(playerId)) {
++                        value -= 1 + permanent.getManaValue();
++                    }
++                }
++            } else {
++                String symbol = color.toString();
++                for (Card card : own) {
++                    value += card.getManaCost().getText().split(symbol, -1).length - 1;
++                }
++                value /= 1 + game.getBattlefield().getAllActivePermanents(playerId).stream()
++                        .filter(permanent -> permanent.getAbilities(game).stream()
++                                .filter(ActivatedManaAbilityImpl.class::isInstance)
++                                .anyMatch(ability -> ((ActivatedManaAbilityImpl) ability).getProducableManaTypes(game).contains(mana)))
++                        .count();
++            }
++            if (value > most) {
++                most = value;
++                choice.setChoice(name);
++            }
++        }
++    }
++
+     protected boolean chooseCreatureType(Outcome outcome, Choice choice, Game game) {
+         if (outcome == Outcome.Detriment) {
+             // choose a creature type of opponent on battlefield or graveyard

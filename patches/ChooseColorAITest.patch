@@ -1,0 +1,62 @@
+diff --git a/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseColorAITest.java b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseColorAITest.java
+new file mode 100644
+index 0000000..de84dc0
+--- /dev/null
++++ b/Mage.Tests/src/test/java/org/mage/test/AI/basic/ChooseColorAITest.java
+@@ -0,0 +1,56 @@
++package org.mage.test.AI.basic;
++
++import mage.ObjectColor;
++import mage.constants.PhaseStep;
++import mage.constants.Zone;
++import org.junit.Assert;
++import org.junit.Test;
++import org.mage.test.serverside.base.CardTestPlayerBaseAI;
++
++/**
++ * Fork: a computer that had to choose a color took a random one.
++ */
++public class ChooseColorAITest extends CardTestPlayerBaseAI {
++
++    private void play() {
++        setStrictChooseMode(false);
++        setStopAt(1, PhaseStep.END_TURN);
++        execute();
++    }
++
++    private ObjectColor thriving() {
++        play();
++        return (ObjectColor) currentGame.getState().getValue(getPermanent("Thriving Heath", playerA).getId() + "_color");
++    }
++
++    @Test
++    public void test_LandGivesTheColorOfItsCards() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Wind Drake", 20); // {2}{U}
++        addCard(Zone.HAND, playerA, "Thriving Heath"); // choose a color other than white
++        Assert.assertTrue(thriving().isBlue());
++    }
++
++    @Test
++    public void test_LandGivesTheColorThatIsMissing() {
++        removeAllCardsFromLibrary(playerA);
++        skipInitShuffling();
++        addCard(Zone.LIBRARY, playerA, "Wind Drake", 20); // {2}{U}
++        addCard(Zone.LIBRARY, playerA, "Balduvian Bears", 15); // {1}{G}
++        addCard(Zone.BATTLEFIELD, playerA, "Island", 3);
++        addCard(Zone.HAND, playerA, "Thriving Heath");
++        Assert.assertTrue(thriving().isGreen());
++    }
++
++    @Test
++    public void test_DamageGoesToTheirColor() {
++        addCard(Zone.HAND, playerA, "Sudden Demise"); // {X}{R}: X damage to each creature of the chosen color
++        addCard(Zone.BATTLEFIELD, playerA, "Mountain", 4);
++        addCard(Zone.BATTLEFIELD, playerA, "Balduvian Bears", 2);
++        addCard(Zone.BATTLEFIELD, playerB, "Wind Drake", 3); // 2/2
++        play();
++        assertGraveyardCount(playerB, "Wind Drake", 3);
++        assertPermanentCount(playerA, "Balduvian Bears", 2);
++    }
++}

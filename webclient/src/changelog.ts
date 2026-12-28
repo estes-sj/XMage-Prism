@@ -69,6 +69,7 @@ export const CHANGES: Version[] = [
       fix('The computer player mad no longer repeats an ability without end when other cards pay its cost back. In a test game it exiled and returned the same creature 331 times in one turn, for more than four minutes'),
       fix('The computer player mad works out how much to pay for cards like Toxic Deluge or Ugin, the Spirit Dragon. Before, X was a random number, and it could pay all its life'),
       fix('The computer players see what a card does when it is cast from the hand, like Deathbringer Regent. Before, mad destroyed its own creatures with it'),
+      fix('The computer player mad chooses the color it needs for cards like Thriving Heath or Coldsteel Heart. Before, it was a random one, often not even in its deck'),
       fix('The computer player mad keeps its mana for the fight. Before, it spent all of it on "+1/+0 until end of turn" before it attacked, and paid for effects after combat that did nothing'),
       fix('A game no longer breaks off when a computer plays a card that lets it choose how creatures block, like Master Warcraft or Odric, Master Tactician'),
       fix('A game of three or more no longer breaks off when a computer attacks past a card like Propaganda or Ghostly Prison with creatures that have vigilance'),
