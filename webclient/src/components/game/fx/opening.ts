@@ -86,7 +86,7 @@ export function mulliganBeat(playerId: string, cards: { spot: Spot; img: HTMLIma
         const w = lerp(c.spot.w, Math.min(to.w, c.spot.w) * 0.8, u)
         card(g, arc(c.spot, to, u, 70), w, w * (c.spot.h / c.spot.w), pr(u, 0, 0.4), c.img, false, u * 0.2, playerId)
       })
-      pilePulse(g, to, t, 0.55, 'Mulligan')
+      pilePulse(g, to, t, 0.55, '') // the shuffle right after it says its own word here
     },
   }
 }
